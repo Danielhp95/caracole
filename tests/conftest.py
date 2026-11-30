@@ -17,12 +17,13 @@ MEMORY = Path("/dev/shm")
 # What MEMORY must have free. Docker and podman give a container's /dev/shm 64 MB, and the
 # Chromium of each test process wants its share of it too.
 MEMORY_FREE = 1 << 30
-# Workers for -n auto. Each imports and collects the whole suite before its first test, and past
-# a dozen they cost more than they save: on 24 cores, the suite takes 6.5 s on 12, 8 s on 24.
+# Workers for -n auto: at most a dozen (on 24 idle cores the whole suite took 280 s on 12, 2026-11-30).
 MAX_WORKERS = 12
 # On a machine already busy (several suites at once, a build's lanes) -n auto takes the cores the load leaves, so
-# that suites share the machine rather than crowd it: this many at least.
-FEWEST_WORKERS = 2
+# that suites share the machine rather than crowd it: this many at least. The load average is read once, as the suite
+# starts, and lags a minute behind, so a build that just ended would leave a suite with fewer for its whole run: on
+# two the same suite took 1,292 s.
+FEWEST_WORKERS = 8
 
 
 @pytest.hookimpl(tryfirst=True)  # before pytest-xdist's own, which reads -n and --dist

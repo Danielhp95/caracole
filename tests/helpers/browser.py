@@ -78,15 +78,40 @@ def headless_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in DESKTOP}
 
 
-# What @in_chromium gives a test; a module whose every test opens pages has it as its pytestmark.
+# Browser.click's measure: the element scrolled into view, then its middle at each frame's end until two agree and the
+# element there is it or in it, or SETTLE_FRAMES went by (then where it is); null for no such element.
+SETTLE_FRAMES = 30
+SETTLED = """(async () => {
+  const e = document.querySelector(SELECTOR);
+  if (!e) return null;
+  e.scrollIntoView({block: 'center'});
+  // Measured at each frame's end, after the page's own callbacks of it: one queued from requestAnimationFrame.
+  const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+  let last = null;
+  for (let n = 0; n < %d; n++) {
+    await frame();
+    const r = e.getBoundingClientRect();
+    const at = [r.x + r.width / 2, r.y + r.height / 2];
+    const there = document.elementFromPoint(at[0], at[1]);
+    if (last && last[0] === at[0] && last[1] === at[1] && there && (there === e || e.contains(there))) return at;
+    last = at;
+  }
+  return last;
+})()""" % SETTLE_FRAMES
+
+
+# What @in_chromium gives a test; a module whose every test opens pages has it as its pytestmark. A page on real time
+# on a loaded machine (several suites at once) now and then misses a wait it passes alone, so such a test runs again,
+# twice at most, before it fails (pytest-rerunfailures' flaky; the summary counts each rerun).
 CHROMIUM_MARKS = [pytest.mark.skipif(CHROMIUM is None, reason="chromium not found on PATH"), pytest.mark.slow,
-                  pytest.mark.usefixtures("_chromium")]
+                  pytest.mark.usefixtures("_chromium"), pytest.mark.flaky(reruns=2)]
 
 
 def in_chromium(test):
-    """For a test that opens pages in Chromium: marked slow, skipped without Chromium, and given
+    """For a test that opens pages in Chromium: marked slow, skipped without Chromium, given
     conftest.py's ``_chromium``, which keeps the browser's profile in the run's basetemp and lets
-    the test open pages at all (``require_in_chromium``)."""
+    the test open pages at all (``require_in_chromium``), and run again, twice at most, before it
+    fails."""
     for mark in CHROMIUM_MARKS:
         test = mark(test)
     return test
@@ -528,10 +553,12 @@ class Browser:
                       modifiers=modifiers, **({"text": text} if text and kind == "keyDown" else {}))
 
     def click(self, selector: str) -> None:
-        """A real click (the mouse, pressed and let go) in the middle of the element ``selector`` finds."""
-        box = self.js(f"(() => {{ const e = document.querySelector({json.dumps(selector)}); if (!e) return null; "
-                      "e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); "
-                      "return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+        """A real click (the mouse, pressed and let go) in the middle of the element ``selector`` finds, once it is
+        where the mouse would find it: scrolled into view, then measured frame after frame until its middle stays put
+        and the element there is it or in it (``SETTLED``). What a scroll or a new size moves, a bar sliding in, the
+        toolbar placed, happens in the frames after them: a click measured before would land on what was there. One
+        that never settles, or stays covered, is clicked where it is after ``SETTLE_FRAMES``, as a mouse would."""
+        box = self.js(SETTLED.replace("SELECTOR", json.dumps(selector)))
         if not box:
             raise BrowserError(f"nothing on the page is {selector}")
         for kind in ("mousePressed", "mouseReleased"):

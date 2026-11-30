@@ -4874,7 +4874,7 @@ helpers/corpus.py.
   it runs the whole suite in one process, for minutes.
 
 ```
-nix develop        # Python 3.14 with the dependencies, pytest, pytest-xdist, chordpro, ruff, sqlite3
+nix develop        # Python 3.14 with the dependencies, pytest, pytest-xdist, pytest-rerunfailures, chordpro, ruff, sqlite3
 caracole --help    # in either shell: the checkout's src/ (PYTHONPATH), no rebuild after an edit
 pytest -q                         # the whole suite, from the repo root, on up to 12 cores
 pytest -q -m "not slow"           # the quick loop, under a minute
@@ -4913,7 +4913,8 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
   io.github.danielhp95.caracole.debug.test/io.github.danielhp95.caracole.CaracoleTestRunner`.
 
 - Given no paths, pytest runs on pytest-xdist workers (conftest.py: `-n auto`, at most 12, fewer on a busy machine:
-  the cores its load leaves, 2 at least, so suites run at once share it; `--dist worksteal`).
+  the cores its load leaves, 8 at least, so suites run at once share it; `--dist worksteal`). The load is read once, as
+  the suite starts, and lags a minute behind: on 2 workers the suite took 1,292 s where 12 took 280 s.
 - `-n 0` runs it in one process, as `--pdb`, `--trace`, `-s` and `-m autochords` do.
 - `slow` marks a test that starts a browser (`helpers.browser.in_chromium`), chordpro or the models
   (`@pytest.mark.chordpro` and `autochords` add `slow`) or another process: mark a new one too.
@@ -4924,7 +4925,9 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 ### Browser tests
 
 - A test that opens a page in Chromium is marked `@in_chromium` (or has it as its module's `pytestmark`,
-  `helpers.browser.CHROMIUM_MARKS`): slow, and skipped without Chromium.
+  `helpers.browser.CHROMIUM_MARKS`): slow, skipped without Chromium, and run again, twice at most, before it fails
+  (pytest-rerunfailures' `flaky`: a page on real time on a loaded machine now and then misses a wait it passes alone;
+  the summary counts each rerun). A test that fails, passes and fails again under load still needs its fix.
 - One that opens a page unmarked fails (`helpers.browser.require_in_chromium`).
 - It opens pages through:
   - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium

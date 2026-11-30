@@ -167,14 +167,34 @@ def test_auto_means_the_cores_up_to_a_dozen(monkeypatch):
     assert conftest.pytest_xdist_auto_num_workers(None) is None  # pytest-xdist's own hook reads it
 
 
-def test_auto_leaves_a_busy_machines_cores_to_the_suites_already_on_it(monkeypatch):
-    # Several suites at once (a build's lanes) each take the cores the load leaves, two at least.
+def test_auto_leaves_a_busy_machines_cores_to_the_suites_already_on_it_but_keeps_eight(monkeypatch):
+    # Several suites at once (a build's lanes) each take the cores the load leaves, eight at least: the load average
+    # is read once, as the suite starts, and lags a minute behind, so a build that just ended would otherwise leave a
+    # suite on two workers for its whole run (21 min on the 2026-11-30 suite, where twelve took under 5).
     monkeypatch.delenv("PYTEST_XDIST_AUTO_NUM_WORKERS", raising=False)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(24)))
+    monkeypatch.setattr(os, "getloadavg", lambda: (14.0, 9.0, 4.0))
+    assert conftest.pytest_xdist_auto_num_workers(None) == 10
     monkeypatch.setattr(os, "getloadavg", lambda: (18.0, 9.0, 4.0))
-    assert conftest.pytest_xdist_auto_num_workers(None) == 6
+    assert conftest.pytest_xdist_auto_num_workers(None) == conftest.FEWEST_WORKERS == 8
     monkeypatch.setattr(os, "getloadavg", lambda: (118.0, 80.0, 50.0))
-    assert conftest.pytest_xdist_auto_num_workers(None) == conftest.FEWEST_WORKERS == 2
+    assert conftest.pytest_xdist_auto_num_workers(None) == 8
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1, 2})
+    assert conftest.pytest_xdist_auto_num_workers(None) == 3
+
+
+def test_a_test_that_opens_pages_gets_two_more_tries():
+    # A page on real time on a loaded machine (several suites at once) now and then misses a wait it passes alone:
+    # such a test runs again, twice at most, before it fails (pytest-rerunfailures, which every shell and the package
+    # build have); a test that opens no page never does.
+    import pytest_rerunfailures  # noqa: F401
+
+    @in_chromium
+    def test_opening_pages():
+        pass
+
+    marks = {mark.name: mark.kwargs for mark in test_opening_pages.pytestmark}
+    assert marks["flaky"] == {"reruns": 2}
 
 
 # --- tmp_path in memory ------------------------------------------------------------------------
@@ -474,6 +494,23 @@ def test_a_wait_rides_out_a_page_still_loading_and_raises_at_once_on_one_that_ha
         rest.set()
         server.shutdown()
         server.server_close()
+
+
+@in_chromium
+def test_a_click_lands_on_the_element_once_what_its_scroll_moves_has_moved(tmp_path):
+    # What a scroll moves moves in the frames after it (the viewer's bar sliding in, a header growing): a click
+    # measured as the element was scrolled into view would land where it was, on nothing.
+    page = tmp_path / "moves.html"
+    page.write_text(
+        "<!DOCTYPE html><body style='height: 4000px; margin: 0'>"
+        "<button id='go' style='position: absolute; top: 2000px; left: 20px; width: 80px; height: 30px'"
+        " onclick='window.hit = true'>go</button><script>"
+        "addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(() => {"
+        " document.getElementById('go').style.top = '2200px'; })), {once: true});</script>")
+    with browser.Browser(tmp_path / "chrome") as b:
+        b.open(page.as_uri())
+        b.click("#go")
+        assert b.wait("window.hit === true", 5)
 
 
 def test_every_chromium_the_helpers_start_plays_no_sound():

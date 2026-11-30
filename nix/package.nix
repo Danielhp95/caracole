@@ -190,6 +190,7 @@ python3Packages.buildPythonApplication (finalAttrs: {
   nativeCheckInputs = [
     python3Packages.pytestCheckHook
     python3Packages.pytest-xdist
+    python3Packages.pytest-rerunfailures
     chordpro
   ];
   disabledTestMarks = [ "autochords" ];
