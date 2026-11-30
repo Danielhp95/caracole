@@ -4868,8 +4868,9 @@ helpers/corpus.py.
 
 ### Running the tests
 
-- **Fast loop**: `nix develop -c pytest -q -m "not slow"` (about 45 s, 90 s while other suites share the machine)
-  while you work, and the whole suite, `nix develop -c pytest -q` (about 170 s, 275 s shared), before a commit.
+- **Fast loop**: `nix develop -c pytest -q -m "not slow"` (about 60 s on a quiet machine, 2026-11-30) while you
+  work, and the whole suite, `nix develop -c pytest -q` (about 280 s quiet, 300 s on 8 workers beside another job),
+  before a commit.
 - Always through `nix develop`: its pytest has pytest-xdist, which spreads the suite over the cores; a pytest without
   it runs the whole suite in one process, for minutes.
 
