@@ -306,7 +306,7 @@ def test_the_assets_version_covers_every_module_and_file_the_pages_are_made_from
     hashed = {Path(p).resolve() for p in found["hashed"]}
     modules = {Path(f).resolve() for f in found["loaded"] if Path(f).name != "__init__.py"}
     viewer = {p.resolve() for p in Path(found["viewer"]).iterdir()
-              if p.is_file() and p.name != "__init__.py" and p.suffix != ".pyc"}
+              if p.is_file() and p.name not in ("__init__.py", "AGENTS.md") and p.suffix != ".pyc"}  # AGENTS.md: notes
     assert modules - hashed == set()
     assert viewer - hashed == set()
     assert len(hashed) == len(found["hashed"])  # each once
