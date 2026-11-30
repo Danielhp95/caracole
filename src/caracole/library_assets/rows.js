@@ -1031,6 +1031,7 @@ const caracoleRows = (icons, does) => {
         return;
       }
       pending = null;
+      if (navigator.onLine === false) return;  // offline: a search that goes by itself waits for a network
       place(send(wait.gate, wait.query, false));
     };
     // A search by hand of the key's query: the settle's wait for it ends.

@@ -164,3 +164,33 @@ def test_every_song_of_yours_comes_before_the_sites(cfg, live, browser):
     browser.js("document.querySelector('#found .yours-only').click()")  # ‹ Your songs only: the query kept
     assert browser.wait(f"!{IN_SITES} && document.getElementById('q').value === 'eagles'")
     assert browser.js("document.querySelectorAll('#list article').length") == 8
+
+
+OFFLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });"
+           "window.dispatchEvent(new Event('offline'))")
+ONLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });"
+          "window.dispatchEvent(new Event('online'))")
+FETCHES = ("[...document.querySelectorAll('#found .line-action button')].map((b) => "
+           "[b.getAttribute('aria-disabled'), b.title])")
+
+
+def test_offline_the_sites_view_still_lists_and_fetch_is_disabled(cfg, live, browser):
+    # Offline as the browser says it (navigator.onLine, its offline event): the page's own server still answers (the
+    # phone's is in the app), so the sites' results list from the local indexes; a site's Fetch says it needs a
+    # network and posts nothing, until the browser is online again.
+    base, queue, _ = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base)
+    browser.js(OFFLINE)
+    into_sites(browser, "eagles")
+    assert browser.wait("document.querySelectorAll('#found .line-action button').length >= 1")
+    assert browser.js("document.body.classList.contains('offline')")
+    fetches = browser.js(FETCHES)
+    assert fetches and all(f == ["true", "needs a network"] for f in fetches), fetches
+    browser.js("document.querySelector('#found .line-action button').click()")
+    quiet(browser, 1.0)
+    assert queue.snapshot() == []
+    browser.js(ONLINE)
+    assert browser.wait("!document.body.classList.contains('offline')")
+    assert all(f[0] is None and f[1] != "needs a network" for f in browser.js(FETCHES)), browser.js(FETCHES)

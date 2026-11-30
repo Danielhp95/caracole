@@ -12,6 +12,7 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from helpers.library_search import into_sites
 from helpers import cards
 from helpers.audio_files import audio
 from helpers.browser import CHROMIUM_MARKS
@@ -126,8 +127,7 @@ def test_the_library_page_has_four_corner_radii(library, live, tmp_path, size, s
         page.click(cards.name_of(f"#list article.line[data-id='{wonderwall}']"))
         assert page.wait(SHOWN % json.dumps(".song-card .tile") + " === 0")
         # A search's results.
-        page.click("#q")
-        page.type("wonder")
+        into_sites(page, "wonder", answered=False)  # the sites' results, your songs among them
         odd_in(page, "a search", "body.search-mode #results article.line", 1)
         page.click("#leave")
         # Each tab.
@@ -236,8 +236,7 @@ def test_no_outline_around_the_list_or_the_key(conn, cfg, library, live, tmp_pat
         calm_in(page, "by title", {"#list section.flat .lines": 1, "lines": 5, "keys": 3, "titles": 5})
         # A served search's results: Oasis's two songs under their band, and Ultimate Guitar's Wonderwall.
         page.open(base)
-        page.click("#q")
-        page.type("oasis")
+        into_sites(page, "oasis", answered=False)
         assert page.wait(SHOWN % json.dumps("body.search-mode #results article.line") + " >= 2", timeout=20)
         calm_in(page, "a search", {"#results .groups": 1, "lines": 2, "results' titles": 2, "keys": 2, "bands": 1})
         # The lookup page's rows: your Wonderwall, and Ultimate Guitar's.

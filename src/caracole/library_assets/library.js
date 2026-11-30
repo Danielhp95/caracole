@@ -4680,6 +4680,37 @@
 
   // LaCuerda's own search (rows.js): ``current()`` the query the box holds, ``done`` asks the sites again once it is
   // over, for the rows it put into LaCuerda's index.
+  // Offline, as the browser says it (navigator.onLine, its online and offline events; the phone's WebView follows the
+  // phone's network): the sites' results still list, from the indexes caracole keeps, but what asks a site waits for
+  // a network: a line's Fetch, Ask LaCuerda, a YouTube video's Make sheet, said "needs a network" and pressing
+  // nothing; and neither LaCuerda's search nor YouTube's suggestion goes by itself (ytSend, rows.js's settle).
+  const NEEDS_NET = "#found .line-action button, #found .lacuerda-search-go, #found .ask-lacuerda, " +
+    "#found .youtube-row button";
+  const offline = () => navigator.onLine === false;
+  const markOffline = () => {
+    const off = offline();
+    document.body.classList.toggle("offline", off);
+    for (const b of document.querySelectorAll(NEEDS_NET)) {
+      if (off && b.dataset.net === undefined) {
+        b.dataset.net = b.title;
+        b.title = "needs a network";
+        b.setAttribute("aria-disabled", "true");
+      } else if (!off && b.dataset.net !== undefined) {
+        b.title = b.dataset.net;
+        delete b.dataset.net;
+        b.removeAttribute("aria-disabled");
+      }
+    }
+  };
+  window.addEventListener("online", markOffline);
+  window.addEventListener("offline", markOffline);
+  new MutationObserver(() => { if (offline()) markOffline(); }).observe(found, { childList: true, subtree: true });
+  found.addEventListener("click", (e) => {
+    if (!offline() || !(e.target instanceof Element) || !e.target.closest(NEEDS_NET)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  markOffline();
   const searcher = server ? lacuerdaSearcher(server.csrf, () => normal(state.q), (q) => {
     if (state.all && normal(state.q) === q) askSources(true);
   }, (line) => lcBox.replaceChildren(line)) : null;
@@ -4732,6 +4763,7 @@
     return row;
   };
   const ytSend = (gate, q) => {
+    if (offline()) return;  // a network's: nothing sent while the browser says there is none
     const key = String(gate.key);
     ytSent.add(key);
     ytRunning = key;
