@@ -35,6 +35,8 @@ caracole = "caracole.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/caracole"]
+# The AGENTS.md beside the code are for whoever changes it, not part of the program.
+exclude = ["AGENTS.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

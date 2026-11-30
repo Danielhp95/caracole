@@ -1,0 +1,282 @@
+# AGENTS.md: viewer/: the sheet's pages
+
+What a sheet's page is made from, music theory, the bar, the rail, layers and Back, the settings kept for every page.
+
+## viewer/
+
+- **What a page is made from** is `page.BUILD_FILES`, hashed into `page.build_version`: a module the viewer comes to
+  import goes there (test_viewer_book.py checks).
+- **Music theory**:
+  - theory.py, harmony.py and `voicings.voicing_keys` keep their answers, so `Chord` and `Key` stay frozen with every
+    field compared, and a list handed out is a copy (test_viewer_theory.py, test_viewer_harmony.py).
+  - harmony.py's docstring holds the rules where music theory reads a chord two ways (B♭ in C is borrowed from C
+    minor; D in C is V/V only going to G; C7 in C is V7/IV only going to an F that is no dominant seventh): change a
+    rule there and in its test.
+  - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
+    (test_viewer_version.py compares the two in Chromium).
+  - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are
+    looked up in harmony_tables.py's tables, whose texts name notes as the page names them in the key shown
+    (test_viewer_numerals.py checks them against harmony.py on every transposition).
+  - Nor does harptab.js: a hole's note on any harp is harp.py's `hole_tables` (`hole_note`), its name
+    `theory.spelling`'s, a group's effects the data's (`groups[i][2].fx`, which `drawGroup` draws again), how the tab
+    was read Python's words (test_viewer_harp.py, test_viewer_harptab_page.py, test_viewer_harptab_notation.py).
+- **A sheet's lines** (page.py `_line_html`): a chord-only line that writes bars (`sheet.BAR`) is a row of
+  `span.barcell`s, each chord's beats from `sheet.bars` (`BEATS` a bar, shared evenly). It is still one
+  `p.l.chords`, so the data's `pinyin` keeps its lines. A word a chord falls inside (`_glued`) is one `span.word`,
+  which wraps whole; a line's columns are `p.l .s, p.l .w`, nested or not (viewer.js `fit()`, viewer.css's pinyin
+  rules), never its children (test_viewer_lines.py).
+- **strum.js**, inlined before viewer.js (and in a songbook), is the one place a page makes sound:
+  - a plucked-string synthesis into AudioBuffers, no sample, worklet or request;
+  - an AudioContext only on a tap (`navigator.userActivation`), suspended when the page is hidden or silent, resumed
+    on the next tap.
+  - `caracoleSound.play` is what a part that plays chords in sequence calls (its header documents it; the Harmony
+    tab's ▶ does), never another synthesis (test_viewer_sound.py, test_viewer_harmony_tab.py).
+  - It times a progression on the context's clock alone (a strum it comes to late moves the rest on, never two
+    crammed together).
+  - Every stop (■, another ▶ or strum, the Harmony tab left, the page hidden or left) leaves no note to begin and no
+    timer of it, even when the notes cut tell they ended late.
+  - A sound asked while the context wakes plays only if nothing was asked after it, and a context woken for nothing
+    sleeps again.
+  - test_viewer_sound.py's `SCHEDULE` records each note and timer the page makes, and plays a slow device on demand
+    (a resume held, `ended` events late).
+- **Versions**: kinds.js (`window.caracoleKinds`, inlined on a sheet's page after layers.js and before viewer.js, which
+  attaches it with its layers and `carry`, its `vAddress`, and on a harmonica tab's page before harptab.js) draws, from a sheet viewer's data `versions`
+  (sheet_versions.as_data, with each entry's `this` and the one's provider, `sheet`) and `kinds` (render.py
+  `_kinds_data`), the version line under the artist ("Chords · Ver 3 of 13 · ★ 4.86 (408)") with an icon a kind the
+  song keeps and how many, and the list it opens; no ‹ ›, the list opens each kept version (test_viewer_versions.py);
+  the songbook has neither.
+  - The list's place: on a phone a sheet from the bottom, docked on the bar as the settings are (one of `DOCKED`);
+    from 900 px a popover under the line, never a rail (no `data-panel`: the song's column stays), beside the settings
+    or the key list: kinds.js's `place()` calls layers.js's `placeUnder(list, #ver-now)` (its `--pop-top` and
+    `--pop-left`, 6 px under the line's box, at its left, in the page's coordinates, so it scrolls with the page),
+    which viewer.js's `place()` calls as a layer opens or closes and the window resizes.
+  - The popover keeps 8 px within the window less the rails (the room body's padding leaves them: `data-necks`,
+    `data-panel`), as wide as fits there (`--pop-room`), and ends above the bar (`--pop-y`, its top in the window as
+    placed, in viewer.css's `max-height` with `--foot`), so its own scroll reaches its last row on a short window;
+    its head (its ×) is sticky at every width (test_viewer_versions.py's short window, rails and resize tests).
+  - The list is a group a kind (`#kind-groups`, `section.kind-group[data-kind]`, `h3.kind-head`): Chords first
+    (`#ver-acts`, `#ver-items`: every version UG has, or the chord sheet alone), then each other kind in the card's
+    order, a row each named as the card names it, a tap from the list: a harmonica tab's page with `carry`, a Guitar
+    Pro file caracole serve draws its `/guitar?file=` page (served alone), any other file the file itself; this page's
+    own row ticked, `aria-current`, no link. The settings keep their Guitar Pro row beside the list's group.
+  - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
+    `GLYPH_OF`, card.js's glyph of each kind, which
+    `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
+    library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
+- **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
+  shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
+  alone on one that takes none), is the one count the bar's word under its key (`changes()`, `keyShort`), the
+  settings' Transpose and the header's Key say (test_viewer_bar.py, test_viewer_header.py), and the key list marks
+  (`mod12(moved())`).
+- **The key list** (page.py `_KEY_LIST`, `#key-list`): the bar's key is a button (`#key-now`, `aria-expanded`;
+  disabled on a sheet with no key) that opens the twelve keys in the mode played, `data.keyNames`' names from the
+  chords as written on this instrument (`writtenAt()`: the sheet's capo folded in on one with no capo), the first
+  `.key-as` "· as written" across its row; `chooseKey(k)` transposes there the nearest way (`step`, the capo kept),
+  then closes it. A layer in `DOCKED` and `rails`; book.js's `busy()` keeps the arrows with it; the harmonica tab's
+  page has none (test_viewer_key_list.py). A button being no live region, `#key-status` (page.py, beside
+  `#scroll-status`, outside the bar) says the key's line as − and + move it (viewer.js `sayKey`: not on load, nor
+  while the settings' outputs or the key's own name say it; test_viewer_bar.py).
+- **The rail of necks** (from 1200 px) is the overlay, overlay.js's:
+  - three tabs on a sheet, Guitar, Harmonica and Harmony, and two on a harmonica tab's page, Harmonica first, the tab
+    shown kept for that page alone (test_viewer_overlay.py);
+  - Harmony (D12 B), a sheet's with a key (viewer.js `hasHarmony`, where the settings' Harmony row was: no Harmony
+    panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
+    (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the Guitar tab where the necks are the instrument
+    played's, `necksAt().played`, else stays heading it, `#tempo-row`, `#progs`), each control with a `data-f` the
+    focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
+    `calc(… * var(--nk))`); leaving it (`page.left`, another tab; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
+    drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while
+    one plays `#harmony[data-playing]` keeps a songbook's arrows (book.js `busy()`; test_viewer_harmony_tab.py,
+    test_viewer_sound.py, test_viewer_songbook_browser.py);
+  - viewer.js and harptab.js hand it what they look up, and Harmonica's notes, scales and harps are harp.py's tables,
+    by steps above the tonic as the song sounds, a transposition moving every harp and a capo none
+    (test_viewer_harp.py, test_viewer_overlay.py, test_viewer_harptab_browser.py).
+- **Below 1200 px** the bar's neck (`necks-open`, after the key) slides it up as the phone's sheet (the page's
+  `sheet()`, `data-sheet` half or full: its handle and ✕ for Hide), a dialog not modal and, in viewer.js, one of the
+  layers docked on the bar (`--dock`):
+  - each page opens with it closed, Scroll leaves it at half, the rail's Hide and the bar's `necks-toggle` don't touch it
+    (test_viewer_overlay_sheet.py);
+  - one control each (D11): the rail's button, `necks-toggle`, takes the neck's place after the key from 1200 px, and
+    the strip of shapes has no button in the bar, ⋯'s All chord shapes (`strip-toggle`) its one switch
+    (test_viewer_bar.py);
+  - the strip of shapes shows by default here (`stripShown()`: `state.shapes`, null until a hand presses the switch,
+    then true or false, kept per song; from 1200 px the rail holds the shapes and the strip waits for its switch),
+    above the song's first section (test_viewer_strip.py).
+- **Layers and Back**: layers.js (`window.caracoleLayers`, inlined on every viewer page before its own script) keeps
+  a page's layers in the browser's history, one entry each while it is open, marked `history.state.caracoleLayer`
+  (its depth, from 1), so Back closes the one on top and leaves the page only once none is open:
+  - viewer.js's stack (`layers`, `{el, opener, nested}`, the last on top; `open`, `close`, `closeAll`, `topLayer`)
+    says how many are open after each change (`restack()`: `layerHistory.sync(layers.length)`); a Back that takes k
+    entries off closes the k on top and writes the page's address again (`save()`), and a layer the page closes itself
+    (Escape, ×) takes its entry off with the address it wrote meanwhile (layers.js carries it down);
+  - every `history.replaceState` in viewer/'s scripts passes `history.state`, never `null`, so an entry keeps its
+    depth through what the page writes into its address;
+  - below 900 px one layer at a time (opening one closes every other, but for a `nested` one, opened over another and
+    leaving it open); from 900 px the rails (`rails`: the settings, the key list) one at a time, a card and the
+    versions list beside them;
+    `DOCKED` (panel, card, vList, necksEl, keyList) docks at the foot on a phone, the top one of them
+    (`dock()`);
+  - a harmonica tab's page (harptab.js) has `"sizes"` (Aa), `"sheet"` (the necks' sheet), `"list"` (the versions
+    list) and `"full"`: `layers`, `openLayer(name, opener)`, `closeLayer(name, refocus)`, one at a time below 900 px;
+    from 900 px the list and the sheet open together, either over the other (the sheet closing full screen, the list
+    opening over it); Aa giving way to the sheet and the list at every width, the top of the sheet and the list docked
+    on a phone (`topDocked`, `docked`, `dock`, `restack`), Escape closing the top one; it has no More panel;
+  - `history.scrollRestoration` is `manual` from a layer's entry on, so a step down leaves the song scrolled where it
+    is, and `auto` again once the page is back at its own entry, for a reload;
+  - a history that refuses entries (a `pushState` that throws) turns it off: the layers open and close as before,
+    and Back leaves the page (test_viewer_layers.py).
+- **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
+  harptab.js alike through layers.js's `toolbar(bar, head)` (`{ wide, place(), edge(), room(pill, docked) }`, neither
+  script holding a copy):
+  - `place()` puts `#bar` right after `head()` (`.page > header.head`; a songbook's shown song's own, `#sheet`'s
+    parent's `:scope > header.head`) while `wide` (`TOOLBAR`, `(min-width: 1200px)`), back where the page wrote it
+    (before `#pill`) while narrow, the focus kept on the control that had it: at load, and as `wide` changes; the tab
+    order changes with it (the toolbar right after the title);
+  - viewer.css's `@media screen and (min-width: 1200px)` block: sticky at the window's top once the title scrolls
+    away, on the page's background, `z-index` 6 (over the song, under every layer and popover), a row of pills in the
+    phone's order, none pushed to the end, 56 px tall (`--toolbar`); `--foot` is the safe area alone there, and
+    `html:not([data-full])`'s `scroll-padding-top` keeps what is brought into view below it; the bar's
+    `html[data-panel]` inset is below 1200 px alone;
+  - the key's pill keeps its floor (`min-width` 172 px: − and + at 44, the key at three quarters of "Ab mixolydian"),
+    and where a rail on either side leaves `.bar-in` (a container, `toolbar`) under 37.5 rem, the tools are their
+    icons alone, their words visually hidden, still their names;
+  - it never slides away (the scroll handlers slide the bar below 1200 px alone); while autoscroll counts down and runs
+    it is `bar[data-asleep]` (`visibility: hidden`, its room kept: viewer.js `dock()`, harptab.js `showScroll()`, at
+    every width, where below 1200 px viewer.js hides the bar and harptab.js slides it, harptab.js's `showScroll()`
+    again as the window crosses 1200 px), and `edge()` writes `--toolbar-bottom` on `<html>`, only when it changes (on
+    scroll, resize and full screen's coming and going too), which puts the pill under it;
+  - a card or a numeral's tooltip goes above its chord only where it clears the toolbar while it is stuck to the
+    window's top (`place()`, `placeTip()`: `barFoot()` the ceiling, else the window's top: a card may cover the unstuck
+    toolbar's pills while it is open; the window's foot the floor, `barTop()`); `layout()` takes `--toolbar` off the
+    window's room for columns (`toolbarRoom()`, none in full screen); full screen hides it as the bar
+    (`data-controls`), its handle staying at the window's foot.
+- **The song's end**: `.page`'s padding is the bar's room (`--foot`), which `layout()` measures columns against (from
+  1200 px less the toolbar's at the top), and the pill's while it shows (`--pill`) below 1200 px alone: from 1200 px
+  the pill sits under the toolbar, its room the toolbar's at the top (`room()`), and `html[data-pill]`'s `--pill` is
+  0 there, so a song laid out again while it shows keeps its columns (test_viewer_layout.py); the half screen of
+  over-scroll is `.page::after`, never in it, and print drops it.
+- **The line being sung** (viewer.js `lightSung`, viewer.css `.l.sung`; test_viewer_sung_browser.py): while autoscroll
+  is on, the line of `songLines` (the lines `pinyin` reads) that the data's `sung` names at the lyrics' clock:
+  - `sungClock`, in ms (`at`, and `since`, null while it stands): `run()` starts it once the count-in is over
+    (`goClock`), `standClock` stands it in `pauseScroll` and `countdown` (Scroll pressed again while it runs) and while
+    the page is hidden, which draws no frames (`visibilitychange`; it goes on once shown, never while hidden), the line
+    lit staying; `endScroll` puts it back at 0, none lit; the line lit is the last timed line's at or before it, none
+    before the first, nor for one sung nowhere (null);
+  - a tap on a timed line's words, never its chords (whose card opens), while autoscroll is on sets it at the line's
+    first time (`timeOf`); a finger pauses the scroll as ever, a mouse click pauses nothing; the scroll's speed is its
+    own;
+  - a band behind the line, `--sung` (light `#fdf1e4`, dark `#2f2418`, in both dark copies), a box shadow past its
+    edges, so nothing on the line moves and a Chinese line keeps its columns with pinyin; its words and chords 4.5:1
+    on it; no transition; none on paper (`@media print`);
+  - none without `sung` (no timed lyrics, too few lines met) nor in a songbook, whose data carries no lyrics.
+- **No page takes a key** (the owner's choice of 2026-11-22, for Vimium: "Remove the keybindings that caracole takes
+  entirely", D16 B's pedal map among them; test_viewer_keys.py, test_web_page_search.py's slash test,
+  test_web_guitar_browser.py): no viewer page (a sheet, a version's, a songbook, a harmonica tab's), the library page or
+  the Guitar Pro page binds a key on the document. Space, Enter, the page keys, the arrows and letters are the
+  browser's (and Vimium's): a page turner's pedal scrolls the page as the browser does, a scroll by hand that pauses
+  autoscroll (viewer.js's frame); Home and End pause it at once, their key still the browser's. Only caracole's own
+  controls keep theirs: a focused chord's or hole's Space, a dialog's Escape and Tab, an open layer's or panel's
+  Escape, a widget's arrows (the rail's tabs, a segmented control, the tablist), the search box's Enter, ↓ and Escape.
+  screen.js `steer`: a pointer's press on the bar's `#scroll` or a pill button takes no focus (`pointerdown` and
+  `mousedown` prevented, the click as ever), so that no button the bar hides holds the next key; `#scroll` gives the
+  pill's `#go` the focus only when it had it as it was pressed (the keyboard's own press). A songbook goes from song to
+  song by its pagers' and its contents' links and a swipe; no key changes the version.
+- **Columns** (from 1100 px, on the screen alone, viewer.css; test_viewer_layout.py) only where the whole song shows
+  that way, its end in the last column (`layout()`): the fewest that do, two to five (`MOST_COLUMNS`), each at least
+  the song's widest line (`widest()`: each `.sec > .l` and `.tab` as wide as its content, `.sheet.measure`, after
+  `fit()`) within `COLUMN_EM`, 16 em at least and 24 em asked at most (a song of long lines as before, the owner's
+  narrower columns, D8), the owner's ask of 2026-11-18; at the reader's own text size, never a smaller one, spread
+  across the window with 5 % of the room each side, the room over widening the columns (`column-count`), the gap
+  narrower from three; `data-columns` says how many, which viewer.css keys on (`:not([data-columns="1"])` the wide
+  page, a rule a count); else one column, `--fs` + 3 px, as a harmonica tab's page (no `data-columns`). A trial
+  count's `fit()` runs in one column that wide (`fitIn`), never in balanced columns.
+  - Autoscroll reads a song in columns in place (viewer.js `columnsEnd`, test_viewer_scroll.py's columns tests): each
+    frame goes no further than brings `#sheet`'s top to the top of `toolbar.room()` (the key map's cap in columns),
+    never back up, nor past the page's end; there it pauses "Paused · end of song", as one column does at the page's
+    end (`moving()` false: the screen back to its minutes, the bar back, the loop stopped), at once for a song with no
+    `sung`, else once the lyrics' clock passes `SUNG_END` (the last entry's time where it is `[ms, null]`, LRCLIB's
+    empty stamp at the lyrics' end; else the last's and the timed lines' median gap, 3 s at least), running and
+    lighting lines until then.
+- **Full screen** (the sheet viewer's) is one of those layers, its element the handle (page.py `_HANDLE`,
+  `button.handle#handle`, after the pill): `open(handle, opener)` sets `html[data-full="on"]`, which hides every
+  element marked `data-controls` (the bar; a new control that full screen hides is marked so, nothing else changes),
+  `.facts` and `.why` (viewer.css, the screen's alone), and `railOn()` and `drawNecks()` read it (the rail and the
+  necks' sheet gone, the song in the width they leave):
+  - opened by the settings' Hide controls (`_FULL_ROW`, `#full-open`, the first of `#places`) or a double tap beside
+    the song: layers.js `doubleTap(root, skip, then)` (two clicks within `DOUBLE_MS` 350 ms and `DOUBLE_PX` 30 px,
+    neither inside `skip` by the click's dispatched path, a keyboard's never) with `MARGIN_SKIP`, the song's own
+    elements and the controls, which the harmonica page extends with its own (one selector, in layers.js);
+  - closed by the handle, Escape or Back; a double tap while `data-full` is set does nothing; on a phone a layer opened
+    over it takes its place (the controls back), from 900 px one opens over it; it pauses no scroll
+    (test_viewer_full_screen.py).
+- **The rail is sized** by viewer.css's `--nk` (1.15: the owner's 15 % over the first 300 px), its width, padding,
+  text and targets alike.
+- **Settings kept for every page at once**:
+  - **The necks**: whether the rail shows (`state.necks`) is the one setting kept for every page at once:
+    - localStorage `caracole-viewer-necks`;
+    - and `necks=0` in the address, which book.js's `carryScreen` takes on to a songbook's next address, for its
+      sandbox with no storage, as a link to another of the song's pages does (a version's in the list, a harmonica
+      tab's and its ‹ back to the sheet, viewer.js `screenChoices`, the view's `carry`, harptab.js `backToSheet`);
+    - with its Hide and the bar's button in step (test_viewer_necks.py).
+  - **Pinyin**: so is the settings' Pinyin (`state.py`, off at first: localStorage `caracole-viewer-pinyin`, `py=1` in
+    the address, which `carryScreen` takes on too), each Chinese character's reading over it, between its chord and
+    it:
+    - pinyin.py reads them at render time (pypinyin in context, a Traditional sheet in Simplified characters through
+      normalize.py's table, its 著 as 着 but in a word Simplified writes with 著) into the data's `pinyin`, a reading
+      per character of each `section.sec > p.l`;
+    - viewer.js draws each as a `<ruby>`, its row of the line kept by every column, so a chord stays over its
+      character's column, on or off, at 390 px too (test_viewer_pinyin.py).
+  - **Chinese characters**: so are the settings' Chinese characters, Simplified or Traditional, a segmented control
+    right above Pinyin, where Pinyin's row shows (`state.trad`, Simplified at first: localStorage
+    `caracole-viewer-hanzi`, `trad=1` in the address, which `carryScreen` takes on too):
+    - hanzi.py converts every text the sheet writes in its words (page.py `_written_texts`: its lines, the notes
+      before the song and their peek, the sections' labels, its tabs) at render time with OpenCC, word by word (发 發
+      or 髮), into the data's `hanzi`, `simplified` and `traditional` by the text;
+    - a sheet is written in the script most of its own characters are, and shows as written in it: a Traditional
+      sheet's Simplified is `tw2s`'s, a Simplified one's Traditional `s2tw`'s;
+    - each a character for a character (one of another length made again a character at a time), which viewer.js cuts
+      where the page cut the text, each reading over the character shown;
+    - and the song's title, its artist's name and the page's title, each judged alone (`hanzi.names`), in a
+      `song-names` block on a page whose sheet is Chinese (page.py `names_table`, `is_chinese`), each element that
+      shows one marked with it as written (`zh_attr`, `data-zh`):
+      - sheet.html's and a version's header;
+      - a songbook's contents, pagers and headings (book.js draws them on its contents, viewer.js on a song);
+      - a harmonica tab's page's heading (harptab.js reads the choice kept, no row);
+      - the library page's lines and artist headers, by each card's `hanzi` (library_page.py, a song whose sheet's PDF
+        record names its `script`: `render.chinese_songs`), library.js reading the choice kept
+        (test_viewer_hanzi.py, test_library_page_hanzi.py).
+  - **The Instrument**: so is the Instrument (`state.inst`, the guitar at first: localStorage
+    `caracole-viewer-instrument`, `inst=` in the address while it is another, which `carryScreen` takes on too):
+    - a songbook song's own version may name one, where it starts, and the songs after it on the player's (the one it
+      came with, or the last chosen there by hand: book.js `player`), which never moves the song;
+    - every instrument's shapes are instruments.py's, per root in the data's `voicings` (viewer.js looks them up);
+    - one with no capo (the piano) names the chords as they sound (viewer.js `capoNow`, version.py `for_instrument`);
+    - and the menu offers only what the page draws, an instrument of another kind once its script registers it
+      (instruments.js documents that API);
+    - test_viewer_instruments.py, test_viewer_instruments_page.py, test_viewer_sound.py.
+  - **A numeral's tooltip**: so is the view of a numeral's tooltip (the chord's notes on a twelve-note circle,
+    or tiles over a keyboard: localStorage `caracole-viewer-tipview`, the circle with none):
+    - it draws only what `tones` (with each note's pitch class) and `keyScale` give;
+    - a chord's card opens it too, by its chord, with the chords' names alone (its Circle & keyboard, viewer.js
+      `tipDraws`): test_viewer_numerals.py.
+  - **The theme**: so is Aa's theme, Auto, Light or Dark (screen.js, `html[data-theme]` `light` or `dark`, none
+    for Auto, the system's; viewer.css's palette on screen, paper light):
+    - localStorage `caracole-viewer-theme` (`auto`, `light`, `dark`), and `theme=` in the address while it isn't Auto,
+      which `carryScreen` and `screenChoices` take on (`caracoleScreen.carry`);
+    - applied by screen.js in the head, before the body is drawn (no other palette painted first on a slow phone), so
+      a songbook's contents follow it too; Reset all leaves it;
+    - the library page is not affected (test_viewer_theme.py).
+  - **Keeping the screen on**: so, last, are the minutes the screen stays on after the last touch (D18 C), More's Keep
+    the screen on (`#awake-row`: `#awake-down`, `#awake-at` "Off" or "10 min", `#awake-up`; Off to 60 by 5, 10 by
+    default, `caracoleScreen.MINUTES`); the harmonica tab's page has no control and follows them:
+    - localStorage `caracole-viewer-awake`, and `awake=` in the address while they aren't 10 (`awake=0` for Off), which
+      `carryScreen` and `screenChoices` take on (`caracoleScreen.carry`); Reset all leaves them;
+    - screen.js is the one place a page asks for a screen wake lock (`awake(moving)`, called by viewer.js and
+      harptab.js with their `moving()`, unguarded; its `sync()` again wherever autoscroll starts, pauses or ends):
+      wanted while the page shows and it moves by itself or the minutes haven't passed since the last `touchstart`,
+      `pointerdown`, `keydown`, `wheel` or `scroll` (captured, passive) or the page shown again, `performance.now()`
+      the one clock, one timeout for when they run out; asked again when the page shows again after the browser let
+      go of it (its `release` event); `html[data-awake="1"]` while one is held;
+    - never through `navigator.permissions.query`, whose answer Android's WebView gets wrong ("denied" while it grants
+      the lock); a request refused is asked again at the next touch, key or wheel, never a scroll
+      (test_viewer_awake.py, its fakes helpers/viewer_pages.py's `WAKE_LOCK`, `LONG_TIMERS`, `DENIED`).
