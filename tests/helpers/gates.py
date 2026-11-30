@@ -76,7 +76,9 @@ GATES: tuple[Gate, ...] = (
 
 
 def needed(changed: list[str], gates: tuple[Gate, ...] = GATES) -> list[Gate]:
-    """The gates a change of these paths needs, in GATES' order."""
+    """The gates a change of these paths needs, in GATES' order. An AGENTS.md, in any folder, is notes for whoever
+    changes the code beside it: no build reads one (the wheel leaves them out), so it asks for the suite alone."""
+    changed = [path for path in changed if path.rsplit("/", 1)[-1] != "AGENTS.md"]
     wanted = [gate for gate in gates if gate.wanted(changed)]
     superseded = {name for gate in wanted for name in gate.supersedes}
     return [gate for gate in wanted if gate.name not in superseded]

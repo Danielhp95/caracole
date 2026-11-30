@@ -1,0 +1,362 @@
+# AGENTS.md: web/: caracole serve
+
+Routes by area, the router, what keeps other sites out, jobs and requests.
+
+## `web/`
+
+`caracole serve` (commands/serve.py).
+
+### Routes by area
+
+- **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
+  - the page: guitar_page.py, guitar.js, guitar.css: the tracks laid out, each muted on its own with
+    `changeTrackMute`;
+  - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
+    part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
+    reads the header's pixels;
+  - a song's kept Guitar Pro files are `inbox.guitar_files`, which library_page.py (`guitarPage`),
+    songbook_section.py (a set list's `guitar`) and render.py (the viewer's `guitar`) read too.
+- **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
+  song's auto sheet from the video pasted.
+  - `caracole youtube --sheet --progress` queued under `jobs.YOUTUBE_SHEET` and the song's key (never joining its
+    lookup), its stages its line's steps (status.py, outcome.py `YOUTUBE_STEPS`).
+  - Offered only where `youtube_fetch.route_problem` says it can be made, the request form saying why not otherwise
+    (library_page.py `server.youtube`, a card's `youtubeSheet`).
+  - `POST /youtube/search`: a search's first video (`caracole youtube --search --progress`, `jobs.YOUTUBE_SEARCH`,
+    among `INDEX_READS`), and `GET /youtube/thumb/`, its thumbnail.
+  - `GET /api/youtube/video` and `POST /youtube/video`: a video pasted into the library page's search box
+    (`caracole youtube --video --progress`).
+- **transcribe_routes.py** is `POST /transcribe` (`song`, `identity`): a song's lyrics transcribed from its own
+  audio, its auto sheet made again over them; and `GET /transcribe`, read-only, for the page's script alone
+  (`script_only`, as /jobs.json): the served `server.transcribe` member as of now, `library_page.transcribe_member`,
+  the one function the page is built with too.
+  - `caracole transcribe --progress --song=…` queued under `jobs.TRANSCRIBE` and the song's key (`transcribe_steps`,
+    titled "Lyrics from the audio: Artist - Title"), never joining its lookup nor a lookup it, one at a time a song
+    (pressed again, the job waiting or running is the answer), and the queue's, never the lane's, so two songs' run
+    one after the other; its view the song's (`kind` "song"), its stages its line's steps (status.py `STAGE_LINES`
+    vocals and words, outcome.py `TRANSCRIBE_STEPS`), Ready once its chords stage made the sheet, as a YouTube
+    sheet's.
+  - Refused 409 where it can't run (`youtube_fetch.transcribe_reason`, "No lyrics transcribed here: …") and for a
+    song not offered one (`transcript.why_not_offered`, in the command's words "… isn't offered a transcription: …").
+  - `force=1` (Transcribe anyway) queues `--force`, refused as `why_not_offered(anyway=True)` says; `none=1` (Not
+    sung: chords only) `--none`, titled "Not sung, chords only: Artist - Title", refused as
+    `transcript.why_not_unsung` says ("… can't be said not sung: …"); both, 400.
+  - Offered only on the served page, from served-only data: library_page.py `server.transcribe` (`transcribe_member`:
+    `ok`, `why`, `songs`, `nothing` and `unsung` (Transcribe anyway, heard nothing or the owner's mark, its hint "You
+    said it isn't sung.") and `transcribed` (Not sung: chords only), all four `transcript.offers` when `ok`, `time`
+    `transcribe_time` when `ok`, else `[]` and `""`, and `hears`, `ok` with `[autochords] transcribe` on, which the
+    dialogs' lines read; the phone's LibraryPage.kt the same shape, `hears` false), the cards' own data
+    unchanged (the phone writes the same cards, and its member says it can't); library.js `transcribeOffer` (and
+    `overrideOffer`, Transcribe anyway or Not sung) on a card, and requests.js on the newest request that ended Ready of
+    a song offered one (matched by `display`, the name a song's requests go by, none while a request of it waits or
+    runs), through `caracoleLibrary`'s `offeredSong`, `transcribeHint` and `transcribing`; asked for, neither offers it
+    while its request waits or runs.
+  - Where `ok` is false, `transcribeOffer` is `heardElsewhere`: a song not ignored with an auto sheet (`auto`) and
+    lyrics `missing` has one hint line, `p.hint.transcribe-elsewhere`, `why` as it is, no button; the phone's `why`
+    (LibraryPage.kt `TRANSCRIBE_PROBLEM`) says where its words are heard: "No lyrics site has its words. The computer
+    hears them from its own audio of this song." (test_web_page_transcribe.py, PhonePageDataTest).
+  - Read again live, never left to a reload (library.js `readTranscriptions`, one GET at a time): once a song's job the
+    page follows is over (`offerAfter`) or a request the Journal saw waiting or running is over
+    (`caracoleLibrary.requestOver`), when the song is offered one of the four or may be (`mayBeOffered`: its card's
+    lyrics `missing` and `youtubeSheet` or `auto`), and only where `server.transcribe.ok`; each song whose offer changed
+    has its card made again where it was made (`cardAgain`, `refill`), and requests.js draws its answer again
+    ("caracole:transcribe"). So a sheet from a video that found no lyrics offers it at once (the sheet's lyrics stage
+    asks LRCLIB, Megalobiz and AZLyrics, each noting its miss), a transcription that failed on the GPU offers it again,
+    and one made from a terminal meanwhile no more.
+- **audio_routes.py** is an audio file uploaded from the library page, made into its song's auto sheet:
+  - `POST /audio/upload?name=` (a `bytes` route, `audio_store.AUDIO_MAX`, 128 MiB, one body: the form token in its
+    header, the cross-origin check, refused unread past it): the bytes staged (`audio_store.stage`, `named` the uploads
+    the waiting and running jobs name, `jobs.uploads_named`, so a new one lets go of every other; `sweep` first), the
+    answer its id, name (a name to show alone), size, format, length, tags, the song they name (`guess`,
+    audio_sheet.py `names_of`) and the library's song of it (`song`: `has_sheet`, `sheet`, and `audio`, "purchase",
+    "youtube", "upload" or null, so the dialog says what the file replaces; sent from a card with `song` and
+    `identity`, that song, whatever the file names: 404 none, 409 another's identity, before anything is staged); each
+    `AudioError` its status and words. A file staged and then not used (a refused Make sheet, a Cancel whose upload had
+    already arrived, the page left) is let go by the next upload or the hour's sweep.
+  - `POST /audio` (`upload`, and `song` with `identity`, or `artist` and `title`, written to wanted.txt first with the
+    file's album and length): `caracole audio --progress --upload=<id> --song=…` queued under `jobs.AUDIO_SHEET` and the
+    song's key (`audio_sheet_steps`, by the id, never a path), "Sheet from an audio file: Artist - Title", the queue's,
+    never joining its lookup nor a lookup it; asked again while one waits or runs, that one is the answer and the
+    second file is dropped; its view the song's, its steps outcome.py `AUDIO_STEPS`, Ready as a YouTube sheet's.
+    Refused 409 ignored or with a human sheet (a purchase or YouTube's audio never: the owner's decision of
+    2026-11-25), 400 or 404 an upload not staged.
+  - `POST /audio/drop` (JSON `{"upload"}`): deleted now, 409 while a job names it.
+  - 409 for the upload and Make sheet where this caracole makes no chords ("No sheets from audio files here: …",
+    `audio_reason`).
+  - Make sheet and a drop hold the store's lock (`audio_store.held`, an RLock) from what they read of the queue to what
+    they change; an upload reads the file first and then the jobs' uploads under it (`stage`'s and `sweep`'s `named`, a
+    function called under the lock), so an upload from another tab never lets go of a file Make sheet is queueing, and
+    no route waits for another's file to be read
+    (`test_web_audio.py::test_an_upload_from_another_tab_while_make_sheet_queues_never_lets_go_of_its_file`,
+    `::test_an_upload_holds_the_store_only_to_read_the_jobs_uploads_and_let_go_of_the_others`).
+  - The page's side (library.js `audioDialog`, `audioSheet`; filter.css): where library_page.py's `server.audio`
+    (`audio_member`: `ok`, `why`, `limit`, `too_big` the route's words for a file past it; the phone's LibraryPage.kt
+    the same from `Phone.audioProblem()`) says so, the bar's
+    "+" (`#add-audio`, before Filter, and its hidden `#audio-file`, made by the script alone: none on the file, nor on
+    a phone that makes none) and a file dropped on the Library while it shows open `dialog#audio-sheet` (a sheet from the bottom under
+    720 px, sliding up there alone): XHR's upload, sent as `application/octet-stream` (a File's own type is refused
+    415), its count `aria-hidden` beside the live region, which says only its start and its outcome; a file past
+    `limit` refused unsent in `too_big`'s words; of several files the first, the dialog saying so; a file dropped on
+    the open dialog a new choice; the guess in Artist and Title, the library's song and what the file replaces; its
+    hint, and a card's entry's title, saying the words heard from the file only where `server.transcribe.hears` (never
+    the phone); Make sheet through `sendRequest`, the request form's own path (the line under the bar, `track`); Cancel
+    or Escape `POST /audio/drop`. A card's Sheet from an audio file… (not ignored, no human sheet by its `files`, a
+    purchase or YouTube's audio no matter: the cards' data unchanged) opens it for that song, its names not to edit, and
+    posts its `songForm` in place (`song`, `identity`, `upload`; `form.audio-sheet`, a class the dialog shares, whose
+    box filter.css gives `dialog.audio-sheet` alone), its upload sent with the song so the dialog says what that song's
+    audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a
+    drop load another page (library.js `keepDrops`): a file dropped where nothing takes it, or a link or text outside a
+    field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
+- **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
+  request and no lock: its state, the tab's names, its artist's page, `guess`, the library's `song`, `hits` as
+  /api/search's `index` items) and `POST /ug/link` (`caracole ug --link --progress` queued under `jobs.UG_LINK`, among
+  `INDEX_READS`, its stages `UG_LINK_STAGES`, when the state is `auto`; 409 known, other or gone, 429 not now).
+- **lyrics_routes.py** is a song's lyrics looked up under a name the owner types, for the card's panel (library.js
+  `lyricsPanel`, below):
+  `POST /lyrics/search` (`song`, `identity`, `artist`, `title`: `caracole lyrics --song --as` queued under
+  `jobs.LYRICS_SEARCH`, the lane's, a lookup the owner presses, never sent by the page by itself; 202 `{job, url, as}`,
+  `as` the name the command reads from the fields joined, lyrics_search.py `typed_name`, never the fields as typed;
+  pressed again, the search on its way, its `as` that one and `said` naming it when another was typed), `GET
+  /api/lyrics/search?song=` (no request, no lock, no write: `[lyrics]`' `as` and `picked`, `picked_why`
+  (`transcript.picked_without_lyrics`), the audio's `length`, the kept search however old, `lyrics_search.last_search`,
+  past its week the name and the day alone, no row, `line` None; the song's `lyrics` and, pending under its `as` with
+  no record, `lyrics_note` ("Its lyrics are asked for again under “…”, tonight or at a lookup."); with `card=1` its
+  card as `/jobs.json` gives one;
+  its `as`, the `length` its rows were scored against, rows each with `far` (`lyrics_search.far`) and `facts` (its
+  line as the command lists it, `row_facts`), `asked` (`asked_line`: the name it asked under and when), `said`, `state`,
+  `instrumental`, `pickable`, `notes` (`lyrics_search.notes`, the command's lines of each site with no rows) and
+  `line`, its last line's words, `lyrics_search.last_line`; and `picked_note`, the card's sentence of the record
+  picked), `POST /lyrics/pick` (`record`, a row of the kept
+  search within its week, 409 "Search again: …" else; its site on; `caracole lyrics --record --progress` under
+  `jobs.LYRICS_PICK`; another record while a pick waits or runs refused 409 in words, never dropped) and `POST
+  /lyrics/clear` (`caracole lyrics --clear` under `jobs.LYRICS_CLEAR`; 409 nothing to clear); each 404 no song, 409
+  `same_song`, 409 ignored (test_web_lyrics_routes.py). The phone answers the four alike (server/routes'
+  `LyricsRoutes`, vectors/web/lyrics_routes.jsonl, WebReplay.lyricsRoutes), its searches, picks and clears run by
+  LyricsRunner.
+  - The card's panel (library.js `lyricsPanel`, card.css `details.lyrics-search`) is served where the data's
+    `server.lyricsSearch` is true (`WebControls.lyrics_search`, which library_routes.py sets; last in the member, the
+    phone's LibraryPage.kt `true` at the same place; the cards' own data unchanged), for a song not ignored with no
+    request of it waiting or running (`freeToAsk`): open in what needs you, before `transcribeOffer`, for a song with
+    lyrics `missing` (the lyrics sites before Whisper), else folded right under the foot, a part of its own. Opened
+    it reads the GET once; only its Search (or Enter in its fields) posts `/lyrics/search`, never the card opening,
+    typing or a timer. The search, a job of no song's, is followed on `/api/jobs/N` (`followSearch`, kept by song id
+    in `lyricsSearches`, so a card drawn again meanwhile follows it), its live line (`p.lyrics-said`, a status
+    region kept in the accessibility tree while empty) "Asking LRCLIB, Megalobiz and AZLyrics under “…”…", then the
+    GET read again and drawn with its words as given, none composed on the page but its controls' and the search's
+    progress: `search.line`, `search.asked`, `picked_note`, `search.notes` (lyrics_search.py `notes`, the command's
+    own lines) and each row's `facts`. Its form is the pasted
+    link's (`.link-form`, `.f`), its rows the drawer's version rows (`ol.vrows`, `.vrow`, `.ver`, `.stars`, `.note`,
+    `.vbtns`, `.inuse`, `.cur`), its notes `.hint` lines; a long list grows the card (from 1200 px the pane scrolls).
+    A busy button is `aria-disabled` (`busyWith`), never `disabled`, so the focus a key gave it stays; a card drawn
+    again while its panel held the focus gives it to the same control (`lyricsFocus`, `lyricsRefocus` in `refill`,
+    for the line being drawn again alone: another song's touches no focus).
+    Use these lyrics and Clear the pick post in place (`postHere`: the focus to the song's line, the panel hidden,
+    the line following the job, a refusal said in the panel's line), and once that job is over the offers are read
+    again (`lyricsJobs`, `readTranscriptions`). A search it followed over, it reads the GET with `card=1`: a song the
+    search asked anew (its `lyrics` changed: missing, pending now) has its card drawn again (`songAgain`, as a job's
+    view's card is, the focus kept by `refill`) and the offers read again, so Transcribe the lyrics goes with no
+    reload. A search over 7 days old lists no rows, its asked line alone (test_web_page_lyrics_search.py).
+- **offline_routes.py** is `GET /api/offline`, the manifest caracole's Android app copies the library by (read-only:
+  each file the written index.html links to, as `WebApp._file` sends it now, its bytes' SHA-256 and its headers;
+  test_web_offline.py).
+- **peer_routes.py** is `GET /api/peer/state`, this library's units for another caracole to compare, with the schema
+  its database is at (`schema`), what it agreed on with the asker and the answers its imports of the asker's files
+  kept (`kept`), the settings a phone takes (`settings`, politeness.py) and the form token (no wider than a
+  page's, which any client that reaches the server reads, for a sync's `POST /peer/pull`); `GET /api/peer/unit` and `/api/peer/file` (peer_sync.py, read-only, as
+  `/api/offline` is); and `POST /peer/pull`, `caracole peer pull` queued as any change (test_web_peer.py).
+  - A push, the phone's (peer_push.py): `POST /peer/push/new`, `/peer/push/file` and `/peer/push`, `json` and `bytes`
+    routes with the form token in their header, then `caracole peer take --progress DIR` queued; `POST
+    /peer/push/drop` (`{"push", "from"}`, the token in its header) deletes a push never sent, asked by the caracole
+    that opened it, as a send is (`peer_push.drop`: 404 none, 409 once its document was taken, its take queued).
+  - `GET /api/peer/index[?sites=]`: this library's site indexes as `caracole index export` writes them, a SQLite file
+    streamed from a temporary export (`cache_dir/peer/`), one at a time.
+  - `POST /peer/index/newer`: the part of them the phone doesn't hold (`index_transfer.export(have=)`), a `json`
+    route (the form token, `HAVE_MAX` 1 MiB) that is a read: what the body says is data (`index_transfer.read_have`,
+    400 in its words), compared with this side's records alone, nothing written but the temporary export, no lock;
+    streamed as the whole is, one copy at a time. The phone asks it first (PeerClient.indexNewer, its document
+    core.index.Have) and the whole on a 404 or 405 (an older computer) or a 413 (its document too large) alone,
+    any other refusal (a 400 among them) its index stage's failure.
+- **sync_routes.py** is the library page's Sync tab (its label Share; library_assets/sync.js, sync-tab.html,
+  sync-panel.html), the sync redesign's §3.4.1:
+  - `GET /api/sync`: this caracole, its `device` (`computer`, the phone's `phone`), its songs and songbooks counted;
+  - `POST /sync/test`: one `GET /api/peer/state` of the other caracole, nothing written, its counts, newest index read
+    and the last sync in words (`tested_words`), refused as a comparison is;
+  - `POST /sync/compare`: one `GET /api/peer/state`, then a `GET /api/peer/unit` for each songbook that differs and
+    the other has; compared with the kept answers (`peer_sync.merged_kept`), as `peer sync` compares; each
+    difference's `names`, `change`, `part` and `with` (`peer_sync.names_of`, `change_of`, `part_of`,
+    `listed_songs` of both sides' songbooks), `songbooks` (both documents of each that differs), `indexes` (the sites
+    newer on either side; none with a caracole of another schema, `indexes_skipped` saying why, null else); kept 10
+    minutes (`Compared`, its `found` for a Sync's scope: one kept without it has every conflict it proposes chosen
+    first);
+  - `GET /api/sync/unit` (script only): a kept comparison's unit, both documents, the other's asked now, an import's
+    read from its staged file (`sync_file_routes.file_unit`, as the phone's `SyncEngine.documents` reads a file's);
+  - `GET /api/sync/indexes`: each site's newest read and tabs (`index_transfer.newest`, `tab_counts`), which the
+    phone, a client, reads;
+  - `POST /sync/apply`: `parts` (`parts_of`; none sent, all three), a conflict of those parts (`peer_sync.in_scope`)
+    with no side refused, then `caracole peer sync --push [--parts=…] --compared HASH --choose=…` queued, a job of
+    kind `sync`.
+  - The phone's server/routes/SyncRoutes.kt answers the six alike (SyncJson; vectors/web/sync_routes.jsonl, under
+    UTC, which `WebReplay.syncRoutes` replays with the other side's `peer_units`), but its `device` `phone` and the
+    computer's `kind` `computer`; `tested` is Settings' Test too, and `alone(address)` the unattended sync (the three
+    parts, `Conflicts.LEAVE`, none queued while one with that address waits or runs).
+- **sync_file_routes.py** is the sync's Export and Import a file: `GET /api/sync/sizes` (what an export would hold:
+  the library's bytes, its songbooks, the indexes' bytes by SQLite's dbstat, `peer_file.indexes_size`, and their
+  tabs), `POST /sync/export` (`peer_file.export_file` of the parts named into `cache_dir/peer/`, one at a time) and
+  `GET /api/sync/export` (that file once, an attachment named `peer_file.file_name`, streamed); `POST
+  /sync/import/open` and `/sync/import/part` (a file sent in parts, `json` and `bytes` routes with the form token in
+  their header, staged by peer_import.py for `caracole peer import`), `POST /sync/import/compare` (the staged file
+  read whole and compared as `caracole peer import` compares it, `sync_routes.comparison_answer`, kept as a
+  `Compared` of source `import:<id>`, kind `file`, holding the file's parts; refused in peer_file.py's words and
+  deleted) and `POST /sync/import/drop`.
+  - `POST /sync/apply` on that comparison reads the staged file again (409 `STALE` once this library moved) and queues
+    `caracole peer import --yes --progress [--parts=…] --compared HASH --choose=… -- FOLDER` under `import:<id>`, a
+    job of kind `sync` (`status.PEER_KINDS`), "Sync with a file from <name>".
+  - `caracole peer sync`'s index stage gives a site read more recently here through these routes
+    (peer_import.py `Uploader`: open, parts, compare, apply of the indexes alone, then `peer_push.wait_for`), and
+    takes one read more recently there (`peer_sync.Peer.index`, then `index_transfer.merge`), each counted for its
+    report (`{"event": "report"}`, `jobs.Job.report`, `jobs_routes.peer_outcome`'s `report`).
+  - The phone's SyncFileRoutes answers alike (vectors/web/sync_file_routes.jsonl, its routes' limits among them).
+
+### The router
+
+- web/__init__.py names its parts, and web/app.py's docstring the modules of routes and the checks every request
+  passes.
+- app.py is the router and what every route shares (`Request`, `Response`, the answers' shapes, `WebApp.db()`,
+  `.overrides()`, `.submit()`, `.queued()`).
+- A route lives in its area's `*_routes.py`, as a `Route` in its `ROUTES`, which the router gathers from every such
+  module, and a line of its docstring (test_web_app.py checks both): neither a new route nor a new module of them
+  changes app.py.
+- A route declares its body's kind and limit (`Route(..., body="form"|"json"|"bytes", limit=bytes)`): server.py asks
+  `app.body_limit` before it reads a body (16 KiB for an unknown path); a `json` or `bytes` route needs the
+  cross-origin check and the `X-Caracole-Form-Token` header, a form route its `csrf` field.
+- A route refuses with `pages.Refused`, which `WebApp.handle` answers as the message page, or to the page's script as
+  JSON: every refusal as data.
+
+### What keeps other sites out
+
+- Every `/api/` read is refused to another site's fetch (`security.own_page_read`), and every write passes
+  security.py's cross-origin check and carries the form token.
+- **The one exception is Make this my version from Export PDF**, the owner's explicit choice:
+  - `GET /export.pdf?…&mine=1` (export_routes.py), a plain link the sandboxed viewer follows, queues
+    `caracole render --song --version --mine` with no form token and no cross-origin check.
+  - A site could change a song's saved version with a link of its own; nothing is lost (Reset or another version
+    undoes it), and the host-name check holds for it as for every request.
+  - Widen it to nothing else without the owner (security.py,
+    `test_web_export.py::test_mine_is_a_plain_link_with_no_token_but_the_host_check_still_holds`).
+- There is no sign-in, by the owner's choice: no access token, no cookie, no secret; whoever can reach the server may
+  use it, so it is for a network they trust (a LAN, a tailnet).
+- What keeps other sites' pages out is the host-name check (DNS rebinding), the cross-origin check, the form token and
+  `own_page_read`, with Referrer-Policy `same-origin` (header and every page's meta tag), so that a form a phone posts
+  over plain HTTP carries its Origin (`test_web_server.py::test_a_phone_on_the_lan_cancels_a_request`).
+
+### Jobs and requests
+
+- Beyond a wanted.txt line, every change runs as a `caracole` command queued in jobs.py (One caracole at a time,
+  the root AGENTS.md): in the queue, one at a time, or in the lookups' lane (`jobs.lane_of`: a lookup, a pasted UG link,
+  LaCuerda's search, an artist's page, a song's lyrics searched under a name, `lyrics --as`), up to `LANE` (3) at once
+  on workers of their own (`caracole-lane-N`), started at once unless the song has a job in the queue. The queue's
+  worker starts a job only while no lane job runs or waits, a lane worker the first lane job whose song has no job
+  running (`JobQueue._take`, which `_next` wraps; `jobs.song_of_job`, Make this my version's and a harmonica reading's
+  jobs the song's too, and a lyrics search's, `LYRICS_SEARCH`, no song's everywhere else, among `INDEX_READS`): a song
+  never has two jobs running, a lyrics search, its pick (`LYRICS_PICK`, `lyrics --record --progress`, the queue's and
+  the song's, `song_key_of`, joining no lookup), the pick taken back (`LYRICS_CLEAR`, `lyrics --clear`, the queue's and
+  the song's, no stages) and its transcription never at once
+  (`test_web_jobs.py::test_a_lyrics_search_and_a_pick_or_transcription_of_one_song_never_run_at_once`), and its own
+  job keeps its order (`test_web_jobs.py::test_a_songs_own_job_keeps_its_order`,
+  `::test_a_lookup_asked_while_the_songs_own_change_waits_or_runs_goes_into_the_queue_behind_it`). A queued one's
+  line counts what it waits for (`jobs.ahead`: a lookup the lane's before it, any other every one before it and every
+  lookup), and the Journal says its place among those queued in its own place, the queue's next "Queued · next,
+  after the lookups" while a lane job runs or waits (feed.py `AFTER_LOOKUPS`), every running one under Now in the
+  order they were asked (feed.py; test_web_feed.py); with no lane, as one queue, the phone's, to the byte.
+- The one line a request shows is status.py's, read from the job's steps and the song's state, never from which
+  commands ran: a step's label is that line while it runs ("Adding to the book…").
+- The library page's Requests tab (its label Journal), its last, says that line its own way (outcome.py): `#tab=requests`,
+  library_assets/requests.js, drawn from `/requests.json`: web/feed.py; no page of its own, every link and redirect to
+  a request is `/#tab=requests&job=N`, status.py `details_href`.
+  - Its finished requests keep their steps (feed.py `_finished`, `"steps"` right after `"reason"`): a lookup's, a
+    sheet from a YouTube video's, a transcription's, a sheet from an audio file's or a lyrics pick's that started
+    (`outcome.lists_steps`; the phone's
+    `Outcomes.listsSteps`, whose `RequestsRoutes` hands `Feed.feed` their chips), never one cancelled before it ran
+    nor a request of other commands.
+  - The four staged jobs over one song (staged.py: a sheet from a YouTube video, `YOUTUBE_STEPS`; a transcription,
+    `TRANSCRIBE_STEPS`; a sheet from an audio file, `AUDIO_STEPS`, the YouTube sheet's, its Audio step naming no site;
+    a lyrics pick, `LYRICS_PICK_STEPS`, Song, Lyrics, Chords and PDF, its Lyrics step naming the record's site) share
+    outcome.py's rules, each given its own stages (`_staged`, a `Staged`: its steps, the stage of its words that may
+    wait, the stage whose words its Ready says, the chords or the pick's lyrics, and the step that names a site and
+    which): `_staged_steps`, `_staged_holds` (Ready: what that stage says, the sheet's chords or the lyrics a pick took
+    and what they replaced, or why its words wait; a YouTube sheet whose lyrics were done but whose heard words failed:
+    "Chords only, no lyrics: the words couldn't be heard here (why)."; a YouTube sheet's one Words step is its vocals
+    and words stages) and `_staged_stopped` (Not made yet, a pick's Not kept: the first stage after the song's that
+    stopped it).
+  - A lyrics search (`LYRICS_SEARCH`, no stages) says its step's label while it runs, then its last line's words as
+    LaCuerda's search's (`_artist_read`: Searched, Nothing found, Not searched with Try again; cut at its first "; "
+    or " (" outside a “quoted” name, `_cut`, Status.kt's `cut`, so "(Live)" in the name is said whole); a lyrics pick
+    (`LYRICS_PICK`) is Ready once its lyrics stage kept them, its chords skipped but for no new lyrics said after what
+    it took ("… No audio to make an auto sheet from."), else Not kept: a wait or an error with Try again, a record
+    gone (`lyrics_pick.NO_LYRICS_NOW`, status.py `record_gone`) missing with none; failed after the keep it says so in
+    the command's last line ("Lyrics kept; the job failed after: …", `lyrics_pick.KEPT_FAILED_AFTER`, status.py
+    `_kept_failed`), and interrupted after it "Lyrics kept." before the stop; that pick taken back (`LYRICS_CLEAR`, no
+    stages) says its step's label while it runs, then its command's one line ("Cleared the record you picked for …",
+    `lyrics_pick.CLEARED`, status.py `cleared`; outcome Cleared and the rest of it), and for a song with no record
+    picked "Nothing to clear: …" (`lyrics_pick.NOTHING_TO_CLEAR`), an answer, never a failure; Status.kt and
+    Outcomes.kt alike.
+- The library page's lines read only its steps (`outcome.progress`: while a lookup runs, once it has run a second
+  (`BAR_AFTER`), its line, a song's or a result's row, is a bar of them, library.js `showLine`'s `barred`: a segment
+  a step, `segsOf`, then the step in hand, its site and `count`, `stepWords`, "Sheet · Ultimate Guitar · 3 of 7",
+  what a screen reader hears; while a nightly run holds the book, the view's `waits`, "Waiting for the book · 1 of
+  7", that step drawn waiting, `waitsIn`; ended otherwise than Ready, its words, and under them that bar frozen,
+  `drawSteps`' `.step-bar`, a picture for a screen reader, named by every step and its state; and the list of the
+  steps, `stepList`, also `window.caracoleLibrary.stepList`, the one function that draws one (a line a step: its
+  mark, name, site and what it found; once over, the skipped ones folded into one last line), shown in the frozen
+  bar's place while the song's card is open, following a running lookup under its bar), never the rest: a finished
+  one's outcome, a reason from its stages and its song's state (never made up: Not on the sites says UG has no
+  chords only once the fetch asked it, `SongFacts.asked_ug`), and its next step.
+  - Its steps are every one the lookup has from its start, a step whose every stage ended skipped kept in its place
+    (`skipped`), so the total only rises; a sync's, a take's and a request of commands still leave a skipped one out.
+  - `at` and `count` ("3 of 7") are the step in hand (`outcome._in_hand`): while it runs the running step, else the
+    first waiting, else the last; once over the first that failed, else none; the bar shows them while the request
+    runs, and the frozen bar once it is over. `doing`, right after them, while that step's running stage is a long
+    one that says what it does (status.py `LONG_STAGES`, `doing`: a YouTube sheet's audio and chords, a
+    transcription's vocals, words and chords; the number first, nothing the step's name says, "1:20 of 3:45", "~12
+    min", "2 of ~12 min"), which `stepWords` says after the count (`.step-doing`, in the room the step and its place
+    leave, `flex: 1 1 0`; under 400 px its bar's place a screen reader's alone, `.step-count` clipped, and its own
+    " · " left out, `.step-sep`, so 320 px shows it whole; for the eye alone, `aria-hidden`, changed in place on the
+    same bar, `sayDoing`, so the line's live region never reads each of Whisper's windows). status.py's line says
+    every long stage's words after its own ("Transcribing the lyrics · 1:20 of 3:45…"), a sync's or an import's
+    `index`, the phone's `mirror`, an index `merge` and a take's or an import's `render` too, which have no bar,
+    their line the Journal's and the tray's ("Making pages of what was taken · 12 of 20 songs…"); the phone's
+    `Status.LONG_STAGES` and `Outcomes.progress` alike. `waits`, true, while that step's running stage waits for the
+    book (`outcome._waits_for_the_book`: its detail begins as status.py's `_WAITING`, the test `_stage_line` makes
+    for "Waiting for the book…"; the phone's `Outcomes.waitsForTheBook`, by the same rule though it takes no lock).
+  - Each step (`outcome.Chip`, `{name, site, state, found}`) names its site in full (`site`, `outcome.SITE_NAMES`
+    of its tag: "Ultimate Guitar", "LaCuerda", "YouTube"; a tag it lacks as it is) and what it found (`found`,
+    `outcome._found`: its stages done in their words, one failed in the outcome's words where they parse, else in
+    its own, joined by " · "; nothing for a plain, a skipped or a waiting step, nor from a stage the server cut
+    off, whose words are what it said while it ran); a sync's, a take's and a command's step has neither.
+  - Nothing for a request's first second (`outcome.BAR_AFTER`, decided by the server, so a reload agrees): no steps
+    until it has run one at the view's `now` (one a `/jobs.json` answer, `jobs_routes.views`, the phone's
+    `JobsRoutes`), and none ever for one over within it, frozen or not.
+- Cancel takes a request that hasn't started out of the queue (`JobQueue.cancel`, a lookup waiting for a slot in the
+  lane among them, never one that runs, with the jobs `submit_all` queued `together` with it), keeping it in the
+  history as over ("cancelled"), so a page that follows it hears it ended.
+- Try again queues a finished one's steps again (a removal's asks its question again).
+- **A sandboxed viewer reaches a form** only through a GET page of the server's own, whose form posts with the token:
+  - `/versions` (versions_routes.py: Make this the one, Keep and Back to our pick,
+    `caracole versions --choose`, `--keep` and `--clear`, with `--progress`: the job's stages, a lookup's for
+    `--choose` and `--clear`, which run `caracole get`), each a job under the song's key, which jobs.py's `_pick` joins
+    as a lookup's `--tab`;
+  - and `/harmonica` (harmonica_routes.py: a harmonica tab's readings, each pinned, or Back to our guess,
+    `caracole harmonica --as` or `--clear`), linked from the tab's page by harptab.js when served, each job under
+    `jobs.READING`, the song's change as Make this my version's `EXPORTING` is (status.py, jobs_routes.py).
+- What a done job came to is read from the song's state and overrides.toml again (`caracole get` exits 0 on a block or
+  a spent budget, the sheet unchanged).
+- **Its Export PDF is no page**: `GET /export.pdf` (export_routes.py) renders the version in this process (render.py
+  `version_pdf`, in a private folder under the cache) and answers it as an attachment, writing nothing into the
+  library and recording nothing, with no lock and no queue.
+  - With `mine=1` (the exception above) it queues Make this my version too, under the song's key (`jobs.EXPORTING`,
+    `jobs.MINE`).
+  - The viewer's Export PDF is a link to it, which its sandbox may download (`viewer_csp`: `allow-downloads`, nothing
+    else added), the page staying where it is.
+  - On a version whose music differs from the song's own (key, mode, capo, swaps, shapes: viewer.js `musicOf`; never
+    a reading setting nor the instrument, the player's), a modal dialog asks first, Make mine
+    (`mine=1`), Download only or Cancel (test_viewer_panels.py, test_web_server.py's download in the real sandbox).
