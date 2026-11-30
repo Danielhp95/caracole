@@ -3916,11 +3916,12 @@
     return box;
   };
 
-  const MINE_SHOWN = 5;  // your songs in the results; the list has them all
   const SEARCH_PAUSE = 150;  // ms after the last key before the sites are searched
   // The bar's id, sent with each search: a search typed on stops the older ones of this bar alone, never another
   // page's (another person searching at once is answered too: web/search_routes.py).
   const SEARCH_BOX = Math.random().toString(36).slice(2, 12) || "bar";
+  // Over the results, while some of yours match: back to your songs alone, the query kept (the owner's choice of
+  // 2026-11-30: your songs, then the sites when asked).
   const allMine = el("p", "all-mine");
   const groupsBox = el("div", "groups");
   const lcBox = el("div", "lacuerda-search-box");  // LaCuerda's own search, under the results
@@ -4471,7 +4472,8 @@
 
   // What the results show now: your songs that match what is typed and that the buttons show (not one removed since
   // the page loaded: the answer has it as removed, with Add again), then the server's close matches the filter missed
-  // (MINE_SHOWN in all, then All N of your songs), and the answer's groups, under one header
+  // (every one of them, the owner's ask of 2026-11-30: none cut before the sites' come), and the answer's groups,
+  // under one header
   // an artist: yours first, A to Z, then the answer's, in its order. A song of yours is its own line, with all it
   // offers, wherever the answer has it, unless the buttons hide it; a song of the sites, an index line (indexLine),
   // the same node from one draw to the next while the answer stands, so that what it shows stays. The focus stays
@@ -4488,7 +4490,7 @@
     const close = answer && answer.q === q ? listOf(answer.data.library).map((h) => byIndex.get(Number(h && h.id)))
       .filter((i) => i !== undefined && kept(i) && local.indexOf(i) < 0) : [];
     const mine = local.concat(close);
-    const shown = mine.slice(0, MINE_SHOWN);
+    const shown = mine;
     const groups = new Map();
     const at = (key) => {
       if (!groups.has(key)) groups.set(key, { mine: [], model: null });
@@ -4577,8 +4579,8 @@
       if (back) back.focus({ preventScroll: true });
     }
     allMine.replaceChildren();
-    if (mine.length > MINE_SHOWN) {
-      allMine.appendChild(button("All " + mine.length + " of your songs", "small", () => leaveAll(true)));
+    if (mine.length) {
+      allMine.appendChild(button("\u2039 Your songs only", "more-by yours-only", () => leaveAll(true)));
     }
     allMine.hidden = !allMine.childNodes.length;
     drawCounts(mine.length);

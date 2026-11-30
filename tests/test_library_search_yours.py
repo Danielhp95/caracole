@@ -146,3 +146,21 @@ def test_an_artists_name_pressed_lists_your_songs_of_theirs_alone(cfg, live, bro
     assert browser.wait(f"document.getElementById('q').value === 'Eagles' && {SITES_LINE} !== null")
     assert not browser.js(IN_SITES)
 
+
+def test_every_song_of_yours_comes_before_the_sites(cfg, live, browser):
+    base, _, _ = live
+    titles = [f"Song {n}" for n in range(1, 9)]
+    sites(cfg, ug=[("eagles", f"site-only-{n}", 1) for n in range(1, 4)])
+    library(cfg, *[("Eagles", t) for t in titles])
+    browser.open(base)
+    into_sites(browser, "eagles")
+    assert browser.wait(f"{LINES}[0][1].length === 11"), browser.js(LINES)
+    eagles = browser.js(LINES)[0]
+    assert eagles[0] == "Eagles"
+    assert [line[1] for line in eagles[1][:8]] == ["yours"] * 8
+    assert sorted(line[0] for line in eagles[1][:8]) == titles
+    assert [line[1] for line in eagles[1][8:]] == ["ug"] * 3
+    assert browser.js("!/All \\d+ of your songs/.test(document.getElementById('found').textContent)")
+    browser.js("document.querySelector('#found .yours-only').click()")  # ‹ Your songs only: the query kept
+    assert browser.wait(f"!{IN_SITES} && document.getElementById('q').value === 'eagles'")
+    assert browser.js("document.querySelectorAll('#list article').length") == 8
