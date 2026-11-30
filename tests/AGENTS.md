@@ -1,0 +1,73 @@
+# AGENTS.md: tests/
+
+How the tests are laid out, browser tests, and the programs and models they need. Running them and the gates before a merge are the root AGENTS.md's (Development).
+
+## `tests/`
+
+- Named after what they cover (test_fetch.py is ug/fetch.py's), and `test_commands_*.py` for the CLI.
+- conftest.py has the `conn` and `cfg` fixtures (every directory under `tmp_path`, in /dev/shm if it will do; `conn`
+  copies a database migrated once per process), `add_song` and `subprocess_pythonpath`.
+- tests/helpers/ holds what the tests share, a module each, whose docstring says what it gives and how
+  (`from helpers.<module> import ...`); look there before writing another:
+  - fake sites behind a real `PoliteClient`, a fake yt-dlp, synthetic files, a song rendered;
+  - a PDF's text where it is drawn (pdf_pages.py), a wait for caracole's lock seen, Chromium (Browser tests, below).
+- test_harness.py tests what makes the suite fast.
+- fixtures/ holds samples of what each site answers (real response shapes, trimmed) and synthetic lyrics, sheets and
+  files; fixtures/audio/ the MP3s whose length a reader guesses wrong and three every reader agrees on, written once by
+  its make.sh with FFmpeg (no test runs it).
+
+## Browser tests
+
+- A test that opens a page in Chromium is marked `@in_chromium` (or has it as its module's `pytestmark`,
+  `helpers.browser.CHROMIUM_MARKS`): slow, skipped without Chromium, and run again, twice at most, before it fails
+  (pytest-rerunfailures' `flaky`: a page on real time on a loaded machine now and then misses a wait it passes alone;
+  the summary counts each rerun). A test that fails, passes and fails again under load still needs its fix.
+- One that opens a page unmarked fails (`helpers.browser.require_in_chromium`).
+- It opens pages through:
+  - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium
+    per process and a fresh context per page) or `Browser` (a page on real time, to type, press keys, click and touch,
+    in a browser context of its own of another Chromium the process's Browsers share, `_Driven`);
+  - or helpers/chromium.py, for a page whose policy refuses a test's script.
+- None of them resolves a host name (`helpers.browser.NO_LOOKUPS`), and the other browser helpers in tests/helpers/
+  build on them.
+- A test that drives a page on real time (`Browser`) waits for the state it needs, never a fixed time: its workers
+  share the machine with eleven others.
+  - `Browser.wait`: an expression that throws while the page still loads is not true yet; once the page has loaded,
+    it raises at once.
+  - After a step that loads the page again (a reload, a songbook's next song), it waits for the new document, not the
+    one before it (`window.before`, as `Browser.open` does for an address).
+- The library page caracole serve serves asks /jobs.json every 1.5 s and counts Remove's five seconds:
+  - `WebApp(timers=...)` shortens both for such a test (test_web_page.py's `QUICK`);
+  - and caracole serve never sets it, so the page users get carries no timers (`WebControls.timers`).
+
+## Programs and models the tests need
+
+- Both shells set `CARACOLE_CJK_FONT` to the packages' font, `CARACOLE_PDF_FONTS` to their PDF fonts
+  (nix/pdf-fonts.nix), and `CARACOLE_ALPHATAB_DIR` to alphaTab (nix/alphatab.nix).
+- `.#autochords` adds torch, beat-this, librosa, openai-whisper and onnx, and for the tests alone onnxruntime and
+  mir-eval (its image tests off: their baselines fail against this nixpkgs' matplotlib), and sets `CARACOLE_BTC_WEIGHTS` and
+  `CARACOLE_BEAT_CHECKPOINT` to the files nix/autochords.nix fetches, and `CARACOLE_WHISPER_MODEL` and
+  `CARACOLE_DEMUCS_MODEL` to Whisper large-v3 and HTDemucs (about 3.1 GB, fetched on a first build); both
+  auto-chords shells put `demucs` on PATH: `.#autochords` the `cpu` build of demucs-rs (backend fixed at compile
+  time; 712 s for a 149 s song), `.#autochords-cuda` nixpkgs' own wgpu build (the GPU, about 35 s). The suite points
+  `CARACOLE_DEMUCS_BIN` at no program (tests/conftest.py), as it does yt-dlp's.
+- `.#autochords-cuda` is that on `pkgsCuda` (flake.nix): a second nixpkgs whose python takes torch, torchaudio,
+  torchvision and triton from the `-bin` packages, package-wide (one dependency on the CPU torch and buildEnv meets two
+  torch builds). The unfree CUDA packages it admits are `cudaUnfree`, a list found by evaluating, not
+  `allowUnfree`; a new torch-bin dependency that refuses to evaluate for its license is one more name there.
+  torchaudio-bin does not bring torchcodec, so it is listed in the extra. `packages.autochords-cuda` is the package.
+  The shell sets `CARACOLE_TORCH_CUDA=1`, as that package's wrapper does (`nix/`, package.nix's `cudaTorch`).
+- Tests that need a real program or model skip without it:
+
+| Needs | Tests | Set by |
+|---|---|---|
+| `chordpro` on PATH, or `CARACOLE_CHORDPRO_BIN` | the tests marked `chordpro`: real PDFs | both shells |
+| `CARACOLE_CJK_FONT`: one `.ttf` or `.otf` with CJK glyphs | Chinese PDFs | both shells |
+| `CARACOLE_PDF_FONTS`: Adwaita's four files (`helpers.fonts.PDF_FONTS`) | the real PDFs in Adwaita Sans (test_render.py, test_render_all.py, test_songbook_render.py: their fonts, and the glyphs embedded), the two-column estimates in its widths, test_pdf_fonts.py's Adwaita test | both shells |
+| `CARACOLE_ALPHATAB_DIR`: alphaTab's three files (`helpers.guitar.alphatab_dir`) | test_web_guitar_browser.py: the Guitar Pro page in Chromium | both shells |
+| `pdftotext` on PATH, or `CARACOLE_PDFTOTEXT` | the PDFs' text in test_render_all.py (fewer checks without it, no skip) | neither: `nix shell --inputs-from . nixpkgs#poppler-utils` |
+| torch, librosa, beat_this, and `CARACOLE_BTC_WEIGHTS` with `CARACOLE_BEAT_CHECKPOINT`, or `CARACOLE_MODELS_DIR` (searched for `btc_model_large_voca.pt` and `final0.ckpt`) | the tests marked `autochords` | `.#autochords` |
+| those and onnx, onnxruntime and mir_eval | test_autochords_export.py's and test_conformance_autochords_models.py's tests marked `autochords` | `.#autochords` |
+| `CARACOLE_BTC_MAJMIN_WEIGHTS`, or `btc_model.pt` under `CARACOLE_MODELS_DIR` | `test_the_major_minor_model_loads_too` | neither |
+| `ffmpeg` on PATH | `test_btc_reads_aac_from_the_itunes_store` | neither |
+| `chromium` on PATH | the tests marked `@in_chromium` (Browser tests, above): the pages caracole writes and serves, in a real browser | neither |

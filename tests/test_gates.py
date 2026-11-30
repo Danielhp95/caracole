@@ -13,6 +13,7 @@ from helpers.gates import Gate
 
 @pytest.mark.parametrize(("paths", "expected"), [
     pytest.param(["docs/usage.md", "AGENTS.md"], ["pytest"], id="docs"),
+    pytest.param(["android/AGENTS.md", "src/caracole/web/AGENTS.md"], ["pytest"], id="a folder's AGENTS.md"),
     pytest.param(["src/caracole/search.py"], ["pytest", "flake"], id="python"),
     pytest.param(["tests/test_search.py"], ["pytest", "flake"], id="a test"),
     pytest.param(["android/core/src/main/kotlin/Core.kt"], ["pytest", "gradle", "e2e"], id="kotlin"),

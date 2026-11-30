@@ -226,7 +226,7 @@ python3Packages.buildPythonApplication (finalAttrs: {
   # it asks nothing); the default one says where to get them, and takes no audio
   # from YouTube.
   postCheck = ''
-    if ! diff -r --exclude=__pycache__ --exclude='caracole-*.dist-info' \
+    if ! diff -r --exclude=__pycache__ --exclude='caracole-*.dist-info' --exclude=AGENTS.md \
       src $out/${python3Packages.python.sitePackages}; then
       echo "the installed package is not src/ file for file: see the lines above" >&2
       exit 1
