@@ -4868,13 +4868,14 @@ helpers/corpus.py.
 
 ### Running the tests
 
-- **Fast loop**: `nix develop -c pytest -q -m "not slow"` (about 45 s, 90 s while other suites share the machine)
-  while you work, and the whole suite, `nix develop -c pytest -q` (about 170 s, 275 s shared), before a commit.
+- **Fast loop**: `nix develop -c pytest -q -m "not slow"` (about 60 s on a quiet machine, 2026-11-30) while you
+  work, and the whole suite, `nix develop -c pytest -q` (about 280 s quiet, 300 s on 8 workers beside another job),
+  before a commit.
 - Always through `nix develop`: its pytest has pytest-xdist, which spreads the suite over the cores; a pytest without
   it runs the whole suite in one process, for minutes.
 
 ```
-nix develop        # Python 3.14 with the dependencies, pytest, pytest-xdist, chordpro, ruff, sqlite3
+nix develop        # Python 3.14 with the dependencies, pytest, pytest-xdist, pytest-rerunfailures, chordpro, ruff, sqlite3
 caracole --help    # in either shell: the checkout's src/ (PYTHONPATH), no rebuild after an edit
 pytest -q                         # the whole suite, from the repo root, on up to 12 cores
 pytest -q -m "not slow"           # the quick loop, under a minute
@@ -4913,7 +4914,8 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
   io.github.danielhp95.caracole.debug.test/io.github.danielhp95.caracole.CaracoleTestRunner`.
 
 - Given no paths, pytest runs on pytest-xdist workers (conftest.py: `-n auto`, at most 12, fewer on a busy machine:
-  the cores its load leaves, 2 at least, so suites run at once share it; `--dist worksteal`).
+  the cores its load leaves, 8 at least, so suites run at once share it; `--dist worksteal`). The load is read once, as
+  the suite starts, and lags a minute behind: on 2 workers the suite took 1,292 s where 12 took 280 s.
 - `-n 0` runs it in one process, as `--pdb`, `--trace`, `-s` and `-m autochords` do.
 - `slow` marks a test that starts a browser (`helpers.browser.in_chromium`), chordpro or the models
   (`@pytest.mark.chordpro` and `autochords` add `slow`) or another process: mark a new one too.
@@ -4924,7 +4926,9 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 ### Browser tests
 
 - A test that opens a page in Chromium is marked `@in_chromium` (or has it as its module's `pytestmark`,
-  `helpers.browser.CHROMIUM_MARKS`): slow, and skipped without Chromium.
+  `helpers.browser.CHROMIUM_MARKS`): slow, skipped without Chromium, and run again, twice at most, before it fails
+  (pytest-rerunfailures' `flaky`: a page on real time on a loaded machine now and then misses a wait it passes alone;
+  the summary counts each rerun). A test that fails, passes and fails again under load still needs its fix.
 - One that opens a page unmarked fails (`helpers.browser.require_in_chromium`).
 - It opens pages through:
   - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium
@@ -4977,14 +4981,21 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 
 ### Before a change is done
 
+`python3 -m tests.helpers.gates` (from the root, no nix shell) runs the gates below that the change needs since main,
+at once, and says each one's exit and seconds; `--list` names them and stops. Its `GATES` hold each one's paths;
+those that build android/ run one after another (one Gradle project), the rest beside them.
+
 ```
 nix develop -c pytest -q
 nix develop .#autochords -c pytest -m autochords   # when auto-chords is touched
-nix develop ./android -c gradle -p android test    # when android/ or the corpus is touched
-nix develop ./android#ml -c gradle -p android test # when :ml, the chords' debug sources or the runtime are touched
+nix develop ./android -c gradle -p android test -x testReleaseUnitTest    # when android/, the corpus, the fixtures
+                                                   # or the assets it copies are touched: the debug unit tests
+nix develop ./android#ml -c gradle -p android test -x testReleaseUnitTest # when :ml, the chords' debug sources or
+                                                   # the runtime are touched (in the plain one's place)
 CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py   # when sync, android/ or the corpus is
-android/scripts/release-check.sh   # android/'s native code or packaging: the release's exclusions, native-check.sh
-nix flake check
+android/scripts/release-check.sh   # android/'s native code or packaging: the release's exclusions, native-check.sh;
+                                   # then the release variant's unit tests (testReleaseUnitTest, ml shell)
+nix flake check                    # when what the package is built from or nix/ is touched
 ```
 
 - `nix flake check`'s package build runs the suite on a tree of pyproject.toml, README.md, LICENSE, src/ and tests/
@@ -4992,8 +5003,9 @@ nix flake check
   test_canonical.py).
 
 - `nix flake check` builds three checks:
-  - `package` and `autochords` each run the suite (minus the tests marked `autochords`), then check that the installed
-    package is src/ file for file (the suite imports caracole from src/, so a data file left out of the wheel shows
+  - `package` runs the suite (minus the tests marked `autochords`), and `autochords` the auto-chords and transcription
+    tests alone (`enabledTestPaths`, with torch, librosa and Whisper importable): the suite once, not twice. Each then
+    checks that the installed package is src/ file for file (the suite imports caracole from src/, so a data file left out of the wheel shows
     only there: a new asset folder goes inside src/caracole/) and check the wrapped `caracole`;
   - `module` evaluates small NixOS systems against nix/module-check.nix, loads their caracole.toml with config.py and
     parses their units' command lines with caracole's own CLI (a command or option a unit names, renamed or removed,

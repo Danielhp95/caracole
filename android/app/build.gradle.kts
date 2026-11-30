@@ -240,13 +240,14 @@ val checkApkSize by tasks.registering {
     group = "verification"
     dependsOn("assembleRelease")
     val folder = layout.buildDirectory.dir("outputs/apk/release")
+    val most = apkMost  // a local: the configuration cache keeps no reference to the script
     doLast {
         val dir = folder.get().asFile
         val name = Regex("\"outputFile\"\\s*:\\s*\"([^\"]+)\"").find(File(dir, "output-metadata.json").readText())
             ?.groupValues?.get(1) ?: throw GradleException("no outputFile in $dir/output-metadata.json")
         val apk = File(dir, name)
         val size = apk.length()
-        if (size > apkMost) throw GradleException("$apk is $size bytes, over 100 MiB ($apkMost)")
+        if (size > most) throw GradleException("$apk is $size bytes, over 100 MiB ($most)")
         logger.lifecycle("checkApkSize: ${apk.name} is $size bytes, under 100 MiB")
     }
 }
@@ -262,9 +263,12 @@ tasks.withType<Test>().configureEach {
     }
     // NoticesTest: :youtube's notices folder (its copyLicences) against their sources.
     dependsOn(":youtube:copyLicences")
-    systemProperty("caracole.youtube.licenses",
-                   rootProject.file("youtube/build/generated/licenceAssets/licenses/youtube").path)
-    systemProperty("caracole.youtube.committed", rootProject.file("youtube/licenses").path)
+    val licences = rootProject.file("youtube/build/generated/licenceAssets/licenses/youtube")
+    val committed = rootProject.file("youtube/licenses")
+    inputs.files(licences).withPropertyName("licences").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(committed).withPropertyName("committedLicences").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("caracole.youtube.licenses", licences.relativeTo(projectDir).path)
+    systemProperty("caracole.youtube.committed", committed.relativeTo(projectDir).path)
     systemProperty("caracole.youtube.wheels", System.getenv("CARACOLE_YTDLP_WHEELS") ?: "")
     systemProperty("caracole.youtube.quickjs", System.getenv("CARACOLE_QUICKJS_SRC") ?: "")
 }

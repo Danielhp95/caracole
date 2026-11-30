@@ -31,8 +31,8 @@ tasks.test {
     // A real server's state, never a cached result.
     outputs.upToDateWhen { false }
     e2e.forEach { (name, value) -> systemProperty(name, value) }
-    systemProperty("caracole.conformance", conformance.absolutePath)
-    systemProperty("caracole.fixtures", fixtures.absolutePath)
+    systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
+    systemProperty("caracole.fixtures", fixtures.relativeTo(projectDir).path)
     // What a phase found wrong, whole, in the output tests/test_android_e2e.py shows.
     testLogging {
         events("passed", "skipped", "failed")

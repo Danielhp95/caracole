@@ -9,7 +9,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
       python = pkgs.python3;
       runtimeDeps = ps: with ps; [ httpx selectolax rapidfuzz typer click mutagen tomlkit pypinyin opencc ];
-      testDeps = ps: with ps; [ pytest pytest-xdist ];
+      testDeps = ps: with ps; [ pytest pytest-xdist pytest-rerunfailures ];
       autochordsDeps = ps: with ps; [ torch torchaudio torchcodec beat-this librosa numpy scipy soundfile pyyaml openai-whisper onnx ];
       # For the model tests alone, in `.#autochords`: ONNX Runtime runs export.py's graphs, mir_eval scores them.
       autochordsTestDeps = ps: [
@@ -139,8 +139,9 @@
 
       checks.${system} = {
         package = self.packages.${system}.default;
-        # The same tests with torch importable, and a `caracole autochords` run on
-        # the wrapped program with its packaged model files.
+        # The auto-chords tests with torch importable (the whole suite is the default
+        # package's), and a `caracole autochords` run on the wrapped program with its
+        # packaged model files.
         autochords = self.packages.${system}.autochords;
         module = pkgs.callPackage ./nix/module-check.nix {
           module = self.nixosModules.default;

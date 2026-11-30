@@ -58,5 +58,5 @@ dependencies {
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
     inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("caracole.conformance", conformance.absolutePath)
+    systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }

@@ -11,6 +11,9 @@ plugins {
 // - no test reaches the network: caracole.network=loopback, under which core.http.RealTransport refuses any host but
 //   loopback and the emulator's 10.0.2.2 (AGENTS.md, "How work is done here");
 // - caracole.fixtures, tests/fixtures/, which a corpus record names in place of a fixture's bytes (Corpus.fixture);
+// - four test JVMs a module, each test class in one;
+// - a path a test reads given relative to its module, the test JVM's working folder, and its files as an input by
+//   their relative paths: the same in every worktree, so the build cache gives one worktree another's results;
 // - a class named *Bench is a benchmark: never in `test`, only in the gated `bench` task of each JVM module (a 3 GiB
 //   heap, one fork): `nix develop ./android -c gradle -p android bench`.
 val fixtures: File = file("../tests/fixtures")
@@ -18,8 +21,11 @@ subprojects {
     tasks.withType<Test>().configureEach {
         systemProperty("caracole.network", "loopback")
         inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
-        systemProperty("caracole.fixtures", fixtures.absolutePath)
-        if (name != "bench") exclude("**/*Bench.class", "**/*Bench$*.class")
+        systemProperty("caracole.fixtures", fixtures.relativeTo(projectDir).path)
+        if (name != "bench") {
+            exclude("**/*Bench.class", "**/*Bench$*.class")
+            maxParallelForks = 4
+        }
     }
     plugins.withId("org.jetbrains.kotlin.jvm") {
         val sourceSets = extensions.getByType<SourceSetContainer>()

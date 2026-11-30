@@ -87,7 +87,8 @@ val arm64SoxrDriver by tasks.registering(CmakeBuild::class) {
     cmakeArgs.set(listOf("-DCMAKE_TOOLCHAIN_FILE=${ndkToolchain?.path}", "-DANDROID_ABI=arm64-v8a",
                     "-DANDROID_PLATFORM=android-26", "-DCARACOLE_SOXR_DRIVER=ON"))
     build.set(layout.buildDirectory.dir("arm64Soxr"))
-    onlyIf("the NDK r28c is under ANDROID_HOME") { ndkToolchain != null }
+    val ndkHere = ndkToolchain != null  // a local: the configuration cache keeps no reference to the script
+    onlyIf("the NDK r28c is under ANDROID_HOME") { ndkHere }
 }
 
 dependencies {
@@ -110,11 +111,12 @@ dependencies {
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
     dependsOn(hostSoxr, arm64SoxrDriver)
-    systemProperty("java.library.path", hostSoxr.get().build.get().asFile.absolutePath)
+    systemProperty("java.library.path", hostSoxr.get().build.get().asFile.relativeTo(projectDir).path)
     // Only where the NDK is: a driver an earlier build left is no build of this tree's.
     if (ndkToolchain != null) {
-        systemProperty("caracole.soxr.arm64", arm64SoxrDriver.get().build.get().file("caracole_soxr_driver").asFile.path)
+        systemProperty("caracole.soxr.arm64",
+                       arm64SoxrDriver.get().build.get().file("caracole_soxr_driver").asFile.relativeTo(projectDir).path)
     }
     inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("caracole.conformance", conformance.absolutePath)
+    systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }
