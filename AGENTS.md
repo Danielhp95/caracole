@@ -4980,14 +4980,21 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 
 ### Before a change is done
 
+`python3 -m tests.helpers.gates` (from the root, no nix shell) runs the gates below that the change needs since main,
+at once, and says each one's exit and seconds; `--list` names them and stops. Its `GATES` hold each one's paths;
+those that build android/ run one after another (one Gradle project), the rest beside them.
+
 ```
 nix develop -c pytest -q
 nix develop .#autochords -c pytest -m autochords   # when auto-chords is touched
-nix develop ./android -c gradle -p android test    # when android/ or the corpus is touched
-nix develop ./android#ml -c gradle -p android test # when :ml, the chords' debug sources or the runtime are touched
+nix develop ./android -c gradle -p android test -x testReleaseUnitTest    # when android/, the corpus, the fixtures
+                                                   # or the assets it copies are touched: the debug unit tests
+nix develop ./android#ml -c gradle -p android test -x testReleaseUnitTest # when :ml, the chords' debug sources or
+                                                   # the runtime are touched (in the plain one's place)
 CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py   # when sync, android/ or the corpus is
-android/scripts/release-check.sh   # android/'s native code or packaging: the release's exclusions, native-check.sh
-nix flake check
+android/scripts/release-check.sh   # android/'s native code or packaging: the release's exclusions, native-check.sh;
+                                   # then the release variant's unit tests (testReleaseUnitTest, ml shell)
+nix flake check                    # when what the package is built from or nix/ is touched
 ```
 
 - `nix flake check`'s package build runs the suite on a tree of pyproject.toml, README.md, LICENSE, src/ and tests/
@@ -4995,8 +5002,9 @@ nix flake check
   test_canonical.py).
 
 - `nix flake check` builds three checks:
-  - `package` and `autochords` each run the suite (minus the tests marked `autochords`), then check that the installed
-    package is src/ file for file (the suite imports caracole from src/, so a data file left out of the wheel shows
+  - `package` runs the suite (minus the tests marked `autochords`), and `autochords` the auto-chords and transcription
+    tests alone (`enabledTestPaths`, with torch, librosa and Whisper importable): the suite once, not twice. Each then
+    checks that the installed package is src/ file for file (the suite imports caracole from src/, so a data file left out of the wheel shows
     only there: a new asset folder goes inside src/caracole/) and check the wrapped `caracole`;
   - `module` evaluates small NixOS systems against nix/module-check.nix, loads their caracole.toml with config.py and
     parses their units' command lines with caracole's own CLI (a command or option a unit names, renamed or removed,

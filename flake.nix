@@ -139,8 +139,9 @@
 
       checks.${system} = {
         package = self.packages.${system}.default;
-        # The same tests with torch importable, and a `caracole autochords` run on
-        # the wrapped program with its packaged model files.
+        # The auto-chords tests with torch importable (the whole suite is the default
+        # package's), and a `caracole autochords` run on the wrapped program with its
+        # packaged model files.
         autochords = self.packages.${system}.autochords;
         module = pkgs.callPackage ./nix/module-check.nix {
           module = self.nixosModules.default;

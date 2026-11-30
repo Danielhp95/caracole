@@ -194,6 +194,14 @@ python3Packages.buildPythonApplication (finalAttrs: {
     chordpro
   ];
   disabledTestMarks = [ "autochords" ];
+  # The default package runs the whole suite; the auto-chords one, the tests of what its extra adds alone (auto-chords
+  # and transcription, with torch, librosa and Whisper importable): `nix flake check` builds both, and the suite once
+  # is enough there, the merge gates having run it already.
+  enabledTestPaths = lib.optionals withAutochords [
+    "tests/test_autochords_*.py"
+    "tests/test_conformance_autochords*.py"
+    "tests/test_transcribe*.py"
+  ];
 
   preCheck = ''
     export HOME=$(mktemp -d)
