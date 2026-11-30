@@ -1,7 +1,8 @@
 """The library page's one bar, served by a real ``caracole serve`` and driven in a real browser.
 
-Typing searches as you type, no Enter needed: your songs that match, then what the offline indexes hold of
-Ultimate Guitar, gtptabs.com and MuseScore (``/api/search``), all under the same artist headers, a song the
+Typing lists your songs that match; asked (Search the sites for…, Enter, More by…), or for a query none of yours
+match, the sites' results: your songs that match, then what the offline indexes hold of Ultimate Guitar, gtptabs.com
+and MuseScore (``/api/search``), all under the same artist headers, a song the
 sites have twice one line with each site's mark; Get it looks a song up in its own line, and Enter only
 moves to the first result. The queue runs ``FakeGet``, which does what ``caracole get`` does with no
 request: it adds the song from wanted.txt and keeps a sheet.
@@ -17,6 +18,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.library_search import into_sites
 from helpers.targets import ARTIST_NAMES, small_targets
 
 from caracole import db
@@ -261,14 +263,14 @@ LOOKUP_STATUS = "document.getElementById('status').textContent"
 LOOKUP_WORDS_SHOWN = "(document.getElementById('status').getBoundingClientRect().width > 1)"
 
 
-def test_typing_lists_your_songs_and_the_indexes_without_enter(cfg, live, browser):
+def test_the_sites_results_list_your_songs_and_the_indexes_under_one_header(cfg, live, browser):
     base, queue, asked = live
     sites(cfg, ug=[*WONDERWALL["ug"], ("eagles", "take-it-easy", 2)], gtptabs=WONDERWALL["gtptabs"],
           musescore=WONDERWALL["musescore"])
     library(cfg, ("Eagles", "Hotel California"), ("Radiohead", "Creep"))
     browser.open(base)
     assert "Search all" not in browser.js("document.body.textContent") and browser.js("document.getElementById('all')") is None
-    search(browser, "eagles")  # an artist: your song of theirs, then the index's, under one header
+    into_sites(browser, "eagles", answered=False)  # an artist: your song of theirs, then the index's, under one header
     assert browser.wait(f"{answer_to('eagles')} && {HITS} >= 1")
     assert asked.queries()[-1] == "eagles" and queue.snapshot() == []  # searched, nothing looked up
     assert browser.js(GROUPS) == ["Eagles · yours 1 · UG 2"]
@@ -323,7 +325,7 @@ def test_a_hit_for_one_instrument_says_which_and_nothing_is_left_out_for_it(cfg,
     conn.commit()
     conn.close()
     browser.open(base)
-    search(browser, "wonderwall")
+    into_sites(browser, "wonderwall", answered=False)
     assert browser.wait("document.getElementById('found').dataset.query === 'wonderwall'")
     assert browser.wait("document.querySelectorAll('#results article.line').length >= 5")
     marks = dict(browser.js(MARKS))
@@ -381,7 +383,7 @@ def test_the_sites_rows_of_an_artist_of_yours_go_under_your_artists_header_and_a
     update_song(conn, cover.id, match_decision="accept", match_artist_key="oasis", match_song_key="wonderwall")
     conn.close()
     browser.open(base)
-    search(browser, "acdc")
+    into_sites(browser, "acdc", answered=False)
     assert browser.wait(f"{answer_to('acdc')} && {HITS} >= 1")
     assert browser.js(LINES) == [["AC/DC", [["Thunderstruck", "yours"], ["Highway To Hell", "ug"]]]]
     assert browser.js(GROUPS) == ["AC/DC · yours 1 · UG 2"]
@@ -443,7 +445,7 @@ def test_typing_fast_shows_only_the_newest_answer(cfg, live, browser):
     browser.open(base)
     first = asked.held = threading.Event()  # the first query's answer comes late
     asked.only = "creep"
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     sent(asked, "creep")
     assert browser.js(yours) == ["Creep"] and browser.js(TITLES) == []  # yours, while the sites' answer is on its way
     asked.held, asked.only = threading.Event(), None  # every later answer waits too, until the test lets it go
@@ -746,7 +748,7 @@ def test_a_song_of_yours_keeps_its_buttons_and_a_removed_songs_name_asks_for_not
     conn.close()
     wanted = cfg.wanted_file.read_text(encoding="utf-8") if cfg.wanted_file.exists() else None
     browser.open(base)
-    search(browser, "radiohead")
+    into_sites(browser, "radiohead", answered=False)
     assert browser.wait(f"{answer_to('radiohead')} && !!document.querySelector('#results .removed-hit') && "
                         "!!document.querySelector('#results .line[data-id]')")
     yours = "#results .line[data-id]"
@@ -801,7 +803,7 @@ def test_a_song_you_have_stands_out_from_the_ones_you_have_not(cfg, live, browse
     browser.open(base)
     (airbag,) = library(cfg, ("Radiohead", "Airbag"))  # kept since the page loaded: the page has no line of it yet
     keep_sheet(cfg, airbag)
-    search(browser, "radiohead")
+    into_sites(browser, "radiohead", answered=False)
     assert browser.wait(f"{answer_to('radiohead')} && document.querySelectorAll('#results article.line').length >= 4")
     lines = dict(browser.js(HAVE))
     assert lines["Karma Police"] == {"have": True, "ink": True, "quiet": False, "weight": "600", "tinted": True,
@@ -878,7 +880,7 @@ def test_the_panes_line_shows_selected_in_the_list_and_among_the_results(cfg, li
     assert [look[k] for k in ("selected", "filled", "tinted", "edge")] == [True, True, False, True], look
     browser.click(listed + " .line-more")  # closed again: the pane empty
     assert browser.wait("document.querySelector('.line.selected') === null")
-    search(browser, "radiohead")
+    into_sites(browser, "radiohead", answered=False)
     found = f'#results article.line[data-id="{karma.id}"]'
     assert browser.wait(f"{answer_to('radiohead')} && document.querySelector({json.dumps(found)}) !== null")
     browser.click(found + " .line-more")  # its card, from among the results
@@ -1012,7 +1014,7 @@ def test_escape_returns_to_the_list_with_its_filter(cfg, live, browser):
     sites(cfg, ug=[("radiohead", "creep", 4)])
     library(cfg, ("Radiohead", "Creep"), ("Oasis", "Wonderwall"))
     browser.open(base + "#show=wanted")
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     # Your song is the page's own line, with all it offers (Fetch now, served), in its artist's group.
     assert browser.wait("document.querySelector('#results section.artist .line[data-id] form.fetch') !== null")
     browser.press("Escape")
@@ -1084,7 +1086,7 @@ def test_your_songs_among_the_results_keep_to_the_status_buttons_and_the_results
     conn.close()
     note = "document.querySelector('#results .filtered')"
     browser.open(base + "#show=wanted")
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     assert browser.wait(f"!{BUSY} && document.getElementById('found').dataset.query === 'creep'")
     # Wanted pressed: of your songs, the wanted Creep alone; Radiohead's, found, nowhere, though UG has it.
     assert browser.wait(same(LINES, [["Stone Temple Pilots", [["Creep", "yours"]]]])), browser.js(LINES)
@@ -1334,7 +1336,7 @@ def test_nothing_on_the_sites_but_a_song_of_yours_says_the_sites_indexes_alone(c
     c.commit()
     c.close()
     browser.open(base)
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && !!document.querySelector('{NOTHING}')")
     assert browser.js(f"document.querySelector('{NOTHING} > h2').textContent") == \
         "Nothing for “creep” in the sites' indexes"
@@ -1380,7 +1382,7 @@ def test_what_each_site_found_is_its_mark_and_count_under_the_box_and_no_line_un
     game_and_harp_indexes(cfg)
     library(cfg, ("Hollow Knight", "Resting Grounds"))
     browser.open(base)
-    search(browser, "hollow knight")
+    into_sites(browser, "hollow knight", answered=False)
     assert browser.wait(f"{answer_to('hollow knight')} && {HITS} >= 1 && {COUNTS_SHOWN}")
     # Under the box, in the bar kept at the top, above the results: your songs first (the page's own mark), then each
     # site that found something, in the order caracole searches them, and how many it found there; then the rest in one
@@ -1512,7 +1514,7 @@ def test_the_row_shows_yours_then_the_sites_that_found_some_then_the_rest_in_one
     library(cfg, ("Radiohead", "Creep"))  # harptabs.com's and gametabs.net's indexes empty
     if where == "library":
         browser.open(base)
-        search(browser, "creep")
+        into_sites(browser, "creep", answered=False)
         assert browser.wait(f"{answer_to('creep')} && {COUNTS_SHOWN}")
     else:
         browser.open(base + "lookup?q=creep")
@@ -1638,7 +1640,7 @@ def test_on_a_laptop_the_sites_are_named_in_full_where_the_row_fits_one_line(cfg
     sites(cfg, ug=[("radiohead", "creep", 4)], gtptabs=[CREEP_GT])
     library(cfg, ("Radiohead", "Creep"))
     browser.open(base)  # 1280 px wide
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && {COUNTS_SHOWN}")
     ug = browser.js("(() => { const n = document.querySelector('#bar-counts li[data-source=ug] .count-name'); "
                     "return [n.textContent, n.checkVisibility(), n.getAttribute('aria-hidden'), "
@@ -2008,7 +2010,7 @@ def test_the_row_of_marks_wraps_cleanly_on_a_phone_and_reads_in_light_and_dark(c
             phone.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
         if where == "library":
             phone.open(base)
-            search(phone, "hollow knight")
+            into_sites(phone, "hollow knight", answered=False)
             assert phone.wait(f"{answer_to('hollow knight')} && {COUNTS_SHOWN}")
         else:
             phone.open(base + "lookup?q=hollow%20knight")
@@ -2054,7 +2056,7 @@ def test_the_results_read_in_light_and_dark_and_line_up_with_your_songs(cfg, liv
         if dark:
             page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
         page.open(base)
-        search(page, "eagles")
+        into_sites(page, "eagles", answered=False)
         assert page.wait(f"{HITS} >= 1")
         colours = page.js("(() => { const s = (q) => getComputedStyle(document.querySelector(q)); return ["
                           "s('body').backgroundColor, s('#results .groups').backgroundColor, "
@@ -2105,6 +2107,8 @@ def test_an_artists_name_in_the_results_searches_for_them_and_back_brings_the_qu
 
 
 def test_an_artists_name_in_your_list_searches_for_them(cfg, live, browser):
+    # Their name lists your songs of theirs, asking nothing; More by… brings the sites' songs of theirs (the owner's
+    # choice of 2026-11-30).
     base, queue, asked = live
     sites(cfg, ug=C_TANGANA)
     tangana, _ = library(cfg, ("C Tangana", "Demasiadas Mujeres"), ("Radiohead", "Creep"))
@@ -2113,8 +2117,11 @@ def test_an_artists_name_in_your_list_searches_for_them(cfg, live, browser):
     assert browser.js(f"document.querySelector('{head} .artist-name').textContent") == "C Tangana"
     assert browser.js(f"document.querySelector('{head} .artist-only, {head} .filter-mark')") is None  # no funnel
     browser.click("#list section.artist.folded article.line button.artist-search")  # their name, its overline
+    assert browser.wait("document.getElementById('q').value === 'C Tangana' && "
+                        "!!document.querySelector('#list .more-sites button')")
+    assert asked.queries() == [] and browser.js(GRID) == ["Demasiadas Mujeres"]
+    browser.js("document.querySelector('#list .more-sites button').click()")
     assert browser.wait("document.getElementById('found').dataset.query === 'C Tangana'")
-    assert browser.js("document.getElementById('q').value") == "C Tangana"
     assert browser.wait(f"{FIRST_GROUP} === 'C Tangana · yours 1 · UG 3'"), browser.js(GROUPS)
     assert browser.js(LINES)[0][1][0] == ["Demasiadas Mujeres", "yours"]
     assert browser.js("document.activeElement.id") == "q" and queue.snapshot() == []
@@ -2133,7 +2140,10 @@ def test_an_artists_name_in_your_list_searches_for_them(cfg, live, browser):
         "artist artist-search line-by"] * 2
     browser.click(f'#list article.line[data-id="{tangana.id}"] button.line-by')
     assert browser.wait("document.getElementById('q').value === 'C Tangana' && "
-                        "!document.getElementById('results').hidden")
+                        "!!document.querySelector('#list .search-sites button')")
+    browser.js("document.getElementById('q').focus()")
+    browser.press("Enter")  # on to the sites' results for them
+    assert browser.wait("!document.getElementById('results').hidden")
     assert browser.wait("document.getElementById('found').dataset.query === 'C Tangana'")
     assert set(asked.queries()) == {"C Tangana"} and queue.snapshot() == []
 
@@ -2180,9 +2190,11 @@ def test_an_old_artist_address_searches_for_them_as_their_name_does(cfg, live, b
     sites(cfg, ug=C_TANGANA)
     library(cfg, ("C Tangana", "Demasiadas Mujeres"), ("Radiohead", "Creep"))
     browser.open(base + "#artist=c-tangana")
+    assert browser.wait("document.getElementById('q').value === 'C Tangana' && "
+                        "!!document.querySelector('#list .more-sites button')")
+    assert browser.js("location.hash") == "#q=C+Tangana"  # your songs of theirs alone
+    browser.js("document.querySelector('#list .more-sites button').click()")
     assert browser.wait("document.getElementById('found').dataset.query === 'C Tangana'")
-    assert browser.js("document.getElementById('q').value") == "C Tangana"
-    assert browser.js("location.hash") == "#q=C+Tangana&all=1"
     assert browser.wait(f"{FIRST_GROUP} === 'C Tangana · yours 1 · UG 3'"), browser.js(GROUPS)
     assert queue.snapshot() == []
 
@@ -2202,8 +2214,9 @@ ARTIST_TARGET = """(() => {
 
 def test_a_sheets_artist_searches_for_them_on_the_library_page_and_back_returns_to_the_sheet(cfg, live, phone):
     # The served viewer, in its sandbox: a finger on the artist's name under the title, even at the edge of its thumb's
-    # target, opens the library page searching for them as their name there does, which asks no site (their group
-    # first, your song of theirs and every index's songs of theirs); Back is the sheet again, as it was.
+    # target, opens the library page searching for them as their name there does: your songs of theirs, asking
+    # nothing; More by… then the indexes' too (their group first, your song of theirs and every index's songs of
+    # theirs), which asks no site; Back, twice, is the sheet again, as it was.
     from caracole import lacuerda_index as li
     from caracole.lacuerda import LCSong
     from helpers.rendered import rendered_song
@@ -2226,8 +2239,11 @@ def test_a_sheets_artist_searches_for_them_on_the_library_page_and_back_returns_
     phone.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": target["x"], "y": target["top"]}])
     phone.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
     assert phone.wait("location.pathname === '/index.html' && document.readyState === 'complete'")
+    assert phone.wait("document.getElementById('q').value === 'C Tangana' && "
+                      "!!document.querySelector('#list .more-sites button')")
+    assert phone.js("location.hash") == "#q=C+Tangana" and asked.queries() == []  # a reload keeps it
+    phone.js("document.querySelector('#list .more-sites button').click()")
     assert phone.wait("document.getElementById('found').dataset.query === 'C Tangana'")
-    assert phone.js("document.getElementById('q').value") == "C Tangana"
     assert phone.js(GROUPS)[0] == "C Tangana · yours 1 · UG 3 · LaCuerda 1 · Guitar Pro 1", phone.js(GROUPS)
     assert phone.js(LINES)[0] == ["C Tangana", [
         ["Demasiadas Mujeres", "yours"], ["Tu Me Dejaste De Querer", "ug"], ["Los Tontos", "ug+gtptabs"],
@@ -2235,6 +2251,9 @@ def test_a_sheets_artist_searches_for_them_on_the_library_page_and_back_returns_
     assert asked.queries() == ["C Tangana"] and queue.snapshot() == []  # the indexes alone: nothing looked up
     assert phone.js("location.hash") == "#q=C+Tangana&all=1"  # the page's own address for it: a reload keeps it
     assert phone.js(NO_SIDEWAYS)
+    phone.js("history.back()")  # your songs of theirs
+    assert phone.wait("!document.body.classList.contains('searching-all') && "
+                      "document.getElementById('q').value === 'C Tangana'")
     phone.js("history.back()")
     assert phone.wait("location.pathname.endsWith('/sheet.html') && document.documentElement.dataset.ready === '1'")
     assert phone.js("location.hash") == "#t=2"

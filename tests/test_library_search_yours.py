@@ -1,0 +1,148 @@
+"""A search lists your songs first, the sites when you ask: the owner's choice of 2026-11-30.
+
+Typing lists your songs alone and asks nothing, not even /api/search (a local read): "Search the sites for …" under
+them, Enter, or an artist's "More by … on the sites" brings the sites' results; a query none of yours match goes
+there by itself, so a request still takes one search. In the sites' results every song of yours that matches comes
+before the sites' songs, and "‹ Your songs only" goes back. Offline, the sites' results still list (the indexes are
+local), and a site's Fetch waits for a network.
+"""
+
+from __future__ import annotations
+
+import time
+
+from helpers.browser import CHROMIUM_MARKS
+from helpers.library_search import IN_SITES, SITES_LINE, into_sites
+
+from caracole import db
+from caracole.songs import update_song
+
+from test_web_page_search import (  # noqa: F401  (fixtures)
+    LINES, STATUS, browser, library, live, search, sites)
+
+pytestmark = CHROMIUM_MARKS
+
+EAGLES = [("eagles", "hotel-california", 3), ("eagles", "take-it-easy", 2)]
+
+
+def quiet(page, seconds=2.0):
+    """Long past the page's pause before it would search the sites (1.5 s once a query settles)."""
+    time.sleep(seconds)
+    return page
+
+
+def test_typing_lists_your_songs_alone_and_asks_no_search(cfg, live, browser):
+    base, queue, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"), ("Radiohead", "Creep"))
+    browser.open(base)
+    search(browser, "eagles")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    quiet(browser)
+    assert not browser.js(IN_SITES)
+    assert asked.queries() == []
+    assert browser.js("[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)") == [
+        "Hotel California"]
+    assert browser.js(STATUS) == "Your songs only · Enter searches the sites too"
+    assert browser.js(f"{SITES_LINE}.textContent") == "Search the sites for “eagles” ›"
+
+
+def test_search_the_sites_line_and_enter_enter_the_sites(cfg, live, browser):
+    base, queue, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base)
+    search(browser, "eagles")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    browser.js(f"{SITES_LINE}.click()")
+    assert browser.wait(f"{IN_SITES} && document.getElementById('found').dataset.query === 'eagles'")
+    assert asked.queries()[-1] == "eagles"
+    assert "all=1" in browser.js("location.hash")
+    browser.press("Escape")  # back to your songs, the query kept
+    assert browser.wait(f"!{IN_SITES} && {SITES_LINE} !== null")
+    browser.js("document.getElementById('q').focus()")
+    browser.press("Enter")
+    assert browser.wait(IN_SITES)
+    assert queue.snapshot() == []
+
+
+def test_a_query_none_of_yours_match_searches_the_sites_at_once(cfg, live, browser):
+    base, queue, asked = live
+    sites(cfg, ug=[("oasis", "wonderwall", 4)])
+    hidden = library(cfg, ("Eagles", "Hotel California"), ("Oasis", "Wonderwall"))[1]
+    conn = db.connect(cfg.db_path)
+    update_song(conn, hidden.id, status="found")
+    conn.close()
+    browser.open(base + "#show=wanted")  # Wonderwall, found, is hidden by Status: nothing of yours shows for it
+    search(browser, "wonderwall")
+    assert browser.wait(f"{IN_SITES} && document.getElementById('found').dataset.query === 'wonderwall'")
+    assert asked.queries()[-1] == "wonderwall"
+
+
+def test_the_address_keeps_which_view(cfg, live, browser):
+    base, queue, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base + "#q=eagles")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    quiet(browser)
+    assert not browser.js(IN_SITES) and asked.queries() == []
+    browser.open(base + "#q=eagles&all=1")
+    assert browser.wait(f"{IN_SITES} && document.getElementById('found').dataset.query === 'eagles'")
+
+
+def test_into_sites_reaches_the_sites_either_way(cfg, live, browser):
+    base, queue, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base)
+    into_sites(browser, "eagles")
+    assert browser.js(LINES)[0][0] == "Eagles"
+
+
+MORE = "[...document.querySelectorAll('#list .more-sites button')].map((b) => b.textContent)"
+
+
+def test_each_artist_of_yours_ends_with_more_by_on_the_sites(cfg, live, browser):
+    base, _, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"), ("Eagles", "Desperado"), ("The Eagles Tribute", "Hotel"))
+    browser.open(base)
+    search(browser, "hotel")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    assert browser.js(MORE) == ["More by Eagles on the sites ›", "More by The Eagles Tribute on the sites ›"]
+    browser.open(base + "#q=hotel&sort=title")  # a flat list: no artist to end, the line under them all
+    assert browser.wait(f"{SITES_LINE} !== null")
+    assert browser.js(MORE) == []
+    assert asked.queries() == []
+
+
+def test_more_by_searches_that_artist_on_the_sites(cfg, live, browser):
+    base, _, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base)
+    search(browser, "hotel")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    browser.js("document.querySelector('#list .more-sites button').click()")
+    assert browser.wait(f"{IN_SITES} && document.getElementById('found').dataset.query === 'Eagles'")
+    assert browser.js("document.getElementById('q').value") == "Eagles"
+    assert asked.queries()[-1] == "Eagles"
+    browser.js("history.back()")  # one step: the query before it, your songs alone
+    assert browser.wait(f"!{IN_SITES} && document.getElementById('q').value === 'hotel'")
+
+
+def test_an_artists_name_pressed_lists_your_songs_of_theirs_alone(cfg, live, browser):
+    base, _, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"), ("Radiohead", "Creep"))
+    browser.open(base)
+    assert browser.wait("document.querySelector('#list .artist-search') !== null")
+    browser.js("[...document.querySelectorAll('#list .artist-search')].find((b) => b.textContent === 'Eagles').click()")
+    assert browser.wait(f"document.getElementById('q').value === 'Eagles' && {SITES_LINE} !== null")
+    quiet(browser)
+    assert not browser.js(IN_SITES) and asked.queries() == []
+    browser.open(base + "#by=Eagles")  # a viewer's artist line: the same
+    assert browser.wait(f"document.getElementById('q').value === 'Eagles' && {SITES_LINE} !== null")
+    assert not browser.js(IN_SITES)
+

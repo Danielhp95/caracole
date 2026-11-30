@@ -2838,6 +2838,9 @@
   // prog: the songs that play a progression alone, by its key (#prog=, from under a song's chevron, a viewer's Harmony
   // panel or the served search).
   const state = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", all: false };
+  // Whether the owner asked for the sites' results in this search (Search the sites for…, Enter, More by…): typing on
+  // stays there, the owner's choice of 2026-11-30 being your songs alone until they ask.
+  let sitesAsked = false;
   // The name of the artist whose key (their sortArtist) is ``key``, as your songs write it; "" for none of yours.
   const artistName = (key) => {
     const s = key ? songs.find((song) => String(song.sortArtist || "") === key) : undefined;
@@ -2866,13 +2869,13 @@
       // by: an artist's name, as a sheet viewer's artist line links here (viewer/page.py artist_line); artist: an
       // artist's key (their sortArtist), as the one-artist view wrote it once (a bookmark, a link kept). Each is what
       // pressing their name here does, served or from a file and in the Android app's copy: the search for them
-      // (searchFor's: their name in the box; served, the sites' indexes too, which asks no site). Read once: the page
+      // (searchFor's: their name in the box, your songs of theirs alone). Read once: the page
       // then writes its own address for it (``cameBy``, below).
       const by = normal(params.get("by") || "");
       const named = artistName(params.get("artist") || "");
       if ((by || named) && !at.q && !at.prog) {
         at.q = by || named;
-        at.all = searchesAsYouType(at.q);
+        at.all = false;  // your songs of theirs: More by… brings the sites'
       }
     } catch (err) {
       // A malformed address: the defaults.
@@ -2880,6 +2883,7 @@
     return at;
   };
   Object.assign(state, addressed());
+  sitesAsked = state.all;
   const tonicButtons = CIRCLE.map((pc) => {
     const b = el("button");
     b.type = "button";
@@ -2987,6 +2991,19 @@
   let resultsHas = null;
   const keyFits = (i) => (!state.mode || modeOf(i) === state.mode) && (!state.tonic || pitchOf(i) === Number(state.tonic));
   const instFits = (i) => !state.inst || instsChosen().some((x) => instOf(songs[i]).has(x));
+  // Whether no song of yours shows for ``text`` as the list would draw it (render's ``shown``: the Status, key,
+  // Matches and progression filters, a removed song none): then a search has nothing of yours to hide, and goes on
+  // to the sites at once.
+  const noneOfYours = (text) => {
+    const fits = typedMatch(parseQuery(text));
+    return !songs.some((s, i) => counted(s) && SHOWS[state.show](s) && fits(i) && keyFits(i) && instFits(i) &&
+      (!state.prog || playsProg(s, state.prog)));
+  };
+  // Whether what is typed goes to the sites' results by itself, served: a link (a video's, a UG page's), which is no
+  // query of your songs, or a query none of yours match. Anything else lists your songs alone, the owner's choice
+  // of 2026-11-30: the sites when asked (Search the sites for…, More by…, Enter).
+  const goesToSites = (text) => Boolean(server) && (linked(normal(text)) ||
+    (searchesAsYouType(text) && noneOfYours(text)));
   // An option's count: the songs it would show chosen, the panel's other groups as they are.
   const tallyChips = () => {
     const tally = { all: 0, found: 0, wanted: 0, review: 0 };
@@ -3240,10 +3257,13 @@
         groups.append(...runsOf(folds, "folds"));
         folds = [];
       };
+      // Searching, served: each artist of yours ends with the way to their songs on the sites (More by…).
+      const moreBy = Boolean(state.q) && searchesAsYouType(state.q);
       for (const { key, items } of artists) {
         const head = songs[items[0]];
-        const group = artistGroup({ key, name: String(shownName(head, head.artist)) }, items.map(lineOf),
-          { mine: yours.get(key) || 0 });
+        const name = String(shownName(head, head.artist));
+        const group = artistGroup({ key, name, tail: moreBy ? moreOnSites(String(head.artist), name) : null },
+          items.map(lineOf), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
         if (group.classList.contains("folded")) {
           folds.push(group);
@@ -3321,6 +3341,8 @@
     } else if (!shown.length) {
       list.appendChild(el("p", "empty", state.show === "review" ? "Nothing needs review." : "No songs here."));
     }
+    // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too).
+    if (shown.length && state.q && searchesAsYouType(state.q)) list.appendChild(sitesLine());
     shownNow = shown;
     tell();
     drawResults(query, answerInList);
@@ -3328,6 +3350,23 @@
     placePlays();
   };
 
+  // An artist of yours, searching: their group's tail, the sites' results for their name (searchFor's ``sites``),
+  // their songs of yours first.
+  const moreOnSites = (artist, shown) => {
+    const tail = el("div", "group-tail more-sites");
+    tail.appendChild(button("More by " + shown + " on the sites \u203a", "more-by",
+      () => searchFor(artist, { sites: true })));
+    return tail;
+  };
+  // The line under your songs that match a query: the sites' results for it, as Enter in the box brings them.
+  const sitesLine = () => {
+    const line = el("p", "search-sites");
+    line.appendChild(button("Search the sites for \u201c" + normal(state.q) + "\u201d \u203a", "more-by", () => {
+      enterAll();
+      input.focus({ preventScroll: true });
+    }));
+    return line;
+  };
   // How many songs the search and the progression find, the filters aside: an empty list's Show all brings them.
   const loose = (fits) => order.filter((i) => counted(songs[i]) && (!state.prog || playsProg(songs[i], state.prog)) &&
     fits(i)).length;
@@ -3405,15 +3444,18 @@
     drawRecent();
   };
   // An artist's name pressed (a header's, a line's, a site's row's): the search for them, as typing their name runs
-  // it: your songs that match; served, then the sites', their group first, as /api/search leads with an artist it is
-  // given whole, sent at once, which asks no site: the indexes alone. The focus goes to the box, from which Enter goes
-  // on to the first result and Escape back to your songs; the query before it is a step back in the browser's
-  // history (Back), one more of search's (the ← takes it back with the rest). The query is in before the focus, so
-  // the focus finds search on and takes no step of its own.
-  searchFor = (name) => {
+  // it: your songs that match, and the sites' only where none of yours do (goesToSites). ``sites``: More by…'s, the
+  // sites' results for them at once, their group first, as /api/search leads with an artist it is given whole, sent
+  // at once, which asks no site: the indexes alone. The focus goes to the box, from which Enter goes on to the
+  // sites' results and Escape back to your songs; the query before it is a step back in the browser's history
+  // (Back), one more of search's (the ← takes it back with the rest). The query is in before the focus, so the focus
+  // finds search on and takes no step of its own.
+  searchFor = (name, opts) => {
     const q = String(name || "").trim();
     if (!q) return;
-    if (q !== state.q) {
+    // A step back to what showed before: another query, or the same one's songs of yours (More by… on a search for
+    // that very name).
+    if (q !== state.q || (opts && opts.sites && !state.all)) {
       try {
         history.pushState({ search: searchSteps() + 1 }, "", location.href);  // save() makes it this search's
       } catch (err) {
@@ -3423,11 +3465,12 @@
     input.value = q;
     state.q = q;
     focusFirst = false;
-    const sites = searchesAsYouType(q);
+    const sites = opts && opts.sites ? searchesAsYouType(q) : goesToSites(q);
     if (state.all && !sites) {
       leaveAll(false);
     } else {
       state.all = sites;
+      if (opts && opts.sites) sitesAsked = true;
       render();
       save();
       if (sites) askSources(true);
@@ -3455,6 +3498,7 @@
         leaveAll(false);
       } else {
         state.all = all;
+        sitesAsked = all;
         render();
       }
     }
@@ -3497,10 +3541,13 @@
     if (searcher) searcher.typed();
     ytKeyAt = performance.now();  // YouTube's search waits for the query to settle too
     // Served, typing searches the sites too, once there is enough to search; the file's Enter shows its line.
-    const sites = server ? Boolean(youtubeVideo(state.q)) || searchesAsYouType(state.q)
-      : state.all && sitesCan(state.q);
-    if (state.all && !sites) {  // nothing the sites can search: your songs again
-      leaveAll(false);
+    // Served, in the sites' results already, typing stays there while the sites can search it; else only a link or
+    // a query none of yours match goes there by itself.
+    if (!normal(state.q)) sitesAsked = false;  // the box emptied: a new search
+    const sites = server ? (state.all || sitesAsked ? Boolean(youtubeVideo(state.q)) || searchesAsYouType(state.q)
+      : goesToSites(state.q)) : state.all && sitesCan(state.q);
+    if (state.all && !sites) {  // nothing the sites can search: your songs again, till enough is typed again
+      leaveAll(false, true);
       return;
     }
     state.all = sites;
@@ -5226,6 +5273,7 @@
       input.focus();
       return;
     }
+    sitesAsked = true;
     state.all = true;
     render();
     save();
@@ -5235,7 +5283,10 @@
       askSources(true);
     }
   };
-  const leaveAll = (focus) => {
+  // ``typing``: left as what is typed is too short to search, the sites still asked for once it is long enough again
+  // (sitesAsked); any other way out (Escape, ←, Your songs only, Back) is the owner's, which ends the asking.
+  const leaveAll = (focus, typing) => {
+    if (!typing) sitesAsked = false;
     if (!state.all) return;
     state.all = false;
     focusFirst = false;

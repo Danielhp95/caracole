@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS
 from test_web_page_search import (COUNTS, GRID, LINES, answer_to, browser, library, live, phone, same, search,  # noqa: F401
                                   sites)
@@ -70,7 +71,7 @@ def test_the_instruments_filter_the_sites_songs_in_the_results_too(cfg, live, br
     harmonica(cfg, hotel)
     browser.open(base + "#inst=harmonica")
     assert browser.js(GRID) == ["Hotel California"]
-    search(browser, "eagles")
+    into_sites(browser, "eagles", answered=False)
     assert browser.wait(f"{answer_to('eagles')} && {same(LINES, [['Eagles', [['Hotel California', 'yours']]]])}"), \
         browser.js(LINES)
     # The results' head says it, the toolbar stepping aside, and Show all lets it go: the sites' songs too.
