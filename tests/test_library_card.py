@@ -442,7 +442,7 @@ def test_musescore_links_show_beside_a_sheet_too(conn, cfg, tmp_path):
     script = ('note("card", noteCard("Hotel California"));\n'
               'note("elsewhere", text(cardOf(lineOf("Hotel California")).querySelector(".find-elsewhere")));')
     dom = run(conn, cfg, tmp_path, script)
-    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "facts", "tiles", "foot", "card-sites", "find-elsewhere"]
+    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere"]
     elsewhere = attribute_of(dom, "data-elsewhere")
     assert elsewhere.startswith("ElsewhereScores on MuseScore") and "hotel_california-1234" in elsewhere
 

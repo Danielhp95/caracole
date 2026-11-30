@@ -2256,8 +2256,9 @@
     };
   };
   // A song's card (card.js), under its line's chevron, which its title opens too, its parts in the phone's order: its
-  // head (cardHead), its facts, then what needs you (its picker or what to do about its match, where its audio comes
-  // from, a LaCuerda pick, Look in the index), what you play from it as tiles and their versions' drawer, its foot
+  // head (cardHead), what you play from it as tiles and their versions' drawer (the owner's ask of 2026-11-30: what a
+  // card is opened for, first), its facts, then what needs you (its picker or what to do about its match, where its
+  // audio comes from, a LaCuerda pick, Look in the index), its foot
   // (Fetch again, Use LaCuerda's sheet, Add to a songbook…, info.json, Remove), its other files, which sites have it,
   // where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
   // line, from the song and its request as they are then: a card first opened while the song's request waits or runs
@@ -2266,6 +2267,11 @@
   const cardFor = (s, chevron) => {
     const id = Number(s.id);
     const more = [cardHead(s, chevron)];
+    // What you play from it first, what a card is opened for, and every file a tile shows: the rest, any, a group of
+    // their own.
+    const claimed = new Set();
+    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed });
+    if (shown) more.push(shown);
     const facts = factsOf(s);
     if (facts) more.push(facts);
     // The picker, or the note that says why there is none.
@@ -2300,10 +2306,6 @@
       look.appendChild(lookLink(s, "btn small"));
       more.push(look);
     }
-    // What you play from it, and every file a tile shows: the rest, any, a group of their own.
-    const claimed = new Set();
-    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed });
-    if (shown) more.push(shown);
     const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;
     const asked = server ? jobOfSong(id) : null;
     const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;

@@ -1681,7 +1681,7 @@ It is rows.js's, shared by both pages:
     `resultRow`'s `more` a function): until then its panel, `.line-panel.song-card`, is empty and hidden, the
     chevron's `aria-controls` naming it (test_library_card_place.py);
   - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name` and
-    `.card-close`, `aria-hidden` and tabindex -1 in place), the facts, what needs you, the tiles, the foot (Fetch
+    `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts, what needs you, the foot (Fetch
     again, Use LaCuerda's sheet, Add to a songbook…, ⋯), Lyrics under another name… (served), the Files group, On the
     sites, Elsewhere, Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
