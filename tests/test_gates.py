@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 
 import pytest
@@ -55,6 +56,7 @@ def test_a_gate_that_fails_says_so_and_its_lane_goes_on(tmp_path):
     assert (tmp_path / "bad.log").read_text() == "broken\n"
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git (the package build's sandbox has none)")
 def test_list_names_the_gates_of_what_changed_since_main_committed_or_not(tmp_path, monkeypatch, capsys):
     def git(*args: str) -> None:
         subprocess.run(("git", "-c", "user.name=t", "-c", "user.email=t@t", *args), cwd=tmp_path, check=True,
