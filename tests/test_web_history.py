@@ -95,7 +95,8 @@ def test_the_next_ids_follow_the_reloaded_ones(path):
 
 def test_a_request_that_ran_or_waited_when_the_server_stopped_is_interrupted(path):
     # The server killed (a crash, a power cut): the file says what it last knew of each request.
-    started = datetime(2026, 10, 29, 9, 0, tzinfo=UTC)
+    # An hour ago: within the 30 days the history reads back, whatever day the suite runs on.
+    started = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
     running = Job(1, "Fetch Radiohead - Creep", "radiohead|creep",
                   [Step("Fetching", lookup_steps("Radiohead", "Creep")[0][1], state="running",
                         output=["get: asking Ultimate Guitar"])],

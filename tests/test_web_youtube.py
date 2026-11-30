@@ -275,12 +275,19 @@ def search_answer(app, q=SEARCHED):
     return answer(response)
 
 
+def _recently():
+    """An hour ago: within the 30 days a search or a video is kept, whatever day the suite runs on."""
+    from datetime import UTC, datetime, timedelta
+
+    return (datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def searched_already(conn, *, thumb=True, video=True):
     from caracole.db import kv_set_json
     from caracole.youtube_search import query_key
 
     kv_set_json(conn, f"youtube-search:{query_key(SEARCHED)}", {
-        "at": "2026-10-29T10:00:00Z", "query": SEARCHED, "thumb": thumb,
+        "at": _recently(), "query": SEARCHED, "thumb": thumb,
         "video": {"id": VIKINGOS, "title": "Somos vikingos veganos - Hyperfanes", "channel": "kintanedu",
                   "duration": 222.0, "url": WATCH} if video else None})
 
@@ -385,7 +392,7 @@ def known_video(conn, *, thumb=True, title="Somos vikingos veganos - Hyperfanes"
     from caracole.db import kv_set_json
 
     kv_set_json(conn, f"youtube-search:video:{VIKINGOS}", {
-        "at": "2026-10-29T10:00:00Z", "thumb": thumb,
+        "at": _recently(), "thumb": thumb,
         "video": {"id": VIKINGOS, "title": title, "channel": channel, "duration": 222.0, "url": WATCH}})
 
 
