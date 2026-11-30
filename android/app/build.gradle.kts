@@ -262,9 +262,12 @@ tasks.withType<Test>().configureEach {
     }
     // NoticesTest: :youtube's notices folder (its copyLicences) against their sources.
     dependsOn(":youtube:copyLicences")
-    systemProperty("caracole.youtube.licenses",
-                   rootProject.file("youtube/build/generated/licenceAssets/licenses/youtube").path)
-    systemProperty("caracole.youtube.committed", rootProject.file("youtube/licenses").path)
+    val licences = rootProject.file("youtube/build/generated/licenceAssets/licenses/youtube")
+    val committed = rootProject.file("youtube/licenses")
+    inputs.files(licences).withPropertyName("licences").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(committed).withPropertyName("committedLicences").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("caracole.youtube.licenses", licences.relativeTo(projectDir).path)
+    systemProperty("caracole.youtube.committed", committed.relativeTo(projectDir).path)
     systemProperty("caracole.youtube.wheels", System.getenv("CARACOLE_YTDLP_WHEELS") ?: "")
     systemProperty("caracole.youtube.quickjs", System.getenv("CARACOLE_QUICKJS_SRC") ?: "")
 }

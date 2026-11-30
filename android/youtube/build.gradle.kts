@@ -196,18 +196,18 @@ chaquopy {
 val glue: File = file("src/main/python")
 val ytbenchSample: File = rootProject.file("../tests/fixtures/ytbench/sample.json")
 tasks.withType<Test>().configureEach {
-    inputs.file(pinsFile).withPropertyName("pins")
+    inputs.file(pinsFile).withPropertyName("pins").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(wheels).withPropertyName("wheels")
-    inputs.dir(glue).withPropertyName("glue")
-    systemProperty("caracole.youtube.pins", pinsFile.absolutePath)
+    inputs.dir(glue).withPropertyName("glue").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("caracole.youtube.pins", pinsFile.relativeTo(projectDir).path)
     systemProperty("caracole.youtube.wheels", wheels.absolutePath)
     systemProperty("caracole.youtube.python", buildPythonPath)
-    systemProperty("caracole.youtube.glue", glue.absolutePath)
+    systemProperty("caracole.youtube.glue", glue.relativeTo(projectDir).path)
     inputs.dir(quickjsSrc).withPropertyName("quickjs").optional()
     systemProperty("caracole.youtube.quickjs", quickjsSrc.absolutePath)
     // BenchReportTest holds the bench's report to the sample tests/helpers/ytbench_gate.py's tests read.
-    inputs.files(ytbenchSample).withPropertyName("ytbenchSample")
-    systemProperty("caracole.youtube.ytbench_sample", ytbenchSample.absolutePath)
+    inputs.files(ytbenchSample).withPropertyName("ytbenchSample").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("caracole.youtube.ytbench_sample", ytbenchSample.relativeTo(projectDir).path)
 }
 
 kotlin {
