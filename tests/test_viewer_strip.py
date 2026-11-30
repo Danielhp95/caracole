@@ -9,7 +9,7 @@ import pytest
 from caracole.viewer.book import BookSong, build_songbook
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import drag, viewer as open_viewer, written
+from helpers.viewer_pages import drag, rest, viewer as open_viewer, written
 from test_viewer_necks import reload, reopen, served, to_song
 from caracole.viewer.book import songbook_csp
 
@@ -44,6 +44,7 @@ def test_on_a_phone_the_strip_shows_the_songs_shapes_above_the_first_section(tmp
         assert seen["shown"] and seen["names"] == ["C", "Am", "F", "G7"] and seen["pressed"] == "true"
         assert seen["bottom"] <= seen["above"]
         drag(b, 800)
+        rest(b)  # the drag's glide over first: it would carry the page on past the scroll back to the top
         assert b.js("document.querySelector('#strip').getBoundingClientRect().bottom") < 0
         b.js("window.scrollTo(0, 0)")
         b.click("#strip button:nth-child(2)")
