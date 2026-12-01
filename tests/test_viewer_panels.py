@@ -547,8 +547,9 @@ def with_files(tmp_path: Path, cho: str = IN_E, name: str = "Files", **options) 
 
 
 @in_chromium
-def test_hide_controls_guitar_pro_and_export_are_the_settings_places(tmp_path):
-    # No Harmony row: Harmony is the overlay's third tab (test_viewer_harmony_tab.py).
+def test_hide_controls_and_export_are_the_settings_places(tmp_path):
+    # No Harmony row: Harmony is the overlay's third tab (test_viewer_harmony_tab.py); no Guitar Pro row: a song's
+    # Guitar Pro files are its version list's (test_viewer_versions.py), one way each (the owner's ask of 2026-12-01).
     from caracole.viewer import viewer_csp
     from test_viewer_necks import served
 
@@ -564,17 +565,13 @@ def test_hide_controls_guitar_pro_and_export_are_the_settings_places(tmp_path):
         served_rows = b.js(PLACES)
     assert folded["rows"] == [
         ["full-open", "Hide controls", "full screen", None, None],
-        ["", "Guitar Pro tab 1", "download", "guitar-1.gp5", "Synthetic - In E.gp5"],
-        ["", "Guitar Pro tab 2", "download", "guitar-2.gpx", "Synthetic - In E (2).gpx"],
         ["export-fold", "Export PDF", "D Dorian, capo 2", None, None]]  # the version in words
     assert folded["after"] and folded["file"] is None and folded["expanded"] == "false" and folded["page"] <= 390
     assert unfolded["expanded"] == "true" and unfolded["file"][1]  # the command, and Copy
     assert unfolded["file"][0] == "caracole render --song 'Synthetic - In E' --version 'mode=dorian&capo=2'"
     assert [row[:3] for row in served_rows["rows"]] == [
-        ["full-open", "Hide controls", "full screen"], ["", "Guitar Pro tab", "in the browser"],
-        ["export", "Export PDF", "D Major"]]
-    assert served_rows["rows"][1][3] == "/guitar?file=" + "Artist%2FFiles%2Fguitar-1.gp5"
-    assert served_rows["rows"][2][3].startswith("/export.pdf?sheet=Artist%2FFiles%2Fsheet.html&t=-2")
+        ["full-open", "Hide controls", "full screen"], ["export", "Export PDF", "D Major"]]
+    assert served_rows["rows"][1][3].startswith("/export.pdf?sheet=Artist%2FFiles%2Fsheet.html&t=-2")
 
 
 @in_chromium
