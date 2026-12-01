@@ -60,7 +60,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     Pro file caracole serve draws its `/guitar?file=` page (served alone), a text tab and a game music tab their
     `/guitar?file=` page too (served alone; a server with no alphaTab sends it on to the text), any other file the
     file itself; this page's
-    own row ticked, `aria-current`, no link. The settings keep their Guitar Pro row beside the list's group.
+    own row ticked, `aria-current`, no link. It is the one way to a song's Guitar Pro files: the settings have no
+    Guitar Pro row (the owner's ask of 2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
     `GLYPH_OF`, card.js's glyph of each kind, which
     `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
@@ -69,7 +70,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
   alone on one that takes none), is the one count the bar's word under its key (`changes()`, `keyShort`), the
   settings' Transpose and the header's Key say (test_viewer_bar.py, test_viewer_header.py), and the key list marks
-  (`mod12(moved())`).
+  (`mod12(moved())`). The settings' Transpose reads it out with its Reset alone (`#shift`, `#reset-t`): the bar's −
+  and + (`#t-down`, `#t-up`) and the key list are the ways to transpose (the owner's ask of 2026-12-01: one way
+  each).
 - **The key list** (page.py `_KEY_LIST`, `#key-list`): the bar's key is a button (`#key-now`, `aria-expanded`;
   disabled on a sheet with no key) that opens the twelve keys in the mode played, `data.keyNames`' names from the
   chords as written on this instrument (`writtenAt()`: the sheet's capo folded in on one with no capo), the first

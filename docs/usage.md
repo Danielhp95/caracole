@@ -4538,7 +4538,6 @@ The tab's routes, which the phone's own server answers the same way:
 | Route | What it answers |
 |---|---|
 | `GET /api/sync` | This caracole's id, name and `device` (`computer` or `phone`), its counts, the addresses it synced with. |
-| `POST /sync/test` | What the caracole at `address` holds. 400 for a bad address, 502 when nothing answers, 409 for this very caracole. |
 | `POST /sync/compare` | The comparison, with `indexes_skipped` saying why no index goes when the other's database is of another schema. |
 | `GET /api/sync/unit?comparison=&id=` | One unit as both sides hold it. |
 | `GET /api/sync/indexes` | Each site's index: its newest read and the tabs it tracks. |

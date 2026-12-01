@@ -37,8 +37,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
   `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the bar's sync button, the library page's sync sheet
-  (`SheetAddress`, `#sheet=sync`; Settings' Sync, beside Test, opens it at `#sheet=sync`, a blank address said in
-  place as Test says it, and Export and Import a file at theirs, the page's file input reaching
+  (`SheetAddress`, `#sheet=sync`; Settings' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
+  opens it at `#sheet=sync`, a blank address said in place, `Syncs.noAddress`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its line, Settings'
   last outcome and the bar's, `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
@@ -1026,7 +1026,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   file compared again offers the rest (ImportTest's "an import cancelled in its mirror stage …").
 - **The song keys' rules** (peer_sync.py's): `PeerClient.state` refuses a computer whose state names other rules
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
-  `compare`, `tested` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
+  `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
   (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words on the bar, never the
   silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
@@ -1037,7 +1037,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `Scope.listedOn`), each songbook difference's two documents (`songbooks`) and the indexes (`indexes`,
   `IndexWaiting`: below; a file's, each site whose newest read differs); its hash is of the differences unscoped.
   `documents` gives a unit's two documents (a file's none of a unit it left out or of a part it doesn't hold,
-  `FileSource.says`) and `tested` what the computer holds (its state read once, nothing changed).
+  `FileSource.says`).
 - **The indexes a sync takes** (`SyncEngine.newerThere`, the index stage's rule and its comparison's): each site whose
   stamp in the computer's state is later than both kv `sync:index:<computer id>` (what the phone took of that computer
   last) and kv `index:merged` (core.index's `MergedIndexes`: each site's newest read of the whole exports the phone

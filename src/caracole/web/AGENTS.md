@@ -194,8 +194,6 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - **sync_routes.py** is the library page's Sync tab (its label Share; library_assets/sync.js, sync-tab.html,
   sync-panel.html), the sync redesign's §3.4.1:
   - `GET /api/sync`: this caracole, its `device` (`computer`, the phone's `phone`), its songs and songbooks counted;
-  - `POST /sync/test`: one `GET /api/peer/state` of the other caracole, nothing written, its counts, newest index read
-    and the last sync in words (`tested_words`), refused as a comparison is;
   - `POST /sync/compare`: one `GET /api/peer/state`, then a `GET /api/peer/unit` for each songbook that differs and
     the other has; compared with the kept answers (`peer_sync.merged_kept`), as `peer sync` compares; each
     difference's `names`, `change`, `part` and `with` (`peer_sync.names_of`, `change_of`, `part_of`,
@@ -210,9 +208,11 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - `POST /sync/apply`: `parts` (`parts_of`; none sent, all three), a conflict of those parts (`peer_sync.in_scope`)
     with no side refused, then `caracole peer sync --push [--parts=…] --compared HASH --choose=…` queued, a job of
     kind `sync`.
-  - The phone's server/routes/SyncRoutes.kt answers the six alike (SyncJson; vectors/web/sync_routes.jsonl, under
+  - No `POST /sync/test`: Sync's comparison says what Test said of an address (one way each, the owner's ask of
+    2026-12-01).
+  - The phone's server/routes/SyncRoutes.kt answers the five alike (SyncJson; vectors/web/sync_routes.jsonl, under
     UTC, which `WebReplay.syncRoutes` replays with the other side's `peer_units`), but its `device` `phone` and the
-    computer's `kind` `computer`; `tested` is Settings' Test too, and `alone(address)` the unattended sync (the three
+    computer's `kind` `computer`; `alone(address)` the unattended sync (the three
     parts, `Conflicts.LEAVE`, none queued while one with that address waits or runs).
 - **sync_file_routes.py** is the sync's Export and Import a file: `GET /api/sync/sizes` (what an export would hold:
   the library's bytes, its songbooks, the indexes' bytes by SQLite's dbstat, `peer_file.indexes_size`, and their

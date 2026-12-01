@@ -226,7 +226,8 @@ It is rows.js's, shared by both pages:
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
-- A song of yours under its ⋯ (Fetch again; Use LaCuerda's sheet, `lacuerdaSheet` or the search's LaCuerda row of it)
+- A song of yours under its ⋯ (Fetch again; Use LaCuerda's sheet, `lacuerdaSheet` or the search's LaCuerda row of it,
+  only where its sheet tile's drawer has no Use this one for that page: card.js `lacuerdaInDrawer`, one way each)
   posts `/lookup` exactly as the lookup page's rows of it do (test_web_page_again.py).
 - A hit's name on the lookup page presses its Fetch (or Add again), disabled while that button is (rows.js
   `nameDoes`): never in place of a title that opens a sheet, and only a click or a key on it. On the library page a
@@ -471,6 +472,16 @@ It is rows.js's, shared by both pages:
     scroll); reading one inside a skipped run off the screen lays it out for that read (test_library_long.py counts
     none).
   - Every line stays in the DOM: no virtualized list (the redesign's rule).
+- **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
+  never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
+  `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
+  kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's Use LaCuerda's sheet only where the
+  drawer has no Use this one for it (card.js `lacuerdaInDrawer`); the toolbar's Clear (`#clear-filters`) hidden while
+  the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
+  keeps the query); "Just requested" (`.requested`) not shown while the tray shows, from two requests
+  (`body.with-tray`, library.css); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
+  `fileLabels` never the Traditional PDF's (songbook_section.py `TRADITIONAL`), so a songbook made keeps its row; no
+  Test beside Sync (sync-panel.html, its `#sync-said` the tab's own load failure alone).
 - The play buttons', the foot's and the opened card's box's rules are card.css's; where the buttons sit on a line (a
   selector ending `.line-title > .line-plays`, rows.css and library.css) and the laptop's pane (`#card-pane …`,
   library.css) are lane 1's: test_library_assets.py.
@@ -498,7 +509,7 @@ It is rows.js's, shared by both pages:
     chevron's `aria-controls` naming it (test_library_card_place.py);
   - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name` and
     `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts, what needs you, the foot (Fetch
-    again, Use LaCuerda's sheet, Add to a songbook…, ⋯), Lyrics under another name… (served), the Files group, On the
+    again, Use LaCuerda's sheet where the drawer can't, Add to a songbook…, ⋯), Lyrics under another name… (served), the Files group, On the
     sites, Elsewhere, Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,
