@@ -1356,6 +1356,7 @@ address, such as `t=2&mode=dorian&capo=0`.
 | `at` | Chord shapes you chose. |
 | `alt` | "Play X for every Y". |
 | `inst` | The instrument: `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle` or `low-whistle`. Without it, the guitar. |
+| `var` | Its variant, for one that comes in several: a whistle's key (`c`, `d`, `eb`, …). Without it, the default (D). |
 
 A QUERY with none of `t`, `mode`, `capo`, `alt` or `at` is the song's own version, on that version's
 instrument.

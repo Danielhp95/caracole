@@ -9,12 +9,14 @@ data class Swap(val root: Int, val suffix: String, val bass: Int?)
 /**
  * version.Version: where a song is played, as the viewer keeps it: [t] semitones from the sheet as written, [mode]
  * and [capo] (null: the sheet's), [at] a chord's chosen shape by its index, [alt] by mode a chord played instead of
- * one by its index, [inst] the instrument (null: the guitar). A value, compared by what it holds (a map's order is
+ * one by its index, [inst] the instrument (null: the guitar), [variant] its variant played (a whistle's key; null
+ * for none named: its default on paper, the player's on a page). A value, compared by what it holds (a map's order is
  * none of it, as a dict's isn't); [Versions.query] writes [alt]'s modes in the order the map gives them, as Python
  * writes a dict's, so a version read keeps them in the order its address named them.
  */
 data class Version(val t: Int = 0, val mode: String? = null, val capo: Int? = null, val at: Map<Int, Int> = emptyMap(),
-                   val alt: Map<String, Map<Int, Swap>> = emptyMap(), val inst: String? = null)
+                   val alt: Map<String, Map<Int, Swap>> = emptyMap(), val inst: String? = null,
+                   val variant: String? = null)
 
 /** version.Setting: a songbook's setting for a song, the one type :core's songbooks and the viewer share. */
 typealias Setting = io.github.danielhp95.caracole.core.songbooks.Setting

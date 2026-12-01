@@ -56,7 +56,7 @@ from caracole.viewer.theory import (
     scale,
     spelling,
 )
-from caracole.viewer.instruments import GUITAR, INSTRUMENTS, Instrument, chord_shapes
+from caracole.viewer.instruments import GUITAR, INSTRUMENTS, Instrument, chord_shapes, variant_of
 from caracole.viewer.voicings import TUNING, frets_from_nut, parse_define
 
 Swap = tuple[int, str, int | None]  # a chord played instead: its root, suffix and bass, before any move
@@ -73,7 +73,9 @@ class Version:
     (by its index in the sheet, the shape's in the list the viewer shows, 0 its first); ``alt``, by mode, a
     chord played instead of one (by its index), as long as the viewer offers it in that mode.
 
-    ``inst``, the instrument it is played on (an id of ``instrument_of``'s), None for the guitar.
+    ``inst``, the instrument it is played on (an id of ``instrument_of``'s), None for the guitar; ``variant``, the
+    variant of it played (a whistle's key: an id of ``instruments.Variant``'s), None for none named, which a label
+    and a PDF read as the instrument's default and a page as the player's own.
 
     ``at`` and ``alt`` are kept as read-only copies, so a version is a value, hashed by what it holds."""
 
@@ -83,6 +85,7 @@ class Version:
     at: Mapping[int, int] = field(default_factory=dict)
     alt: Mapping[str, Mapping[int, Swap]] = field(default_factory=dict)
     inst: str | None = None
+    variant: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "at", MappingProxyType(dict(self.at)))
@@ -92,7 +95,8 @@ class Version:
 
     def __hash__(self) -> int:
         return hash((self.t, self.mode, self.capo, frozenset(self.at.items()),
-                     frozenset((mode, frozenset(swaps.items())) for mode, swaps in self.alt.items()), self.inst))
+                     frozenset((mode, frozenset(swaps.items())) for mode, swaps in self.alt.items()), self.inst,
+                     self.variant))
 
 
 # --- the instruments ---------------------------------------------------------------------------
@@ -127,6 +131,22 @@ def _inst_of(name: str | None) -> str | None:
     return name if name != GUITAR.id and instrument_of(name) is not None else None
 
 
+def _variant_of(inst: str | None, name: str | None) -> str | None:
+    """A variant named in an address for the instrument ``inst`` of the same address: None for an id it lacks or an
+    instrument with none (the default's id is kept, as named)."""
+    found = instrument_of(inst)
+    return name if found is not None and any(v.id == name for v in found.variants) else None
+
+
+def played_words(v: Version) -> str:
+    """The instrument the version is played on, as its name says it: ``instrument_words``, then, where it has
+    variants, the variant's name ("tin whistle in D" for none named: its default)."""
+    inst = played_on(v)
+    words = instrument_words(inst)
+    chosen = variant_of(inst, v.variant)
+    return words if chosen is None else f"{words} {chosen.name}"
+
+
 # --- the address ---------------------------------------------------------------------------------
 
 _DIGITS = re.compile(r"[0-9]*")
@@ -145,7 +165,8 @@ def version_from_query(query: str) -> Version:
     to within 11 semitones, a capo below the nut, a mode or a part of ``alt`` or ``at`` it can't read dropped.
 
     The viewer leaves ``t`` out of its address where the song's ``[transpose]`` puts it: without one, it is 0.
-    ``inst`` names the instrument (one ``instrument_of`` reads; the guitar is none)."""
+    ``inst`` names the instrument (one ``instrument_of`` reads; the guitar is none), ``var`` its variant (one it has;
+    else none)."""
     if query[:1] in ("#", "?"):
         query = query[1:]
     params: dict[str, str] = {}
@@ -158,9 +179,10 @@ def version_from_query(query: str) -> Version:
     if params.get("capo", "") != "" and (fret := _number(params["capo"])) is not None and fret >= 0:
         capo = _round(min(fret, 99.0))  # a number, not infinity: apply_version keeps it to the viewer's frets
     mode = params.get("mode")
+    inst = _inst_of(params.get("inst"))
     return Version(t=t, mode=mode if mode in MODES else None, capo=capo,
                    at=_positions(params.get("at", "")), alt=_swaps(params.get("alt", "")),
-                   inst=_inst_of(params.get("inst")))
+                   inst=inst, variant=_variant_of(inst, params.get("var")))
 
 
 def _number(text: str) -> float | None:
@@ -204,7 +226,7 @@ def _positions(text: str) -> dict[int, int]:
 
 def version_query(v: Version) -> str:
     """The version as the viewer's ``save()`` writes it in its address, in its order (``t``, ``mode``,
-    ``capo``, ``alt``, ``at``, ``inst``), each left out where it says nothing; "" for the sheet as written on the
+    ``capo``, ``alt``, ``at``, ``inst``, ``var``), each left out where it says nothing; "" for the sheet as written on the
     guitar."""
     params: list[tuple[str, str]] = []
     if v.t:
@@ -221,6 +243,8 @@ def version_query(v: Version) -> str:
         params.append(("at", ",".join(f"{i}.{n}" for i, n in sorted(v.at.items()))))
     if v.inst is not None:
         params.append(("inst", v.inst))
+    if v.variant is not None:
+        params.append(("var", v.variant))
     return "&".join(f"{_form(name)}={_form(value)}" for name, value in params)
 
 
@@ -306,7 +330,7 @@ def _label(v: Version, key: Key | None, capo_sheet: int | None, *, no_capo: bool
         words = f"{spelling(shapes)[shapes.tonic]} {MODE_NAMES[shapes.mode]}"
     if inst.capo and (played.capo or no_capo):
         words = f"{words}, capo {played.capo}"
-    return words if inst is GUITAR else f"{words}, {instrument_words(inst)}"
+    return words if inst is GUITAR else f"{words}, {played_words(v)}"
 
 
 # --- where a setting plays it: by the key of its shapes ------------------------------------------
@@ -321,19 +345,23 @@ class Setting:
     None where it says nothing: ``key``, the tonic of those shapes, as written ("G", "F#", "Bb"); ``mode``, one of
     ``theory.MODES``; ``capo``, a fret up to ``CAPO_MAX``; ``instrument``, the id of the instrument it is played on
     (``instrument_of``: "ukulele", "piano"; "guitar" too, which a song's own version on another instrument gives
-    way to). A songbook's setting for a song (songbook.py). ``in_setting`` makes it a version of a sheet; the song's
+    way to); ``variant``, the variant of that instrument it is played on ("c": a whistle in C), with an instrument
+    that has variants alone. A songbook's setting for a song (songbook.py). ``in_setting`` makes it a version of a sheet; the song's
     own version kept by its key (``KeyVersion``) is placed by the same rule."""
 
     key: str | None = None
     mode: str | None = None
     capo: int | None = None
     instrument: str | None = None
+    variant: str | None = None
 
     def __bool__(self) -> bool:
-        return self.key is not None or self.mode is not None or self.capo is not None or self.instrument is not None
+        return (self.key is not None or self.mode is not None or self.capo is not None or self.instrument is not None
+                or self.variant is not None)
 
 
-def setting_problem(key: Any = None, mode: Any = None, capo: Any = None, instrument: Any = None) -> str | None:
+def setting_problem(key: Any = None, mode: Any = None, capo: Any = None, instrument: Any = None,
+                    variant: Any = None) -> str | None:
     """Why these parts make no ``Setting``, in words, or None when they make one."""
     if key is not None and not (isinstance(key, str) and _TONIC.fullmatch(key)):
         return f'key must be a tonic such as "G", "F#" or "Bb", got {key!r}'
@@ -343,6 +371,14 @@ def setting_problem(key: Any = None, mode: Any = None, capo: Any = None, instrum
         return f"capo must be a fret from 0 to {CAPO_MAX}, got {capo!r}"
     if instrument is not None and not (isinstance(instrument, str) and instrument_of(instrument) is not None):
         return f"instrument must be one of {', '.join(instrument_ids())}, got {instrument!r}"
+    if variant is not None:
+        found = instrument_of(instrument) if isinstance(instrument, str) else None
+        if found is None or not found.variants:
+            having = ", ".join(i.id for i in INSTRUMENTS if i.variants)
+            return f"variant goes with an instrument that has variants ({having}), got instrument {instrument!r}"
+        ids = [v.id for v in found.variants]
+        if variant not in ids:
+            return f"variant must be one of {', '.join(ids)} for {instrument}, got {variant!r}"
     return None
 
 
@@ -366,16 +402,25 @@ def in_setting(own: Version, setting: Setting | None, shapes: Key | None, capo_s
 
     The setting's instrument is the version's (``inst``; "guitar" the guitar's, whatever the song's own version is
     played on), else the own version's. On an instrument with no capo, the key the setting names is the key the
-    song sounds in: it is placed with no capo."""
+    song sounds in: it is placed with no capo.
+
+    The setting's variant goes with its instrument (None where it names none: the player's); a setting naming no
+    instrument keeps the own version's variant, and another instrument drops it."""
     if not setting:
         return own
-    inst = own.inst if setting.instrument is None else _inst_of(setting.instrument)
+    if setting.instrument is None:
+        inst = own.inst
+        variant = own.variant if setting.variant is None else setting.variant
+    else:
+        inst = _inst_of(setting.instrument)
+        variant = _variant_of(inst, setting.variant)
     if places(setting) and shapes is None:
-        return Version(inst=inst)
+        return Version(inst=inst, variant=variant)
     tonic = None if setting.key is None else note_pc(setting.key[0], setting.key[1:])
     capo = 0 if tonic is not None and not (instrument_of(inst) or GUITAR).capo else setting.capo
     placed = _placed(own, tonic, setting.mode, capo, shapes, capo_sheet)
-    return placed if inst == placed.inst else replace(placed, inst=inst, at={})
+    placed = placed if inst == placed.inst else replace(placed, inst=inst, at={})
+    return placed if placed.variant == variant else replace(placed, variant=variant)
 
 
 def _placed(own: Version, tonic: int | None, mode: str | None, capo: int | None, shapes: Key | None,

@@ -79,6 +79,22 @@ object Versions {
     /** _inst_of: an instrument named in an address, as a version keeps it: null for the guitar or a name of none. */
     internal fun instOf(name: String?): String? = name.takeIf { it != guitar.id && instrumentOf(it) != null }
 
+    /** _variant_of: a variant named in an address for the instrument [inst] of the same address: null for an id it
+     * lacks or an instrument with none (the default's id kept, as named). */
+    internal fun variantOf(inst: String?, name: String?): String? {
+        val found = instrumentOf(inst) ?: return null
+        return name.takeIf { n -> found.variants.any { it.id == n } }
+    }
+
+    /** played_words: the instrument the version is played on, as its name says it: [instrumentWords], then, where it
+     * has variants, the variant's name ("tin whistle in D" for none named: its default). */
+    fun playedWords(v: Version): String {
+        val inst = playedOn(v)
+        val words = instrumentWords(inst)
+        val chosen = Instruments.variantOf(inst, v.variant) ?: return words
+        return "$words ${chosen.name}"
+    }
+
     // --- the address -------------------------------------------------------------------------------------------------
 
     /** version_from_query: the version an address holds (`t=2&mode=dorian&capo=0&alt=…&at=…`, or the fragment with
@@ -95,9 +111,10 @@ object Versions {
             if (fret != null && fret >= 0) capo = round(minOf(fret, 99.0))
         }
         val mode = params["mode"]
+        val inst = instOf(params["inst"])
         return Version(t = t, mode = mode.takeIf { it in Theory.MODES }, capo = capo,
                        at = positions(params["at"] ?: ""), alt = swaps(params["alt"] ?: ""),
-                       inst = instOf(params["inst"]))
+                       inst = inst, variant = variantOf(inst, params["var"]))
     }
 
     /** An address's query without the "#" or "?" before it. */
@@ -167,6 +184,7 @@ object Versions {
         if (swaps.isNotEmpty()) params += "alt" to swaps
         if (v.at.isNotEmpty()) params += "at" to v.at.entries.sortedBy { it.key }.joinToString(",") { "${it.key}.${it.value}" }
         if (v.inst != null) params += "inst" to v.inst
+        if (v.variant != null) params += "var" to v.variant
         return params.joinToString("&") { (name, value) -> "${form(name)}=${form(value)}" }
     }
 
@@ -230,14 +248,15 @@ object Versions {
             "${Theory.spelling(shapes)[shapes.tonic]} ${modeName(shapes.mode)}"
         }
         if (inst.capo && (played.capo != 0 || noCapo)) words = "$words, capo ${played.capo}"
-        return if (inst.id == guitar.id) words else "$words, ${instrumentWords(inst)}"
+        return if (inst.id == guitar.id) words else "$words, ${playedWords(v)}"
     }
 
     // --- where a setting plays it: by the key of its shapes ----------------------------------------------------------
 
     /** Setting.__bool__: whether the setting says anything. */
     fun given(setting: Setting?): Boolean =
-        setting != null && (setting.key != null || setting.mode != null || setting.capo != null || setting.instrument != null)
+        setting != null && (setting.key != null || setting.mode != null || setting.capo != null || setting.instrument != null ||
+            setting.variant != null)
 
     /** places: whether the setting names a key or a mode, which only a sheet with a key can take. */
     fun places(setting: Setting?): Boolean = setting != null && (setting.key != null || setting.mode != null)
@@ -245,11 +264,13 @@ object Versions {
     /** setting_problem: why these parts make no Setting, in Python's words, or null when they make one. Each part is
      * as a form or a file gives it: a String, an Int, a Long or a BigInteger, a Boolean, a Double, a JsonElement
      * (JsonNull is none), a List or a Map of those, or null; a message quotes it as Python's `{value!r}` does. */
-    fun settingProblem(key: Any? = null, mode: Any? = null, capo: Any? = null, instrument: Any? = null): String? {
+    fun settingProblem(key: Any? = null, mode: Any? = null, capo: Any? = null, instrument: Any? = null,
+                       variant: Any? = null): String? {
         val k = PyRepr.plain(key)
         val m = PyRepr.plain(mode)
         val c = PyRepr.plain(capo)
         val i = PyRepr.plain(instrument)
+        val v = PyRepr.plain(variant)
         if (k != null && !(k is String && PyRe.fullmatch(TONIC, k) != null)) {
             return "key must be a tonic such as \"G\", \"F#\" or \"Bb\", got ${PyRepr.repr(k)}"
         }
@@ -261,6 +282,15 @@ object Versions {
         }
         if (i != null && !(i is String && instrumentOf(i) != null)) {
             return "instrument must be one of ${instrumentIds().joinToString(", ")}, got ${PyRepr.repr(i)}"
+        }
+        if (v != null) {
+            val found = (i as? String)?.let(::instrumentOf)
+            if (found == null || found.variants.isEmpty()) {
+                val having = Instruments.INSTRUMENTS.values.filter { it.variants.isNotEmpty() }.joinToString(", ") { it.id }
+                return "variant goes with an instrument that has variants ($having), got instrument ${PyRepr.repr(i)}"
+            }
+            val ids = found.variants.map { it.id }
+            if (ids.none { it == v }) return "variant must be one of ${ids.joinToString(", ")} for $i, got ${PyRepr.repr(v)}"
         }
         return null
     }
@@ -277,11 +307,14 @@ object Versions {
         if (!given(setting)) return own
         setting!!
         val inst = if (setting.instrument == null) own.inst else instOf(setting.instrument)
-        if (places(setting) && shapes == null) return Version(inst = inst)
+        val variant = if (setting.instrument == null) setting.variant ?: own.variant else variantOf(inst, setting.variant)
+        if (places(setting) && shapes == null) return Version(inst = inst, variant = variant)
         val tonic = setting.key?.let { Theory.notePc(Py.slice(it, 0, 1), Py.slice(it, 1, null)) }
         val capo = if (tonic != null && !(instrumentOf(inst) ?: guitar).capo) 0 else setting.capo
-        val placed = placed(own, tonic, setting.mode, capo, shapes, capoSheet)
-        return if (inst == placed.inst) placed else placed.copy(inst = inst, at = emptyMap())
+        val placed = placed(own, tonic, setting.mode, capo, shapes, capoSheet).let {
+            if (inst == it.inst) it else it.copy(inst = inst, at = emptyMap())
+        }
+        return if (placed.variant == variant) placed else placed.copy(variant = variant)
     }
 
     /** _placed: the setting's rule, for the tonic of the shapes played (a pitch class), a mode and a capo, each null

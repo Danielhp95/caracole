@@ -27,7 +27,7 @@ class SongbookError(message: String) : Exception(message)
 /** version.Setting: a songbook's setting for a song, its parts as songbook.check_setting keeps them. :core's, so the
  * songbooks and the viewer (viewer.version.Setting) share one type. */
 data class Setting(val key: String? = null, val mode: String? = null, val capo: Int? = null,
-                   val instrument: String? = null)
+                   val instrument: String? = null, val variant: String? = null)
 
 /** songbook.SongbookSong: a songbook's entry, its "Artist - Title" and the setting it carries, if any. */
 data class SongbookSong(val text: String, val setting: Setting? = null)
