@@ -437,10 +437,7 @@ def below(selector: str, margin: int = 24) -> str:
 # its clip (JavaScript for [x, y, width, height] in CSS pixels, within the screen; None: the screen whole). The last
 # "wait" must still hold once the picture is taken, or the script stops: a picture that missed it is never written.
 SHOTS = (
-    ("library", "", DESKTOP, (
-        ("wait", "document.getElementById('q') !== null"),
-        ("js", "document.getElementById('q').focus()"),
-        ("type", "traditional"),
+    ("library", "#q=traditional&all=1", DESKTOP, (  # the sites' results for "traditional": your songs first
         ("wait", named("#found button", "+ ", "more")),
         ("click", "#more"),
         ("wait", "document.querySelectorAll('#found .groups section.artist .line').length >= 7"),
