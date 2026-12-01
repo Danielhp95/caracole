@@ -2622,7 +2622,7 @@ def test_a_lines_menu_lists_its_kept_versions_each_opening_its_page_and_the_titl
     drawer = card_notes(conn, cfg, tmp_path,
                         'drawerOf("Wonderwall", "sheet");\nnote("drawer", noteDrawer("Wonderwall", "ug"));', "drawer")
     assert [(r["ver"], r["stars"], r["acts"]) for r in drawer["rows"]] == [
-        ("Ver 3", "★ 4.86 · 408", ["In use"]), ("Ver 1", "★ 4.85 · 12.6k", []),
+        ("Ver 3", "★ 4.86 · 408", ["Default, in use"]), ("Ver 1", "★ 4.85 · 12.6k", []),
         ("Ver 2", "★ 4.70 · 3k", [])], drawer  # each row opens its version: no Open (the card pass of 2026-12-01)
     assert [r["open"] for r in drawer["rows"]] == ["Oasis/Wonderwall/sheet.html", "Oasis/Wonderwall/version-39144.html",
                                                    "Oasis/Wonderwall/version-27596.txt"]
@@ -2657,7 +2657,7 @@ note("one", { from: card.tiles[0].from, ug: noteDrawer("De Música Ligera", "ug"
     one = card_notes(conn, cfg, tmp_path, script, "one")
     assert one["from"] is None  # its mark says LaCuerda (the card pass of 2026-12-01)
     assert [(r["ver"], r["acts"]) for r in one["ug"]["rows"]] == [("Ver 2", [])]
-    assert [(r["ver"], r["acts"]) for r in one["lc"]["rows"]] == [("LaCuerda", ["In use"])]
+    assert [(r["ver"], r["acts"]) for r in one["lc"]["rows"]] == [("LaCuerda", ["Default, in use"])]  # the sheet in use: "✓ Default"
 
 
 @in_chromium
