@@ -36,10 +36,24 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     timer may still be pending; Forward onto
     one from another page spends a step: the direction isn't told); a reload with a menu open leaves its entry the page's (one
     Back spent); a mouse pushes nothing; no other script copies `caracoleMenu` into its entries (test_library_card.py).
+- **Your songs first, the sites when asked** (the owner's choice of 2026-11-30, docs/superpowers/specs/
+  2026-11-30-library-search-tiles-pull-sync-design.md): the served bar lists your songs that match as you type and
+  sends nothing, not even `/api/search` (library.js `goesToSites`); the sites' results (`state.all`, `#all=1`) come by
+  hand alone: "Search the sites for “q” ›" under your songs (`sitesLine`, `.search-sites`), Enter, or each artist of
+  yours' "More by ARTIST on the sites ›" (`moreOnSites`, the group's tail, `searchFor(name, { sites: true })`, one
+  history step even for the same query); by themselves only for a link (a video's, a UG page's) or a query none of
+  yours shows for (`noneOfYours`, the list's own filters), so a request still takes one search. Once asked
+  (`sitesAsked`), typing over stays there until the owner leaves them (←, Escape, Back, "‹ Your songs only"). An
+  artist's name pressed, or `#by=`/`#artist=`, lists your songs of theirs alone. In the sites' results every song of
+  yours that matches comes first under its artist, none cut (no `MINE_SHOWN`), "‹ Your songs only" over them
+  (`.yours-only`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
+  still list (the indexes are local), a line's Fetch, Ask LaCuerda and a YouTube row's Make sheet are
+  `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda's search nor YouTube's suggestion
+  goes by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
 - **Enter in a search box never spends a request on a guess**:
   - on the lookup page it acts only on `/api/search`'s `best` (or opens the leading artist's songs);
-  - on the library page, whose served bar searches `/api/search` as you type (which asks no site), it only moves the
-    focus to the first result;
+  - on the library page, Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in
+    them it only moves the focus to the first result;
   - the exceptions are LaCuerda's search, which Enter sends when its gate allows, and YouTube's suggestion, below.
 - **YouTube's first video**: a served library page's search with no sheet on the sites
   (`youtube_search.sheet_on_screen`) asks YouTube for its first video once the query has settled (1.5 s; Enter at
@@ -482,7 +496,7 @@ It is rows.js's, shared by both pages:
     `resultRow`'s `more` a function): until then its panel, `.line-panel.song-card`, is empty and hidden, the
     chevron's `aria-controls` naming it (test_library_card_place.py);
   - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name` and
-    `.card-close`, `aria-hidden` and tabindex -1 in place), the facts, what needs you, the tiles, the foot (Fetch
+    `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts, what needs you, the foot (Fetch
     again, Use LaCuerda's sheet, Add to a songbook…, ⋯), Lyrics under another name… (served), the Files group, On the
     sites, Elsewhere, Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);

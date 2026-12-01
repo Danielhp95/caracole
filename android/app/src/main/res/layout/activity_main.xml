@@ -66,10 +66,17 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <WebView
-            android:id="@+id/web"
+        <!-- A pull down at the library page's top syncs (PullToSync): the WebView in a SwipeRefreshLayout. -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/pull"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
+
+            <WebView
+                android:id="@+id/web"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
         <!-- The first start's offer of the site catalogues (SiteCatalogues.firstStart): once, to a phone with no
              computer set and no site's index, shown once the opening screen is gone (OpeningScreen.whenGone): gone

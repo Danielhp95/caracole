@@ -49,6 +49,9 @@ version than the app, no index goes either way, and the line says which to updat
 the sync says how many tabs each index brought that the phone didn't have ("+231 new tabs"),
 or "up to date".
 
+**Pull down** at the top of the library page to sync now as Sync on Wi-Fi does (below): a spinner while it
+runs, then its line in the bar. A pull with the filter panel or the sync sheet open does nothing.
+
 **Sync on Wi-Fi**, in Settings, does this every 6 hours. It leaves conflicts for you and sends a
 notification. Its line says "Up to date" only when nothing was left; otherwise it counts what
 wasn't synced. Conflicts end it with "tap Sync to choose": the sheet shows each one. Anything

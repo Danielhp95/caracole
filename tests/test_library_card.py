@@ -18,6 +18,7 @@ from urllib.parse import quote
 import pytest
 import test_web_page_again as served_page
 from helpers import cards
+from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS, FINE_POINTER, Browser, BrowserError
 from helpers.library_songs import EXPORT, LACUERDA, hotel_california, with_versions
 from test_library_page import NOW, attribute_of, dump_dom, page, put, with_script
@@ -442,7 +443,7 @@ def test_musescore_links_show_beside_a_sheet_too(conn, cfg, tmp_path):
     script = ('note("card", noteCard("Hotel California"));\n'
               'note("elsewhere", text(cardOf(lineOf("Hotel California")).querySelector(".find-elsewhere")));')
     dom = run(conn, cfg, tmp_path, script)
-    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "facts", "tiles", "foot", "card-sites", "find-elsewhere"]
+    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere"]
     elsewhere = attribute_of(dom, "data-elsewhere")
     assert elsewhere.startswith("ElsewhereScores on MuseScore") and "hotel_california-1234" in elsewhere
 
@@ -1234,8 +1235,7 @@ def searched_menu(conn, cfg, versions_served, tmp_path):
     with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
         b.open(base)
         cards.install(b)
-        b.click("#q")
-        b.type("hotel")  # search mode: one step, { search: 1 }
+        into_sites(b, "hotel", answered=False)  # search mode: one step, { search: 1 }; the sites' results
         assert b.wait("document.body.classList.contains('search-mode') && history.state && history.state.search === 1")
         found = "document.getElementById('found')"  # the sites' answer drawn, so that nothing moves under the tap
         assert b.wait(f"{found}.dataset.query === 'hotel' && {found}.getAttribute('aria-busy') !== 'true'")

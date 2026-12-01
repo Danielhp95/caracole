@@ -8,6 +8,7 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from test_web_page_search import answer_to, browser, library, live, phone, search, sites  # noqa: F401  (fixtures)
 
@@ -153,7 +154,7 @@ def test_escape_in_the_empty_box_leaves_search(cfg, live, browser):  # noqa: F81
     library(cfg, ("Radiohead", "Creep"), ("Oasis", "Wonderwall"))
     browser.open(base)
     n = browser.js("history.length")
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && !document.getElementById('results').hidden")
     browser.press("Escape")  # as before: the sites' results closed, your songs it finds, the search kept
     assert browser.wait("document.getElementById('results').hidden")
@@ -195,7 +196,7 @@ def test_no_row_over_the_results_says_back_to_your_songs_the_arrow_does(cfg, liv
     sites(cfg, ug=[("radiohead", "creep", 4)])
     library(cfg, ("Radiohead", "Creep"))
     browser.open(base)
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && !document.getElementById('results').hidden")
     assert browser.js(BACK_ROW) is False
     assert browser.js(NAMED_BACK) == ["leave"]
@@ -467,7 +468,7 @@ def test_escape_in_the_laptops_pane_gives_the_focus_back_and_keeps_the_sites_res
     library(cfg, ("Radiohead", "Creep"))
     sites(cfg, ug=[("radiohead", "creep", 4)])
     browser.open(base)
-    search(browser, "creep")
+    into_sites(browser, "creep", answered=False)
     chevron = "document.querySelector('#found article.line[data-id] .line-more')"
     assert browser.wait(f"{answer_to('creep')} && !!{chevron}")
     browser.js(f"{chevron}.focus()")

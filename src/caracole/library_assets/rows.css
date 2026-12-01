@@ -303,3 +303,6 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
   box-shadow: inset 4px 0 0 var(--accent); }
 #results .have .badge.found { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; }
+/* Offline (library.js markOffline): what asks a site waits for a network, dimmed. */
+body.offline #found .line-action button, body.offline #found .lacuerda-search-go, body.offline #found .ask-lacuerda,
+body.offline #found .youtube-row button { opacity: .45; cursor: not-allowed; }

@@ -190,7 +190,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     update_song(conn, lost.id, match_decision="not_found")
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
-    assert found["parts"] == ["card-head", "facts", "tiles", "foot", "card-sites", "find-elsewhere", "progressions"], found
+    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere", "progressions"], found
     assert found["foot"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "⋯"], found
     assert found["menu"][-1] == "Remove", found
     head = found["head"]
@@ -296,8 +296,9 @@ def test_a_long_cards_head_sticks_under_the_bar_and_closes_it(conn, cfg, tmp_pat
     b = _phone(tmp_path, url, song, size={"width": width, "height": height, "mobile": True})
     try:
         _open_long(b)
-        # The head takes no room in the card: its facts right under its top's padding, as before it had one.
-        assert abs(b.js("(() => { const card = cardOf(line); return card.querySelector(':scope > .facts')"
+        # The head takes no room in the card: its first part (its tiles) right under its top's padding, as before it
+        # had one.
+        assert abs(b.js("(() => { const card = cardOf(line); return card.querySelector(':scope > .card-head + *')"
                         ".getBoundingClientRect().top - card.getBoundingClientRect().top - "
                         "parseFloat(getComputedStyle(card).paddingTop); })()")) < 0.5
         assert b.js(SHOWN) is False  # its line in view: no head

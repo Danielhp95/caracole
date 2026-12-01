@@ -1,8 +1,13 @@
 # Search
 
-The search box on the library page finds your songs and the songs the sites have, as you type.
-It reads the copy of each site's catalogue that caracole keeps on your computer, so a search
-contacts no site, with the two exceptions below.
+The search box on the library page finds your songs as you type. Under them, **Search the sites
+for "…"** (or Enter) adds the songs the sites have, and each of your artists ends with **More by …
+on the sites**. A search none of your songs match goes to the sites straight away. In the sites'
+results all your matching songs come first; **‹ Your songs only** goes back.
+
+The sites' results read the copy of each site's catalogue that caracole keeps on your computer
+(and on the phone), so they work offline and contact no site, with the two exceptions below.
+Offline, Fetch and Ask LaCuerda wait for a network.
 
 ![The library page after searching "traditional": four songs you have and three you can get](screenshots/library.png)
 

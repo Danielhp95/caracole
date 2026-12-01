@@ -192,6 +192,8 @@
 .btn.more-by { min-height: 28px; padding: 0 8px; border-color: transparent; background: transparent;
   color: var(--accent); font-size: .85rem; font-weight: 650; }
 .btn.more-by:hover { border-color: var(--border); background: var(--raised); }
+/* Under your songs that match a query, served: the way on to the sites' results for it (library.js sitesLine). */
+.search-sites { margin: 10px 0 0; padding: 0 4px; }
 /* An artist a typo may have meant: their songs, in the artist's accent, as their name over them. */
 .btn.their-songs { color: var(--artist); }
 .their-arrow { margin-left: 5px; }
