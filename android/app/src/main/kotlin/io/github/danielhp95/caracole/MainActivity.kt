@@ -100,6 +100,11 @@ class MainActivity : Activity() {
     private var asked: String? = null
     /** The sync sheet's flow an intent asked for ([SHEET]), until the server has started. */
     private var askedSheet: String? = null
+    /** What a finger going down on the page asks of it ([pullToSync]), and its answer: whether a pull may start. */
+    private var pullDown: (MotionEvent) -> Unit = {}
+    private var pullUp: () -> Unit = {}
+    @Volatile private var pullable = false
+    private var downSeen = false
     /** The page shown as the WebView's renderer died, which the screen recreated opens again. */
     private var goneAt: String? = null
 
@@ -351,8 +356,26 @@ class MainActivity : Activity() {
     private fun pullToSync() {
         val pull = findViewById<SwipeRefreshLayout>(R.id.pull)
         pull.setColorSchemeResources(R.color.accent)
-        pull.setOnChildScrollUpCallback { _, _ -> !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1)) }
+        // The page asked as each finger goes down: until it says yes at that point, no pull starts (a drag in an open
+        // sheet, or in a box scrolled down, is the page's).
+        // SwipeRefreshLayout asks first at the finger's down, before the page has heard of it: that one is let
+        // through (it only notes where the finger is); every later ask, the drag's, waits for the page's yes.
+        pullDown = { event ->
+            downSeen = true
+            pullable = false
+            val density = resources.displayMetrics.density
+            web.evaluateJavascript(PullToSync.pullableAt(event.x / density, event.y / density)) { pullable = it == "true" }
+        }
+        pullUp = {
+            downSeen = false
+            pullable = false
+        }
+        pull.setOnChildScrollUpCallback { _, _ ->
+            (downSeen && !pullable) || !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1))
+        }
         pull.setOnRefreshListener {
+            // A sync already running (Sync on Wi-Fi's, the sheet's): the spinner follows it, nothing more asked.
+            if (Caracole.status.value is SyncState.Running) return@setOnRefreshListener
             web.evaluateJavascript(PullToSync.OPEN_LAYER_JS) { open ->
                 if (open == "true") {
                     pull.isRefreshing = false
@@ -711,6 +734,10 @@ class MainActivity : Activity() {
         detector.isStylusScaleEnabled = false
         var pinching = false
         web.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> pullDown(event)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pullUp()
+            }
             detector.onTouchEvent(event)
             if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
                 pinching = true

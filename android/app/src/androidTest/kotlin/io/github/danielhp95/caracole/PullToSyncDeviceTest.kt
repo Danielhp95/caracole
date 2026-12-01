@@ -23,7 +23,8 @@ import org.junit.runner.RunWith
  *     android/scripts/device-test.sh PullToSyncDeviceTest=DIR
  *
  * One pull queues one sync with the computer (the quiet one, Sync on Wi-Fi's: a job of kind "sync"), its spinner
- * gone once it is over; with a dialog open over the page (the filter panel) a pull queues none. Without `server` it is
+ * gone once it is over, and a pull while it runs queues no other and keeps the spinner; with a dialog open over the
+ * page (the filter panel) a pull queues none. Without `server` it is
  * skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -76,6 +77,15 @@ class PullToSyncDeviceTest {
             val before = syncs()
             pull(scenario)
             waitUntil("a sync queued by the pull") { syncs() == before + 1 }
+            // Pulled again while it runs: nothing more queued, the spinner still on (it follows the sync).
+            waitUntil("the bar saying it syncs") { Caracole.status.value is SyncState.Running }
+            pull(scenario)
+            if (Caracole.status.value is SyncState.Running) {
+                var spinning = false
+                scenario.onActivity { spinning = it.findViewById<SwipeRefreshLayout>(R.id.pull).isRefreshing }
+                assertEquals(true, spinning)
+            }
+            assertEquals(before + 1, syncs())
             waitUntil("the sync over", timeoutMs = 600_000) {
                 Caracole.phone(context).queue.snapshot().filter { it.spec.kind == "sync" }.none { it.active }
             }

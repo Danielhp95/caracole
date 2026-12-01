@@ -194,3 +194,28 @@ def test_offline_the_sites_view_still_lists_and_fetch_is_disabled(cfg, live, bro
     browser.js(ONLINE)
     assert browser.wait("!document.body.classList.contains('offline')")
     assert all(f[0] is None and f[1] != "needs a network" for f in browser.js(FETCHES)), browser.js(FETCHES)
+
+
+def test_more_by_is_offered_only_for_a_name_the_sites_can_search(cfg, live, browser):
+    # "U2" is two letters: the sites search three or more, so More by U2 would press nothing (review, 2026-11-30).
+    base, _, asked = live
+    library(cfg, ("U2", "Beautiful Day"), ("Beautiful South", "Rotterdam"))
+    browser.open(base)
+    search(browser, "beautiful")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    assert browser.js(MORE) == ["More by Beautiful South on the sites ›"]
+    assert asked.queries() == []
+
+
+def test_offline_a_pasted_link_is_read_by_no_site(cfg, live, browser):
+    # A UG link or a YouTube video pasted offline: its panel, and no read queued (a read sent offline fails, and a
+    # failed UG link waits an hour: review, 2026-11-30).
+    base, queue, _ = live
+    browser.open(base)
+    browser.js(OFFLINE)
+    for link in ("https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169",
+                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ"):
+        search(browser, link)
+        assert browser.wait(IN_SITES)
+        quiet(browser, 1.0)
+        assert queue.snapshot() == [], link

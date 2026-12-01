@@ -3262,7 +3262,9 @@
       for (const { key, items } of artists) {
         const head = songs[items[0]];
         const name = String(shownName(head, head.artist));
-        const group = artistGroup({ key, name, tail: moreBy ? moreOnSites(String(head.artist), name) : null },
+        // (a name the sites can't search, "U2", none: it would press nothing)
+        const more = moreBy && searchesAsYouType(String(head.artist));
+        const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
           items.map(lineOf), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
         if (group.classList.contains("folded")) {
@@ -3271,7 +3273,7 @@
         }
         foldsEnd();
         if (items.length <= BIG_GROUP) {
-          unlaid(group, { bands: moreBy ? 2 : 1, lines: items.length });  // More by…'s tail about a band's height
+          unlaid(group, { bands: more ? 2 : 1, lines: items.length });  // More by…'s tail about a band's height
         } else {  // its band always laid out, its lines in runs
           const box = group.querySelector(":scope > .lines");
           box.replaceChildren(...runsOf(Array.from(box.children), "lines"));
@@ -3470,7 +3472,7 @@
       leaveAll(false);
     } else {
       state.all = sites;
-      if (opts && opts.sites) sitesAsked = true;
+      if (sites && opts && opts.sites) sitesAsked = true;
       render();
       save();
       if (sites) askSources(true);
@@ -4957,6 +4959,7 @@
   // The video read now (POST youtube/video, a job), then followed: the panel asks again once its title is known
   // (its name), and once the job is over (its thumbnail).
   const readVideo = (vid) => {
+    if (offline()) return;  // a read sent offline only fails: the panel waits for a network
     linkRead.add(vid);
     let early = false;
     fetch("youtube/video", { method: "POST", headers: { Accept: "application/json" },
@@ -5103,6 +5106,7 @@
   // The page read now (POST ug/link, a job), then followed: the panel asks again once the tab's names are known (its
   // tab stage done), and once the job is over (its artist's songs).
   const readUg = (ug) => {
+    if (offline()) return;  // as readVideo: a failed UG link would wait the hour
     linkRead.add(ug.key);
     let early = false;
     fetch("ug/link", { method: "POST", headers: { Accept: "application/json" },

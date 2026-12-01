@@ -29,4 +29,11 @@ class PullToSyncTest {
         }
         assertFalse(PullToSync.mayPull("$origin/", null, canScrollUp = false))
     }
+
+    @Test
+    fun `the page is asked at the finger's point, in CSS pixels`() {
+        val script = PullToSync.pullableAt(120.5f, 40f)
+        assertTrue("document.elementFromPoint(120.5, 40.0)" in script, script)
+        assertTrue("dialog[open]" in script && "scrollTop > 0" in script, script)
+    }
 }
