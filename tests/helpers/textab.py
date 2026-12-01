@@ -9,8 +9,9 @@ holds); ``fixture(name)`` one's text.
 
 ``score(browser, tex)`` is what alphaTab 1.8.4 (``alphatab_dir()``) makes of the alphaTex ``tex``, by
 ``ScoreLoader.loadScoreFromBytes``, the call guitar.js makes: ``{"title", "tempo", "tuning": [MIDI, top string
-first], "tracks", "bars": [str], "sections": {bar: name}, "repeat_start": [bar], "repeat_count": {bar: n}}``, the bar
-indexes as text. A bar is its beats joined by a space; a beat is ``r:D`` or its notes joined by ``+`` in string
+first], "tracks", "bars": [str], "sections": {bar: name}, "repeat_start": [bar], "repeat_count": {bar: n}, "ts":
+[[numerator, denominator]], "fits": [whether the bar's notes fill its time signature exactly]}``, the bar indexes as
+text. A bar is its beats joined by a space; a beat is ``r:D`` or its notes joined by ``+`` in string
 order, then ``:D``, then ``d`` when dotted; a note is ``fret.string`` (string 1 the top line), ``x.string`` when
 muted, then ``T`` when a tie's end, ``h`` a hammer-on's or pull-off's start, ``/`` when it slides out, ``b`` bent,
 ``~`` with vibrato.
@@ -54,7 +55,11 @@ SCORE = """(() => {
     if (m.isRepeatStart) starts.push(i);
     if (m.repeatCount > 0) counts[i] = m.repeatCount;
   });
+  const ts = s.masterBars.map((m) => [m.timeSignatureNumerator, m.timeSignatureDenominator]);
+  const fits = staff.bars.map((b, i) => b.voices[0].beats.reduce((n, x) => n + x.playbackDuration, 0) ===
+    s.masterBars[i].calculateDuration());
   return JSON.stringify({
+    ts, fits,
     title: s.title, tempo: s.tempo, tuning: Array.from(staff.tuning), tracks: s.tracks.length,
     bars: staff.bars.map((b) => b.voices[0].beats.map(beat).join(" ")),
     sections, repeat_start: starts, repeat_count: counts,

@@ -3,6 +3,8 @@ tests/fixtures/textab (the shapes of real ones) read into alphaTex, and what alp
 (helpers/textab.py): its staff blocks, strings and tuning, frets, chords, marks, bars, repeats, sections, rhythm
 lines, rests and ties; and what it never reads as notes."""
 
+import re
+
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from helpers.textab import convert, fixture, score
@@ -29,10 +31,11 @@ def read(page, name_or_text, title="", *, text=False):
 
 
 def block(*lines):
-    """A six-line block named e B G D A E: ``lines`` from the top, the rest dashes as long as the first."""
-    width = len(lines[0])
+    """A six-line block named e B G D A E: ``lines`` from the top, the rest dashes as long as the first, with its bar
+    lines."""
+    empty = re.sub(r"[^|]", "-", lines[0])
     names = ["e", "B", "G", "D", "A", "E"]
-    rows = [names[i] + "|" + (lines[i] if i < len(lines) else "-" * width) + "|" for i in range(6)]
+    rows = [names[i] + "|" + (lines[i] if i < len(lines) else empty) + "|" for i in range(6)]
     return "\n".join(rows) + "\n"
 
 
@@ -45,7 +48,7 @@ def frets(s):
 def test_a_ug_tab_with_inner_bars_is_its_bars_and_its_section(page):
     out, s = read(page, "ug-bars.txt", "Synthetic Study")
     assert out["tex"] == ('\\title "Synthetic Study"\n\\tempo 90\n.\n\\track "Guitar"\n\\staff {tabs}\n'
-                          '\\tuning e4 b3 g3 d3 a2 e2\n\\section "Intro" :8 0.5 1.2 2.3 |\n:8 0.5 1.2 2.3 |\n')
+                          '\\tuning e4 b3 g3 d3 a2 e2\n\\section "Intro" \\ts 3 8 :8 0.5 1.2 2.3 |\n:8 0.5 1.2 2.3 |\n')
     assert {k: out[k] for k in COUNTS} == {"beats": 6, "blocks": 1, "timed": 0, "skipped": 0}
     assert (s["title"], s["tempo"], s["tracks"], s["tuning"]) == ("Synthetic Study", 90, 1, STANDARD)
     assert s["bars"] == ["0.5:8 1.2:8 2.3:8", "0.5:8 1.2:8 2.3:8"] and s["sections"] == {"0": "Intro"}
@@ -129,11 +132,12 @@ def test_seven_and_eight_unnamed_lines_add_low_strings(page):
     assert score(page, convert(page, eight)["tex"])["tuning"] == STANDARD + [35, 30]
 
 
-def test_one_tuning_for_the_whole_tab_the_first_blocks(page):
+def test_one_tuning_for_the_whole_tab_and_a_block_named_otherwise_is_left_out(page):
     first = "".join(f"{n}|--{'2' if n == 'e' else '-'}--|\n" for n in "eBGDAD")
     second = "".join(f"{n}|--{'3' if n == 'E' else '-'}--|\n" for n in "EBGDAE")
     out, s = read(page, first + "\n" + second, text=True)
-    assert s["tuning"] == [64, 59, 55, 50, 45, 38] and out["blocks"] == 2
+    assert s["tuning"] == [64, 59, 55, 50, 45, 38]
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 1)  # its low E isn't the tab's low D
 
 
 def test_string_numbers_name_lines_too(page):
@@ -200,7 +204,8 @@ def test_a_right_aligned_ten_takes_the_letter_over_its_last_digit(page):
 
 def test_every_letter_is_its_length(page):
     _, s = read(page, "  W H Q E S T\n" + block("0-1-2-3-4-5---"), text=True)
-    assert [b.split(":")[1] for b in s["bars"][0].split()] == ["1", "2", "4", "8", "16", "32"]
+    assert [b.split(":")[1] for bar in s["bars"] for b in bar.split()] == ["1", "2", "4", "8", "16", "32"]
+    assert all(s["fits"])  # 63/32 is past alphaTab's numerator: the 32nd begins a bar of its own
 
 
 def test_bracket_lines_between_the_letters_and_the_block_are_ignored(page):
@@ -226,3 +231,63 @@ def test_names_are_stripped_of_quotes_backslashes_and_controls(page):  # Review 
     assert s["title"] == "A B titleC" and s["sections"] == {"0": "Verse 1 ro </script>"}
     long = "[" + "x" * 41 + "]\n" + rest
     assert score(page, convert(page, long)["tex"])["sections"] == {}  # over 40 characters: no section
+
+
+
+# --- time signatures, repeats, labels, blocks read wrong ------------------------------------------------------------
+
+def test_each_bar_is_as_long_as_its_notes_a_waltz_in_three_four(page):
+    text = "  Q Q Q   Q Q Q\n" + block("0-1-2-|-3-0-1")
+    out, s = read(page, text, text=True)
+    assert s["bars"] == ["0.1:4 1.1:4 2.1:4", "3.1:4 0.1:4 1.1:4"]
+    assert s["ts"] == [[3, 4], [3, 4]] and all(s["fits"])
+    assert out["tex"].count("\\ts ") == 1  # written where it changes alone
+
+
+def test_an_untimed_bar_of_twelve_eighths_is_six_four_and_no_bar_is_past_alphatabs_limit(page):
+    out, s = read(page, block("-" + "1-" * 12 + "|" + "2-" * 3), text=True)
+    assert s["ts"] == [[6, 4], [3, 8]] and all(s["fits"])
+    # 35/4 is past alphaTab's 32: cut where the next eighth would make no time signature it reads (33/8).
+    out, s = read(page, block("-" + "1-" * 70 + "|2-"), text=True)
+    assert out["beats"] == 71 and all(s["fits"]) and s["ts"] == [[16, 4], [16, 4], [3, 4], [1, 8]]
+
+
+@pytest.mark.parametrize("tail, count", [(" x2", {"0": 2}), ("  [x2]", {"0": 2}), (" x 4", {"0": 4}),
+                                         ("  (x4)", {})])
+def test_a_repeat_after_a_line_with_no_closing_bar_is_never_notes(page, tail, count):
+    text = "e|---3---0---" + tail + "\nB|---------1-\n" + "".join(f"{n}|-----------\n" for n in "GDAE")
+    out, s = read(page, text, text=True)
+    assert s["bars"] == ["3.1:8 0.1:8 1.2:8"] and out["beats"] == 3 and s["repeat_count"] == count
+
+
+def test_lines_numbered_one_to_six_with_no_bar_are_labels(page):
+    text = "1-----3-----\n2---------1-\n" + "".join(f"{n}-----------\n" for n in range(3, 7))
+    out, s = read(page, text, text=True)
+    assert s["bars"] == ["3.1:8 1.2:8"] and out["beats"] == 2 and s["tuning"] == STANDARD
+
+
+def test_a_staff_line_it_cant_read_inside_a_block_or_on_top_leaves_the_block_out(page):
+    inside = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n"
+    on_top = "e|--3?-|\nB|--1--|\nG|-----|\nD|-----|\nA|-----|\nE|-----|\n"
+    for text in (inside, on_top):
+        out = convert(page, text)
+        assert (out["beats"], out["blocks"], out["skipped"]) == (0, 0, 1), text
+
+
+def test_the_tuning_is_the_commonest_blocks_and_a_shorter_first_block_is_read_by_position(page):
+    five = "|---3-----|\n" + "|---------|\n" * 4
+    six = "|---5-----|\n" + "|---------|\n" * 5
+    out, s = read(page, five + "\n" + six + "\n" + six, text=True)
+    assert s["tuning"] == STANDARD and (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 3)
+    assert frets(s) == ["3.1", "5.1", "5.1"]
+
+
+def test_v_is_vibrato(page):
+    _, s = read(page, block("--5v--"), text=True)
+    assert s["bars"] == ["5.1~:8"]
+
+
+def test_a_section_whose_block_is_left_out_names_no_later_block(page):
+    broken = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n"
+    out, s = read(page, "[Verse]\n" + broken + "\n" + block("--3--"), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 1) and s["sections"] == {}
