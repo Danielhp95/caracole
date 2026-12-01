@@ -478,8 +478,9 @@ It is rows.js's, shared by both pages:
   kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's Use LaCuerda's sheet only where the
   drawer has no Use this one for it (card.js `lacuerdaInDrawer`); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
-  keeps the query); "Just requested" (`.requested`) not shown while the tray shows, from two requests
-  (`body.with-tray`, library.css); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
+  keeps the query); "Just requested"'s lines the tray lists (from two requests, `body.with-tray`) out of sight, visually
+  hidden so their live regions still speak, while a line the tray doesn't list (Sending…, refused, unreachable:
+  `.untaken`, library.js `sendRequest`) shows under its heading (library.css; test_web_page.py's tray tests); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
   `fileLabels` never the Traditional PDF's (songbook_section.py `TRADITIONAL`), so a songbook made keeps its row; no
   Test beside Sync (sync-panel.html, its `#sync-said` the tab's own load failure alone).
 - The play buttons', the foot's and the opened card's box's rules are card.css's; where the buttons sit on a line (a

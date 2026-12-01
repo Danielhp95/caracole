@@ -5968,6 +5968,7 @@
       for (const card of refused) card.remove();
       refused.clear();
       let spot = placeholder(artist, title);
+      spot.classList.add("untaken");  // no job yet (Sending…), or none ever (refused, unreachable): the tray lists none
       requestedList.prepend(spot);
       requested.hidden = false;
       if (state.all) spot.scrollIntoView({ block: "nearest", behavior: smooth() });  // under the bar, in view
@@ -5978,6 +5979,7 @@
           refused.add(spot);
           return null;
         }
+        spot.classList.remove("untaken");  // a job now, which the tray lists from two
         const id = Number(view.id);
         const shown = spots.has(id) ? [id, spots.get(id)] : spotOf(view);
         if (shown) {  // asked for again: its line says how it goes, where it is, still in the page

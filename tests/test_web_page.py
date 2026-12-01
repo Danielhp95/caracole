@@ -432,6 +432,8 @@ def test_several_requests_show_as_one_short_list(serve, cfg, conn, tmp_path):
 # Two songs requested by name, the second once the first's line is under the search box; then, once the tray shows,
 # what shows of the two lists of requests.
 TWO_REQUESTED = "(() => {\n" + WATCH + """
+// Seen on the screen: drawn, and wider than a visually hidden element's pixel (whose live region still speaks).
+const onScreen = (n) => Boolean(n && n.checkVisibility() && n.getBoundingClientRect().width > 1);
 const ask = (artist, title) => {
   const form = document.querySelector("form.request-form");
   form.elements.namedItem("artist").value = artist;
@@ -448,13 +450,44 @@ const both = () => {
   if (tray.hidden || document.querySelectorAll("#requested article").length < 2) return setTimeout(both, 50);
   const requested = document.getElementById("requested");
   document.body.setAttribute("data-lists", JSON.stringify({
-    tray: tray.checkVisibility(), requested: requested.checkVisibility(),
+    tray: tray.checkVisibility(), requested: onScreen(requested.querySelector(".subhead")),
     lines: requested.querySelectorAll("article").length,
+    shown: Array.from(requested.querySelectorAll("article")).filter(onScreen).length,
+    voiced: Array.from(requested.querySelectorAll("article [role='status']")).filter((n) => n.checkVisibility()).length,
     journal: Array.from(document.querySelectorAll("a[href='#tab=requests']")).filter((a) => a.checkVisibility())
       .map((a) => a.textContent) }));
+  if (window.third) window.third();
 };
 both();
 """ + "})();\n"
+
+# Once the tray shows, a third request the server refuses (409, its words) or can't be reached for: its line, and
+# whether its words show under the box beside the tray.
+THIRD = """
+window.third = () => {
+  window.third = null;
+  const real = window.fetch;
+  window.fetch = (path, init) => (String(path).includes("request") && (init || {}).method === "POST"
+    ? (MODE === "refused" ? Promise.resolve(new Response(JSON.stringify({ error: "Refused: the third, on purpose." }),
+      { status: 409, headers: { "Content-Type": "application/json" } })) : Promise.reject(new TypeError("down")))
+    : real(path, init));
+  ask("Queen", "Bohemian Rhapsody");
+  const said = () => {
+    const line = Array.from(document.querySelectorAll("#requested article"))
+      .find((a) => /Bohemian/.test(a.textContent) && !/Sending/.test(a.textContent));
+    if (!line) return setTimeout(said, 50);
+    const subhead = document.querySelector("#requested .subhead");
+    document.body.setAttribute("data-third", JSON.stringify({ text: line.querySelector(".progress").textContent,
+      seen: onScreen(line), subhead: onScreen(subhead), tray: document.getElementById("tray").checkVisibility(),
+      others: Array.from(document.querySelectorAll("#requested article")).filter((a) => a !== line).map(onScreen) }));
+  };
+  said();
+};
+"""
+
+
+def third_asked(mode: str) -> str:
+    return TWO_REQUESTED.replace("(() => {\n", "(() => {\n" + f"const MODE = {mode!r};\n" + THIRD, 1)
 
 
 class Held(FakeCaracole):
@@ -481,8 +514,29 @@ def test_two_requests_show_in_the_tray_alone_never_also_under_just_requested(ser
     finally:
         runner.hold.set()
     assert lists["tray"] is True and lists["lines"] == 2, lists  # the lines are there, for the page's own work
-    assert lists["requested"] is False, lists
+    assert lists["requested"] is False and lists["shown"] == 0, lists  # out of sight: the tray lists them
+    assert lists["voiced"] == 2, lists  # their lines still say how each goes to a screen reader (the tray's don't)
     assert lists["journal"] == ["Journal"], lists
+
+
+@pytest.mark.parametrize("mode", ["refused", "unreachable"])
+def test_a_request_the_tray_doesnt_list_says_its_words_under_the_box_beside_the_tray(serve, cfg, conn, tmp_path,
+                                                                                      mode):
+    # The tray lists jobs alone: a request refused (409, the server's words) or that never reached the server has its
+    # line under the box, "Just requested" over it, while the lines the tray lists stay out of sight.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)
+    url = serve(runner, third_asked(mode))
+    try:
+        third = attribute(dump_dom(url, tmp_path), "data-third")
+    finally:
+        runner.hold.set()
+    assert third["tray"] is True and third["seen"] is True and third["subhead"] is True, third
+    assert third["others"] == [False, False], third
+    if mode == "refused":
+        assert "Refused: the third, on purpose." in third["text"], third
+    else:
+        assert third["text"] == "No answer from caracole serve. Is it running?", third
 
 
 OPENS_THE_TRAY = """

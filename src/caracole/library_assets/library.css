@@ -384,9 +384,15 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
 .progress .goes { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 500; }
 .requested { margin-top: 14px; }
 .requested .lines { margin-top: 6px; }
-/* From two requests the tray lists them, with its Journal link: "Just requested" waits meanwhile, its lines kept for the
-   page's own work (one list of your requests at a time, the owner's ask of 2026-12-01). */
-body.with-tray .requested { display: none; }
+/* From two requests the tray lists them, with its Journal link: the lines of "Just requested" it lists are out of sight
+   meanwhile (one list of your requests at a time, the owner's ask of 2026-12-01), kept for the page's own work and
+   their live regions, which the tray's lines aren't; a line it doesn't list (Sending…, refused, unreachable:
+   `.untaken`) shows, under its heading. */
+body.with-tray .requested .lines > :not(.untaken),
+body.with-tray .requested:not(:has(.lines > .untaken)) > .subhead {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+body.with-tray .requested:not(:has(.lines > .untaken)) { margin: 0; }
 /* The requests, folded to a pill in the corner over the page's margin, on every width; opened, a list above it. */
 .tray { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex;
   flex-direction: column-reverse; width: max-content; max-width: calc(100vw - 32px); border: 1px solid var(--border-strong);
