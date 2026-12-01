@@ -414,6 +414,7 @@ def serve(cfg, port: int = 0):
 DESKTOP = (1280, 800, False)  # width, height in CSS pixels, a phone's screen
 SHORTER = (1280, 790, False)  # the foot's PDF button under the bar, beside the rail on its Harmony tab
 PHONE = (390, 844, True)
+TALL = (1280, 960, False)  # the Sites tab's whole table, grouped by what each site gives
 SETTLED = ("document.readyState === 'complete' && document.fonts.status === 'loaded'"
            " && document.getAnimations().every((a) => a.playState !== 'running')")
 
@@ -487,7 +488,7 @@ SHOTS = (
     ("phone-library", "", PHONE, (
         ("wait", "document.querySelectorAll('#list article.line').length > 4"),
     ), None),
-    ("sites", "#tab=sites", DESKTOP, (
+    ("sites", "#tab=sites", TALL, (
         ("wait", "!document.getElementById('sites').hidden && document.querySelector('#sites h2, #sites h3') !== null"),
     ), below("#sites", 12)),
     ("share", "#tab=sync", DESKTOP, (
