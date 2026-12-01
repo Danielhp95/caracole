@@ -331,48 +331,19 @@ class SyncRoutesTest {
 
     private fun kvRows() = app.database.read { db -> db.query("SELECT key, value FROM kv ORDER BY key") { it.text(0) to it.text(1) } }
 
-    @Test fun `test says the computer's counts in Python's words, and changes nothing`() {
-        computer.load(RICH)
-        computer.indexes = mapOf("ug" to "2026-11-01T03:30:00Z", "lacuerda" to "2026-11-02T23:30:00-01:00",
-                                 "gtptabs" to "not a time")
-        val before = kvRows()
-        val answer = app.postScript("/sync/test", listOf("address" to computer.address.toString()))
-        assertEquals(200, answer.status, answer.text)
-        val tested = answer.json.jsonObject
-        assertEquals(listOf("peer", "songs", "songbooks", "indexes", "synced_at", "said"), tested.keys.toList())
-        assertEquals(JsonObject(linkedMapOf(
-            "address" to JsonPrimitive(computer.address.toString()), "server" to JsonPrimitive(computer.id),
-            "caracole" to JsonPrimitive("0.1.0"), "name" to JsonPrimitive("Desk"),
-        )), tested["peer"])
-        assertEquals(JsonPrimitive(4), tested["songs"])
-        assertEquals(JsonPrimitive(1), tested["songbooks"])
-        assertEquals(JsonPrimitive("2026-11-02T23:30:00-01:00"), tested["indexes"],
-                     "the newest read that is a time, as the computer wrote it, by its instant (00:30 UTC on the 3rd)")
-        assertEquals(JsonNull, tested["synced_at"])
-        assertEquals(JsonPrimitive("Desk answered: 4 songs, 1 songbook, its indexes read 03/11/26"), tested["said"])
-        assertEquals(before, kvRows(), "nothing written")
-        assertNull(settings.address, "nothing remembered either")
-        assertEquals(listOf("/api/peer/state"), computer.requests.map { it.substringAfter(' ').substringBefore('?') }.distinct())
-        assertEquals(tested, routes.tested(computer.address.toString()), "Settings' Test is the route's")
-
-        computer.indexes = mapOf("gtptabs" to "not a time")
-        assertEquals("Desk answered: 4 songs, 1 songbook, no indexes", routes.tested(computer.address.toString())
-            .getValue("said").jsonPrimitive.content)
-        assertEquals("Studio answered: 1 song, 0 songbooks, its indexes read 02/11/26",
-                     routes.testedWords("Studio", 1, 0, "2026-11-02T03:30:00Z"))
-    }
-
-    @Test fun `test refuses as a comparison does`() {
-        assertEquals(400, app.postScript("/sync/test", listOf("address" to "ftp://laptop")).status)
+    @Test fun `there is no test, and a comparison refuses an address as test did`() {
+        // One way to each thing (the owner's ask of 2026-12-01): Sync's comparison alone asks the computer.
+        assertEquals(404, app.postScript("/sync/test", listOf("address" to computer.address.toString())).status)
+        assertEquals(400, app.postScript("/sync/compare", listOf("address" to "ftp://laptop")).status)
         val address = computer.address.toString()
         val me = app.database.read { Compare.ownId(it) }
         computer.database.writeBlocking { it.kvSet("sync:id", me) }
-        val same = app.postScript("/sync/test", listOf("address" to address))
+        val same = app.postScript("/sync/compare", listOf("address" to address))
         assertEquals(409, same.status)
         assertEquals("The scribe at $address is this one (same id, $me): its database is a copy of ours. " +
                      "Give one a new id: caracole peer new-id.", same.json.jsonObject.getValue("error").jsonPrimitive.content)
         computer.close()
-        assertEquals(502, app.postScript("/sync/test", listOf("address" to address)).status)
+        assertEquals(502, app.postScript("/sync/compare", listOf("address" to address)).status)
     }
 
     @Test fun `the comparison's new members are Python's, and a unit's two documents and the indexes are answered`() {

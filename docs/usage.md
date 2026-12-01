@@ -4496,11 +4496,11 @@ The library page from `caracole serve` has a **Share** tab, the last one, with t
 **Sync with a server**, **Export** and **Import a file**. Each opens the same sheet as the phone's
 sync button.
 
-To sync, type the other server's address. The last one you used is filled in. **Test** asks that
-server what it holds and changes nothing ("✓ Studio answered: 96 songs, 3 songbooks, its indexes
-read 02/11/26"). **Sync** opens the sheet:
+To sync, type the other server's address. The last one you used is filled in. **Sync** opens the
+sheet:
 
-1. It compares first, changing nothing, and shows three ticked parts: **Library**, **Songbooks**
+1. It compares first, changing nothing. An address nothing answers at is said there ("No answer
+   at http://…"), with **Compare again**. Otherwise it shows three ticked parts: **Library**, **Songbooks**
    and **Site indexes**. Each says what waits in it. The top counts ↓ to take, ↑ to give and ⚠
    changed on both.
 2. Changes made on one side only go through by themselves. A song or songbook changed on both

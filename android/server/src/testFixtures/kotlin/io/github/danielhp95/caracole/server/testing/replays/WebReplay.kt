@@ -388,7 +388,7 @@ object WebReplay : AreaReplay {
     private val PHONE_ALONE = setOf("mirror")
 
     /** The six routes of the Sync tab sync_routes.jsonl asks (the sync redesign's §3.4.1). */
-    val SYNC_ROUTES = setOf("GET /api/sync", "POST /sync/test", "POST /sync/compare", "GET /api/sync/unit",
+    val SYNC_ROUTES = setOf("GET /api/sync", "POST /sync/compare", "GET /api/sync/unit",
                             "GET /api/sync/indexes", "POST /sync/apply")
 
     /** sync_routes.jsonl: each record's route asked of the phone's SyncRoutes over its own sides, its status and
@@ -465,7 +465,6 @@ object WebReplay : AreaReplay {
             val answer = when (record.fn) {
                 "GET /api/sync" -> app.script("/api/sync")
                 "GET /api/sync/indexes" -> app.script("/api/sync/indexes")
-                "POST /sync/test" -> app.postScript("/sync/test", form.toList())
                 "POST /sync/compare" -> app.postScript("/sync/compare", form.toList())
                 "GET /api/sync/unit" -> {
                     val id = compared() ?: return@inFolder

@@ -291,7 +291,7 @@ class SyncEngineTest {
     @Test fun `a computer whose songs are keyed by other rules is refused before anything changes on either side`() {
         // The computer is updated past the phone (or the other way round): a KEY_VERSION bump re-keyed its songs, so a
         // song both hold would read as removed on one side and new on the other (python.md's F1). Neither a
-        // comparison, Test nor the Sync of a comparison made before goes on: nothing taken, given or agreed.
+        // comparison nor the Sync of a comparison made before goes on: nothing taken, given or agreed.
         onPhone("Muse", "Hysteria")
         onComputer("Radiohead", "Creep")
         val c = engine.compare(computer.address.toString())  // compared while the two keyed songs alike
@@ -299,7 +299,6 @@ class SyncEngineTest {
         val before = phoneState() to computer.state()
         val address = computer.address.toString()
         assertEquals(Units.OTHER_KEYS, assertFailsWith<OtherKeys> { engine.compare(address) }.message)
-        assertEquals(Units.OTHER_KEYS, assertFailsWith<OtherKeys> { engine.tested(address) }.message)
         val refused = assertFailsWith<SyncFailed> { apply(c) }
         assertEquals(Units.OTHER_KEYS, refused.message)
         assertNull(refused.outcome)
@@ -1378,22 +1377,6 @@ class SyncEngineTest {
         assertEquals(emptyList(), computer.indexAsked, "no index asked for")
         assertEquals(listOf("songbooks"), (outcome.report!!["parts"] as JsonArray).map { (it as JsonPrimitive).content })
         assertFailsWith<IllegalArgumentException> { apply(engine.compare(computer.address.toString()), parts = listOf("pages")) }
-    }
-
-    @Test fun `tested says the computer's songs, songbooks, newest index and the last sync, and changes nothing`() {
-        computer.load(RICH)
-        computer.indexes = mapOf("ug" to "2026-11-03T10:00:00Z", "lacuerda" to "2026-11-03T11:00:00Z")
-        val before = phone.read { db -> db.query("SELECT key, value FROM kv ORDER BY key") { it.text(0) to it.text(1) } }
-        val tested = engine.tested(computer.address.toString())
-        assertEquals(4, tested.songs)
-        assertEquals(1, tested.songbooks)
-        assertEquals("2026-11-03T11:00:00Z", tested.indexes)
-        assertNull(tested.syncedAt)
-        assertEquals("Desk", tested.peer.name)
-        assertEquals(before, phone.read { db -> db.query("SELECT key, value FROM kv ORDER BY key") { it.text(0) to it.text(1) } })
-        assertEquals(emptyList(), computer.requests.filter { !it.startsWith("GET /api/peer/state") })
-        apply(engine.compare(computer.address.toString()))
-        assertEquals(computer.now, engine.tested(computer.address.toString()).syncedAt)
     }
 
     // --- the report (Task 14) -----------------------------------------------------------------------------------------

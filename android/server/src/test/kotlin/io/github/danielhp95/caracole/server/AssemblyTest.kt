@@ -107,7 +107,7 @@ class AssemblyTest {
             "AudioRoutes" to listOf("POST /audio/upload", "POST /audio", "POST /audio/drop"),
             "YouTubeRoutes" to listOf("POST /youtube", "GET /api/youtube/video", "POST /youtube/video",
                                       "POST /youtube/search", "GET /youtube/thumb/"),
-            "SyncRoutes" to listOf("GET /api/sync", "POST /sync/test", "POST /sync/compare", "GET /api/sync/unit",
+            "SyncRoutes" to listOf("GET /api/sync", "POST /sync/compare", "GET /api/sync/unit",
                                    "GET /api/sync/indexes", "POST /sync/apply"),
             "SyncFileRoutes" to listOf("GET /api/sync/sizes", "POST /sync/export", "GET /api/sync/export",
                                        "POST /sync/import/open", "POST /sync/import/part", "POST /sync/import/compare",

@@ -5,9 +5,6 @@
                           ``"phone"``), its songs and songbooks counted (``songbooks`` null while songbooks.toml
                           can't be read), the address it synced with last, and each caracole it synced with before
                           (kv ``sync:peer:<id>``, which ``caracole peer sync`` keeps)
-    POST /sync/test       the caracole at ``address`` asked what it holds, changing nothing: its songs, songbooks,
-                          the newest read of its indexes, when this one last synced with it, and that in words
-                          (``said``, ``tested_words``); refused as a comparison is
     POST /sync/compare    this library and the one at ``address`` compared, as ``caracole peer diff`` compares them:
                           every unit the two hold differently, with what the sync proposes for it, each song's names,
                           each side's change since the two last agreed, its part and the songbooks that list it; each
@@ -26,7 +23,7 @@
                           answer; on a file's comparison (``POST /sync/import/compare``, web/sync_file_routes.py),
                           ``caracole peer import`` of the folder it is staged in, under ``import:<id>``
 
-Test and the comparison ask the other caracole for its state, one request (``GET /api/peer/state``), and a comparison
+The comparison asks the other caracole for its state, one request (``GET /api/peer/state``), and a comparison
 asks for each songbook the two hold differently that the other has (``GET /api/peer/unit``), so that the songs either
 side's songbooks list are read from both sides' documents (``peer_sync.listed_songs``), on the request's thread, as
 ``caracole peer diff`` does from a terminal: no lock, nothing written. A comparison is made as ``caracole peer sync``
@@ -74,7 +71,6 @@ NOT_A_PART = "parts are library, songbooks or indexes, by commas."  # caracole p
 
 ROUTES = (
     Route("GET", "/api/sync", lambda app, asked: sync_state(app)),
-    Route("POST", "/sync/test", lambda app, asked, form: test(app, form)),
     Route("POST", "/sync/compare", lambda app, asked, form: compare(app, form)),
     Route("GET", "/api/sync/unit", lambda app, asked: unit_documents(app, _params(asked)), script_only=True),
     Route("GET", "/api/sync/indexes", lambda app, asked: indexes(app)),
@@ -199,22 +195,6 @@ def peers_of(conn) -> list[dict[str, Any]]:
     return found
 
 
-def _synced_at(conn, server: str | None) -> str | None:
-    """When this caracole last synced with ``server``, as kv ``sync:peer:<id>`` records it; None for never, or a
-    record that can't be read."""
-    from caracole.db import kv_get_json
-    from caracole.peer_push import PEER_KEY
-
-    if server is None:
-        return None
-    try:
-        record = kv_get_json(conn, PEER_KEY + server)
-    except ValueError:
-        return None
-    at = record.get("synced_at") if isinstance(record, dict) else None
-    return at if isinstance(at, str) else None
-
-
 # --- Test --------------------------------------------------------------------------------------------------------
 
 
@@ -239,61 +219,6 @@ def _other_keys(e: Exception) -> Refused:
     """Refused (409) for a caracole whose songs are keyed by other rules (``peer_sync.OtherKeys``): nothing compared
     until both are updated to one version."""
     return Refused(409, "Update both first", str(e))
-
-
-def test(app: WebApp, form: dict[str, str]) -> Response:
-    """``POST /sync/test``: the caracole at ``address`` asked for its state, one request, and nothing written:
-    ``{peer: {address, server, caracole, name}, songs, songbooks, indexes, synced_at, said}``, its song and songbook
-    units counted, ``indexes`` the newest read of its indexes (``newest_read``; None: none), ``synced_at`` when
-    this one last synced with it (None: never), and ``said`` all that in words (``tested_words``). Refused as a
-    comparison is: 400 for no address, 502 for nothing answering, 409 for this very caracole and for one whose songs
-    are keyed by other rules (``peer_sync.OTHER_KEYS``)."""
-    from caracole import peer_sync as sync
-
-    address = _address(form)
-    with app.db() as conn:
-        me = sync.own_id(conn)
-    try:
-        with sync.Peer(address, transport=transport()) as peer:
-            state = peer.state(me)
-    except sync.OtherKeys as e:
-        raise _other_keys(e) from None
-    except sync.PeerError as e:
-        raise Refused(502, "Not reached", str(e)) from None
-    _not_this_one(address, me, state)
-    with app.db() as conn:
-        synced_at = _synced_at(conn, state.server)
-    songs = sum(1 for unit_id in state.units if unit_id.startswith("song/"))
-    songbooks = sum(1 for unit_id in state.units if unit_id.startswith("songbook/"))
-    newest = newest_read(state.indexes)
-    return json_response(200, {
-        "peer": {"address": address, "server": state.server, "caracole": state.version, "name": state.name},
-        "songs": songs, "songbooks": songbooks, "indexes": newest, "synced_at": synced_at,
-        "said": tested_words(state.name.strip() or address, songs, songbooks, newest),
-    })
-
-
-def newest_read(indexes: Mapping[str, str]) -> str | None:
-    """The newest of a state's index reads (``PeerState.indexes``), as it gives it; one that isn't a time left out,
-    None for none."""
-    from caracole import stamps
-
-    read = [(when, text) for text in indexes.values() if (when := stamps.parse(text)) is not None]
-    return max(read)[1] if read else None
-
-
-def _counted(n: int, noun: str) -> str:
-    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
-
-
-def tested_words(name: str, songs: int, songbooks: int, indexes_at: str | None) -> str:
-    """What Test says of the other caracole: "Studio answered: 96 songs, 3 songbooks, its indexes read 02/11/26"
-    (the day in the server's zone), or ", no indexes" for a caracole that read none."""
-    from caracole import stamps
-
-    when = stamps.parse(indexes_at) if indexes_at else None
-    read = f", its indexes read {when.astimezone().strftime('%d/%m/%y')}" if when is not None else ", no indexes"
-    return f"{name} answered: {_counted(songs, 'song')}, {_counted(songbooks, 'songbook')}{read}"
 
 
 # --- the comparison ----------------------------------------------------------------------------------------------

@@ -1099,8 +1099,7 @@
   // --- the Sync tab's panels (caracole serve's page) -------------------------------------------------------------
   if (panel) {
     const address = byId("sync-address");
-    const test = byId("sync-test");
-    const tested = byId("sync-tested");
+    const said = byId("sync-said");  // why the tab can't read this caracole; Sync's sheet says the other's
     const last = byId("sync-last");
     const start = byId("sync-start");
     const exporting = byId("sync-export");
@@ -1113,14 +1112,13 @@
       last.textContent = known && known.synced_at ? "Last synced with " + String(known.name || where) + " "
         + W.when(known.synced_at) : where && me ? "Never synced with it" : "";
       if (start) start.disabled = !where;
-      if (test) test.disabled = !where;
     };
     const loadPanel = () => {
       loadMe().then((answer) => {
         if (!answer.ok) {
-          if (tested) {
-            tested.textContent = refusal(answer);
-            tested.dataset.tone = "failed";
+          if (said) {
+            said.textContent = refusal(answer);
+            said.dataset.tone = "failed";
           }
           return;
         }
@@ -1137,35 +1135,12 @@
       });
     };
     if (address) {
-      address.addEventListener("input", () => {
-        if (tested) tested.textContent = "";
-        drawLast();
-      });
+      address.addEventListener("input", drawLast);
     }
     if (form) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         if (start && !start.disabled) open("sync", { address: address.value.trim() });
-      });
-    }
-    if (test && tested && address) {
-      test.addEventListener("click", () => {
-        const where = address.value.trim();
-        if (!where) return;
-        test.disabled = true;
-        tested.textContent = "Asking " + where + "…";
-        tested.dataset.tone = "running";
-        post("sync/test", [["address", where]]).then((answer) => {
-          test.disabled = false;
-          const said = answer.ok && objOf(answer.body) && typeof answer.body.said === "string" ? answer.body.said
-            : null;
-          tested.textContent = said ? "✓ " + said : refusal(answer);
-          tested.dataset.tone = said ? "done" : "failed";
-        }, () => {
-          test.disabled = false;
-          tested.textContent = UNREACHABLE;
-          tested.dataset.tone = "failed";
-        });
       });
     }
     if (start && address) start.addEventListener("click", () => open("sync", { address: address.value.trim() }));

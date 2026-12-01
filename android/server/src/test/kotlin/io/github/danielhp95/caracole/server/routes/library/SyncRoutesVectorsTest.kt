@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
  */
 class SyncRoutesVectorsTest {
     @Test fun theRecordsAskEveryRouteOfTheSyncTab() =
-        assertEquals(setOf("GET /api/sync", "POST /sync/test", "POST /sync/compare", "GET /api/sync/unit",
+        assertEquals(setOf("GET /api/sync", "POST /sync/compare", "GET /api/sync/unit",
                            "GET /api/sync/indexes", "POST /sync/apply"),
                      Corpus.records("web/sync_routes.jsonl").map { it.fn }.toSet())
 
