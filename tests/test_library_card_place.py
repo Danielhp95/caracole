@@ -346,6 +346,11 @@ def test_at_320_px_no_head_lies_over_the_lines_rows_still_showing(conn, cfg, tmp
         assert b.js(f"Boolean({play})"), b.js("geometry()")  # a row of the line's still on the screen
         assert b.js("settled()") and b.js(SHOWN) is False, b.js("geometry()")
         assert b.js(f"{play}.checkVisibility({{visibilityProperty: true}})") is False  # its room kept, unseen
+        # Where that button was, a tap lands on the line, never on a head lying over it.
+        assert b.js(f"(() => {{ const p = {play}; const r = p.getBoundingClientRect(); "
+                    "const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); "
+                    "return Boolean(at && at.closest('article') === line && !at.closest('.card-head')); })()"), \
+            b.js("geometry()")
         b.js("topAt(() => bar().bottom - 10)")
         assert b.wait(SHOWN), b.js("geometry()")
     finally:
