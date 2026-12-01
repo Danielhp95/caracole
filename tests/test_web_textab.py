@@ -354,3 +354,35 @@ def test_a_grace_note_takes_no_letter_and_no_length(page):
     assert "2.1{gr ob} :4 4.1" in out["tex"] and all(s["fits"]) and out["beats"] == 2
     _, s = read(page, block("--2g--"), text=True)
     assert s["bars"] == ["2.1:8"]
+
+
+# --- repeat dots, the tab's tempo -----------------------------------------------------------------------------------
+
+def test_repeat_dots_open_and_close_their_bars(page):
+    text = "".join(f"{n}||*--{'1' if n == 'e' else '-'}--|--{'2' if n == 'e' else '-'}--*||\n" for n in "eBGDAE")
+    out, s = read(page, text, text=True)
+    assert "\\ro " in out["tex"] and "\\rc 2 " in out["tex"]
+    assert s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2} and len(s["bars"]) == 2
+
+
+def test_repeat_dots_of_a_block_with_no_inner_bar_are_its_first_and_last_bar(page):
+    text = "".join(f"{n}|*-{'1-2-3-4-5-1-2-3-4-' if n == 'e' else '-' * 18}*|\n" for n in "eBGDAE")
+    _, s = read(page, text, text=True)
+    assert s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2}
+
+
+def test_a_star_inside_a_bar_is_no_repeat(page):
+    _, s = read(page, block("--1-*-2--"), text=True)
+    assert s["repeat_start"] == [] and s["repeat_count"] == {} and s["bars"] == ["1.1:8 2.1:8"]
+
+
+@pytest.mark.parametrize("line, tempo", [("BPM- 127", 127), ("Tempo: 72", 72), ("tempo = 180", 180),
+                                         ("play it at a slow tempo 60 or so", 90), ("BPM: 301", 90), ("bpm 29", 90)])
+def test_a_tempo_line_before_the_first_block_is_the_tempo(page, line, tempo):
+    out, s = read(page, line + "\n\n" + block("--1--"), text=True)
+    assert s["tempo"] == tempo and f"\\tempo {tempo}\n" in out["tex"]
+
+
+def test_a_tempo_line_after_the_first_block_is_not_read(page):
+    _, s = read(page, block("--1--") + "\nBPM 140\n" + block("--2--"), text=True)
+    assert s["tempo"] == 90

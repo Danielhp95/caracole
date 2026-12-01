@@ -58,6 +58,7 @@
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
   const MARKS = { h: "h", p: "h", "/": "sl", "\\": "sl", s: "sl", b: "b (0 4)", "~": "v", v: "v" };
+  const TEMPO = /^\s*(tempo|bpm)\s*[:=-]?\s*(\d{2,3})\b/i;
   const MOST_BEATS = 32;  // alphaTab 1.8.4 reads a time signature's numerator up to 32
   const MAX_FRET = 24;
 
@@ -335,6 +336,34 @@
     return out;
   };
 
+  // Repeat dots: a * at a bar's start (the body's first column, or right after a |) opens it, one at its end (right
+  // before a |, or the body's last column) closes it; the bars by the bar lines' count before them.
+  const repeatDots = (lines, barLines) => {
+    const opens = new Set();
+    const closes = new Set();
+    for (const { staff, start } of lines) {
+      for (let c = 0; c < staff.length; c += 1) {
+        if (staff[c] !== "*") continue;
+        const n = barLines.filter((col) => col < start + c).length;
+        if (c === 0 || staff[c - 1] === "|") opens.add(n);
+        else if (c === staff.length - 1 || staff[c + 1] === "|") closes.add(n);
+      }
+    }
+    return { opens, closes };
+  };
+  // The tab's tempo: the first line before any block that says it ("BPM- 127", "Tempo: 72"), 30 to 300; else 90.
+  const tempoOf = (lines, groups) => {
+    const before = groups.length ? groups[0].from : lines.length;
+    for (const line of lines.slice(0, before)) {
+      const said = TEMPO.exec(line);
+      if (said) {
+        const bpm = Number(said[2]);
+        return bpm >= 30 && bpm <= 300 ? bpm : 90;
+      }
+    }
+    return 90;
+  };
+
   const convert = (text, title = "") => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
@@ -435,28 +464,34 @@
           const n = index(item);
           (cut[n] = cut[n] || []).push(item);
         }
-        cut = cut.filter((bar) => bar && bar.length);
+        cut = cut.map((bar, n) => bar && bar.length ? { n, items: bar } : null).filter(Boolean);
       } else {
-        if (rhythm) cut.push(items);  // a timed block with no inner bar line: one bar
-        else for (let n = 0; n < items.length; n += 8) cut.push(items.slice(n, n + 8));
+        if (rhythm) cut.push({ n: 0, items });  // a timed block with no inner bar line: one bar
+        else for (let n = 0; n < items.length; n += 8) cut.push({ n: 0, items: items.slice(n, n + 8) });
       }
-      cut = cut.flatMap(fitted);
+      // Each bar's pieces once fitted, with the bar line's number they came from (a block with no inner bar: none).
+      cut = cut.flatMap(({ n, items: bar }) => fitted(bar).map((piece) => ({ n: inner ? n : -1, items: piece })));
       const repeat = group.map((line) => line.repeat).find((count) => count >= 2) || 0;
-      cut.forEach((bar, n) => {
+      const { opens, closes } = repeatDots(group, barLines);
+      cut.forEach(({ n: barNo, items: bar }, n) => {
         let head = "";
         if (n === 0 && section) head += '\\section "' + section + '" ';
         const [num, den] = barSignature(bar);
         if (num + "/" + den !== signed) head += "\\ts " + num + " " + den + " ";
         signed = num + "/" + den;
+        const first = n === 0 || cut[n - 1].n !== barNo || barNo < 0;
+        const last = n === cut.length - 1 || cut[n + 1].n !== barNo || barNo < 0;
         if (n === 0 && repeat) head += "\\ro ";
+        else if (inner ? first && opens.has(barNo) : n === 0 && opens.size) head += "\\ro ";
         if (n === cut.length - 1 && repeat) head += "\\rc " + repeat + " ";
+        else if (inner ? last && closes.has(barNo) : n === cut.length - 1 && closes.size) head += "\\rc 2 ";
         bars.push(head + barText(bar) + " |\n");
       });
       if (cut.length) section = null;
     }
     if (out.beats === 0) return { tex: "", ...out };
     const name = clean(title);
-    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo 90\n.\n" +
+    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo " + tempoOf(lines, groups) + "\n.\n" +
       '\\track "Guitar"\n\\staff {tabs}\n\\tuning ' + tuning.map(noteName).join(" ") + "\n";
     return { tex: head + bars.join(""), ...out };
   };
