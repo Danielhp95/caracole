@@ -28,6 +28,15 @@
   //                                       diagram(view, chord, bare)
   //                                                     a chord's picture, an Element (the card's, and the strip's,
   //                                                     ``bare``), or null for none
+  //                                       rail(view, pane, ui)
+  //                                                     fills ``pane``, the rail's first tab (and the phone's
+  //                                                     sheet's), in the guitar's necks' place: the tab is named
+  //                                                     for the instrument (its entry's ``tab``), and the rail and
+  //                                                     the sheet "<name> and harps"; ``pane`` is emptied before
+  //                                                     each call, and one that throws leaves it empty. ``ui``:
+  //                                                     {again() (the tab drawn anew, the focus back on the
+  //                                                     control of the same data-f), setVariant(id)}. An
+  //                                                     instrument with no ``rail`` keeps the guitar's necks there
   //                                       panel(view, box)
   //                                                     fills ``box``, the instrument's own row of the settings,
   //                                                     under the Instrument menu's line, emptied before each call

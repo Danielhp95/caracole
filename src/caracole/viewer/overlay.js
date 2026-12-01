@@ -28,7 +28,12 @@
   //                            instrument whose necks, in short: "Guitar", "Ukulele", "Baritone"), strings, key (a
   //                            keyNeck spec, or null),
   //                            chords: [{name, list (its positions: voicings.py), mine (how many are the sheet's),
-  //                            chosen (the one played)}], each chord shown once, in the order it first comes}
+  //                            chosen (the one played)}], each chord shown once, in the order it first comes};
+  //                            or, where the instrument played draws the tab itself (instruments.js ``rail``),
+  //                            {own: true, inst (its id), name (the tab's), full (its name), draw(pane) (fills the
+  //                            tab's div.ov-pane, marked data-inst)}: the tab keeps its id, "guitar", and the rail,
+  //                            the sheet and Hide are named for what they hold ("Flute and harps", "Hide flute and
+  //                            harps")
   //     harmonica()            the Harmonica tab: {key: null, none (a line: why there is no harp), plain (or null: a
   //                            harp to show the notes of, {name, tonic, names, holes})}, or the song's key as it sounds,
   //                            the harp tables (harp.py) for the mode played, the chords and the harp chosen:
@@ -496,6 +501,9 @@
     const railName = aside.getAttribute("aria-label") || "Chord necks";
     const sheetNow = () => (typeof page.sheet === "function" ? page.sheet() : null);
     let slim = null, circle = null, head = null;
+    // What the rail and the sheet hold, by name, while the first tab is the instrument played's own drawing ("Flute
+    // and harps"); null while it is a neck's: the rail is "Chord necks", the sheet "Necks and harps", Hide "Hide necks".
+    let held = null;
     // The tabs, in the page's order: Guitar named for the instrument whose necks it shows, then Harmony, the page's.
     const tabsOf = (guitar) => {
       const both = [["guitar", guitar ? guitar.name || "Guitar" : null], ["harmonica", "Harmonica"]]
@@ -543,7 +551,7 @@
       } else {
         const hide = el("button", "nk-hide", row);
         hide.type = "button";
-        hide.setAttribute("aria-label", "Hide necks");
+        hide.setAttribute("aria-label", held ? "Hide " + held.charAt(0).toLowerCase() + held.slice(1) : "Hide necks");
         hide.setAttribute("aria-controls", aside.id);
         svg("path", { d: SIDEBAR, "fill-rule": "evenodd" }, svg("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, hide));
       }
@@ -584,6 +592,7 @@
         : active && active.classList.contains("ov-change") ? "ring" : null;
       const scrolled = aside.scrollTop;
       const guitar = page.guitar();
+      held = guitar && guitar.own ? guitar.full + " and harps" : null;
       const tabs = tabsOf(guitar);
       if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
       const m = ui.tab === "harmonica" ? page.harmonica() : null;
@@ -591,7 +600,7 @@
       if (how) {
         aside.dataset.sheet = how;
         aside.setAttribute("role", "dialog");
-        aside.setAttribute("aria-label", SHEET);
+        aside.setAttribute("aria-label", held || SHEET);
       } else {
         unmark();
       }
@@ -605,8 +614,12 @@
         pane.setAttribute("role", "tabpanel");
         pane.setAttribute("aria-labelledby", aside.id + "-tab-" + ui.tab);
       }
-      if (ui.tab === "guitar") guitarPane(pane, guitar);
-      else if (ui.tab === "harmony") page.harmony(pane);
+      if (ui.tab === "guitar") {
+        if (guitar && guitar.own) {  // the instrument played's own drawing, its script's (viewer.js ownRail)
+          pane.dataset.inst = guitar.inst;
+          guitar.draw(pane);
+        } else guitarPane(pane, guitar);
+      } else if (ui.tab === "harmony") page.harmony(pane);
       else harpPane(pane, m, ui);
       circle = pane.querySelector(".hw");
       aside.scrollTop = fresh ? 0 : scrolled;
@@ -622,7 +635,7 @@
     const unmark = () => {
       delete aside.dataset.sheet;
       aside.removeAttribute("role");
-      aside.setAttribute("aria-label", railName);
+      aside.setAttribute("aria-label", held || railName);
     };
     const empty = () => {
       slim = circle = head = null;

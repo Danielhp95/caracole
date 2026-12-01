@@ -1416,7 +1416,29 @@
   // Its progression playing (below), which drawing the overlay may stop as early as a short screen's full screen:
   // {n: the section, at: the numeral sounding, handle, sounds: soundsNow() as it started}.
   let playing = null;
+  // The rail's first tab, where the instrument played's script draws it (instruments.js ``rail``): its parts, else
+  // null, and the neck's tab as before. ``railUi`` is what that script may ask of the page.
+  const ownRail = () => {
+    const parts = partsOf();
+    return parts && typeof parts.rail === "function" ? parts : null;
+  };
+  const railUi = Object.freeze({
+    again: () => drawNecks(),  // drawn anew, the focus back on the control of the same data-f (overlay.js)
+    setVariant: () => {},
+  });
   const guitarTab = () => {
+    const parts = ownRail();
+    if (parts) {
+      const it = inst();
+      return { own: true, inst: String(it.id), name: String(it.tab || it.name || it.id), full: String(it.name || it.id),
+        draw: (pane) => {
+          try {
+            parts.rail(view(), pane, railUi);
+          } catch (err) {
+            pane.textContent = "";  // its script's fault: an empty pane, the other tabs as ever
+          }
+        } };
+    }
     const { it, played, s } = necksAt();
     const chords = shownOnce(s).map(([c, rep, name]) => {
       const shapes = shapesOf(rep, s, it);
@@ -1489,11 +1511,15 @@
   const drawNecks = () => {
     // Full screen hides the sheet, as it does the rail: open under it, it is back with the controls.
     const can = railCan(), on = railOn(), phone = sheetCan() && sheetAt !== null && !doc.dataset.full;
+    // Named for what the rail holds: an instrument's own tab and the harps, else the necks (overlay.js names the rest).
+    const held = ownRail() ? String(inst().name || inst().id) + " and harps" : null;
     if (necksButton) {
+      necksButton.title = held || "Chord necks";
       necksButton.hidden = !can;
       necksButton.setAttribute("aria-pressed", on ? "true" : "false");
     }
     if (sheetButton) {
+      sheetButton.title = held || "Necks and harps";
       sheetButton.hidden = !sheetCan();
       sheetButton.setAttribute("aria-expanded", phone ? "true" : "false");
     }
