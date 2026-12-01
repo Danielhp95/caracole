@@ -26,8 +26,11 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
     eighths, all or where no rhythm line) and `#gp-left` (the parts `skipped`, the details then open) under the bar;
     nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
-    notes' length (alphaTab plays a bar for its time signature's length), the tuning from the commonest block size,
-    and leaves out a block a line it can't read would shift or whose names aren't the tuning's.
+    notes' length in 192nds (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a
+    `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the commonest block size, the tempo from a "BPM"
+    or "Tempo" line before the first block, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
+    bends to a fret, one-ended slides, ghost notes and palm mute; it leaves out a block a line it can't read would
+    shift or whose names aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted.
   - `caracole youtube --sheet --progress` queued under `jobs.YOUTUBE_SHEET` and the song's key (never joining its

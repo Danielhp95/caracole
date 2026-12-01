@@ -22,20 +22,34 @@
 //
 // Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a
 // muted note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last
-// of its span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide, b a bend (a whole tone), ~ v vibrato;
-// anything else is passed over. L carries the note before it on its string on (a tie), left out with none before.
+// of its span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide to the next fret, / or \ with no fret
+// after it a slide out (down, up), b a bend (a whole tone), ~ v vibrato; anything else is passed over. NbM, M one to
+// three frets above N, is a bend to M (two quarter tones a fret) and NbMrN that bend and back: one note. / or \ with
+// no fret before it slides into the next (from below, from above). A fret alone in brackets, (7), is a ghost note; a
+// run in brackets is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord (one
+// first in its bar on the beat, as there is no beat before it to take its time from). L carries the note before it
+// on its string on (a tie), left out with none before. A line of pm spans (pm…, PM, P.M.) right above or below a
+// block palm-mutes the notes in each span's columns.
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A block with no bar
-// line between its notes is cut into bars of eight beats. Each bar's time signature is its notes' length (x/4, x/8,
+// line between its notes is one bar when a rhythm line times it, else cut into bars of eight beats. A * at a bar's
+// start (the body's first column, or right after a |) opens a repeat, one at its end (right before a |, or the
+// body's last column) closes it, played twice; a * elsewhere is passed over. Each bar's time signature is its notes' length (x/4, x/8,
 // … the first that holds it whole), written where it changes, so a bar plays as long as its notes; a bar past
 // alphaTab's numerator of 32 is cut where it would be.
 //
 // Rhythm. A line of W H Q E S T, . and spaces right above a block (lines of | digits - and spaces, a triplet's
-// brackets, may sit between) times it: each letter is its beat's when it stands at the beat's column or up to two
-// columns before it (the nearest), "." after it dotted; a letter over no fret is a rest. Any other beat, and every
-// beat of a block with no such line, is an eighth. No tempo but 90.
+// brackets, may sit between) times it. In a bar with as many letters as beats, each within two columns of its beat,
+// they pair in order; else each letter is its beat's when it stands at the beat's column or up to two columns before
+// it (the nearest). "." after a letter dots it; a letter over no fret is a rest. A bracket |-3-| between the rhythm
+// line and the block, or right above the rhythm line, makes the letters in its columns a triplet's; a bar with part
+// of a triplet plays without it. Any other beat, and every beat of a block with no such line, is an eighth. Lengths
+// are counted in 192nds. The tempo is the first line before any block that says it ("BPM- 127", "Tempo: 72"), 30 to
+// 300, else 90. A run of spaces is trimmed by hand, never by a regex that would backtrack along it.
 //
-// Sections. A line "[name]" (40 characters at most) names the next block read, unless a block is left out first.
+// Sections. A line "[name]" (40 characters at most) names the next block read, unless a block is left out first;
+// so does a plain label on one of the two lines right above a block: "(Name)" alone, "Name:" alone, or "Guitar 2",
+// "Part 1", "Riff 3" (a repeat after it, "x2", the block's), 40 characters at most and no quote.
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line;
