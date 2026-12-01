@@ -51,8 +51,8 @@ written ``\\u003c``:
   ``harpTabs``, the harps the song's harmonica tabs play on (each one's ``harp``, as harpfit.py chose it), as semitones
   above the key the sheet sounds in (its key, the capo added), and the flute's and the
   recorder's (winds.py ``tables``: ``windForms``, ``windChords``, ``windAlts``, each chord's notes), for winds.js;
-  ``winds``, the same on every page: the fingerings (winds.py ``fingering_data``) and each harp's notes (``harps``,
-  harp.py ``layouts``);
+  ``winds``, the same on every page: the fingerings (winds.py ``fingering_data``), each harp's notes (``harps``,
+  harp.py ``layouts``) and each instrument's variants (``variants``, instruments.py ``variants_data``);
 - ``shapes``: the fingerings the sheet gives its chords (its chord legend, its ``{define}``),
   first, before chords-db's (``voicings.sheet_shapes``: ``{"mine": how many are the sheet's,
   "list": positions}``), by the chord as shown: the script shows them for that very chord
@@ -604,7 +604,7 @@ def _data(sheet: Sheet, chords: list[Chord | None], key: Key | None, origin: str
     data.update(harmony_tables.tables(chords, key, _places(sheet), mapped_by_mode, alts_by_mode))
     data.update(harp.tables(key, mapped_by_mode, alts_by_mode))
     data.update(winds.tables(chords, key, mapped_by_mode, alts_by_mode))
-    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts()}
+    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts(), "variants": instruments.variants_data()}
     data["library"] = LIBRARY_PAGE
     if (readings := pinyin.readings(_drawn_lines(sheet))) is not None:
         data["pinyin"] = readings

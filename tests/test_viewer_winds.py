@@ -10,7 +10,7 @@ import re
 import pytest
 
 from caracole.inline import sha256_source
-from caracole.viewer import build_viewer, harmony, harmony_tables, harp, page, winds
+from caracole.viewer import build_viewer, harmony, harmony_tables, harp, instruments, page, winds
 from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.harmony_tables import SHIFTS, shifted
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
@@ -349,7 +349,8 @@ def test_a_page_carries_the_harmonicas_and_the_winds_tables_as_python_makes_them
     alts = {mode: [[read(a) for a in options] for options in data["alts"][mode]] for mode in MODES}
     assert {k: data[k] for k in HARP_KEYS} == harp.tables(key, mapped, alts)
     assert {k: data[k] for k in WIND_KEYS} == winds.tables(chords, key, mapped, alts)
-    assert data["winds"] == {**winds.fingering_data(), "harps": harp.layouts()}  # the same on every page
+    assert data["winds"] == {**winds.fingering_data(), "harps": harp.layouts(),  # the same on every page
+                             "variants": instruments.variants_data()}
     assert [h[:2] for h in data["harps"]["ionian"]] == [[1, 0], [2, 5]]  # G harp, then C harp
 
 

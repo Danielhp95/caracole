@@ -4,6 +4,7 @@ for an instrument that takes none."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 
@@ -12,18 +13,26 @@ import pytest
 from caracole.viewer import build_viewer, instruments, page
 from caracole.viewer.instruments import (
     BARITONE,
+    FLUTE,
     GUITAR,
     INSTRUMENTS,
     PIANO,
+    RECORDER,
     UKULELE,
     UKULELE_LOW_G,
+    Instrument,
+    Variant,
     chord_shapes,
     easy_keys,
+    entries,
     is_easy,
+    named,
     piano_key,
     piano_positions,
     stacked,
     ukulele_quality,
+    variant_of,
+    variants_data,
 )
 from caracole.viewer.page import key_line_text, viewer_key
 from caracole.viewer.sheet import parse_sheet
@@ -293,6 +302,39 @@ def test_the_viewer_is_made_from_the_instruments_too():
     for word in ("innerHTML", "fetch(", "XMLHttpRequest", "import(", "eval(", "new Function"):
         assert word not in script, word
 
+
+
+# --- an instrument's layout and variants ----------------------------------------------------------------------
+
+KAZOO = Instrument("kazoo", "Kazoo", "kazoo", capo=False, variant="b",
+                   variants=(Variant("a", "A", "in A", 69), Variant("b", "B", "in B", 71)))
+
+
+def test_an_instrument_may_name_its_layout_and_its_variants():
+    assert (FLUTE.layout, RECORDER.layout, GUITAR.layout) == ("flute", "recorder", "")
+    assert GUITAR.variants == () and GUITAR.variant == ""
+    assert [f.name for f in dataclasses.fields(Instrument)][-4:] == ["tab", "layout", "variants", "variant"]
+
+
+def test_a_variant_asked_by_an_id_the_instrument_lacks_is_its_default():
+    assert variant_of(KAZOO, "a").bottom == 69 and variant_of(KAZOO, None).id == "b"
+    assert variant_of(KAZOO, "zz").id == "b" and variant_of(GUITAR, "a") is None
+    assert (named(KAZOO, "a"), named(KAZOO), named(GUITAR)) == ("Kazoo in A", "Kazoo in B", "Guitar")
+
+
+def test_an_entry_appends_its_layout_and_its_default_variant(monkeypatch):
+    monkeypatch.setattr(instruments, "INSTRUMENTS", (*INSTRUMENTS, KAZOO))
+    by = {e["id"]: e for e in entries(set())}
+    assert list(by["flute"])[-1] == "layout" and by["flute"]["layout"] == "flute"
+    assert "layout" not in by["guitar"] and "variant" not in by["guitar"]
+    assert list(by["kazoo"])[-1] == "variant" and by["kazoo"]["variant"] == "b" and "variants" not in by["kazoo"]
+
+
+def test_the_static_block_lists_each_instruments_variants(monkeypatch):
+    assert data_of(build_viewer(SHEET))["winds"]["variants"] == variants_data() == {}
+    monkeypatch.setattr(instruments, "INSTRUMENTS", (*INSTRUMENTS, KAZOO))
+    assert variants_data() == {"kazoo": [["a", "A", "in A", 69], ["b", "B", "in B", 71]]}
+    assert data_of(build_viewer(SHEET))["winds"]["variants"] == variants_data()
 
 # --- the capo, folded in for an instrument that takes none ----------------------------------------------------
 

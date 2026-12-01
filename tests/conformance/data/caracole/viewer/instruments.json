@@ -38,7 +38,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Standard tuning, E A D G B E.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "ukulele",
@@ -57,7 +60,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "G C E A, high G.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "ukulele-low-g",
@@ -76,7 +82,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "G C E A, low G.",
-   "tab": "Ukulele"
+   "tab": "Ukulele",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "baritone",
@@ -95,7 +104,10 @@
    "sounds": 0,
    "offset": 5,
    "about": "D G B E, a guitar's top 4 strings: ukulele shapes, named a 4th lower.",
-   "tab": "Baritone"
+   "tab": "Baritone",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "piano",
@@ -109,7 +121,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Chords as they sound, capo folded in: root position, 2 inversions, a left-hand bass.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "harmonica",
@@ -123,7 +138,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "10-hole diatonic, Richter tuned: the harps for the song in their positions, each chord's holes on the one chosen.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "flute",
@@ -137,7 +155,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Concert flute, as the song sounds: the key's scale and each chord's notes, fingered.",
-   "tab": ""
+   "tab": "",
+   "layout": "flute",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "recorder",
@@ -151,7 +172,10 @@
    "sounds": 12,
    "offset": 0,
    "about": "Soprano recorder, baroque or German fingering. Sounds an octave above the notes it reads.",
-   "tab": ""
+   "tab": "",
+   "layout": "recorder",
+   "variants": [],
+   "variant": ""
   }
  ],
  "EASY": {

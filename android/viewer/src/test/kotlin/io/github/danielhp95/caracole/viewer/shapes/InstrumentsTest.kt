@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.viewer.theory.Chord
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -37,6 +38,24 @@ class InstrumentsTest {
         assertEquals(listOf("reed", "flute", "recorder"), all.drop(5).map { it.voice })
         assertEquals("ukulele:", Instruments.BARITONE.shapes)
         assertEquals(5, Instruments.BARITONE.offset)
+    }
+
+    @Test fun anInstrumentNamesItsLayoutAndItsVariants() {
+        assertEquals("flute", Instruments.FLUTE.layout)
+        assertEquals("recorder", Instruments.RECORDER.layout)
+        assertTrue(Instruments.GUITAR.variants.isEmpty())
+        assertEquals("", Instruments.GUITAR.variant)
+        assertEquals(JsonObject(emptyMap()), Instruments.variantsData())
+        val kazoo = Instrument("kazoo", "Kazoo", "kazoo", capo = false, variant = "b",
+                               variants = listOf(Variant("a", "A", "in A", 69), Variant("b", "B", "in B", 71)))
+        assertEquals(69, Instruments.variantOf(kazoo, "a")?.bottom)
+        assertEquals("b", Instruments.variantOf(kazoo, "zz")?.id)
+        assertEquals("b", Instruments.variantOf(kazoo, null)?.id)
+        assertEquals(null, Instruments.variantOf(Instruments.GUITAR, "a"))
+        assertEquals(listOf("Kazoo in A", "Kazoo in B", "Guitar"),
+                     listOf(Instruments.named(kazoo, "a"), Instruments.named(kazoo), Instruments.named(Instruments.GUITAR)))
+        val flute = Instruments.entries(emptySet()).map { it.jsonObject }.first { it.getValue("id").jsonPrimitive.content == "flute" }
+        assertEquals("layout", flute.keys.last())
     }
 
     @Test fun anAddressNamesAnInstrumentOrGetsTheGuitar() {

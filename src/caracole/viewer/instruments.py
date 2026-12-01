@@ -26,7 +26,14 @@ with no capo (``capo`` False: the piano) plays the chords as they sound, the cap
 - ``sounds``: how many semitones its notes sound above where its music is written (0: at concert pitch);
 - ``about``: a line on it, the title of the settings' Instrument menu;
 - ``tab``: its name in short, on the overlay's tab that draws its necks ("Baritone"), where its own is too long for
-  the rail at its narrowest; "" for its ``name``.
+  the rail at its narrowest; "" for its ``name``;
+- ``layout``: the entry of its family's table it plays ("flute", "recorder": winds.py's fingerings), "" for none;
+- ``variants``: the ways it comes that the player picks among (a whistle's keys), each a ``Variant``: ``id`` its
+  name in the address (``var=``) and in the page's data, ``label`` its chip, ``name`` the words after the
+  instrument's name ("in C": "Tin whistle in C"), ``bottom`` a whistle's lowest note as it sounds; () for none;
+  ``variant``, the default one's ``id`` ("" for none). ``variant_of`` gives the one an id names (the default for
+  an id it lacks), ``named`` the instrument's name with it, ``variants_data`` the page's static block's
+  ``winds.variants``.
 
 Their shapes, all from the chord's name alone:
 
@@ -55,6 +62,16 @@ from caracole.viewer.voicings import TUNING, Position, _nearest, load_voicings, 
 
 
 @dataclass(frozen=True)
+class Variant:
+    """One way an instrument comes, which the player picks (the module's docstring: ``variants``)."""
+
+    id: str
+    label: str
+    name: str
+    bottom: int | None = None
+
+
+@dataclass(frozen=True)
 class Instrument:
     """An instrument the viewer draws chords for (the module's docstring)."""
 
@@ -70,6 +87,9 @@ class Instrument:
     offset: int = 0
     about: str = ""
     tab: str = ""
+    layout: str = ""
+    variants: tuple[Variant, ...] = ()
+    variant: str = ""
 
 
 GUITAR = Instrument("guitar", "Guitar", "strings", TUNING, about="Standard tuning, E A D G B E.")
@@ -88,9 +108,9 @@ PIANO = Instrument("piano", "Piano", "keys", capo=False, shapes="piano:", voice=
 HARMONICA = Instrument("harmonica", "Harmonica", "harmonica", capo=False, voice="reed",
                        about="10-hole diatonic, Richter tuned: the harps for the song in their positions, "
                              "each chord's holes on the one chosen.")
-FLUTE = Instrument("flute", "Flute", "wind", capo=False, voice="flute",
+FLUTE = Instrument("flute", "Flute", "wind", capo=False, voice="flute", layout="flute",
                    about="Concert flute, as the song sounds: the key's scale and each chord's notes, fingered.")
-RECORDER = Instrument("recorder", "Recorder", "wind", capo=False, voice="recorder", sounds=12,
+RECORDER = Instrument("recorder", "Recorder", "wind", capo=False, voice="recorder", sounds=12, layout="recorder",
                       about="Soprano recorder, baroque or German fingering. Sounds an octave above the notes it reads.")
 
 INSTRUMENTS: tuple[Instrument, ...] = (GUITAR, UKULELE, UKULELE_LOW_G, BARITONE, PIANO, HARMONICA, FLUTE, RECORDER)
@@ -100,6 +120,27 @@ _BY_ID = {i.id: i for i in INSTRUMENTS}
 def instrument(name: str | None) -> Instrument:
     """The instrument an address names (``inst=ukulele``), the guitar for none or one caracole has not."""
     return _BY_ID.get(name or "", GUITAR)
+
+
+def variant_of(inst: Instrument, id: str | None) -> Variant | None:
+    """The variant of ``inst`` that ``id`` names; its default for None or an id it lacks; None for an instrument
+    with no variants."""
+    by_id = {v.id: v for v in inst.variants}
+    return by_id.get(id or "", by_id.get(inst.variant)) if inst.variants else None
+
+
+def named(inst: Instrument, id: str | None = None) -> str:
+    """The instrument's name, with the name of its variant ``id`` (``variant_of``) where it has any: "Tin whistle
+    in C"."""
+    v = variant_of(inst, id)
+    return inst.name if v is None else f"{inst.name} {v.name}"
+
+
+def variants_data() -> dict[str, list[list[Any]]]:
+    """The page's static block's ``winds.variants``: for each instrument that has any, in the menu's order, its
+    variants, each ``[id, label, name, bottom]``. A fresh copy."""
+    return {inst.id: [[v.id, v.label, v.name, v.bottom] for v in inst.variants]
+            for inst in INSTRUMENTS if inst.variants}
 
 
 # The keys whose chords sit well on each table's instrument: the tonics of its easy major keys, then of its easy
@@ -269,7 +310,8 @@ def entries(fingerings: set[str]) -> list[dict[str, Any]]:
     module's docstring), a fretted one's ``tuning``, and, for a ukulele, ``near``: each guitar key of the page's
     (``fingerings``) whose chords it shows as another quality, with that quality (``ukulele_quality``), where its
     shapes are filed ("ukulele:" and it) and what the card's note names ("No shape for this chord. Closest:
-    C.")."""
+    C."); then its ``layout`` where it names one, and its default ``variant`` where it has variants (their list is
+    the static block's, ``variants_data``)."""
     out = []
     for inst in INSTRUMENTS:
         entry: dict[str, Any] = {"id": inst.id, "name": inst.name, "kind": inst.kind, "capo": inst.capo,
@@ -279,6 +321,10 @@ def entries(fingerings: set[str]) -> list[dict[str, Any]]:
             entry["tuning"] = list(inst.tuning)
         if inst.shapes == "ukulele:":
             entry["near"] = {f: q for f in sorted(fingerings) if "/" not in f and (q := ukulele_quality(f)) != f}
+        if inst.layout:
+            entry["layout"] = inst.layout
+        if inst.variants:
+            entry["variant"] = inst.variant
         out.append(entry)
     return out
 

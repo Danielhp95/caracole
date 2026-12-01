@@ -81,6 +81,7 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 from __future__ import annotations
 
 import ast
+import dataclasses
 import functools
 import hashlib
 import itertools
@@ -120,8 +121,16 @@ def _pattern(p: re.Pattern[str]) -> str:
     return p.pattern
 
 
+def _field(value: Any) -> Any:
+    """An instrument's field as the data writes it: a tuple a list, a variant an object of its fields."""
+    if isinstance(value, tuple):
+        return [dataclasses.asdict(v) if dataclasses.is_dataclass(v) else v for v in value]
+    return value
+
+
 def instruments_constants() -> dict:
-    fields = ("id", "name", "kind", "tuning", "capo", "shapes", "easy", "voice", "sounds", "offset", "about", "tab")
+    fields = ("id", "name", "kind", "tuning", "capo", "shapes", "easy", "voice", "sounds", "offset", "about", "tab",
+              "layout", "variants", "variant")
     return {
         "voicings": {
             "TUNING": list(voicings.TUNING),
@@ -129,8 +138,7 @@ def instruments_constants() -> dict:
             "_FRET_SPAN": voicings._FRET_SPAN,
             "patterns": {name: _pattern(getattr(voicings, name)) for name in PATTERNS},
         },
-        "INSTRUMENTS": [{f: list(v) if isinstance(v := getattr(i, f), tuple) else v for f in fields}
-                        for i in instruments.INSTRUMENTS],
+        "INSTRUMENTS": [{f: _field(getattr(i, f)) for f in fields} for i in instruments.INSTRUMENTS],
         "EASY": {table: [list(majors), list(minors)] for table, (majors, minors) in instruments.EASY.items()},
         "LOW": instruments.LOW,
         "HIGH": instruments.HIGH,
@@ -193,7 +201,9 @@ def test_the_data_reads_back_as_the_modules_hold_it():
     for name, pattern in data["voicings"]["patterns"].items():
         assert re.compile(pattern) == getattr(voicings, name)
     assert tuple(data["voicings"]["TUNING"]) == voicings.TUNING
-    assert [instruments.Instrument(**{k: tuple(v) if k == "tuning" else v for k, v in i.items()})
+    assert [instruments.Instrument(**{k: tuple(v) if k == "tuning"
+                                      else tuple(instruments.Variant(**x) for x in v) if k == "variants" else v
+                                      for k, v in i.items()})
             for i in data["INSTRUMENTS"]] == list(instruments.INSTRUMENTS)
     data = json.loads(data_text("harp"))
     assert {int(k): v for k, v in data["_ORDINALS"].items()} == harp._ORDINALS
