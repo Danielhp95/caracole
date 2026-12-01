@@ -12,14 +12,16 @@ from html import unescape
 from urllib.parse import quote, urlencode
 
 import pytest
-from helpers.guitar import SYNTHETIC, keep_guitar
+from helpers.guitar import SYNTHETIC, keep_guitar, keep_text_tab
 from helpers.rendered import rendered_song
 
-from caracole.library import song_dir
+from caracole.inbox import text_tab_files
+from caracole.library import keep_file, song_dir
 from caracole.library_page import WebControls, build_library_page
 from caracole.overrides import Overrides
 from caracole.render import render_all
 from caracole.songs import get_song
+from caracole.versions import upsert_version
 from caracole.web import alphatab, guitar_page
 from caracole.web.app import WebApp
 from caracole.web.jobs import JobQueue
@@ -166,7 +168,7 @@ def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(a
     page = guitar_page
     expected = (
         "sandbox allow-scripts allow-downloads; default-src 'none'; "
-        f"script-src {at.script_source} {sha_source(page.script().encode())}; "
+        f"script-src {at.script_source} {sha_source(page.textab().encode())} {sha_source(page.script().encode())}; "
         f"style-src {sha_source(page.style().encode())} {sha_source(page.SHARED_STUB.encode())} {at.font_face}; "
         "img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     )
@@ -204,7 +206,7 @@ def test_only_a_guitar_pro_file_caracole_keeps_is_shown(app, conn, cfg):
                   path + "\n", "", "state/caracole.sqlite"):
         response = get(app, guitar_url(asked))
         assert response.status == 404, asked
-        assert "Not a Guitar Pro file in the book" in unescape(text(response))
+        assert "Not a Guitar Pro file or a guitar tab in the book." in unescape(text(response))
     assert get(app, "/guitar").status == 404
     assert get(app, guitar_url(path) + "&" + urlencode({"file": path})).status == 404  # one file, not two
 
@@ -232,6 +234,105 @@ def test_a_file_gone_from_the_library_says_so(app, conn, cfg):
     (cfg.library_dir / path).unlink()
     response = get(app, guitar_url(path))
     assert response.status == 404 and "is gone from the book" in unescape(text(response))
+
+
+# --- a text tab -------------------------------------------------------------------------------------------------
+
+TAB = b"e|--0--3--|\nB|--1-----|\nG|--------|\nD|--------|\nA|--------|\nE|--------|\n"
+
+
+def test_text_tab_files_are_ug_s_tab_and_gametabs_tabs_by_their_versions_kind(conn, cfg):
+    song = add_song(conn, "caracole tests", "Synthetic Study")
+    keep_text_tab(conn, cfg, song, TAB)
+    game2 = keep_text_tab(conn, cfg, song, TAB + b"2", name="gametab-2.txt")
+    keep_text_tab(conn, cfg, song, TAB + b"1", name="gametab-1.txt")
+    keep_guitar(conn, cfg, song, SYNTHETIC.read_bytes())
+    # Names of the right shape under another kind, and other names under the right kinds: none of them.
+    other = add_song(conn, "caracole tests", "Other")
+    chords = upsert_version(conn, provider="ug", tab_id="7", song_id=other.id, slot="sheet", kind="chords", rating=4,
+                            votes=1, version=1, label=None, url="https://tabs.ultimate-guitar.com/tab/7", raw={},
+                            now="2026-10-01T00:00:00Z")
+    keep_file(conn, cfg.library_dir, song=other, version_id=chords, name="tab.txt", data=TAB, rank=1)
+    keep_text_tab(conn, cfg, other, TAB, name="gametab-x.txt")
+    keep_text_tab(conn, cfg, other, TAB, name="Tab.txt")
+    found = text_tab_files(conn)
+    assert [(f.name, f.number, f.label) for f in found] == [
+        ("tab.txt", None, "Guitar tab"), ("gametab-1.txt", 1, "Game music tab 1"),
+        ("gametab-2.txt", 2, "Game music tab 2")]
+    assert [f.path for f in text_tab_files(conn, path=game2)] == [game2]
+    assert [f.name for f in text_tab_files(conn, song_id=song.id)] == ["tab.txt", "gametab-1.txt", "gametab-2.txt"]
+    assert text_tab_files(conn, path="nowhere/tab.txt") == [] and text_tab_files(conn, song_id=song.id + 99) == []
+
+
+def test_a_text_tab_s_page_holds_its_bytes_and_says_what_it_is(app, conn, cfg, fake_alphatab):
+    song = add_song(conn, "caracole tests", "Synthetic Study")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    response = get(app, guitar_url(path))
+    html = text(response)
+    assert response.status == 200
+    assert f'<script type="application/octet-stream" id="gp" data-kind="text">{b64(TAB)}</script>' in html
+    assert 'title="tab.txt">Guitar tab</span>' in html and "<title>Synthetic Study · Guitar tab" in html
+    assert f'<a class="navlink" href="/{quote(path)}">Text</a>' in html and ">Download<" not in html
+    assert "Turn on JavaScript to hear the tab, or open it as text." in html
+    at = alphatab.load(fake_alphatab)
+    tail = (f'<script src="{at.href}" integrity="{at.integrity}" crossorigin="anonymous"></script>\n'
+            f"<script>{guitar_page.textab()}</script>\n<script>{guitar_page.script()}</script>\n</body>\n</html>\n")
+    assert html.endswith(tail)
+    assert header(response, "content-security-policy").startswith("sandbox allow-scripts allow-downloads; ")
+    game = keep_text_tab(conn, cfg, song, TAB + b"3", name="gametab-3.txt")
+    assert 'title="gametab-3.txt">Game music tab 3</span>' in text(get(app, guitar_url(game)))
+
+
+def test_a_guitar_pro_page_carries_the_same_scripts_and_keeps_its_words(app, conn, cfg):
+    _, path = song_with_gp(conn, cfg)
+    html = text(get(app, guitar_url(path)))
+    assert '<script type="application/octet-stream" id="gp">' in html and "data-kind" not in html.split("<script>")[0]
+    assert f"<script>{guitar_page.textab()}</script>\n<script>{guitar_page.script()}</script>" in html
+    assert " download>Download<" in html and "Turn on JavaScript to see and hear the tab, or download the file." in html
+
+
+def test_a_text_tab_past_512_kib_is_too_large_and_one_at_it_is_shown(app, conn, cfg):
+    song = add_song(conn, "caracole tests", "Long")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    (cfg.library_dir / path).write_bytes(b"-" * (512 * 1024))
+    assert get(app, guitar_url(path)).status == 200
+    (cfg.library_dir / path).write_bytes(b"-" * (512 * 1024 + 1))
+    assert get(app, guitar_url(path)).status == 413
+
+
+def test_a_text_tab_gone_or_a_link_in_its_place_says_so(app, conn, cfg, tmp_path):
+    song = add_song(conn, "caracole tests", "Gone")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    (cfg.library_dir / path).unlink()
+    response = get(app, guitar_url(path))
+    assert response.status == 404
+    assert "That tab is gone from the book. Tonight's run fetches it again." in unescape(text(response))
+    (tmp_path / "elsewhere.txt").write_bytes(TAB)
+    (cfg.library_dir / path).symlink_to(tmp_path / "elsewhere.txt")
+    assert get(app, guitar_url(path)).status == 404
+
+
+def test_a_text_file_caracole_keeps_as_no_tab_is_refused_in_the_shared_words(app, conn, cfg):
+    song = add_song(conn, "caracole tests", "Other")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    folder = song_dir(cfg.library_dir, song)
+    (folder / "gametab-9.txt").write_bytes(TAB)  # by hand: no record
+    (folder / "lyrics.txt").write_text("la la")
+    for asked in (path.replace("tab.txt", "gametab-9.txt"), path.replace("tab.txt", "lyrics.txt"), path + "\n"):
+        response = get(app, guitar_url(asked))
+        assert response.status == 404 and "Not a tab file" in unescape(text(response))
+        assert "Not a Guitar Pro file or a guitar tab in the book." in unescape(text(response))
+
+
+def test_without_alphatab_a_text_tab_is_its_text_and_a_guitar_pro_file_still_says_so(cfg, conn):
+    plain = WebApp(cfg, JobQueue(Recorder()), allowed=ALLOWED, csrf="tok")
+    song = add_song(conn, "caracole tests", "Ñandú Study")
+    tab = keep_text_tab(conn, cfg, song, TAB)
+    response = get(plain, guitar_url(tab))
+    assert response.status == 303 and header(response, "location") == "/" + quote(tab)
+    assert get(plain, header(response, "location")).status == 200
+    gp = keep_guitar(conn, cfg, song, SYNTHETIC.read_bytes())
+    assert get(plain, guitar_url(gp)).status == 503 and get(plain, guitar_url("nowhere/tab.txt")).status == 503
 
 
 # --- the links to it --------------------------------------------------------------------------------------------

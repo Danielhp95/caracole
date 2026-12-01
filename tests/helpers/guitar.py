@@ -12,6 +12,10 @@ tab is a fixture here: the repository is public.
 ``keep_guitar(conn, cfg, song, data)`` records ``data`` as the song's ``guitar-N.<ext>``, as gtptabs_fetch.py keeps
 a download (a ``gtptabs`` version of kind ``guitar-pro``, or ``power`` for a .ptb), and returns its library path.
 
+``keep_text_tab(conn, cfg, song, data, name="tab.txt")`` records ``data`` as the song's text tab, as caracole keeps
+one: ``tab.txt`` for an Ultimate Guitar version of kind ``tabs`` (ug/fetch.py), ``gametab-N.txt`` for a gametabs.net
+version of kind ``gametab`` (gametabs_fetch.py); its library path.
+
 ``alphatab_dir()`` is ``CARACOLE_ALPHATAB_DIR`` when it holds alphaTab's three files (both dev shells set it,
 nix/alphatab.nix), else the test skips.
 """
@@ -39,6 +43,20 @@ def keep_guitar(conn, cfg, song, data: bytes, *, name: str = "guitar-1.gp", tab:
     version = upsert_version(conn, provider="gtptabs", tab_id=tab, song_id=song.id, slot="guitar", kind=kind,
                              rating=4, votes=0, version=1, label=None, url=f"https://gtptabs.com/tabs/{tab}.html",
                              raw={}, now="2026-10-01T00:00:00Z")
+    keep_file(conn, cfg.library_dir, song=song, version_id=version, name=name, data=data, rank=1)
+    return (song_dir(cfg.library_dir, song) / name).relative_to(cfg.library_dir).as_posix()
+
+
+def keep_text_tab(conn, cfg, song, data: bytes, *, name: str = "tab.txt") -> str:
+    """``data`` kept as the song's text tab ``name`` (``tab.txt`` or ``gametab-N.txt``); its path in the library."""
+    if name == "tab.txt":
+        version = upsert_version(conn, provider="ug", tab_id="9", song_id=song.id, slot="guitar", kind="tabs",
+                                 rating=4.5, votes=3, version=1, label=None,
+                                 url="https://tabs.ultimate-guitar.com/tab/9", raw={}, now="2026-10-01T00:00:00Z")
+    else:
+        version = upsert_version(conn, provider="gametabs", tab_id=f"tabs/x/{name}", song_id=song.id, slot="guitar",
+                                 kind="gametab", rating=5.0, votes=10, version=1, label=None,
+                                 url=f"https://gametabs.net/tabs/x/{name}", raw={}, now="2026-10-01T00:00:00Z")
     keep_file(conn, cfg.library_dir, song=song, version_id=version, name=name, data=data, rank=1)
     return (song_dir(cfg.library_dir, song) / name).relative_to(cfg.library_dir).as_posix()
 
