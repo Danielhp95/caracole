@@ -60,16 +60,38 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     Pro file caracole serve draws its `/guitar?file=` page (served alone), a text tab and a game music tab their
     `/guitar?file=` page too (served alone; a server with no alphaTab sends it on to the text), any other file the
     file itself; this page's
-    own row ticked, `aria-current`, no link. The settings keep their Guitar Pro row beside the list's group.
+    own row ticked, `aria-current`, no link. Where it has a Guitar Pro group it is the one way to a song's Guitar Pro
+    files, the settings with no Guitar Pro row; on a page whose list has none (an auto sheet kept beside a human one:
+    no `kinds`, render.py) the settings' row (page.py `_GUITAR_ROW`, `lists_guitar`; SheetPage.kt `listsGuitar`,
+    from the kept `guitar` and `guitarDownload` data) is: one way, never two and never none (the owner's ask of
+    2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
     `GLYPH_OF`, card.js's glyph of each kind, which
     `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
     library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
-  alone on one that takes none), is the one count the bar's word under its key (`changes()`, `keyShort`), the
-  settings' Transpose and the header's Key say (test_viewer_bar.py, test_viewer_header.py), and the key list marks
-  (`mod12(moved())`).
+  alone on one that takes none), is the one count the bar's word under its key (`changes()`, `keyShort`) and the
+  header's Key say (test_viewer_bar.py, test_viewer_header.py), and the key list marks (`mod12(moved())`). The bar's
+  − and + (`#t-down`, `#t-up`) and the key list are the ways to transpose (the owner's ask of 2026-12-01: one way
+  each); the key list's key as written and Reset all the ways back (the settings have no Transpose since the owner's
+  pick of 2026-12-01, docs/superpowers/specs/2026-12-01-sites-and-sheet.md).
+- **A chord's card** (page.py `#card`, viewer.js `drawCard`; the owner's pick of 2026-12-01, 6 G): its head (the
+  chord, Circle & keyboard an icon, ×); `#alts`, one row of `button.alt`s, the chord as written first (`.written`),
+  then each alternative, each a small diagram of its first shape (an instrument's own picture where `drawnBy` gives
+  one; its name alone where neither), the one shown `aria-pressed` and ringed, its picture `#diagram`, "2 of 4" under its name
+  (`.count`); a tap on another picks it (`pick`), a tap on the one shown its next shape, round to the first
+  (`keepAt`), each heard (`hear`); the arrows move the focus along the row, one Tab stop; `#shape-note`; Use (Play …
+  for every …); `#card-notes`, the notes and the solo scale on one line, their intervals and the scale's notes in
+  titles. On a phone the card is 320 px tall, a long row scrolling in it (test_viewer_panels.py, test_viewer_shapes.py,
+  test_viewer_sound.py).
+- **The settings** (page.py `_CONTROLS`' `#panel`; test_viewer_panels.py): the head (Settings, then Hide controls,
+  `_FULL_OPEN`, and on a sheet Export PDF, `_EXPORT_ROW`, icons named and titled, Export's title the version in words,
+  `exportLink`; then ×), four sections under small headings (`.set`, `h3.set-head`: Key, Show, Sound, Screen), a
+  section none of whose rows shows hidden (viewer.js, after the volumes); Mode a menu (`#mode-pick`, the song's own
+  "· the song's own", what the mode sounds like its title and description); Role colours' legend in its title and
+  description (`#roles-said`); the Guitar Pro row (`_GUITAR_ROW`) in Show after `_GUITAR_AFTER` (`_with_guitar`,
+  SheetPage.kt `withGuitar`); Reset all at the foot. The instruments plan edits this panel: keep it plain.
 - **The key list** (page.py `_KEY_LIST`, `#key-list`): the bar's key is a button (`#key-now`, `aria-expanded`;
   disabled on a sheet with no key) that opens the twelve keys in the mode played, `data.keyNames`' names from the
   chords as written on this instrument (`writtenAt()`: the sheet's capo folded in on one with no capo), the first
@@ -79,6 +101,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `#scroll-status`, outside the bar) says the key's line as − and + move it (viewer.js `sayKey`: not on load, nor
   while the settings' outputs or the key's own name say it; test_viewer_bar.py).
 - **The rail of necks** (from 1200 px) is the overlay, overlay.js's:
+  - each chord of its Guitar tab a `.nk`: its name and beside it the line of its shapes' frets (`.nk-chord`,
+    `.nk-legend`: "tab · open · 3 · 5", muted, the one played in the text's colour; the owner's pick of 2026-12-01),
+    each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
+    then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
   - three tabs on a sheet, Guitar, Harmonica and Harmony, and two on a harmonica tab's page, Harmonica first, the tab
     shown kept for that page alone (test_viewer_overlay.py);
   - Harmony (D12 B), a sheet's with a key (viewer.js `hasHarmony`, where the settings' Harmony row was: no Harmony
@@ -204,7 +230,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   element marked `data-controls` (the bar; a new control that full screen hides is marked so, nothing else changes),
   `.facts` and `.why` (viewer.css, the screen's alone), and `railOn()` and `drawNecks()` read it (the rail and the
   necks' sheet gone, the song in the width they leave):
-  - opened by the settings' Hide controls (`_FULL_ROW`, `#full-open`, the first of `#places`) or a double tap beside
+  - opened by the settings' Hide controls (`_FULL_OPEN`, `#full-open`, an icon in their head) or a double tap beside
     the song: layers.js `doubleTap(root, skip, then)` (two clicks within `DOUBLE_MS` 350 ms and `DOUBLE_PX` 30 px,
     neither inside `skip` by the click's dispatched path, a keyboard's never) with `MARGIN_SKIP`, the song's own
     elements and the controls, which the harmonica page extends with its own (one selector, in layers.js);

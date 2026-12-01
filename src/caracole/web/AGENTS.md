@@ -9,8 +9,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 ### Routes by area
 
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
-  - the page: guitar_page.py, guitar.js, guitar.css: the tracks laid out, each muted on its own with
-    `changeTrackMute`;
+  - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
+    title and the artist's line, the file's and the library's name with its badge after them (`.gp-sub`: no logo line
+    says which library), `.gp-sheet` and `#gp-more` ⋯ at its right, its menu the file, `#gp-file`, and the
+    view, `#view`: the one place for Tab only and Score and tab), the tracks laid out as chips with their instrument
+    ("6 strings"), each muted on its own with `changeTrackMute`, and the player floating at the foot (`#gp-pill`:
+    `#play`, the viewer's `i-play`/`i-pause` paths, named and titled Play or Pause; `#stop`, back to the start; the
+    tempo), the owner's pick 1.c of 2026-12-01 (docs/superpowers/specs/2026-12-01-streamlined-look.md): no words on a
+    control but the menu's, every icon named and titled, 44 px;
   - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;
@@ -20,11 +26,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
     is gone from the book…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
     303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
-    `#gp`, a "Text" link with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
+    `#gp`, its menu's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
     bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
-    eighths, all or where no rhythm line) and `#gp-left` (the parts `skipped`, the details then open) under the bar;
+    eighths, all or where no rhythm line: an ⓘ at the end of the file's line, `infoTip`, its words its button's
+    description) and `#gp-left` (the parts `skipped`, in words under the tracks, the details then open);
     nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
     notes' length in 192nds (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a
     `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the commonest block size, the tempo from a "BPM"
@@ -122,6 +129,18 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a
     drop load another page (library.js `keepDrops`): a file dropped where nothing takes it, or a link or text outside a
     field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
+- **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's own
+  audio, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
+  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, and only the song's
+  own audio, what `_auto_audio` marks as here, never YouTube's (`youtube_fetch.videos_by_audio`, the review of
+  2026-12-01); 403 to another site's page (`Sec-Fetch-Site: cross-site`: its `<audio>` neither plays the files nor
+  learns which songs have audio); its audio type (`AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for one `Range`
+  (`RANGE_MOST`, 1 MiB, at most; several: the whole file), sized by the bytes read; 416, with no audio type, past its
+  end or past what is there now; 404 no song, no audio of its own or its file gone, before or as it is read;
+  `Cache-Control: no-store`; nothing written, the audio never in the library. The
+  phone's AudioRoutes answers it alike (AudioSongRouteTest; test_web_audio_play.py the computer's). The card's
+  `autoAudio` (library_page.py `_auto_audio`, the phone's Cards.kt) says what an auto sheet was made from: a video's
+  title, length and address, or the file's name, length and whether it is `here`.
 - **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
   request and no lock: its state, the tab's names, its artist's page, `guess`, the library's `song`, `hits` as
   /api/search's `index` items) and `POST /ug/link` (`caracole ug --link --progress` queued under `jobs.UG_LINK`, among
@@ -194,8 +213,6 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - **sync_routes.py** is the library page's Sync tab (its label Share; library_assets/sync.js, sync-tab.html,
   sync-panel.html), the sync redesign's §3.4.1:
   - `GET /api/sync`: this caracole, its `device` (`computer`, the phone's `phone`), its songs and songbooks counted;
-  - `POST /sync/test`: one `GET /api/peer/state` of the other caracole, nothing written, its counts, newest index read
-    and the last sync in words (`tested_words`), refused as a comparison is;
   - `POST /sync/compare`: one `GET /api/peer/state`, then a `GET /api/peer/unit` for each songbook that differs and
     the other has; compared with the kept answers (`peer_sync.merged_kept`), as `peer sync` compares; each
     difference's `names`, `change`, `part` and `with` (`peer_sync.names_of`, `change_of`, `part_of`,
@@ -210,9 +227,11 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - `POST /sync/apply`: `parts` (`parts_of`; none sent, all three), a conflict of those parts (`peer_sync.in_scope`)
     with no side refused, then `caracole peer sync --push [--parts=…] --compared HASH --choose=…` queued, a job of
     kind `sync`.
-  - The phone's server/routes/SyncRoutes.kt answers the six alike (SyncJson; vectors/web/sync_routes.jsonl, under
+  - No `POST /sync/test`: Sync's comparison says what Test said of an address (one way each, the owner's ask of
+    2026-12-01).
+  - The phone's server/routes/SyncRoutes.kt answers the five alike (SyncJson; vectors/web/sync_routes.jsonl, under
     UTC, which `WebReplay.syncRoutes` replays with the other side's `peer_units`), but its `device` `phone` and the
-    computer's `kind` `computer`; `tested` is Settings' Test too, and `alone(address)` the unattended sync (the three
+    computer's `kind` `computer`; `alone(address)` the unattended sync (the three
     parts, `Conflicts.LEAVE`, none queued while one with that address waits or runs).
 - **sync_file_routes.py** is the sync's Export and Import a file: `GET /api/sync/sizes` (what an export would hold:
   the library's bytes, its songbooks, the indexes' bytes by SQLite's dbstat, `peer_file.indexes_size`, and their

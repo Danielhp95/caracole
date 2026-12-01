@@ -115,7 +115,6 @@
   const inits = songs.map((s) => String(s.initials || ""));  // a title's initials: "wywh" finds Wish You Were Here
 
   const STATUS_TEXT = { found: "Found", wanted: "Wanted", ignored: "Ignored" };
-  const LYRICS_TEXT = { pending: "Lyrics pending", missing: "No lyrics found", instrumental: "Instrumental" };
   const label = (texts, value) => (own.call(texts, value) ? texts[value] : "");
   const SHOWS = {
     all: () => true,
@@ -335,7 +334,8 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, shortDate, indexLine, titleLine,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayShort, dayLong,
+    shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
   const card = caracoleCard(ICONS, rowKit);
@@ -1298,23 +1298,25 @@
     return /^https:[/][/]/i.test(url) ? url : "";
   };
   // Under a song's chevron, served: Fetch again, for a song with its sheet (a wanted one has Fetch now), and Use
-  // LaCuerda's sheet, when LaCuerda has one of it; neither for an ignored song, nor while a request of it waits or
-  // runs (its line says how that goes, and the line is drawn again once it is over).
+  // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use
+  // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
+  // (its line says how that goes, and the line is drawn again once it is over).
+  // Fetch again is an icon in the foot (the owner's pick 3.a of 2026-12-01: its name and tooltip its words); Use
+  // LaCuerda's sheet a row of the sheet tile's drawer (``lacuerda``: { href, from }, the card pass of 2026-12-01).
   const againActions = (s) => {
     if (s.status === "ignored") return null;
     const names = String(s.title) + " by " + String(s.artist);
     const box = el("div", "actions again");
     if (s.status === "found") {
-      box.appendChild(lookupForm(s, "Fetch again", "Fetch " + names + " again",
-        "Fetches the song anew: UG's best sheet, then the rest", "",
-        "refresh"));
+      const form = lookupForm(s, "", "Fetch " + names + " again", "Fetch again", "", "refresh");
+      form.querySelector("button").classList.add("icon");
+      box.appendChild(form);
     }
-    const lacuerda = lacuerdaOf(s);
-    if (lacuerda) {
-      box.appendChild(lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
-        "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh"));
-    }
-    return box.childNodes.length ? box : null;
+    // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the default row's Use the way.
+    const lacuerda = s.versions && s.versions.pinned ? "" : lacuerdaOf(s);
+    const extra = lacuerda && !card.lacuerdaInDrawer(s, lacuerda)
+      ? { href: lacuerda, from: s.lacuerdaSheet === lacuerda ? "your pick" : "found by your search" } : null;
+    return { again: box.childNodes.length ? box : null, lacuerda: extra };
   };
   // A wanted song caracole fetch would refuse until its match is settled: a button that says so, and does nothing.
   const reviewFirst = (cls) => {
@@ -1392,11 +1394,12 @@
       e.preventDefault();
       startRemoval(s, itemOf(form));
     });
-    const go = el("button", "btn small remove", "Remove");
-    go.prepend(glyph("trash"));
+    // A red trash bin in the card's foot, beside Add to a songbook (the owner's card pass of 2026-12-01).
+    const go = el("button", "btn small icon remove");
+    go.appendChild(glyph("trash"));
     go.type = "submit";
-    go.setAttribute("aria-label", "Remove " + String(s.title) + " by " + String(s.artist) + " from your logbook");
-    go.title = "Deletes our files for it; we won't bring it back. Undo within " + REMOVE_WAIT + " seconds.";
+    go.setAttribute("aria-label", "Remove " + String(s.title) + "…");
+    go.title = "Remove " + String(s.title) + "…";
     form.appendChild(go);
     return form;
   };
@@ -1460,11 +1463,9 @@
       showLine(p, view);
     }
     for (const b of r.held) b.disabled = false;
-    // Remove is behind the card's "⋯": the button when its menu is open, else the "⋯" that leads to it.
+    // Remove, in the card's foot, takes the focus back.
     const go = focusBack && from ? inItem(from, "form.remove button") : null;
-    const menu = focusBack && from ? inItem(from, ".foot-more > summary") : null;
     if (go && go.checkVisibility()) go.focus();
-    else if (menu) menu.focus();
   };
   const undoRemoval = (id) => stopRemoval(id, { line: { tone: "kept", text: "Not removed" } }, true);
   const startRemoval = (s, item) => {
@@ -1507,13 +1508,9 @@
     r.timer = setTimeout(tick, REMOVE_SECOND);
   };
   // The seconds are over, Undo gone: the removal, sent with the line's key (an id the library gave another song
-  // since removes nothing). Its card closes (its ⋯ menu with it, its entry taken back as card.js does; from 1200 px the
-  // pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing…" then Removed (the
+  // since removes nothing). Its card closes (from 1200 px the pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing…" then Removed (the
   // owner's ruling of 2026-11-26).
   const closeForGood = (item) => {
-    for (const part of partsOf(item)) {
-      for (const menu of part.querySelectorAll("details.foot-more[open]")) menu.open = false;
-    }
     if (item === selected) {
       unselect();
       return;
@@ -2180,33 +2177,45 @@
     score: "Score" };
   const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", ukulele: "ukulele chords",
     harmonica: "harmonica tab", score: "score" };
-  // A song's facts, under its line's chevron: the key in words and where it came from, the PDF's transposition, the
-  // lyrics, when the song came, and its other artists.
+  // A song's facts, its card's chips (the owner's pick 3.a of 2026-12-01; its key the head's since the card pass): the
+  // PDF's transposition, the lyrics' state where it needs one, the day it came ("22 Oct", its year when not this one;
+  // its whole date a tap tip's, rows.js tapTip), and its other artists. None: null.
+  const LYRICS_CHIP = { pending: "lyrics pending", missing: "no lyrics found", instrumental: "instrumental" };
+  const chip = (cls, shown, said, title) => {
+    const c = el("span", "chip " + cls);
+    if (said && said !== shown) {
+      const seen = el("span", null, shown);
+      seen.setAttribute("aria-hidden", "true");
+      c.append(seen, el("span", "visually-hidden", said));
+    } else {
+      c.textContent = shown;
+    }
+    if (title) c.title = title;
+    return c;
+  };
   const factsOf = (s) => {
-    const facts = el("p", "facts");
-    if (typeof s.key === "string" && s.key) facts.appendChild(el("span", "key", keyText(s)));
+    const facts = el("div", "facts");  // the key is the head's (cardHead)
     const shift = Number(s.transpose) || 0;
     if (shift) {
-      const t = el("span", "transpose", (shift > 0 ? "+" : "−") + Math.abs(shift));
-      t.title = "PDF transposed " + (shift > 0 ? "up " : "down ") + Math.abs(shift) +
-        " semitone" + (Math.abs(shift) === 1 ? "" : "s");
-      facts.appendChild(t);
+      facts.appendChild(chip("transpose", (shift > 0 ? "+" : "−") + Math.abs(shift), "",
+        "PDF transposed " + (shift > 0 ? "up " : "down ") + Math.abs(shift) + " semitone" +
+        (Math.abs(shift) === 1 ? "" : "s")));
     }
-    if (label(LYRICS_TEXT, s.lyrics)) facts.appendChild(el("span", "lyrics", label(LYRICS_TEXT, s.lyrics)));
-    if (s.added) facts.appendChild(el("span", "added", "Added " + shortDate(s.added)));
+    if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
+    if (s.added) facts.appendChild(rowKit.tapTip(dayShort(s.added, new Date()), "Added " + dayLong(s.added), "chip added"));
     const others = listOf(s.artists).slice(1).map(String);
-    if (others.length) facts.appendChild(el("span", "with", "With " + others.join(", ")));
+    if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
   };
   // Under a line's chevron: Select, the song picked, and its bar to put it in a songbook there is or a new one
   // (select.js, which hears "caracole:pick"). Select knows the songs the page was loaded with: a song new to the
   // library since (Get it, a request) has none until the page is loaded again, as it would do nothing.
   const bookButton = (s) => {
-    const go = button("Add to a songbook…", "small", () => {
+    const go = button("", "small icon", () => {
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
     }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
-    go.prepend(glyph("book"));
-    go.title = "Pick it, and others, for a songbook";
+    go.appendChild(glyph("book"));
+    go.title = "Add to a songbook…";
     return go;
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
@@ -2222,11 +2231,51 @@
     postInPlace(form, go, s);
     return form;
   };
+  // A song's own audio, played from its card's drawer (the owner's card pass of 2026-12-01): ▶ named "Play <its
+  // name>", ❚❚ "Pause <its name>" while it plays, one <audio> for the page, its source caracole serve's GET
+  // /audio/song?song=<id> (web/audio_routes.py: the song's file by its record, never a path; media-src 'self').
+  let player = null;
+  const playButton = (s, a) => {
+    const name = String(a.name || s.title);
+    const src = "audio/song?song=" + encodeURIComponent(String(s.id));
+    const go = el("button", "btn small icon play-audio");
+    go.type = "button";
+    const show = (playing) => {
+      go.replaceChildren(glyph(playing ? "pause" : "play"));
+      go.setAttribute("aria-label", (playing ? "Pause " : "Play ") + name);
+      go.title = (playing ? "Pause " : "Play ") + name;
+    };
+    show(false);
+    const mine = () => player && player.dataset.song === String(s.id);
+    go.addEventListener("click", () => {
+      if (!player) {
+        player = document.createElement("audio");
+        player.preload = "none";
+        player.hidden = true;
+        document.body.appendChild(player);
+      }
+      if (mine() && !player.paused) {
+        player.pause();
+        return;
+      }
+      if (!mine()) {
+        player.dataset.song = String(s.id);
+        player.src = src;
+      }
+      if (!go.dataset.heard) {  // this button follows the player from its first press on
+        go.dataset.heard = "1";
+        const sync = () => show(mine() && !player.paused);
+        for (const kind of ["play", "pause", "ended", "emptied"]) player.addEventListener(kind, sync);
+      }
+      player.play().catch(() => show(false));
+    });
+    return go;
+  };
   // What a card's drawers do with a song's versions (card.js ``acts``), each made when its drawer opens. Served,
-  // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use this one
-  // (``caracole versions --choose``, a [pin]), Back to our pick (``--clear``), Fetch them (``--keep-more``,
-  // "Fetch 6 more" when more are left than one lookup keeps), and LaCuerda's Use this one, the lookup that keeps
-  // that LaCuerda sheet. From the file, which can ask nothing, the command that fetches the versions not kept.
+  // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use
+  // (``caracole versions --choose``, a [pin]), the default row's Use while you chose another (``--clear``), Fetch
+  // them (``--keep-more``, "Fetch 6 more" when more are left than one lookup keeps), and a LaCuerda row's Use, the
+  // lookup that keeps that LaCuerda sheet. From the file, which can ask nothing, the command that fetches the versions not kept.
   const drawerActs = (s) => {
     if (!server) return { keepMoreCommand: "caracole versions --keep-more " + shellNames(String(s.display)) };
     const id = Number(s.id);
@@ -2237,12 +2286,20 @@
       return s.status !== "ignored" && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked));
     };
     return {
-      choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use this one", "Use " + ver + " of " + names,
+      choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use", "Use " + ver + " of " + names,
         "Makes it the sheet the title opens: a [pin] in overrides.toml",
         { tab: String(v.tab) }) : null),
-      clear: () => (free() ? versionsForm(s, "/versions/clear", "Back to our pick",
-        "Back to our pick for " + names,
-        "Takes your choice out of [pin]. We pick the sheet again.") : null),
+      // The default row's Default while you chose another ("Use caracole's pick for …"), or, where your choice is
+      // caracole's own pick or that pick isn't kept, the ✓ row's "✓ Default" or "✓ Unpin" ("Unpin the sheet of …"):
+      // your choice taken out of [pin] (no Back to our pick: the card pass of 2026-12-01).
+      clear: (word) => {
+        if (!free()) return null;
+        const unpin = Boolean(word) && word.startsWith("✓");
+        return versionsForm(s, "/versions/clear", word || "Default",
+          (unpin ? "Unpin the sheet of " : "Use caracole's pick for ") + names,
+          unpin ? "Takes your choice out of [pin]: caracole picks the sheet again"
+            : "Use caracole's pick: the best rated version with the most of the lyrics");
+      },
       keepMore: (rest, n) => {
         if (!free() || !(n > 0)) return null;
         const some = n < rest;
@@ -2251,7 +2308,8 @@
           title + " from UG",
           "Keeps them beside the sheet, 1 request each");
       },
-      useLaCuerda: (x, ver) => (free() ? lookupForm(s, "Use this one", "Use LaCuerda's " + ver + " of " + names,
+      play: (song, a) => playButton(song, a),
+      useLaCuerda: (x, ver) => (free() ? lookupForm(s, "Use", "Use LaCuerda's " + ver + " of " + names,
         "Fetches the song and keeps this LaCuerda sheet", String(x.href)) : null),
     };
   };
@@ -2259,8 +2317,8 @@
   // head (cardHead), what you play from it as tiles and their versions' drawer (the owner's ask of 2026-11-30: what a
   // card is opened for, first), its facts, then what needs you (its picker or what to do about its match, where its
   // audio comes from, a LaCuerda pick, Look in the index), its foot
-  // (Fetch again, Use LaCuerda's sheet, Add to a songbook…, info.json, Remove), its other files, which sites have it,
-  // where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
+  // (Fetch again, Add to a songbook…, Remove, every site's mark; LaCuerda's sheet a row of its sheet's drawer), its
+  // other files, where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
   // line, from the song and its request as they are then: a card first opened while the song's request waits or runs
   // has no Fetch again and a picker that only lists; one first opened while its removal counts down has its forms'
   // buttons waiting with the line's (countdownIn). ``chevron``: its line's, which its head's close presses.
@@ -2270,7 +2328,10 @@
     // What you play from it first, what a card is opened for, and every file a tile shows: the rest, any, a group of
     // their own.
     const claimed = new Set();
-    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed });
+    const asked = server ? jobOfSong(id) : null;
+    const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
+    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed,
+      lacuerdaExtra: again && again.lacuerda });
     if (shown) more.push(shown);
     const facts = factsOf(s);
     if (facts) more.push(facts);
@@ -2306,11 +2367,10 @@
       look.appendChild(lookLink(s, "btn small"));
       more.push(look);
     }
-    const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;
-    const asked = server ? jobOfSong(id) : null;
-    const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
-    const foot = card.foot(s, { actions: [again], book: byIndex.has(id) ? bookButton(s) : null, info,
-      remove: server && !removing.has(id) ? removeForm(s) : null });  // removing: its action says so
+    const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;  // no link of the card's
+    const foot = card.foot(s, { actions: [again && again.again], book: byIndex.has(id) ? bookButton(s) : null,
+      remove: server && !removing.has(id) ? removeForm(s) : null,  // removing: its action says so
+      sites: card.sites(listOf(s.sites)) });  // every site's mark, at the foot's far end
     if (foot) more.push(foot);
     // Lyrics of its own under another name, folded right under the foot: a row of its own, so the foot stays one.
     const lyricsElse = server && s.lyrics !== "missing" ? lyricsPanel(s, false) : null;
@@ -2321,8 +2381,6 @@
       more.push(el("p", "note", "Guitar Pro files are downloads until caracole serve has alphaTab " +
         "(CARACOLE_ALPHATAB_DIR)."));
     }
-    const sites = card.sites(listOf(s.sites));  // which sites have it, had nothing, or weren't asked yet
-    if (sites) more.push(sites);
     const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
       { heading: "Scores on MuseScore", links: s.museScore }, { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
@@ -2347,6 +2405,12 @@
     const artists = listOf(s.artists);
     const by = artists.length > 1 ? artists.join(", ") : shownName(s, s.artist);
     if (by) name.appendChild(el("span", "card-by", " \u00b7 " + by));
+    // The key at the line's right end (the owner's card pass of 2026-12-01), its source its tooltip, a tap's on a
+    // touch screen; in place, as the close, out of Tab's way (the line says the key).
+    if (typeof s.key === "string" && s.key) {
+      const key = inner.appendChild(rowKit.tapTip(shortKey(s.key), keyText(s), "card-key"));
+      key.querySelector("button").setAttribute("tabindex", "-1");
+    }
     const close = inner.appendChild(el("button", "card-close"));
     close.type = "button";
     close.setAttribute("aria-label", "Close " + String(title));
@@ -2433,9 +2497,10 @@
     if (!head) return;
     if (on) head.removeAttribute("aria-hidden");
     else head.setAttribute("aria-hidden", "true");
-    const close = head.querySelector(".card-close");
-    if (close && on) close.removeAttribute("tabindex");
-    else if (close) close.setAttribute("tabindex", "-1");
+    for (const stop of head.querySelectorAll(".card-close, .card-key button")) {
+      if (on) stop.removeAttribute("tabindex");
+      else stop.setAttribute("tabindex", "-1");
+    }
     const name = head.querySelector(".card-name");
     if (name && on) name.tabIndex = -1;
     else if (name) name.removeAttribute("tabindex");
@@ -3071,15 +3136,24 @@
     filterCount.hidden = !on;
     filterCount.textContent = on ? String(on) : "";
     filterButton.setAttribute("aria-label", on ? "Filter " + on : "Filter");
+    filterButton.title = on ? "Filter " + on : "Filter";
   };
-  // How many songs the list shows, of how many; and in the panel, "4 songs", or on a phone "Show 4 songs": while the
-  // sites' results show, how many songs they show, yours and the sites'.
+  // How many songs the list shows, of how many, inside the search box at its right ("1 / 140", the owner's pick 2.b of
+  // 2026-12-01; "1 of 140 songs" for a screen reader), none while every one shows; and in the panel, "4 songs", or on
+  // a phone "Show 4 songs": while the sites' results show, how many songs they show, yours and the sites'.
   const tell = () => {
     const total = songs.filter(counted).length;
     const n = shownNow.filter((i) => counted(songs[i])).length;
-    count.hidden = n === total;
-    const said = n === total ? "" : n + "/" + plural(total, "song");
-    if (count.textContent !== said) count.textContent = said;  // a live region: said again only when it changes
+    count.hidden = n === total || (Boolean(server) && state.all);  // the sites' results say their own counts
+    const said = n === total ? "" : n + " of " + plural(total, "song");
+    if (count.dataset.said !== said) {  // a live region: said again only when it changes
+      count.dataset.said = said;
+      const shown = el("span", null, n === total ? "" : n + " / " + total);
+      shown.setAttribute("aria-hidden", "true");
+      count.replaceChildren(...(said ? [shown, el("span", "visually-hidden", said)] : []));
+      // The words typed stop short of it by its own width (library.css), read once a change.
+      count.parentElement.style.setProperty("--count-w", Math.ceil(shown.getBoundingClientRect().width) + "px");
+    }
     const shows = server && state.all ? resultsShown : n;
     if (filterLive.textContent !== plural(shows, "song")) filterLive.textContent = plural(shows, "song");
     showN.textContent = "Show " + plural(shows, "song");
@@ -3213,6 +3287,7 @@
     const matching = matchingNow.filter((i) => keyFits(i) && instFits(i));
     const shown = matching.filter((i) => counted(songs[i]) && SHOWS[state.show](songs[i]));  // a removed one has left
     sort.value = state.sort;
+    sort.title = "Sort: " + sort.selectedOptions[0].textContent;  // an icon: its order in its tooltip
     clear.hidden = !state.q;
     if (state.q) searchMode(true);  // a query in the box is search, however it came
     drawTags();
@@ -3223,6 +3298,7 @@
     drawBar(!matching.some((i) => counted(songs[i])), keyed(state.q));  // a removed song matches nothing
     let answerInList = false;  // the file's line that searches the sites, in the list's empty state
     if (searchingAll) {
+      count.hidden = true;  // the sites' results say their own counts (tell)
       drawResults(query, false);
       keepSelected();
       placePlays();
@@ -3233,6 +3309,7 @@
     // when they came, the lines alone, each with its artist. The strip jumps to a letter's first group, or line.
     list.textContent = "";
     jump.textContent = "";
+    let moreShown = false;  // an artist's More by… drawn: the one search button
     const letterOf = LETTERS[state.sort];
     const firsts = new Map();
     const first = (letter, item) => {
@@ -3257,13 +3334,16 @@
         groups.append(...runsOf(folds, "folds"));
         folds = [];
       };
-      // Searching, served: each artist of yours ends with the way to their songs on the sites (More by…).
+      // Searching, served, for an artist of yours by name: their group ends with the way to their songs on the sites
+      // (More by…), the one search button then (sitesLine stands down: it would search the same). One button only,
+      // the owner's ask of 2026-12-01.
       const moreBy = Boolean(state.q) && searchesAsYouType(state.q);
       for (const { key, items } of artists) {
         const head = songs[items[0]];
         const name = String(shownName(head, head.artist));
         // (a name the sites can't search, "U2", none: it would press nothing)
-        const more = moreBy && searchesAsYouType(String(head.artist));
+        const more = moreBy && sameName(String(head.artist), state.q) && searchesAsYouType(String(head.artist));
+        if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
           items.map(lineOf), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
@@ -3326,6 +3406,7 @@
         save();
       });
       list.appendChild(all);
+      clearTags.hidden = true;  // one way to let them all go: this Show all, each tag's × still its own
     } else if (!shown.length && state.prog) {
       // The progression hides them: the line above says which, with Show all.
       list.appendChild(el("p", "empty", state.q ? "No songs with " + progNumerals(state.prog) + " match “" + state.q + "”."
@@ -3343,8 +3424,9 @@
     } else if (!shown.length) {
       list.appendChild(el("p", "empty", state.show === "review" ? "Nothing needs review." : "No songs here."));
     }
-    // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too).
-    if (shown.length && state.q && searchesAsYouType(state.q)) list.appendChild(sitesLine());
+    // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too),
+    // unless an artist's More by… is that way already.
+    if (shown.length && state.q && searchesAsYouType(state.q) && !moreShown) list.appendChild(sitesLine());
     shownNow = shown;
     tell();
     drawResults(query, answerInList);
@@ -3352,6 +3434,9 @@
     placePlays();
   };
 
+  // Whether a query names an artist: the same words, case, accents and punctuation aside.
+  const nameWords = (text) => fold(normal(text)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const sameName = (artist, query) => Boolean(nameWords(query)) && nameWords(artist) === nameWords(query);
   // An artist of yours, searching: their group's tail, the sites' results for their name (searchFor's ``sites``),
   // their songs of yours first.
   const moreOnSites = (artist, shown) => {
@@ -3373,7 +3458,8 @@
   const loose = (fits) => order.filter((i) => counted(songs[i]) && (!state.prog || playsProg(songs[i], state.prog)) &&
     fits(i)).length;
   // The filters on, as tags before Filter: the status, each instrument (its glyph), the key, each a button that lets
-  // it go, then Clear. Drawn again only when they change.
+  // it go, then Clear (hidden while they hide every song: the list's Show all is the way then). Drawn again only when
+  // they change.
   const tags = byId("tags");
   const clearTags = byId("clear-filters");
   const tag = (text, drop, glyphName) => {
@@ -3411,12 +3497,12 @@
       : state.mode ? (state.mode === "major" ? "Major" : "Minor") : tonicName(Number(state.tonic), ""),
     () => { state.mode = ""; state.tonic = ""; }]);
     const drawn = JSON.stringify(on.map((t) => t[0]));
+    clearTags.hidden = !filtered();  // and hidden again by render while an empty list's Show all is the way
+    tags.hidden = !filtered();
     if (drawn === tagsDrawn) return;
     tagsDrawn = drawn;
     for (const old of tags.querySelectorAll(".tag[data-filter]")) old.remove();
     for (const [text, drop, glyphName] of on) clearTags.before(tag(text, drop, glyphName));
-    clearTags.hidden = !filtered();
-    tags.hidden = !filtered();
   };
   clearTags.addEventListener("click", () => {
     clearFilters();
@@ -3820,8 +3906,11 @@
   // say it (the counts, "Searching sites" while an answer's marks show), so the words are a screen reader's, as they
   // are where every count is 0 and no mark shows (the list's line says so); anything else shows, after the marks
   // ("Estopa: 60 songs on Ultimate Guitar", an error) or alone.
-  const say = (text, marks) => {
+  // ``hint``: what typing and Enter do in your songs, the box's description alone, never a line under the bar (the
+  // owner's pick 2.b of 2026-12-01: the one search button under your songs says what Enter does).
+  const say = (text, marks, hint) => {
     barSaid.classList.toggle("counted", Boolean(marks));
+    barSaid.classList.toggle("hinted", Boolean(hint));
     if (barStatus.textContent === text) return;
     barStatus.textContent = text;
     barStatus.title = text;  // one line on a phone: the whole of it on hovering
@@ -3870,13 +3959,13 @@
     drawCounts();
     if (server && state.all) return;  // the search of the sites says how it goes
     else if (!q) say("");  // before anything is typed the placeholder says what the bar searches
-    else if (key) say(none ? "No local or remote matches" : "Filter your songs");
-    else if (server && !typedEnough(q)) say(none ? "No matches" : "3 letters or more search the sites too");
+    else if (key) say(none ? "No local or remote matches" : "Filter your songs", false, true);
+    else if (server && !typedEnough(q)) say(none ? "No matches" : "3 letters or more search the sites too", false, true);
     else if (server) say(none ? "None of yours match · Enter searches the sites"
-      : "Your songs only · Enter searches the sites too");
-    else if (none) say("None of yours match · see the line below");
-    else if (state.all) say("The sites need caracole serve · run the line below");
-    else say("Search sites");
+      : "Your songs only · Enter searches the sites too", false, true);
+    else if (none) say("None of yours match · see the line below", false, true);
+    else if (state.all) say("The sites need caracole serve · run the line below", false, true);
+    else say("Search sites", false, true);
   };
   // Each word in single quotes, as the Select bar copies its command: on the file, Copy selects it too.
   const copyText = (code, copy) => {
@@ -3922,9 +4011,6 @@
   // The bar's id, sent with each search: a search typed on stops the older ones of this bar alone, never another
   // page's (another person searching at once is answered too: web/search_routes.py).
   const SEARCH_BOX = Math.random().toString(36).slice(2, 12) || "bar";
-  // Over the results, while some of yours match: back to your songs alone, the query kept (the owner's choice of
-  // 2026-11-30: your songs, then the sites when asked).
-  const allMine = el("p", "all-mine");
   const groupsBox = el("div", "groups");
   const lcBox = el("div", "lacuerda-search-box");  // LaCuerda's own search, under the results
   const notesBox = el("div", "notes");
@@ -4580,11 +4666,6 @@
         : hadLine ? (hadHit && lines.find((a) => String(a.dataset.hit || "") === hadHit)) || lines[0] : null;
       if (back) back.focus({ preventScroll: true });
     }
-    allMine.replaceChildren();
-    if (mine.length) {
-      allMine.appendChild(button("\u2039 Your songs only", "more-by yours-only", () => leaveAll(true)));
-    }
-    allMine.hidden = !allMine.childNodes.length;
     drawCounts(mine.length);
     const said = keptSaid();
     if (keptNote.firstChild.textContent !== said) keptNote.firstChild.textContent = said;
@@ -4854,7 +4935,7 @@
   let linkFor = "";  // the video the panel is for
   let linkPanel = null;
   const linkMode = (on) => {
-    for (const node of [progNote, allMine, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
+    for (const node of [progNote, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
     results.classList.toggle("link-mode", on);
     linkBox.hidden = !on;
   };
@@ -5322,7 +5403,7 @@
     }
   };
   // ``typing``: left as what is typed is too short to search, the sites still asked for once it is long enough again
-  // (sitesAsked); any other way out (Escape, ←, Your songs only, Back) is the owner's, which ends the asking.
+  // (sitesAsked); any other way out (Escape, ←, Back) is the owner's, which ends the asking.
   const leaveAll = (focus, typing) => {
     if (!typing) sitesAsked = false;
     if (!state.all) return;
@@ -5346,9 +5427,8 @@
   if (server) {
     const head = el("div", "results-head");  // what of yours the filters keep here (the way back is the box's ←)
     head.appendChild(keptNote);
-    allMine.hidden = true;
     linkBox.hidden = true;
-    found.append(head, linkBox, progNote, allMine, groupsBox, ytBox, lcBox, notesBox);
+    found.append(head, linkBox, progNote, groupsBox, ytBox, lcBox, notesBox);
   }
   // A key that ends an input method's word (pinyin, kana) is still typing, never a command.
   const composing = (e) => e.isComposing || e.keyCode === 229;
@@ -5409,6 +5489,32 @@
   // The list of requests, once there are two or more: one line each, not read out (the songs' lines are), with no
   // steps (the songs' lines have them); a song's name opens its sheet once it is Ready. A songbook's change, or a
   // removal, is left out: its songbook or line, where it was asked for, says how it goes.
+  // While the tray shows, the lines of "Just requested" it lists are out of sight (library.css) but keep speaking:
+  // their controls leave the tab order meanwhile (each one's tabindex kept in data-tray-tab, put back as the tray
+  // goes), so the keyboard never lands on what no one sees. A line drawn again is seen to by the observer.
+  const TABBABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+  const trayTabs = () => {
+    const box = byId("requested-list");
+    if (!box) return;
+    const away = document.body.classList.contains("with-tray");
+    for (const line of box.children) {
+      const hide = away && !line.classList.contains("untaken");
+      for (const c of line.querySelectorAll(hide ? TABBABLE : "[data-tray-tab]")) {
+        if (hide && c.dataset.trayTab === undefined) {
+          c.dataset.trayTab = c.getAttribute("tabindex") === null ? "" : c.getAttribute("tabindex");
+          c.setAttribute("tabindex", "-1");
+        } else if (!hide && c.dataset.trayTab !== undefined) {
+          if (c.dataset.trayTab === "") c.removeAttribute("tabindex");
+          else c.setAttribute("tabindex", c.dataset.trayTab);
+          delete c.dataset.trayTab;
+        }
+      }
+    }
+  };
+  if (byId("requested-list")) {
+    new MutationObserver(trayTabs).observe(byId("requested-list"), { childList: true, subtree: true,
+      attributes: true, attributeFilter: ["class"] });
+  }
   const trayShow = (view) => {
     if (!tray || view.kind === "songbook" || view.kind === "remove" || quiet.has(Number(view.id))) return;
     const id = Number(view.id);
@@ -5436,6 +5542,7 @@
       : plural(shown.length, "request") + " · done";
     tray.hidden = trayClosed || shown.length < 2;
     document.body.classList.toggle("with-tray", !tray.hidden);
+    trayTabs();
   };
   // The lines drawn again from what the library has now: a request is over. Each keeps its request line. A
   // removal done leaves its song's line saying so. Each brings the songbooks as they are now (a songbook's change,
@@ -5517,10 +5624,12 @@
         placedAt.delete(item);  // its row has the action's room now
         placePlaysSoon();
       }
-      const again = inItem(item, ".actions.again");
-      if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
-        if (again.contains(document.activeElement)) focusOn(p);
-        again.remove();
+      for (const which of [".actions.again", ".vrow.lc-extra form.again"]) {  // Fetch again; the drawer's LaCuerda row's
+        const again = inItem(item, which);
+        if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
+          if (again.contains(document.activeElement)) focusOn(p);
+          again.remove();
+        }
       }
       const fromVideo = inItem(item, "form.youtube-sheet");
       if (fromVideo && isActive(view)) {  // so too a sheet from a YouTube video
@@ -5920,6 +6029,7 @@
         trayClosed = true;
         tray.hidden = true;
         document.body.classList.remove("with-tray");
+        trayTabs();
       });
     }
     // The request form, under the results: a line for the song at once, under the bar, which says how its
@@ -5966,6 +6076,7 @@
       for (const card of refused) card.remove();
       refused.clear();
       let spot = placeholder(artist, title);
+      spot.classList.add("untaken");  // no job yet (Sending…), or none ever (refused, unreachable): the tray lists none
       requestedList.prepend(spot);
       requested.hidden = false;
       if (state.all) spot.scrollIntoView({ block: "nearest", behavior: smooth() });  // under the bar, in view
@@ -5976,6 +6087,7 @@
           refused.add(spot);
           return null;
         }
+        spot.classList.remove("untaken");  // a job now, which the tray lists from two
         const id = Number(view.id);
         const shown = spots.has(id) ? [id, spots.get(id)] : spotOf(view);
         if (shown) {  // asked for again: its line says how it goes, where it is, still in the page

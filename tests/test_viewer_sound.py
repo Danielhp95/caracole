@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 from helpers import browser
 from helpers.browser import Browser, in_chromium
-from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, key, tap_at
+from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, tap_at
 
 from caracole.inline import sha256_source
 from caracole.viewer import build_viewer, page, viewer_csp
@@ -145,7 +145,7 @@ def test_the_settings_have_a_sound_row():
     html = build_viewer(SONG)
     row = re.search(r'<span id="sound-row" hidden>.*?</span></span>', html, re.S)
     assert row and 'id="volumes"' in row.group(0) and 'role="group" aria-label="Strum volume"' in row.group(0)
-    assert re.search(r'<div class="diagram" id="diagram"', html)
+    assert '<div class="alt-row" id="alts" role="group" aria-label="Chords to play"></div>' in html
 
 
 @in_chromium
@@ -184,11 +184,11 @@ def test_a_tap_on_a_chord_makes_and_starts_one_audio_context_and_strums_its_shap
         assert first["heard"] == C_OPEN
         assert b.wait("spy.started.length === 5")  # a note a string played, the muted one silent
 
-        # Its card's diagram strums it again, in the same context; the sound before it stops.
-        tap(b, "#diagram")
-        assert b.wait("spy.started.length === 10")
+        # Its card's diagram, the one shown, strums its next shape, in the same context; the sound before it stops.
+        tap(b, "#alts .alt[aria-pressed='true']")
+        assert b.wait("spy.started.length >= 10")
         again = look(b)
-        assert again["contexts"] == 1 and again["heard"] == C_OPEN
+        assert again["contexts"] == 1 and again["heard"] not in (None, C_OPEN)
         assert b.js("spy.started.slice(0, 5).every((s) => spy.stopped.has(s))")  # one sound at a time
 
         # Another chord: its own notes.
@@ -207,9 +207,8 @@ def test_the_shape_is_played_at_the_capo_so_it_sounds_the_song(tmp_path):
         assert b.wait("document.querySelector('#card-name').textContent === 'A'")
         assert b.wait("document.documentElement.dataset.heard !== undefined")
         assert look(b)["heard"] == C_AS_A_SHAPE_CAPO_3
-        # The next shape, then the diagram: the shape shown is the one played.
-        b.click("#next")
-        tap(b, "#diagram")
+        # The diagram tapped: its next shape, shown and played.
+        tap(b, "#alts .alt[aria-pressed='true']")
         assert b.wait(f"document.documentElement.dataset.heard !== {json.dumps(C_AS_A_SHAPE_CAPO_3)}")
 
 
@@ -220,11 +219,11 @@ def test_the_strip_and_the_keyboard_play_it_too(tmp_path):
         b.js("(() => { const s = document.getElementById('strip'); if (s.hidden) document.getElementById('strip-toggle').click(); })()")  # below 1200 px it shows already
         b.click("#strip button:nth-child(2)")  # G: 320003
         assert b.wait("document.documentElement.dataset.heard === '98.00 123.47 146.83 196.00 246.94 392.00'")
-        b.js("document.querySelector('#diagram').focus()")
+        b.js("document.querySelector(\"#alts .alt[aria-pressed='true']\").focus()")
         b.js("delete document.documentElement.dataset.heard")
-        key(b, "Enter", 13)
+        b.press("Enter")  # a button: Enter presses it, its next shape heard
         assert b.wait("document.documentElement.dataset.heard !== undefined")
-        assert b.js("document.querySelector('#diagram').getAttribute('role')") == "button"
+        assert b.js("document.activeElement.tagName") == "BUTTON"
         assert look(b)["contexts"] == 1
 
 
@@ -233,7 +232,7 @@ def test_nothing_sounds_without_a_tap(tmp_path):
     # The card opened by the address, a shape changed, the settings opened: no sound, no AudioContext.
     with opened(tmp_path, written(tmp_path, build_viewer(SONG)) + "#chord=0") as b:
         assert b.wait("!document.querySelector('#card').hidden")
-        b.js("document.querySelector('#next').click()")
+        b.js("document.querySelector(\"#alts .alt[aria-pressed='true']\").click()")
         time.sleep(0.3)
         assert look(b) == {"contexts": 0, "state": None, "resumes": 0, "started": 0, "heard": None}
         # Nor does the script itself start one when no gesture asked for it.
@@ -249,7 +248,6 @@ def test_with_the_sound_off_a_tap_opens_the_card_alone(tmp_path):
         assert b.wait("!document.querySelector('#card').hidden")
         time.sleep(0.3)
         assert look(b)["contexts"] == 0 and look(b)["heard"] is None
-        assert b.js("document.querySelector('#diagram').getAttribute('role')") is None
 
 
 @in_chromium
@@ -269,7 +267,7 @@ def test_hidden_it_falls_silent_and_the_next_tap_resumes_it(tmp_path):
         assert look(b)["state"] == "suspended"  # back in view, still silent: nothing plays on its own
         resumes = look(b)["resumes"]
         b.js("delete document.documentElement.dataset.heard")
-        tap(b, "#diagram")
+        tap(b, "#alts .alt[aria-pressed='true']")
         assert b.wait("spy.contexts[0].state === 'running'")
         assert look(b)["resumes"] > resumes and look(b)["contexts"] == 1
         assert b.wait("document.documentElement.dataset.heard !== undefined")
@@ -284,9 +282,9 @@ def test_silent_a_while_it_lets_the_audio_sleep_until_the_next_tap(tmp_path):
         assert b.wait("spy.contexts.length === 1 && spy.contexts[0].state === 'running'")
         assert b.wait("spy.contexts[0].state === 'suspended'", 20)
         b.js("delete document.documentElement.dataset.heard")
-        tap(b, "#diagram")
+        tap(b, "#alts .alt[aria-pressed='true']")
         assert b.wait("spy.contexts[0].state === 'running'")
-        assert b.wait(f"document.documentElement.dataset.heard === {json.dumps(C_OPEN)}")
+        assert b.wait("document.documentElement.dataset.heard !== undefined")
         assert look(b)["contexts"] == 1
 
 

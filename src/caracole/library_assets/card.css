@@ -24,7 +24,7 @@
 .tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
   column-gap: calc(8 * var(--sp)); min-width: 0; padding-right: calc(6 * var(--sp)); border-radius: var(--radius-l, 12px);
   background: var(--surface); }
-.tile-open { grid-column: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+.tile-open { grid-column: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
   gap: calc(10 * var(--sp)); padding: calc(5 * var(--sp)) calc(4 * var(--sp)) calc(5 * var(--sp)) calc(10 * var(--sp)); border-radius: var(--radius-l, 12px) 0 0 var(--radius-l, 12px); color: inherit; text-decoration: none; }
 .tile-open:hover .tile-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tile-ico { display: grid; place-items: center; width: calc(34 * var(--sp)); height: calc(34 * var(--sp)); border-radius: var(--radius-m, 8px); background: var(--raised);
@@ -35,19 +35,18 @@
 .tile-from { overflow: hidden; color: var(--muted); font-size: .78rem; line-height: 1.2; white-space: nowrap;
   text-overflow: ellipsis; }
 .tile-rated { display: inline-block; }  /* a rating shown whole or not at all, never cut inside its number */
+/* The sheet's version line, "★ 4.9 · Ver 3": where it doesn't fit, the rating goes (to a line of its own, out of
+   sight), never the number. Laid out from the right in the order number, rating, packed to the left. */
+.tile-from:has(> .tile-ver) { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-end;
+  height: 1.2em; }
+.tile-from > .tile-ver { order: -1; flex: none; }
+.tile-from > .tile-rated { flex: none; margin-right: .3em; }
+/* No arrow on a tile that opens (the tile itself opens, the card pass of 2026-12-01); one that downloads keeps its ⬇. */
+.tile-open:has(> .tile-go) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .tile-go { display: grid; color: var(--muted); }
 .tile-go svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-/* A phone's tile (on a touch screen, under 400 px): its name and version the room of the arrow of a tile that opens (a
-   download's glyph kept), and the sheet's version without "in use" (the one a tile shows always is), so "Ver 3 ·
-   ★ 4.86 (408)" fits; with a mouse a tile keeps both at any width, the laptop's pane at 1200 px (tiles under 400 px)
-   too. Under 300 px (a phone 360 px wide or less) its parts a little closer. Each width in the text's pixels
-   (base.css --sp: a root line is 16 of them), so the text shown larger takes the narrower card's layout. */
-@media (pointer: coarse) {
-  @container tiles (max-width: 24.9375rlh) {
-    .tile-open:has(> .tile-go > .glyph-open) { grid-template-columns: auto minmax(0, 1fr); }
-    .tile-go:has(> .glyph-open), .tile-in-use { display: none; }
-  }
-}
+/* Under 300 px (a phone 360 px wide or less) a tile's parts a little closer. Each width in the text's pixels (base.css
+   --sp: a root line is 16 of them), so the text shown larger takes the narrower card's layout. */
 @container tiles (max-width: 18.6875rlh) {
   .tile { column-gap: calc(6 * var(--sp)); }
   .tile > .tile-open { gap: calc(8 * var(--sp)); padding-left: calc(8 * var(--sp)); }
@@ -64,12 +63,13 @@
 .tile.open > .tile-open { border-bottom-left-radius: 0; }
 .tile.open::before, .tile.open::after { content: none; }
 /* Where its versions came from: their marks; or the one page its lyrics link back to (Megalobiz's, AZLyrics'), its
-   mark and its name. */
+   mark alone, named and titled (the card pass of 2026-12-01). */
 .tile-source { grid-column: 2; display: flex; align-items: center; gap: calc(4 * var(--sp)); min-width: 0; min-height: calc(32 * var(--sp));
   color: var(--muted); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-a.tile-source:hover .tile-source-name { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+a.tile-source { justify-content: center; min-width: calc(32 * var(--sp)); border-radius: var(--radius-s); }
+a.tile-source:hover { background: var(--raised); }
 /* A site's mark in the card is 4 px at every size (rows.css's letters give 5). */
-.tile-source .source, .drawer-head .source { border-radius: var(--radius-s, 4px); }
+.tile-source .source, .vmark .source { border-radius: var(--radius-s, 4px); }
 /* Its chevron, at the tile's end: turned while its drawer shows, in the accent. */
 .tile-more { grid-column: 3; display: grid; place-items: center; width: calc(32 * var(--sp)); height: calc(32 * var(--sp)); margin: 0;
   padding: 0;
@@ -85,29 +85,20 @@ a.tile-source:hover .tile-source-name { color: var(--text); text-decoration: und
 .dl:hover { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .dl svg.glyph { flex: none; width: calc(13 * var(--sp)); height: calc(13 * var(--sp)); }
 
-/* A tile's drawer, opened from its chevron, right under it, touching it (the tiles' gap taken back), as wide: its
-   downloads, then a part a source of its versions (its head, a row a version), its ✕ at its top right. */
-.drawer { position: relative; margin-top: calc(-8 * var(--sp)); border: 1px solid var(--border);
+/* A tile's drawer, opened from its chevron, right under it, touching it (the tiles' gap taken back), as wide: one list
+   of rows (the card pass of 2026-12-01: no heading a source), then the downloads, its ✕ at its top right. */
+.drawer { position: relative; margin-top: calc(-8 * var(--sp)); padding-top: calc(4 * var(--sp)); border: 1px solid var(--border);
   border-radius: 0 0 var(--radius-l, 12px) var(--radius-l, 12px); background: var(--surface); }
-/* Its downloads, a row, wrapped where they don't fit: the ✕'s room is kept on the rows beside it alone, by a float
-   as tall as the ✕ reaches (a flex row would keep it on every row). */
-.drawer-files { display: flow-root; padding: 8px 0 8px 12px; }  /* the ✕'s float kept inside it */
-.drawer-files::before { content: ""; float: right; width: calc(34 * var(--sp)); height: calc(29 * var(--sp)); }
-.drawer-files > * { margin: 2px 14px 2px 0; vertical-align: middle; }
-.drawer-files .lead { display: inline-block; color: var(--muted); font-size: .76rem; font-weight: 650; }
-.drawer-part + .drawer-part, .drawer-files + .drawer-part { border-top: 1px solid var(--border); }
-.drawer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: calc(46 * var(--sp));
-  padding: 8px 12px; border-bottom: 1px solid var(--border); }
-.drawer-close + .drawer-part > .drawer-head { padding-right: calc(48 * var(--sp)); }  /* room for the ✕ */
-.drawer-what { margin: 0; font-size: .95rem; font-weight: 600; }
-.drawer-said { color: var(--muted); font-size: .84rem; }
-.drawer-head form { margin: 0; }
-.drawer-head .pin-note { flex: 1 1 100%; margin: 0; color: var(--review); font-size: .84rem; }
-.drawer-close { position: absolute; top: calc(7 * var(--sp)); right: calc(8 * var(--sp)); z-index: 1; display: grid; place-items: center;
+/* Its downloads, last, small chips of ⬇, no label and no line above them. */
+.drawer-files { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 10px; }
+.drawer-files .dl { min-height: calc(30 * var(--sp)); padding: 0 calc(10 * var(--sp)); border-radius: var(--radius-pill);
+  background: var(--raised); }
+.drawer-close { position: absolute; top: calc(7 * var(--sp)); right: calc(8 * var(--sp)); z-index: 2; display: grid; place-items: center;
   width: calc(30 * var(--sp)); height: calc(30 * var(--sp)); margin: 0; padding: 0; border: 1px solid transparent; border-radius: var(--radius-m, 8px); background: transparent;
   color: var(--muted); cursor: pointer; }
 .drawer-close:hover { border-color: var(--border); background: var(--raised); color: var(--text); }
 .drawer-close svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.drawer > .vrows:first-of-type > :first-child { padding-right: calc(56 * var(--sp)); }  /* room for the ✕ */
 .vrows { margin: 0; padding: 0; list-style: none; }
 .vrow { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ver stars" "note note" "act act";
   align-items: center; gap: 4px 12px; min-height: calc(46 * var(--sp)); padding: 8px 12px; }
@@ -118,36 +109,41 @@ a.tile-source:hover .tile-source-name { color: var(--text); text-decoration: und
 .vrow .stars b { color: var(--wanted); font-weight: 650; }
 .vrow .note { grid-area: note; min-width: 0; color: var(--muted); font-size: .84rem; }
 .vrow .note b { color: var(--found); font-weight: 600; }
-.vrow .note .dl { margin-right: 14px; }
 .vrow .note:empty { display: none; }
 .vbtns { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vbtns form { margin: 0; }
 .vrow .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem; font-weight: 600; }
-.vrow .btn.go { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: transparent;
-  color: var(--accent); }
-.inuse { display: inline-flex; align-items: center; gap: calc(5 * var(--sp)); min-height: calc(30 * var(--sp)); padding: 0 10px; border-radius: var(--radius-m, 8px);
-  background: var(--found-bg); color: var(--found); font-size: .8rem; font-weight: 700; }
-.inuse svg.glyph { width: calc(14 * var(--sp)); height: calc(14 * var(--sp)); }
+/* A drawer's row: its site's mark, its name (a link, the whole row its target), what you'd choose it by, and its one
+   action (Use, ✓, a file's ⬇, a recording's ▶) over the link. */
+.drawer .vrow { position: relative; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: none;
+  gap: 4px 10px; min-height: calc(44 * var(--sp)); padding: 6px 12px; }
+.drawer .vrow:hover { background: var(--raised); }
+.drawer .vmark { display: grid; place-items: center; min-width: calc(18 * var(--sp)); }
+.drawer .vmain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.drawer .vrow .ver { color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.drawer .vrow a.ver::after { content: ""; position: absolute; inset: 0; }  /* the whole row opens it */
+.drawer .vrow a.ver:focus-visible { outline: none; }
+.drawer .vrow:has(> .vmain > a.ver:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+.drawer .vrow .stars, .drawer .vrow .note { font-size: .82rem; }
+.drawer .vrow .note a { position: relative; z-index: 1; color: var(--muted); }
+.drawer .vbtns { position: relative; z-index: 1; grid-area: auto; justify-content: flex-end; }
+.drawer .vrow .ver, .drawer .vrow .stars, .drawer .vrow .note { grid-area: auto; }
+/* The default row's action, at the row's right end in the room the others' Use takes: "✓ Default" in use, the
+   ✓ in --found and the word beside it; a Default button else (library.js clear). */
+.inuse.dflt { display: inline-flex; gap: 4px; padding: 0 8px; font-size: .8rem; font-weight: 650; }
+.vrow.absent .vmain { color: var(--muted); }
+.dl-icon { display: grid; place-items: center; min-width: calc(36 * var(--sp)); min-height: calc(36 * var(--sp));
+  border-radius: 50%; }
+.dl-icon svg.glyph { width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); }
+.dl-icon:hover { background: var(--surface); }
+.inuse { display: inline-grid; place-items: center; min-width: calc(36 * var(--sp)); min-height: calc(30 * var(--sp));
+  border-radius: var(--radius-m, 8px); color: var(--found); }
+.inuse svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); stroke-width: 2.4; }
 .vrow.cur { background: linear-gradient(90deg, color-mix(in srgb, var(--found) 9%, transparent), transparent 60%); }
 .vrow.gone .ver { color: var(--muted); font-weight: 500; }
-.drawer-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px;
-  border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+.drawer-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: calc(44 * var(--sp));
+  padding: 4px 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
 .drawer-rest form { margin: 0; }
-/* A card under 560 px (a phone's, the laptop's pane): a version's number and rating, its note under them, its
-   buttons under that; a part's source's mark beside what it lists, its counts under that. Wider, one row each. */
-@container tiles (max-width: 34.9375rlh) {
-  .drawer-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
-  .drawer-head > :not(.source):not(.drawer-what) { grid-column: 2; justify-self: start; }
-}
-@container tiles (min-width: 35rlh) {
-  .vrow { grid-template-columns: calc(88 * var(--sp)) calc(152 * var(--sp)) minmax(0, 1fr) auto; grid-template-areas: "ver stars note act"; }
-  .vrow .note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .vbtns { justify-content: flex-end; }
-}
-
-/* Which sites have it (card.js sitesOf): its label, then a mark a site, as a search's line shows a site's song's. */
-.card-sites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.card-sites .card-label { margin: 0; }
 
 /* Its progressions: chips with a search's mark, which find your songs that play one, unlike a file or an action. */
 .progs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -165,29 +161,31 @@ a.tile-source:hover .tile-source-name { color: var(--text); text-decoration: und
 .find-elsewhere .card-label { margin: 0; }
 .find-elsewhere .subhead { margin: 0 0 4px; }
 
-/* Its foot: what changes the song, then at the far end info.json, quiet, and Remove, red from the start but outlined,
-   never the main thing to do. */
-.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding-top: 12px;
+/* Its foot (the owner's card pass of 2026-12-01, option B: no ⋯): Fetch again, Add to a songbook and Remove as round
+   icons, 44 px at every pointer, named and titled; Remove red from the start (its glyph and a faint red ring), filled
+   only under the pointer or the focus, never the main thing to do; at the far end every site's mark (sitesOf), each
+   a tap tip as tall as a thumb's target. */
+.foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin: 0; padding-top: 12px;
   border-top: 1px solid var(--border); }
-.foot form { margin: 0; }
+.foot form, .foot .actions { margin: 0; }
 .foot .btn svg.glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); margin-right: calc(7 * var(--sp)); color: var(--muted); }
-/* "⋯", at the foot's far end: info.json and Remove, in a menu that opens upward over the card. */
-.foot-more { position: relative; margin-left: auto; }
-.foot-more > summary { list-style: none; }
-.foot-more > summary::-webkit-details-marker { display: none; }
-.foot-more-btn { min-width: calc(38 * var(--sp)); padding: 0 10px; font-size: 1.15rem; line-height: 1; color: var(--muted); }
-.foot-more[open] > .foot-more-btn { border-color: var(--control-edge); background: var(--raised); color: var(--text); }
-.foot-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; display: grid; gap: 4px; min-width: calc(200 * var(--sp));
-  padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-l, 12px); background: var(--surface);
-  box-shadow: var(--pop-shadow); }
-.foot-menu form { margin: 0; }
-.foot-menu .btn, .foot-menu .info-file { justify-content: flex-start; width: 100%; }
-.info-file { display: inline-flex; align-items: center; min-height: calc(36 * var(--sp)); padding: 0 6px; }
-.info-file svg.glyph { width: calc(15 * var(--sp)); height: calc(15 * var(--sp)); margin-right: calc(4 * var(--sp)); }
-.btn.remove { border-color: color-mix(in srgb, var(--failed) 45%, transparent); background: transparent;
-  color: var(--failed); }
-.btn.remove svg.glyph { color: var(--failed); }
-.btn.remove:hover { border-color: var(--failed); background: var(--failed-bg); }
+.foot .btn.icon { justify-content: center; width: calc(44 * var(--sp)); min-width: calc(44 * var(--sp));
+  height: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; border-color: transparent;
+  border-radius: 50%; background: none; color: var(--text); }
+.foot .btn.icon:hover { background: var(--raised); }
+.foot .btn.icon svg.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); margin: 0; color: currentColor; }
+.foot .btn.icon.remove { border-color: color-mix(in srgb, var(--failed) 45%, transparent); color: var(--failed); }
+.foot .btn.icon.remove:hover, .foot .btn.icon.remove:focus-visible { border-color: var(--failed); background: var(--failed-bg); }
+.foot-sites { --mark: calc(16 * var(--sp)); --mark-gap: calc(4 * var(--sp)); display: flex; flex-wrap: wrap;
+  align-items: center; margin-left: auto; padding-left: 8px; }
+/* Each mark 24 px wide at least, 4 px a side (WCAG 2.5.8; the review of 2026-12-01), wrapping where a row is short. */
+.foot-sites .site-tip > .tap-tip-btn { display: inline-grid; place-items: center; min-width: 24px;
+  padding: 0 calc(4 * var(--sp)); }
+.foot-sites .tap-tip-shown { display: grid; place-items: center; }  /* the mark alone, no line box round it */
+.foot-sites .site-tip > .info-tip-text { left: auto; right: 0; }
+@media (pointer: coarse) {
+  .foot-sites .site-tip > .tap-tip-btn { min-width: 24px; }  /* 44 px tall, 24 wide: a row beside the icons */
+}
 
 /* A song's lyrics looked up under another name (library.js lyricsPanel): in what needs you, open, for a song with no
    lyrics; else folded right under the foot. Its form is the pasted link's (.link-form), its rows the drawer's version
@@ -209,17 +207,16 @@ details.lyrics-search .btn[aria-disabled="true"] { opacity: .55; cursor: progres
 /* A thumb's targets: every chevron, link, download, button and close of the card, 44 px; a tile 58 px tall (each in the
    text's pixels, --sp). */
 @media (pointer: coarse) {
-  .dl, .prog, .vrow .btn, .inuse, .info-file, .progs-more, a.tile-source { min-height: calc(44 * var(--sp)); }
+  .dl, .prog, .vrow .btn, .inuse, .progs-more, a.tile-source { min-height: calc(44 * var(--sp)); }
+  .dl-icon, .inuse { min-width: calc(44 * var(--sp)); }
+  .drawer-files .dl { min-height: calc(44 * var(--sp)); }
+  .drawer .vrow .note a { display: inline-flex; align-items: center; min-height: calc(44 * var(--sp)); }
   details.lyrics-search > summary { box-sizing: border-box; min-height: calc(44 * var(--sp));
     padding-block: calc(10 * var(--sp)); }
-  .foot-more-btn { min-width: calc(44 * var(--sp)); }
   .dl { min-width: calc(44 * var(--sp)); justify-content: center; }
   .tile-open { padding: calc(9 * var(--sp)) calc(4 * var(--sp)) calc(9 * var(--sp)) calc(10 * var(--sp)); }
   .tile-ico { width: calc(38 * var(--sp)); height: calc(38 * var(--sp)); border-radius: var(--radius-m, 8px); }
   .tile-more { width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); }
-  .drawer-close + .drawer-part > .drawer-head { padding-right: calc(60 * var(--sp)); }
-  .drawer-files { padding-top: 0; padding-bottom: 0; }  /* its first row level with the ✕ */
-  .drawer-files::before { width: calc(46 * var(--sp)); height: calc(46 * var(--sp)); }
   .drawer-close { top: calc(2 * var(--sp)); width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -279,3 +276,6 @@ details.lyrics-search .btn[aria-disabled="true"] { opacity: .55; cursor: progres
     line-height: 14px; }
   .play .marks > img.source { width: var(--mark-size); padding: calc(1 * var(--sp)); }
 }
+/* One way to each thing (the owner's ask of 2026-12-01): an opened card's tiles open what its line's buttons do, so
+   while it is open, under its line or in the laptop's pane, the line keeps their room but not them. */
+.line:not(.hit):has(> .line-more[aria-expanded="true"]) > .line-title > .line-plays { visibility: hidden; }

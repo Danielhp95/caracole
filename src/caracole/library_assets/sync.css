@@ -40,7 +40,7 @@
 .sync-panel-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
 .sync-panel-head [data-icon] { width: 22px; height: 22px; color: var(--accent); }
 .sync-panel-said, .sync-last { margin: 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
-.sync-last:empty, .sync-tested:empty { display: none; }
+.sync-last:empty, .sync-said:empty { display: none; }
 .sync-panel-go { display: flex; margin-top: auto; padding-top: 4px; }
 .sync-with { margin: 0; }
 .sync-row { display: flex; gap: 8px; min-width: 0; }
@@ -49,10 +49,8 @@
 .sync-row input:focus { border-color: var(--focus); outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
 .sync-row .btn { flex: none; min-height: 44px; }
-.sync-tested { margin: 0; font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
-.sync-tested[data-tone="done"] { color: var(--found); }
-.sync-tested[data-tone="failed"] { color: var(--failed); }
-.sync-tested[data-tone="running"] { color: var(--muted); }
+.sync-said { margin: 0; font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
+.sync-said[data-tone="failed"] { color: var(--failed); }
 label.btn { cursor: pointer; }
 .sync .btn.primary:disabled, .sync-sheet .btn.primary:disabled { border-color: var(--control-edge);
   background: var(--raised); color: var(--muted); }

@@ -11,8 +11,6 @@ SyncRoutes (lane phone-sync-routes, then sync-routes) and JobViews (lane jobs) a
   peer_units, form, status, out}``, under TZ=UTC (a day is said in the server's zone):
 
   - ``GET /api/sync``: ``out`` ``{server, name, device, address, peers, songs, songbooks}``;
-  - ``POST /sync/test``: ``form`` ``{address}``, ``out`` ``{peer, songs, songbooks, indexes, synced_at, said}`` or
-    the refusal;
   - ``POST /sync/compare``: ``form`` ``{address}``, ``out`` ``{comparison, peer, synced_before, holds, differences,
     songbooks, indexes, indexes_skipped}`` with the comparison's id masked (``"<comparison>"``);
   - ``GET /api/sync/unit``: ``compare`` the form of the comparison it follows, ``query`` ``{comparison, id}``
@@ -155,11 +153,6 @@ def route_records(corpus: Corpus, monkeypatch) -> list[dict[str, Any]]:
         records.append({"fn": f"GET {path}", "note": note, "here": sides.described, "peer_state": None,
                         "peer_units": {}, "form": None, "status": status, "out": out})
 
-    def test(sides: Sides, note: str, address: str = THERE) -> None:
-        status, out = sides.ask(monkeypatch, "POST", "/sync/test", {"address": address})
-        records.append({"fn": "POST /sync/test", "note": note, "here": sides.described, "peer_state": sides.state,
-                        "peer_units": sides.units, "form": {"address": address}, "status": status, "out": out})
-
     def compare(sides: Sides, note: str, address: str = THERE) -> dict[str, Any]:
         status, out = sides.ask(monkeypatch, "POST", "/sync/compare", {"address": address})
         shown = dict(out, comparison=MASKED) if "comparison" in out else out
@@ -211,21 +204,6 @@ def route_records(corpus: Corpus, monkeypatch) -> list[dict[str, Any]]:
     first.state = {k: v for k, v in state_of(corpus.replayed("sync", "plain"), changes=both).items()
                    if k != "key_version"}
     compare(first, "an older caracole, whose state says no key version: compared as before")
-
-    # Test: what the other holds, its newest index read, the last sync with it, in words; refused as a comparison is.
-    tested = Sides(corpus, "rich", "-routes-test", {f"sync:peer:{THERE_ID}": peers[f"sync:peer:{THERE_ID}"]})
-    tested.state = state_of(corpus.replayed("sync", "rich", "-routes-there"), name="Studio", indexes={
-        "ug": "2026-11-01T03:30:00Z", "lacuerda": "2026-11-02T12:00:00Z", "gtptabs": "not a time"})
-    test(tested, "its songs, its songbook, its newest index read and the last sync with it")
-    test(tested, "an address typed with no scheme", "192.168.1.20:8737")
-    never = Sides(corpus, "plain", "-routes-test-never")
-    never.state = state_of(corpus.replayed("sync", "plain"), name="")
-    test(never, "no name, no indexes, never synced: the address it was asked at")
-    test(never, "not an address", "ftp://desk")
-    never.state = dict(never.state, server=HERE_ID)
-    test(never, "this very caracole: its database copied")
-    never.state = dict(state_of(corpus.replayed("sync", "plain"), name=""), key_version=normalize.KEY_VERSION - 1)
-    test(never, "a caracole whose songs are keyed by other rules: refused")
 
     # Two that agreed once: each side's change since, and both's. Here is the fixture as it is; what each side held
     # when they agreed is the base, which both keep alike, and there is as its state says, the songbook and the song
@@ -515,7 +493,7 @@ def in_utc(monkeypatch):
 
 def test_sync_routes_jsonl_is_what_the_tabs_routes_answer(corpus, monkeypatch, in_utc):
     records = route_records(corpus, monkeypatch)
-    assert {r["fn"] for r in records} == {"GET /api/sync", "POST /sync/test", "POST /sync/compare",
+    assert {r["fn"] for r in records} == {"GET /api/sync", "POST /sync/compare",
                                           "GET /api/sync/unit", "GET /api/sync/indexes", "POST /sync/apply"}
     check(WEB / "sync_routes.jsonl", jsonl(records, corpus="web/sync_routes", made_by=MADE_BY))
 

@@ -87,11 +87,6 @@ data class SyncOutcome(val taken: List<String>, val given: List<String>, val lef
     val changesLeft: List<Pair<String, String>> get() = left.filter { Take.isChangeLeft(it.second) }
 }
 
-/** What `POST /sync/test` says of the computer at [address] ([SyncEngine.tested]): its state, how many songs and
- * songbooks it holds, its indexes' newest read (null: none), and when the phone last synced with it (null: never). */
-data class Tested(val peer: PeerState, val address: String, val songs: Int, val songbooks: Int, val indexes: String?,
-                  val syncedAt: String?)
-
 /** A sync that couldn't go on, or was refused before it began: why, as one sentence ([message]), and what it had done
  * by then ([outcome]; null when it changed nothing yet). */
 class SyncFailed(message: String, val outcome: SyncOutcome? = null, cause: Throwable? = null) : Exception(message, cause)
@@ -245,20 +240,6 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             FileSource(c.file!!, database, store.libraryDir).use { if (it.says(unitId)) it.unit(unitId) else null }
         } else client(c.address).unit(unitId)
         return here to there
-    }
-
-    /** What the computer at [address] holds (`POST /sync/test`): its songs, songbooks, its indexes' newest read and
-     * when the phone last synced with it, its state read once; it changes nothing. What [compare] throws else. */
-    fun tested(address: String): Tested {
-        val me = database.read { Compare.ownId(it) }
-        val peer = client(address).state(me)
-        val server = peer.server
-            ?: throw PeerError("$address has no id to share logs by: it may be older than the app.")
-        if (server == me) throw sameCaracole(address, me)
-        val syncedAt = database.read { db -> Documents.text((db.kvGetJson(PEER_KEY + server) as? JsonObject)?.get("synced_at")) }
-        return Tested(peer, address, peer.units.keys.count { it.startsWith("song/") },
-                      peer.units.keys.count { it.startsWith("songbook/") },
-                      peer.indexes.values.maxWithOrNull { a, b -> newer(a, b) }, syncedAt)
     }
 
     /**

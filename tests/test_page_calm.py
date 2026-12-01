@@ -119,11 +119,10 @@ def test_the_library_page_has_four_corner_radii(library, live, tmp_path, size, s
         odd_in(page, "a card", ".song-card .tile", 1)
         page.click(".song-card .tile-more")
         odd_in(page, "a tile's drawer", ".song-card .drawer", 1)
-        page.click(".song-card .foot-more-btn")
-        odd_in(page, "the card's ⋯ menu", ".song-card .foot-more[open] .foot-menu", 1)
-        page.click(".song-card .foot-more-btn")  # closed, on a touch screen it takes its history entry back
-        assert page.wait("!document.querySelector('.song-card .foot-more[open]') && "
-                         "!(history.state && history.state.caracoleMenu)")
+        page.click(".song-card .foot-sites .site-tip button")  # a site's mark tapped: its words in a popover
+        odd_in(page, "a site's tip", ".song-card .foot-sites .site-tip button[aria-expanded=true] + .info-tip-text", 1)
+        page.click(".song-card .foot-sites .site-tip button")
+        assert page.wait("!document.querySelector('.song-card .foot-sites button[aria-expanded=true]')")
         page.click(cards.name_of(f"#list article.line[data-id='{wonderwall}']"))
         assert page.wait(SHOWN % json.dumps(".song-card .tile") + " === 0")
         # A search's results.

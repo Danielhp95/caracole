@@ -44,10 +44,11 @@ data class ServerControls(
  */
 class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = RequestsTab.load()) {
     /** The page's policy, its meta tag's: as caracole serve's page, which may ask its server how its requests go
-     * (connect-src) and show a thumbnail it serves (img-src 'self'); forms post to the server alone. */
+     * (connect-src), show a thumbnail it serves (img-src 'self') and play a song's own audio (media-src 'self',
+     * AudioRoutes' GET /audio/song); forms post to the server alone. */
     val csp: String by lazy {
         "default-src 'none'; script-src ${assets.scriptHash}; style-src ${assets.styleHash}; img-src data: 'self'; " +
-            "base-uri 'none'; form-action 'self'; connect-src 'self'"
+            "media-src 'self'; base-uri 'none'; form-action 'self'; connect-src 'self'"
     }
 
     /** The page for [data] (the page's data, which its script reads: [PageData]'s, with the server's part), served

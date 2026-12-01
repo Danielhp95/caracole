@@ -15,9 +15,12 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
    Install caracole from there. (Or [build it yourself](../android/README.md#build).)
 2. On the computer, run `caracole serve --address 0.0.0.0`. It has no sign-in, so do this only
    on a network you trust.
-3. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`,
-   and tap **Test**.
-4. Tap **Sync**, right beside Test, or the sync button in the top bar.
+3. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`.
+4. Tap **Sync** under it, or the sync button in the top bar. It compares first, and says so if
+   nothing answers at that address.
+
+On the library page the top bar says the library's name alone (the computer's, once a sync gave
+it; "caracole" before); on any other page, the page's own title.
 
 ## Without a computer
 

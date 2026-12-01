@@ -405,7 +405,7 @@ def test_a_songs_made_up_flat_five_chord_is_written_as_its_viewer_writes_it(tmp_
       const g = () => q('#sheet .c[data-c="1"]').textContent;
       const before = g();
       q("#more").click();
-      chip("#modes", "Phrygian").click();
+      (() => { const m = document.querySelector("#mode-pick"); m.value = "phrygian"; m.dispatchEvent(new Event("change", {bubbles: true})); })();
       const shown = g();
       q('#sheet .c[data-c="1"]').click();  // its chord box
       out = [before, shown, q("#card-name").textContent];
@@ -534,7 +534,7 @@ def test_the_song_the_page_reopens_is_in_its_address_so_a_reload_keeps_it(tmp_pa
     with book_page(tmp_path, "#song-3") as b:
         again(b, "location.hash = ''")  # song 3; then the page with no address
         reopened = b.js(f"[{SHOWN}.join(','), location.hash]")  # song 3 again, named in the address
-        b.js("document.getElementById('up').click()")  # up a semitone, and reload
+        b.js("document.getElementById('t-up').click()")  # up a semitone, and reload
         changed = b.js("location.hash")
         again(b, "location.reload()")
         reloaded = b.js(f"[{SHOWN}.join(','), {KEY_SAID}]")
@@ -685,4 +685,4 @@ def test_the_page_fits_a_phone(tmp_path):
 def test_the_songbook_has_no_export_button_only_the_sheet_viewer_does():
     assert 'id="export' not in page()
     from caracole.viewer.page import _SHEET_CONTROLS
-    assert 'id="export-row"' in _SHEET_CONTROLS
+    assert 'id="export-fold"' in _SHEET_CONTROLS and 'id="export-file"' in _SHEET_CONTROLS

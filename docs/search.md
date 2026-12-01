@@ -1,9 +1,10 @@
 # Search
 
-The search box on the library page finds your songs as you type. Under them, **Search the sites
-for "…"** (or Enter) adds the songs the sites have, and each of your artists ends with **More by …
-on the sites**. A search none of your songs match goes to the sites straight away. In the sites'
-results all your matching songs come first; **‹ Your songs only** goes back.
+The search box on the library page finds your songs as you type. Under them, one button (or Enter)
+adds the songs the sites have: **More by …** when you searched an artist's name, else **Search the
+sites for "…"**. A search none of your songs match goes to the sites straight away. In the sites'
+results all your matching songs come first; Escape goes back to your songs, keeping the search,
+and the box's **←** ends it.
 
 The sites' results read the copy of each site's catalogue that caracole keeps on your computer
 (and on the phone), so they work offline and contact no site, with the two exceptions below.
@@ -24,8 +25,10 @@ Opened as a file, the page searches only your songs. The sites' catalogues need 
 or the Android app.
 
 **Filter** narrows the list by status, by what a song has (chords, Guitar Pro, ukulele,
-harmonica, score) and by key. **Sort** orders it by artist, by title or by date added. The
-address bar keeps your search and filters, so you can bookmark them.
+harmonica, score) and by key. **Sort** orders it by artist, by title or by date added. Both are
+icons beside the box; hover one for its name. While the list hides some songs, the box says how
+many show at its right (`1 / 140`). The address bar keeps your search and filters, so you can
+bookmark them.
 
 ## Results
 

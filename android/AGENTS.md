@@ -37,8 +37,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
   `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the bar's sync button, the library page's sync sheet
-  (`SheetAddress`, `#sheet=sync`; Settings' Sync, beside Test, opens it at `#sheet=sync`, a blank address said in
-  place as Test says it, and Export and Import a file at theirs, the page's file input reaching
+  (`SheetAddress`, `#sheet=sync`; Settings' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
+  opens it at `#sheet=sync`, a blank address said in place, `Syncs.noAddress`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its line, Settings'
   last outcome and the bar's, `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
@@ -1000,6 +1000,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   passed over). Assembly reads it for each lookup's clients and the cards, and the library's `name` for every page
   of the phone's (`AppConfig.libraryName`, ShareRoutes', GuitarRoutes' and the choices' pages: `LibraryName.phone`),
   which names it after caracole's, with the Phone badge.
+- The app's title bar says that name alone on the library page (`BarTitle.of`, MainActivity's `onReceivedTitle`: the
+  parts of the page's title after "caracole", the app's name while there are none), and any other page's own title
+  (the owner's pick 5.a of 2026-12-01; the page's `<title>` keeps its words: BarTitleTest, androidTest's
+  GuitarPageTest).
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then
@@ -1026,7 +1030,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   file compared again offers the rest (ImportTest's "an import cancelled in its mirror stage …").
 - **The song keys' rules** (peer_sync.py's): `PeerClient.state` refuses a computer whose state names other rules
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
-  `compare`, `tested` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
+  `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
   (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words on the bar, never the
   silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
@@ -1037,7 +1041,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `Scope.listedOn`), each songbook difference's two documents (`songbooks`) and the indexes (`indexes`,
   `IndexWaiting`: below; a file's, each site whose newest read differs); its hash is of the differences unscoped.
   `documents` gives a unit's two documents (a file's none of a unit it left out or of a part it doesn't hold,
-  `FileSource.says`) and `tested` what the computer holds (its state read once, nothing changed).
+  `FileSource.says`).
 - **The indexes a sync takes** (`SyncEngine.newerThere`, the index stage's rule and its comparison's): each site whose
   stamp in the computer's state is later than both kv `sync:index:<computer id>` (what the phone took of that computer
   last) and kv `index:merged` (core.index's `MergedIndexes`: each site's newest read of the whole exports the phone
@@ -1538,7 +1542,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 ### Guitar Pro on the phone
 
 - server.guitar's `AlphaTabBundle` is web/alphatab.py (`bundle`, `fontFace`, `load`), `GuitarPage` web/guitar_page.py
-  (`style`, `script`, `policy`, `build`, top.py's header) and routes/GuitarRoutes.kt web/guitar_routes.py: `GET
+  (`style`, `script`, `policy`, `build`: the header, the ⋯ menu and the floating player as its) and routes/GuitarRoutes.kt web/guitar_routes.py: `GET
   /guitar?file=` and `GET /assets/alphatab/<name>`, caracole serve's answers (its `parse_qs`, strict and four fields at
   most; a file the phone's `files` records alone; Power Tab; past 8 MiB; a link at any step; the sheet viewer its
   folder holds), held by vectors/web/guitar.jsonl (tests/test_conformance_guitar.py, `GuitarReplay`, area `guitar`).
@@ -1702,6 +1706,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   test_audio_store.py builds and edges, the shown name, the patterns' matches, kept names, the record's and marker's
   texts and reads, `given_file` over trees, and `merge`; AudioStoreTest (each of a cut-off keep's states, a stage of
   100 MiB under an allocation bound) and LibraryRoutesTest's removal.
+
+- AudioRoutes' `GET /audio/song?song=ID` is audio_routes.song_audio: the song's own audio file by its record
+  (`audio_path`, the phone's store's), never a path from the request, never YouTube's (`youtubeAudios`, kv
+  `youtube:<id>`), 403 to `Sec-Fetch-Site: cross-site`, whole (Body.FromFile) or one `Range` of it (206, 1 MiB at
+  most, sized by the bytes read; several: the whole file; a number past a Long's read as Python's int would be; 416
+  past its end or what is there now, no audio type), `no-store`; 404 no song, no audio of its own, or gone before or
+  as it is read (AudioSongRouteTest; its `measure` the tests' hook). The
+  served page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `autoAudio` is
+  library_page._auto_audio, held by the cards vectors (vectors/web/cards_full.jsonl: a YouTube video's, a file given
+  to the other caracole's); a song the phone holds as the computer does takes the computer's card's while its own
+  audio names none (no sync carries `audio_path`), `here` false: its file is the computer's.
 
 ### A sheet from an audio file on the phone
 

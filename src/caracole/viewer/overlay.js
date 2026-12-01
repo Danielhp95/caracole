@@ -168,16 +168,18 @@
     }
     return root;
   };
-  // What each position is called in the neck's legend: its number, as the card counts them ("2 of 4"), then
-  // "the tab's" for the first ``mine`` of them, "open" for one with open strings at the nut, else the fret
-  // its lowest finger is on. Numbered, two at one fret ("1 · fret 1", "2 · fret 1") have names of their own,
-  // and are told apart by more than their colour.
+  // What each position is called in the neck's legend: [its name, its word on the line]. Its name, a screen reader's,
+  // its number as the card counts them ("2 of 4"), then "the tab's" for the first ``mine`` of them, "open" for one
+  // with open strings at the nut, else the fret its lowest finger is on, so two at one fret ("1 · fret 1", "2 · fret
+  // 1") have names of their own; its word, the line's, "tab", "open" or the fret alone (the owner's pick of
+  // 2026-12-01: the frets as one muted line beside the chord's name).
   const neckLabels = (positions, mine) => positions.map((position, p) => {
     const n = p + 1 + " · ";
-    if (p < mine) return n + "the tab's";
+    if (p < mine) return [n + "the tab's", "tab"];
     const up = (Number(position[2]) || 1) - 1;
     const fretted = Array.from(position[0]).filter((c) => c !== "x" && c !== "0").map((c) => Number(c) + up);
-    return n + (up === 0 && position[0].includes("0") ? "open" : "fret " + Math.min(...fretted));
+    return up === 0 && position[0].includes("0") ? [n + "open", "open"]
+      : [n + "fret " + Math.min(...fretted), String(Math.min(...fretted))];
   });
   // The highest fret a position reaches up the neck (0 for open strings alone).
   const topFret = (position) => Math.max(0, ...Array.from(String(position[0])).filter((c) => c !== "x" && c !== "0")
@@ -212,37 +214,41 @@
     }
     return group;
   };
-  // The Guitar tab: the key's neck (where the page gives it), then each chord with every position of it along a neck
-  // and a legend naming them.
-  // A legend is a group of radio buttons: one Tab stop a chord, on the shape played, and the arrows go from shape to
-  // shape.
+  // The Guitar tab: the key's neck (where the page gives it), then each chord, its name and beside it the line of its
+  // positions' frets, with every position of it along a neck.
+  // The line is a group of radio buttons: one Tab stop a chord, on the shape played, and the arrows go from shape to
+  // shape; a tap on a shape on the neck picks it too.
   const guitarPane = (pane, model) => {
     if (model.key) pane.appendChild(keyNeck(model.key));
     for (const chord of model.chords) {
       const group = el("div", "nk", pane);
       group.dataset.name = chord.name;
-      el("p", "nk-name", group, chord.name);
+      const head = el("div", "nk-chord", group);
+      el("p", "nk-name", head, chord.name);
       if (!chord.list.length) {
         el("p", "nk-none", group, "No shape for this chord.");
         continue;
       }
       const chosen = Math.min(chord.chosen || 0, chord.list.length - 1);
+      const legend = el("div", "nk-legend", head);
       group.appendChild(neck(chord.list, { name: chord.name, chosen, mine: chord.mine, strings: model.strings || 6,
         frets: Math.max(15, ...chord.list.map(topFret)) }));
-      const legend = el("div", "nk-legend", group);
       legend.setAttribute("role", "radiogroup");
       legend.setAttribute("aria-label", chord.name);
       legend.dataset.f = "nk:" + chord.name;
-      neckLabels(chord.list, chord.mine).forEach((words, p) => {
-        const b = el("button", "", legend);
+      const labels = neckLabels(chord.list, chord.mine);
+      // Two shapes the line would say alike ("1 · 1", "tab · tab"): each such word underlined in its shape's dot colour
+      // (p0–p3, as on the neck), so the eye tells them apart without a tap (the review of 2026-12-01, M5).
+      const seen = labels.reduce((n, [, word]) => n.set(word, (n.get(word) || 0) + 1), new Map());
+      labels.forEach(([name, word], p) => {
+        if (p) el("span", "nk-sep", legend, " · ").setAttribute("aria-hidden", "true");
+        const b = el("button", seen.get(word) > 1 ? "alike p" + (p % 4) : "", legend, word);
         b.type = "button";
         b.setAttribute("role", "radio");
+        b.setAttribute("aria-label", name);
         b.setAttribute("aria-checked", p === chosen ? "true" : "false");
         b.tabIndex = p === chosen ? 0 : -1;
         b.dataset.p = String(p);
-        const swatch = el("span", "sw p" + (p % 4) + (p < chord.mine ? " tabs" : ""), b);
-        swatch.setAttribute("aria-hidden", "true");
-        b.appendChild(document.createTextNode(words));
       });
     }
   };
@@ -691,7 +697,7 @@
         const to = aside.querySelector('[role=tab][aria-selected="true"]');
         if (to) to.focus({ preventScroll: true });
       } else if (radio) {
-        const all = radio.parentElement.children.length;
+        const all = radio.parentElement.querySelectorAll("[role=radio]").length;
         page.pick(radio.closest(".nk").dataset.name, (Number(radio.dataset.p) + STEPS[e.key] + all) % all);
       } else {
         const ring = harp.parentNode.querySelectorAll(".hw-harp");

@@ -368,7 +368,7 @@ def test_a_search_that_asks_a_missing_song_anew_draws_its_card_again_with_no_tra
     posted.next(0)
     again = cards.card_js(line(song))
     assert browser.wait(f"{again} !== null && {again}.querySelector('.facts .lyrics') !== null && "
-                        f"{again}.querySelector('.facts .lyrics').textContent === 'Lyrics pending'"), \
+                        f"{again}.querySelector('.facts .lyrics').textContent === 'lyrics pending'"), \
         browser.js(f"{again} && {again}.querySelector('.facts').textContent")
     read_again(posted)
     assert browser.wait(f"{again}.querySelector('form.transcribe') === null")

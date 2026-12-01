@@ -15,7 +15,7 @@ the song's folder and works offline.
   timed lyrics, the line being sung is lit.
 - **Chord names** adds Roman numerals. The Harmony tab lists each section's progression and plays it.
 - Chinese songs can show pinyin, in Simplified or Traditional characters.
-- **Aa** sets the text size and the theme. **Hide controls** gives the song the whole screen.
+- **Aa** sets the text size and the theme. **Hide controls**, at the top of ⋯, gives the song the whole screen.
 - **Reset all** undoes your changes.
 
 The page takes no keyboard shortcuts, so a page-turner pedal scrolls it like any other page.
@@ -30,7 +30,7 @@ More in the manual: [the sheet viewer](usage.md#the-sheet-viewer).
   Tap it to see them all and open a kept one.
 - With `caracole serve` you can keep another version, or make one the sheet, from that list.
   Without it, use [`caracole versions`](usage.md#caracole-versions).
-- **Export PDF**, under ⋯, downloads the song as you are playing it. **Make mine** also saves
+- **Export PDF**, at the top of ⋯, downloads the song as you are playing it. **Make mine** also saves
   your key, capo and chord changes as the song's default.
 
 ## Harmonica tabs

@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.util.Log
 import android.webkit.WebView
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
@@ -41,7 +42,7 @@ import java.util.Base64
  * (GuitarRoutes) in the library screen's WebView: sandboxed, an opaque origin, its bundle answered from the APK by
  * AlphaTabAssets (the page's request carries no launch cookie) and checked by its integrity, alphaTab drawing the
  * score with the font its policy allows by hash and its synthesizer's worker ready; Play plays and Stop stops; its
- * Download hands the file to another app; and the library page says the phone shows Guitar Pro files
+ * ⋯'s Download hands the file to another app; and the library page says the phone shows Guitar Pro files
  * (`server.guitar`). A text tab kept there opens on the same page, converted by textab.js in the WebView and played,
  * the tab as written under it.
  */
@@ -103,14 +104,25 @@ class GuitarPageTest {
         val page = Pages.origin() + "/guitar?file=" + URLEncoder.encode(path, "UTF-8")
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             val js = { script: String -> evaluate(main, script) }
+            // The WebView names the page it is loading before its document is the page's (about:blank, complete):
+            // the library page's own data is what says it is there.
             waitUntil("the library page") {
-                url(main).substringBefore('#') == Pages.address("") && js("document.readyState") == "complete"
+                url(main).substringBefore('#') == Pages.address("") && js("document.readyState") == "complete" &&
+                    js("document.getElementById('songs') !== null") == true
             }
             assertEquals("the phone shows Guitar Pro files", true,
                          js("JSON.parse(document.getElementById('songs').textContent).server.guitar"))
+            // The title bar (the owner's pick 5.a of 2026-12-01): on the library page the library's name alone, none
+            // before a sync (the app's name), never "Phone · caracole"; on another page that page's own title.
+            val bar = { var said = ""; main.onActivity { said = it.findViewById<TextView>(R.id.title).text.toString() }; said }
+            val libraryTitle = js("document.title") as String
+            assertTrue("the library page's title keeps its words", libraryTitle.startsWith("Phone · caracole"))
+            val name = libraryTitle.removePrefix("Phone · caracole").removePrefix(" · ")
+            waitUntil("the bar to name the library alone") { bar() == name.ifEmpty { context.getString(R.string.app_name) } }
 
             main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(page) }
             waitUntil("the Guitar Pro page") { url(main) == page && js("document.readyState") == "complete" }
+            waitUntil("the bar to say the page's title") { bar() == js("document.title") }
             waitUntil("alphaTab to draw the score", 90_000) {
                 js("Number(document.documentElement.dataset.rendered) >= 1 && !!document.querySelector('#score canvas, #score svg')") == true
             }
@@ -147,7 +159,8 @@ class GuitarPageTest {
             try {
                 intending(anyOf(hasAction(Intent.ACTION_VIEW), hasAction(Intent.ACTION_CHOOSER)))
                     .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
-                tap(main, "a.navlink[download]")
+                tap(main, "#gp-more > summary")  // the file is in the header's ⋯
+                tap(main, "#gp-file[download]")
                 val sent = handedOff()
                 val bytes = context.contentResolver.openInputStream(sent.data!!)!!.use { it.readBytes() }
                 assertEquals("the file's bytes", hex(sha256(data)), hex(sha256(bytes)))
@@ -190,7 +203,7 @@ class GuitarPageTest {
                 written: !!document.getElementById('as-written'),
                 open: document.getElementById('as-written').open,
                 text: document.querySelector('#as-written pre').textContent,
-                label: document.querySelector('.top-sub .file').textContent})""") as String)
+                label: document.querySelector('.gp-sub .file').textContent})""") as String)
             record("text tab", drawn)
             assertEquals("the page is sandboxed, an opaque origin", "null", drawn.getString("origin"))
             assertFalse(drawn.toString(), drawn.getBoolean("failed"))

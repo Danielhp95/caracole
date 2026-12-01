@@ -462,19 +462,19 @@ def test_lines_on_the_screen_are_placed_before_their_first_frame(big, tmp_path):
 from test_web_page import FakeCaracole, serve  # noqa: E402,F401  (serve: a fixture)
 
 
-def test_a_cards_menu_at_a_runs_top_is_not_cut(serve, cfg, conn, tmp_path):  # noqa: F811
-    # On a phone a card opens in place, inside its line's run; the "⋯" menu of a card with no tiles (info.json, then
-    # Remove) rises above the card and its line, past the run's top, where the run's containment would cut it. A run
-    # that holds an open card is laid out whole: each of the menu's items, and its top edge, is where it shows.
+def test_a_cards_tip_at_a_runs_end_is_not_cut(serve, cfg, conn, tmp_path):  # noqa: F811
+    # On a phone a card opens in place, inside its line's run; a site's mark at its foot, tapped, shows its words in a
+    # popover under it (rows.js tapTip), past the run's end when the card is its last line's, where the run's
+    # containment would cut it. A run that holds an open card is laid out whole: the popover shows whole.
     for n in range(50):  # one-song artists, folded into runs of 40 and 10, none with a file to play
-        put(cfg, add_song(conn, f"Artist {n:03d}", f"Song {n:03d}"), "info.json")
+        add_song(conn, f"Artist {n:03d}", f"Song {n:03d}")
     url = serve(FakeCaracole(cfg), "(() => {})();\n")
     try:
         b = Browser(tmp_path / "chrome", **PHONE)
     except BrowserError as e:
         pytest.skip(f"chromium couldn't run: {e}")
-    run = "document.querySelectorAll('#list .run')[1]"
-    line = f"{run}.querySelector('.line')"
+    run = "document.querySelectorAll('#list .run')[0]"
+    line = f"[...{run}.querySelectorAll('.line')].at(-1)"
     card = f"document.getElementById({line}.querySelector('.line-more').getAttribute('aria-controls'))"
     seen = f"getComputedStyle({run}).contentVisibility"
     try:
@@ -483,22 +483,17 @@ def test_a_cards_menu_at_a_runs_top_is_not_cut(serve, cfg, conn, tmp_path):  # n
         assert b.js(seen) == "auto"
         b.js(f"{line}.scrollIntoView({{ block: 'center' }})")
         b.js(f"{line}.querySelector('.line-more').click()")
-        assert b.wait(f"Boolean({card} && !{card}.hidden && {card}.querySelector('.foot-more'))")
-        assert b.js(f"{card}.querySelector('.tile') === null")
-        b.js(f"{card}.querySelector('.foot-more').open = true")
+        assert b.wait(f"Boolean({card} && !{card}.hidden && {card}.querySelector('.foot-sites .site-tip'))")
+        b.js(f"{card}.querySelector('.foot-sites .site-tip button').click()")
+        b.js(f"{card}.scrollIntoView({{ block: 'center' }})")
         b.js(FRAMES)
-        where = b.js(f"""(() => {{ const menu = {card}.querySelector('.foot-menu'), box = menu.getBoundingClientRect();
-          const at = (item, x, y) => {{ const hit = document.elementFromPoint(x, y);
-            return [y > 0 && y < innerHeight, Boolean(hit && item.contains(hit)), hit ? hit.tagName + '.' + hit.className : null]; }};
-          return {{ above: box.top < {run}.getBoundingClientRect().top, edge: at(menu, box.left + box.width / 2, box.top + 1),
-            items: [...menu.querySelectorAll('a, button')].map((item) => {{ const r = item.getBoundingClientRect();
-              return [item.textContent.trim(), ...at(item, r.left + r.width / 2, r.top + r.height / 2)]; }}) }}; }})()""")
+        where = b.js(f"""(() => {{ const tip = {card}.querySelector('.foot-sites .site-tip .info-tip-text');
+          const box = tip.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2,
+            box.bottom - 2);
+          return {{ past: box.bottom > {run}.getBoundingClientRect().bottom, shown: box.bottom < innerHeight,
+            whole: Boolean(hit && tip.contains(hit)), width: box.width }}; }})()""")
         assert b.js(seen) == "visible"
-        assert where["above"], where  # past the run's top: its containment would cut it
-        assert where["edge"][:2] == [True, True], where
-        assert [item[0] for item in where["items"]] == ["info.json", "Remove"], where
-        for item in where["items"]:
-            assert item[1:3] == [True, True], where
+        assert where["shown"] and where["whole"] and where["width"] > 40, where
         b.js(f"{line}.querySelector('.line-more').click()")  # closed: the run is skipped off the screen again
         assert b.wait(f"{seen} === 'auto'")
     finally:

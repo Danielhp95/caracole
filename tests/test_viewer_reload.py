@@ -23,7 +23,7 @@ from test_viewer_panels import LONG
 pytestmark = CHROMIUM_MARKS  # every test here opens a page in Chromium
 
 IN_E = "{title: In E}\n{artist: Synthetic}\n{key: E}\n{comment: Verse}\n[E]la la [A]la la [B7]la la [E]la\n"
-SAID = "[location.hash, document.querySelector('#shift .d').textContent]"  # the settings' word, the bar's
+SAID = "[location.hash, document.querySelector('#key-now .d').textContent]"  # the bar's word under its key
 DESKTOP = {"width": 1280, "height": 800, "mobile": False}
 
 

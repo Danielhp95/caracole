@@ -109,8 +109,8 @@ SOURCES: Mapping[str, Source] = {
         _site("gametabs", "gametabs", "gametabs", "GM", "https://gametabs.net/"),
         _site("ireal", "iReal Pro", "iReal", "IR", "https://forums.irealpro.com/"),
         _site("youtube", "YouTube", "YouTube", "YT", "https://www.youtube.com/"),
-        Source(AUTO, "the audio (auto-chords)", "auto", "♪"),
-        Source(INBOX, "your inbox", "inbox", "↓"),
+        Source(AUTO, "your own audio", "auto", "♪"),
+        Source(INBOX, "your inbox", "inbox", "IN"),
     )
 }
 

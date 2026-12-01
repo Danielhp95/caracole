@@ -279,7 +279,8 @@ def test_a_mode_relabels_the_numerals_and_a_transposition_leaves_them(tmp_path):
         b.click("#t-up")
         moved = b.js(SHEET)
         b.click("#more")
-        b.js("[...document.querySelectorAll('#modes .chip')].find((c) => c.textContent.startsWith('Dorian')).click()")
+        b.js("(() => { const m = document.getElementById('mode-pick'); m.value = 'dorian'; "
+             "m.dispatchEvent(new Event('change', {bubbles: true})); })()")
         modal = b.js(SHEET)
     assert [c["nm"] for c in moved] == C_NUMERALS  # a I is a I in every key
     assert [c["text"][:len(n)] for c, n in zip(moved, ["D", "A", "Bm", "G"])] == ["D", "A", "Bm", "G"]
@@ -714,7 +715,9 @@ NAME_AT = """(() => { const c = document.querySelectorAll('#sheet .c')[%d]; c.sc
   return [box.left + box.width / 2, box.top + box.height / 2]; })()"""
 # The card's Circle & keyboard: whether it shows, its words, and whether a finger reaches it.
 CARD_TIP = """(() => { const b = document.getElementById('card-tip'); if (!b || !b.getClientRects().length) return null;
-  const r = b.getBoundingClientRect(); return {words: b.textContent, big: r.width >= 44 && r.height >= 44}; })()"""
+  const r = b.getBoundingClientRect();
+  return {words: b.getAttribute('aria-label'), titled: b.title === b.getAttribute('aria-label'), icon: b.querySelector('svg') !== null,
+          big: r.width >= 44 && r.height >= 44}; })()"""
 # Where the tooltip is, and the chord it is by: its name's box, or its numeral's where it shows one.
 BY = """(() => { const r = (el) => el.getBoundingClientRect(), tip = r(document.getElementById('tip'));
   const c = document.querySelectorAll('#sheet .c')[%d], nm = c.querySelector('.nm'), a = r(nm || c);
@@ -740,7 +743,7 @@ def test_the_cards_circle_and_keyboard_opens_the_chords_tip(tmp_path):
         by = b.js(BY % 6)
         b.press("Escape")
         escaped = b.js("[document.getElementById('tip').hidden, document.activeElement.closest('.c') !== null]")
-    assert button == {"words": "Circle & keyboard", "big": True}
+    assert button == {"words": "Circle & keyboard", "titled": True, "icon": True, "big": True}
     assert [seen["chord"], seen["nm"], seen["role"]] == ["D7", "V7", "pull"] and seen["view"] == "circle"
     assert lit(seen) == [0, 2, 6, 9] and seen["notes"][0] == ["D", "root", "root"] and seen["hear"]
     assert after == [True, "tip-view"]  # the card closed, the focus in the tooltip
@@ -775,7 +778,8 @@ def test_the_button_hides_where_the_tip_has_nothing_to_draw(tmp_path):
         bare = b.js(CARD_TIP)
         card_of(b, 2)  # C, whose they do
         named = b.js(CARD_TIP)
-    assert keyless is None and bare is None and named == {"words": "Circle & keyboard", "big": True}
+    assert keyless is None and bare is None and named == {"words": "Circle & keyboard", "titled": True, "icon": True,
+                                                          "big": True}
 
 
 @in_chromium
@@ -787,7 +791,7 @@ def test_it_follows_the_chord_played_now(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, IN_G), **DESKTOP) as b:
         b.js("document.querySelectorAll('#sheet .c')[6].click()")
         assert b.wait("!document.getElementById('card').hidden")
-        b.js("document.querySelectorAll('#alts .chip')[1].click()")  # the alternative, tried
+        b.js("document.querySelectorAll('#alts .alt')[1].click()")  # the alternative, tried
         b.click("#use")  # and played for every D7
         assert b.wait(f"document.querySelectorAll('#sheet .c')[6].textContent === {json.dumps(alt_name)}")
         b.click("#card-tip")

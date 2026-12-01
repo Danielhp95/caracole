@@ -346,4 +346,9 @@ class SyncsTest {
                              phone = { busy }) { n, songs -> notified.add(n to songs) })
         assertEquals(running, Caracole.status.value)
     }
+
+    @Test
+    fun `Sync with no address typed says so in the sheet's words, as Test once did`() {
+        assertEquals("No computer's address yet. Type it in Settings.", Syncs.noAddress())
+    }
 }

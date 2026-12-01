@@ -548,9 +548,11 @@ def assemble_page(data: Mapping[str, Any], controls: WebControls | None, *, prob
     never on the phone), for its line;
     ``library_name``, the configured name (``Config.library_name``).
     """
-    # The page caracole serve serves may also ask it how its requests go (connect-src), and show the thumbnail of a
-    # video it suggests for a search (img-src 'self': web/youtube_routes.py's); the file can't.
-    csp = (_CSP.replace("__FORMS__", "'self'; connect-src 'self'").replace("img-src data:", "img-src data: 'self'")
+    # The page caracole serve serves may also ask it how its requests go (connect-src), show the thumbnail of a
+    # video it suggests for a search (img-src 'self': web/youtube_routes.py's) and play a song's own audio from its
+    # card's drawer (media-src 'self': web/audio_routes.py's GET /audio/song); the file can't.
+    csp = (_CSP.replace("__FORMS__", "'self'; connect-src 'self'")
+           .replace("img-src data:", "img-src data: 'self'; media-src 'self'")
            if controls is not None else _CSP.replace("__FORMS__", "'none'"))
     # Which library it is (library_name.py): its name after caracole's, and the server's badge beside it, if any
     shown = LibraryName(library_name, controls.badge if controls is not None else None)
@@ -591,7 +593,11 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
         youtube = song_states(conn, overrides, now, songs=library) if route_problem(cfg) is None else {}
     if youtube:
         to_buy = {i for i in to_buy if i not in youtube or youtube[i].state == DECLINED}
+    from caracole.audio_store import NAME_KEY
+
     from_youtube = videos_by_audio(conn)  # the audio caracole took from YouTube: any other linked is a purchase
+    given = {int(k.removeprefix(NAME_KEY)): v for k, v in conn.execute(
+        "SELECT key, value FROM kv WHERE key LIKE ?", (f"{NAME_KEY}%",)) if k.removeprefix(NAME_KEY).isdigit()}
     musescore = cfg.provider("musescore").enabled
     pages = {s.id: _musescore_links(conn, s, overrides) for s in library} if musescore else {}
     asked = None if songs is None else {s.id for s in songs}  # a card or a few: their rows alone
@@ -602,7 +608,8 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
                    _youtube_note(youtube.get(s.id)), origins=origins.get(s.id, {}), exports=exports.get(s.id, {}),
                    transpose=pdf_transpose(conn, overrides, s), lacuerda=met.get(s.id, []),
                    versions=ug.get(s.id), guitar=browsable.get(s.id), ukulele=s.id in ukulele,
-                   purchase=bool(s.audio_path) and s.audio_path not in from_youtube)
+                   purchase=bool(s.audio_path) and s.audio_path not in from_youtube,
+                   audio=_auto_audio(s, from_youtube.get(s.audio_path or ""), given.get(s.id)))
              for s in library]
     _add_picks(conn, library, cards)
     _add_sites(conn, cfg, library, cards, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
@@ -868,10 +875,12 @@ def _versions_data(versions: _UgVersions | None, names: set[str], base: str) -> 
     - ``list``, the kept ones (the one and those kept beside it) in rank order, as ``as_data`` gives each, with the
       link that opens it (its viewer page, else its text while render hasn't written the page; the one, else its
       PDF, as its title opens it), where it came from (``source``, Ultimate Guitar), and what its lyric score was,
-      ``coverage`` and ``complete`` (None for one never scored);
+      ``coverage`` and ``complete`` (None for one never scored), and whether it is caracole's own pick (``pick``:
+      the ranking's first, never a gone one, what the fetch keeps as the sheet with no ``[pin]``);
     - ``total``, the chords versions UG still has (neither gone nor found under an earlier match);
     - ``rest``, how many of those a keep may still keep, and ``keepMore``, how many one press of Fetch them keeps;
-    - ``pinned``, whether a ``[pin]`` chooses its sheet (Back to caracole's pick).
+    - ``pinned``, whether a ``[pin]`` chooses its sheet (the drawer's default row then caracole's pick, whose Use, or
+      the ✓ row's Unpin, takes the pin out).
 
     None for a song with no UG version recorded for its sheet. Not ``as_data``'s shape, which the viewer pages'
     ``versions`` is (every version, gone ones too): the library page lists what its folder holds, and counts the
@@ -890,7 +899,8 @@ def _versions_data(versions: _UgVersions | None, names: set[str], base: str) -> 
         name = next((n for n in opens if n in names), None)
         if name is not None:
             listed.append({**entry, "href": f"{base}/{quote(name, safe='')}", "source": "ug",
-                           "complete": version.complete, "coverage": version.coverage})
+                           "complete": version.complete, "coverage": version.coverage,
+                           "pick": version.rank == 1 and not version.gone})
     return {"total": sum(not v.gone for v in versions.listed), "list": listed, "rest": versions.rest,
             "keepMore": versions.keep_more, "pinned": versions.pinned}
 
@@ -943,7 +953,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
           origins: dict[str, str] | None = None, exports: Mapping[str, str] | None = None,
           transpose: int = 0, lacuerda: list[dict[str, Any]] | None = None,
           versions: _UgVersions | None = None, guitar: Mapping[str, str] | None = None,
-          ukulele: bool = False, purchase: bool = False) -> dict[str, Any]:
+          ukulele: bool = False, purchase: bool = False, audio: dict[str, Any] | None = None) -> dict[str, Any]:
     """One song's data; ``for_buying`` when the to-do page's buy list holds it (``todo.songs_to_buy``),
     ``sources`` the site each file caracole downloaded for it came from, by name, ``musescore``
     the song's MuseScore pages, and ``youtube`` where the song stands on the YouTube route.
@@ -991,6 +1001,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
         "instruments": instruments_of(names, ukulele=ukulele),  # what it holds for one instrument: its line's buttons
         "versions": _versions_data(versions, names, _folder_href(library_dir, song)),  # UG's: kept, and counted
         "autoSheet": _auto_sheet(library_dir, song, names),
+        "autoAudio": audio if any(n in names for n in _AUTO_SHEETS) else None,  # _auto_audio: what it was made from
         "source": next((f["source"] for f in files if f["primary"]), None),  # where its sheet came from
         "museScore": musescore,
         "links": links,
@@ -1050,6 +1061,24 @@ def _auto_sheet(library_dir: Path, song: Song, names: set[str]) -> dict[str, Any
             "files": [{"label": label, "href": f"{base}/{quote(n, safe='')}",
                        "download": download_name(song.artist, title, n)}
                       for n, label in _AUTO_FILES if n in names]}
+
+
+def _auto_audio(song: Song, video: Any, given: str | None) -> dict[str, Any] | None:
+    """What a song's auto sheet was made from, for its drawer's row (the owner's card pass of 2026-12-01), from the
+    song's audio (``audio_path``): a YouTube video's title, length and address (``video``, youtube_fetch's
+    ``videos_by_audio``), else its own file's name (``given``, audio_store's ``NAME_KEY``, else the file's), length
+    and whether it is on this device (``here``: GET /audio/song plays it). None for a song with no audio; the card
+    holds it only beside an auto sheet. Its length in whole seconds, floored, the phone's too."""
+    if not song.audio_path:
+        return None
+    if video is not None:
+        seconds = video.duration or song.duration_s
+        return {"kind": "youtube", "name": video.title or video.url, "seconds": int(seconds) if seconds else None,
+                "href": video.url, "here": False}
+    seconds = song.duration_s
+    path = Path(song.audio_path)
+    return {"kind": "own", "name": given or path.name, "seconds": int(seconds) if seconds else None, "href": None,
+            "here": path.is_file()}
 
 
 def _file_names(folder: Path) -> set[str]:

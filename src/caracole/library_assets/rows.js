@@ -55,6 +55,9 @@ const caracoleRows = (icons, does) => {
     check: ["M5 12.5l4.5 4.5L19 7.5"],
     close: ["M6 6l12 12M18 6L6 18"],
     plus: ["M12 5v14M5 12h14"],
+    // a recording's ▶ and ❚❚ (a card's own audio, card.js autoRows)
+    play: ["M8 5.5v13l10.5-6.5z"],
+    pause: ["M8.5 5.5v13", "M15.5 5.5v13"],
     // an index read in part: a pie with a slice cut
     part: ["M12 3v9h9", "M21 12a9 9 0 1 1-9-9"],
   };
@@ -364,6 +367,25 @@ const caracoleRows = (icons, does) => {
     const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(stamp || ""));
     return day ? day[3] + "/" + day[2] + "/" + day[1].slice(2) : String(stamp || "").slice(0, 10);
   };
+  // A stored day as a chip says it: "22 Oct", with its year when that isn't ``now``'s ("22 Oct 2025"); and in full,
+  // "22 October 2026", for its tooltip. Anything else as it is.
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December"];
+  const dayOf = (stamp) => {
+    const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(stamp || ""));
+    const month = day ? Number(day[2]) - 1 : -1;
+    return day && month >= 0 && month < 12 ? { year: Number(day[1]), month, date: Number(day[3]) } : null;
+  };
+  const dayShort = (stamp, now) => {
+    const d = dayOf(stamp);
+    if (!d) return String(stamp || "").slice(0, 10);
+    const short = d.date + " " + MONTHS[d.month].slice(0, 3);
+    return now instanceof Date && d.year === now.getFullYear() ? short : short + " " + d.year;
+  };
+  const dayLong = (stamp) => {
+    const d = dayOf(stamp);
+    return d ? d.date + " " + MONTHS[d.month] + " " + d.year : String(stamp || "").slice(0, 10);
+  };
   const button = (label, cls, onclick, aria) => {
     const b = el("button", "btn " + (cls || "small"), label);
     b.type = "button";
@@ -648,7 +670,7 @@ const caracoleRows = (icons, does) => {
       main.title = thread ? THREAD_FETCH : "Fetches the song and keeps this iReal Pro chart as its sheet";
       const more = [linkGroup({ heading: "On iReal Pro",
         links: [{ label: "Its thread", href: hit.url, source: "ireal" }] })];
-      if (thread) more[0].insertBefore(el("p", "hint", THREAD_NAMED), more[0].lastChild);
+      if (thread) more[0].querySelector(".subhead").append(" ", infoTip(THREAD_NAMED));  // beside its heading
       const opens = mine ? opener(mine.links) : null;
       if (opens) more.push({ heading: "In your logbook", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
       row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "ireal",
@@ -694,6 +716,64 @@ const caracoleRows = (icons, does) => {
   const THREAD_SAID = "thread not read yet";
   const THREAD_FETCH = "Reads this iReal Pro thread and keeps its chart as the song's sheet";
   const THREAD_NAMED = "Named from the thread's name: caracole hasn't read it yet.";
+  // An informational sentence behind an ⓘ (the owner's pick 6.b of 2026-12-01: a warning, an error, a request's
+  // outcome or a command keeps its words): a small button named ``name`` (else "About this"), its hover or tap showing
+  // ``words`` in a popover beside it; the words are in the page all along, clipped while it is closed, and describe the
+  // button, so a screen reader hears them. A second tap, a press elsewhere or Escape on it closes it.
+  let tipSerial = 0;
+  // A tip's opening and closing (``box``, its ``go`` button), the ⓘ's and tapTip's alike.
+  const toggles = (box, go) => {
+    const away = (e) => { if (!box.contains(e.target)) shut(); };
+    const shut = () => {
+      go.setAttribute("aria-expanded", "false");
+      document.removeEventListener("click", away, true);
+    };
+    go.addEventListener("click", () => {
+      if (go.getAttribute("aria-expanded") === "true") {
+        shut();
+        return;
+      }
+      go.setAttribute("aria-expanded", "true");
+      document.addEventListener("click", away, true);
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || go.getAttribute("aria-expanded") !== "true") return;
+      e.stopPropagation();
+      shut();
+    });
+  };
+  const infoTip = (words, name) => {
+    const box = el("span", "info-tip");
+    const go = box.appendChild(el("button", "info-tip-btn"));
+    go.type = "button";
+    go.setAttribute("aria-label", name || "About this");
+    go.setAttribute("aria-expanded", "false");
+    go.appendChild(glyph("info"));
+    const text = box.appendChild(el("span", "info-tip-text", words));
+    tipSerial += 1;
+    text.id = "info-tip-" + tipSerial;
+    text.setAttribute("role", "note");
+    go.setAttribute("aria-describedby", text.id);
+    toggles(box, go);
+    return box;
+  };
+  // A label whose tooltip says more (the owner's card pass of 2026-12-01: the key's source, the day's whole date, a
+  // site's state): ``shown`` (a text or a node) in a button whose name is ``words`` (in it, visually hidden), and the
+  // same words in a popover a hover (where the pointer hovers) or a tap shows, as the ⓘ's, so a touch screen keeps what
+  // a mouse's tooltip said. ``cls`` names its box.
+  const tapTip = (shown, words, cls) => {
+    const box = el("span", "info-tip tap-tip" + (cls ? " " + cls : ""));
+    const go = box.appendChild(el("button", "info-tip-btn tap-tip-btn"));
+    go.type = "button";
+    go.setAttribute("aria-expanded", "false");
+    const seen = go.appendChild(shown instanceof Node ? el("span", "tap-tip-shown") : el("span", "tap-tip-shown", shown));
+    if (shown instanceof Node) seen.appendChild(shown);
+    seen.setAttribute("aria-hidden", "true");
+    go.appendChild(el("span", "visually-hidden", words));
+    box.appendChild(el("span", "info-tip-text", words)).setAttribute("aria-hidden", "true");
+    toggles(box, go);
+    return box;
+  };
   // One song of the offline indexes (``item``): each site's row of it, as /api/search gives them (``ug``, an Ultimate
   // Guitar song; ``lacuerda`` and ``gtptabs``, a song of theirs; ``removed``, a song caracole removed), on one line
   // with each site's mark and its counts, and its identity (``key``) as the line's ``data-hit``. Get it looks the
@@ -769,7 +849,7 @@ const caracoleRows = (icons, does) => {
     if (ir) {  // iReal Pro's chart: its thread, and a Get it that keeps it when the line's own button is another site's
       const box = el("div", "row-group");
       box.appendChild(el("p", "subhead", "On iReal Pro"));
-      if (thread) box.appendChild(el("p", "hint", THREAD_NAMED));
+      if (thread) box.lastChild.append(" ", infoTip(THREAD_NAMED));  // beside its heading
       const actions = el("div", "actions");
       if (chart && (ug || chords || gone)) {
         actions.appendChild(button(thread ? "Fetch with this thread" : "Fetch with this chart", "small",
@@ -1464,7 +1544,8 @@ const caracoleRows = (icons, does) => {
     return line;
   };
   return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, fetchIcon, many,
-    shortDate, counts, opener, instrumentBadges, ugHit, artistHit,
+    shortDate, dayShort, dayLong, shortKey, counts, opener, instrumentBadges, ugHit, artistHit,
     siteHit, siteArtist, siteArtistSongs, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
-    songsOn, meantName, didYouMean, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine };
+    songsOn, meantName, didYouMean, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
+    infoTip, tapTip };
 };

@@ -1,7 +1,7 @@
 """The sync's one flow (library_assets/sync.js, sync-words.js, sync-sheet.html, sync-panel.html), in Chromium, on the
 page caracole serve serves (``WebControls.sync`` "tab": the Sync tab, the last, and the sheet) and on the phone's
 (``"sheet"``: the sheet alone), against a fake of the sync's routes (``FakeSync``), which answers the shapes both
-servers answer (docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4): GET /api/sync, POST /sync/test, POST
+servers answer (docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4): GET /api/sync, POST
 /sync/compare, GET /api/sync/unit, POST /sync/apply, GET /api/sync/sizes, POST /sync/export, GET /api/sync/export,
 POST /sync/import/open, POST /sync/import/part and POST /sync/import/compare, and /jobs.json tells the sync's view a
 stage at a time, as the page follows any request.
@@ -48,9 +48,6 @@ STATE = {"server": "a1b2c3d4e5f60718", "name": "Laptop", "device": "computer", "
          "songs": 111, "songbooks": 2}
 PHONE_STATE = dict(STATE, name="Phone", device="phone",
                    peers=[dict(STATE["peers"][0], name="horde_logbook")])
-TESTED = {"peer": {"address": ADDRESS, "server": "0f1e2d3c4b5a6978", "caracole": "0.1.0", "name": "Studio"},
-          "songs": 96, "songbooks": 3, "indexes": "2026-11-02T09:00:00Z", "synced_at": "2026-11-02T21:04:00Z",
-          "said": "Studio answered: 96 songs, 3 songbooks, its indexes read 02/11/26"}
 
 
 def difference(unit: str, label: str, proposal: str, why: str, change: tuple, *, names=None, listed=()) -> dict:
@@ -182,8 +179,8 @@ FILE_REPORT = {"with": {"name": "Phone", "kind": "file", "address": None}, "at":
 
 
 class FakeSync:
-    """The sync's routes, faked in front of a real WebApp (§3.4's shapes): ``state`` for GET /api/sync, ``tested``
-    for POST /sync/test, ``comparison`` for POST /sync/compare, ``units`` for GET /api/sync/unit, a job of ``views``
+    """The sync's routes, faked in front of a real WebApp (§3.4's shapes): ``state`` for GET /api/sync, ``comparison``
+    for POST /sync/compare, ``units`` for GET /api/sync/unit, a job of ``views``
     for POST /sync/apply, whose view /jobs.json gives is ``views[at]`` (``auto``: the next one at each ask); and the
     export's and the import's (``sizes``, ``exported``, ``file_comparison``), one import open at a time, as caracole
     serve stages them (409 for another until it is dropped, or refused at its comparison, which deletes it).
@@ -193,7 +190,6 @@ class FakeSync:
 
     def __init__(self, *, state=None, comparison=None, views=None):
         self.state = copy.deepcopy(state or STATE)
-        self.tested = copy.deepcopy(TESTED)
         self.comparison = copy.deepcopy(comparison or COMPARISON)
         self.units = copy.deepcopy(UNITS)
         self.views = list(views or VIEWS)
@@ -314,8 +310,6 @@ class FakeSync:
                         with self.lock:
                             self.opened = None
                     return answer(refused[0], {"error": refused[1]})
-                if path == "/sync/test":
-                    return answer(200, self.tested)
                 if path == "/sync/compare":
                     return answer(200, self.comparison)
                 if path == "/sync/import/compare":
@@ -484,7 +478,9 @@ def test_the_sheet_never_puts_markup_in_from_a_text_and_asks_nothing_of_another_
 # --- the Sync tab's panels -------------------------------------------------------------------------------------
 
 @in_chromium
-def test_the_tab_tests_a_server_and_says_when_it_last_synced_with_it(served, tmp_path):
+def test_the_tab_syncs_with_a_server_and_says_when_it_last_synced_with_it(served, tmp_path):
+    # One way to each thing (the owner's ask of 2026-12-01): no Test beside Sync. Sync's sheet compares at once and
+    # says, in the server's words, an address nothing answers at, as Test said it.
     fake = FakeSync()
     with opened(tmp_path, served(fake)) as page:
         assert fake.gets("/api/sync") == []  # the library first: the tab asks nothing until it is shown
@@ -496,24 +492,19 @@ def test_the_tab_tests_a_server_and_says_when_it_last_synced_with_it(served, tmp
             ADDRESS, "http://192.168.1.20:8737"]
         assert page.js("Array.from(document.querySelectorAll('#sync .sync-panel-head')).map((h) => h.textContent)") == [
             "Sync with a server", "Export", "Import a file"]
-        page.click("#sync-test")
-        assert page.wait("document.getElementById('sync-tested').dataset.tone === 'done'")
-        assert page.js("document.getElementById('sync-tested').textContent") == (
-            "✓ Studio answered: 96 songs, 3 songbooks, its indexes read 02/11/26")
-        assert fake.posted("/sync/test") == [{"csrf": ["tok"], "address": [ADDRESS]}]
-        assert fake.posted("/sync/compare") == []  # Test changes nothing, compares nothing
-        # Another address: never synced with it; none: neither Test nor Sync.
+        assert page.js("document.getElementById('sync-test')") is None
+        # Another address: never synced with it; Sync says no caracole answers there.
         page.js("document.getElementById('sync-address').select()")
         page.type("http://10.0.0.9:8737")
         assert page.wait("document.getElementById('sync-last').textContent === 'Never synced with it'")
-        assert page.js("document.getElementById('sync-tested').textContent") == ""
-        fake.refuse["/sync/test"] = [(502, "Nothing answered at http://10.0.0.9:8737.")]
-        page.click("#sync-test")
-        assert page.wait("document.getElementById('sync-tested').dataset.tone === 'failed'")
-        assert page.js("document.getElementById('sync-tested').textContent") == "Nothing answered at http://10.0.0.9:8737."
+        fake.refuse["/sync/compare"] = [(502, "No answer at http://10.0.0.9:8737: refused.")]
+        page.click("#sync-start")
+        assert page.wait(f"{STATUS} === 'No answer at http://10.0.0.9:8737: refused.'"), page.js(STATUS)
+        assert fake.posted("/sync/compare")[-1]["address"] == ["http://10.0.0.9:8737"]
+        page.press("Escape")
+        # None: no Sync.
         page.js("const a = document.getElementById('sync-address'); a.value = ''; a.dispatchEvent(new Event('input'))")
-        assert page.js("[document.getElementById('sync-test').disabled, document.getElementById('sync-start').disabled]") == [
-            True, True]
+        assert page.js("document.getElementById('sync-start').disabled") is True
 
 
 @pytest.mark.parametrize("width", [390, 1280])

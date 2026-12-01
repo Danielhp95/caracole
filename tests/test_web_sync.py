@@ -1,9 +1,9 @@
-"""The Sync tab's routes on caracole serve (web/sync_routes.py): GET /api/sync, POST /sync/test, POST /sync/compare,
+"""The Sync tab's routes on caracole serve (web/sync_routes.py): GET /api/sync, POST /sync/compare,
 GET /api/sync/unit, GET /api/sync/indexes and POST /sync/apply, between two computers' caracole serves, each a WebApp
 whose queue runs its commands through the CLI in this process (``InProcess``), the other reached over HTTP through a
 transport that hands each request to its app.
 
-Test asks the other caracole what it holds and changes nothing; Compare answers every unit the two hold differently,
+There is no Test (one way to each thing: Sync's comparison says who doesn't answer); Compare answers every unit the two hold differently,
 with each song's names, each side's change, its part and the songbooks that list it, each songbook difference's two
 documents and the indexes newer on either side, and keeps the comparison, whose units' two documents it answers
 after; Sync refuses an unchosen conflict of its parts, a part it doesn't know, a comparison past or one the two no
@@ -13,7 +13,6 @@ follows to its end: then the two hold the same, and the tab lists the other cara
 from __future__ import annotations
 
 import json
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -106,16 +105,6 @@ def kv_rows(side):
     return sorted(tuple(row) for row in side.conn.execute("SELECT key, value FROM kv"))
 
 
-@pytest.fixture
-def in_utc(monkeypatch):
-    """The server's zone UTC, as the vectors' (a day is said in it)."""
-    monkeypatch.setenv("TZ", "UTC")
-    time.tzset()
-    yield
-    monkeypatch.undo()
-    time.tzset()
-
-
 # --- what the tab reads first ------------------------------------------------------------------------------------
 
 
@@ -158,69 +147,25 @@ def test_the_peers_synced_before_are_listed_newest_first_and_the_newest_is_the_a
 # --- Test ----------------------------------------------------------------------------------------------------------
 
 
-def test_test_asks_the_other_caracole_and_changes_nothing(computers, in_utc):
+def test_there_is_no_test_a_comparison_says_who_doesnt_answer_and_why(computers, monkeypatch):
+    # One way to each thing (the owner's ask of 2026-12-01): Sync alone asks the other caracole, its comparison
+    # saying whatever Test said of an address (none, not one, this very caracole, nothing answering).
     here, there, asked = computers
     there.song("Radiohead", "Creep")
-    there.song("Oasis", "Wonderwall")
-    there.song("Muse", "Hysteria", version=None)
-    make_songbook(songbooks_file(there.cfg.library_dir), "Campfire", ["Radiohead - Creep"])
-    db.kv_set(there.conn, ug_index.REFRESHED_KEY, "2026-11-01T03:30:00Z")
-    db.kv_set(there.conn, "lacuerda:index:complete_at", "2026-11-02T12:00:00Z")  # its newest read
-    there_id = sync.own_id(there.conn)
-    db.kv_set_json(here.conn, f"sync:peer:{there_id}", {"address": THERE, "name": "Desk",
-                                                        "synced_at": "2026-10-30T08:00:00Z"})
-    before = kv_rows(here)
-    status, said = script(here.app, "/sync/test", {"address": "localhost:8737"})  # typed with no scheme
-    assert status == 200, said
-    name = there.cfg.library_name
-    assert said == {"peer": {"address": THERE, "server": there_id, "caracole": "0.1.0", "name": name},
-                    "songs": 3, "songbooks": 1, "indexes": "2026-11-02T12:00:00Z",
-                    "synced_at": "2026-10-30T08:00:00Z",
-                    "said": f"{name} answered: 3 songs, 1 songbook, its indexes read 02/11/26"}
-    assert asked == [("GET", "/api/peer/state")]
-    assert kv_rows(here) == before and here.app.queue.snapshot() == []  # nothing written, nothing queued
-
-
-def test_test_says_no_indexes_and_refuses_as_compare_does(computers, monkeypatch):
-    here, there, _ = computers
-    there.song("Radiohead", "Creep")
     status, said = script(here.app, "/sync/test", {"address": THERE})
-    assert status == 200 and (said["indexes"], said["synced_at"]) == (None, None)
-    assert said["said"] == f"{there.cfg.library_name} answered: 1 song, 0 songbooks, no indexes"
+    assert status == 404 and asked == [], said
 
-    status, said = script(here.app, "/sync/test", {"address": "ftp://desk"})
+    status, said = script(here.app, "/sync/compare", {"address": "ftp://desk"})
     assert status == 400 and "isn't a caracole serve address" in said["error"]
     db.kv_set(here.conn, sync.ID_KEY, sync.own_id(there.conn))  # a copy of the other's database
-    status, said = script(here.app, "/sync/test", {"address": THERE})
+    status, said = script(here.app, "/sync/compare", {"address": THERE})
     assert status == 409 and "is this one" in said["error"] and "caracole peer new-id" in said["error"]
 
     def refused(request):
         raise httpx.ConnectError("refused")
     monkeypatch.setattr(sync_routes, "transport", lambda: httpx.MockTransport(refused))
-    status, said = script(here.app, "/sync/test", {"address": "192.168.1.20:8737"})
+    status, said = script(here.app, "/sync/compare", {"address": "192.168.1.20:8737"})
     assert status == 502 and said["error"].startswith("No answer at http://192.168.1.20:8737")
-
-
-def test_tested_words_say_one_song_and_one_songbook_and_the_day_in_the_servers_zone(in_utc):
-    words = sync_routes.tested_words
-    assert words("Studio", 3, 1, "2026-11-02T12:00:00Z") == "Studio answered: 3 songs, 1 songbook, its indexes " \
-                                                             "read 02/11/26"
-    assert words("Studio", 1, 0, None) == "Studio answered: 1 song, 0 songbooks, no indexes"
-    assert words("http://10.0.0.7:8737", 96, 3, "2026-11-02T23:30:00Z") == (
-        "http://10.0.0.7:8737 answered: 96 songs, 3 songbooks, its indexes read 02/11/26")
-    assert sync_routes.newest_read({"ug": "2026-11-01T03:30:00Z", "lacuerda": "2026-11-02T12:00:00Z",
-                                    "odd": "not a time"}) == "2026-11-02T12:00:00Z"
-    assert sync_routes.newest_read({"odd": "not a time"}) is None and sync_routes.newest_read({}) is None
-
-
-def test_the_days_are_said_in_the_servers_zone(monkeypatch):
-    monkeypatch.setenv("TZ", "EST+05")  # five hours behind UTC, a POSIX rule: no zone files
-    time.tzset()
-    try:
-        assert sync_routes.tested_words("Studio", 3, 1, "2026-11-02T03:00:00Z").endswith("read 01/11/26")
-    finally:
-        monkeypatch.undo()
-        time.tzset()
 
 
 # --- the comparison ----------------------------------------------------------------------------------------------
@@ -264,7 +209,7 @@ def test_a_comparison_refuses_an_address_nothing_answering_and_this_very_caracol
     assert status == 502 and said["error"].startswith("No answer at http://192.168.1.20:8737")
 
 
-def test_test_and_a_comparison_refuse_a_caracole_whose_songs_are_keyed_by_other_rules(computers, monkeypatch):
+def test_a_comparison_refuses_a_caracole_whose_songs_are_keyed_by_other_rules(computers, monkeypatch):
     from caracole import normalize
 
     from test_commands_peer import by_keys
@@ -274,10 +219,9 @@ def test_test_and_a_comparison_refuse_a_caracole_whose_songs_are_keyed_by_other_
     other = by_keys(sync_routes.transport(), normalize.KEY_VERSION + 1)  # there runs a caracole of other keys
     monkeypatch.setattr(sync_routes, "transport", lambda: other)
     before = kv_rows(here)
-    for path in ("/sync/test", "/sync/compare"):
-        status, said = script(here.app, path, {"address": THERE})
-        assert (status, said["error"]) == (409, sync.OTHER_KEYS), path
-    assert asked == [("GET", "/api/peer/state")] * 2  # refused as the state is read: nothing asked after it
+    status, said = script(here.app, "/sync/compare", {"address": THERE})
+    assert (status, said["error"]) == (409, sync.OTHER_KEYS)
+    assert asked == [("GET", "/api/peer/state")]  # refused as the state is read: nothing asked after it
     assert kv_rows(here) == before and here.app.queue.snapshot() == []
 
 
@@ -700,14 +644,14 @@ def polled(app, job_id):
 
 
 def test_the_sheets_fake_answers_are_shaped_as_the_real_routes_answer(computers):
-    """Every answer test_sync_sheet.py's FakeSync gives is shaped as the real route's: GET /api/sync, POST /sync/test,
+    """Every answer test_sync_sheet.py's FakeSync gives is shaped as the real route's: GET /api/sync,
     POST /sync/compare (a songbook and an index differing), GET /api/sync/unit (a network sync's and a file's), POST
     /sync/apply and the sync's view as it is queued and once over with its report, GET /api/sync/sizes, POST
     /sync/export, POST /sync/import/compare and a file's Sync, its view and its report."""
     from caracole import gtptabs_fetch, site_index
 
-    from test_sync_sheet import (COMPARISON, EXPORTED, FILE_COMPARISON, FILE_REPORT, REPORT, SIZES, STATE, TESTED,
-                                 UNITS, VIEWS)
+    from test_sync_sheet import (COMPARISON, EXPORTED, FILE_COMPARISON, FILE_REPORT, REPORT, SIZES, STATE, UNITS,
+                                 VIEWS)
     from test_web_sync_files import file_compared, sent
     from test_web_sync_files import script as json_script
 
@@ -721,8 +665,6 @@ def test_the_sheets_fake_answers_are_shaped_as_the_real_routes_answer(computers)
         "address": THERE, "name": "Desk", "synced_at": "2026-11-02T21:04:00Z"})
     status, state = script(here.app, "/api/sync")
     assert status == 200 and state["peers"] and fits(shape(STATE), shape(state))
-    status, tested = script(here.app, "/sync/test", {"address": THERE})
-    assert status == 200 and fits(shape(TESTED), shape(tested)), (shape(TESTED), shape(tested))
     found = compared(here)
     assert found["songbooks"] and found["indexes"] and by_id(found)[CREEP]["with"] == ["songbook/campfire"]
     assert fits(shape(COMPARISON), shape(dict(found, synced_before="2026-11-02T21:04:00Z"))), (

@@ -60,7 +60,9 @@ RAIL = """(() => {
       const svg = g.querySelector('svg.neck');
       const radios = [...g.querySelectorAll('[role=radio]')];
       return {name: g.querySelector('.nk-name').textContent, label: svg ? svg.getAttribute('aria-label') : null,
-              legend: radios.map((r) => r.textContent),
+              legend: radios.map((r) => r.getAttribute('aria-label')),
+              line: g.querySelector('.nk-legend') ? g.querySelector('.nk-legend').textContent : null,
+              alike: radios.map((r) => (r.classList.contains('alike') ? getComputedStyle(r).textDecorationColor : null)),
               checked: radios.findIndex((r) => r.getAttribute('aria-checked') === 'true'),
               dots: svg ? [...svg.querySelectorAll('circle[data-p]')].map((c) => [Number(c.dataset.p),
                 Number(c.dataset.fret), c.classList.contains('nk-open') ? 'open' : 'dot']) : []};
@@ -231,6 +233,7 @@ def test_from_1200_px_a_rail_on_the_left_shows_a_neck_per_chord(tmp_path, width)
     g = seen["chords"][1]
     assert g["label"] == "G: 5 positions"
     assert g["legend"] == ["1 · the tab's", "2 · open", "3 · fret 3", "4 · fret 5", "5 · fret 7"]
+    assert g["line"] == "tab · open · 3 · 5 · 7"  # the frets, one muted line beside the name (the owner's 7 B)
     assert seen["chords"][0]["legend"] == ["1 · the tab's", "2 · open", "3 · fret 12", "4 · open", "5 · open"]  # Em7
     for chord in seen["chords"]:
         assert chord["label"] == positions_label(chord["name"], len(chord["legend"])), chord
@@ -270,7 +273,7 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
       const px = (el, p) => parseFloat(getComputedStyle(el)[p]), w = (el) => el.getBoundingClientRect().width;
       const radio = q('.nk [role=radio]');
       return {neck: w(q('.nk svg.neck')), name: px(q('.nk-name'), 'fontSize'), legend: px(radio, 'fontSize'),
-              button: radio.getBoundingClientRect().height, swatch: w(q('.sw')),
+              button: radio.getBoundingClientRect().height,
               title: px(q('.ov-tabs [role=tab]'), 'fontSize'),
               tabHeight: q('.ov-tabs [role=tab]').getBoundingClientRect().height}; })()"""
     key_sizes = """(() => { const rail = document.getElementById('necks'), q = (s) => rail.querySelector(s);
@@ -287,8 +290,8 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
         seen.update(b.js(key_sizes))
     assert whole and seen["whole"] and rail["rail"]["width"] == 345 and rail["sheet"]["left"] >= 345 + 16
     assert rail["bar"]["left"] == rail["sheet"]["left"]  # the toolbar in the song's column, beside the rail
-    was = {"neck": 267, "key": 267, "name": 16, "keyName": 16, "legend": 12.8, "button": 44, "swatch": 10,
-           "chip": 15.2, "chipHeight": 44}
+    was = {"neck": 267, "key": 267, "name": 16, "keyName": 16, "legend": 12.8, "button": 44, "chip": 15.2,
+           "chipHeight": 44}
     for what, size in was.items():
         assert seen[what] == pytest.approx(size * 1.15, abs=1), (what, seen)
     # The rail's own heading too: its tabs, Guitar, Harmonica and Harmony (the overlay), a finger's target and more.
@@ -484,8 +487,9 @@ def test_the_necks_follow_transposition_and_mode(tmp_path):
         b.click("#t-up")
         up = b.js(RAIL)
         b.click("#more")
-        b.js("[...document.querySelectorAll('#modes .chip')].find((c) => c.getAttribute('aria-pressed') === 'false')"
-             ".click()")
+        b.js("(() => { const m = document.getElementById('mode-pick'); "
+             "m.value = [...m.options].find((o) => o.value !== m.value).value; "
+             "m.dispatchEvent(new Event('change', {bubbles: true})); })()")  # the first mode not played
         moded = b.js(RAIL)
     names = [c["name"] for c in up["chords"]]
     assert names == up["sheetChords"] and names[1] == "Ab"  # G, a semitone up
@@ -511,8 +515,9 @@ def test_chords_shown_by_one_name_share_one_neck(tmp_path):
 
 
 def test_every_legend_names_its_shapes_apart(tmp_path):
-    # Numbered as the card counts them ("2 of 4"), so two shapes at one fret, or three open ones, are told
-    # apart in words, by sight and by a screen reader, and never by their colour alone.
+    # Numbered as the card counts them ("2 of 4") in their names, so two shapes at one fret, or three open ones, are
+    # told apart by a screen reader; by sight each is a fret of the line, in its place, the one played in the text's
+    # colour.
     with open_viewer(tmp_path, written(tmp_path, SAME_PLACES), **DESKTOP) as b:
         seen = b.js(RAIL)
         heard = radio_names(b)
@@ -522,8 +527,39 @@ def test_every_legend_names_its_shapes_apart(tmp_path):
                        ["1 · open", "2 · fret 12", "3 · open", "4 · open"],
                        ["1 · open", "2 · open", "3 · fret 5", "4 · fret 5"],
                        ["1 · open", "2 · open", "3 · fret 5", "4 · fret 7"]]
-    assert heard == legends  # the names a screen reader gives them: the words shown
+    assert heard == legends  # the names a screen reader gives them
     assert all(len(set(names)) == len(names) for names in heard)
+    assert [c["line"] for c in seen["chords"]] == ["1 · 1 · 3 · 5", "open · 12 · open · open", "open · open · 5 · 5",
+                                                   "open · open · 5 · 7"]
+    # Words the line says alike are told apart by sight too: each underlined in its own shape's dot colour (M5); a word
+    # said once is left plain.
+    marked = [[k for k, colour in enumerate(c["alike"]) if colour] for c in seen["chords"]]
+    assert marked == [[0, 1], [0, 2, 3], [0, 1, 2, 3], [0, 1]]
+    for chord in seen["chords"]:
+        colours = [colour for colour in chord["alike"] if colour]
+        assert len(set(colours)) == len(colours), chord  # each its own colour
+
+
+@pytest.mark.parametrize("size", [{"width": 1280, "height": 800, "mobile": False}, {"width": 390, "height": 844}])
+def test_the_shapes_are_a_muted_line_of_frets_beside_the_chords_name(tmp_path, size):
+    look = """(() => { const g = document.querySelector('#necks .nk'), q = (s) => g.querySelector(s);
+      const r = (e) => e.getBoundingClientRect(), mid = (e) => (r(e).top + r(e).bottom) / 2;
+      const radios = [...g.querySelectorAll('[role=radio]')];
+      const legend = q('.nk-legend'), name = q('.nk-name');
+      return {beside: Math.abs(mid(name) - mid(legend)) <= 3 && r(legend).left >= r(name).right,
+              rows: new Set(radios.map((b) => Math.round(r(b).top))).size,
+              colours: radios.map((b) => getComputedStyle(b).color), text: getComputedStyle(name).color,
+              chips: radios.map((b) => [getComputedStyle(b).borderTopWidth, getComputedStyle(b).backgroundColor]),
+              swatches: g.querySelectorAll('.sw').length, checked: radios.findIndex((b) => b.getAttribute('aria-checked') === 'true')}; })()"""
+    with open_viewer(tmp_path, written(tmp_path, LEGEND) + "#necks=1", **size) as b:
+        if size["width"] < 1200:
+            b.click("#necks-open")
+            assert b.wait("document.querySelector('#necks .nk-legend') !== null")
+        seen = b.js(look)
+    assert seen["beside"] and seen["rows"] == 1 and seen["swatches"] == 0
+    assert seen["colours"][seen["checked"]] == seen["text"]  # the one played in the text's colour
+    assert all(c != seen["text"] for k, c in enumerate(seen["colours"]) if k != seen["checked"])  # the rest muted
+    assert all(w == "0px" for w, _ in seen["chips"])  # no chips
 
 
 # --- notes several positions share ------------------------------------------------------------------------
@@ -624,11 +660,12 @@ def test_picking_a_position_on_the_neck_makes_it_the_chords_shape_in_the_strip_a
         on_neck = b.js(RAIL)
         strip = b.js(DIAGRAM % strip_g)
         b.click("#strip button:nth-of-type(2)")  # its card
-        card = [b.js("document.querySelector('#diagram .count').textContent"), b.js(DIAGRAM % "#diagram svg")]
+        card = [b.js("document.querySelector('#alts .count').textContent"), b.js(DIAGRAM % "#diagram svg")]
         b.click('#necks .nk:nth-of-type(2) [role=radio][data-p="3"]')  # its fourth, in the legend
-        in_legend = [b.js(RAIL), b.js("document.querySelector('#diagram .count').textContent"),
+        in_legend = [b.js(RAIL), b.js("document.querySelector('#alts .count').textContent"),
                      b.js(DIAGRAM % "#diagram svg"), b.js(DIAGRAM % strip_g)]
-        b.click("#prev")  # the card's ‹: the rail follows it
+        for _ in range(4):  # the card's diagram tapped round to its third shape: the rail follows it
+            b.click("#alts .alt[aria-pressed='true']")
         back = b.js(RAIL)
         reload(b)
         reloaded = [b.js(RAIL), b.js(DIAGRAM % strip_g)]
@@ -761,9 +798,9 @@ def test_the_rail_in_dark_mode_keeps_its_contrast(tmp_path):
       return {background: css(rail).backgroundColor,
               text: all('.nk-name, [role=radio]').map((el) => css(el).color),
               dots: all('circle.nk-dot').map((c) => css(c).fill).concat(all('circle.nk-open').map((c) => css(c).stroke)),
-              swatches: all('.sw').map((s) => css(s).backgroundColor),
               lines: all('.nk-string, .nk-fret').map((l) => [css(l).stroke, Number(css(l).opacity)]),
-              checked: all('[aria-checked=true]').map((r) => css(r).borderTopColor)}; })()"""
+              checked: all('.nk [aria-checked=true]').map((r) => css(r).color),
+              frets: all('.nk [aria-checked=false]').map((r) => css(r).color)}; })()"""
     schemes = {}
     with open_viewer(tmp_path, written(tmp_path, LEGEND), **DESKTOP) as b:
         for scheme in ("light", "dark"):
@@ -774,7 +811,7 @@ def test_the_rail_in_dark_mode_keeps_its_contrast(tmp_path):
     for scheme, seen in schemes.items():  # dark as the page is, and as clear as in light
         background = seen["background"]
         assert seen["text"] and min(contrast(c, background) for c in seen["text"]) >= 4.5, scheme
-        for kind in ("dots", "swatches", "checked"):  # each position told apart from the rail, and the one played
+        for kind in ("dots", "checked", "frets"):  # each position told apart from the rail, and the one played
             assert seen[kind] and min(contrast(c, background) for c in seen[kind]) >= 3, (scheme, kind)
         lines = [contrast(blend(c, a, background), background) for c, a in seen["lines"]]
         assert lines and min(lines) >= 3, scheme  # the strings and the frets
@@ -833,7 +870,8 @@ def test_the_keys_neck_follows_the_key_the_mode_and_the_capo(tmp_path):
         b.click("#t-up")
         up = b.js(KEY_NECK)
         b.click("#more")
-        b.js("[...document.querySelectorAll('#modes .chip')].find((c) => c.textContent.startsWith('Dorian')).click()")
+        b.js("(() => { const m = document.getElementById('mode-pick'); m.value = 'dorian'; "
+             "m.dispatchEvent(new Event('change', {bubbles: true})); })()")
         dorian = b.js(KEY_NECK)
         b.click("#capo-up")
         b.click("#capo-up")

@@ -153,7 +153,7 @@ class MainActivity : Activity() {
         web.webViewClient = Client()
         web.webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView, text: String?) {
-                title.text = text?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+                title.text = BarTitle.of(text, view.url, getString(R.string.app_name))
             }
 
             // The page's file input (the sync sheet's Choose a file): Android's picker, its answer back to the page.

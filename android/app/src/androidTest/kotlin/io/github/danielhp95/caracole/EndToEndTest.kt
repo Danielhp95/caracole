@@ -76,15 +76,8 @@ class EndToEndTest {
         record("files", manifest.entries.size)
         assertTrue(manifest.entries.all { mirror.blob(it.sha256).isFile })
 
-        ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
-            onView(withId(R.id.test)).perform(click())
-            var said = ""
-            waitUntil("Test's answer") {
-                settings.onActivity { said = it.findViewById<TextView>(R.id.test_result).text.toString() }
-                // SyncRoutes.tested's words: "<the computer's name> answered: N songs, M songbooks, …".
-                " answered: " in said && " song" in said
-            }
-            record("test", said)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            // No Test beside Sync (one way to each thing): the settings as they are, for the record.
             shot("settings")
         }
 
@@ -223,17 +216,17 @@ class EndToEndTest {
                         .put("chooser", file.type in chosen))
                     assertTrue("a file of no known type goes through a chooser", file.type in chosen)
 
-                    // That song's viewer links its Guitar Pro file too, in its settings panel: with `download` now
+                    // That song's viewer links its Guitar Pro file too, in its version list: with `download` now
                     // (as from a file), in a page sandboxed without allow-downloads. Recorded, not asserted.
                     val viewer = Pages.address(path.substringBeforeLast('/') + "/sheet.html")
                     main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(viewer) }
                     loaded("sheet.html")
                     waitUntil("the viewer's script") { (js("(document.getElementById('key-now') || {}).textContent || ''") as String).isNotEmpty() }
-                    tap(main, "#more")
-                    waitUntil("the settings panel") { js("(() => { const r = document.getElementById('guitar-row'); return !!r && !r.hidden && r.getBoundingClientRect().height > 0; })()") == true }
-                    val link = js("""(() => { const a = document.querySelector('#guitar-links a'); return a ? JSON.stringify({href: a.getAttribute('href'), download: a.getAttribute('download'), text: a.textContent}) : null; })()""")
+                    tap(main, "#ver-now")
+                    waitUntil("the version list") { js("(() => { const a = document.querySelector('section.kind-group[data-kind=\"guitar\"] a'); return !!a && a.getBoundingClientRect().height > 0; })()") == true }
+                    val link = js("""(() => { const a = document.querySelector('section.kind-group[data-kind="guitar"] a'); return a ? JSON.stringify({href: a.getAttribute('href'), download: a.getAttribute('download'), text: a.textContent}) : null; })()""")
                     val before = Intents.getIntents().size
-                    tap(main, "#guitar-links a")
+                    tap(main, "section.kind-group[data-kind=\"guitar\"] a")
                     val reached = try {
                         handedOff(null, since = before, timeoutMs = 8_000).type
                     } catch (e: AssertionError) {

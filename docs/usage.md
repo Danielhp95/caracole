@@ -1393,7 +1393,7 @@ in overrides.toml, keeping your comments, and says so:
 
 See `[version]` in [overrides.toml](#overridestoml-your-decisions).
 
-In the sheet viewer, **Export PDF** under ⋯ does the export. On [`caracole serve`](#caracole-serve)
+In the sheet viewer, **Export PDF** in the settings' head (under ⋯) does the export. On [`caracole serve`](#caracole-serve)
 it downloads the PDF and writes nothing into the library. If you changed the key, mode, capo, a
 chord or a shape, it asks first, and **Make mine** queues this command. Opened from a file, the
 viewer shows the command to run instead.
@@ -2038,43 +2038,56 @@ under the line.
 
 From top to bottom, a card has:
 
-1. The key and where it came from, your transposition, the state of the lyrics and the day the song
-   was added.
+1. The title line ends with the key (`Am`): hover or tap it for where it came from. Under the tiles,
+   chips: your transposition, the state of the lyrics when it needs one (`lyrics pending`) and the
+   day the song was added (`22 Oct`, with the year when it isn't this one; hover or tap it for the
+   whole date).
 2. What needs you: a review's candidates, or where the song stands when caracole takes its audio
    from YouTube.
 3. A tile for each thing to play from, and one for the lyrics.
-4. **Add to a songbook…** and **⋯**, which holds info.json and, served, **Remove**. Served, there
-   are also **Fetch again** and **Use LaCuerda's sheet**.
+4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook…** and, served,
+   **Remove** (the red bin). At its end, a mark for each site: in colour where the site has the song,
+   grey where caracole asked and it had nothing, faint where caracole hasn't asked yet; hover or tap
+   a mark for which.
 5. Files: the song's other files.
-6. On the sites: a mark for each site. It is in colour when the site has the song, grey when
-   caracole asked and the site had nothing, and faint when caracole hasn't asked yet.
-7. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
+6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
-8. Progressions: click one to see your songs that play it too.
+7. Progressions: click one to see your songs that play it too.
 
-Click a tile to open what it holds. The tile says which version that is (`Ver 3 · ★ 4.86 (408) ·
-in use`, with the version's rating and votes). The arrow at its end opens a drawer. The downloads
-come first: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed (.lrc), and
-each format of a score.
+Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
+Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
+for its name; `IN` is your inbox). A second line says only what you'd choose by: the sheet's
+version (`★ 4.9 · Ver 3`), `2 files` or `2 tabs` when there are several, a score's formats, `timed`
+lyrics. A tile that downloads (a score with no PDF) has a ⬇; one that opens has no arrow. The
+chevron at its end opens its drawer.
 
-The drawer then lists the versions by site. For Ultimate Guitar it says how many the site has and
-how many caracole keeps (`13 on UG · 3 in your logbook`). Each kept version shows its rating, how
-much of the lyrics it has, and `our pick` or `your choice`. **In use** marks the sheet, and
-**Open** opens any of them. LaCuerda's sheets each link to their page there.
+The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
+(`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
+(a LaCuerda row opens its page there). Each row ends in one thing: **Use**, or **✓** on the sheet in
+use. The default row is the sheet caracole chose, whatever its site, and says **✓ Default**; while
+you chose a version yourself (a `[pin]`), it is the UG version caracole ranks first, and its
+**Default** button drops your pin. Under UG's rows, `+18 on UG` with **Fetch them**. The sheet's drawer also lists
+the LaCuerda sheets caracole met and the auto chords beside a human sheet: from YouTube, the
+video's title, length and a link to it; from your own audio, the file's name and length, with ▶ to
+play it where the file is on this device (`caracole serve` or the phone), else "not on this
+device". A Guitar Pro, harmonica or game tab drawer has a row a file, each with its own ⬇. The
+downloads come last: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed
+(.lrc), and each format of a score.
 
-Served, the drawer's buttons do what [`caracole versions`](#caracole-versions) does:
+Served, the rows' buttons do what [`caracole versions`](#caracole-versions) does:
 
 | Button | What it does | Option |
 |---|---|---|
-| **Use this one** | Makes that version the sheet, with a `[pin]` | `--choose` |
-| **Back to our pick** | Drops your pin | `--clear` |
+| **Use** | Makes that version the sheet, with a `[pin]` | `--choose` |
+| **Default**, on the default row while you chose another | Drops your pin | `--clear` |
+| **✓ Default** or **✓ Unpin**, where you chose caracole's own pick or it isn't kept | Drops your pin | `--clear` |
 | **Fetch them** | Keeps the versions not kept yet, as many as one lookup may | `--keep-more` |
 
 When more versions are left than one lookup may keep, the button says **Fetch 6 more**. Press it
-again for the next ones. On a LaCuerda sheet, **Use this one** looks the song up and keeps that
-sheet. A `[pin]` on Ultimate Guitar outranks it, so the drawer asks you to press **Back to our
-pick** first. From the folder, the drawer gives the `caracole versions --keep-more` command to
-run.
+again for the next ones. On a LaCuerda row, **Use** looks the song up and keeps that sheet. A
+`[pin]` on Ultimate Guitar outranks it, so LaCuerda's rows have no Use until **Default**, **✓ Default**
+or **✓ Unpin** drops the pin. The auto chords row has no Use. From the folder, the drawer gives the
+`caracole versions --keep-more` command to run.
 
 A song that needs review lists its candidates, numbered as [`caracole review`](#review) numbers
 them. Each has the reason the matcher thought of it and a link to its page on UG. Served, the list
@@ -2098,9 +2111,13 @@ your library matches. Served, typing searches the sites too. A key typed on its 
 songs only, because the sites' indexes know no keys.
 
 While you search, the ← at the left of the box brings the list back as it was. Click in the empty
-box and it lists up to five songs you opened recently in this browser.
+box and it lists up to five songs you opened recently in this browser. When the search or the
+filters hide some songs, the box says how many show at its right (`1 / 140`). Nothing else shows
+under the bar while you type: a screen reader hears what Enter does from the box's description.
 
-**Filter** opens a panel with three groups, and the list filters as you tap.
+**Filter** and **Sort** are icons beside the box, at every width; hover one for its name (Sort's
+says its order: "Sort: Artist A–Z"). **Filter** opens a panel with three groups, and the list
+filters as you tap.
 
 | Group | What it keeps |
 |---|---|
@@ -2109,7 +2126,8 @@ box and it lists up to five songs you opened recently in this browser.
 | Key | Major or Minor, a tonic, or both. "F# minor" and "Gb minor" are one key. |
 
 The filters that are on show as tags under the box. Click a tag to drop it. **Clear** drops them
-all and keeps the search.
+all and keeps the search. When the filters hide every song, the list says which and offers
+**Show all** in Clear's place.
 
 **Sort** orders the list by artist, by title or by when the songs were added. When more than 40
 songs show, sorted by artist or title, a row of letters jumps to each letter.
@@ -2179,7 +2197,9 @@ serve](#caracole-serve).
 #### The Sites tab
 
 The tab says what caracole has from each [site it reads](sources.md), with the last nightly run's
-times and requests over the list. It sends no request itself.
+times and requests over the list. It sends no request itself. The sites are grouped by what they
+give: Chord sheets (Ultimate Guitar, LaCuerda, iReal Pro), Tabs (gtptabs.com, harptabs.com,
+gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics), Scores (MuseScore) and Audio (YouTube).
 
 | Column | What it counts |
 |---|---|
@@ -2236,7 +2256,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 
 ×, Escape or the browser's Back closes the panel on top.
 
-**Hide controls**, in the settings, or a double tap beside the song gives the song the whole
+**Hide controls**, in the settings' head, or a double tap beside the song gives the song the whole
 screen. Tap the handle at the foot to get the controls back. A phone on its side does this by
 itself.
 
@@ -2247,14 +2267,17 @@ them like any page. Focused controls still answer Space, Enter and Escape.
 
 Tap a chord to hear it and open its card. The card has:
 
-- Its shapes: any the sheet gives ("As the tab plays it"), then up to four from chords-db. Swipe
-  or use ‹ › for the next.
-- Its notes with their intervals (C7: C R, E 3, G 5, Bb ♭7) and a scale to solo over it (Dm7 in C:
-  D Dorian).
-- **Instead, in the key**: chords to play in its place, such as a seventh on the same root or a
-  chord that shares most of its notes (Am or Em for C). Tap one to see its shapes, then play it
-  for every such chord in the song. Changed chords are underlined.
-- **Circle & keyboard**: its notes on a circle of the twelve notes, or on a keyboard.
+- One row of small diagrams: the chord as written first, then the chords to play in its place in
+  the key, such as a seventh on the same root or a chord that shares most of its notes (Am or Em
+  for C). The one shown is ringed. Tap another to see and hear it, then play it for every such
+  chord in the song with the button under the row. Changed chords are underlined.
+- Tap the one shown again for its next shape: any the sheet gives ("As the tab plays it"), then up
+  to four from chords-db. Under it, "2 of 4" says which. The arrow keys move along the row.
+- One line of its notes (C7: C · E · G · Bb, their intervals in the tooltip) and, in bold, a scale
+  to solo over it (Dm7 in C: D Dorian, its notes in the tooltip).
+- **Circle & keyboard**, an icon by ×: its notes on a circle of the twelve notes, or on a keyboard.
+
+On a piano, a harmonica or a wind instrument, each diagram is that instrument's own picture.
 
 A sheet gives a shape in the tab's chord legend (`Cadd9 (x32033)`) or in a ChordPro `{define}`.
 It counts only for the chord as written. Once you transpose or move the capo, you get
@@ -2267,20 +2290,30 @@ set to silent may stay silent.
 
 #### The settings
 
-| Setting | What it does |
-|---|---|
-| **Transpose** | The same as − and +. ↺ Reset goes back to the song's `[transpose]`. |
-| **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
-| **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
-| **Mode** | Another mode on the same tonic, such as C major or C Dorian for C minor. Each chord moves to the same degree of the new scale, so Ab becomes Am. |
-| **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off. |
-| **Instrument** | How chords are drawn and heard (below). |
-| **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
-| **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
-| **Guitar Pro tab ↗** | One row for each of the song's Guitar Pro files (not Power Tab). With `caracole serve` the file opens in the browser (see [Guitar Pro files in the browser](#caracole-serve)). From the folder it downloads. |
-| **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
-| **Export PDF** | With `caracole serve`, downloads a PDF of the song as you play it now, on the instrument shown. **Make mine** also saves that as the song's own version (`[version]`), where the page then starts. From the folder you get the [`caracole render --version`](#one-step-at-a-time) command to copy. |
-| **Reset all** | Puts the key, the mode, the capo and the swapped chords back where the page starts. It also shows the necks, hides the pinyin and returns to Simplified. It leaves the instrument and the screen minutes. |
+The settings' head has **Hide controls** (four corners) and, on a sheet, **Export PDF** (an arrow
+into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections.
+
+| Section | Setting | What it does |
+|---|---|---|
+| Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
+| Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
+| Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
+| Show | **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off; its tooltip names them (home, away, pull). |
+| Show | **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
+| Show | **Guitar Pro tab ↗** | Only on a page whose list of versions has no Guitar Pro group (an auto sheet kept beside a human one): one row for each of the song's Guitar Pro files. With `caracole serve` the file opens in the browser; from the folder it downloads. |
+| Show | **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
+| Sound | **Instrument** | How chords are drawn and heard (below), and the strum's loudness. |
+| Screen | **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
+
+**Export PDF**, with `caracole serve`, downloads a PDF of the song as you play it now, on the
+instrument shown. **Make mine** also saves that as the song's own version (`[version]`), where the
+page then starts. From the folder it unfolds the [`caracole render --version`](#one-step-at-a-time)
+command to copy.
+
+**Reset all**, at the foot, puts the key, the mode, the capo and the swapped chords back where the
+page starts (the key to the song's `[transpose]`). It also shows the necks, hides the pinyin and
+returns to Simplified. It leaves the instrument and the screen minutes. To go back to the key as
+written, tap the key on the bar and pick its first key.
 
 **Numerals** say what each chord is in the key: in C major, C F G Am are I IV V vi. Their colour
 is the chord's role: home (I, iii, vi) green, moving away (IV, ii) blue, pulling home (V, vii°)
@@ -2854,7 +2887,8 @@ and a YouTube video suggested when the sites have no sheet. The address keeps th
   instrument badges. Fetch works as for harptabs.com (`--gametabs`, `[gametabs]`).
 - **iReal Pro's forum**: charts appear under their composer (`iReal Pro chart ×2`). Threads its
   sitemaps name but caracole hasn't read appear too, up to eight, under the by-line their name
-  gives, marked `thread not read yet`. Fetch reads that thread and keeps its chart (`--ireal`,
+  gives, marked `thread not read yet` (an ⓘ beside its iReal Pro heading says the line is named
+  from the thread's name). Fetch reads that thread and keeps its chart (`--ireal`,
   `[ireal]`). Nothing is asked of the forum before you press it. A thread with no by-line shows
   alone in an iReal Pro group, with no Fetch.
 
@@ -2961,11 +2995,13 @@ row of it has its own Fetch again.
 
 #### Fetch again, and Use LaCuerda's sheet
 
-In a song's card, **Fetch again** looks the song up anew (one `caracole get`). **Use LaCuerda's
-sheet**, when LaCuerda has one, looks it up keeping a LaCuerda sheet, as
-`caracole get --lacuerda` does: the one you picked (`[lacuerda]`), else the best LaCuerda sheet
-caracole saw and didn't keep, else the one the search finds. It goes once the kept sheet is
-LaCuerda's. Ignored songs have neither, and the file on disk never does.
+In a song's card, **Fetch again** looks the song up anew (one `caracole get`). A LaCuerda sheet the
+sheet tile's list doesn't have yet (the one you picked, `[lacuerda]`, or one the search found) is a
+row of that list, "LaCuerda · your pick" or "LaCuerda · found by your search", with its own **Use
+this one**, which looks the song up keeping that sheet, as `caracole get --lacuerda` does. A song
+with no sheet yet gets a tile of its own for it, "LaCuerda's sheet". There is no such row while a UG
+version you chose (`[pin]`) is in use, nor once the kept sheet is LaCuerda's. Ignored songs have
+neither, and the file on disk never does.
 
 #### Request a song
 
@@ -3191,7 +3227,8 @@ what goes, with Remove it and Keep.
 #### How it goes, on the page
 
 A request leaves you where you are. The song's line says how it goes. A song new to the library
-gets a "Just requested" line under the search box. You see "Queued…" (or "Queued · 2 requests
+gets a "Just requested" line under the search box. From two requests, a list in the corner
+("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued…" (or "Queued · 2 requests
 ahead…"), then what runs: "Adding to the book…" for a request without Fetch, or a lookup's stage
 ("Finding the song…", "Fetching from UG…", "Making the PDF…", "Fetching lyrics…"). "Waiting for
 the book…" means a nightly run holds the lock until its next pause.
@@ -3349,7 +3386,8 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
   version** runs `--clear`;
 - **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
   songbook;
-- **Fetch the 2 missing songs** looks up each of your songs there without a sheet, in order, then
+- **Fetch the 2 missing songs**, shown once two or more have no sheet (one is its own **Fetch**),
+  looks up each of your songs there without a sheet, in order, then
   runs `caracole songbook render NAME`. Songs not in the library, or ignored, are skipped. If the
   queue has less room than songs, it takes the first ones and offers the rest later;
 - **Add a song** searches your songs and the offline indexes as you type, with no site asked. A
@@ -3411,13 +3449,17 @@ working after an upgrade.
 #### Guitar Pro files in the browser
 
 A Guitar Pro file caracole keeps (`guitar-N.gp3`, `.gp4`, `.gp5`, `.gpx` or `.gp`, from `_inbox/`
-or gtptabs.com) has its own group in the song's card (`Guitar Pro 1 · gtptabs.com`), with **Open
-in the browser** and **Download**. A served sheet viewer offers it as **Guitar Pro tab** in its ⋯
-settings, and a songbook's set list has a guitar after the title.
+or gtptabs.com) is a row of the Guitar Pro tile's drawer in the song's card: tap it to open it in the
+browser, or its ⬇ to download it. A served sheet viewer lists it under **Guitar Pro** in its list of
+versions (the line under the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
-[alphaTab](https://www.alphatab.net) draws and plays the file. A bar at the top has **Play**,
-**Stop**, **Tempo** (50 to 125 %), **Tab only** or **Score and tab**, and the file's **tracks**.
+[alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:
+‹ back to the song, the title and artist, then the sheet viewer and **⋯** as icons; ⋯ holds
+**Download** (a text tab's **Text**) and **Tab only** or **Score and tab**. Under the header are
+the file's **tracks**, a chip each with its instrument ("6 strings"). The player floats at the
+foot: **Play** (**Pause** while it plays), **Stop** (back to the start) and the tempo (50 to
+125 %), icons with a tooltip each.
 It starts on the first guitar track with a tab. Tap a track to show it instead, or Shift-, Ctrl-
 or ⌘-tap (press and hold on a touch screen) to add or remove it alongside others. Each track's
 speaker mutes it, even while playing. On a narrow screen the tracks are one button that opens a
@@ -3437,13 +3479,13 @@ A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's 
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
 lines into notes in the browser and alphaTab plays them on one guitar track, with the same tempo,
 view and Play and Stop. Each note is an even eighth unless the tab gives a rhythm line (the letters
-W H Q E S T over the staff, as gametabs.net writes them); the page says "Even eighths: this tab
-gives no rhythm." when none does, and "Even eighths where this tab gives no rhythm." when some parts
-do. Each bar lasts as long as its notes. Under the score, **The tab as written** unfolds the text
-itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
+W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
+eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
+rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score,
+**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
-are counted under the bar ("2 parts of the tab are left out: they are below, as written."), the text
-open. The page's **Text** link opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
+are counted under the tracks ("2 parts of the tab are left out: they are below, as written."), the text
+open. **Text**, in the page's ⋯, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
 `/guitar` of a text tab sends the browser to the text.
 
 #### Another caracole's sync
@@ -4491,11 +4533,11 @@ The library page from `caracole serve` has a **Share** tab, the last one, with t
 **Sync with a server**, **Export** and **Import a file**. Each opens the same sheet as the phone's
 sync button.
 
-To sync, type the other server's address. The last one you used is filled in. **Test** asks that
-server what it holds and changes nothing ("✓ Studio answered: 96 songs, 3 songbooks, its indexes
-read 02/11/26"). **Sync** opens the sheet:
+To sync, type the other server's address. The last one you used is filled in. **Sync** opens the
+sheet:
 
-1. It compares first, changing nothing, and shows three ticked parts: **Library**, **Songbooks**
+1. It compares first, changing nothing. An address nothing answers at is said there ("No answer
+   at http://…"), with **Compare again**. Otherwise it shows three ticked parts: **Library**, **Songbooks**
    and **Site indexes**. Each says what waits in it. The top counts ↓ to take, ↑ to give and ⚠
    changed on both.
 2. Changes made on one side only go through by themselves. A song or songbook changed on both
@@ -4533,7 +4575,6 @@ The tab's routes, which the phone's own server answers the same way:
 | Route | What it answers |
 |---|---|
 | `GET /api/sync` | This caracole's id, name and `device` (`computer` or `phone`), its counts, the addresses it synced with. |
-| `POST /sync/test` | What the caracole at `address` holds. 400 for a bad address, 502 when nothing answers, 409 for this very caracole. |
 | `POST /sync/compare` | The comparison, with `indexes_skipped` saying why no index goes when the other's database is of another schema. |
 | `GET /api/sync/unit?comparison=&id=` | One unit as both sides hold it. |
 | `GET /api/sync/indexes` | Each site's index: its newest read and the tabs it tracks. |

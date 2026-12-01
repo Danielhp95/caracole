@@ -149,10 +149,28 @@ def test_the_page_holds_the_file_and_loads_alphatab_by_its_hash(app, conn, cfg, 
     at = alphatab.load(fake_alphatab)
     assert f'<script type="application/octet-stream" id="gp">{b64(SYNTHETIC.read_bytes())}</script>' in html
     assert (f'<script src="{at.href}" integrity="{at.integrity}" crossorigin="anonymous"></script>') in html
-    assert "<h1>Synthetic Study</h1>" in html and '<header class="top">' in html
+    # The header is the sheet viewer's: a ‹ back to the song, the title and the artist's line, then at its right
+    # the sheet (none here) and ⋯, which holds the file and the view; no logo line.
+    assert '<header class="gp-head">' in html and '<header class="top">' not in html
+    assert "<h1>Synthetic Study</h1>" in html
     assert '<span class="by">caracole tests</span>' in html and 'title="guitar-1.gp">Guitar Pro 1</span>' in html
-    assert f'href="/#song={song.id}"' in html and f'href="/{quote(path)}" download>Download<' in html
-    assert ">Sheet<" not in html  # the song has no sheet viewer
+    assert (f'<a class="gp-back" href="/#song={song.id}" aria-label="Back to the song" title="Back to the song">'
+            '‹</a>') in html
+    assert 'aria-label="Sheet"' not in html  # the song has no sheet viewer
+    menu = html.split('<details class="gp-more" id="gp-more">', 1)[1].split("</details>", 1)[0]
+    assert '<summary class="gp-icon" aria-label="More" title="More">' in menu
+    assert f'<a class="gp-menu-item" id="gp-file" href="/{quote(path)}" download>Download</a>' in menu
+    assert '<fieldset class="view" id="view">' in menu
+    # The player floats at the foot: Play (Pause while it plays) and Stop as the viewer's icons, the tempo.
+    pill = html.split('<div class="gp-pill" id="gp-pill" role="toolbar" aria-label="Playback">', 1)[1]
+    assert ('<button type="button" class="gp-go" id="play" aria-label="Play" title="Play" disabled>'
+            '<svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6'
+            'a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" '
+            'aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" '
+            'height="12" rx="1"/></svg></button>') in pill
+    assert 'id="stop" aria-label="Stop" title="Stop: back to the start" disabled>' in pill
+    assert 'id="tempo"' in pill and 'title="Tempo"' in pill
+    assert html.index('id="gp-pill"') > html.index('id="score"')
     # The page's own script and stylesheet, and the empty stylesheet that keeps alphaTab's shared rules out.
     assert f"<script>{guitar_page.script()}</script>" in html and f"<style>{guitar_page.style()}</style>" in html
     assert f'<style id="alphaTabStyle">{guitar_page.SHARED_STUB}</style>' in html
@@ -182,7 +200,8 @@ def test_the_page_links_the_song_s_sheet_viewer(app, conn, cfg):
     song = rendered_song(conn, cfg)
     path = keep_guitar(conn, cfg, song, SYNTHETIC.read_bytes(), name="guitar-2.gp5")
     html = text(get(app, guitar_url(path)))
-    assert f'href="/{quote("Soda Stereo/De Música Ligera/sheet.html")}">Sheet<' in html
+    assert (f'<a class="gp-icon gp-sheet" href="/{quote("Soda Stereo/De Música Ligera/sheet.html")}" '
+            'aria-label="Sheet" title="Sheet">') in html
     assert 'title="guitar-2.gp5">Guitar Pro 2</span>' in html
 
 
@@ -272,7 +291,7 @@ def test_a_text_tab_s_page_holds_its_bytes_and_says_what_it_is(app, conn, cfg, f
     assert response.status == 200
     assert f'<script type="application/octet-stream" id="gp" data-kind="text">{b64(TAB)}</script>' in html
     assert 'title="tab.txt">Guitar tab</span>' in html and "<title>Synthetic Study · Guitar tab" in html
-    assert f'<a class="navlink" href="/{quote(path)}">Text</a>' in html and ">Download<" not in html
+    assert f'<a class="gp-menu-item" id="gp-file" href="/{quote(path)}">Text</a>' in html and ">Download<" not in html
     assert "Turn on JavaScript to hear the tab, or open it as text." in html
     at = alphatab.load(fake_alphatab)
     tail = (f'<script src="{at.href}" integrity="{at.integrity}" crossorigin="anonymous"></script>\n'
@@ -375,5 +394,21 @@ def test_each_viewer_of_a_song_with_a_guitar_pro_file_names_it(conn, cfg):
 
     render_all(conn, cfg, Overrides(), runner=fake_chordpro)
     page = sheet.read_text()
-    assert 'id="guitar-row"' in page and '"guitar":["guitar-1.gpx"]' in page
+    assert 'id="guitar-row"' not in page and '"guitar":["guitar-1.gpx"]' in page  # linked by the version list
     assert get_song(conn, song.id).id == song.id
+
+
+def test_the_page_says_which_library_after_the_artist_line_with_its_badge(fake_alphatab):
+    # The header is the viewer's, with no logo line: a server started with --label still says, on the file's line,
+    # which library this is, its badge after its name.
+    from caracole.library_name import LibraryName
+
+    at = alphatab.load(fake_alphatab)
+    html = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                  label="Guitar Pro 1", data=b"x", at=at, library_name=LibraryName("Tabs", "Demo"))
+    sub = re.search(r'<p class="gp-sub">(.*?)</p>', html).group(1)
+    assert sub.startswith('<span class="by">Band</span> · <span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
+    assert sub.endswith(" · " + LibraryName("Tabs", "Demo").markup())
+    plain = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                   label="Guitar Pro 1", data=b"x", at=at)
+    assert "libname" not in re.search(r'<p class="gp-sub">(.*?)</p>', plain).group(1)

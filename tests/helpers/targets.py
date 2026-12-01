@@ -152,8 +152,18 @@ for (const fold of document.querySelectorAll("details")) fold.open = true;
 """
 
 
+# A site's mark at a song card's foot (card.js sitesOf, a tap tip): 44 px tall and 24 wide (WCAG 2.5.8's least, the
+# review of 2026-12-01), the owner's row of marks beside the foot's three icons: held to 24 by its own test
+# (test_library_card.py's foot), not to 44.
+SITE_MARKS = ".foot-sites .tap-tip-btn"
+# A drawer row's name (card.js versionRow): a link whose ::after covers its whole row, 44 px tall, its target.
+ROW_LINKS = ".drawer .vrow a.ver"
+
+
 def small_targets(exempt: str = "", least: int = 44) -> str:
-    """An expression: the controls shown that are less than ``least`` px either way (``exempt`` left out)."""
+    """An expression: the controls shown that are less than ``least`` px either way (``exempt``, ``SITE_MARKS`` and
+    ``ROW_LINKS`` left out)."""
+    exempt = ", ".join(part for part in (exempt, SITE_MARKS, ROW_LINKS) if part)
     return _SMALL.replace("__NAME__", _NAME) + f"({json.dumps(exempt)}, {least})"
 
 

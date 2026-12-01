@@ -19,8 +19,6 @@
 
     <string name="address_label">Computer\'s address</string>
     <string name="address_hint">http://192.168.1.20:8737</string>
-    <string name="test">Test</string>
-    <string name="testing">Asking the computer…</string>
     <string name="storage">Storage: %1$s</string>
     <string name="wifi_sync">Sync on Wi-Fi</string>
     <string name="wifi_sync_hint">Every 6 hours on Wi-Fi (an unmetered network), when the computer answers at the address: your songs, songbooks and site indexes synced both ways, and what changed on both sides left for you to choose, with a notification. When nothing answers there, it does nothing.</string>

@@ -160,7 +160,7 @@ const partsOf = (title) => {
     parts: Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
       .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
       c.tagName.toLowerCase()),
-    foot: foot ? Array.from(foot.querySelectorAll("button, a, summary")).filter((c) => !c.closest(".foot-menu")).map(text) : [],
+    foot: foot ? Array.from(foot.querySelectorAll("button.icon, summary")).map((c) => (c.classList.contains("icon") ? c.title : text(c))) : [],
     menu: foot ? Array.from(foot.querySelectorAll(".foot-menu button, .foot-menu a")).map(text) : [],
     head: head && { text: text(head.querySelector(".card-name")), id: head.querySelector(".card-name").id,
       hidden: head.getAttribute("aria-hidden"), tab: head.querySelector(".card-close").getAttribute("tabindex"),
@@ -190,9 +190,9 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     update_song(conn, lost.id, match_decision="not_found")
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
-    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere", "progressions"], found
-    assert found["foot"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "⋯"], found
-    assert found["menu"][-1] == "Remove", found
+    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions"], found
+    assert found["foot"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], found
+    assert found["menu"] == [], found  # no ⋯ (the card pass of 2026-12-01)
     head = found["head"]
     assert head["text"] == "Hotel California · Eagles" and head["tag"] == "h2", head
     assert head["id"] == f"card-name-{song.id}" and head["inner"] == "card-head-in", head
@@ -202,7 +202,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     else:  # in the laptop's pane: its heading, heard and shown, its close a stop of Tab's
         assert head["hidden"] is None and head["tab"] is None and head["rest"] == "visible", head
     missing = attribute_of(dom, "data-lost")
-    assert missing["parts"] == ["card-head", "facts", "actions", "foot", "card-sites", "find-elsewhere"], missing
+    assert missing["parts"] == ["card-head", "facts", "actions", "foot", "find-elsewhere"], missing
 
 
 # --- a long card's head sticks under the search bar, and closing it brings its line back ---------------------------
@@ -331,10 +331,11 @@ def test_a_long_cards_head_sticks_under_the_bar_and_closes_it(conn, cfg, tmp_pat
         b.close()
 
 
-def test_at_320_px_no_head_lies_over_the_lines_buttons_still_showing(conn, cfg, tmp_path):
-    # At 320 px Hotel California's buttons stand in rows beside its title: its row's upper half under the bar,
-    # those buttons still show under it, and no head lies over them; a tap there is the button's. Once the card's top
-    # is under the bar too, the head shows.
+def test_at_320_px_no_head_lies_over_the_lines_rows_still_showing(conn, cfg, tmp_path):
+    # At 320 px Hotel California's buttons stand in rows beside its title: its row's upper half under the bar, the
+    # rest of its row still shows under it, and no head lies over it. Its card open, the buttons keep their room but
+    # not their look (the card's tiles are the way to the files: one way each). Once the card's top is under the bar
+    # too, the head shows.
     url, song = _long_card(conn, cfg)
     b = _phone(tmp_path, url, song, size={"width": 320, "height": 640, "mobile": True})
     try:
@@ -342,11 +343,14 @@ def test_at_320_px_no_head_lies_over_the_lines_buttons_still_showing(conn, cfg, 
         b.js("rowAt(() => bar().bottom)")  # its first row of buttons under the bar, its second showing
         play = ("[...line.querySelectorAll('.line-plays > .play')].find((p) => "
                 "p.getBoundingClientRect().top > bar().bottom + 2)")
-        assert b.js(f"Boolean({play})"), b.js("geometry()")  # a button of the line's still on the screen
+        assert b.js(f"Boolean({play})"), b.js("geometry()")  # a row of the line's still on the screen
         assert b.js("settled()") and b.js(SHOWN) is False, b.js("geometry()")
+        assert b.js(f"{play}.checkVisibility({{visibilityProperty: true}})") is False  # its room kept, unseen
+        # Where that button was, a tap lands on the line, never on a head lying over it.
         assert b.js(f"(() => {{ const p = {play}; const r = p.getBoundingClientRect(); "
                     "const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); "
-                    "return Boolean(at && at.closest('.play') === p); })()"), b.js("geometry()")
+                    "return Boolean(at && at.closest('article') === line && !at.closest('.card-head')); })()"), \
+            b.js("geometry()")
         b.js("topAt(() => bar().bottom - 10)")
         assert b.wait(SHOWN), b.js("geometry()")
     finally:
@@ -1111,7 +1115,6 @@ def test_remove_from_the_pane_counts_down_on_the_line_and_undo_keeps_it(serve, c
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner, timers=SLOW_UNDO)
     try:
-        b.js("document.querySelector('#card-pane .foot-more').open = true")
         b.click("#card-pane form.remove button")
         progress = json.dumps(_line(creep) + " .progress")
         assert b.wait(f"(() => {{ const p = document.querySelector({progress}); return Boolean(p && "
@@ -1131,7 +1134,6 @@ def test_a_song_removed_from_the_pane_empties_it(serve, cfg, conn, tmp_path):  #
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("document.querySelector('#card-pane .foot-more').open = true")
         b.click("#card-pane form.remove button")
         b.js(f"window.song = document.querySelector({json.dumps(_line(creep))})")  # the line's node, once gone
         assert b.wait("window.song.querySelector('.progress') && window.song.querySelector('.progress').textContent "
@@ -1147,7 +1149,7 @@ def test_add_to_a_songbook_from_the_pane_starts_select_with_the_song(serve, cfg,
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.textContent.includes('Add to a songbook')).dataset.pressMe = '1'")
+        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.title === 'Add to a songbook…').dataset.pressMe = '1'")
         b.click("#card-pane button[data-press-me]")
         assert b.wait("document.body.classList.contains('selecting')")
         assert b.wait(f"(() => {{ const box = document.querySelector({json.dumps(_line(creep))} "

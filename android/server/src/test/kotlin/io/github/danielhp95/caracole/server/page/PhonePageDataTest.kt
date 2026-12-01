@@ -281,7 +281,8 @@ class PhonePageDataTest {
         /** library_page._song's members, in its order (initials, for a title of more than one word, last). */
         val SONG = listOf(
             "id", "artist", "artists", "title", "display", "status", "review", "added", "key", "key_source", "transpose",
-            "lyrics", "lyricsFrom", "auto", "files", "instruments", "versions", "autoSheet", "source", "museScore",
+            "lyrics", "lyricsFrom", "auto", "files", "instruments", "versions", "autoSheet", "autoAudio", "source",
+            "museScore",
             "links", "buy", "youtube", "youtubeSheet", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "identity",
             "sortArtist", "sortTitle", "artistLetter", "titleLetter", "search",
         )

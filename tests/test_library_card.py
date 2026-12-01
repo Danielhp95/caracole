@@ -12,14 +12,12 @@ from __future__ import annotations
 
 import json
 import time
-from contextlib import contextmanager
 from urllib.parse import quote
 
 import pytest
 import test_web_page_again as served_page
 from helpers import cards
-from helpers.library_search import into_sites
-from helpers.browser import CHROMIUM_MARKS, FINE_POINTER, Browser, BrowserError
+from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from helpers.library_songs import EXPORT, LACUERDA, hotel_california, with_versions
 from test_library_page import NOW, attribute_of, dump_dom, page, put, with_script
 
@@ -66,7 +64,9 @@ const noteCard = (title) => {
   const parts = Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
     .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
     c.tagName.toLowerCase());
-  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button, .foot a")).map(text) };
+  // The foot's controls by name: an icon's its tooltip, a menu's item its words.
+  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button:not(.tap-tip-btn), .foot a"))
+    .map((n) => (n.classList.contains("icon") ? n.title : text(n))) };
 };
 // The song's card opened, and its tile of ``kind``'s drawer (a press of its chevron, unless that drawer shows); the
 // chevron.
@@ -75,28 +75,25 @@ const drawerOf = (title, kind) => {
   if (more.getAttribute("aria-expanded") !== "true") more.click();
   return more;
 };
-// The card's drawer: where it is, what labels it, its downloads, its parts' sources; and what the part of ``source``
-// shows (the first part's, when none is given), as each source's drawer did.
+// The card's drawer: where it is, what labels it, its downloads, the sources of its rows in their order; and the rows
+// of ``source`` (every row, when none is given): one list since the card pass of 2026-12-01.
 const noteDrawer = (title, source) => {
   const d = cardOf(lineOf(title)).querySelector(".drawer");
-  const parts = Array.from(d.querySelectorAll(":scope > .drawer-part"));
-  const p = (source ? parts.find((x) => x.dataset.source === source) : parts[0]) || null;
-  const q = (sel) => (p ? p.querySelector(sel) : null);
-  const all = (sel) => (p ? Array.from(p.querySelectorAll(sel)) : []);
+  const rows = Array.from(d.querySelectorAll(":scope > .vrows > .vrow"));
   const label = d.getAttribute("aria-labelledby");
+  const q = (sel) => d.querySelector(sel);
   return { hidden: d.hidden, id: d.id, after: d.previousElementSibling ? d.previousElementSibling.className : null,
     label: label ? text(document.getElementById(label)) : null, tile: d.dataset.tile || null,
     files: Array.from(d.querySelectorAll(":scope > .drawer-files a.dl")).map((a) => ({ text: text(a),
       said: a.getAttribute("aria-label"), href: a.getAttribute("href"), download: a.getAttribute("download") })),
-    parts: parts.map((x) => x.dataset.source),
-    what: text(q(".drawer-what")), said: text(q(".drawer-said")),
-    head: all(".drawer-head button, .drawer-head form").map(text),
-    rows: all(".vrow").map((r) => ({ cls: r.className, ver: text(r.querySelector(".ver")),
+    parts: rows.map((r) => r.dataset.source || "").filter((x, n, all) => all.indexOf(x) === n),
+    rows: rows.filter((r) => !source || r.dataset.source === source).map((r) => ({ cls: r.className,
+      ver: text(r.querySelector(".ver")), dflt: r.querySelector(".dflt") !== null,
       stars: text(r.querySelector(".stars")), note: text(r.querySelector(".note")),
-      acts: Array.from(r.querySelectorAll(".vbtns > *")).map(text),
-      open: (r.querySelector("a.go") || { getAttribute: () => null }).getAttribute("href") })),
+      acts: Array.from(r.querySelectorAll(".vbtns > *")).map((a) => text(a) || a.getAttribute("aria-label")),
+      open: (r.querySelector("a.ver") || { getAttribute: () => null }).getAttribute("href") })),
     rest: text(q(".drawer-rest .rest-said")), command: text(q(".drawer-rest code")),
-    restButtons: all(".drawer-rest button").map(text) };
+    restButtons: Array.from(d.querySelectorAll(".drawer-rest button")).map(text) };
 };
 const note = (name, value) => document.body.setAttribute("data-" + name, JSON.stringify(value));
 """
@@ -127,19 +124,19 @@ def test_tiles_in_order_with_their_open_links(conn, cfg, tmp_path):
     card = attribute_of(run(conn, cfg, tmp_path, 'note("card", noteCard("Hotel California"));'), "data-card")
     tiles = card["tiles"]
     # The line's order, its text tab a tile of its own beside its Guitar Pro files.
-    assert [t["name"] for t in tiles] == ["Chord sheet", "Guitar Pro", "Guitar tab", "Harmonica tab", "Lyrics",
+    assert [t["name"] for t in tiles] == ["Chords", "Guitar Pro", "Tab", "Harmonica", "Lyrics",
                                           "Score"], tiles
     assert [t["href"] for t in tiles] == [HOTEL + "sheet.html", HOTEL + "guitar-1.gp5", HOTEL + "tab.txt",
                                           HOTEL + "harmonica-1.txt", HOTEL + "lyrics.txt", HOTEL + "score-1.mxl"]
     assert [t["said"] for t in tiles] == [
-        "Open the chord sheet of Hotel California", "Download the Guitar Pro file of Hotel California",
-        "Open the guitar tab of Hotel California", "Open the harmonica tab of Hotel California",
+        "Open the chords of Hotel California", "Download the Guitar Pro file of Hotel California",
+        "Open the tab of Hotel California", "Open the harmonica tab of Hotel California",
         "Open the lyrics of Hotel California", "Download the score of Hotel California"]
     # From the file, a Guitar Pro file and a MusicXML score download under the song's name.
     assert tiles[1]["download"] == "Eagles - Hotel California.gp5" and tiles[0]["download"] is None
     assert tiles[5]["download"] == "Eagles - Hotel California.mxl"
-    assert [t["from"] for t in tiles] == ["Ver 3 · ★ 4.86 (408) · in use", "guitar-1.gp5", "a text tab", "Tab 1",
-                                          "timed", "Score 1 (MusicXML)"]
+    # A second line only for what you'd choose by (the card pass of 2026-12-01).
+    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "2 files", None, None, "timed", "MusicXML"]
     assert not any("primary" in t["cls"].split() for t in tiles)  # none first
     # Served with alphaTab, the Guitar Pro tile opens caracole serve's Guitar Pro page.
     served = attribute_of(run(conn, cfg, tmp_path, 'note("card", noteCard("Hotel California"));', controls=SERVED),
@@ -158,8 +155,8 @@ def test_each_tiles_drawer_holds_its_downloads_and_a_part_a_source(conn, cfg, tm
         return [d.tile, d.after.split(" ")[1], d.files.map((f) => f.text), d.parts]; }),
       open: cardOf(lineOf("Hotel California")).querySelectorAll(".drawer:not([hidden])").length });"""
     shown = attribute_of(run(conn, cfg, tmp_path, script), "data-drawers")
-    assert shown["more"] == ["Chord sheet: its versions and downloads", "Guitar Pro: its files and downloads",
-                             "Guitar tab: its downloads", "Harmonica tab: its downloads", "Lyrics: its downloads",
+    assert shown["more"] == ["Chords: its versions and downloads", "Guitar Pro: its files and downloads",
+                             "Tab: its downloads", "Harmonica: its downloads", "Lyrics: its downloads",
                              "Score: its downloads"]
     assert shown["sources"] == [["ug", "lacuerda"], ["gtptabs", "inbox"], [], ["harptabs"], ["lrclib"], ["inbox"]]
     assert shown["drawers"] == [
@@ -188,11 +185,12 @@ def test_lyrics_from_megalobiz_link_back_to_their_page_from_the_tile(conn, cfg, 
     const link = cardOf(lineOf("Hotel California")).querySelector(".tile-lyrics > a.tile-source");
     note("link", { tag: link.tagName.toLowerCase(), href: link.getAttribute("href"), target: link.target,
                    rel: link.rel, said: link.getAttribute("aria-label"),
-                   name: text(link.querySelector(".tile-source-name")), mark: link.querySelector("[data-source]").dataset.source });
+                   name: link.title, mark: link.querySelector("[data-source]").dataset.source });
     """
     link = attribute_of(run(conn, cfg, tmp_path, script), "data-link")
     assert link == {"tag": "a", "href": url, "target": "_blank", "rel": "noopener noreferrer",
-                    "said": "Lyrics: its page on Megalobiz", "name": "Megalobiz", "mark": "megalobiz"}
+                    "said": "Lyrics: its page on Megalobiz", "name": "Lyrics: its page on Megalobiz", "mark": "megalobiz"}
+    # Its mark alone (the card pass of 2026-12-01: no site's name beside it), its words its name and its tooltip.
 
 
 def test_lyrics_from_azlyrics_link_back_to_their_page_from_the_tile(conn, cfg, tmp_path):
@@ -208,10 +206,10 @@ def test_lyrics_from_azlyrics_link_back_to_their_page_from_the_tile(conn, cfg, t
     openCard("Hotel California");
     const link = cardOf(lineOf("Hotel California")).querySelector(".tile-lyrics > a.tile-source");
     note("link", { href: link.getAttribute("href"), said: link.getAttribute("aria-label"),
-                   name: text(link.querySelector(".tile-source-name")) });
+                   name: link.title });
     """
     link = attribute_of(run(conn, cfg, tmp_path, script), "data-link")
-    assert link == {"href": url, "said": "Lyrics: its page on AZLyrics", "name": "AZLyrics"}
+    assert link == {"href": url, "said": "Lyrics: its page on AZLyrics", "name": "Lyrics: its page on AZLyrics"}
 
 
 def test_a_tab_of_game_music_is_a_tile_of_its_own_opened_as_text(conn, cfg, tmp_path):
@@ -230,12 +228,12 @@ def test_a_tab_of_game_music_is_a_tile_of_its_own_opened_as_text(conn, cfg, tmp_
     [tile] = attribute_of(dom, "data-card")["tiles"]
     folder = "Hollow%20Knight/Resting%20Grounds/"
     assert (tile["name"], tile["from"], tile["href"], tile["said"], tile["more"]) == (
-        "Game music tab", "Tab 1", folder + "gametab-1.txt", "Open the game music tab of Resting Grounds",
-        "Game music tab: its tabs and downloads")
+        "Game tab", "2 tabs", folder + "gametab-1.txt", "Open the game tab of Resting Grounds",
+        "Game tab: its tabs and downloads")
     assert tile["sources"] == ["gametabs"]
     drawer = attribute_of(dom, "data-drawer")
     assert [f["text"] for f in drawer["files"]] == ["Text"]
-    assert (drawer["parts"], drawer["said"]) == (["gametabs"], "2 tabs")
+    assert drawer["parts"] == ["gametabs"] and [r["ver"] for r in drawer["rows"]] == ["Tab 1", "Tab 2"]
 
 
 def test_the_sheet_tile_downloads_pdf_text_chordpro_and_each_export(conn, cfg, tmp_path):
@@ -274,11 +272,11 @@ def test_a_tiles_chevron_opens_its_drawer_and_another_closes_it(conn, cfg, tmp_p
     chevrons = attribute_of(run(conn, cfg, tmp_path, CHEVRONS), "data-chevrons")
     first, second = chevrons["first"], chevrons["second"]
     assert first["sheet"] == "true" and first["controls"] == first["drawer"]["id"] and not first["drawer"]["hidden"]
-    assert (first["drawer"]["label"], first["drawer"]["tile"]) == ("Chord sheet", "sheet")  # named by its tile
+    assert (first["drawer"]["label"], first["drawer"]["tile"]) == ("Chords", "sheet")  # named by its tile
     assert first["drawer"]["after"] == first["open"][0] and first["open"][0].startswith("tile tile-sheet")
-    assert first["drawer"]["what"] == "UG · chord sheets"
+    assert first["drawer"]["parts"][0] == "ug"  # one list, its rows' marks first (no heading)
     assert second["sheet"] == "false" and second["guitar"] == "true" and second["open"] == 1
-    assert (second["drawer"]["label"], second["drawer"]["what"]) == ("Guitar Pro", "gtptabs · Guitar Pro files")
+    assert (second["drawer"]["label"], second["drawer"]["parts"]) == ("Guitar Pro", ["gtptabs", "inbox"])
     assert second["drawer"]["after"].startswith("tile tile-guitar")
     assert chevrons["closed"] is True and chevrons["guitar"] == "false" and chevrons["drawers"] == 1
     assert chevrons["open"] == 0
@@ -297,7 +295,7 @@ def test_a_version_with_no_rating_is_new(conn, cfg, tmp_path):
     update_song(conn, song.id, status="found")
     script = ('const card = noteCard("Creep");\ndrawerOf("Creep", "sheet");\n'
               'note("new", { from: card.tiles[0].from, stars: noteDrawer("Creep", "ug").rows.map((r) => r.stars) });')
-    assert attribute_of(run(conn, cfg, tmp_path, script), "data-new") == {"from": "Ver 1 · New · in use",
+    assert attribute_of(run(conn, cfg, tmp_path, script), "data-new") == {"from": "Ver 1",
                                                                          "stars": ["New"]}
 
 
@@ -306,9 +304,9 @@ def test_a_ug_version_is_named_by_what_differs(conn, cfg, tmp_path):
     conn.execute("UPDATE versions SET label = 'acoustic' WHERE song_id = ? AND tab_id = '46191'", (song.id,))
     script = 'drawerOf("Hotel California", "sheet");\nnote("drawer", noteDrawer("Hotel California", "ug"));'
     rows = attribute_of(run(conn, cfg, tmp_path, script), "data-drawer")["rows"]
-    assert [(r["ver"], r["note"]) for r in rows] == [("Ver 3", "All the lyrics · our pick"),
-                                                     ("Ver 4", "Acoustic · 80% of the lyrics"),
-                                                     ("Ver 5", "50% of the lyrics")]
+    assert [(r["ver"], r["note"], r["dflt"]) for r in rows] == [("Ver 3", "All the lyrics", True),
+                                                                ("Ver 4", "Acoustic · 80% lyrics", False),
+                                                                ("Ver 5", "50% lyrics", False)]
 
 
 def test_the_ug_drawer_lists_the_kept_versions_and_counts_the_rest(conn, cfg, tmp_path):
@@ -318,18 +316,17 @@ def test_the_ug_drawer_lists_the_kept_versions_and_counts_the_rest(conn, cfg, tm
     drawer = attribute_of(run(conn, cfg, tmp_path, 'drawerOf("Hotel California", "sheet");\n'
                                                    'note("drawer", noteDrawer("Hotel California", "ug"));'),
                           "data-drawer")
-    assert drawer["said"] == "13 on UG · 3 in your logbook"
     rows = drawer["rows"]
     assert [(r["ver"], r["stars"]) for r in rows] == [
-        ("Ver 3", "★ 4.86 (408)"), ("Ver 4", "★ 4.75 (850)"), ("Ver 5", "★ 4.70 (800)")], rows
-    assert [r["note"] for r in rows] == ["All the lyrics · our pick", "80% of the lyrics",
-                                         "50% of the lyrics"]
-    assert [r["acts"] for r in rows] == [["In use", "Open"], ["Open"], ["Open"]]  # the file chooses nothing
+        ("Ver 3", "★ 4.86 · 408"), ("Ver 4", "★ 4.75 · 850"), ("Ver 5", "★ 4.70 · 800")], rows
+    assert [r["note"] for r in rows] == ["All the lyrics", "80% lyrics", "50% lyrics"]
+    assert [r["dflt"] for r in rows] == [True, False, False]  # caracole's own pick: default
+    assert [r["acts"] for r in rows] == [["Default, in use"], [], []]  # "✓ Default" on the one in use; the file chooses nothing
     assert [r["open"] for r in rows] == [HOTEL + "sheet.html", HOTEL + "version-46191.html",
                                          HOTEL + "version-46192.txt"]
     assert "cur" in rows[0]["cls"].split()
     # The rest are counted, not listed; from the file, the command that fetches them.
-    assert drawer["rest"] == "10 more on UG, not kept" and drawer["restButtons"] == []
+    assert drawer["rest"] == "+10 on UG" and drawer["restButtons"] == []
     assert drawer["command"] == "caracole versions --keep-more 'Eagles - Hotel California'"
     words, params = parsed(drawer["command"])
     assert words == ("versions",) and params["keep_more"] is True and list(params["song"]) == ["Eagles - Hotel California"]
@@ -340,23 +337,20 @@ def test_the_lacuerda_and_auto_drawers_list_theirs(conn, cfg, tmp_path):
     script = ('drawerOf("Hotel California", "sheet");\n'
               'note("drawers", [noteDrawer("Hotel California", "lacuerda"), noteDrawer("Hotel California", "auto")]);')
     lc, auto = attribute_of(run(conn, cfg, tmp_path, script), "data-drawers")
-    assert lc["said"] == "2 versions seen"
     assert [(r["ver"], r["note"], r["acts"], r["open"]) for r in lc["rows"]] == [
-        ("Version 1", "90% of the lyrics", ["Its page ↗"], LACUERDA[0]),
-        ("Version 2", "60% of the lyrics", ["Its page ↗"], LACUERDA[1])]  # the sheet is UG's: In use on none
-    assert auto["what"] == "Auto sheet · from the recording"
+        ("Ver 1", "90% lyrics", [], LACUERDA[0]),
+        ("Ver 2", "60% lyrics", [], LACUERDA[1])]  # the sheet is UG's: ✓ on none; from the file, no Use
     [row] = auto["rows"]
-    assert row["open"] == HOTEL + "sheet%20%28auto%29.html" and row["note"] == "PDF · Text · ChordPro"
+    assert row["open"] == HOTEL + "sheet%20%28auto%29.html" and row["ver"] == "Auto chords" and row["acts"] == []
 
 
 def test_a_files_part_lists_that_sources_files(conn, cfg, tmp_path):
     hotel(conn, cfg)
     script = 'drawerOf("Hotel California", "guitar");\nnote("drawer", noteDrawer("Hotel California", "inbox"));'
     drawer = attribute_of(run(conn, cfg, tmp_path, script, controls=SERVED), "data-drawer")
-    assert (drawer["what"], drawer["said"]) == ("your inbox · Guitar Pro files", "1 file")
     [row] = drawer["rows"]
-    assert row["ver"] == "Guitar Pro 2" and row["acts"] == ["Open", "Download"]
-    assert row["open"].startswith("guitar?file=")
+    assert row["ver"] == "guitar-2.gp5" and row["acts"] == ["Download Guitar Pro 2 of Hotel California"]
+    assert row["open"].startswith("guitar?file=")  # the row opens it, its ⬇ downloads it
 
 
 def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, cfg, tmp_path):
@@ -374,7 +368,7 @@ def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, 
         browser.js('openCard("Hotel California")')
         browser.click(".tile-sheet > button.tile-more")
         assert browser.wait("!document.querySelector('.drawer').hidden")
-        browser.js("document.querySelector('.drawer a.go').focus()")
+        browser.js("document.querySelector('.drawer a.ver').focus()")
         browser.press("Escape")
         assert browser.wait("document.querySelector('.drawer').hidden")
         assert browser.js("document.activeElement.matches('.tile-sheet > button.tile-more')") is True
@@ -382,7 +376,7 @@ def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, 
         assert browser.js("document.querySelectorAll('.tile.open').length") == 0
         browser.click(".tile-sheet > button.tile-more")
         assert browser.js("document.querySelector('.drawer .drawer-close').getAttribute('aria-label')") == (
-            "Close: Chord sheet")
+            "Close: Chords")
         browser.click(".drawer .drawer-close")
         assert browser.wait("document.querySelector('.drawer').hidden")
         assert browser.js("document.activeElement.matches('.tile-sheet > button.tile-more')") is True
@@ -430,7 +424,7 @@ def test_a_song_with_no_sheet_has_no_tiles_but_its_notes_and_links(conn, cfg, tm
     card = attribute_of(dom, "data-card")
     assert card["tiles"] == [] and "tiles" not in card["parts"]
     # Look in the index; which sites had it; links
-    assert card["parts"] == ["card-head", "facts", "actions", "foot", "card-sites", "find-elsewhere"], card["parts"]
+    assert card["parts"] == ["card-head", "facts", "actions", "foot", "find-elsewhere"], card["parts"]
     assert attribute_of(dom, "data-action") == "Fetch Yesterday by The Beatles"
 
 
@@ -443,7 +437,7 @@ def test_musescore_links_show_beside_a_sheet_too(conn, cfg, tmp_path):
     script = ('note("card", noteCard("Hotel California"));\n'
               'note("elsewhere", text(cardOf(lineOf("Hotel California")).querySelector(".find-elsewhere")));')
     dom = run(conn, cfg, tmp_path, script)
-    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere"]
+    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere"]
     elsewhere = attribute_of(dom, "data-elsewhere")
     assert elsewhere.startswith("ElsewhereScores on MuseScore") and "hotel_california-1234" in elsewhere
 
@@ -459,8 +453,8 @@ def test_a_text_tab_alone_is_a_guitar_tab_tile(conn, cfg, tmp_path):
                                    'note("drawer", noteDrawer("Creep"));')
     guitar = attribute_of(dom, "data-card")["tiles"][1]
     assert (guitar["name"], guitar["href"], guitar["said"]) == (
-        "Guitar tab", "Radiohead/Creep/tab.txt", "Open the guitar tab of Creep")
-    assert guitar["sources"] == ["ug"] and guitar["more"] == "Guitar tab: its downloads"
+        "Tab", "Radiohead/Creep/tab.txt", "Open the tab of Creep")
+    assert guitar["sources"] == ["ug"] and guitar["more"] == "Tab: its downloads"
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["Text"] and drawer["parts"] == []
 
@@ -475,8 +469,8 @@ def test_served_a_text_tab_s_tile_opens_the_player_and_its_drawer_keeps_the_text
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Creep"));\ndrawerOf("Creep", "tab");\n'
                                    'note("drawer", noteDrawer("Creep"));', controls=SERVED)
     guitar = attribute_of(dom, "data-card")["tiles"][1]
-    assert (guitar["name"], guitar["href"]) == ("Guitar tab", "guitar?file=Radiohead%2FCreep%2Ftab.txt")
-    assert guitar["said"] == "Open the guitar tab of Creep"
+    assert (guitar["name"], guitar["href"]) == ("Tab", "guitar?file=Radiohead%2FCreep%2Ftab.txt")
+    assert guitar["said"] == "Open the tab of Creep"
     drawer = attribute_of(dom, "data-drawer")
     assert [(f["text"], f["href"]) for f in drawer["files"]] == [("Text", "Radiohead/Creep/tab.txt")]
 
@@ -493,7 +487,7 @@ def test_served_each_game_music_tab_of_the_drawer_opens_the_player(conn, cfg, tm
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Resting Grounds"));\n'
                                    'drawerOf("Resting Grounds", "gametab");\n'
                                    'note("drawer", noteDrawer("Resting Grounds", "gametabs"));', controls=SERVED)
-    [game] = [t for t in attribute_of(dom, "data-card")["tiles"] if t["name"] == "Game music tab"]
+    [game] = [t for t in attribute_of(dom, "data-card")["tiles"] if t["name"] == "Game tab"]
     folder = "Hollow%20Knight%2FResting%20Grounds%2F"
     assert game["href"] == "guitar?file=" + folder + "gametab-1.txt"
     drawer = attribute_of(dom, "data-drawer")
@@ -510,15 +504,17 @@ def test_a_score_you_filed_is_a_tile(conn, cfg, tmp_path):
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Desperado"));\ndrawerOf("Desperado", "score");\n'
                                    'note("drawer", noteDrawer("Desperado"));')
     score = attribute_of(dom, "data-card")["tiles"][1]
-    # It opens the first, in inbox.py's order of formats: MusicXML, a download; a PDF the browser shows opens.
-    assert (score["name"], score["href"], score["said"]) == ("Score", "Eagles/Desperado/score-1.mxl",
-                                                            "Download the score of Desperado")
-    assert score["download"] == "Eagles - Desperado.mxl"
+    # It opens its PDF, which the browser shows, whatever file is first (the card pass of 2026-12-01); its second line
+    # its formats.
+    assert (score["name"], score["href"], score["said"], score["from"]) == (
+        "Score", "Eagles/Desperado/score-1.pdf", "Open the score of Desperado", "PDF · MusicXML")
+    assert score["download"] is None
     assert "stack" in score["cls"].split()
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["MusicXML", "PDF", "PDF"]
     # Put there by hand, from no site: no mark on the tile, and one part of their own, a row a file.
-    assert score["sources"] == [] and drawer["parts"] == [""] and len(drawer["rows"]) == 3
+    # Its formats are downloads alone, no rows (the card pass of 2026-12-01): no mark on the tile, from no site.
+    assert score["sources"] == [] and drawer["parts"] == [] and drawer["rows"] == []
 
 
 def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
@@ -528,46 +524,15 @@ def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("斑马，斑马"));\ndrawerOf("斑马，斑马", "sheet");\n'
                                    'note("drawer", noteDrawer("斑马，斑马"));')
     [tile] = attribute_of(dom, "data-card")["tiles"]
-    assert tile["name"] == "Auto sheet" and tile["from"] == "from the recording"
+    assert tile["name"] == "Auto chords" and tile["from"] is None  # its mark says it (the card pass of 2026-12-01)
     assert "auto" in tile["cls"].split() and "primary" not in tile["cls"].split()
-    assert tile["sources"] == ["auto"] and tile["more"] == "Auto sheet: its downloads"
+    assert tile["sources"] == ["auto"] and tile["more"] == "Auto chords: its versions and downloads"
     drawer = attribute_of(dom, "data-drawer")
-    assert [d["text"] for d in drawer["files"]] == ["PDF", "Text"] and drawer["parts"] == []
+    assert [d["text"] for d in drawer["files"]] == ["PDF", "Text"] and drawer["parts"] == ["auto"]
+    assert [(r["ver"], r["acts"]) for r in drawer["rows"]] == [("Auto chords", [])]  # the recording it came from
 
 
 # --- the foot -------------------------------------------------------------------------------------------------
-
-REMOVE = """
-const card = noteCard("Hotel California");
-const more = cardOf(lineOf("Hotel California")).querySelector(".foot > details.foot-more");
-const go = more.querySelector("form.remove button");
-const closed = { open: more.open, shown: go.checkVisibility(), said: more.querySelector("summary").getAttribute("aria-label") };
-more.open = true;
-const opened = go.checkVisibility();
-const style = getComputedStyle(go);
-const failed = getComputedStyle(document.documentElement).getPropertyValue("--failed").trim();
-const probe = document.createElement("span");
-probe.style.color = failed;
-document.body.appendChild(probe);
-note("remove", { foot: card.foot, said: go.getAttribute("aria-label"), color: style.color,
-  failed: getComputedStyle(probe).color, background: style.backgroundColor, border: style.borderTopColor,
-  last: cardOf(lineOf("Hotel California")).querySelector(".foot").lastElementChild.className, closed, opened,
-  menu: more.querySelector(".foot-menu").lastElementChild.className });
-"""
-
-
-def test_remove_says_remove_and_is_red_and_last(conn, cfg, tmp_path):
-    put(cfg, hotel(conn, cfg), "info.json")
-    remove = attribute_of(run(conn, cfg, tmp_path, REMOVE, controls=SERVED), "data-remove")
-    assert remove["foot"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "info.json", "Remove"]
-    assert remove["last"].split()[0] == "foot-more" and remove["menu"].split()[0] == "remove"  # last, behind ⋯
-    assert remove["closed"] == {"open": False, "shown": False, "said": "More: Hotel California"}
-    assert remove["opened"] is True  # ⋯ opens info.json and Remove
-    assert remove["said"] == "Remove Hotel California by Eagles from your logbook"
-    # Red from the start, its words and edge, yet outlined: never filled, never the main thing to do.
-    assert remove["color"] == remove["failed"] and remove["background"] == "rgba(0, 0, 0, 0)"
-    assert remove["border"] != remove["color"]
-
 
 def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(conn, cfg, tmp_path):
     hotel(conn, cfg)
@@ -578,7 +543,7 @@ def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(co
     card, drawer = attribute_of(dom, "data-card"), attribute_of(dom, "data-drawer")
     assert card["foot"] == ["Add to a songbook…"]  # no Fetch again, no Remove
     assert attribute_of(dom, "data-forms") == 0
-    assert all("Use this one" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
+    assert all("Use" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
     assert drawer["command"].startswith("caracole versions --keep-more ")
 
 
@@ -616,8 +581,8 @@ note("rows", Array.from(panel.querySelectorAll(".tiles > .tile")).map((t) => ({
   mids: [t.querySelector(".tile-open"), t.querySelector(".tile-source"), t.querySelector(".tile-more")]
     .filter(Boolean).map(mid),
   mark: !!t.querySelector(".tile-source [data-source]"),
-  visible: Array.from(panel.querySelectorAll(".foot button, .foot a, .foot summary")).filter((n) => n.checkVisibility())
-    .map((n) => text(n)) })));
+  visible: Array.from(panel.querySelectorAll(".foot button:not(.tap-tip-btn), .foot a, .foot summary")).filter((n) => n.checkVisibility())
+    .map((n) => (n.classList.contains("icon") ? n.title : text(n))) })));
 """
 
 
@@ -626,24 +591,27 @@ note("rows", Array.from(panel.querySelectorAll(".tiles > .tile")).map((t) => ({
 def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, cfg, tmp_path, size, touch):
     # What you play from, a row each at every width: its name and version, the marks of where it came from, its
     # chevron at the end; 56 to 64 px tall on a touch screen, 48 px at most with a mouse, whether the card is under its
-    # line (a phone, a laptop under 1200 px) or in the pane beside the list (1280). Under the card's foot only Fetch
-    # again, Use LaCuerda's sheet, Add to a songbook and ⋯ show.
+    # line (a phone, a laptop under 1200 px) or in the pane beside the list (1280). Under the card's foot Fetch again,
+    # Add to a songbook and Remove show (no ⋯: the card pass of 2026-12-01), then the sites' marks.
     hotel(conn, cfg)
     rows = attribute_of(run(conn, cfg, tmp_path, TILE_ROWS, controls=SERVED, size=size, touch=touch), "data-rows")
     assert rows and all(max(r["mids"]) - min(r["mids"]) <= 16 for r in rows), rows  # one row
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
-    [sheet] = [r for r in rows if r["name"] == "Chord sheet"]
+    [sheet] = [r for r in rows if r["name"] == "Chords"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
-    assert rows[0]["visible"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "⋯"], rows[0]["visible"]
+    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], rows[0]["visible"]
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as
-# it shows (innerText leaves out what is hidden) and whether it is cut.
+# it shows (the parts inside its box, left to right) and whether it is cut.
 PHONE_TILE = """
 const card = cardOf(openCard("Hotel California")), q = (sel) => card.querySelector(sel);
 const from = q(".tile-sheet .tile-from"), rated = from.querySelector(".tile-rated");
-note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(".tile-score .tile-go").checkVisibility(),
-  glyph: q(".tile-score .tile-go svg").getAttribute("class"), text: text(from), shown: from.innerText,
+note("tile", { opens: q(".tile-sheet .tile-go") !== null, downloads: q(".tile-score .tile-go").checkVisibility(),
+  glyph: q(".tile-score .tile-go svg").getAttribute("class"), text: text(from),
+  shown: Array.from(from.children).filter((c) => { const b = c.getBoundingClientRect(), f = from.getBoundingClientRect();
+    return b.bottom <= f.bottom + 0.5 && b.right <= f.right + 0.5; }).sort((a, b) => a.getBoundingClientRect().left -
+    b.getBoundingClientRect().left).map((c) => c.textContent).join(""),
   fits: from.scrollWidth <= from.clientWidth, whole: rated ? getComputedStyle(rated).display : null });
 """
 
@@ -651,19 +619,16 @@ note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(
 @pytest.mark.parametrize(("size", "touch"), [("360,780", True), ("390,844", True), ("1200,900", False),
                                              ("1280,900", False)])
 def test_a_phones_tile_keeps_a_downloads_glyph_and_its_version_whole(conn, cfg, tmp_path, size, touch):
-    # On a phone a tile that opens leaves out its arrow for its name and version, but one that downloads keeps its
+    # A tile that opens has no arrow at any width (the card pass of 2026-12-01), but one that downloads keeps its
     # download glyph, so it never looks like one that opens; the sheet's version is the one in use (its tile shows no
-    # other), so "in use" goes too, and "Ver 3 · ★ 4.86 (408)" fits uncut. Its rating is shown whole or not at all.
-    # With a mouse a tile keeps both at any width: in the pane at 1200 px, its tiles under 400 px, as at 1280.
+    # other), so it says its rating and number alone, "★ 4.9 · Ver 3", which fits uncut (the owner's pick 3.a of
+    # 2026-12-01). Its rating is shown whole or not at all.
     hotel(conn, cfg)
     tile = attribute_of(run(conn, cfg, tmp_path, PHONE_TILE, controls=SERVED, size=size, touch=touch), "data-tile")
     assert tile["downloads"] is True and "glyph-download" in tile["glyph"].split(), tile
-    assert tile["text"] == "Ver 3 · ★ 4.86 (408) · in use", tile  # what a screen reader is told, whatever the width
-    assert tile["fits"] is True and tile["whole"] == "inline-block", tile
-    if touch:  # a phone's tile
-        assert tile["opens"] is False and tile["shown"] == "Ver 3 · ★ 4.86 (408)", tile
-    else:  # the pane's, with a mouse
-        assert tile["opens"] is True and tile["shown"] == "Ver 3 · ★ 4.86 (408) · in use", tile
+    assert tile["text"] == "★ 4.9 · Ver 3", tile  # what a screen reader is told, whatever the width
+    assert tile["fits"] is True and tile["whole"] == "block", tile  # a flex item: whole, or on a line out of sight
+    assert tile["opens"] is False and tile["shown"] == "★ 4.9 · Ver 3", tile
 
 
 MANY = """
@@ -738,25 +703,24 @@ openCard("Hotel California");
 drawerOf("Hotel California", "sheet");
 const d = cardOf(lineOf("Hotel California")).querySelector(".drawer");
 const box = (n) => { const b = n.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };
-note("room", { close: box(d.querySelector(".drawer-close")),
-  files: Array.from(d.querySelectorAll(".drawer-files > *")).map(box), drawer: box(d) });
+note("room", { close: box(d.querySelector(".drawer-close")), list: box(d.querySelector(".vrows")),
+  files: Array.from(d.querySelectorAll(".drawer-files > *")).map(box), drawer: box(d),
+  first: box(d.querySelector(".vrows > .vrow .vbtns")) });
 """
 
 
 @pytest.mark.parametrize(("size", "touch"), [("390,844", True), ("1280,900", False)])
 def test_a_drawers_downloads_leave_room_for_its_close_and_wrap_under_it(conn, cfg, tmp_path, size, touch):
-    # The ✕ at the drawer's top right is in the way of its downloads' first row alone: they never lie under it, and on
-    # a phone's touch screen the sheet's Download, PDF, Text, ChordPro and its export take two rows, not three.
+    # The ✕ at the drawer's top right: no download lies under it, nor the first row's action; the downloads come
+    # last, under the list (the card pass of 2026-12-01).
     hotel(conn, cfg)
     room = attribute_of(run(conn, cfg, tmp_path, CLOSE_ROOM, controls=SERVED, size=size, touch=touch), "data-room")
     cl, cr, ct, cb = room["close"]
     assert not [f for f in room["files"] if f[0] < cr and f[1] > cl and f[2] < cb and f[3] > ct], room
     assert all(f[1] <= room["drawer"][1] for f in room["files"]), room  # inside it
-    mids = sorted((f[2] + f[3]) / 2 for f in room["files"])
-    rows = [m for n, m in enumerate(mids) if n == 0 or m - mids[n - 1] > 8]  # each row's first middle
-    if touch:
-        assert len(rows) == 2, room
-        assert abs(rows[0] - (ct + cb) / 2) <= 2, room  # the first row level with the ✕
+    assert all(f[2] >= room["list"][3] - 0.5 for f in room["files"]), room  # last
+    f = room["first"]
+    assert not (f[0] < cr and f[1] > cl and f[2] < cb and f[3] > ct), room
 
 
 # --- the card at the pane's width: as it reads in place ------------------------------------------------------
@@ -766,9 +730,9 @@ const line = openCard("Hotel California");  // from 1200 px its card goes into l
 const card = cardOf(line), pane = document.getElementById("card-pane");
 drawerOf("Hotel California", "sheet");
 const box = (n) => n.getBoundingClientRect();
-const row = card.querySelector('.drawer-part[data-source="ug"] .vrow');
+const row = card.querySelector('.drawer .vrow[data-source="ug"]');
 note("pane", { inPane: pane.contains(card), width: pane.clientWidth, outer: pane.offsetWidth, wide: pane.scrollWidth,
-  stacked: box(row.querySelector(".vbtns")).top >= box(row.querySelector(".ver")).bottom - 0.5,
+  inline: box(row.querySelector(".vbtns")).top < box(row.querySelector(".ver")).bottom,
   buttons: Array.from(card.querySelectorAll(".vrow .vbtns > *")).map((b) => Math.round(box(b).height)),
   rows: Array.from(card.querySelectorAll(".tile")).map((t) => Math.round(box(t).height)) });
 """
@@ -777,13 +741,13 @@ note("pane", { inPane: pane.contains(card), width: pane.clientWidth, outer: pane
 @pytest.mark.parametrize("controls", [SERVED, None], ids=["served", "file"])
 @pytest.mark.parametrize("size", ["1200,900", "1280,900", "1440,900"])
 def test_the_card_fits_the_laptops_pane_on_a_wide_screen(conn, cfg, tmp_path, size, controls):
-    # In the pane a card is as narrow as a phone's: its version rows stacked (their words, then their buttons, each
-    # on one line), its tiles a row each, nothing wider than the pane, whatever the window.
+    # In the pane a card is as narrow as a phone's: a version's row its mark, its words and its one action side by
+    # side (the card pass of 2026-12-01), its tiles a row each, nothing wider than the pane, whatever the window.
     hotel(conn, cfg)
     pane = attribute_of(run(conn, cfg, tmp_path, PANE, controls=controls, size=size), "data-pane")
     assert pane["inPane"] and 400 <= pane["outer"] <= 480 and pane["wide"] <= pane["width"], pane
-    assert pane["stacked"] is True and all(h <= 48 for h in pane["rows"]), pane
-    assert pane["buttons"] and all(h <= 32 for h in pane["buttons"]), pane  # "Use this one" never wraps
+    assert pane["inline"] is True and all(h <= 48 for h in pane["rows"]), pane
+    assert pane["buttons"] and all(h <= 32 for h in pane["buttons"]), pane  # "Use" never wraps
 
 
 WIDE_ROWS = """
@@ -831,6 +795,8 @@ def test_the_card_meets_touch_targets_with_a_drawer_open(conn, cfg, tmp_path, si
     from helpers.targets import ARTIST_NAMES, noted, noting, small_targets
 
     hotel(conn, cfg)
+    # A site's mark at the foot is 44 px tall and as wide as the mark and its gap: the owner's one row of marks beside
+    # the foot's three icons (the card pass of 2026-12-01).
     script = 'openCard("Hotel California");\ndrawerOf("Hotel California", "sheet");\n' + noting(
         "data-short", small_targets(ARTIST_NAMES))
     dom = run(conn, cfg, tmp_path, script, size=size, controls=SERVED, touch=True)
@@ -849,7 +815,7 @@ const behind = (n) => { for (let at = n; at; at = at.parentElement) { const c = 
 const ratio = (n) => { const [hi, lo] = [lum(rgb(getComputedStyle(n).color)), lum(behind(n))].sort((a, b) => b - a);
   return Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100; };
 const reads = {};
-for (const sel of [".tile-name", ".tile-from", ".drawer-files .lead", ".drawer .dl", ".drawer-said", ".vrow .ver",
+for (const sel of [".tile-name", ".tile-from", ".drawer .dl", ".dflt", ".vrow .ver",
   ".vrow .stars", ".vrow .note", ".inuse", ".drawer-rest", ".card-label", ".facts", ".btn.remove", ".tile-ico",
   ".line-plays .play", ".line-plays .play .n"]) {
   const n = (sel.startsWith(".line-plays") ? lineOf("Hotel California") : cardOf(lineOf("Hotel California"))).querySelector(sel);
@@ -891,7 +857,7 @@ def test_a_line_drawn_again_keeps_its_card_open_and_its_drawer_closed(conn, cfg,
     browser.click(cards.name_of(item))
     browser.click(card(browser, item) + " .tile-sheet > button.tile-more")
     assert browser.wait(f"!document.querySelector('{card(browser, item)} .drawer').hidden")
-    browser.js(f"[...document.querySelectorAll('{card(browser, item)} .foot button')].find((b) => b.textContent === 'Fetch again')"
+    browser.js(f"[...document.querySelectorAll('{card(browser, item)} .foot button')].find((b) => b.title === 'Fetch again')"
                ".click()")
     posted.next(0)
     assert browser.wait(f"document.querySelector('{item} .progress')?.dataset.tone === 'ready'", timeout=20)
@@ -988,7 +954,8 @@ def versions_served(cfg):
     queue.stop()
 
 
-UG, LC = '.drawer-part[data-source="ug"]', '.drawer-part[data-source="lacuerda"]'  # the sheet drawer's parts
+# The sheet drawer's rows of each source (one list since the card pass of 2026-12-01), and UG's rest under them.
+UG, LC, REST = '.drawer .vrow[data-source="ug"]', '.drawer .vrow[data-source="lacuerda"]', ".drawer .drawer-rest"
 
 
 def drawer_of(browser, song):
@@ -1010,15 +977,35 @@ def press(browser, item, words, where=".drawer"):
     browser.click(f"{card(browser, item)} {where} button[data-press-me]")
 
 
+def test_the_default_sits_at_the_rows_right_end_in_the_room_the_others_use_takes(conn, cfg, versions_served,
+                                                                                browser):
+    # The owner's ask of 2026-12-01: "default" leaves the row's middle for its action column, one thing a row.
+    base, _, _ = versions_served
+    song = hotel(conn, cfg)
+    browser.open(base)
+    item = drawer_of(browser, song)
+    rows = browser.js(f"""[...document.querySelectorAll('{card(browser, item)} {UG}')].map((r) => {{
+      const acts = [...r.querySelectorAll('.vbtns > *')], b = r.querySelector('.vbtns').getBoundingClientRect();
+      const row = r.getBoundingClientRect(), pad = parseFloat(getComputedStyle(r).paddingRight);
+      return {{n: acts.length, right: Math.round(b.right), rowRight: Math.round(row.right - pad),
+               middle: r.querySelector('.vmain .dflt') !== null, dflt: r.querySelector('.vbtns .dflt') !== null,
+               words: acts.map((a) => a.textContent), title: (r.querySelector('.vbtns .dflt') || {{}}).title || null}}; }})""")
+    assert [r["n"] for r in rows] == [1, 1, 1] and not any(r["middle"] for r in rows)
+    assert rows[0]["dflt"] and rows[0]["words"] == ["Default, in use"]
+    assert rows[0]["title"] == "caracole's pick: the best rated version with the most of the lyrics"  # the old tooltip
+    # Each at its row's right end (the first row's leaves the drawer's ✕ its room), as the Use buttons are.
+    assert all(abs(r["rowRight"] - r["right"]) <= 1 for r in rows), rows
+
+
 def test_use_this_one_posts_choose_with_the_tab(conn, cfg, versions_served, browser):
     base, posts, _ = versions_served
     song = hotel(conn, cfg)
     browser.open(base)
     item = drawer_of(browser, song)
-    assert browser.js(f"[...document.querySelectorAll('{card(browser, item)} {UG} .vrow')].map((r) => "
+    assert browser.js(f"[...document.querySelectorAll('{card(browser, item)} {UG}')].map((r) => "
                       "[...r.querySelectorAll('.vbtns button, .vbtns .inuse')].map((b) => b.textContent))") == [
-        ["In use"], ["Use this one"], ["Use this one"]]
-    press(browser, item, "Use this one", UG)
+        ["Default, in use"], ["Use"], ["Use"]]
+    press(browser, item, "Use", UG)
     assert posts.next(0) == ("/versions/choose", {"csrf": "tok", "song": str(song.id), "identity": song.key, "tab": "46191"})
     # Its request shows on the song's line, as a lookup's does.
     assert browser.wait(f"!!document.querySelector('{item} .progress')?.textContent")
@@ -1037,12 +1024,12 @@ def test_fetch_them_posts_keep_more_and_says_fetch_n_more(conn, cfg, versions_se
     update_song(conn, few.id, status="found")
     browser.open(base)
     item = drawer_of(browser, song)
-    rest = f"document.querySelector('{card(browser, item)} {UG} .drawer-rest')"
-    assert browser.js(f"{rest}.querySelector('.rest-said').textContent") == "10 more on UG, not kept"
+    rest = f"document.querySelector('{card(browser, item)} {REST}')"
+    assert browser.js(f"{rest}.querySelector('.rest-said').textContent") == "+10 on UG"
     assert browser.js(f"{rest}.querySelector('button').getAttribute('aria-label')") == (
         "Fetch 6 more versions of Hotel California from UG")
     other = drawer_of(browser, few)
-    assert browser.js(f"[...document.querySelectorAll('{card(browser, other)} {UG} .drawer-rest button')]"
+    assert browser.js(f"[...document.querySelectorAll('{card(browser, other)} {REST} button')]"
                       ".map((b) => b.textContent)") == ["Fetch them"]
     press(browser, item, "Fetch 6 more")
     assert posts.next(0) == ("/versions/keep-more", {"csrf": "tok", "song": str(song.id), "identity": song.key})
@@ -1061,39 +1048,135 @@ def test_after_keep_more_the_drawer_counts_again_from_the_jobs_view(conn, cfg, v
     assert browser.js(f"document.querySelector('{card(browser, item)} .drawer').hidden") is True  # closed, as it was drawn again
     browser.click(card(browser, item) + " .tile-sheet > button.tile-more")
     assert browser.wait(f"!document.querySelector('{card(browser, item)} .drawer').hidden")
-    assert browser.js(f"document.querySelector('{card(browser, item)} {UG} .drawer-said').textContent") == (
-        "13 on UG · 5 in your logbook")
-    assert browser.js(f"document.querySelector('{card(browser, item)} {UG} .drawer-rest .rest-said').textContent") == (
-        "8 more on UG, not kept")
-    assert browser.js(f"document.querySelectorAll('{card(browser, item)} {UG} .vrow').length") == 5
+    assert browser.js(f"document.querySelector('{card(browser, item)} {REST} .rest-said').textContent") == "+8 on UG"
+    assert browser.js(f"document.querySelectorAll('{card(browser, item)} {UG}').length") == 5
 
 
-def test_back_to_caracoles_pick_only_when_pinned(conn, cfg, versions_served, browser):
-    from caracole.overrides import add_pin
+PINNED = """
+// A song whose sheet is a UG version you chose (a [pin]: Ver 4, chosen), caracole's own pick (rank 1: Ver 3) another.
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const made = (label) => { const b = document.createElement("button"); b.textContent = label; b.dataset.made = label;
+  return b; };
+const s = { id: 1, title: "Song", artist: "Band", instruments: [], files: [{ name: "sheet.txt", href: "a/sheet.txt",
+  primary: true }], source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [
+    { number: 3, rank: 1, chosen: false, pick: true, rating: 4.8, votes: 900, href: "a/version-3.html" },
+    { number: 4, rank: 2, chosen: true, rating: 4.7, votes: 90, href: "a/sheet.html" }] } };
+const tiles = card.tiles(s, { acts: { clear: (word) => made("clear" + (word ? ":" + word : "")),
+  choose: () => made("choose") } });
+document.body.appendChild(tiles);
+tiles.querySelector(".tile-sheet > button.tile-more").click();
+note("pinned", Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => ({ ver: r.querySelector(".ver").textContent,
+  dflt: r.querySelector(".vbtns .dflt") !== null, middle: r.querySelector(".vmain .dflt") !== null,
+  acts: Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent) })));
+note("words", tiles.querySelector(".drawer").textContent);
+"""
 
+
+def test_the_default_rows_use_takes_your_choice_out_and_nothing_says_back_to_our_pick(conn, cfg, tmp_path):
+    # No Back to our pick anywhere (the card pass of 2026-12-01): caracole's own pick is the default row, and while you
+    # chose another (a [pin]) its one action, Default at the row's right end, takes your choice out (acts.clear,
+    # /versions/clear), never pins it; nothing says "default" in the row's middle (the owner's ask of 2026-12-01).
+    dom = run(conn, cfg, tmp_path, PINNED)
+    assert attribute_of(dom, "data-pinned") == [
+        {"ver": "Ver 3", "dflt": True, "middle": False, "acts": ["clear:Default"]},
+        {"ver": "Ver 4", "dflt": False, "middle": False, "acts": ["In use"]}]
+    assert "Back" not in attribute_of(dom, "data-words") and "our pick" not in attribute_of(dom, "data-words")
+
+
+# The default row in each case the review of 2026-12-01 named (I1): ``versions`` and ``lacuerdaVersions`` as the data
+# gives them, each UG row's ``pick`` caracole's own (sheet_versions' rank 1, library_page._versions_data).
+DEFAULTS = """
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const made = (label) => (word) => { const said = typeof word === "string" ? word : "";
+  const b = document.createElement("button"); b.textContent = said || label; b.dataset.made = label + (said ? ":" + said : "");
+  return b; };
+const acts = { clear: made("clear"), choose: made("choose"), useLaCuerda: made("lacuerda") };
+const v = (number, rank, chosen, pick) => ({ number, rank, chosen, pick, rating: 4.5, votes: 9, href: "a/v" + number });
+const base = { title: "Song", artist: "Band", instruments: [], files: [{ name: "sheet.txt", href: "a/sheet.txt",
+  primary: true }] };
+const cases = {
+  pinOnPick: { source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [v(3, 1, true, true), v(4, 2, false, false)] },
+    lacuerdaVersions: [{ href: "https://acordes.lacuerda.net/x/y.shtml", coverage: 0.9, sheet: false }] },
+  pinAlone: { source: "ug", versions: { pinned: true, total: 5, rest: 3, list: [v(4, 2, true, false)] } },
+  lacuerdaInUse: { source: "lacuerda", versions: { pinned: false, total: 2, rest: 0, list: [v(3, 1, false, true)] },
+    lacuerdaVersions: [{ href: "https://acordes.lacuerda.net/x/y.shtml", coverage: 0.9, sheet: true }] },
+  chosenNotFirst: { source: "ug", versions: { pinned: false, total: 2, rest: 0, list: [v(3, 1, false, true), v(4, 2, true, false)] } },
+};
+const out = {};
+for (const [name, c] of Object.entries(cases)) {
+  const tiles = card.tiles(Object.assign({ id: name }, base, c), { acts });
+  document.body.appendChild(tiles);
+  tiles.querySelector(".tile-sheet > button.tile-more").click();
+  out[name] = Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => [r.dataset.source, r.querySelector(".ver").textContent,
+    r.querySelector(".vbtns .dflt") !== null, Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent)]);
+  out[name + ":middle"] = tiles.querySelectorAll(".vmain .dflt").length;
+}
+note("defaults", out);
+"""
+
+
+def test_the_default_row_is_the_one_in_use_or_caracoles_pick_under_a_pin_and_a_pin_always_has_a_way_out(conn, cfg,
+                                                                                                        tmp_path):
+    dom = run(conn, cfg, tmp_path, DEFAULTS)
+    seen = attribute_of(dom, "data-defaults")
+    # Each row's right end holds one thing (the owner's ask of 2026-12-01): Use, ✓, "✓ Default" or Default.
+    # A pin on caracole's own pick: its "✓ Default" is the way out (/versions/clear); LaCuerda's Use waits for it.
+    assert seen["pinOnPick"] == [["ug", "Ver 3", True, ["clear:✓ Default"]], ["ug", "Ver 4", False, ["choose"]],
+                                 ["lacuerda", "LaCuerda", False, []]]
+    # Only the pinned version kept: no default row listed, the ✓ row unpins.
+    assert seen["pinAlone"] == [["ug", "Ver 4", False, ["clear:✓ Unpin"]]]
+    # LaCuerda's sheet in use, no pin: the default is that row; no UG row is default, its Use a pin as any version's.
+    assert seen["lacuerdaInUse"] == [["ug", "Ver 3", False, ["choose"]], ["lacuerda", "LaCuerda", True, ["Default, in use"]]]
+    # No pin, UG's sheet another version than rank 1 now: the default is the one in use.
+    assert seen["chosenNotFirst"] == [["ug", "Ver 3", False, ["choose"]], ["ug", "Ver 4", True, ["Default, in use"]]]
+    assert all(seen[name + ":middle"] == 0 for name in ("pinOnPick", "pinAlone", "lacuerdaInUse", "chosenNotFirst"))
+
+
+TILE_MARKS = """
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const s = { id: 1, title: "Song", artist: "Band", instruments: [], source: "ug",
+  files: [{ name: "sheet.txt", href: "a/sheet.txt", primary: true }, { name: "sheet (auto).txt", href: "a/auto.txt" }],
+  autoSheet: { href: "a/sheet%20(auto).html" }, autoAudio: { kind: "youtube", name: "Song (live)", seconds: 200,
+    href: "https://www.youtube.com/watch?v=abcdefghijk", here: false },
+  versions: { pinned: false, total: 1, rest: 0, list: [{ number: 1, rank: 1, chosen: true, pick: true, href: "a/sheet.html" }] } };
+const tiles = card.tiles(s, { acts: {} });
+document.body.appendChild(tiles);
+note("marks", Array.from(tiles.querySelectorAll(".tile-sheet [data-source]")).map((m) => m.dataset.source));
+"""
+
+
+def test_the_sheet_tiles_marks_say_youtube_for_an_auto_sheet_made_from_a_video(conn, cfg, tmp_path):
+    # As its drawer's row says it (the review of 2026-12-01, M4): YT, never ♪, for YouTube's audio.
+    marks = attribute_of(run(conn, cfg, tmp_path, TILE_MARKS), "data-marks")
+    assert "youtube" in marks and "auto" not in marks, marks
+
+
+def test_the_versions_data_marks_caracoles_own_pick(conn, cfg):
+    from caracole.library_page import _versions_data, _UgVersions
+    from caracole.sheet_versions import SheetVersion
+
+    def version(tab, rank, *, gone=False, chosen=False):
+        return SheetVersion(version_id=rank, tab_id=tab, number=rank, rating=4.0, votes=1, label=None, note=None,
+                            coverage=None, complete=None, rank=rank, kept=True, chosen=chosen, gone=gone,
+                            page=f"version-{tab}.html", url="u")
+    data = _versions_data(_UgVersions(listed=[version("1", 1), version("2", 2, chosen=True), version("3", 3, gone=True)],
+                                      rest=0, keep_more=0, pinned=True),
+                          {"version-1.html", "version-2.html", "version-3.html", "sheet.txt"}, "A/B")
+    assert [(x["tab"], x["pick"]) for x in data["list"]] == [("1", True), ("2", False), ("3", False)]
+
+
+def test_lacuerda_use_posts_the_lookup_with_its_page(conn, cfg, versions_served, browser):
     base, posts, _ = versions_served
     song = hotel(conn, cfg)
     browser.open(base)
     item = drawer_of(browser, song)
-    assert browser.js(f"document.querySelector('{card(browser, item)} .drawer').textContent").count("Back") == 0
-    add_pin(cfg.overrides_file, song.display, ["https://tabs.ultimate-guitar.com/tab/eagles/hotel-california-chords-46191"])
-    browser.open(base)
-    item = drawer_of(browser, song)
-    press(browser, item, "Back to our pick", UG + " .drawer-head")
-    assert posts.next(0) == ("/versions/clear", {"csrf": "tok", "song": str(song.id), "identity": song.key})
-
-
-def test_lacuerda_use_this_one_posts_the_lookup_with_its_page(conn, cfg, versions_served, browser):
-    base, posts, _ = versions_served
-    song = hotel(conn, cfg)
-    browser.open(base)
-    item = drawer_of(browser, song)
-    press(browser, item, "Use this one", LC)
+    press(browser, item, "Use", LC)
     assert posts.next(0) == ("/lookup", {"csrf": "tok", "song": str(song.id), "identity": song.key, "lacuerda": LACUERDA[0]})
 
 
-def test_lacuerda_use_this_one_waits_for_a_pin_to_go(conn, cfg, versions_served, browser):
-    # A UG version chosen (a [pin]) outranks a LaCuerda pick: its Use this one would do nothing until the pin goes.
+def test_while_a_ug_version_is_chosen_lacuerdas_rows_have_no_use(conn, cfg, versions_served, browser):
+    # A UG version chosen (a [pin]) outranks a LaCuerda pick: its Use would do nothing until the pin goes, which the
+    # default row's Use does; no note and no Back to our pick.
     from caracole.overrides import add_pin
 
     base, posts, _ = versions_served
@@ -1102,15 +1185,10 @@ def test_lacuerda_use_this_one_waits_for_a_pin_to_go(conn, cfg, versions_served,
     browser.open(base)
     item = drawer_of(browser, song)
     buttons = f"[...document.querySelectorAll('{card(browser, item)} {LC} button')].map((b) => b.textContent)"
-    assert "Use this one" not in browser.js(buttons)
-    # Its note says where the one Back to our pick is: the UG part's, above it, never a second button of its own.
-    assert "Back to our pick" not in browser.js(buttons)
-    assert browser.js(f"document.querySelector('{card(browser, item)} {LC} .pin-note').textContent") == (
-        "Your UG choice is in use: Back to our pick, above, first.")
+    assert browser.js(buttons) == []
+    assert browser.js(f"document.querySelector('{card(browser, item)} .drawer .pin-note')") is None
     every = f"[...document.querySelectorAll('{card(browser, item)} .drawer button')].map((b) => b.textContent)"
-    assert browser.js(every).count("Back to our pick") == 1
-    press(browser, item, "Back to our pick", UG)
-    assert posts.next(0) == ("/versions/clear", {"csrf": "tok", "song": str(song.id), "identity": song.key})
+    assert "Back to our pick" not in browser.js(every)
 
 
 # --- a calm card ------------------------------------------------------------------------------------------------
@@ -1127,7 +1205,7 @@ const probe = (v) => { const s = document.createElement("span"); s.style.color =
 const tile = card.querySelector(".tile.open"), drawer = card.querySelector(".drawer");
 note("calm", { tile: [getComputedStyle(tile).borderTopStyle, getComputedStyle(tile).borderBottomStyle],
   drawer: getComputedStyle(drawer).borderLeftColor, border: probe("var(--border)"), accent: probe("var(--accent)"),
-  weights: [".tile-name", ".drawer-what"].map((s) => getComputedStyle(card.querySelector(s)).fontWeight),
+  weights: [".tile-name", ".drawer .vrow .ver"].map((s) => getComputedStyle(card.querySelector(s)).fontWeight),
   radii: [...new Set(parts.map((n) => getComputedStyle(n).borderTopLeftRadius))].sort() });
 """
 
@@ -1144,283 +1222,228 @@ def test_the_card_is_calm(conn, cfg, tmp_path, touch):
 
 # --- the ⋯ menu and Back --------------------------------------------------------------------------------------
 
-MORE = "document.querySelector('{card} details.foot-more')"  # the card wherever it is: cards.open_card's selector
-OURS = "Boolean(history.state && history.state.caracoleMenu)"
+# --- the streamlined card (the owner's pick 3.a of 2026-12-01) -----------------------------------------------
+
+FACTS = """
+const facts = cardOf(openCard(window.TITLE)).querySelector(".facts");
+note("facts", facts && { tag: facts.tagName, chips: Array.from(facts.children).map((c) => ({
+  cls: c.className, shown: text(c.querySelector("[aria-hidden=true]") || c),
+  said: text(c.querySelector(".visually-hidden") || c), title: c.title })) });
+const rows = caracoleRows({});
+note("days", [rows.dayShort("2026-10-22", new Date(2026, 11, 1)), rows.dayShort("2025-10-22T10:00:00Z",
+  new Date(2026, 11, 1)), rows.dayShort("2026-01-02", new Date(2026, 0, 3)), rows.dayShort("nonsense", new Date())]);
+"""
 
 
-@contextmanager
-def more_menu(conn, cfg, versions_served, tmp_path, *, touch=True, width=None):
-    """The page in a Browser (a phone's, touch, or a laptop's; ``width`` another, a tablet's 1280 on touch), Hotel
-    California's card open, then its ⋯; yields the browser, the menu's expression, and history's length and address
-    before the ⋯. The card is found through tests/helpers/cards.py: under its line on the phone, in #card-pane from
-    1200 px. The menu is open once its ``toggle`` reached the page's listeners (a test's own, added after card.js's,
-    has heard it)."""
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    with Browser(tmp_path / "chrome", width=width or (390 if touch else 1280), height=844, mobile=touch,
-                 args=() if touch else FINE_POINTER) as b:
-        b.open(base)
-        cards.install(b)
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        before = (b.js("history.length"), b.js("location.href"))
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        yield b, menu, before
+def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + FACTS)
+    facts = attribute_of(dom, "data-facts")
+    assert facts["tag"] == "DIV"
+    by = {c["cls"].split()[-1]: c for c in facts["chips"]}
+    assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
+    # The day added: "19 Oct" this year (the viewer's clock: its year after it), its whole date its name, its hover's
+    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would).
+    from datetime import datetime
+
+    day = "19 Oct" if datetime.now().year == 2026 else "19 Oct 2026"
+    assert (by["added"]["shown"], by["added"]["said"]) == (day, "Added 19 October 2026"), by["added"]
+    assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
 
 
-def test_on_a_touch_screen_back_closes_the_more_menu_and_nothing_else(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, href)):
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-        assert b.js(f"{menu}.closest('article').querySelector('.line-more').getAttribute('aria-expanded')") == "true"
-        assert b.js("location.href") == href and b.js(OURS) is False
+def test_the_lyrics_chip_says_their_state(conn, cfg, tmp_path):
+    song = add_song(conn, "The Beatles", "Yesterday", added_at="")
+    update_song(conn, song.id, lyrics_status="pending")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + FACTS)
+    assert attribute_of(dom, "data-facts")["chips"] == [
+        {"cls": "chip lyrics", "shown": "lyrics pending", "said": "lyrics pending", "title": ""}]
 
 
-def test_on_a_tablet_back_closes_the_more_menu_in_the_pane_and_the_card_stays(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path, width=1280) as (b, menu, (length, href)):
-        line_more = f"document.querySelector(`.line-more[aria-controls='${{{menu}.closest('.song-card').id}}']`)"
-        assert b.js(f"!!{menu}.closest('#card-pane')") is True  # the pane's card, on a touch screen
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-        assert b.js(f"!!{menu}.closest('#card-pane')") is True
-        assert b.js(f"{line_more}.getAttribute('aria-expanded')") == "true"
-        assert b.js("location.href") == href and b.js(OURS) is False
+def test_a_song_with_no_facts_has_no_chips_row(conn, cfg, tmp_path):
+    song = add_song(conn, "The Beatles", "Yesterday", added_at="")
+    update_song(conn, song.id, lyrics_status="found")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + FACTS)
+    assert attribute_of(dom, "data-facts") is None
 
 
-def test_closing_the_more_menu_with_escape_takes_its_history_entry_back(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.press("Escape")
-        assert b.wait(f"!{menu}.open && !{OURS}")
+TILE_LINE = """
+const card = cardOf(openCard("Hotel California"));
+note("line", text(card.querySelector(".tile-sheet .tile-from")));
+"""
 
 
-def test_an_entry_pushed_as_the_menu_closes_stays_and_the_menus_is_skipped(conn, cfg, versions_served, tmp_path):
-    # A tap elsewhere closes the menu, and another part of the page pushes an entry of its own (lane 1's search would).
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.js("document.addEventListener('click', () => history.pushState({ other: 1 }, ''), { once: true });"
-             "document.body.click()")
-        assert b.wait(f"!{menu}.open && history.state && history.state.other === 1")
-        b.js("history.back()")  # one press: the other's entry, and the menu's behind it, skipped
-        assert b.wait(f"!(history.state && history.state.other) && !{OURS}")
-        assert b.js(f"{menu}.open") is False
+def test_a_tiles_line_is_its_rating_and_version(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    assert attribute_of(run(conn, cfg, tmp_path, TILE_LINE), "data-line") == "★ 4.9 · Ver 3"
 
 
-def test_a_menu_opened_as_another_closes_takes_its_entry(conn, cfg, versions_served, tmp_path):
-    # Two cards open on a phone, one's ⋯ open: a tap on the other's ⋯ closes the first and opens the second in the
-    # first's step, so one Back closes it and leaves no step of the first's behind.
-    base, _, _ = versions_served
-    song, other = hotel(conn, cfg), add_song(conn, "Radiohead", "Creep")
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(base)
-        first = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        second = cards.open_card(b, f'article.line[data-id="{other.id}"]')
-        one, two = MORE.format(card=first), MORE.format(card=second)
-        length = b.js("history.length")
-        b.click(first + " details.foot-more > summary")
-        assert b.wait(f"{one}.open && {OURS}")
-        b.js(f"{two}.addEventListener('toggle', () => {{ window.secondToggled = true; }}, {{ once: true }})")
-        b.click(second + " details.foot-more > summary")
-        assert b.wait(f"!{one}.open && {two}.open && window.secondToggled === true")
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{two}.open && !{OURS}")
-        assert b.js("history.state") is None and b.js(f"{one}.open") is False
+FOOT = """
+const card = cardOf(openCard("Hotel California"));
+const foot = card.querySelector(".foot");
+const box = (n) => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+const failed = getComputedStyle(document.documentElement).getPropertyValue("--failed").trim();
+const probe = document.body.appendChild(document.createElement("span"));
+probe.style.color = failed;
+const remove = foot.querySelector("form.remove button");
+note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" ")[0]),
+  icons: Array.from(foot.querySelectorAll(":scope > .again form > button, :scope > button, :scope > form > button"))
+    .map((b) => ({ words: text(b), name: b.getAttribute("aria-label"), title: b.title, box: box(b) })),
+  marks: Array.from(foot.querySelectorAll(".foot-sites .site-tip")).map((t) => [t.querySelector("[data-source]")
+    .dataset.source, t.querySelector("[data-source]").dataset.state, text(t.querySelector(".info-tip-text"))]),
+  more: card.querySelector("details.foot-more, .foot-menu, .card-sites, .info-file") !== null,
+  red: getComputedStyle(remove).color === getComputedStyle(probe).color,
+  trash: remove.querySelector("svg.glyph-trash") !== null, filled: getComputedStyle(remove).backgroundColor,
+  widths: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).map((b) => b.getBoundingClientRect().width),
+  inside: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).every((b) =>
+    b.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5),
+  sideways: document.documentElement.scrollWidth > innerWidth });
+"""
 
 
-def test_a_menu_whose_card_is_drawn_again_takes_its_entry_back(conn, cfg, versions_served, tmp_path):
-    # Its song's request over while its ⋯ is open (Fetch again sent with no press, which would close the menu): the
-    # card is drawn again, its menu closed, and no step of the menu's is left for Back to take.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, href)):
-        b.js(f"window.oldMenu = {menu}; [...{menu}.closest('.foot').querySelectorAll('form')]"
-             ".find((f) => f.textContent.includes('Fetch again')).requestSubmit()")
-        assert b.wait("!window.oldMenu.isConnected", timeout=20)
-        assert b.wait(f"!{OURS}") and b.js("history.state") is None and b.js("location.href") == href
-        assert b.js("document.querySelectorAll('details.foot-more[open]').length") == 0
-
-
-def test_after_a_reload_a_new_menus_entry_is_never_taken_for_the_one_left_under_it(conn, cfg, versions_served,
-                                                                                  tmp_path):
-    # Reloaded with its ⋯ open, the page is on the menu's entry; a menu opened then pushes one of its own, which Back
-    # takes as it would any.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, _, _):
-        b.js("window.before = true; location.reload()")
-        assert b.wait("window.before === undefined && document.readyState === 'complete'")
-        assert b.js(OURS) is True  # the entry the reload left
-        card = cards.open_card(b, "article.line")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-
-
-def test_with_a_mouse_the_more_menu_pushes_nothing(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path, touch=False) as (b, _, (length, _)):  # its card in the pane
-        assert b.js("history.length") == length and b.js(OURS) is False
-
-
-@contextmanager
-def searched_menu(conn, cfg, versions_served, tmp_path):
-    """A phone's page searching "hotel" (search mode, its one step), Hotel California's card open from the results,
-    then its ⋯; yields the browser, the menu's expression and the page's address (before its fragment).
-    ``window.stay`` is set, so that a test tells the page staying from another document."""
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(base)
-        cards.install(b)
-        into_sites(b, "hotel", answered=False)  # search mode: one step, { search: 1 }; the sites' results
-        assert b.wait("document.body.classList.contains('search-mode') && history.state && history.state.search === 1")
-        found = "document.getElementById('found')"  # the sites' answer drawn, so that nothing moves under the tap
-        assert b.wait(f"{found}.dataset.query === 'hotel' && {found}.getAttribute('aria-busy') !== 'true'")
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        b.js("window.stay = 1")
-        yield b, menu, base
-
-
-# Out of search on the page it was on: search's steps and the menu's taken back, none more, no menu left open (its
-# card may be drawn again out of search).
-LEFT_SEARCH = ("window.stay === 1 && !document.body.classList.contains('search-mode') && history.state === null && "
-               "document.querySelectorAll('details.foot-more[open]').length === 0")
-
-
-def test_in_search_mode_the_menus_entry_is_one_step_more_and_the_arrow_leaves_search(conn, cfg, versions_served,
-                                                                                    tmp_path):
-    # "Where the lanes meet" 1 and 2: pushed in search mode, the entry counts one step more than the one under it.
-    with searched_menu(conn, cfg, versions_served, tmp_path) as (b, _, base):
-        assert b.js(f"{OURS} && history.state.search === 2") is True
-        b.click("#leave")  # ← takes back both steps: search left, nothing of the menu's left behind
-        assert b.wait(LEFT_SEARCH)
-        assert b.js("location.origin + location.pathname") == base
-
-
-def test_the_arrow_pressed_as_the_menu_closes_takes_back_its_steps_and_no_more(conn, cfg, versions_served, tmp_path):
-    # The ← heard after the menu's closing (its toggle first, as on a slow phone): the ← takes the menu's step back
-    # with search's, and the menu takes back nothing more, so the page stays.
-    with searched_menu(conn, cfg, versions_served, tmp_path) as (b, menu, base):
-        b.js(f"{menu}.addEventListener('toggle', () => document.getElementById('leave').click(), {{ once: true }});"
-             f"{menu}.open = false")
-        assert b.wait(LEFT_SEARCH)
-        assert b.js("location.origin + location.pathname") == base
-
-
-@pytest.mark.parametrize("cache", [True, False], ids=["bfcache", "reloaded"])
-def test_a_link_tapped_while_the_menu_is_open_opens_its_page_and_back_passes_over_its_entry(conn, cfg, versions_served,
-                                                                                         tmp_path, cache):
-    # The Chord sheet's tile tapped with ⋯ open: the press closes the menu and opens the sheet, the menu's step left
-    # where it is, marked closed. Back from the sheet lands on it in a document shown again, with the back-forward
-    # cache or loaded anew (this browser, driven over DevTools, loads it anew: the second case is the one run, the
-    # first by hand), and steps back over it: one Back, the card's page as it was.
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    args = () if cache else ("--disable-back-forward-cache",)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True, args=args) as b:
-        b.open(base)
-        cards.install(b)
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        href = b.js("location.href")
-        index = b.js("navigation.currentEntry.index")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        card = "#" + b.js(f"{menu}.closest('.song-card').id")
-        sheet = b.js(f"document.querySelector('{card} .tile-sheet a.tile-open').href")
-        b.js("window.marker = 1")
-        b.click(card + " .tile-sheet a.tile-open")
-        assert b.wait(f"location.href === {json.dumps(sheet)} && document.readyState === 'complete'")
-        b.js("history.back()")
-        assert b.wait(f"location.href === {json.dumps(href)} && document.readyState === 'complete' && "
-                      f"navigation.currentEntry.index === {index} && !{OURS}")
-        time.sleep(0.5)  # and it stays there
-        assert b.js(f"navigation.currentEntry.index === {index} && !{OURS}") is True
-
-
-def test_a_page_shown_again_after_the_back_forward_cache_closes_a_leaving_menu_the_ordinary_way(
-        conn, cfg, versions_served, tmp_path):
-    # A menu open when the page is cached and shown again: Escape takes its entry back as on any other page.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, _)):
-        b.js("dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));"
-             "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
-        b.press("Escape")
-        assert b.wait(f"!{menu}.open && history.state === null && history.length === {length + 1}")
-        assert b.js(OURS) is False
-
-
-def test_a_download_chosen_in_the_menu_takes_its_step_back(conn, cfg, versions_served, tmp_path):
-    # Served, info.json downloads: the page stays, and so the menu takes its step back as when it closes otherwise.
+@pytest.mark.parametrize(("size", "touch"), [("360,740", True), ("390,844", True), ("1280,900", False)])
+def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg, tmp_path, size, touch):
+    # The owner's card pass (option B): no ⋯; Remove a red trash bin beside Add to a songbook; info.json gone; every
+    # site's mark at the far end, its state its tooltip's and a tap's words.
     put(cfg, hotel(conn, cfg), "info.json")
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (_, href)):
-        saved = tmp_path / "saved"
-        saved.mkdir()
-        b._send("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(saved))
-        b.js("window.stay = 1")
-        b.click("#" + b.js(f"{menu}.closest('.song-card').id") + " .foot-menu a.info-file")
-        assert b.wait(f"!{menu}.open && history.state === null && window.stay === 1")
-        assert b.js("location.href") == href
-        deadline = time.time() + 10
-        while time.time() < deadline and not [f for f in saved.iterdir() if not f.name.endswith(".crdownload")]:
-            time.sleep(0.1)
-        assert [f.name for f in saved.iterdir() if not f.name.endswith(".crdownload")], "the file was saved"
+    foot = attribute_of(run(conn, cfg, tmp_path, FOOT, controls=SERVED, size=size, touch=touch), "data-foot")
+    assert foot["items"] == ["actions", "btn", "remove", "foot-sites"], foot
+    names = [(i["words"], i["name"], i["title"]) for i in foot["icons"]]
+    assert names == [("", "Fetch Hotel California by Eagles again", "Fetch again"),
+                     ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook…"),
+                     ("", "Remove Hotel California…", "Remove Hotel California…")], names
+    assert all(w >= 44 and h >= 44 for w, h in (i["box"] for i in foot["icons"])), foot  # at every pointer
+    assert foot["more"] is False, foot  # no ⋯, no menu, no info.json
+    assert foot["red"] and foot["trash"] and foot["filled"] == "rgba(0, 0, 0, 0)", foot  # red, never filled at rest
+    states = {source: state for source, state, _ in foot["marks"]}
+    assert set(states.values()) >= {"have"} and len(states) >= 5, foot  # every site, not only those that have it
+    assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "MuseScore",
+                                       "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
+    # Each mark 24 px wide at least (WCAG 2.5.8, the review of 2026-12-01, M6), wrapping inside the card if it must.
+    assert min(foot["widths"]) >= 24 and foot["inside"] and not foot["sideways"], foot
 
 
-@pytest.mark.parametrize("cache", [True, False], ids=["bfcache", "reloaded"])
-def test_on_the_file_page_the_menus_info_json_opens(conn, cfg, tmp_path, cache):
-    # A page opened as a file downloads nothing: its info.json opens, and the menu's step is left for it, never
-    # taken back (a history.back() issued as the link is followed would cancel it). Back from it, cached or loaded
-    # anew, steps over the menu's step.
-    put(cfg, hotel(conn, cfg), "info.json")
-    path = write_library_page(cfg.library_dir, page(conn, cfg))
-    args = () if cache else ("--disable-back-forward-cache",)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True, args=args) as b:
+NARROW_LINE = """
+const card = cardOf(openCard("Hotel California"));
+const from = card.querySelector(".tile-sheet .tile-from");
+from.style.width = "48px";  // a tile narrower than its line: what goes is the rating, never its number
+const r = from.getBoundingClientRect(), shown = (n) => { const b = n.getBoundingClientRect();
+  return b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5 && b.left >= r.left - 0.5 && b.right <= r.right + 0.5; };
+note("narrow", { ver: shown(from.querySelector(".tile-ver")), rated: shown(from.querySelector(".tile-rated")),
+  text: text(from) });
+"""
+
+
+def test_a_narrow_tiles_line_drops_its_rating_never_its_version(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    assert attribute_of(run(conn, cfg, tmp_path, NARROW_LINE), "data-narrow") == {
+        "ver": True, "rated": False, "text": "★ 4.9 · Ver 3"}
+
+
+# --- the card pass (the owner's option B of 2026-12-01: docs/superpowers/specs/2026-12-01-card-pass.md) ---------
+
+HEAD_KEY = """
+const card = cardOf(openCard(window.TITLE));
+const name = card.querySelector(".card-head .card-name"), key = card.querySelector(".card-head .card-key");
+const box = (n) => { const r = n.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; };
+note("key", key && { shown: text(key.querySelector("[aria-hidden=true]")), said: key.querySelector("button")
+  .getAttribute("aria-expanded") !== null ? text(key.querySelector("button .visually-hidden")) : null,
+  name: box(name), key: box(key), accent: getComputedStyle(key.querySelector("button")).color });
+note("chips", Array.from(card.querySelectorAll(".facts > *")).map((c) => c.className));
+"""
+
+
+@pytest.mark.parametrize("size", ["1280,900", "390,844"])
+def test_the_key_is_at_the_right_of_the_cards_title_line(conn, cfg, tmp_path, size):
+    hotel(conn, cfg)
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + HEAD_KEY, controls=SERVED, size=size)
+    key = attribute_of(dom, "data-key")
+    assert key["shown"] == "Bm" and key["said"].startswith("Key B minor"), key
+    if size == "1280,900":  # the pane's heading: the key at its right end, on the name's line
+        assert key["key"][0] > key["name"][1] and key["key"][2] < key["name"][3] and key["name"][2] < key["key"][3], key
+    # The facts' chips keep the lyrics and the day; the key is the head's.
+    assert not any("key" in c.split() for c in attribute_of(dom, "data-chips")), dom
+
+
+def test_a_song_with_no_key_has_nothing_at_the_right_of_its_title(conn, cfg, tmp_path):
+    song = add_song(conn, "The Beatles", "Yesterday")
+    update_song(conn, song.id, lyrics_status="found")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + HEAD_KEY, controls=SERVED)
+    assert attribute_of(dom, "data-key") is None
+
+
+def tap_at(page, js_node):
+    """A finger's tap at the middle of the node ``js_node`` (an expression), as a touch screen sends it."""
+    x, y = page.js(f"(() => {{ const n = {js_node}; n.scrollIntoView({{block: 'center'}});"
+                   " const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+    page.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+    page.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+    time.sleep(0.3)
+
+
+@pytest.mark.parametrize("what", ["key", "day", "site"])
+def test_on_a_touch_screen_a_tap_says_what_a_tooltip_would(conn, cfg, tmp_path, what):
+    # The key's source, the day's whole date and a site's state are words a mouse reads in a tooltip: a finger taps
+    # them, a second tap or Escape hides them again.
+    hotel(conn, cfg)
+    path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW, controls=SERVED))
+    try:
+        b = Browser(tmp_path / "tablet", width=1280, height=900, mobile=True)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    try:
         b.open(path.as_uri())
-        card = cards.open_card(b, "#list article.line")
-        index = b.js("navigation.currentEntry.index")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true && {OURS}")
-        info = b.js(f"document.querySelector('{card} .foot-menu a.info-file').href")
-        b.click(card + " .foot-menu a.info-file")
-        assert b.wait(f"location.href === {json.dumps(info)} && document.readyState === 'complete'")
-        time.sleep(0.6)  # a late cancelling step back would have undone it by now
-        assert b.js("location.href") == info and b.js("navigation.currentEntry.index") == index + 2
-        b.js("history.back()")
-        assert b.wait(f"location.href.startsWith({json.dumps(path.as_uri())}) && document.readyState === 'complete'")
-        assert b.wait(f"navigation.currentEntry.index === {index} && !{OURS}")  # the menu's step passed over
-
-
-def test_forward_passes_over_a_closed_menus_entry_too(conn, cfg, versions_served, tmp_path):
-    # Behind an entry another part of the page pushed as the menu closed: Back passes over the menu's entry, and so
-    # does Forward, the way the browser went.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.js("document.addEventListener('click', () => history.pushState({ other: 1 }, ''), { once: true });"
-             "document.body.click()")
-        assert b.wait(f"!{menu}.open && history.state && history.state.other === 1")
-        b.js("history.back()")
-        assert b.wait(f"!(history.state && history.state.other) && !{OURS}")
-        b.js("history.forward()")
-        assert b.wait("Boolean(history.state && history.state.other === 1)")
-
-
-def test_where_history_refuses_a_push_the_more_menu_still_opens_and_closes(conn, cfg, tmp_path):
-    # The file page (⋯ holds info.json there), on a browser that refuses pushState for a file: no error.
-    put(cfg, hotel(conn, cfg), "info.json")
-    path = write_library_page(cfg.library_dir, page(conn, cfg))
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(path.as_uri())
-        b.js("history.pushState = () => { throw new DOMException('refused', 'SecurityError'); };"
-             "window.errors = 0; addEventListener('error', () => { window.errors += 1; })")
-        b.click(cards.name_of("#list .line"))
-        b.click("#list .line details.foot-more > summary")
-        assert b.wait("document.querySelector('#list details.foot-more').open")
+        cards.install(b)
+        b.wait("document.querySelector('#list article.line') !== null")
+        b.js("openCardOf([...document.querySelectorAll('#list .line')].find((l) =>"
+             " l.querySelector('h3').textContent === 'Hotel California'))")
+        where = {"key": ".card-head .card-key", "day": ".facts .added", "site": ".foot-sites .site-tip"}[what]
+        tip = f"document.querySelector('#card-pane {where}')"
+        words = f"{tip}.querySelector('.info-tip-text')"
+        said = b.js(f"{words}.textContent")
+        assert said and b.js(f"{words}.getBoundingClientRect().width") <= 1
+        assert b.js(f"{tip}.querySelector('button .visually-hidden').textContent") == said
+        tap_at(b, f"{tip}.querySelector('button')")
+        assert b.js(f"{words}.getBoundingClientRect().width") > 40, said
+        tap_at(b, f"{tip}.querySelector('button')")
+        assert b.js(f"{words}.getBoundingClientRect().width") <= 1
+        tap_at(b, f"{tip}.querySelector('button')")
         b.press("Escape")
-        assert b.wait("!document.querySelector('#list details.foot-more').open") and b.js("window.errors") == 0
+        assert b.js(f"{words}.getBoundingClientRect().width") <= 1
+        if what == "day":
+            assert said == "Added 19 October 2026", said
+        if what == "key":
+            assert said.startswith("Key B minor"), said
+    finally:
+        b.close()
+
+
+# --- the tiles (the card pass's "Tiles", the mockup's Proposed column) -------------------------------------------
+
+TILES_SAID = """
+const card = cardOf(openCard("Hotel California"));
+note("tiles", Array.from(card.querySelectorAll(".tiles > .tile")).map((t) => ({
+  name: text(t.querySelector(".tile-name")), from: t.querySelector(".tile-from") ? text(t.querySelector(".tile-from")) : null,
+  go: t.querySelector(".tile-go svg") ? t.querySelector(".tile-go svg").getAttribute("class") : null,
+  said: t.querySelector(".tile-open").getAttribute("aria-label"),
+  words: Array.from(t.querySelectorAll(".tile-source-name")).map(text) })));
+"""
+
+
+def test_the_tiles_say_little_short_names_no_arrows_marks_alone(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    tiles = attribute_of(run(conn, cfg, tmp_path, TILES_SAID), "data-tiles")
+    assert [t["name"] for t in tiles] == ["Chords", "Guitar Pro", "Tab", "Harmonica", "Lyrics", "Score"], tiles
+    # A second line only for what you'd choose by: the sheet's version, lyrics timed, a score's format.
+    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "2 files", None, None, "timed", "MusicXML"], tiles
+    # No → on a tile that opens; a download keeps ⬇ (the score, a MusicXML file alone).
+    # On the file page the Guitar Pro file is a download too (served with alphaTab, its page: no ⬇).
+    assert [t["go"] for t in tiles] == [None, "glyph glyph-download", None, None, None, "glyph glyph-download"], tiles
+    assert tiles[0]["said"] == "Open the chords of Hotel California", tiles
+    assert all(t["words"] == [] for t in tiles), tiles  # no site's name beside its mark
+
+
+def test_the_inbox_mark_is_in():
+    from caracole import icons
+
+    inbox = icons.SOURCES[icons.INBOX]
+    assert inbox.letters == "IN" and inbox.name == "your inbox"

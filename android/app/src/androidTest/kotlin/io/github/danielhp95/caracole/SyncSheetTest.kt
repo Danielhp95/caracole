@@ -16,6 +16,8 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.Visibility
+import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -122,7 +124,7 @@ class SyncSheetTest {
     }
 
     @Test
-    fun settingsSyncBesideTestOpensTheSheetForTheAddressAndSaysABlankOneInPlace() {
+    fun settingsSyncOpensTheSheetForTheAddressAndSaysABlankOneInPlace() {
         Settings(context).server = server!!
         // No `use`: the sheet's start of MainActivity (single-task) finishes Settings, and the scenario's own
         // activity may have gone with the hand-over, so the screens are finished by hand.
@@ -131,22 +133,24 @@ class SyncSheetTest {
             val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
             sheet.libraryLoaded()
 
-            // Settings from the bar's ⋮, its field emptied: Sync opens nothing and says what Test says.
+            // Settings from the bar's ⋮, its field emptied: Sync opens nothing and says why, in place.
             onView(withId(R.id.more)).perform(click())
             onView(withText(R.string.settings)).inRoot(isPlatformPopup()).perform(click())
             onView(withId(R.id.address)).perform(scrollTo(), replaceText(""))
             onView(withId(R.id.open_sync)).perform(scrollTo(), click())
-            onView(withId(R.id.test_result)).check(matches(isDisplayed()))
+            onView(withId(R.id.sync_said)).check(matches(isDisplayed()))
             var said = ""
             instrumentation.runOnMainSync {
-                said = resumedSettings().findViewById<android.widget.TextView>(R.id.test_result).text.toString()
+                said = resumedSettings().findViewById<android.widget.TextView>(R.id.sync_said).text.toString()
             }
             record("blank", said)
-            assertTrue(said, said.isNotBlank() && said != context.getString(R.string.testing))
+            assertEquals(Syncs.noAddress(), said)
             assertFalse("the sheet stays shut", sheet.state().getBoolean("open"))
 
             // The address typed: the library screen comes back with the sheet, which compares.
             onView(withId(R.id.address)).perform(replaceText(server!!))
+            // The address edited: what was said of a blank one goes.
+            onView(withId(R.id.sync_said)).check(matches(withEffectiveVisibility(Visibility.GONE)))
             onView(withId(R.id.open_sync)).perform(scrollTo(), click())
             val compared = sheet.compared()
             record("compared", compared)

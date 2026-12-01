@@ -387,8 +387,8 @@ object WebReplay : AreaReplay {
      * (jobs.PEER_SYNC_STAGES' index, `caracole peer sync`'s indexes both ways). */
     private val PHONE_ALONE = setOf("mirror")
 
-    /** The six routes of the Sync tab sync_routes.jsonl asks (the sync redesign's §3.4.1). */
-    val SYNC_ROUTES = setOf("GET /api/sync", "POST /sync/test", "POST /sync/compare", "GET /api/sync/unit",
+    /** The five routes of the Sync tab sync_routes.jsonl asks (the sync redesign's §3.4.1). */
+    val SYNC_ROUTES = setOf("GET /api/sync", "POST /sync/compare", "GET /api/sync/unit",
                             "GET /api/sync/indexes", "POST /sync/apply")
 
     /** sync_routes.jsonl: each record's route asked of the phone's SyncRoutes over its own sides, its status and
@@ -441,7 +441,7 @@ object WebReplay : AreaReplay {
             engine = SyncEngine(database, LibraryStore(File(dir, "library")), File(dir, "state"),
                                 client = { PeerClient(computer.address) }, mirrorRefresh = null)
             listOf(SyncRoutes(engine, queue, settings, database, afterSync = {},
-                              name = here.getValue("name").jsonPrimitive.content, zone = { ZoneOffset.UTC }))
+                              name = here.getValue("name").jsonPrimitive.content))
         })
         try {
             app.database.writeBlocking { db ->
@@ -465,7 +465,6 @@ object WebReplay : AreaReplay {
             val answer = when (record.fn) {
                 "GET /api/sync" -> app.script("/api/sync")
                 "GET /api/sync/indexes" -> app.script("/api/sync/indexes")
-                "POST /sync/test" -> app.postScript("/sync/test", form.toList())
                 "POST /sync/compare" -> app.postScript("/sync/compare", form.toList())
                 "GET /api/sync/unit" -> {
                     val id = compared() ?: return@inFolder
@@ -604,7 +603,7 @@ object WebReplay : AreaReplay {
         val app = TestApp(dir, modules = { database ->
             engine = SyncEngine(database, LibraryStore(File(dir, "library")), File(dir, "state"),
                                 client = { throw IllegalStateException("$note: no computer to ask") }, mirrorRefresh = null)
-            val sync = SyncRoutes(engine, queue, settings, database, afterSync = {}, name = name, zone = { ZoneOffset.UTC })
+            val sync = SyncRoutes(engine, queue, settings, database, afterSync = {}, name = name)
             val files = SyncFileRoutes(engine, queue, database, File(dir, "library"), imports, exports, pages = { null },
                                        afterSync = {}, name = { name }, now = { FILE_ROUTES_NOW }, zone = { ZoneOffset.UTC })
             sync.files = files

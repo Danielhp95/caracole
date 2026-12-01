@@ -655,8 +655,7 @@ def test_a_harmonica_tabs_page_takes_the_stored_choice_for_its_heading(tmp_path)
 LINKS = """(() => ({pdf: [...document.querySelectorAll('a.pdf')].map((a) => a.getAttribute('href')),
   cmd: document.getElementById('export-cmd') ? document.getElementById('export-cmd').textContent : null,
   export: document.getElementById('export') ? document.getElementById('export').getAttribute('href') : null,
-  words: document.querySelector('#export-row .export-v') ? document.querySelector('#export-row .export-v').textContent
-    : null}))()"""
+  words: document.getElementById('export-fold') ? document.getElementById('export-fold').title : null}))()"""
 
 
 @in_chromium

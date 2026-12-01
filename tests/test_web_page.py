@@ -429,6 +429,142 @@ def test_several_requests_show_as_one_short_list(serve, cfg, conn, tmp_path):
     assert 'aria-expanded="false"' in tray.group(1) and re.search(r'<ol[^>]*id="tray-list"[^>]*hidden', dom)
 
 
+# Two songs requested by name, the second once the first's line is under the search box; then, once the tray shows,
+# what shows of the two lists of requests.
+TWO_REQUESTED = "(() => {\n" + WATCH + """
+// Seen on the screen: drawn, and wider than a visually hidden element's pixel (whose live region still speaks).
+const onScreen = (n) => Boolean(n && n.checkVisibility() && n.getBoundingClientRect().width > 1);
+const ask = (artist, title) => {
+  const form = document.querySelector("form.request-form");
+  form.elements.namedItem("artist").value = artist;
+  form.elements.namedItem("title").value = title;
+  form.querySelector('button[type="submit"]').click();
+};
+ask("Radiohead", "Creep");
+const second = () => (/Creep/.test(document.getElementById("requested").textContent)
+  && !document.querySelector('form.request-form button[type="submit"]').disabled ? ask("Muse", "Hysteria")
+  : setTimeout(second, 20));
+second();
+const both = () => {
+  const tray = document.getElementById("tray");
+  if (tray.hidden || document.querySelectorAll("#requested article").length < 2) return setTimeout(both, 50);
+  const requested = document.getElementById("requested");
+  document.body.setAttribute("data-lists", JSON.stringify({
+    tray: tray.checkVisibility(), requested: onScreen(requested.querySelector(".subhead")),
+    lines: requested.querySelectorAll("article").length,
+    shown: Array.from(requested.querySelectorAll("article")).filter(onScreen).length,
+    voiced: Array.from(requested.querySelectorAll("article [role='status']")).filter((n) => n.checkVisibility()).length,
+    journal: Array.from(document.querySelectorAll("a[href='#tab=requests']")).filter((a) => a.checkVisibility())
+      .map((a) => a.textContent) }));
+  if (window.third) window.third();
+};
+both();
+""" + "})();\n"
+
+# Once the tray shows, a third request the server refuses (409, its words) or can't be reached for: its line, and
+# whether its words show under the box beside the tray.
+THIRD = """
+window.third = () => {
+  window.third = null;
+  const real = window.fetch;
+  window.fetch = (path, init) => (String(path).includes("request") && (init || {}).method === "POST"
+    ? (MODE === "refused" ? Promise.resolve(new Response(JSON.stringify({ error: "Refused: the third, on purpose." }),
+      { status: 409, headers: { "Content-Type": "application/json" } })) : Promise.reject(new TypeError("down")))
+    : real(path, init));
+  ask("Queen", "Bohemian Rhapsody");
+  const said = () => {
+    const line = Array.from(document.querySelectorAll("#requested article"))
+      .find((a) => /Bohemian/.test(a.textContent) && !/Sending/.test(a.textContent));
+    if (!line) return setTimeout(said, 50);
+    const subhead = document.querySelector("#requested .subhead");
+    document.body.setAttribute("data-third", JSON.stringify({ text: line.querySelector(".progress").textContent,
+      seen: onScreen(line), subhead: onScreen(subhead), tray: document.getElementById("tray").checkVisibility(),
+      others: Array.from(document.querySelectorAll("#requested article")).filter((a) => a !== line).map(onScreen) }));
+  };
+  said();
+};
+"""
+
+
+def third_asked(mode: str) -> str:
+    return TWO_REQUESTED.replace("(() => {\n", "(() => {\n" + f"const MODE = {mode!r};\n" + THIRD, 1)
+
+
+class Held(FakeCaracole):
+    """FakeCaracole whose lookups wait for ``hold`` (set by the test once it has seen what it needs)."""
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.hold = threading.Event()
+
+    def __call__(self, args, emit):
+        if args[0] == "get":
+            self.hold.wait(30)
+        return super().__call__(args, emit)
+
+
+def test_two_requests_show_in_the_tray_alone_never_also_under_just_requested(serve, cfg, conn, tmp_path):
+    # One way to each thing (the owner's ask of 2026-12-01): "Just requested" lists your requests while there is one,
+    # the tray from two (its Journal link with it); never both at once.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)  # both requests still on their way: each its line under the search box
+    url = serve(runner, TWO_REQUESTED)
+    try:
+        lists = attribute(dump_dom(url, tmp_path), "data-lists")
+    finally:
+        runner.hold.set()
+    assert lists["tray"] is True and lists["lines"] == 2, lists  # the lines are there, for the page's own work
+    assert lists["requested"] is False and lists["shown"] == 0, lists  # out of sight: the tray lists them
+    assert lists["voiced"] == 2, lists  # their lines still say how each goes to a screen reader (the tray's don't)
+    assert lists["journal"] == ["Journal"], lists
+
+
+def test_tab_from_the_box_never_lands_on_a_line_the_tray_hides(serve, cfg, conn, tmp_path):
+    # The lines of "Just requested" the tray lists are out of sight but still speak: their controls are out of the tab
+    # order meanwhile, so a keyboard never lands on a button no one can see.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)
+    url = serve(runner, TWO_REQUESTED)
+    try:
+        with browser.Browser(tmp_path / "chrome") as page:
+            page.open(url)
+            assert page.wait("document.body.hasAttribute('data-lists')", 30)
+            page.js("document.getElementById('q').focus()")
+            landed = []
+            for _ in range(40):
+                page.press("Tab")
+                landed.append(page.js("""(() => { const a = document.activeElement;
+                  const line = a && a.closest && a.closest('#requested article');
+                  return line ? [a.tagName, a.textContent.trim(), line.checkVisibility()
+                    && line.getBoundingClientRect().width > 1] : null; })()"""))
+            hidden = [x for x in landed if x is not None and not x[2]]
+            assert hidden == [], hidden
+            # Their live regions still speak.
+            assert page.js("document.querySelectorAll('#requested article [role=\"status\"]').length") == 2
+    finally:
+        runner.hold.set()
+
+
+@pytest.mark.parametrize("mode", ["refused", "unreachable"])
+def test_a_request_the_tray_doesnt_list_says_its_words_under_the_box_beside_the_tray(serve, cfg, conn, tmp_path,
+                                                                                      mode):
+    # The tray lists jobs alone: a request refused (409, the server's words) or that never reached the server has its
+    # line under the box, "Just requested" over it, while the lines the tray lists stay out of sight.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)
+    url = serve(runner, third_asked(mode))
+    try:
+        third = attribute(dump_dom(url, tmp_path), "data-third")
+    finally:
+        runner.hold.set()
+    assert third["tray"] is True and third["seen"] is True and third["subhead"] is True, third
+    assert third["others"] == [False, False], third
+    if mode == "refused":
+        assert "Refused: the third, on purpose." in third["text"], third
+    else:
+        assert third["text"] == "No answer from caracole serve. Is it running?", third
+
+
 OPENS_THE_TRAY = """
 const opened = () => {
   const tray = document.getElementById("tray");
@@ -889,9 +1025,8 @@ def test_the_page_moves_nothing_as_it_loads_even_on_a_slow_machine(serve, cfg, c
 
 
 def press_remove(page, item):
-    """Remove, from the "⋯" at the card's foot that holds it: the menu opened, then the button pressed."""
+    """Remove, the red trash bin at the card's foot, pressed."""
     card = cards.open_card(page, item)
-    page.js(f"document.querySelector('{card} .foot-more').open = true")
     page.click(f"{card} form.remove button")
 
 # The library in numbers, as the masthead, the Filter panel's Status and the count over the list say it.
@@ -899,7 +1034,7 @@ COUNTS = """(() => ({
   summary: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
   chips: Object.fromEntries(Array.from(document.querySelectorAll("#filter-panel [data-show]"))
     .map((c) => [c.dataset.show, c.querySelector(".n").textContent])),
-  count: document.getElementById("count").textContent }))()"""
+  count: (document.querySelector("#count .visually-hidden") || { textContent: "" }).textContent }))()"""
 
 
 # Every line the song's own line shows, in order (window.lines), and, once it says what goes while it counts down,
@@ -995,7 +1130,7 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     assert counts == {"summary": ["12 wanted"],
                       "chips": {"all": "0" if searched else "12", "found": "0", "wanted": "0" if searched else "12",
                                 "review": "0"},
-                      "count": "0/12 songs" if searched else ""}, counts  # said once the list is narrowed
+                      "count": "0 of 12 songs" if searched else ""}, counts  # said once the list is narrowed
 
 
 def test_a_song_that_gets_a_removed_songs_id_is_a_new_song_on_the_page(serve, cfg, conn, tmp_path):
@@ -1153,11 +1288,11 @@ def test_a_removed_song_counts_no_more_under_needs_review(serve, cfg, conn, tmp_
         page.js("document.querySelector('#filter-panel [data-show=all]').click()")
         page.js(f"{chip}.click()")  # chosen all the same
         listed = page.js("Array.from(document.querySelectorAll('#list article h3')).map((h) => h.textContent)")
-        count = page.js("document.getElementById('count').textContent")
+        count = page.js("(document.querySelector('#count .visually-hidden') || { textContent: '' }).textContent")
     assert counts["summary"] == ["1 wanted"]
     assert counts["chips"] == {"all": "1", "found": "0", "wanted": "1", "review": "0"}, counts
     assert hidden is (left == ""), hidden
-    assert (listed, count) == ([], "0/1 song")
+    assert (listed, count) == ([], "0 of 1 song")
 
 
 @pytest.mark.parametrize("size", ["390,844", "1280,800"])
@@ -1181,7 +1316,7 @@ def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path, siz
         card = cards.open_card(page, item)
         after = page.js(f"""(() => {{ const go = document.querySelector('{card} form.remove button');
             return {{ line: {line}.textContent, enabled: !go.disabled,
-                      focus: document.activeElement === document.querySelector('{card} .foot-more > summary'),  // back on the "⋯" that leads to Remove
+                      focus: document.activeElement === go,  // back on Remove
                       gone: document.querySelectorAll('.gone').length }}; }})()""")
     assert after == {"line": "Not removed", "enabled": True, "focus": True, "gone": 0}, after
     assert not any(b"confirm=1" in body for _, target, body in runner.posted), runner.posted
@@ -1247,7 +1382,6 @@ def test_a_song_asked_for_on_the_page_then_removed_there_is_drawn_as_gone(serve,
         assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Ready'", timeout=20)
         page.click(cards.name_of("#requested article"))
         card = cards.open_card(page, "#requested article")
-        page.js(f"document.querySelector('{card} .foot-more').open = true")
         page.click(f"{card} form.remove button")
         assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Removed'", timeout=20)
         left = page.js(f"{line}.querySelectorAll('a, button, form').length")

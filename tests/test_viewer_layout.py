@@ -214,7 +214,7 @@ def test_measuring_the_columns_never_moves_the_page(tmp_path):
         before, after = tab.eval("""(() => {
           window.scrollTo(0, document.documentElement.scrollHeight);
           const before = window.scrollY;
-          document.getElementById("up").click();  // a semitone up: every chord renamed, and measured again
+          document.getElementById("t-up").click();  // a semitone up: every chord renamed, and measured again
           return [before, window.scrollY];
         })()""")
         seen = tab.eval(LAYOUT)

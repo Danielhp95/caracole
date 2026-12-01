@@ -2,7 +2,6 @@ package io.github.danielhp95.caracole.server.routes
 
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.index.IndexTransfer
-import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.index.TabCounts
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyStr
@@ -12,7 +11,6 @@ import io.github.danielhp95.caracole.core.sync.Comparison
 import io.github.danielhp95.caracole.core.sync.Conflicts
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.PeerError
-import io.github.danielhp95.caracole.core.sync.PeerState
 import io.github.danielhp95.caracole.core.sync.SameCaracole
 import io.github.danielhp95.caracole.core.sync.Scope
 import io.github.danielhp95.caracole.core.sync.Side
@@ -40,8 +38,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** The computer's address the Sync tab syncs with, kept by the app. */
 interface SyncSettings {
@@ -58,9 +54,6 @@ interface SyncSettings {
  *                             "computer"), the address it compared with last ([settings], else the computer it synced
  *                             with last), the computers it synced with before (kv sync:peer:<id>), the last first,
  *                             and its songs and songbooks counted
- *     POST /sync/test         the computer at `address` asked what it holds, changing nothing ([tested]): its songs,
- *                             songbooks, the newest read of its indexes, when the phone last synced with it, and that
- *                             in words (`said`); refused as a comparison is
  *     POST /sync/compare      the phone and the caracole at `address` (peer_sync.peer_address's reading) compared
  *                             (SyncEngine.compare, with the answers an import remembered), the address remembered:
  *                             the comparison's id, the other side (`kind` "computer"), when the two last agreed
@@ -89,19 +82,16 @@ interface SyncSettings {
  * what it did until then), then [afterSync] (the search cache, the page's data).
  *
  * [alone] queues the unattended sync (Sync on Wi-Fi by itself): the three parts, each one-sided change taken or
- * given, each conflict left (Conflicts.LEAVE). A day is said in [zone]'s (the phone's; the corpus's replay, UTC's).
+ * given, each conflict left (Conflicts.LEAVE).
  *
  * Sync on a file's comparison (one SyncFileRoutes' `POST /sync/import/compare` made, kind `"file"`) is read as any
  * other, its choices, parts and conflicts, then handed to [files] (SyncFileRoutes: sync_routes._apply_import), which
  * queues its import; with none, it is refused as a comparison past.
  */
 class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: SyncSettings, val database: Database,
-                 val afterSync: () -> Unit, val name: String = AppConfig.PHONE,
-                 val zone: () -> ZoneId = { ZoneId.systemDefault() }) : RouteModule {
+                 val afterSync: () -> Unit, val name: String = AppConfig.PHONE) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/api/sync", "this phone's sync and the computers it synced with", get = GetAnswer { state() }),
-        Route("POST", "/sync/test", "ask the computer what it holds, changing nothing",
-              post = PostAnswer { _, form -> Answers.json(tested(address(form))) }),
         Route("POST", "/sync/compare", "compare with the computer", post = PostAnswer { _, form -> compare(form) }),
         Route("GET", "/api/sync/unit", "a compared unit's two documents", scriptOnly = true,
               get = GetAnswer { request -> unit(PyUrl.query(request.target)) }),
@@ -135,41 +125,6 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         SyncEngine.peerAddress(form["address"].orEmpty())
     } catch (e: PeerError) {
         throw Refused(400, "Not an address", e.message ?: "That isn't an address.")
-    }
-
-    /**
-     * What `POST /sync/test` answers of the computer at [address] (a peerAddress), for Settings' Test too
-     * (sync_routes.test): its state asked once and nothing written, `{peer: {address, server, caracole, name}, songs,
-     * songbooks, indexes, synced_at, said}`, its song and songbook units counted, `indexes` the newest read of its
-     * indexes that is a time (null: none), `synced_at` when the phone last synced with it (null: never), and `said`
-     * all that in words ([testedWords]). Refused (a [Refused]) as a comparison is: 502 for nothing answering, 409 for
-     * this very phone.
-     */
-    fun tested(address: String): JsonObject {
-        val me = database.read { Compare.ownId(it) }
-        val state = asking { engine.client(address).state(me) }
-        notThisOne(address, me, state)
-        val syncedAt = state.server?.let { server -> database.read { db -> SyncJson.syncedAt(db, server) } }
-        val songs = state.units.keys.count { it.startsWith("song/") }
-        val songbooks = state.units.keys.count { it.startsWith("songbook/") }
-        val newest = newestRead(state.indexes)
-        return JsonObject(linkedMapOf(
-            "peer" to JsonObject(linkedMapOf(
-                "address" to JsonPrimitive(address), "server" to JsonPrimitive(state.server),
-                "caracole" to JsonPrimitive(state.caracole), "name" to JsonPrimitive(state.name),
-            )),
-            "songs" to JsonPrimitive(songs), "songbooks" to JsonPrimitive(songbooks),
-            "indexes" to JsonPrimitive(newest), "synced_at" to JsonPrimitive(syncedAt),
-            "said" to JsonPrimitive(testedWords(Py.strip(state.name).ifEmpty { address }, songs, songbooks, newest)),
-        ))
-    }
-
-    /** sync_routes.tested_words: "Studio answered: 96 songs, 3 songbooks, its indexes read 02/11/26" (the day in
-     * [zone]'s), or ", no indexes" for a computer that read none. */
-    fun testedWords(name: String, songs: Int, songbooks: Int, indexesAt: String?): String {
-        val read = indexesAt?.let(::time)?.let { ", its indexes read ${DAY.format(Stamps.instant(it).atZone(zone()))}" }
-            ?: ", no indexes"
-        return "$name answered: ${counted(songs, "song")}, ${counted(songbooks, "songbook")}$read"
     }
 
     private fun compare(form: Map<String, String>): Response {
@@ -307,15 +262,6 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         throw Refused(502, "Not reached", e.message ?: "")
     }
 
-    /** sync_routes._not_this_one: refused (409) when the caracole at [address] is this very phone, its database a
-     * copy of the phone's. */
-    private fun notThisOne(address: String, me: String, state: PeerState) {
-        if (me == state.server) {
-            throw Refused(409, "The same scribe", "The scribe at $address is this one (same id, $me): its database is " +
-                                                  "a copy of ours. Give one a new id: caracole peer new-id.")
-        }
-    }
-
     /** sync_routes.choices_of: the owner's choices, a line each (`<here|there|skip>\t<unit id>`, a blank line left
      * out), each unit's side; refused (400) for a line that isn't one, a unit the comparison didn't find, or one
      * chosen two ways. */
@@ -397,23 +343,6 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
             return Scope.PARTS.filter { it in named }
         }
 
-        /** sync_routes.newest_read: the newest of a state's index reads, as it gives it; one that isn't a time left
-         * out, null for none. */
-        fun newestRead(indexes: Map<String, String>): String? =
-            indexes.values.mapNotNull { text -> time(text)?.let { it to text } }
-                .maxWithOrNull(compareBy<Pair<Long, String>> { it.first }.then { a, b -> Py.CODE_POINT_ORDER.compare(a.second, b.second) })
-                ?.second
-
-        /** stamps.parse: [text]'s instant, null for none (or one outside the years a time can be in). */
-        private fun time(text: String): Long? = try {
-            Stamps.parse(text)
-        } catch (_: ArithmeticException) {
-            null
-        }
-
-        private fun counted(n: Int, noun: String) = if (n == 1) "$n $noun" else "$n ${noun}s"
-
-        private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
         private const val CONFLICT = "conflict"
         private const val FAILED = "failed"
         private val SIDES = mapOf("here" to Side.HERE, "there" to Side.THERE, "skip" to Side.SKIP)

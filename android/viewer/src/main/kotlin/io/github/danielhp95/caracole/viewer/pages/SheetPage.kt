@@ -91,7 +91,7 @@ object SheetPage {
         val pageTitle = if (sheet.artist.isNotEmpty()) "$title · ${sheet.artist}" else title
         val names = namesTable("hanzi" in data, listOf(title, sheet.artist, pageTitle))
         val tuning = (data["tuningName"] as? JsonPrimitive)?.content
-        val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export, guitar = i.guitar.isNotEmpty(),
+        val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export, guitar = i.guitar.isNotEmpty() && !listsGuitar(i.kinds),
                         names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null) +
             Inline.jsonBlock("song", JsonObject(data)) +
             (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "")
@@ -202,12 +202,22 @@ object SheetPage {
             PageConstants.VERSION_LIST
     }
 
-    /** _with_guitar: [controls] with the Guitar Pro row after Hide controls, when the song has Guitar Pro files. */
+    /** page.lists_guitar: whether the version list [kinds] gives the page holds a Guitar Pro group, which then links
+     * the song's Guitar Pro files in place of the settings' row (one way to each file, never two and never none). */
+    fun listsGuitar(kinds: JsonObject?): Boolean {
+        val groups = kinds?.get("groups") as? JsonArray ?: return false
+        return groups.any { g ->
+            g is JsonObject && (g["kind"] as? JsonPrimitive)?.let { it.isString && it.content == "guitar" } == true &&
+                (g["items"] as? JsonArray)?.isNotEmpty() == true
+        }
+    }
+
+    /** _with_guitar: [controls] with the Guitar Pro row after All chord shapes, when the song has Guitar Pro files. */
     private fun withGuitar(controls: String, guitar: Boolean): String {
         if (!guitar) return controls
-        val at = controls.indexOf(PageConstants.FULL_ROW)
+        val at = controls.indexOf(PageConstants.GUITAR_AFTER)
         if (at < 0) return controls
-        val end = at + PageConstants.FULL_ROW.length
+        val end = at + PageConstants.GUITAR_AFTER.length
         return controls.substring(0, end) + PageConstants.GUITAR_ROW + controls.substring(end)
     }
 

@@ -66,13 +66,13 @@
    "letters": "YT"
   },
   "auto": {
-   "name": "the audio (auto-chords)",
+   "name": "your own audio",
    "letters": "♪",
    "glyph": true
   },
   "inbox": {
    "name": "your inbox",
-   "letters": "↓",
+   "letters": "IN",
    "glyph": true
   }
  },
@@ -220,7 +220,6 @@
   ],
   "fileLabels": [
    "PDF",
-   "PDF, Traditional",
    "Phone page",
    "ChordPro"
   ]
