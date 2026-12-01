@@ -137,6 +137,10 @@ SONG_COLUMNS = ("status", "review", "match_decision", "match_step", "match_score
 VERSION_COLUMNS = ("provider", "tab_id", "slot", "kind", "rating", "votes", "version", "label", "coverage", "url",
                    "raw", "fetched_at", "pick_rank", "gone")
 # The per-song kv a song unit carries (songs._PER_SONG_KV's): which kept versions are yours, and which can't be.
+# A song document's names (``_names``), and a version's columns that are numbers or none (rank.py and keys.py add
+# them up).
+NAMES = frozenset({"artist", "artists", "title", "album", "duration_ms", "variant"})
+NUMBERS = ("rating", "votes", "coverage")
 CARRIED_KV = ("sheet_versions:yours:", "sheet_versions:unkeepable:", "sheet_versions:same:")
 LYRICS_FILES = ("lyrics.txt", "lyrics.lrc")
 # What a version's raw record holds that is no part of its unit, by provider: UG's tab page gives a tab's rating and
@@ -1244,7 +1248,8 @@ def apply_units(conn: sqlite3.Connection, cfg, source: UnitSource, wanted: Seque
                 # A document whose digest checks out may still lack what the take reads beyond its value (a file's
                 # kept_rank, a tombstone's removed_at, a setting's parts): left, whole, as any unit that can't be.
                 raise UnitError(f"its entry can't be read ({type(e).__name__}: {e})") from e
-        except (UnitError, PeerError, OverridesError, SongbookError, OSError, ValueError, sqlite3.IntegrityError) as e:
+        except (UnitError, PeerError, OverridesError, SongbookError, OSError, ValueError, ArithmeticError,
+                sqlite3.IntegrityError) as e:
             done.left.append((unit_id, str(e)))
             if on_unit is not None:
                 on_unit(unit_id, "left", str(e))
@@ -1275,7 +1280,7 @@ def _digests_here(conn: sqlite3.Connection, cfg) -> tuple[dict[str, str], str | 
 def _apply(conn, cfg, source: UnitSource, unit_id: str, doc: Mapping[str, Any] | None, now: str,
            done: Applied) -> None:
     from caracole import overrides as ov
-    from caracole.songbook import SongbookSong, check_setting, put_songbook, songbooks_file
+    from caracole.songbook import SongbookSong, check_setting, name_key, put_songbook, songbooks_file
     from caracole.songs import find_song, forget_removed, removed_song
 
     kind, _, rest = unit_id.partition("/")
@@ -1299,6 +1304,8 @@ def _apply(conn, cfg, source: UnitSource, unit_id: str, doc: Mapping[str, Any] |
     elif kind == "songbook":
         songs = None
         if doc is not None:
+            if name_key(str(doc["name"])) != rest:  # its name is another songbook's here: never that one
+                raise UnitError(f"its name, {str(doc['name'])!r}, is another songbook's")
             songs = [SongbookSong(str(text), check_setting(**dict(parts)) or None) for text, parts in doc["songs"]]
         name = str(doc["name"]) if doc is not None else _songbook_name(cfg, rest)
         if name is not None:
@@ -1377,13 +1384,14 @@ def _names_of(doc: Mapping[str, Any], key: str) -> dict[str, Any]:
 
     names = doc["names"]
     artist, title, artists = names.get("artist"), names.get("title"), names.get("artists")
-    if not (isinstance(artist, str) and artist.strip() and isinstance(title, str) and isinstance(artists, list)
+    if not set(names) <= NAMES or not (isinstance(artist, str) and artist.strip() and isinstance(title, str) and isinstance(artists, list)
             and all(isinstance(a, str) for a in artists)):
         raise UnitError("its names can't be read")
     if identity_key(artist, title) != key:
         raise UnitError(f"its names, {artist} - {title}, are another song's here (different caracole versions?)")
     album, duration, variant = names.get("album"), names.get("duration_ms"), names.get("variant")
-    if not ((album is None or isinstance(album, str)) and (duration is None or type(duration) is int)
+    if not ((album is None or isinstance(album, str)) and (duration is None or (type(duration) is int
+                                                                             and _storable(duration)))
             and (variant is None or isinstance(variant, str))):
         raise UnitError("its album, duration or variant can't be read")
     return {"artist": artist, "title": title, "artists": list(artists), "album": album, "duration_ms": duration,
@@ -1510,26 +1518,44 @@ def _json_text(value: Any) -> bool:
 def _check_storable(doc: Mapping[str, Any]) -> None:
     """TypeError, saying what, for a song's document holding what this library can't store as caracole reads it
     (one whose digest checks out may still: a damaged file, another's caracole): a record's or a version's value
-    SQLite can't hold, its match candidates, a version's raw record or a record of its kept versions (``CARRIED_KV``) that isn't JSON.
-    So the unit is left, whole, and the library page never meets it."""
+    SQLite can't hold, its match candidates that aren't a list of objects, a version's raw record that isn't a JSON
+    object, a version's tab that isn't text or a rating, votes or coverage that isn't a number, a record of its kept
+    versions (``CARRIED_KV``) that isn't JSON or names another song (its key past the song's id neither empty nor
+    ``:…``). So the unit is left, whole, and the library page and the render never meet it (as the phone checks it:
+    SongTake.kt)."""
     for c in SONG_COLUMNS:
         if not _storable(doc["song"].get(c)):
             raise TypeError(f"its record's {c} that can't be stored")
     candidates = doc["song"].get("match_candidates")
-    if isinstance(candidates, str) and not _json_text(candidates):  # as the phone checks it (SongTake.kt)
-        raise TypeError("its match candidates that aren't JSON")
+    if isinstance(candidates, str):
+        if not _json_text(candidates):
+            raise TypeError("its match candidates that aren't JSON")
+        read = json.loads(candidates)
+        if not isinstance(read, list) or not all(isinstance(c, dict) for c in read):
+            raise TypeError("its match candidates that aren't a list of objects")
     for version in doc["versions"]:
         for c in VERSION_COLUMNS:
             if not _storable(version.get(c)):
                 raise TypeError(f"a version's {c} that can't be stored")
-        if version.get("raw") is not None and not _json_text(version["raw"]):
-            raise TypeError("a version's raw record that isn't JSON")
+        if not isinstance(version.get("tab_id"), str):
+            raise TypeError("a version's tab_id that isn't text")
+        for c in NUMBERS:
+            if version.get(c) is not None and (isinstance(version[c], (bool, str))):
+                raise TypeError(f"a version's {c} that isn't a number")
+        if version.get("raw") is not None:
+            if not _json_text(version["raw"]):
+                raise TypeError("a version's raw record that isn't JSON")
+            if not isinstance(json.loads(version["raw"]), dict):
+                raise TypeError("a version's raw record that isn't a JSON object")
         for f in version["files"]:
             if not _storable(f["kept_rank"]):
                 raise TypeError("a kept file's rank that can't be stored")
-    for value in doc.get("kv", {}).values():
+    for name, value in doc.get("kv", {}).items():
         if not _json_text(value):
             raise TypeError("a record of its kept versions that isn't JSON")
+        more = str(name).partition("|")[2]
+        if more and not more.startswith(":"):
+            raise TypeError(f"a record of its kept versions, {str(name)!r}, that isn't its own")
 
 
 def _fetched(source: UnitSource, key: str, name: str, sha256: str) -> bytes:

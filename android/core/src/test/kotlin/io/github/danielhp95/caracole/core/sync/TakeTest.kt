@@ -334,7 +334,7 @@ class TakeTest {
         for ((doc, why) in listOf(
             hysteria(kv = """{"sheet_versions:same:|": "not json"}""") to "its entry can't be read (TypeError: a record of its kept versions that isn't JSON)",
             hysteria(raw = "not json") to "its entry can't be read (TypeError: a version's raw record that isn't JSON)",
-            hysteria(raw = "[1]") to "its entry can't be read (TypeError: a version's raw record that isn't JSON)",
+            hysteria(raw = "[1]") to "its entry can't be read (TypeError: a version's raw record that isn't a JSON object)",
             hysteria(candidates = "not json") to "its entry can't be read (TypeError: its match candidates that aren't JSON)",
         )) {
             val phone = phone()

@@ -315,7 +315,9 @@ object SyncReplay : AreaReplay {
         same("left", left.map { it.first }, done.left.map { it.first })
         for ((want, got) in left.zip(done.left)) {
             if (want.second.startsWith("changed ") || want.second.startsWith("a kept file named") ||
-                want.second.endsWith("no such file is kept") || want.second.contains(" came other than it is there")) {
+                want.second.endsWith("no such file is kept") || want.second.contains(" came other than it is there") ||
+                want.second.startsWith("its entry can't be read (TypeError: ") || want.second.startsWith("its name, ") ||
+                want.second == "its names can't be read" || want.second == "its album, duration or variant can't be read") {
                 same("${got.first} left saying", want.second, got.second) // the compare-and-swap's and the take's words
             } else {
                 misses.check(got.second.isNotEmpty()) { "$case: ${got.first} left saying nothing" }

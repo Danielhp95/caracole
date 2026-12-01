@@ -56,6 +56,8 @@ internal class SongTake(private val db: Db, private val store: LibraryStore, pri
 
     fun take(): Taken {
         val names = names()
+        val record = need(doc, "song") as? JsonObject ?: throw UnitError("its record can't be read")
+        checkShapes(record)
         val here = Songs.byKey(db, key)
         val folderHere = here?.let { store.folderOf(it).toPath() }
 
@@ -71,8 +73,6 @@ internal class SongTake(private val db: Db, private val store: LibraryStore, pri
                 shas[name] = sha
             }
         }
-        val record = need(doc, "song") as? JsonObject ?: throw UnitError("its record can't be read")
-        checkJsonCells(record)
         val lyrics = LyricsFiles.of((record["lyrics_json"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
         val before = here?.let { song ->
             db.query("SELECT name FROM files WHERE song_id = ?", song.id) { it.text(0)!! }.toSet()
@@ -172,7 +172,7 @@ internal class SongTake(private val db: Db, private val store: LibraryStore, pri
         for ((name, value) in carried) {
             val prefix = name.substringBefore('|')
             val more = name.substringAfter('|', "")
-            if (prefix in CARRIED_KV) db.kvSet("$prefix$id$more", json(text(value), "a record of its kept versions that isn't JSON"))
+            if (prefix in CARRIED_KV) db.kvSet("$prefix$id$more", text(value))
         }
     }
 
@@ -190,21 +190,46 @@ internal class SongTake(private val db: Db, private val store: LibraryStore, pri
 
     private fun notJson(what: String) = UnitError("its entry can't be read (TypeError: $what)")
 
-    /** The document's text cells read as JSON, checked before anything is written ([json]): the record's match
-     * candidates, and each version's raw record, a JSON object or none (versions._row's "{}"). */
-    private fun checkJsonCells(record: JsonObject) {
-        (record["match_candidates"] as? JsonPrimitive)?.takeIf { it.isString }
-            ?.let { json(it.content, "its match candidates that aren't JSON") }
+    /** peer_sync._check_storable's shapes, checked before anything is fetched or written, in its words and order:
+     * the record's match candidates a JSON list of objects; each version's tab text, its rating, votes and coverage
+     * numbers or none, its raw record a JSON object or none (versions._row's "{}"); each carried record JSON, under
+     * the song's own id (its key past it empty or `:…`). So no unit stores what the library page or the render can't
+     * read. */
+    private fun checkShapes(record: JsonObject) {
+        (record["match_candidates"] as? JsonPrimitive)?.takeIf { it.isString }?.let {
+            val read = PyJson.loads(json(it.content, "its match candidates that aren't JSON"))
+            if (read !is JsonArray || read.any { c -> c !is JsonObject }) throw notJson(CANDIDATES)
+        }
         for (version in versions()) {
-            val raw = (version["raw"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            if (raw.isNullOrEmpty()) continue
-            if (PyJson.loads(json(raw, RAW)) !is JsonObject) throw notJson(RAW)
+            val tab = version["tab_id"]
+            if (tab !is JsonPrimitive || !tab.isString) throw notJson("a version's tab_id that isn't text")
+            for (c in NUMBERS) {
+                val value = version[c] as? JsonPrimitive ?: continue
+                if (value.isString || value.content == "true" || value.content == "false") {
+                    throw notJson("a version's $c that isn't a number")
+                }
+            }
+            val raw = version["raw"] ?: continue
+            if (raw is JsonNull) continue
+            val text = (raw as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw notJson(RAW_TEXT)
+            if (PyJson.loads(json(text, RAW_TEXT)) !is JsonObject) throw notJson(RAW)
+        }
+        val carried = doc["kv"] ?: JsonObject(emptyMap())
+        if (carried !is JsonObject) throw UnitError("its records can't be read")
+        for ((name, value) in carried) {
+            val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw notJson(KV_TEXT)
+            json(text, KV_TEXT)
+            val more = name.substringAfter('|', "")
+            if (more.isNotEmpty() && !more.startsWith(":")) {
+                throw notJson("a record of its kept versions, ${PyRepr.str(name)}, that isn't its own")
+            }
         }
     }
 
     /** peer_sync._names_of: the document's names, checked: they are the song of the unit's key here. */
     private fun names(): Names {
         val names = need(doc, "names") as? JsonObject ?: throw UnitError("its names can't be read")
+        if (!NAMES.containsAll(names.keys)) throw UnitError("its names can't be read")
         val artist = string(names["artist"])
         val title = string(names["title"])
         val artists = (names["artists"] as? JsonArray)?.map { string(it) }
@@ -319,8 +344,16 @@ internal class SongTake(private val db: Db, private val store: LibraryStore, pri
         /** peer_sync.CARRIED_KV: the per-song kv a song unit carries, keyed `<prefix>|<rest>` in its document. */
         val CARRIED_KV = listOf("sheet_versions:yours:", "sheet_versions:unkeepable:", "sheet_versions:same:")
 
-        /** peer_sync._check_storable's words for a version's raw record it can't store. */
-        private const val RAW = "a version's raw record that isn't JSON"
+        /** peer_sync._check_storable's words for a version's raw record, its candidates and its records it can't
+         * store; peer_sync.NUMBERS, a version's columns that are numbers or none. */
+        private const val RAW_TEXT = "a version's raw record that isn't JSON"
+        private const val RAW = "a version's raw record that isn't a JSON object"
+        private const val CANDIDATES = "its match candidates that aren't a list of objects"
+        private const val KV_TEXT = "a record of its kept versions that isn't JSON"
+        private val NUMBERS = listOf("rating", "votes", "coverage")
+
+        /** peer_sync.NAMES: a song document's names. */
+        private val NAMES = setOf("artist", "artists", "title", "album", "duration_ms", "variant")
 
         private fun string(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
 

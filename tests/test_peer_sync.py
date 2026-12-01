@@ -4,6 +4,7 @@ and each unit taken from the other (FORMAT 3: the peer's names as written, its f
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
 import httpx
@@ -15,9 +16,10 @@ from caracole import index_transfer
 from caracole import peer_sync as sync
 from caracole.db import kv_get, kv_set, kv_set_json
 from caracole.library import keep_file, song_dir
-from caracole.overrides import add_block, add_version, load_overrides
+from caracole.overrides import Overrides, add_block, add_version, load_overrides
 from caracole.songbook import Songbook, SongbookSong
 from caracole.songs import find_song, mark_removed, removed_song
+from caracole.todo import write_pages
 from caracole.versions import upsert_version
 from caracole.viewer.version import Setting
 from caracole.wanted import append_wanted, sync_wanted
@@ -798,6 +800,15 @@ def _set_kv(value):
     (_set_song("match_candidates", "[{not json"), "its match candidates that aren't JSON"),
     (_set_kv("[1, 2"), "a record of its kept versions that isn't JSON"),
     (_set_kv(["1"]), "a record of its kept versions that isn't JSON"),
+    (_set_version("raw", "5"), "a version's raw record that isn't a JSON object"),
+    (_set_version("raw", "null"), "a version's raw record that isn't a JSON object"),
+    (_set_version("raw", "[]"), "a version's raw record that isn't a JSON object"),
+    (_set_version("rating", "high"), "a version's rating that isn't a number"),
+    (_set_version("votes", "many"), "a version's votes that isn't a number"),
+    (_set_version("coverage", "x"), "a version's coverage that isn't a number"),
+    (_set_version("tab_id", 1.5), "a version's tab_id that isn't text"),
+    (_set_song("match_candidates", '{"a": 1}'), "its match candidates that aren't a list of objects"),
+    (_set_song("match_candidates", "[1, 2]"), "its match candidates that aren't a list of objects"),
 ])
 def test_a_song_document_holding_what_this_library_cant_store_is_left_and_the_others_taken(tmp_path, alter, why):
     here, there = Library(tmp_path / "here"), Library(tmp_path / "there")
@@ -812,6 +823,40 @@ def test_a_song_document_holding_what_this_library_cant_store_is_left_and_the_ot
     assert done.left == [(odd, f"its entry can't be read (TypeError: {why})")]
     assert find_song(here.conn, creep.key) is None
     assert "Creep" not in (here.cfg.wanted_file.read_text(encoding="utf-8") if before is None else "")
+    write_pages(here.conn, here.cfg, Overrides(), datetime(2026, 12, 1, tzinfo=timezone.utc))  # the pages still build
+
+
+@pytest.mark.parametrize("alter, why", [
+    (lambda doc: doc["names"].update(zzz={"deep": 1}), "its names can't be read"),
+    (lambda doc: doc["names"].update(duration_ms=2 ** 70), "its album, duration or variant can't be read"),
+    (lambda doc: doc["names"].update(duration_ms=-(2 ** 63) - 1), "its album, duration or variant can't be read"),
+])
+def test_a_song_whose_names_this_library_cant_hold_is_left_and_the_next_taken(tmp_path, alter, why):
+    here, there = Library(tmp_path / "here"), Library(tmp_path / "there")
+    creep = there.song("Radiohead", "Creep")
+    wall = there.song("Oasis", "Wonderwall", sheet=b"[Em]Today", tab="303")
+    odd = f"song/{creep.key}"
+    source = _Altered(there, odd, alter)
+    done = sync.apply_units(here.conn, here.cfg, source, source.wanted(odd, f"song/{wall.key}"),
+                            "2026-11-15T00:00:00Z")
+    assert done.taken == [f"song/{wall.key}"] and done.left == [(odd, why)]
+    assert find_song(here.conn, creep.key) is None
+
+
+@pytest.mark.parametrize("name, taken", [("sheet_versions:yours:|7", False), ("sheet_versions:yours:|", True),
+                                         ("sheet_versions:same:|:101", True), ("sheet_versions:same:|x:1", False)])
+def test_a_carried_record_is_taken_only_under_its_own_songs_id(tmp_path, name, taken):
+    here, there = Library(tmp_path / "here"), Library(tmp_path / "there")
+    creep = there.song("Radiohead", "Creep")
+    odd = f"song/{creep.key}"
+    source = _Altered(there, odd, lambda doc: doc.update(kv={name: "[1]"}))
+    done = sync.apply_units(here.conn, here.cfg, source, source.wanted(odd), "2026-11-15T00:00:00Z")
+    if taken:
+        assert done.taken == [odd]
+    else:
+        assert done.left == [(odd, f"its entry can't be read (TypeError: a record of its kept versions, {name!r}, "
+                                   "that isn't its own)")]
+        assert here.conn.execute("SELECT count(*) FROM kv WHERE key LIKE 'sheet_versions:%'").fetchone()[0] == 0
 
 
 def test_a_take_that_cant_write_the_songs_line_leaves_wanted_txt_as_it_was(tmp_path):
@@ -829,3 +874,21 @@ def test_a_take_that_cant_write_the_songs_line_leaves_wanted_txt_as_it_was(tmp_p
     assert done.taken == [] and [u for u, _ in done.left] == [unit]
     assert find_song(here.conn, creep.key) is not None
     assert here.cfg.wanted_file.read_bytes() == before
+
+
+def test_a_songbook_unit_whose_name_keys_to_another_songbook_is_left(tmp_path):
+    here = Library(tmp_path / "here")
+    here.songbook("Campfire", ["Oasis - Wonderwall"])
+    unit, doc = "songbook/other book", {"name": "Campfire", "songs": []}
+
+    class Source:
+        def unit(self, unit_id):
+            return json.loads(json.dumps(doc)) if unit_id == unit else None
+
+        def file(self, key, name, sha256):
+            raise AssertionError("no file")
+
+    done = sync.apply_units(here.conn, here.cfg, Source(), [(unit, sync.digest_of(sync.value_of_document(unit, doc)))],
+                            "2026-11-15T00:00:00Z")
+    assert done.taken == [] and done.left == [(unit, "its name, 'Campfire', is another songbook's")]
+    assert [(b.name, [s.text for s in b.songs]) for b in here.books()] == [("Campfire", ["Oasis - Wonderwall"])]
