@@ -5412,6 +5412,32 @@
   // The list of requests, once there are two or more: one line each, not read out (the songs' lines are), with no
   // steps (the songs' lines have them); a song's name opens its sheet once it is Ready. A songbook's change, or a
   // removal, is left out: its songbook or line, where it was asked for, says how it goes.
+  // While the tray shows, the lines of "Just requested" it lists are out of sight (library.css) but keep speaking:
+  // their controls leave the tab order meanwhile (each one's tabindex kept in data-tray-tab, put back as the tray
+  // goes), so the keyboard never lands on what no one sees. A line drawn again is seen to by the observer.
+  const TABBABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+  const trayTabs = () => {
+    const box = byId("requested-list");
+    if (!box) return;
+    const away = document.body.classList.contains("with-tray");
+    for (const line of box.children) {
+      const hide = away && !line.classList.contains("untaken");
+      for (const c of line.querySelectorAll(hide ? TABBABLE : "[data-tray-tab]")) {
+        if (hide && c.dataset.trayTab === undefined) {
+          c.dataset.trayTab = c.getAttribute("tabindex") === null ? "" : c.getAttribute("tabindex");
+          c.setAttribute("tabindex", "-1");
+        } else if (!hide && c.dataset.trayTab !== undefined) {
+          if (c.dataset.trayTab === "") c.removeAttribute("tabindex");
+          else c.setAttribute("tabindex", c.dataset.trayTab);
+          delete c.dataset.trayTab;
+        }
+      }
+    }
+  };
+  if (byId("requested-list")) {
+    new MutationObserver(trayTabs).observe(byId("requested-list"), { childList: true, subtree: true,
+      attributes: true, attributeFilter: ["class"] });
+  }
   const trayShow = (view) => {
     if (!tray || view.kind === "songbook" || view.kind === "remove" || quiet.has(Number(view.id))) return;
     const id = Number(view.id);
@@ -5439,6 +5465,7 @@
       : plural(shown.length, "request") + " · done";
     tray.hidden = trayClosed || shown.length < 2;
     document.body.classList.toggle("with-tray", !tray.hidden);
+    trayTabs();
   };
   // The lines drawn again from what the library has now: a request is over. Each keeps its request line. A
   // removal done leaves its song's line saying so. Each brings the songbooks as they are now (a songbook's change,
@@ -5923,6 +5950,7 @@
         trayClosed = true;
         tray.hidden = true;
         document.body.classList.remove("with-tray");
+        trayTabs();
       });
     }
     // The request form, under the results: a line for the song at once, under the bar, which says how its

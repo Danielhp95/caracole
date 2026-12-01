@@ -519,6 +519,32 @@ def test_two_requests_show_in_the_tray_alone_never_also_under_just_requested(ser
     assert lists["journal"] == ["Journal"], lists
 
 
+def test_tab_from_the_box_never_lands_on_a_line_the_tray_hides(serve, cfg, conn, tmp_path):
+    # The lines of "Just requested" the tray lists are out of sight but still speak: their controls are out of the tab
+    # order meanwhile, so a keyboard never lands on a button no one can see.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)
+    url = serve(runner, TWO_REQUESTED)
+    try:
+        with browser.Browser(tmp_path / "chrome") as page:
+            page.open(url)
+            assert page.wait("document.body.hasAttribute('data-lists')", 30)
+            page.js("document.getElementById('q').focus()")
+            landed = []
+            for _ in range(40):
+                page.press("Tab")
+                landed.append(page.js("""(() => { const a = document.activeElement;
+                  const line = a && a.closest && a.closest('#requested article');
+                  return line ? [a.tagName, a.textContent.trim(), line.checkVisibility()
+                    && line.getBoundingClientRect().width > 1] : null; })()"""))
+            hidden = [x for x in landed if x is not None and not x[2]]
+            assert hidden == [], hidden
+            # Their live regions still speak.
+            assert page.js("document.querySelectorAll('#requested article [role=\"status\"]').length") == 2
+    finally:
+        runner.hold.set()
+
+
 @pytest.mark.parametrize("mode", ["refused", "unreachable"])
 def test_a_request_the_tray_doesnt_list_says_its_words_under_the_box_beside_the_tray(serve, cfg, conn, tmp_path,
                                                                                       mode):
