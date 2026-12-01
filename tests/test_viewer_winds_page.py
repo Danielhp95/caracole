@@ -15,7 +15,7 @@ import json
 from caracole.viewer import build_viewer, harp
 from caracole.viewer.harmony import chord_tones
 from caracole.viewer.theory import Key, parse_chord
-from caracole.viewer.winds import FLUTE, RECORDER, chord_notes, fingerings, scale_notes
+from caracole.viewer.winds import FLUTE, RECORDER, chord_notes, chord_steps, fingerings, scale_notes, whistle_fingerings, whistle_note
 
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.viewer_pages import viewer as open_viewer, written
@@ -86,7 +86,7 @@ def test_the_settings_offer_the_harmonica_the_flute_and_the_recorder(tmp_path):
         seen = b.js(SETTINGS)
         choose(b, "Recorder")
         recorder = b.js(SETTINGS)
-    assert [c[0] for c in seen["chips"]][-3:] == ["Harmonica", "Flute", "Recorder"]
+    assert [c[0] for c in seen["chips"]][5:8] == ["Harmonica", "Flute", "Recorder"]
     assert recorder["hash"] == "#inst=recorder" and not recorder["capo"] and "octave above" in recorder["hint"]
 
 
@@ -303,3 +303,115 @@ def test_a_songbooks_song_on_the_flute_reads_the_one_block_of_fingerings(tmp_pat
     harps = harp.header_line(Key(6, "aeolian"), chords_in(Key(6, "aeolian"), ["F#m", "D", "A", "E"]))
     assert line == [["key", "F#m · from the sheet"], ["inst", harps_of(harps)]]
     assert json.dumps(found)  # drawn, from the songbook's one block
+
+
+# --- the whistles: fingered in the key chosen ------------------------------------------------------------------------
+
+KEPT = "localStorage.getItem('caracole-viewer-variant')"
+
+
+def whistled(bottom: int, notes: list[int]) -> list[list]:
+    return [[n, found[0].text if (found := whistle_fingerings(n - bottom)) else None] for n in notes]
+
+
+def tabs_of(b: Browser) -> list[str]:
+    return b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+
+
+def test_the_whistle_tab_fingers_the_keys_scale_on_six_holes(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Tin whistle")
+        tabs = tabs_of(b)
+        seen = b.js(RAIL)
+        holes = b.js("[...document.querySelectorAll('#necks .inst-panel .wd-part svg.wd')].map((s) =>"
+                     " [s.querySelectorAll('.wd-key').length, s.querySelector('.wd-over') ? s.querySelector('.wd-over').textContent : null])")
+    assert tabs == ["Whistle", "Harmonica", "Harmony"]
+    assert [[n, f] for n, f, _ in seen["scale"]] == [[79, "xxxooo"], [81, "xxoooo"], [83, "xooooo"], [84, "oxxooo"],
+                                                     [86, "oxxxxx+"], [88, "xxxxxo+"], [90, "xxxxoo+"], [91, "xxxooo+"]]
+    assert [n for n, _ in holes] == [6] * 8
+    assert [o for _, o in holes] == [None] * 4 + ["+"] * 4
+
+
+def test_a_whistle_key_chosen_in_the_rail_refingers_every_note(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Tin whistle")
+        b.click('#necks [data-wind-chip="var-g"]')
+        assert b.wait("location.hash.includes('var=g')")
+        seen = b.js(RAIL)
+        where = [b.js("location.hash"), b.js("document.activeElement.dataset.windChip")]
+    assert [f for _, f, _ in seen["scale"]] == ["xxxxxx", "xxxxxo", "xxxxoo", "xxxooo", "xxoooo", "xooooo", "oooooo",
+                                                "oxxxxx+"]
+    assert seen["scale"][0][0] == 79 and where == ["#inst=whistle&var=g", "var-g"]
+
+
+def test_the_whistles_that_play_the_songs_key_well_are_marked(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Tin whistle")
+        fits = b.js("Object.fromEntries([...document.querySelectorAll('#necks [data-f=var] .chip')].map((c) =>"
+                    " [c.firstChild.textContent, c.querySelector('small') ? c.querySelector('small').textContent : '']))")
+    assert fits == {"C": "", "D": "fits", "Eb": "", "F": "", "G": "fits", "A": "", "Bb": ""}
+
+
+def test_each_chords_notes_are_fingered_from_the_whistles_lowest(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Tin whistle")
+        seen = b.js(RAIL)
+    assert [c for c, _ in seen["tones"]] == CHORDS
+    for chord, tones in seen["tones"]:
+        found = parse_chord(chord)
+        root = whistle_note(74, found.root)
+        assert [[n, f] for n, f, _ in tones] == whistled(74, [root + s for s in chord_steps(found)]), chord
+
+
+def test_a_note_past_two_octaves_is_named_with_no_chart_and_the_top_one_is_hard(tmp_path):
+    cho = "{title: High}\n{artist: Synthetic}\n{key: D}\n{comment: Verse}\n[C9]la [C#m9]la\n"
+    with open_viewer(tmp_path, written(tmp_path, cho), **DESKTOP) as b:
+        open_rail(b, "Tin whistle")
+        last = b.js("""[...document.querySelectorAll('#necks .wd-row')].map((r) => { const t = [...r.querySelectorAll('.wd-tone')].pop();
+          return [r.dataset.chord, t.querySelectorAll('[data-key]').length, t.querySelector('.wd-out') ? t.querySelector('.wd-out').textContent : null]; })""")
+    assert last[0][0] == "C9" and last[0][1] > 0 and last[0][2] == "hard"
+    assert last[1] == ["C#m9", 0, "out of range"]
+
+
+def test_a_whistles_card_and_strip_show_its_notes(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG) + "#inst=whistle") as b:
+        strip(b)
+        bare = b.js("[...document.querySelectorAll('#strip .wd-names')].map((s) => s.textContent)")
+        b.click('#sheet .c[data-c="3"]')  # Em
+        assert b.wait("document.getElementById('card-name').textContent === 'Em'")
+        card = b.js("[...document.querySelectorAll('#diagram svg.wd')].map((s) => [s.dataset.note | 0, s.dataset.fingering])")
+    assert bare[3] == "E G B"
+    assert card == whistled(74, [76, 79, 83])
+
+
+def test_a_sheet_with_no_key_draws_a_whistle_tab_with_no_scale(tmp_path):
+    from test_viewer_harmony_tab import NO_KEY
+
+    with open_viewer(tmp_path, written(tmp_path, NO_KEY) + "#inst=whistle", **DESKTOP) as b:
+        tabs = tabs_of(b)
+        seen = b.js("""[document.querySelectorAll('#necks .wd-part').length, document.querySelectorAll('#necks .wd-row').length,
+          document.querySelector('#necks .inst-panel').textContent.includes('fits'),
+          document.querySelector('#necks .inst-panel .hint').textContent]""")
+        b.js("document.querySelector('#necks [role=tab][data-tab=harmonica]').click()")
+        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmonica'")
+        none = b.js("document.querySelector('#necks .hw-none') !== null")
+    assert tabs == ["Whistle", "Harmonica"]
+    assert seen == [0, 0, False, "No key, so no scale to finger."] and none
+
+
+def test_the_low_whistle_keeps_its_own_key(tmp_path):
+    url = written(tmp_path, SONG)
+    with open_viewer(tmp_path, url, **DESKTOP) as b:
+        b.js("localStorage.setItem('caracole-viewer-variant', '{\"whistle\":\"g\"}')")
+        reload(b)
+        open_rail(b, "Low whistle")
+        seen = [b.js("location.hash"), b.js(RAIL)["scale"][0][:2]]
+    assert "var" not in seen[0] and seen[1] == [67, "xxxooo"]
+
+
+def test_no_sideways_scroll_at_390_px_on_the_whistle_sheet(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG + "[C13]la [Bb11]la [G7#9]la [Dm9]la\n")) as b:
+        open_rail(b, "Tin whistle")
+        seen = b.js("[document.documentElement.scrollWidth, Math.min(...[...document.querySelectorAll('#necks .chip')]"
+                    ".map((c) => c.getBoundingClientRect().height))]")
+    assert seen[0] == 390 and seen[1] >= 44

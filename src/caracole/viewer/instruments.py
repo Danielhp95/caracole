@@ -124,7 +124,7 @@ WHISTLE = Instrument("whistle", "Tin whistle", "wind", capo=False, voice="whistl
                                Variant("g", "G", "in G", 79), Variant("a", "A", "in A", 69),
                                Variant("bb", "Bb", "in Bb", 70)))
 LOW_WHISTLE = Instrument("low-whistle", "Low whistle", "wind", capo=False, voice="low-whistle", easy="whistle",
-                         layout="whistle", variant="d",
+                         layout="whistle", variant="d", tab="Low wh.",  # "Low whistle" overflows the rail at 1200 px
                          about="Low whistle: the tin whistle's fingerings, lower, in the key you choose.",
                          variants=(Variant("c", "C", "in C", 60), Variant("d", "D", "in D", 62),
                                    Variant("eb", "Eb", "in Eb", 63), Variant("e", "E", "in E", 64),

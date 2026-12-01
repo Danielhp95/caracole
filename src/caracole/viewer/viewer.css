@@ -1314,3 +1314,7 @@ a.ver-main .ver-name { color: var(--accent); }
 .necks .inst-panel { padding: calc(6px * var(--nk)) 0; }
 .necks .inst-panel svg.wd { width: calc(26px * var(--nk)); }
 .wd-head { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85em; }
+/* A whistle's six holes (winds.js): a "+" over an overblown note; under a note out of its chart, or at its hard top,
+   a word. */
+.wd-over { fill: var(--text); font: 700 10px system-ui, sans-serif; }
+.wd-out { color: var(--muted); font-size: .75em; font-weight: 500; }

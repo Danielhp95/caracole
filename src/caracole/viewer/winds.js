@@ -170,10 +170,24 @@
 
   // --- the flute and the recorder -------------------------------------------------------------------------------
   const facts = (view) => view.data.winds || null;
+  // A whistle's lowest note as it sounds (its variant's ``bottom``): the chart counts from it.
+  const isWhistle = (view) => view.instrument.layout === "whistle";
+  const bottomOf = (view) => (view.variant && Number.isInteger(view.variant.bottom) ? view.variant.bottom : null);
+  // Where a pitch class is played: on a whistle the lowest note at or above its lowest (winds.py whistle_note), on
+  // the others in C4 to B4 (data.winds.low).
+  const placed = (view, pc) => (isWhistle(view) ? bottomOf(view) + mod12(pc - bottomOf(view)) : facts(view).low + pc);
   const fingeringOf = (view, note) => {
-    const w = facts(view), at = note - w.low;
+    const w = facts(view);
+    if (isWhistle(view)) return ((w.whistle.chart || [])[note - bottomOf(view)] || [])[0] || null;
+    const at = note - w.low;
     if (view.instrument.layout === "flute") return (w.flute.notes[at] || [])[0] || null;
     return (w.recorder[prefs.recorder] || [])[at] || null;
+  };
+  // Whether a whistle's note is out of its chart ("out of range") or at its hard top ("hard"); "" otherwise.
+  const reach = (view, note) => {
+    if (!isWhistle(view)) return "";
+    const at = note - bottomOf(view), w = facts(view).whistle;
+    return at < 0 || at >= (w.chart || []).length ? "out of range" : at >= w.hard ? "hard" : "";
   };
   const say = (view, name) => (prefs.names === "solfege" && own.call(facts(view).solfege, name.charAt(0))
     ? facts(view).solfege[name.charAt(0)] + name.slice(1) : name);
@@ -183,15 +197,15 @@
     const steps = f === null || f === undefined ? null : view.data.windForms[f];
     const name = view.names[chord.root] + chord.rep[1] + (chord.bass === null ? "" : "/" + view.names[chord.bass]);
     const named = view.data.tones ? view.data.tones[name] : null;
-    if (!steps || !named || !facts(view)) return [];
+    if (!steps || !named || !facts(view) || (isWhistle(view) && bottomOf(view) === null)) return [];
     const names = named.split("|")[0].split(" ");
-    return steps.map((step, k) => [names[k] || "", facts(view).low + chord.root + step]);
+    return steps.map((step, k) => [names[k] || "", placed(view, chord.root) + step]);
   };
   const scaleOf = (view) => {
     const steps = view.key && view.data.keyScale ? view.data.keyScale[view.mode] : null;
-    if (!steps || !facts(view)) return [];
-    const tonic = tonicOf(view);
-    return steps.concat([12]).map((step) => [view.names[mod12(tonic + step)], facts(view).low + tonic + step]);
+    if (!steps || !facts(view) || (isWhistle(view) && bottomOf(view) === null)) return [];
+    const tonic = tonicOf(view), from = placed(view, tonic);
+    return steps.concat([12]).map((step) => [view.names[mod12(tonic + step)], from + step]);
   };
   // A note's fingering, the instrument's keys or holes down its length: pressed or covered filled, half covered
   // half filled, the others open; the svg says which note (data-note, as read) and how (data-fingering, the page's
@@ -202,18 +216,25 @@
     "trill-D": [22.5, 53, 1.8, 1.6], "trill-D#": [22.5, 63, 1.8, 1.6], Eb: [22.5, 74, 2.4, 1.7],
     "C#": [10, 82, 2.4, 1.7], C: [17, 82, 2.4, 1.7],
   };
+  const WHISTLE = {
+    L1: [13, 16, 4, 4], L2: [13, 26, 4, 4], L3: [13, 36, 4, 4], R1: [13, 50, 4, 4], R2: [13, 60, 4, 4],
+    R3: [13, 70, 4, 4],
+  };
   const RECORDER = {
     thumb: [5, 8, 3, 3], L1: [15, 14, 3.8, 3.8], L2: [15, 24, 3.8, 3.8], L3: [15, 34, 3.8, 3.8],
     R1: [15, 47, 3.8, 3.8], R2: [15, 57, 3.8, 3.8], R3: [15, 67, 3.8, 3.8], R4: [15, 77, 3.8, 3.8],
   };
   const fingering = (view, note, name) => {
     const states = fingeringOf(view, note);
-    const flute = view.instrument.layout === "flute";
-    const keys = flute ? facts(view).flute.keys : facts(view).recorder.holes;
-    const where = flute ? FLUTE : RECORDER;
+    const flute = view.instrument.layout === "flute", whistle = isWhistle(view);
+    const keys = flute ? facts(view).flute.keys : whistle ? facts(view).whistle.holes : facts(view).recorder.holes;
+    const where = flute ? FLUTE : whistle ? WHISTLE : RECORDER;
     const root = svg("svg", { viewBox: "0 0 26 88", role: "img", "aria-label": say(view, name) + " fingering",
       class: "wd", "data-note": note, "data-fingering": states || "" });
     if (!states) return root;
+    if (whistle && states.endsWith("+")) {  // overblown: a "+" over the holes
+      svg("text", { class: "wd-over", x: 13, y: 8, "text-anchor": "middle" }, root).textContent = "+";
+    }
     if (flute) svg("line", { class: "wd-split", x1: 9, y1: 40.5, x2: 21, y2: 40.5 }, root);
     keys.forEach((k, n) => {
       const state = states.charAt(n);
@@ -225,7 +246,7 @@
       const at = where[k];
       if (!at) return;
       const [x, y, rx, ry] = at;
-      const double = !flute && (k === "R3" || k === "R4");
+      const double = !flute && !whistle && (k === "R3" || k === "R4");
       if (double) {  // two small holes: both covered, the smaller alone (half), or neither
         svg("circle", { class: "wd-key" + (state === "x" ? " wd-on" : ""), cx: x - 2.4, cy: y, r: 2.4, "data-key": k }, root);
         svg("circle", { class: "wd-key" + (state !== "o" ? " wd-on" : ""), cx: x + 3, cy: y, r: 1.7, "data-key": k }, root);
@@ -244,6 +265,8 @@
       const one = el("span", "wd-tone", row);
       one.appendChild(fingering(view, note, name));
       el("span", "wd-name", one, say(view, name));
+      const out = reach(view, note);
+      if (out) el("span", "wd-out", one, out);
     }
     return row;
   };
@@ -273,6 +296,24 @@
       const names = line(box, "Note names", "wd-names");
       for (const [value, text] of [["letters", "A–G"], ["solfege", "Do–Si"]]) {
         names.appendChild(chipOf(text, "", prefs.names === value, "names-" + value, pick("names", value)));
+      }
+      if (isWhistle(view) && Array.isArray((view.data.winds.variants || {})[view.instrument.id])) {
+        // The whistle's key, a chip a variant, each marked "fits" whose easy keys hold the song's (data.easy.whistle:
+        // the tonics relative to the whistle's lowest note); the one played pressed.
+        const keys = line(box, "Key", "var");
+        const easy = view.key && view.data.easy && view.instrument.easy && view.data.easy[view.instrument.easy]
+          ? view.data.easy[view.instrument.easy][view.mode] || [] : [];
+        const tonic = view.key ? tonicOf(view) : null;
+        for (const [id, label, , bottom] of view.data.winds.variants[view.instrument.id]) {
+          const fits = tonic !== null && easy.some((e) => e[0] === mod12(tonic - bottom));
+          keys.appendChild(chipOf(label, fits ? "fits" : "", Boolean(view.variant) && view.variant.id === id,
+            "var-" + id, (e) => {
+              if (e && e.currentTarget && typeof e.currentTarget.focus === "function") {
+                e.currentTarget.focus({ preventScroll: true });
+              }
+              ui.setVariant(id);
+            }));
+        }
       }
       if (view.instrument.layout === "recorder") {
         const systems = line(box, "Fingering", "wd-system");
@@ -308,4 +349,6 @@
   kit.register("harmonica", harmonica);
   kit.register("flute", wind("flute"));
   kit.register("recorder", wind("recorder"));
+  kit.register("whistle", wind("whistle"));
+  kit.register("low-whistle", wind("low-whistle"));
 })();

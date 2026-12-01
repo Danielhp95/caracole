@@ -138,7 +138,8 @@ def test_on_an_own_tab_harmonys_key_neck_is_the_guitars_six_strings(tmp_path, mo
     assert pentatonic == "Em minor pentatonic, tonic E marked"
 
 
-@pytest.mark.parametrize(("name", "tab"), [("Flute", "Flute"), ("Recorder", "Recorder")])
+@pytest.mark.parametrize(("name", "tab"), [("Flute", "Flute"), ("Recorder", "Recorder"), ("Tin whistle", "Whistle"),
+                                         ("Low whistle", "Low wh.")])
 def test_the_wind_tabs_fit_at_1200_px(tmp_path, name, tab):
     with open_viewer(tmp_path, written(tmp_path, SONG), width=1200, height=800, mobile=False) as b:
         choose(b, name)

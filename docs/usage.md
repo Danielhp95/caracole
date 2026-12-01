@@ -2322,13 +2322,22 @@ what it means and the chord's notes on a circle or a keyboard. A sheet whose key
 tell has chord names only.
 
 **Instrument** changes how chords are drawn and heard, never the song: Guitar (the default),
-Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute or
-Recorder. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
+Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute,
+Recorder, Tin whistle or Low whistle. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
 keys**. The piano shows a keyboard, in root position and two inversions. The flute (concert pitch)
 and the soprano recorder show each note's fingering. Their own tab, first in the rail (and in the
 phone's sheet) in place of the guitar's necks, has the key's scale and each chord's notes,
 fingered. It switches the note names between A–G and Do–Si, and the recorder between baroque and
 German fingering. With an instrument's own tab, the guitar's key neck heads the Harmony tab.
+
+The tin whistle and the low whistle come in several keys, a whistle being named by its lowest note:
+the tin whistle in C, D, Eb, F or G (an octave above middle C) or A or Bb (below the D whistle), the
+low whistle in C, D, Eb, E, F or G, D the default of both. Their tab's **Key** chips choose one, and
+mark "fits" on each whistle whose easy keys hold the song's (its own key and the fourth above, and
+their relative minors). The key chosen is kept for every page, for each whistle apart, and the
+address names it (`var=c`) while it isn't D. Every note is fingered on six holes from the whistle's
+lowest; a "+" marks an overblown note, and a note past two octaves is "out of range" (the top one
+"hard"). Easy keys count from the whistle chosen.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
 harps that play the song, best first, each with its position. The harp played is the one tapped
