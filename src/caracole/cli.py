@@ -101,16 +101,26 @@ def _stopped(signum: int, frame: object) -> None:
     raise KeyboardInterrupt
 
 
-def stop_as_ctrl_c() -> None:
+def stop_as_ctrl_c() -> object | None:
     """SIGTERM, how caracole serve's runner and systemd stop a command, raises KeyboardInterrupt as Ctrl-C does, so
     every command's cleanup runs: yt-dlp, which runs in a session of its own, and demucs-rs are stopped with it
-    (youtube.py ``_stop``, separate.py) rather than left running. Only from the main thread, over the default."""
+    (youtube.py ``_stop``, separate.py) rather than left running. Only from the main thread, over the default: the
+    handler it replaced, for ``main`` to put back as it returns (None where it set none)."""
     if threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
-        signal.signal(signal.SIGTERM, _stopped)
+        return signal.signal(signal.SIGTERM, _stopped)
+    return None
 
 
 def main() -> None:
-    stop_as_ctrl_c()
+    was = stop_as_ctrl_c()
+    try:
+        _main()
+    finally:
+        if was is not None and threading.current_thread() is threading.main_thread():
+            signal.signal(signal.SIGTERM, was)  # in-process callers (the tests) keep theirs
+
+
+def _main() -> None:
     try:
         app()
     except Exception as e:  # a bug: one line for people, then the traceback, for whoever fixes it
