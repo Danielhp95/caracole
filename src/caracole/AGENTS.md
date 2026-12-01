@@ -739,7 +739,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   again. `read_have`'s count (`HAVE_SITEMAPS`) never refuses a body the route's 1 MiB lets through (a sitemap named
   in 6 bytes at the least), so its 413 is the one size refusal.
 - **Merge**: such a file into the database under the lock:
-  - refused whole (`TransferError`, status 2) for another schema or other columns, its words naming a copy caracole
+  - refused whole (`TransferError`, status 2) for another schema or other columns, or META `sites` that aren't a
+    list of names (the phone's merge alike; `POST /peer/index` then 400, the file unstaged), its words naming a copy caracole
     keeps (a sync's download, a staged export or import) as the file it is, never by its path, wherever they reach the
     Journal or the Sync sheet (`refusal_words`: "The other side's index export", "The file", "The index export");
   - else per site what the file read more recently:

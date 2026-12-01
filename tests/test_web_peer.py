@@ -489,3 +489,19 @@ def test_a_newer_part_asked_with_a_body_past_its_limit_or_of_what_this_side_cant
 def test_a_newer_part_asked_since_the_first_day_answers_every_row_never_a_500(phone_side, cfg):
     status, headers, body = _newer(phone_side, {"sites": ["ug"], "have": {"ug": {"since": "0001-01-01T00:00:00Z"}}})
     assert status == 200 and headers["Content-Type"] == "application/vnd.sqlite3", body
+
+
+def test_index_pages_whose_sites_arent_a_list_of_names_are_refused_and_unstaged(phone_side, cfg, tmp_path):
+    import sqlite3
+
+    from caracole import index_transfer
+
+    path = tmp_path / "odd.sqlite"
+    path.write_bytes(_index_export(tmp_path))
+    out = sqlite3.connect(path)
+    out.execute(f"UPDATE {index_transfer.META} SET value = '5' WHERE key = 'sites'")
+    out.commit()
+    out.close()
+    status, _, body = phone_side.ask("POST", "/peer/index", path.read_bytes(), kind="application/octet-stream")
+    assert status == 400 and "sites aren't a list of names" in json.loads(body)["error"]
+    assert not list((cfg.state_dir / "peer").glob("index-*"))

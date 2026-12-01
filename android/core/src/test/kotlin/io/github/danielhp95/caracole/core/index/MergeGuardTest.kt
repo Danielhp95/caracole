@@ -95,9 +95,12 @@ class MergeGuardTest {
             assertEquals(listOf("gtptabs", "musescore", "ireal"),
                          database.writeBlocking { IndexTransfer.merge(it, file, now) }.listed)
         }
-        val unreadable = export("UPDATE caracole_export SET value = 'not json' WHERE key = 'sites'")
-        TestDb.fresh(tmp.newFolder()).use { database ->
-            assertEquals(emptyList(), database.writeBlocking { IndexTransfer.merge(it, unreadable, now) }.listed)
+    }
+
+    @Test fun sitesThatArentAListOfNamesAreRefusedAsTheComputerRefusesThem() {
+        for (sites in listOf("not json", "5", "null", "[[\"ug\"]]", "\"ug\"")) {
+            val file = export("UPDATE caracole_export SET value = '$sites' WHERE key = 'sites'")
+            assertEquals("$file's sites aren't a list of names: it is no index export of caracole's", refused(file), sites)
         }
     }
 
