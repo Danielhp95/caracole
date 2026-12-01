@@ -2325,8 +2325,10 @@ tell has chord names only.
 Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute or
 Recorder. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
 keys**. The piano shows a keyboard, in root position and two inversions. The flute (concert pitch)
-and the soprano recorder show each note's fingering. Their row switches the note names between
-A–G and Do–Si, and the recorder between baroque and German fingering.
+and the soprano recorder show each note's fingering. Their own tab, first in the rail (and in the
+phone's sheet) in place of the guitar's necks, has the key's scale and each chord's notes,
+fingered. It switches the note names between A–G and Do–Si, and the recorder between baroque and
+German fingering. With an instrument's own tab, the guitar's key neck heads the Harmony tab.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
 harps that play the song, best first, each with its position. The **Harp** row picks one and

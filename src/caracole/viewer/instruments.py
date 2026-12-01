@@ -25,8 +25,8 @@ with no capo (``capo`` False: the piano) plays the chords as they sound, the cap
 - ``voice``: the sound strum.js makes for it ("guitar", "ukulele", "piano", "reed", "flute", "recorder");
 - ``sounds``: how many semitones its notes sound above where its music is written (0: at concert pitch);
 - ``about``: a line on it, the title of the settings' Instrument menu;
-- ``tab``: its name in short, on the overlay's tab that draws its necks ("Baritone"), where its own is too long for
-  the rail at its narrowest; "" for its ``name``;
+- ``tab``: its name in short, on the rail's first tab, its necks or its own drawing ("Baritone"), where its own is
+  too long for the rail at its narrowest; "" for its ``name``;
 - ``layout``: the entry of its family's table it plays ("flute", "recorder": winds.py's fingerings), "" for none;
 - ``variants``: the ways it comes that the player picks among (a whistle's keys), each a ``Variant``: ``id`` its
   name in the address (``var=``) and in the page's data, ``label`` its chip, ``name`` the words after the

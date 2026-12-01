@@ -1309,3 +1309,8 @@ a.ver-main .ver-name { color: var(--accent); }
 .hx.tone.draw .hx-note { stroke: var(--away); }
 .hx.tone.blow .hx-name { fill: var(--accent); }
 .hx.tone.draw .hx-name { fill: var(--away); }
+/* A wind's block in the rail's first tab (winds.js rail), the rail's sizes: its line on the instrument, then the
+   fingerings, each chart as wide as the rail's scale says. */
+.necks .inst-panel { padding: calc(6px * var(--nk)) 0; }
+.necks .inst-panel svg.wd { width: calc(26px * var(--nk)); }
+.wd-head { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85em; }

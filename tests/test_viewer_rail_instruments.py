@@ -5,11 +5,13 @@ kazoo (helpers/kazoo.py) and open the viewer in a Chromium of their own (helpers
 
 from __future__ import annotations
 
+import pytest
+
 from helpers.browser import CHROMIUM_MARKS
 from helpers.kazoo import kazoo
 from helpers.viewer_pages import harmony_tab, viewer as open_viewer, written
 
-from test_viewer_instruments_page import CAPO_2, DESKTOP, SONG, choose
+from test_viewer_instruments_page import CAPO_2, DESKTOP, SONG, TABS_FIT, choose
 
 pytestmark = CHROMIUM_MARKS
 
@@ -134,3 +136,32 @@ def test_on_an_own_tab_harmonys_key_neck_is_the_guitars_six_strings(tmp_path, mo
         pentatonic = b.js("document.querySelector('#harmony .kn svg').getAttribute('aria-label')")
     assert neck == [6, "Em scale, tonic E marked"]
     assert pentatonic == "Em minor pentatonic, tonic E marked"
+
+
+@pytest.mark.parametrize(("name", "tab"), [("Flute", "Flute"), ("Recorder", "Recorder")])
+def test_the_wind_tabs_fit_at_1200_px(tmp_path, name, tab):
+    with open_viewer(tmp_path, written(tmp_path, SONG), width=1200, height=800, mobile=False) as b:
+        choose(b, name)
+        b.js("document.querySelector('#panel [data-close]').click()")
+        assert b.wait("document.querySelector('#necks .inst-panel') !== null")
+        found = b.js(TABS_FIT)
+        tight = b.js("[...document.querySelectorAll('#necks [role=tab]')].every((t) => t.scrollWidth <= t.clientWidth)")
+    assert found == [[tab, True], ["Harmonica", True], ["Harmony", True]] and tight
+
+
+def test_a_songbook_goes_from_a_song_on_the_flute_to_the_guitars_necks(tmp_path):
+    from caracole.viewer.book import BookSong, build_songbook
+
+    from test_viewer_necks import to_song
+
+    songs = [BookSong("One", "Synthetic", cho=SONG, id="aaaa", start="inst=flute"),
+             BookSong("Two", "Synthetic", cho=CAPO_2, id="bbbb")]
+    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
+    path.parent.mkdir(parents=True)
+    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
+    with open_viewer(tmp_path, path.as_uri() + "#song-1", **DESKTOP) as b:
+        first = b.js(PANE)
+        to_song(b, 2)
+        second = b.js(PANE)
+    assert first["tabs"][0] == "Flute" and first["inst"] == "flute"
+    assert second["tabs"][0] == "Guitar" and second["necks"] > 0

@@ -25,15 +25,18 @@
   //                   key); each note read is data.winds.low + the root's pitch class as shown + a step, and the key's
   //                   scale data.winds.low + the tonic's + each of data.keyScale[mode], then 12; the notes' names are
   //                   data.tones' for the chord; each note's fingering, data.winds.flute.notes[note - low][0], or
-  //                   data.winds.recorder[system][note - low]. Their picture of a chord: its notes, each with its
-  //                   fingering; their settings row: the note names (A–G, or Do–Si: data.winds.solfege), the
-  //                   recorder's fingering (baroque or German), the key's scale and each chord's notes, fingered.
+  //                   data.winds.recorder[system][note - low] (which, by the instrument's ``layout``). Their
+  //                   picture of a chord: its notes, each with its fingering; the rail's first tab (``rail``, in
+  //                   the guitar's necks' place): the instrument's line, the note names (A–G, or Do–Si:
+  //                   data.winds.solfege), the recorder's fingering (baroque or German), the key's scale and each
+  //                   chord's notes, fingered; with no key, a hint.
   //                   The recorder sounds an octave above the notes it reads (data.instruments' ``sounds``).
   //
   // The note names and the recorder's fingering are the player's, kept for every page (localStorage
   // "caracole-viewer-winds": {"names": "letters" | "solfege", "recorder": "baroque" | "german"}), where the browser
-  // keeps anything. A choice redraws the page: the event "caracole:instruments" on document, which viewer.js answers
-  // by drawing it again, and the focus goes back to the chip pressed.
+  // keeps anything. A choice in the harmonica's settings row redraws the page: the event "caracole:instruments" on
+  // document, which viewer.js answers by drawing it again, and the focus goes back to the chip pressed; one in a
+  // wind's tab draws the tab again (the rail's ``ui.again``), the focus back on the chip now pressed.
   const kit = window.caracoleInstruments;
   if (!kit) return;
   const NS = "http://www.w3.org/2000/svg";
@@ -81,10 +84,13 @@
     b.addEventListener("click", onClick);
     return b;
   };
-  const line = (box, label) => {
+  // A labelled line of chips; ``f``, the focus's name for it in the rail (overlay.js: data-f), where it is drawn.
+  const line = (box, label, f) => {
     const row = el("div", "wd-line", box);
     el("span", "lab", row, label);
-    return el("span", "chips", row);
+    const chips = el("span", "chips", row);
+    if (f) chips.dataset.f = f;
+    return chips;
   };
 
   // --- a chord's row in a table by chord: the sheet's in the mode, else one of its alternatives -----------------
@@ -230,7 +236,7 @@
   const facts = (view) => view.data.winds || null;
   const fingeringOf = (view, note) => {
     const w = facts(view), at = note - w.low;
-    if (view.instrument.id === "flute") return (w.flute.notes[at] || [])[0] || null;
+    if (view.instrument.layout === "flute") return (w.flute.notes[at] || [])[0] || null;
     return (w.recorder[prefs.recorder] || [])[at] || null;
   };
   const say = (view, name) => (prefs.names === "solfege" && own.call(facts(view).solfege, name.charAt(0))
@@ -266,12 +272,13 @@
   };
   const fingering = (view, note, name) => {
     const states = fingeringOf(view, note);
-    const keys = view.instrument.id === "flute" ? facts(view).flute.keys : facts(view).recorder.holes;
-    const where = view.instrument.id === "flute" ? FLUTE : RECORDER;
+    const flute = view.instrument.layout === "flute";
+    const keys = flute ? facts(view).flute.keys : facts(view).recorder.holes;
+    const where = flute ? FLUTE : RECORDER;
     const root = svg("svg", { viewBox: "0 0 26 88", role: "img", "aria-label": say(view, name) + " fingering",
       class: "wd", "data-note": note, "data-fingering": states || "" });
     if (!states) return root;
-    if (view.instrument.id === "flute") svg("line", { class: "wd-split", x1: 9, y1: 40.5, x2: 21, y2: 40.5 }, root);
+    if (flute) svg("line", { class: "wd-split", x1: 9, y1: 40.5, x2: 21, y2: 40.5 }, root);
     keys.forEach((k, n) => {
       const state = states.charAt(n);
       if (k === "bell") {
@@ -282,7 +289,7 @@
       const at = where[k];
       if (!at) return;
       const [x, y, rx, ry] = at;
-      const double = view.instrument.id !== "flute" && (k === "R3" || k === "R4");
+      const double = !flute && (k === "R3" || k === "R4");
       if (double) {  // two small holes: both covered, the smaller alone (half), or neither
         svg("circle", { class: "wd-key" + (state === "x" ? " wd-on" : ""), cx: x - 2.4, cy: y, r: 2.4, "data-key": k }, root);
         svg("circle", { class: "wd-key" + (state !== "o" ? " wd-on" : ""), cx: x + 3, cy: y, r: 1.7, "data-key": k }, root);
@@ -314,32 +321,37 @@
       if (bare) return el("span", "wd-names", null, list.map(([name]) => say(view, name)).join(" "));
       return tones(view, list);
     },
-    panel(view, box) {
+    // The rail's first tab: its line, the note names (and the recorder's fingering), the key's scale and each
+    // chord's notes, fingered; with no key, a hint. A chip keeps the choice and draws the tab again (ui.again), the
+    // focus back on the chip now pressed (its line's data-f).
+    rail(view, pane, ui) {
+      const box = el("div", "inst-panel", pane);
+      el("p", "wd-head", box, String(view.instrument.about || ""));
       if (!facts(view)) return;
-      const names = line(box, "Note names");
+      const pick = (what, value) => (e) => {
+        prefs[what] = value;
+        keep();
+        if (e && e.currentTarget && typeof e.currentTarget.focus === "function") e.currentTarget.focus({ preventScroll: true });
+        ui.again();
+      };
+      const names = line(box, "Note names", "wd-names");
       for (const [value, text] of [["letters", "A–G"], ["solfege", "Do–Si"]]) {
-        names.appendChild(chipOf(text, "", prefs.names === value, "names-" + value, () => {
-          prefs.names = value;
-          keep();
-          again(id, "names-" + value);
-        }));
+        names.appendChild(chipOf(text, "", prefs.names === value, "names-" + value, pick("names", value)));
       }
-      if (id === "recorder") {
-        const systems = line(box, "Fingering");
+      if (view.instrument.layout === "recorder") {
+        const systems = line(box, "Fingering", "wd-system");
         for (const [value, text] of [["baroque", "Baroque"], ["german", "German"]]) {
-          systems.appendChild(chipOf(text, "", prefs.recorder === value, "recorder-" + value, () => {
-            prefs.recorder = value;
-            keep();
-            again(id, "recorder-" + value);
-          }));
+          systems.appendChild(chipOf(text, "", prefs.recorder === value, "recorder-" + value, pick("recorder", value)));
         }
       }
       const scale = scaleOf(view);
-      if (scale.length) {
-        const part = el("div", "wd-part", box);
-        el("p", "wd-title", part, view.key + " scale");
-        part.appendChild(tones(view, scale));
+      if (!scale.length) {
+        el("p", "hint", box, "No key, so no scale to finger.");
+        return;
       }
+      const part = el("div", "wd-part", box);
+      el("p", "wd-title", part, view.key + " scale");
+      part.appendChild(tones(view, scale));
       const rows = el("ul", "wl", box);
       for (const chord of view.chords) {
         const list = notesOf(view, chord);

@@ -54,6 +54,8 @@ PANEL = """(() => {
       li.querySelector('.wd-text') ? li.querySelector('.wd-text').getAttribute('href') : null]),
   };
 })()"""
+# The same of the rail's first tab, where a wind draws its block (``RAIL``).
+RAIL = PANEL.replace("document.getElementById('inst-panel')", "document.querySelector('#necks .inst-panel')")
 # The header's facts: each line's name and its value's text.
 FACTS = "[...document.querySelectorAll('#facts .fact')].map((r) => [r.dataset.fact, r.querySelector('dd').textContent])"
 
@@ -71,6 +73,16 @@ def open_on(b: Browser, name: str) -> None:
     """The settings open on the instrument ``name``."""
     choose(b, name)
     assert b.wait("!document.getElementById('inst-panel').hidden")
+
+
+def open_rail(b: Browser, name: str) -> None:
+    """The instrument ``name`` chosen, the settings closed, and its tab shown: the rail from 1200 px, the phone's
+    sheet below."""
+    choose(b, name)
+    b.js("document.querySelector('#panel [data-close]').click()")
+    if b.js("!document.getElementById('necks-open').hidden"):
+        b.click("#necks-open")  # below 1200 px: the phone's sheet
+    assert b.wait("document.querySelector('#necks .inst-panel') !== null")
 
 
 # --- the harmonica: the harps for the song, under the key line -----------------------------------------------------
@@ -185,16 +197,18 @@ def fingered(wind, notes: list[int], system: str | None = None) -> list[tuple[in
     return [[n, fingerings(wind, n, system=system)[0].text] for n in notes]
 
 
-def test_the_flute_row_fingers_the_keys_scale_and_each_chords_notes(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
-        open_on(b, "Flute")
-        letters = b.js(PANEL)
+def test_the_flute_tab_fingers_the_keys_scale_and_each_chords_notes(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Flute")
+        letters = b.js(RAIL)
+        tabs = b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
         b.js("document.querySelector('[data-wind-chip=\"names-solfege\"]').click()")
-        solfege = b.js(PANEL)
+        solfege = b.js(RAIL)
         focused = b.js("document.activeElement.dataset.windChip")
         reload(b)
-        b.click("#more")
-        kept = b.js(PANEL)
+        assert b.wait("document.querySelector('#necks .inst-panel') !== null")
+        kept = b.js(RAIL)
+    assert tabs == ["Flute", "Harmonica", "Harmony"]
     assert letters["chips"] == [["A–G", "true"], ["Do–Si", "false"]]
     assert letters["title"] == ["G scale"]
     assert [[n, f] for n, f, _ in letters["scale"]] == fingered(FLUTE, scale_notes(G))
@@ -210,11 +224,11 @@ def test_the_flute_row_fingers_the_keys_scale_and_each_chords_notes(tmp_path):
 
 
 def test_the_recorder_reads_the_same_notes_in_baroque_or_german_fingering(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
-        open_on(b, "Recorder")
-        baroque = b.js(PANEL)
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        open_rail(b, "Recorder")
+        baroque = b.js(RAIL)
         b.js("document.querySelector('[data-wind-chip=\"recorder-german\"]').click()")
-        german = b.js(PANEL)
+        german = b.js(RAIL)
     assert baroque["chips"] == [["A–G", "true"], ["Do–Si", "false"], ["Baroque", "true"], ["German", "false"]]
     assert [[n, f] for n, f, _ in baroque["scale"]] == fingered(RECORDER, scale_notes(G), "baroque")
     assert [[n, f] for n, f, _ in german["scale"]] == fingered(RECORDER, scale_notes(G), "german")
@@ -236,28 +250,49 @@ def test_a_chords_card_on_the_flute_shows_its_notes_fingered(tmp_path):
     assert heard == "329.63 392.00 493.88"  # E4 G4 B4, one after the other
 
 
+def test_the_settings_show_no_chart_on_a_wind(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
+        seen = []
+        for name in ("Flute", "Recorder"):
+            choose(b, name)
+            seen.append(b.js("[document.getElementById('inst-panel').hidden,"
+                             " document.getElementById('inst-panel').childElementCount]"))
+    assert seen == [[True, 0], [True, 0]]
+
+
 # --- a phone's width, and a laptop's ------------------------------------------------------------------------------------
 
 
 def test_no_sideways_scroll_at_390_px_with_each_row_open(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG + "[C13]la [Bb11]la [G7#9]la [Dm9]la\n")) as b:
-        for name in ("Harmonica", "Flute", "Recorder"):
-            open_on(b, name)
+        open_on(b, "Harmonica")
+        wide = b.js("""[document.documentElement.scrollWidth, document.documentElement.clientWidth,
+          Math.max(...[...document.querySelectorAll('#inst-panel *')].map((e) => e.getBoundingClientRect().right)),
+          document.getElementById('panel').getBoundingClientRect().right]""")
+        assert wide[0] == wide[1] == 390, "Harmonica"
+        assert wide[2] <= wide[3], "Harmonica"
+        for name in ("Flute", "Recorder"):  # their block in the phone's sheet
+            open_rail(b, name)
             wide = b.js("""[document.documentElement.scrollWidth, document.documentElement.clientWidth,
-              Math.max(...[...document.querySelectorAll('#inst-panel *')].map((e) => e.getBoundingClientRect().right)),
-              document.getElementById('panel').getBoundingClientRect().right]""")
+              Math.max(...[...document.querySelectorAll('#necks .inst-panel *')].map((e) => e.getBoundingClientRect().right)),
+              document.getElementById('necks').getBoundingClientRect().right]""")
             assert wide[0] == wide[1] == 390, name
             assert wide[2] <= wide[3], name
 
 
-def test_the_rows_sit_in_the_settings_rail_on_a_laptop(tmp_path):
+def test_the_flute_tab_sits_in_the_rail_on_a_laptop(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
-        for name in ("Harmonica", "Flute"):
+        for name in ("Harmonica",):
             open_on(b, name)
             seen = b.js("""[document.documentElement.scrollWidth, document.documentElement.clientWidth,
               Math.max(...[...document.querySelectorAll('#inst-panel *')].map((e) => e.getBoundingClientRect().right)),
               document.getElementById('panel').getBoundingClientRect().right]""")
             assert seen[0] == seen[1] and seen[2] <= seen[3], name
+        open_rail(b, "Flute")
+        seen = b.js("""[document.documentElement.scrollWidth, document.documentElement.clientWidth,
+          Math.max(...[...document.querySelectorAll('#necks .inst-panel *')].map((e) => e.getBoundingClientRect().right)),
+          document.getElementById('necks').getBoundingClientRect().right]""")
+        assert seen[0] == seen[1] and seen[2] <= seen[3], "Flute"
         b.click('#sheet .c[data-c="0"]')
         assert b.wait("!document.getElementById('card').hidden")
         card = b.js("""[document.querySelector('#diagram .wd-tones').getBoundingClientRect().right,
@@ -273,8 +308,8 @@ def test_a_songbooks_song_on_the_flute_reads_the_one_block_of_fingerings(tmp_pat
     path.parent.mkdir(parents=True)
     path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
     with open_viewer(tmp_path, path.as_uri() + "#song-2") as b:
-        open_on(b, "Flute")
-        found = b.js(PANEL)
+        open_rail(b, "Flute")
+        found = b.js(RAIL)
         facts = b.js(FACTS)
         choose(b, "Harmonica")
         line = b.js(FACTS)
