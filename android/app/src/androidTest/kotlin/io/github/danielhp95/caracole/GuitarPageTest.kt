@@ -104,8 +104,11 @@ class GuitarPageTest {
         val page = Pages.origin() + "/guitar?file=" + URLEncoder.encode(path, "UTF-8")
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             val js = { script: String -> evaluate(main, script) }
+            // The WebView names the page it is loading before its document is the page's (about:blank, complete):
+            // the library page's own data is what says it is there.
             waitUntil("the library page") {
-                url(main).substringBefore('#') == Pages.address("") && js("document.readyState") == "complete"
+                url(main).substringBefore('#') == Pages.address("") && js("document.readyState") == "complete" &&
+                    js("document.getElementById('songs') !== null") == true
             }
             assertEquals("the phone shows Guitar Pro files", true,
                          js("JSON.parse(document.getElementById('songs').textContent).server.guitar"))

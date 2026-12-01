@@ -1450,9 +1450,13 @@ def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
     assert facts["tag"] == "DIV"
     by = {c["cls"].split()[-1]: c for c in facts["chips"]}
     assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
-    # The day added: "19 Oct" this year, "Added" for a screen reader, the whole day in its tooltip.
+    # The day added: "19 Oct" this year (the viewer's clock: its year after it), "Added" for a screen reader, the
+    # whole day in its tooltip.
+    from datetime import datetime
+
+    day = "19 Oct" if datetime.now().year == 2026 else "19 Oct 2026"
     assert (by["added"]["shown"], by["added"]["said"], by["added"]["title"]) == (
-        "19 Oct", "Added 19 Oct", "Added 19 October 2026"), by["added"]
+        day, "Added " + day, "Added 19 October 2026"), by["added"]
     assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
 
 
