@@ -1,8 +1,8 @@
 # Search
 
-The search box on the library page finds your songs as you type. Under them, **Search the sites
-for "…"** (or Enter) adds the songs the sites have, and each of your artists ends with **More by …
-on the sites**. A search none of your songs match goes to the sites straight away. In the sites'
+The search box on the library page finds your songs as you type. Under them, one button (or Enter)
+adds the songs the sites have: **More by …** when you searched an artist's name, else **Search the
+sites for "…"**. A search none of your songs match goes to the sites straight away. In the sites'
 results all your matching songs come first; **‹ Your songs only** goes back.
 
 The sites' results read the copy of each site's catalogue that caracole keeps on your computer

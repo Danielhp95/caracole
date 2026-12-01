@@ -3233,6 +3233,7 @@
     // when they came, the lines alone, each with its artist. The strip jumps to a letter's first group, or line.
     list.textContent = "";
     jump.textContent = "";
+    let moreShown = false;  // an artist's More by… drawn: the one search button
     const letterOf = LETTERS[state.sort];
     const firsts = new Map();
     const first = (letter, item) => {
@@ -3257,13 +3258,16 @@
         groups.append(...runsOf(folds, "folds"));
         folds = [];
       };
-      // Searching, served: each artist of yours ends with the way to their songs on the sites (More by…).
+      // Searching, served, for an artist of yours by name: their group ends with the way to their songs on the sites
+      // (More by…), the one search button then (sitesLine stands down: it would search the same). One button only,
+      // the owner's ask of 2026-12-01.
       const moreBy = Boolean(state.q) && searchesAsYouType(state.q);
       for (const { key, items } of artists) {
         const head = songs[items[0]];
         const name = String(shownName(head, head.artist));
         // (a name the sites can't search, "U2", none: it would press nothing)
-        const more = moreBy && searchesAsYouType(String(head.artist));
+        const more = moreBy && sameName(String(head.artist), state.q) && searchesAsYouType(String(head.artist));
+        if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
           items.map(lineOf), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
@@ -3343,8 +3347,9 @@
     } else if (!shown.length) {
       list.appendChild(el("p", "empty", state.show === "review" ? "Nothing needs review." : "No songs here."));
     }
-    // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too).
-    if (shown.length && state.q && searchesAsYouType(state.q)) list.appendChild(sitesLine());
+    // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too),
+    // unless an artist's More by… is that way already.
+    if (shown.length && state.q && searchesAsYouType(state.q) && !moreShown) list.appendChild(sitesLine());
     shownNow = shown;
     tell();
     drawResults(query, answerInList);
@@ -3352,6 +3357,9 @@
     placePlays();
   };
 
+  // Whether a query names an artist: the same words, case, accents and punctuation aside.
+  const nameWords = (text) => fold(normal(text)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const sameName = (artist, query) => Boolean(nameWords(query)) && nameWords(artist) === nameWords(query);
   // An artist of yours, searching: their group's tail, the sites' results for their name (searchFor's ``sites``),
   // their songs of yours first.
   const moreOnSites = (artist, shown) => {
