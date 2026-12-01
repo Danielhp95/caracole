@@ -17,7 +17,9 @@ from __future__ import annotations
 import importlib
 import logging
 import pkgutil
+import signal
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -93,7 +95,22 @@ def build_app(extra_modules: Iterable[str] = ()) -> typer.Typer:
 app = build_app()
 
 
+def _stopped(signum: int, frame: object) -> None:
+    """SIGTERM heard as Ctrl-C: once (a second one ends the process as before)."""
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    raise KeyboardInterrupt
+
+
+def stop_as_ctrl_c() -> None:
+    """SIGTERM, how caracole serve's runner and systemd stop a command, raises KeyboardInterrupt as Ctrl-C does, so
+    every command's cleanup runs: yt-dlp, which runs in a session of its own, and demucs-rs are stopped with it
+    (youtube.py ``_stop``, separate.py) rather than left running. Only from the main thread, over the default."""
+    if threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
+        signal.signal(signal.SIGTERM, _stopped)
+
+
 def main() -> None:
+    stop_as_ctrl_c()
     try:
         app()
     except Exception as e:  # a bug: one line for people, then the traceback, for whoever fixes it
