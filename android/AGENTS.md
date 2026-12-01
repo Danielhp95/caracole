@@ -1000,6 +1000,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   passed over). Assembly reads it for each lookup's clients and the cards, and the library's `name` for every page
   of the phone's (`AppConfig.libraryName`, ShareRoutes', GuitarRoutes' and the choices' pages: `LibraryName.phone`),
   which names it after caracole's, with the Phone badge.
+- The app's title bar says that name alone on the library page (`BarTitle.of`, MainActivity's `onReceivedTitle`: the
+  parts of the page's title after "caracole", the app's name while there are none), and any other page's own title
+  (the owner's pick 5.a of 2026-12-01; the page's `<title>` keeps its words: BarTitleTest, androidTest's
+  GuitarPageTest).
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then

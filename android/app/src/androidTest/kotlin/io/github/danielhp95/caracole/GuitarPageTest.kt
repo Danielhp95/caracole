@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.util.Log
 import android.webkit.WebView
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
@@ -108,9 +109,17 @@ class GuitarPageTest {
             }
             assertEquals("the phone shows Guitar Pro files", true,
                          js("JSON.parse(document.getElementById('songs').textContent).server.guitar"))
+            // The title bar (the owner's pick 5.a of 2026-12-01): on the library page the library's name alone, none
+            // before a sync (the app's name), never "Phone · caracole"; on another page that page's own title.
+            val bar = { var said = ""; main.onActivity { said = it.findViewById<TextView>(R.id.title).text.toString() }; said }
+            val libraryTitle = js("document.title") as String
+            assertTrue("the library page's title keeps its words", libraryTitle.startsWith("Phone · caracole"))
+            val name = libraryTitle.removePrefix("Phone · caracole").removePrefix(" · ")
+            waitUntil("the bar to name the library alone") { bar() == name.ifEmpty { context.getString(R.string.app_name) } }
 
             main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(page) }
             waitUntil("the Guitar Pro page") { url(main) == page && js("document.readyState") == "complete" }
+            waitUntil("the bar to say the page's title") { bar() == js("document.title") }
             waitUntil("alphaTab to draw the score", 90_000) {
                 js("Number(document.documentElement.dataset.rendered) >= 1 && !!document.querySelector('#score canvas, #score svg')") == true
             }

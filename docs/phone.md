@@ -19,6 +19,9 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 4. Tap **Sync** under it, or the sync button in the top bar. It compares first, and says so if
    nothing answers at that address.
 
+On the library page the top bar says the library's name alone (the computer's, once a sync gave
+it; "caracole" before); on any other page, the page's own title.
+
 ## Without a computer
 
 If you have no computer to sync with, search still works. Settings › **Download the site
