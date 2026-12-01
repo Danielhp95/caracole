@@ -2038,23 +2038,22 @@ under the line.
 
 From top to bottom, a card has:
 
-1. The key and where it came from, your transposition, the state of the lyrics and the day the song
-   was added.
+1. Chips: the key (`Am`; hover it for where it came from), your transposition, the state of the
+   lyrics when it needs one (`lyrics pending`) and the day the song was added (`22 Oct`, with the
+   year when it isn't this one).
 2. What needs you: a review's candidates, or where the song stands when caracole takes its audio
    from YouTube.
 3. A tile for each thing to play from, and one for the lyrics.
-4. **Add to a songbook…** and **⋯**, which holds info.json and, served, **Remove**. Served, there
-   are also **Fetch again** and, for a LaCuerda sheet the sheet tile doesn't list,
-   **Use LaCuerda's sheet**.
+4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook…** and **⋯**,
+   which holds info.json and, served, **Remove**, and, for a LaCuerda sheet the sheet tile doesn't
+   list, **Use LaCuerda's sheet**. At its end, the marks of the sites that have the song.
 5. Files: the song's other files.
-6. On the sites: a mark for each site. It is in colour when the site has the song, grey when
-   caracole asked and the site had nothing, and faint when caracole hasn't asked yet.
-7. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
+6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
-8. Progressions: click one to see your songs that play it too.
+7. Progressions: click one to see your songs that play it too.
 
-Click a tile to open what it holds. The tile says which version that is (`Ver 3 · ★ 4.86 (408) ·
-in use`, with the version's rating and votes). The arrow at its end opens a drawer. The downloads
+Click a tile to open what it holds. The tile says which version that is (`★ 4.9 · Ver 3`, its
+rating and number; the drawer has the votes). The arrow at its end opens a drawer. The downloads
 come first: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed (.lrc), and
 each format of a score.
 
@@ -2099,9 +2098,13 @@ your library matches. Served, typing searches the sites too. A key typed on its 
 songs only, because the sites' indexes know no keys.
 
 While you search, the ← at the left of the box brings the list back as it was. Click in the empty
-box and it lists up to five songs you opened recently in this browser.
+box and it lists up to five songs you opened recently in this browser. When the search or the
+filters hide some songs, the box says how many show at its right (`1 / 140`). Nothing else shows
+under the bar while you type: a screen reader hears what Enter does from the box's description.
 
-**Filter** opens a panel with three groups, and the list filters as you tap.
+**Filter** and **Sort** are icons beside the box, at every width; hover one for its name (Sort's
+says its order: "Sort: Artist A–Z"). **Filter** opens a panel with three groups, and the list
+filters as you tap.
 
 | Group | What it keeps |
 |---|---|
@@ -2856,7 +2859,8 @@ and a YouTube video suggested when the sites have no sheet. The address keeps th
   instrument badges. Fetch works as for harptabs.com (`--gametabs`, `[gametabs]`).
 - **iReal Pro's forum**: charts appear under their composer (`iReal Pro chart ×2`). Threads its
   sitemaps name but caracole hasn't read appear too, up to eight, under the by-line their name
-  gives, marked `thread not read yet`. Fetch reads that thread and keeps its chart (`--ireal`,
+  gives, marked `thread not read yet` (an ⓘ beside its iReal Pro heading says the line is named
+  from the thread's name). Fetch reads that thread and keeps its chart (`--ireal`,
   `[ireal]`). Nothing is asked of the forum before you press it. A thread with no by-line shows
   alone in an iReal Pro group, with no Fetch.
 
@@ -2964,7 +2968,7 @@ row of it has its own Fetch again.
 #### Fetch again, and Use LaCuerda's sheet
 
 In a song's card, **Fetch again** looks the song up anew (one `caracole get`). **Use LaCuerda's
-sheet**, when LaCuerda has one, looks it up keeping a LaCuerda sheet, as
+sheet** (behind the foot's ⋯), when LaCuerda has one, looks it up keeping a LaCuerda sheet, as
 `caracole get --lacuerda` does: the one you picked (`[lacuerda]`), else the best LaCuerda sheet
 caracole saw and didn't keep, else the one the search finds. A LaCuerda sheet caracole saw is
 already a row of the sheet tile's list with its own **Use this one**, so the card's foot offers
@@ -3423,8 +3427,12 @@ in the browser** and **Download**. A served sheet viewer lists it under **Guitar
 versions (the line under the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
-[alphaTab](https://www.alphatab.net) draws and plays the file. A bar at the top has **Play**,
-**Stop**, **Tempo** (50 to 125 %), **Tab only** or **Score and tab**, and the file's **tracks**.
+[alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:
+‹ back to the song, the title and artist, then the sheet viewer and **⋯** as icons; ⋯ holds
+**Download** (a text tab's **Text**) and **Tab only** or **Score and tab**. Under the header are
+the file's **tracks**, a chip each with its instrument ("6 strings"). The player floats at the
+foot: **Play** (**Pause** while it plays), **Stop** (back to the start) and the tempo (50 to
+125 %), icons with a tooltip each.
 It starts on the first guitar track with a tab. Tap a track to show it instead, or Shift-, Ctrl-
 or ⌘-tap (press and hold on a touch screen) to add or remove it alongside others. Each track's
 speaker mutes it, even while playing. On a narrow screen the tracks are one button that opens a
@@ -3444,12 +3452,12 @@ A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's 
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
 lines into notes in the browser and alphaTab plays them on one guitar track, with the same tempo,
 view and Play and Stop. Each note is an even eighth unless the tab gives a rhythm line (the letters
-W H Q E S T over the staff, as gametabs.net writes them); the page says "Even eighths: this tab
-gives no rhythm." when none does, and "Even eighths where this tab gives no rhythm." when some parts
-do. Each bar lasts as long as its notes. Under the score, **The tab as written** unfolds the text
+W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
+eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
+rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score, **The tab as written** unfolds the text
 itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
-are counted under the bar ("2 parts of the tab are left out: they are below, as written."), the text
+are counted under the tracks ("2 parts of the tab are left out: they are below, as written."), the text
 open. The page's **Text** link opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
 `/guitar` of a text tab sends the browser to the text.
 

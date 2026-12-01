@@ -1,6 +1,6 @@
 /* The toolbar over the songs: the filters on as tags, each with its ×, and Clear, at the left; Filter and Sort at the
-   right. On a phone the buttons are one row, the tags under it. Their boxes and glyphs are in the text's pixels
-   (base.css --sp), as their words grow with the text: on a phone Filter and Sort are their glyphs alone. */
+   right, their glyphs alone. On a phone the buttons are one row, the tags under it. Their boxes and glyphs are in the
+   text's pixels (base.css --sp), as words grow with the text. */
 :root {
   --pop-shadow: 0 14px 36px rgb(31 30 28 / 16%), 0 2px 6px rgb(31 30 28 / 8%);
   --seg-on: var(--surface);
@@ -33,6 +33,18 @@
 .tool-menu .glyph { position: absolute; top: 50%; left: calc(12 * var(--sp)); transform: translateY(-50%); pointer-events: none; }
 .tool-menu select.tool { padding-left: calc(35 * var(--sp)); -webkit-appearance: none; appearance: none; field-sizing: content;
   min-width: 0; max-width: 100%; }
+/* Beside the search, icons alone at every width (the owner's pick 2.b of 2026-12-01), a thumb's worth each: their
+   names and tooltips are their aria-label and title (Sort's says its order), and Filter keeps the number of its
+   filters on, at its corner. */
+.bar-row .tool { justify-content: center; min-width: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; font-size: 0; }
+/* Sort's orders keep their words: the browser draws its menu in its options' own font, which they would inherit
+   at 0 px (a menu of empty rows), and indents them by the menu's padding. */
+.bar-row .tool-menu select.tool { width: calc(44 * var(--sp)); padding: 0 calc(12 * var(--sp)); }
+.bar-row .tool-menu option { font-size: .88rem; }
+.bar-row .tool-menu .glyph { left: 50%; transform: translate(-50%, -50%); }
+.bar-row .tool .filter-n { position: absolute; top: calc(-5 * var(--sp)); right: calc(-5 * var(--sp)); font-size: .7rem; }
+.bar-row .tool#filter { position: relative; }
+.bar-row .tool#add-audio { min-width: calc(44 * var(--sp)); font-size: 1.3rem; }
 .tag { display: inline-flex; align-items: center; gap: 6px; min-height: calc(32 * var(--sp)); padding: 0 6px 0 10px; border: 1px solid
   color-mix(in srgb, var(--accent) 55%, transparent); border-radius: var(--radius-pill); background: var(--accent-soft);
   color: var(--text); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
@@ -109,17 +121,6 @@ html.sheet-open { overflow: hidden; }
   .masthead.lib .app .word { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
   .masthead.lib .tab .n { min-width: calc(16 * var(--sp)); padding: 0 4px; }
   .tools { gap: 6px; }
-  /* Icons alone beside the search, a thumb's worth each: the words are there for a screen reader, and Filter keeps the
-     number of its filters on. */
-  .bar-row .tool { justify-content: center; min-width: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; font-size: 0; }
-  /* Sort's orders keep their words: the browser draws its menu in its options' own font, which they would inherit
-     at 0 px (a menu of empty rows), and indents them by the menu's padding. */
-  .bar-row .tool-menu select.tool { width: calc(44 * var(--sp)); padding: 0 calc(12 * var(--sp)); }
-  .bar-row .tool-menu option { font-size: .88rem; }
-  .bar-row .tool-menu .glyph { left: 50%; transform: translate(-50%, -50%); }
-  .bar-row .tool .filter-n { position: absolute; top: calc(-5 * var(--sp)); right: calc(-5 * var(--sp)); font-size: .7rem; }
-  .bar-row .tool#filter { position: relative; }
-  .bar-row .tool#add-audio { min-width: calc(44 * var(--sp)); font-size: 1.3rem; }
   .tags { flex-basis: 100%; }
 }
 /* The "+"'s dialog: a box over the page dimmed from 720 px, a sheet from the bottom on a phone, as Filter's is. Its

@@ -122,7 +122,10 @@ def in_the_search_row(page):
 def test_the_tools_beside_the_search_are_filter_and_sort(shelf, laptop):
     laptop.open(shelf.as_uri())
     tools = in_the_search_row(laptop)
-    assert [t["text"] for t in tools] == ["Filter", "Artist A–Z"], tools
+    # Icons alone at every width (the owner's pick 2.b of 2026-12-01): Filter's word is its name and its tooltip, the
+    # sort's order is its menu's, which its tooltip says.
+    assert [t["text"] for t in tools] == ["", "Artist A–Z"], tools
+    assert [(t["right"] - t["left"], t["height"]) for t in tools] == [(44, 44), (44, 44)], tools
     assert tools[0]["left"] > 1280 / 2  # at the right, the search's room before them
     assert laptop.js(f"[{FILTER}.getAttribute('aria-expanded'), {FILTER}.getAttribute('aria-controls')]") == [
         "false", "filter-panel"]
@@ -130,7 +133,8 @@ def test_the_tools_beside_the_search_are_filter_and_sort(shelf, laptop):
     # A filter on: Filter counts it, in the accent.
     laptop.open(shelf.as_uri() + "#show=wanted")
     tools = laptop.js(TOOLBAR)
-    assert [t["text"] for t in tools] == ["Filter 1", "Artist A–Z"], tools
+    assert [t["text"] for t in tools] == ["1", "Artist A–Z"], tools
+    assert laptop.js(f"[{FILTER}.getAttribute('aria-label'), {FILTER}.title]") == ["Filter 1", "Filter 1"]
     tags = laptop.js("[...document.querySelectorAll('#tags button')].filter((b) => b.checkVisibility())"
                      ".map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().top)])")
     assert [t for t, _ in tags] == ["Wanted", "Clear"] and min(top for _, top in tags) >= max(t["top"] + t["height"] for t in tools), tags  # the filters on, under the search
@@ -330,7 +334,7 @@ def test_sort_opens_a_menu_that_shows_its_orders_at_every_width(shelf, tmp_path,
         page.open(shelf.as_uri())
         sort = page.js(SORT)
         assert sort["on"] and not sort["open"], sort  # nothing over it: a press lands on the menu itself
-        assert sort["width"] == 44 if width < 720 else sort["width"] > 44, sort  # its icon alone on a phone
+        assert sort["width"] == 44, sort  # its icon alone at every width
         if mobile:  # a thumb's tap
             page.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": sort["x"], "y": sort["y"]}])
             page.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
@@ -371,7 +375,7 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
         page.click(cards.name_of("#wonderwall"))  # its name: its card
         page.js("[...cardOf([...document.querySelectorAll('#list .line')].find((l) => l.querySelector('h3')"
                 ".textContent === 'Wonderwall')).querySelectorAll('button')].find((b) => b.checkVisibility() && "
-                "b.textContent === 'Add to a songbook…').id = 'add-to-book'")
+                "b.title === 'Add to a songbook…').id = 'add-to-book'")
         page.click("#add-to-book")
         assert page.wait(f"document.body.classList.contains('selecting') && {count} === '2 selected'"), page.js(count)
         assert leave() == "add-to-book"  # the picks stay, for when Select is on again
@@ -406,7 +410,7 @@ def test_instrument_chips_count_and_filter_any_of(shelf, laptop):
     assert laptop.wait(f"{TITLES}.length === 5"), laptop.js(TITLES)
     assert "Creep" in laptop.js(TITLES)
     assert [c["on"] for c in laptop.js(CHIPS)] == ["false", "true", "false", "true", "false"]
-    assert laptop.js(f"{FILTER}.textContent.trim().replace(/\\s+/g, ' ')") == "Filter 2"
+    assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter 2"
     assert laptop.js("document.getElementById('filter-live').textContent") == "5 songs"
     laptop.click("#filter-panel [data-inst=guitar]")  # pressed again: off
     assert laptop.wait(f"{TITLES}.length === 4"), laptop.js(TITLES)
@@ -544,7 +548,7 @@ def test_mode_alone_filters_by_mode(shelf, laptop):
     assert "mode=major" in laptop.js("location.hash") and "key=" not in laptop.js("location.hash")
     laptop.press("ArrowLeft")  # a segmented control too: Any
     assert laptop.wait(f"{TITLES}.length === 9")
-    assert laptop.js(f"{FILTER}.textContent.trim()") == "Filter"
+    assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter"
 
 
 def test_a_tonic_alone_is_that_tonic_in_either_mode(conn, cfg, shelf, laptop):
@@ -569,7 +573,7 @@ def test_mode_and_tonic_is_todays_exact_key_and_writes_key(shelf, laptop):
     tonic(laptop, "A")
     assert laptop.js(TITLES) == ["De Música Ligera"]
     assert parse_qs(laptop.js("location.hash.slice(1)")) == {"key": ["A minor"]}  # an exact key, as before
-    assert laptop.js(f"{FILTER}.textContent.trim().replace(/\\s+/g, ' ')") == "Filter 1"
+    assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter 1"
     tonic(laptop, "A")  # pressed again, it goes: the mode stays
     assert laptop.js(TITLES) == ["Hotel California", "Heart of Gold", "De Música Ligera"]
     assert parse_qs(laptop.js("location.hash.slice(1)")) == {"mode": ["minor"]}
@@ -620,7 +624,7 @@ def test_each_active_filter_is_a_removable_tag(shelf, laptop):
     left = laptop.js(f"{FILTER}.getBoundingClientRect().left")
     assert all(t["right"] < left and t["top"] == tags[0]["top"] for t in tags), (tags, left)  # before Filter, a line
     assert laptop.js(TITLES) == ["Hotel California"]
-    assert laptop.js(f"{FILTER}.textContent.trim().replace(/\\s+/g, ' ')") == "Filter 4"
+    assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter 4"
     laptop.click("#tags .tag:nth-child(3)")  # Harmonica's ×: it goes, the focus to the tag after it
     assert laptop.wait("!location.hash.includes('harmonica')")
     assert [t["text"] for t in laptop.js(TAGS)] == ["Found", "Guitar tab", "B minor", "Clear"]
@@ -651,7 +655,7 @@ def test_clear_lets_every_filter_go_but_the_search(shelf, laptop):
         assert laptop.wait(f"{TITLES}.length === 2"), laptop.js(TITLES)
         assert parse_qs(laptop.js("location.hash.slice(1)")) == {"q": ["dylan"]}, clear
         assert laptop.js("document.getElementById('q').value") == "dylan"
-        assert laptop.js(TAGS) == [] and laptop.js(f"{FILTER}.textContent.trim()") == "Filter"
+        assert laptop.js(TAGS) == [] and laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter"
     assert laptop.js(f"{PANEL}.open")  # Clear all leaves the panel open, the list behind it showing all
 
 
@@ -700,3 +704,62 @@ def test_no_match_names_every_filter_and_show_all_clears_them(shelf, laptop):
         assert laptop.js(empty) == [said, "Show all"], address
     laptop.click("#list > button")
     assert laptop.wait(f"{TITLES}.length === 9")
+
+
+# The tools' names and tooltips, and what is under the bar.
+NAMES = """[document.getElementById('filter'), document.getElementById('sort')].map((e) =>
+  [e.getAttribute('aria-label') || e.labels[0].querySelector('.visually-hidden').textContent, e.title])"""
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_filter_and_sort_are_named_and_titled_and_the_sort_says_its_order(shelf, tmp_path, dark):
+    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        if dark:
+            page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
+        page.open(shelf.as_uri())
+        assert page.js(NAMES) == [["Filter", "Filter"], ["Sort", "Sort: Artist A–Z"]]
+        # No word drawn: Filter's box holds its glyph alone, and the sort's order is never painted beside its glyph.
+        assert page.js(f"{FILTER}.textContent.trim()") == ""
+        assert page.js("getComputedStyle(document.getElementById('sort')).fontSize") == "0px"
+        page.js("(() => { const s = document.getElementById('sort'); s.value = 'title';"
+                " s.dispatchEvent(new Event('change')); })()")
+        assert page.js("document.getElementById('sort').title") == "Sort: Title A–Z"
+
+
+@pytest.mark.parametrize("width,mobile", [(1280, False), (390, True)])
+def test_the_count_is_inside_the_search_box(shelf, tmp_path, width, mobile):
+    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=mobile) as page:
+        page.open(shelf.as_uri())
+        count = "document.getElementById('count')"
+        assert page.js(f"{count}.hidden") is True  # every song shown: no count
+        assert page.js(f"{count}.closest('.field') !== null") is True
+        page.click("#q")
+        page.type("creep")
+        assert page.wait(f"!{count}.hidden")
+        shown = page.js(f"{count}.querySelector('[aria-hidden=true]').textContent")
+        assert shown == "1 / 9", shown
+        assert page.js(f"{count}.querySelector('.visually-hidden').textContent") == "1 of 9 songs"
+        assert page.js(f"{count}.getAttribute('aria-live')") == "polite"
+        # At the box's right, left of its ×, never over the words typed.
+        boxes = page.js("""(() => { const b = (e) => e.getBoundingClientRect();
+          const f = b(document.querySelector('.searchbar .field')), c = b(document.getElementById('count')),
+            x = b(document.getElementById('clear')), q = document.getElementById('q');
+          const pad = parseFloat(getComputedStyle(q).paddingRight);
+          return { f: [f.left, f.right, f.top, f.bottom], c: [c.left, c.right, c.top, c.bottom], x: x.left,
+                   textEnd: f.right - pad }; })()""")
+        assert boxes["f"][0] < boxes["c"][0] and boxes["c"][1] <= boxes["x"] + 1, boxes
+        assert boxes["f"][2] <= boxes["c"][2] and boxes["c"][3] <= boxes["f"][3], boxes
+        assert boxes["textEnd"] <= boxes["c"][0], boxes
+
+
+def test_nothing_shows_under_the_bar_while_typing_your_songs(shelf, tmp_path):
+    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(shelf.as_uri())
+        page.click("#q")
+        page.type("creep")
+        status = "document.getElementById('bar-status')"
+        assert page.wait(f"{status}.textContent !== ''")
+        # Its words are the box's description, a screen reader's alone; the row under the bar takes no room.
+        assert page.js("document.getElementById('q').getAttribute('aria-describedby')") == "bar-status"
+        assert page.js(f"{status}.getBoundingClientRect().width") <= 1
+        assert page.js("document.querySelector('.searchbar .bar-said').getBoundingClientRect().height") == 0

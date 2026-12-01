@@ -140,8 +140,9 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
 - **iReal Pro's forum's charts and threads** (`search.search_ireal`, `search_ireal_threads`, `/api/search`'s `ireal`)
   are songs whose artist is their composer, or the by-line a thread's name gives:
   - a chart a line under its composer, "iReal Pro chart"; a thread caracole never read (`read: false`) a line under
-    its by-line, "thread not read yet", and on both pages "Named from the thread's name" folded under its line or ⋯
-    (rows.js `THREAD_SAID`, `THREAD_NAMED`), a song of yours on the same line as ever;
+    its by-line, "thread not read yet", and on both pages "Named from the thread's name" an ⓘ beside the "On iReal
+    Pro" heading folded under its line or ⋯ (rows.js `THREAD_SAID`, `THREAD_NAMED`, `infoTip`), a song of yours on
+    the same line as ever;
   - each Fetch the lookup that keeps that chart, a thread's reading it for its chart (`ireal`, the thread's address,
     `caracole get --ireal`, `[ireal]`): nothing is sent before it; a pick whose thread holds no chart of the title,
     nor one alone, says so in the sheet stage (get.py `IREAL_NONE`: "iReal Pro's forum: no chart titled “Blue” in that
@@ -152,6 +153,22 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     keep another title's chart as its sheet;
   - its `looked` mark says how far its playlists are read ("iReal Pro: 1 of 7 playlists", search_routes.py
     `_ireal_looked`).
+
+### The search bar and the hints (the owner's picks 2.b and 6.b of 2026-12-01)
+
+- docs/superpowers/specs/2026-12-01-streamlined-look.md: Filter and Sort are icons alone at every width (body.html
+  `#filter` named and titled "Filter"/"Filter N", `#sort`'s label "Sort" and its title "Sort: " and its order, set by
+  `render`; filter.css's `.bar-row .tool` rules, 44 of the text's pixels); the count is in the box at its right,
+  left of ×, `p.in-count#count` (library.js `tell`: "1 / 140" `aria-hidden`, "1 of 140 songs" visually hidden, a live
+  region; none while every song shows; the input's right padding leaves it room, library.css); `drawBar`'s lines are
+  hints (`say(text, marks, hint)`, `.bar-said.hinted`): the box's description alone, the row under the bar taking no
+  room while you type your songs. The sites' search's words (its progress, what followed an answer, an error) still
+  show; so do its marks.
+- **An informational hint is an ⓘ** (rows.js `infoTip(words, name)`, rows.css `.info-tip`; guitar.js its own): a
+  button named `name` ("About this"), its words a `role="note"` that describes it and is clipped until it is hovered
+  or tapped open (a press elsewhere, a second tap or Escape on it closes it), a 44 px target over a 16 px glyph. A
+  warning, an error, a state that changes, a request's outcome, a command to run and the reason a control is off keep
+  their words (the ledger lists each hint and why).
 
 ### What a search says beside its results
 
@@ -475,7 +492,7 @@ It is rows.js's, shared by both pages:
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
-  kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's Use LaCuerda's sheet only where the
+  kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's ⋯'s Use LaCuerda's sheet only where the
   drawer has no Use this one for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the drawer's Back to our
   pick first); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
@@ -511,9 +528,14 @@ It is rows.js's, shared by both pages:
     `resultRow`'s `more` a function): until then its panel, `.line-panel.song-card`, is empty and hidden, the
     chevron's `aria-controls` naming it (test_library_card_place.py);
   - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name` and
-    `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts, what needs you, the foot (Fetch
-    again, Use LaCuerda's sheet where the drawer can't, Add to a songbook…, ⋯), Lyrics under another name… (served), the Files group, On the
-    sites, Elsewhere, Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
+    `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts
+    (chips, `div.facts` > `span.chip`: the key "Am", its words and source its title and a screen reader's, the
+    transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, rows.js
+    `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a of 2026-12-01), what needs you, the foot
+    (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a songbook…, ⋯ holding Use LaCuerda's
+    sheet where the drawer can't, info.json and Remove; at its end `.foot-sites`, the marks of the sites that have the
+    song alone, no heading: card.js `sitesOf`), Lyrics under another name… (served), the Files group, Elsewhere,
+    Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,
     which a ResizeObserver writes; the panel a flex column, so it sticks the whole card): shown (`head-away` on the
@@ -560,9 +582,9 @@ It is rows.js's, shared by both pages:
     pane's 400–480 px as under its line (test_library_card.py);
   - a tile for each thing to play from, every one alike, one row at every width (its body, its sources' marks, its
     chevron: on a touch screen 56–64 px tall from a 360 px phone, a long name wrapping at 320; 48 at most with a
-    mouse; on a touch screen under 400 px no open arrow, a download's glyph kept, and the sheet's version without "in
-    use", a mouse keeping both at any width, the pane's at 1200 px too; its rating, `.tile-rated`, whole or not at
-    all), its chevron opening its drawer under it, touching it (its downloads, then a part a source of its versions),
+    mouse; on a touch screen under 400 px no open arrow, a download's glyph kept, a mouse keeping it at any width, the
+    pane's at 1200 px too; the sheet's version its rating and number alone, "★ 4.9 · Ver 3", its votes the drawer's
+    (`starsOf`); its rating, `.tile-rated`, whole or not at all), its chevron opening its drawer under it, touching it (its downloads, then a part a source of its versions),
     which reads the page's data alone, never a request; the Guitar tab's and Game music tab's (and each of the
     drawer's game music tabs) open `guitar?file=<its path>` where `o.guitar` (served with alphaTab; card.js `player`,
     from the file's own href: the cards' data unchanged), else the text, which stays a download in the drawer;

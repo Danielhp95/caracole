@@ -335,7 +335,8 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, shortDate, indexLine, titleLine,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, shortDate, dayShort, dayLong,
+    shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
   const card = caracoleCard(ICONS, rowKit);
@@ -1301,22 +1302,23 @@
   // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use this one
   // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
   // (its line says how that goes, and the line is drawn again once it is over).
+  // Fetch again is an icon in the foot (the owner's pick 3.a of 2026-12-01: its name and tooltip its words); Use
+  // LaCuerda's sheet, words, goes behind the foot's ⋯ (``menu``).
   const againActions = (s) => {
     if (s.status === "ignored") return null;
     const names = String(s.title) + " by " + String(s.artist);
     const box = el("div", "actions again");
     if (s.status === "found") {
-      box.appendChild(lookupForm(s, "Fetch again", "Fetch " + names + " again",
-        "Fetches the song anew: UG's best sheet, then the rest", "",
-        "refresh"));
+      const form = lookupForm(s, "", "Fetch " + names + " again", "Fetch again", "", "refresh");
+      form.querySelector("button").classList.add("icon");
+      box.appendChild(form);
     }
     // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the drawer's Back to our pick the way.
     const lacuerda = s.versions && s.versions.pinned ? "" : lacuerdaOf(s);
-    if (lacuerda && !card.lacuerdaInDrawer(s, lacuerda)) {
-      box.appendChild(lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
-        "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh"));
-    }
-    return box.childNodes.length ? box : null;
+    const menu = lacuerda && !card.lacuerdaInDrawer(s, lacuerda)
+      ? lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
+        "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh") : null;
+    return { again: box.childNodes.length ? box : null, menu };
   };
   // A wanted song caracole fetch would refuse until its match is settled: a button that says so, and does nothing.
   const reviewFirst = (cls) => {
@@ -2182,33 +2184,52 @@
     score: "Score" };
   const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", ukulele: "ukulele chords",
     harmonica: "harmonica tab", score: "score" };
-  // A song's facts, under its line's chevron: the key in words and where it came from, the PDF's transposition, the
-  // lyrics, when the song came, and its other artists.
+  // A song's facts, its card's chips (the owner's pick 3.a of 2026-12-01): the key ("Am"; in words and where it came
+  // from for a screen reader and in its tooltip), the PDF's transposition, the lyrics' state where it needs one, the
+  // day it came ("22 Oct", its year when not this one), and its other artists. None: null.
+  const LYRICS_CHIP = { pending: "lyrics pending", missing: "no lyrics found", instrumental: "instrumental" };
+  const chip = (cls, shown, said, title) => {
+    const c = el("span", "chip " + cls);
+    if (said && said !== shown) {
+      const seen = el("span", null, shown);
+      seen.setAttribute("aria-hidden", "true");
+      c.append(seen, el("span", "visually-hidden", said));
+    } else {
+      c.textContent = shown;
+    }
+    if (title) c.title = title;
+    return c;
+  };
   const factsOf = (s) => {
-    const facts = el("p", "facts");
-    if (typeof s.key === "string" && s.key) facts.appendChild(el("span", "key", keyText(s)));
+    const facts = el("div", "facts");
+    if (typeof s.key === "string" && s.key) {
+      facts.appendChild(chip("key", shortKey(s.key), keyText(s), keyText(s)));
+    }
     const shift = Number(s.transpose) || 0;
     if (shift) {
-      const t = el("span", "transpose", (shift > 0 ? "+" : "−") + Math.abs(shift));
-      t.title = "PDF transposed " + (shift > 0 ? "up " : "down ") + Math.abs(shift) +
-        " semitone" + (Math.abs(shift) === 1 ? "" : "s");
-      facts.appendChild(t);
+      facts.appendChild(chip("transpose", (shift > 0 ? "+" : "−") + Math.abs(shift), "",
+        "PDF transposed " + (shift > 0 ? "up " : "down ") + Math.abs(shift) + " semitone" +
+        (Math.abs(shift) === 1 ? "" : "s")));
     }
-    if (label(LYRICS_TEXT, s.lyrics)) facts.appendChild(el("span", "lyrics", label(LYRICS_TEXT, s.lyrics)));
-    if (s.added) facts.appendChild(el("span", "added", "Added " + shortDate(s.added)));
+    if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
+    if (s.added) {
+      const day = dayShort(s.added, new Date());
+      const added = chip("added", day, "Added " + day, "Added " + dayLong(s.added));
+      facts.appendChild(added);
+    }
     const others = listOf(s.artists).slice(1).map(String);
-    if (others.length) facts.appendChild(el("span", "with", "With " + others.join(", ")));
+    if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
   };
   // Under a line's chevron: Select, the song picked, and its bar to put it in a songbook there is or a new one
   // (select.js, which hears "caracole:pick"). Select knows the songs the page was loaded with: a song new to the
   // library since (Get it, a request) has none until the page is loaded again, as it would do nothing.
   const bookButton = (s) => {
-    const go = button("Add to a songbook…", "small", () => {
+    const go = button("", "small icon", () => {
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
     }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
-    go.prepend(glyph("book"));
-    go.title = "Pick it, and others, for a songbook";
+    go.appendChild(glyph("book"));
+    go.title = "Add to a songbook…";
     return go;
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
@@ -2311,8 +2332,10 @@
     const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;
     const asked = server ? jobOfSong(id) : null;
     const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
-    const foot = card.foot(s, { actions: [again], book: byIndex.has(id) ? bookButton(s) : null, info,
-      remove: server && !removing.has(id) ? removeForm(s) : null });  // removing: its action says so
+    const foot = card.foot(s, { actions: [again && again.again], menu: again && again.menu,
+      book: byIndex.has(id) ? bookButton(s) : null, info,
+      remove: server && !removing.has(id) ? removeForm(s) : null,  // removing: its action says so
+      sites: card.sites(listOf(s.sites)) });  // which sites have it, beside the foot
     if (foot) more.push(foot);
     // Lyrics of its own under another name, folded right under the foot: a row of its own, so the foot stays one.
     const lyricsElse = server && s.lyrics !== "missing" ? lyricsPanel(s, false) : null;
@@ -2323,8 +2346,6 @@
       more.push(el("p", "note", "Guitar Pro files are downloads until caracole serve has alphaTab " +
         "(CARACOLE_ALPHATAB_DIR)."));
     }
-    const sites = card.sites(listOf(s.sites));  // which sites have it, had nothing, or weren't asked yet
-    if (sites) more.push(sites);
     const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
       { heading: "Scores on MuseScore", links: s.museScore }, { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
@@ -3073,15 +3094,22 @@
     filterCount.hidden = !on;
     filterCount.textContent = on ? String(on) : "";
     filterButton.setAttribute("aria-label", on ? "Filter " + on : "Filter");
+    filterButton.title = on ? "Filter " + on : "Filter";
   };
-  // How many songs the list shows, of how many; and in the panel, "4 songs", or on a phone "Show 4 songs": while the
-  // sites' results show, how many songs they show, yours and the sites'.
+  // How many songs the list shows, of how many, inside the search box at its right ("1 / 140", the owner's pick 2.b of
+  // 2026-12-01; "1 of 140 songs" for a screen reader), none while every one shows; and in the panel, "4 songs", or on
+  // a phone "Show 4 songs": while the sites' results show, how many songs they show, yours and the sites'.
   const tell = () => {
     const total = songs.filter(counted).length;
     const n = shownNow.filter((i) => counted(songs[i])).length;
     count.hidden = n === total;
-    const said = n === total ? "" : n + "/" + plural(total, "song");
-    if (count.textContent !== said) count.textContent = said;  // a live region: said again only when it changes
+    const said = n === total ? "" : n + " of " + plural(total, "song");
+    if (count.dataset.said !== said) {  // a live region: said again only when it changes
+      count.dataset.said = said;
+      const shown = el("span", null, n === total ? "" : n + " / " + total);
+      shown.setAttribute("aria-hidden", "true");
+      count.replaceChildren(...(said ? [shown, el("span", "visually-hidden", said)] : []));
+    }
     const shows = server && state.all ? resultsShown : n;
     if (filterLive.textContent !== plural(shows, "song")) filterLive.textContent = plural(shows, "song");
     showN.textContent = "Show " + plural(shows, "song");
@@ -3215,6 +3243,7 @@
     const matching = matchingNow.filter((i) => keyFits(i) && instFits(i));
     const shown = matching.filter((i) => counted(songs[i]) && SHOWS[state.show](songs[i]));  // a removed one has left
     sort.value = state.sort;
+    sort.title = "Sort: " + sort.selectedOptions[0].textContent;  // an icon: its order in its tooltip
     clear.hidden = !state.q;
     if (state.q) searchMode(true);  // a query in the box is search, however it came
     drawTags();
@@ -3832,8 +3861,11 @@
   // say it (the counts, "Searching sites" while an answer's marks show), so the words are a screen reader's, as they
   // are where every count is 0 and no mark shows (the list's line says so); anything else shows, after the marks
   // ("Estopa: 60 songs on Ultimate Guitar", an error) or alone.
-  const say = (text, marks) => {
+  // ``hint``: what typing and Enter do in your songs, the box's description alone, never a line under the bar (the
+  // owner's pick 2.b of 2026-12-01: the one search button under your songs says what Enter does).
+  const say = (text, marks, hint) => {
     barSaid.classList.toggle("counted", Boolean(marks));
+    barSaid.classList.toggle("hinted", Boolean(hint));
     if (barStatus.textContent === text) return;
     barStatus.textContent = text;
     barStatus.title = text;  // one line on a phone: the whole of it on hovering
@@ -3882,13 +3914,13 @@
     drawCounts();
     if (server && state.all) return;  // the search of the sites says how it goes
     else if (!q) say("");  // before anything is typed the placeholder says what the bar searches
-    else if (key) say(none ? "No local or remote matches" : "Filter your songs");
-    else if (server && !typedEnough(q)) say(none ? "No matches" : "3 letters or more search the sites too");
+    else if (key) say(none ? "No local or remote matches" : "Filter your songs", false, true);
+    else if (server && !typedEnough(q)) say(none ? "No matches" : "3 letters or more search the sites too", false, true);
     else if (server) say(none ? "None of yours match · Enter searches the sites"
-      : "Your songs only · Enter searches the sites too");
-    else if (none) say("None of yours match · see the line below");
-    else if (state.all) say("The sites need caracole serve · run the line below");
-    else say("Search sites");
+      : "Your songs only · Enter searches the sites too", false, true);
+    else if (none) say("None of yours match · see the line below", false, true);
+    else if (state.all) say("The sites need caracole serve · run the line below", false, true);
+    else say("Search sites", false, true);
   };
   // Each word in single quotes, as the Select bar copies its command: on the file, Copy selects it too.
   const copyText = (code, copy) => {
@@ -5547,10 +5579,12 @@
         placedAt.delete(item);  // its row has the action's room now
         placePlaysSoon();
       }
-      const again = inItem(item, ".actions.again");
-      if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
-        if (again.contains(document.activeElement)) focusOn(p);
-        again.remove();
+      for (const which of [".actions.again", ".foot-menu form.again"]) {  // Fetch again; ⋯'s Use LaCuerda's sheet
+        const again = inItem(item, which);
+        if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
+          if (again.contains(document.activeElement)) focusOn(p);
+          again.remove();
+        }
       }
       const fromVideo = inItem(item, "form.youtube-sheet");
       if (fromVideo && isActive(view)) {  // so too a sheet from a YouTube video

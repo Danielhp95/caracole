@@ -1542,13 +1542,15 @@ def test_a_found_songs_menu_looks_it_up_again_served_and_never_on_the_file(conn,
                                cards.card_of(dom, title), re.S)
              for title in ("Como Camarón", "Creep", "Flaca", "Hijo de la Luna", "Wonderwall")}
     camaron = forms["Como Camarón"]
-    assert [re.search(r">([^<]+)</button>", f).group(1) for f in camaron] == ["Fetch again", "Use LaCuerda's sheet"]
+    # Fetch again an icon in the foot (named and titled), Use LaCuerda's sheet words behind its ⋯.
+    named = lambda f: "Fetch again" if 'title="Fetch again"' in f else re.search(r">([^<]+)</button>", f).group(1)  # noqa: E731
+    assert [named(f) for f in camaron] == ["Fetch again", "Use LaCuerda's sheet"]
     assert all('name="csrf" value="tok"' in f and f'name="song" value="{found.id}"' in f for f in camaron)
     assert 'name="lacuerda"' not in camaron[0]
     assert 'name="lacuerda" value="https://acordes.lacuerda.net/estopa/como_camaron"' in camaron[1]
     assert 'aria-label="Fetch Como Camarón by Estopa again"' in camaron[0]
     assert len(forms["Creep"]) == 1 and "Fetch again" in forms["Creep"][0]  # LaCuerda has none of it that we know
-    assert [re.search(r">([^<]+)</button>", f).group(1) for f in forms["Flaca"]] == ["Use LaCuerda's sheet"]
+    assert [named(f) for f in forms["Flaca"]] == ["Use LaCuerda's sheet"]
     assert forms["Hijo de la Luna"] == [] and forms["Wonderwall"] == []
     # The page on disk has no server to look anything up.
     on_file = listing(dump_opened(write_library_page(cfg.library_dir, build_library_page(conn, cfg, picks, NOW)),
@@ -2780,8 +2782,7 @@ COMPACT = """
     return node ? Math.round(node.getBoundingClientRect().height) : null;
   };
   return { line: tall("#list .line-action .btn"), more: tall("#list .line-more"), artist: tall("#list button.artist"),
-           file: tall("#list .line-panel .btn.small"), letter: tall("#jump button"), tool: tall("#tools .tool"),
-           menu: tall("#sort") };
+           file: tall("#list .line-panel .btn.small:not(.icon):not(.foot-more-btn)"), letter: tall("#jump button") };
 })()
 """
 
@@ -2794,6 +2795,8 @@ def test_a_mouse_keeps_the_compact_controls(conn, cfg, tmp_path):
     # A laptop's window whose cards open under their lines, every one of them open.
     heights = noted(dump_dom(write_library_page(cfg.library_dir, html), tmp_path, size="1024,800"), "data-compact")
     assert all(h is not None and h < 44 for h in heights.values()), heights
+    # Icons alone are a thumb's target at every pointer (the owner's pick 2.b and 3.a of 2026-12-01): Filter, Sort and
+    # a card's foot.
 
 
 # The songs' box's border against a field's, both as the browser draws them.
@@ -2883,9 +2886,9 @@ def test_a_line_shows_its_title_a_button_for_what_it_holds_its_key_and_main_acti
     assert 'class="badge' not in top and "line-sites" not in top
     assert "Key G major (from the tab)" in top
     assert re.search(r'<div class="line-action"></div>', creep), creep  # no Open: its button opens it
-    # Which sites have it (song_sites.py), in its card.
-    sites = re.search(r'<div class="card-sites"><p class="card-label">On the sites</p><span class="line-sites">(.*?)'
-                      r'</span></div>', cards.card_of(opened, "Creep"))
+    # Which sites have it (song_sites.py), in its card: their marks beside its foot, no heading.
+    sites = re.search(r'<span class="foot-sites line-sites">(.*?)</span></div>', cards.card_of(opened, "Creep"))
+    assert '<div class="foot-menu">' in cards.card_of(opened, "Creep")  # every site's state behind its ⋯
     assert sites and 'data-source="ug" data-state="have"' in sites.group(1), cards.card_of(opened, "Creep")
     # The rest waits behind a small button, closed: its card, empty and hidden, is made as it opens.
     more = re.search(r'<button class="line-more"[^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"', creep)
@@ -3163,7 +3166,7 @@ LINE_PARTS = "(() => {" + cards.KIT + """
         glyph: a.querySelector("svg.glyph") ? a.querySelector("svg.glyph").getAttribute("class") : null })) : null,
       marks: outside(l, ".source").filter((m) => !m.closest(".line-sites") && !m.closest(".play"))
         .map((m) => m.dataset.source),
-      sites: Array.from(card ? card.querySelectorAll(".line-sites .source") : []).map((m) => [m.dataset.source, m.dataset.state,
+      sites: Array.from(card ? card.querySelectorAll(".card-sites .line-sites .source") : []).map((m) => [m.dataset.source, m.dataset.state,
         m.title, m.getAttribute(m.localName === "img" ? "alt" : "aria-label")]),
       key: shown ? shown.textContent : null,
       more: more ? { glyph: chevron ? chevron.getAttribute("class") : null,
@@ -3426,11 +3429,15 @@ MARKS_DRAWN = "(() => {" + cards.KIT + """
   const mark = (m) => ({ source: m.dataset.source, box: drawn(m), cut: cutBy(m),
     icon: m.localName === "img" ? content(m) : null });
   // A song of yours' sites' marks are its card's: each card opened. A site's song's are on its line, beside its parts.
-  for (const line of document.querySelectorAll("#list .line:not(.hit)")) if (line.querySelector(".line-more")) openCardOf(line);
+  // Every site's state is behind the card's ⋯ (the foot shows those that have it): each ⋯ opened.
+  for (const line of document.querySelectorAll("#list .line:not(.hit)")) if (line.querySelector(".line-more")) {
+    const more = openCardOf(line).querySelector("details.foot-more");
+    if (more) more.open = true;
+  }
   const parts = ".line-title, .line-by, .line-status, .line-key, .line-action, .line-more";
   const lines = Array.from(document.querySelectorAll("#list .line")).map((l) => {
     const card = cardOf(l);
-    const cell = (card && card.querySelector(".card-sites > .line-sites")) ||
+    const cell = (card && card.querySelector(".foot-menu .card-sites > .line-sites")) ||
       l.querySelector(":scope > .line-meta .line-sources");
     const around = cell && cell.closest(".card-sites") ? [cell.closest(".card-sites").querySelector(".card-label")]
       : Array.from(l.querySelectorAll(parts));
@@ -3803,7 +3810,8 @@ ONE_BAR = """
   }));
   q.value = "wo"; q.dispatchEvent(new Event("input", { bubbles: true }));  // two letters: your songs alone, no site asked
   setTimeout(() => document.body.setAttribute("data-narrowed",
-    JSON.stringify([here("count") > 0, document.getElementById("count").textContent])), 1500);
+    JSON.stringify([here("count") > 0, document.querySelector("#count [aria-hidden=true]").textContent,
+      document.querySelector("#count .visually-hidden").textContent])), 1500);
 })();
 """
 
@@ -3830,7 +3838,8 @@ def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path):
         assert bar["mark"] and 14 <= bar["mark"][0] <= 28 and bar["mark"][1] and bar["mark"][2], bar  # the logo, its black the text's
         assert bar["hint"] == ["", 0] and bar["count"] == 0, bar  # nothing to say at rest
         assert bar["stats"] == ["1 wanted"], bar
-        assert attribute_of(dom, "data-narrowed") == [True, "1/3 songs"]  # said once the list is narrowed
+        # said once the list is narrowed, in the box: "1 / 3", and in words for a screen reader
+        assert attribute_of(dom, "data-narrowed") == [True, "1 / 3", "1 of 3 songs"]
 
 
 # The buttons shown beside the search: Filter and Sort (the tags aside).
@@ -4088,7 +4097,7 @@ LINE_CLICKS = "(() => {" + cards.KIT + """
                      size: [Math.round(r.width), Math.round(r.height)] };
     document.querySelector(".pick-done").click();
     const queued = lineOf("Bohemian Rhapsody");
-    Array.from(openCardOf(queued).querySelectorAll("button")).find((b) => b.textContent === "Add to a songbook…").click();
+    Array.from(openCardOf(queued).querySelectorAll("button")).find((b) => b.title === "Add to a songbook…").click();
     notes.book = { selecting: document.body.classList.contains("selecting"),
                    count: document.querySelector(".pick-count").textContent, picked: queued.classList.contains("picked") };
     say();
@@ -4147,7 +4156,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     menu = cards.card_of(dom, "De Música Ligera")
     assert 'aria-label="Download the Text of De Música Ligera"' in menu and "−2" in menu
     assert 'aria-label="Open the lyrics of De Música Ligera"' in menu and "Guitar Pro" not in menu
-    assert ">Add to a songbook…</button>" in menu and re.search(r'<form[^>]*action="/remove"', menu)
+    assert 'title="Add to a songbook…"' in menu and re.search(r'<form[^>]*action="/remove"', menu)
 
     clicks = noted(dom, "data-clicks")
     assert clicks["pick"] == {"panel": True, "open": True, "expanded": "true", "focus": "radiohead/creep"}, clicks

@@ -104,7 +104,7 @@ def test_the_line_has_no_open_and_its_title_no_link_nor_its_sites_marks(conn, cf
       titleLink: line.querySelector(":scope > a.line-title, :scope > .line-title a.title-link") !== null,
       sitesOnLine: line.querySelector(":scope > .line-meta .line-sites") !== null,
       holds: line.querySelector(".line-holds") !== null };
-    shown.sitesInCard = openCardOf(line).querySelector(".card-sites .line-sites") !== null;  // made as it opens
+    shown.sitesInCard = openCardOf(line).querySelector(".foot > .foot-sites") !== null;  // made as it opens
     note("line", shown);
     """
     shown = attribute_of(run(conn, cfg, tmp_path, script, controls=WebControls(csrf="tok")), "data-line")

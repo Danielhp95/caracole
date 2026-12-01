@@ -137,15 +137,17 @@ def line(song) -> str:
 def menu_button(song, label: str) -> str:
     """The expression for the button ``label`` under the song's line's "⋯", or null."""
     return (f"[...(({cards.card_js(line(song))}) || document.createElement('div')).querySelectorAll('button')]"
-            f".find((b) => b.textContent === {json.dumps(label)}) || null")
+            f".find((b) => b.textContent === {json.dumps(label)} || b.title === {json.dumps(label)}) || null")
 
 
 def press_in_menu(browser, song, label: str) -> None:
-    """The song's "⋯" opened, and its button ``label`` clicked, as a hand would."""
+    """The song's card opened, and its button ``label`` clicked, as a hand would: an icon of its foot by its tooltip,
+    or a choice behind the foot's ⋯, opened first."""
     assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
     browser.click(cards.name_of(line(song)))
     assert browser.wait(f"({menu_button(song, label)}) !== null")
-    browser.js(f"({menu_button(song, label)}).dataset.pressMe = '1'")
+    browser.js(f"(() => {{ const b = {menu_button(song, label)}; b.dataset.pressMe = '1';"
+               " const menu = b.closest('details.foot-more'); if (menu && !menu.open) menu.querySelector('summary').click(); })()")
     browser.click(cards.open_card(browser, line(song)) + " button[data-press-me]")
 
 
@@ -244,6 +246,7 @@ def test_the_bars_search_finding_lacuerdas_sheet_of_a_song_offers_it_under_its_m
     assert browser.js(f"{panel}.hidden") is False
     assert browser.js(f"document.querySelector({more}).getAttribute('aria-expanded')") == "true"
     browser.js(f"({menu_button(song, USE)}).dataset.pressMe = '1'")
+    browser.click(cards.open_card(browser, line(song)) + " details.foot-more > summary")  # behind the foot's ⋯
     browser.click(cards.open_card(browser, line(song)) + " button[data-press-me]")
     body = posted.next(0)
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key],

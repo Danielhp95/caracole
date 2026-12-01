@@ -539,7 +539,7 @@ def test_get_it_looks_the_song_up_and_its_line_says_how_it_goes(cfg, live, brows
 # A line's "⋯" opened, and the names of the buttons it holds.
 OFFERS = ("((a) => { const more = a.querySelector('.line-more'); more.click(); "
           "const card = document.getElementById(more.getAttribute('aria-controls')); "
-          "return [...card.querySelectorAll('button')].map((b) => b.textContent); })")
+          "return [...card.querySelectorAll('button')].map((b) => b.title || b.textContent); })")
 
 
 def test_a_song_get_it_brought_offers_no_songbook_until_the_page_is_loaded_again(cfg, live, browser):
@@ -1448,15 +1448,16 @@ def test_what_each_site_found_is_its_mark_and_count_under_the_box_and_no_line_un
 
 
 def test_the_row_under_the_box_says_in_words_what_no_mark_can(cfg, live, browser):
-    # Before anything is typed nothing; a hint in words before three letters; "Searching sites" in words until the
-    # first answer; then the marks, which stay (dimmed) while the next query's answer comes; Escape leaves them.
+    # Before anything is typed nothing; before three letters a hint, the box's description alone (the owner's pick 2.b of
+    # 2026-12-01: nothing under the bar while typing your songs); "Searching sites" in words until the first answer;
+    # then the marks, which stay (dimmed) while the next query's answer comes; Escape leaves them.
     base, _, asked = live
     sites(cfg, ug=[("radiohead", "creep", 4), ("radiohead", "karma-police", 2)])
     browser.open(base)
     assert browser.js(STATUS) == "" and browser.js(COUNTS_SHOWN) is False
     search(browser, "ra")
     assert browser.wait(f"{STATUS} === 'No matches'")
-    assert browser.js(WORDS_SHOWN) and browser.js(COUNTS_SHOWN) is False
+    assert browser.js(WORDS_SHOWN) is False and browser.js(COUNTS_SHOWN) is False
     asked.held = threading.Event()
     browser.type("d")
     assert browser.wait(f"{STATUS} === 'Searching sites'")
@@ -1477,9 +1478,9 @@ def test_the_row_under_the_box_says_in_words_what_no_mark_can(cfg, live, browser
     assert browser.wait(f"{answer_to('radio')} && !document.querySelector('.searchbar .bar-said.busy')")
     assert browser.js(COUNTS_SHOWN) and float(browser.js(
         "getComputedStyle(document.getElementById('bar-counts')).opacity")) == 1
-    browser.press("Escape")  # your songs again: the line says what typing and Enter do
+    browser.press("Escape")  # your songs again: the box's description says what typing and Enter do
     assert browser.wait(f"!{COUNTS_SHOWN}")
-    assert browser.js(WORDS_SHOWN) and browser.js(STATUS) == "None of yours match · Enter searches the sites"
+    assert browser.js(WORDS_SHOWN) is False and browser.js(STATUS) == "None of yours match · Enter searches the sites"
 
 
 def test_what_follows_an_answer_is_said_in_words_beside_its_marks(cfg, live, browser):

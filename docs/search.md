@@ -25,8 +25,10 @@ Opened as a file, the page searches only your songs. The sites' catalogues need 
 or the Android app.
 
 **Filter** narrows the list by status, by what a song has (chords, Guitar Pro, ukulele,
-harmonica, score) and by key. **Sort** orders it by artist, by title or by date added. The
-address bar keeps your search and filters, so you can bookmark them.
+harmonica, score) and by key. **Sort** orders it by artist, by title or by date added. Both are
+icons beside the box; hover one for its name. While the list hides some songs, the box says how
+many show at its right (`1 / 140`). The address bar keeps your search and filters, so you can
+bookmark them.
 
 ## Results
 

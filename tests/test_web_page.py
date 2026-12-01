@@ -1035,7 +1035,7 @@ COUNTS = """(() => ({
   summary: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
   chips: Object.fromEntries(Array.from(document.querySelectorAll("#filter-panel [data-show]"))
     .map((c) => [c.dataset.show, c.querySelector(".n").textContent])),
-  count: document.getElementById("count").textContent }))()"""
+  count: (document.querySelector("#count .visually-hidden") || { textContent: "" }).textContent }))()"""
 
 
 # Every line the song's own line shows, in order (window.lines), and, once it says what goes while it counts down,
@@ -1131,7 +1131,7 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     assert counts == {"summary": ["12 wanted"],
                       "chips": {"all": "0" if searched else "12", "found": "0", "wanted": "0" if searched else "12",
                                 "review": "0"},
-                      "count": "0/12 songs" if searched else ""}, counts  # said once the list is narrowed
+                      "count": "0 of 12 songs" if searched else ""}, counts  # said once the list is narrowed
 
 
 def test_a_song_that_gets_a_removed_songs_id_is_a_new_song_on_the_page(serve, cfg, conn, tmp_path):
@@ -1289,11 +1289,11 @@ def test_a_removed_song_counts_no_more_under_needs_review(serve, cfg, conn, tmp_
         page.js("document.querySelector('#filter-panel [data-show=all]').click()")
         page.js(f"{chip}.click()")  # chosen all the same
         listed = page.js("Array.from(document.querySelectorAll('#list article h3')).map((h) => h.textContent)")
-        count = page.js("document.getElementById('count').textContent")
+        count = page.js("(document.querySelector('#count .visually-hidden') || { textContent: '' }).textContent")
     assert counts["summary"] == ["1 wanted"]
     assert counts["chips"] == {"all": "1", "found": "0", "wanted": "1", "review": "0"}, counts
     assert hidden is (left == ""), hidden
-    assert (listed, count) == ([], "0/1 song")
+    assert (listed, count) == ([], "0 of 1 song")
 
 
 @pytest.mark.parametrize("size", ["390,844", "1280,800"])

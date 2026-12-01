@@ -66,7 +66,9 @@ const noteCard = (title) => {
   const parts = Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
     .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
     c.tagName.toLowerCase());
-  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button, .foot a")).map(text) };
+  // The foot's controls by name: an icon's its tooltip, a menu's item its words.
+  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button, .foot a"))
+    .map((n) => (n.classList.contains("icon") ? n.title : text(n))) };
 };
 // The song's card opened, and its tile of ``kind``'s drawer (a press of its chevron, unless that drawer shows); the
 // chevron.
@@ -138,7 +140,7 @@ def test_tiles_in_order_with_their_open_links(conn, cfg, tmp_path):
     # From the file, a Guitar Pro file and a MusicXML score download under the song's name.
     assert tiles[1]["download"] == "Eagles - Hotel California.gp5" and tiles[0]["download"] is None
     assert tiles[5]["download"] == "Eagles - Hotel California.mxl"
-    assert [t["from"] for t in tiles] == ["Ver 3 · ★ 4.86 (408) · in use", "guitar-1.gp5", "a text tab", "Tab 1",
+    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "guitar-1.gp5", "a text tab", "Tab 1",
                                           "timed", "Score 1 (MusicXML)"]
     assert not any("primary" in t["cls"].split() for t in tiles)  # none first
     # Served with alphaTab, the Guitar Pro tile opens caracole serve's Guitar Pro page.
@@ -297,7 +299,7 @@ def test_a_version_with_no_rating_is_new(conn, cfg, tmp_path):
     update_song(conn, song.id, status="found")
     script = ('const card = noteCard("Creep");\ndrawerOf("Creep", "sheet");\n'
               'note("new", { from: card.tiles[0].from, stars: noteDrawer("Creep", "ug").rows.map((r) => r.stars) });')
-    assert attribute_of(run(conn, cfg, tmp_path, script), "data-new") == {"from": "Ver 1 · New · in use",
+    assert attribute_of(run(conn, cfg, tmp_path, script), "data-new") == {"from": "Ver 1",
                                                                          "stars": ["New"]}
 
 
@@ -430,7 +432,7 @@ def test_a_song_with_no_sheet_has_no_tiles_but_its_notes_and_links(conn, cfg, tm
     card = attribute_of(dom, "data-card")
     assert card["tiles"] == [] and "tiles" not in card["parts"]
     # Look in the index; which sites had it; links
-    assert card["parts"] == ["card-head", "facts", "actions", "foot", "card-sites", "find-elsewhere"], card["parts"]
+    assert card["parts"] == ["card-head", "facts", "actions", "foot", "find-elsewhere"], card["parts"]
     assert attribute_of(dom, "data-action") == "Fetch Yesterday by The Beatles"
 
 
@@ -443,7 +445,7 @@ def test_musescore_links_show_beside_a_sheet_too(conn, cfg, tmp_path):
     script = ('note("card", noteCard("Hotel California"));\n'
               'note("elsewhere", text(cardOf(lineOf("Hotel California")).querySelector(".find-elsewhere")));')
     dom = run(conn, cfg, tmp_path, script)
-    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere"]
+    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere"]
     elsewhere = attribute_of(dom, "data-elsewhere")
     assert elsewhere.startswith("ElsewhereScores on MuseScore") and "hotel_california-1234" in elsewhere
 
@@ -551,7 +553,8 @@ probe.style.color = failed;
 document.body.appendChild(probe);
 note("remove", { foot: card.foot, said: go.getAttribute("aria-label"), color: style.color,
   failed: getComputedStyle(probe).color, background: style.backgroundColor, border: style.borderTopColor,
-  last: cardOf(lineOf("Hotel California")).querySelector(".foot").lastElementChild.className, closed, opened,
+  last: cardOf(lineOf("Hotel California")).querySelector(".foot > .foot-sites").previousElementSibling.className,
+  closed, opened,
   menu: more.querySelector(".foot-menu").lastElementChild.className });
 """
 
@@ -617,7 +620,7 @@ note("rows", Array.from(panel.querySelectorAll(".tiles > .tile")).map((t) => ({
     .filter(Boolean).map(mid),
   mark: !!t.querySelector(".tile-source [data-source]"),
   visible: Array.from(panel.querySelectorAll(".foot button, .foot a, .foot summary")).filter((n) => n.checkVisibility())
-    .map((n) => text(n)) })));
+    .map((n) => (n.classList.contains("icon") ? n.title : text(n))) })));
 """
 
 
@@ -653,17 +656,18 @@ note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(
 def test_a_phones_tile_keeps_a_downloads_glyph_and_its_version_whole(conn, cfg, tmp_path, size, touch):
     # On a phone a tile that opens leaves out its arrow for its name and version, but one that downloads keeps its
     # download glyph, so it never looks like one that opens; the sheet's version is the one in use (its tile shows no
-    # other), so "in use" goes too, and "Ver 3 · ★ 4.86 (408)" fits uncut. Its rating is shown whole or not at all.
-    # With a mouse a tile keeps both at any width: in the pane at 1200 px, its tiles under 400 px, as at 1280.
+    # other), so it says its rating and number alone, "★ 4.9 · Ver 3", which fits uncut (the owner's pick 3.a of
+    # 2026-12-01). Its rating is shown whole or not at all. With a mouse a tile keeps its arrow at any width: in the
+    # pane at 1200 px, its tiles under 400 px, as at 1280.
     hotel(conn, cfg)
     tile = attribute_of(run(conn, cfg, tmp_path, PHONE_TILE, controls=SERVED, size=size, touch=touch), "data-tile")
     assert tile["downloads"] is True and "glyph-download" in tile["glyph"].split(), tile
-    assert tile["text"] == "Ver 3 · ★ 4.86 (408) · in use", tile  # what a screen reader is told, whatever the width
+    assert tile["text"] == "★ 4.9 · Ver 3", tile  # what a screen reader is told, whatever the width
     assert tile["fits"] is True and tile["whole"] == "inline-block", tile
     if touch:  # a phone's tile
-        assert tile["opens"] is False and tile["shown"] == "Ver 3 · ★ 4.86 (408)", tile
+        assert tile["opens"] is False and tile["shown"] == "★ 4.9 · Ver 3", tile
     else:  # the pane's, with a mouse
-        assert tile["opens"] is True and tile["shown"] == "Ver 3 · ★ 4.86 (408) · in use", tile
+        assert tile["opens"] is True and tile["shown"] == "★ 4.9 · Ver 3", tile
 
 
 MANY = """
@@ -891,7 +895,7 @@ def test_a_line_drawn_again_keeps_its_card_open_and_its_drawer_closed(conn, cfg,
     browser.click(cards.name_of(item))
     browser.click(card(browser, item) + " .tile-sheet > button.tile-more")
     assert browser.wait(f"!document.querySelector('{card(browser, item)} .drawer').hidden")
-    browser.js(f"[...document.querySelectorAll('{card(browser, item)} .foot button')].find((b) => b.textContent === 'Fetch again')"
+    browser.js(f"[...document.querySelectorAll('{card(browser, item)} .foot button')].find((b) => b.title === 'Fetch again')"
                ".click()")
     posted.next(0)
     assert browser.wait(f"document.querySelector('{item} .progress')?.dataset.tone === 'ready'", timeout=20)
@@ -1235,7 +1239,7 @@ def test_a_menu_whose_card_is_drawn_again_takes_its_entry_back(conn, cfg, versio
     # card is drawn again, its menu closed, and no step of the menu's is left for Back to take.
     with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, href)):
         b.js(f"window.oldMenu = {menu}; [...{menu}.closest('.foot').querySelectorAll('form')]"
-             ".find((f) => f.textContent.includes('Fetch again')).requestSubmit()")
+             ".find((f) => f.querySelector('button[title=\"Fetch again\"]')).requestSubmit()")
         assert b.wait("!window.oldMenu.isConnected", timeout=20)
         assert b.wait(f"!{OURS}") and b.js("history.state") is None and b.js("location.href") == href
         assert b.js("document.querySelectorAll('details.foot-more[open]').length") == 0
@@ -1424,3 +1428,91 @@ def test_where_history_refuses_a_push_the_more_menu_still_opens_and_closes(conn,
         assert b.wait("document.querySelector('#list details.foot-more').open")
         b.press("Escape")
         assert b.wait("!document.querySelector('#list details.foot-more').open") and b.js("window.errors") == 0
+
+
+# --- the streamlined card (the owner's pick 3.a of 2026-12-01) -----------------------------------------------
+
+FACTS = """
+const facts = cardOf(openCard(window.TITLE)).querySelector(".facts");
+note("facts", facts && { tag: facts.tagName, chips: Array.from(facts.children).map((c) => ({
+  cls: c.className, shown: text(c.querySelector("[aria-hidden=true]") || c),
+  said: text(c.querySelector(".visually-hidden") || c), title: c.title })) });
+const rows = caracoleRows({});
+note("days", [rows.dayShort("2026-10-22", new Date(2026, 11, 1)), rows.dayShort("2025-10-22T10:00:00Z",
+  new Date(2026, 11, 1)), rows.dayShort("2026-01-02", new Date(2026, 0, 3)), rows.dayShort("nonsense", new Date())]);
+"""
+
+
+def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + FACTS)
+    facts = attribute_of(dom, "data-facts")
+    assert facts["tag"] == "DIV"
+    by = {c["cls"].split()[-1]: c for c in facts["chips"]}
+    assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
+    # The day added: "19 Oct" this year, "Added" for a screen reader, the whole day in its tooltip.
+    assert (by["added"]["shown"], by["added"]["said"], by["added"]["title"]) == (
+        "19 Oct", "Added 19 Oct", "Added 19 October 2026"), by["added"]
+    assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
+
+
+def test_the_key_chip_is_short_and_the_lyrics_chip_says_their_state(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    song = add_song(conn, "The Beatles", "Yesterday", added_at="")
+    update_song(conn, song.id, lyrics_status="pending")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + FACTS)
+    [key] = [c for c in attribute_of(dom, "data-facts")["chips"] if "key" in c["cls"].split()]
+    assert key["shown"] == "Bm" and key["said"].startswith("Key B minor") and key["title"] == key["said"], key
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + FACTS)
+    assert attribute_of(dom, "data-facts")["chips"] == [
+        {"cls": "chip lyrics", "shown": "lyrics pending", "said": "lyrics pending", "title": ""}]
+
+
+def test_a_song_with_no_facts_has_no_chips_row(conn, cfg, tmp_path):
+    song = add_song(conn, "The Beatles", "Yesterday", added_at="")
+    update_song(conn, song.id, lyrics_status="found")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + FACTS)
+    assert attribute_of(dom, "data-facts") is None
+
+
+TILE_LINE = """
+const card = cardOf(openCard("Hotel California"));
+note("line", text(card.querySelector(".tile-sheet .tile-from")));
+"""
+
+
+def test_a_tiles_line_is_its_rating_and_version(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    assert attribute_of(run(conn, cfg, tmp_path, TILE_LINE), "data-line") == "★ 4.9 · Ver 3"
+
+
+FOOT = """
+const card = cardOf(openCard("Hotel California"));
+const foot = card.querySelector(".foot");
+const box = (n) => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" ")[0]),
+  icons: Array.from(foot.querySelectorAll(":scope > .again form > button, :scope > button, :scope > details > summary"))
+    .map((b) => ({ words: text(b), name: b.getAttribute("aria-label"), title: b.title, box: box(b) })),
+  marks: Array.from(foot.querySelectorAll(".foot-sites [data-source]")).map((m) => [m.dataset.source, m.dataset.state]),
+  label: card.querySelector(":scope > .card-sites") !== null,
+  every: Array.from(foot.querySelectorAll(".foot-menu .card-sites [data-source]")).map((m) => m.dataset.state),
+  everyLabel: text(foot.querySelector(".foot-menu .card-sites .card-label")),
+  menu: Array.from(foot.querySelectorAll(".foot-menu > *")).map((n) => n.className.split(" ")[0]) });
+"""
+
+
+@pytest.mark.parametrize(("size", "touch"), [("390,844", True), ("1280,900", False)])
+def test_the_foot_is_icons_and_the_sites_that_have_it(conn, cfg, tmp_path, size, touch):
+    hotel(conn, cfg)
+    foot = attribute_of(run(conn, cfg, tmp_path, FOOT, controls=SERVED, size=size, touch=touch), "data-foot")
+    assert foot["items"][:3] == ["actions", "btn", "foot-more"], foot
+    names = [(i["words"], i["name"], i["title"]) for i in foot["icons"]]
+    assert names == [("", "Fetch Hotel California by Eagles again", "Fetch again"),
+                     ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook…"),
+                     ("⋯", "More: Hotel California", "More: Hotel California")], names
+    assert all(w >= 44 and h >= 44 for w, h in (i["box"] for i in foot["icons"])), foot  # at every pointer
+    # Which sites have it: their marks alone, beside the foot, no heading; none of a site that hasn't it. Every site's
+    # state, "On the sites", behind ⋯ (the rest of what the card said stays in it).
+    assert foot["label"] is False and foot["items"][-1] == "foot-sites", foot
+    assert foot["marks"] and all(state == "have" for _, state in foot["marks"]), foot
+    assert foot["everyLabel"] == "On the sites" and len(foot["every"]) >= len(foot["marks"]), foot

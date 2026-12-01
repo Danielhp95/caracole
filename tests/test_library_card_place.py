@@ -160,7 +160,7 @@ const partsOf = (title) => {
     parts: Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
       .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
       c.tagName.toLowerCase()),
-    foot: foot ? Array.from(foot.querySelectorAll("button, a, summary")).filter((c) => !c.closest(".foot-menu")).map(text) : [],
+    foot: foot ? Array.from(foot.querySelectorAll("button, a, summary")).filter((c) => !c.closest(".foot-menu")).map((c) => (c.classList.contains("icon") ? c.title : text(c))) : [],
     menu: foot ? Array.from(foot.querySelectorAll(".foot-menu button, .foot-menu a")).map(text) : [],
     head: head && { text: text(head.querySelector(".card-name")), id: head.querySelector(".card-name").id,
       hidden: head.getAttribute("aria-hidden"), tab: head.querySelector(".card-close").getAttribute("tabindex"),
@@ -190,7 +190,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     update_song(conn, lost.id, match_decision="not_found")
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
-    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere", "progressions"], found
+    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions"], found
     assert found["foot"] == ["Fetch again", "Add to a songbook…", "⋯"], found
     assert found["menu"][-1] == "Remove", found
     head = found["head"]
@@ -202,7 +202,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     else:  # in the laptop's pane: its heading, heard and shown, its close a stop of Tab's
         assert head["hidden"] is None and head["tab"] is None and head["rest"] == "visible", head
     missing = attribute_of(dom, "data-lost")
-    assert missing["parts"] == ["card-head", "facts", "actions", "foot", "card-sites", "find-elsewhere"], missing
+    assert missing["parts"] == ["card-head", "facts", "actions", "foot", "find-elsewhere"], missing
 
 
 # --- a long card's head sticks under the search bar, and closing it brings its line back ---------------------------
@@ -1151,7 +1151,7 @@ def test_add_to_a_songbook_from_the_pane_starts_select_with_the_song(serve, cfg,
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.textContent.includes('Add to a songbook')).dataset.pressMe = '1'")
+        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.title === 'Add to a songbook…').dataset.pressMe = '1'")
         b.click("#card-pane button[data-press-me]")
         assert b.wait("document.body.classList.contains('selecting')")
         assert b.wait(f"(() => {{ const box = document.querySelector({json.dumps(_line(creep))} "

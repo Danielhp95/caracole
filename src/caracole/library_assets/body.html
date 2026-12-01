@@ -25,13 +25,14 @@
         aria-hidden="true">←</span></button>
       <input id="q" type="search" placeholder="Search songs" autocomplete="off" autocapitalize="off"
         autocorrect="off" spellcheck="false" enterkeyhint="search" aria-describedby="bar-status">
+      <p class="in-count" id="count" aria-live="polite" hidden></p>
       <button type="button" id="clear" class="clear" aria-label="Clear search" hidden>×</button>
     </div>
     <div class="tools" id="tools">
-      <button type="button" class="tool" id="filter" aria-expanded="false" aria-controls="filter-panel">Filter <span
-        class="filter-n" id="filter-count" hidden></span></button>
+      <button type="button" class="tool" id="filter" aria-label="Filter" title="Filter" aria-expanded="false"
+        aria-controls="filter-panel"><span class="filter-n" id="filter-count" hidden></span></button>
       <label class="tool-menu"><span class="visually-hidden">Sort</span>
-        <select id="sort" class="tool">
+        <select id="sort" class="tool" title="Sort: Artist A–Z">
           <option value="artist">Artist A–Z</option>
           <option value="title">Title A–Z</option>
           <option value="recent">Recently added</option>
@@ -106,7 +107,6 @@ __REQUEST__</section>
 </div>
 <p class="prog-filter" id="prog" aria-live="polite" hidden></p>
 <nav class="jump" id="jump" aria-label="Jump to letter" hidden></nav>
-<p class="count" id="count" aria-live="polite"></p>
 <main class="list" id="list"></main>
 <noscript><p class="empty">This page needs JavaScript to list your songs and songbooks. Each song's files are in its
   folder, each songbook's in _songbooks/, beside this page.</p></noscript>

@@ -186,6 +186,10 @@ const caracoleCard = (icons, rows) => {
   const rated = (v) => typeof v.rating === "number" && isFinite(v.rating) && Number(v.votes) > 0
     ? "★ " + v.rating.toFixed(2) + " (" + Number(v.votes).toLocaleString("en") + ")" : "New";
 
+  // A tile's rating: one decimal, no votes ("★ 4.8"); none for a version with no votes (its drawer says New).
+  const starsOf = (v) => (typeof v.rating === "number" && isFinite(v.rating) && Number(v.votes) > 0
+    ? "★ " + v.rating.toFixed(1) : "");
+
   // --- the files, by what they are -----------------------------------------------------------------------------
   const SHEET_FILES = [["sheet.pdf", "PDF"], ["sheet.txt", "Text"], ["sheet.cho", "ChordPro"]];
   const AUTO_FILES = [["sheet (auto).pdf", "PDF"], ["sheet (auto).txt", "Text"], ["sheet (auto).cho", "ChordPro"]];
@@ -399,10 +403,10 @@ const caracoleCard = (icons, rows) => {
     const words = el("span", "tile-words");
     const name = words.appendChild(el("span", "tile-name", t.name));
     name.id = idFor("tile");
-    if (t.version) {  // the sheet's version in use: its number, its rating whole or not at all, and "in use"
-      const from = words.appendChild(el("span", "tile-from", t.version.ver));
-      if (t.version.rated) from.append(" · ", el("span", "tile-rated", t.version.rated));
-      from.appendChild(el("span", "tile-in-use", " · in use"));
+    if (t.version) {  // the sheet's version in use: its rating, whole or not at all, then its number ("★ 4.8 · Ver 1")
+      const from = words.appendChild(el("span", "tile-from"));
+      if (t.version.stars) from.append(el("span", "tile-rated", t.version.stars), " · ");
+      from.append(t.version.ver);
       from.id = idFor("from");
       open.setAttribute("aria-describedby", from.id);
     } else if (t.from) {
@@ -449,7 +453,7 @@ const caracoleCard = (icons, rows) => {
   // Ukulele Chords), its Guitar Pro files, its text tab, its harmonica tabs, its tabs of game music, its lyrics and the
   // scores you filed; a tile each in its card (tiles), and but its lyrics a button each on its line (plays). Each
   // { kind, glyph, name, open, said, from, version, chips, downloads, opener, auto, sources, count, unit }: ``from``,
-  // which it is; ``version``, the sheet's version in use ({ ver, rated }), which its tile's from line is made of;
+  // which it is; ``version``, the sheet's version in use ({ ver, rated, stars }), which its tile's from line is made of;
   // ``chips``, its versions a source each ({ source, count, unit, fixed, href, fill(part) }: ``fixed``, one version
   // and nothing to choose; ``href``, a fixed source's page to link back to; ``fill``, what draws that source's part
   // of its drawer);
@@ -480,8 +484,8 @@ const caracoleCard = (icons, rows) => {
       const name = autoOnly ? "Auto sheet" : ukulele ? "Ukulele chords" : "Chord sheet";
       const v = s.versions && typeof s.versions === "object" ? s.versions : null;
       const one = v ? listOf(v.list).find((x) => x && x.chosen) : null;
-      const version = one ? { ver: "Ver " + (Number(one.number) || "?"), rated: rated(one) } : null;
-      const from = version ? [version.ver, version.rated, "in use"].filter(Boolean).join(" · ")
+      const version = one ? { ver: "Ver " + (Number(one.number) || "?"), rated: rated(one), stars: starsOf(one) } : null;
+      const from = version ? [version.stars, version.ver].filter(Boolean).join(" · ")
         : autoOnly || s.source === "auto" || s.source === "youtube" ? "from the recording"
         : s.source ? nameOf(s.source) : "";
       const chips = [];
@@ -762,14 +766,19 @@ const caracoleCard = (icons, rows) => {
     return box;
   };
 
-  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), under its tiles: each site's mark in its
-  // colours where it has it, grey where it had nothing, fainter on a dashed edge where it wasn't asked yet. None: null.
+  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks): ``have``, the marks of those that have it
+  // alone, small, beside the foot, no heading (the owner's pick 3.a of 2026-12-01); ``every``, the rest of what it
+  // said, behind the foot's ⋯: "On the sites", each site's mark in its colours where it has it, grey where it had
+  // nothing, fainter on a dashed edge where it wasn't asked yet. Each named and titled by its words ("UG: has it").
+  // None: null.
   const sitesOf = (sites) => {
-    const marks = siteMarks(sites);
-    if (!marks.childNodes.length) return null;
-    const box = el("div", "card-sites");
-    box.append(el("p", "card-label", "On the sites"), marks);
-    return box;
+    const all = siteMarks(sites);
+    if (!all.childNodes.length) return null;
+    const every = el("div", "card-sites");
+    every.append(el("p", "card-label", "On the sites"), all);
+    const have = siteMarks(listOf(sites).filter((x) => x && x.state === "have"));
+    have.className = "foot-sites line-sites";
+    return { have: have.childNodes.length ? have : null, every };
   };
 
   // The song's progressions (``items``: { text, said, go }): chips that find your songs that play each.
@@ -826,8 +835,10 @@ const caracoleCard = (icons, rows) => {
     }
     return box;
   };
-  // The card's foot: what changes the song (``actions``, then ``book``, Add to a songbook…), and at its far end a "⋯"
-  // that opens ``info``, info.json, a quiet download, and ``remove``, Remove, alone: neither is what you came to do.
+  // The card's foot: what changes the song, as icons (``actions``, Fetch again; then ``book``, Add to a songbook…), and
+  // a "⋯" that opens ``menu`` (Use LaCuerda's sheet), ``sites``' every site, ``info``, info.json, a quiet download, and
+  // ``remove``, Remove, alone: none is what you came to do; then, at its far end, ``sites``' marks of those that have
+  // it.
   // Escape, or a press anywhere else, closes it; on a touch screen it is a step of the browser's history, so Back
   // does too (caracoleMenus).
   const foot = (s, parts) => {
@@ -836,6 +847,8 @@ const caracoleCard = (icons, rows) => {
     for (const node of listOf(p.actions)) if (node) box.appendChild(node);
     if (p.book) box.appendChild(p.book);
     const behind = [];
+    if (p.menu) behind.push(p.menu);
+    if (p.sites && p.sites.every) behind.push(p.sites.every);
     if (p.info && p.info.href) {
       const info = downloadLink(p.info, "info.json", String(s.title) + "'s entry, info.json");
       info.replaceChild(glyph("info"), info.firstChild);
@@ -876,6 +889,7 @@ const caracoleCard = (icons, rows) => {
       });
       box.appendChild(more);
     }
+    if (p.sites && p.sites.have) box.appendChild(p.sites.have);
     return box.childNodes.length ? box : null;
   };
   // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use this one (lacuerdaDrawer):
