@@ -264,3 +264,34 @@ def test_a_wanted_song_has_its_fetch_now_and_no_fetch_again(cfg, live, browser):
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line(wanted) + ' form.fetch')}) !== null")
     assert browser.js(menu_button(wanted, "Fetch again")) is None
+
+
+def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, live, browser):
+    # One way to each thing (the owner's ask of 2026-12-01): a LaCuerda sheet caracole met for the song is a row of
+    # its sheet tile's drawer, whose Use this one keeps it; the card's foot has no Use LaCuerda's sheet beside it.
+    base, posted = live
+    song = camaron(cfg)
+    conn = db.connect(cfg.db_path)
+    try:
+        upsert_version(conn, provider="lacuerda", tab_id="estopa/como_camaron", song_id=song.id, slot="sheet",
+                       kind="chords", rating=0, votes=0, version=1, label=None, url=LC + "estopa/como_camaron",
+                       raw={}, now="x")
+        conn.commit()
+    finally:
+        conn.close()
+    browser.open(base)
+    assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
+    browser.click(cards.name_of(line(song)))
+    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null")
+    assert browser.js(menu_button(song, USE)) is None
+    # Its sheet tile's drawer, its LaCuerda part: Use this one posts the lookup with that sheet.
+    panel = cards.card_js(line(song))
+    browser.js(f"{panel}.querySelector('.tile-sheet > button.tile-more').click()")
+    use = (f"[...{panel}.querySelectorAll('.drawer button')].find((b) => b.textContent === 'Use this one' "
+           "&& /LaCuerda/.test(b.getAttribute('aria-label') || '')) || null")
+    assert browser.wait(f"({use}) !== null"), browser.js(f"{panel}.querySelector('.drawer').textContent")
+    browser.js(f"({use}).dataset.pressMe = '1'")
+    browser.click(cards.open_card(browser, line(song)) + " button[data-press-me]")
+    body = posted.next(0)
+    assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key],
+                                       "lacuerda": [LC + "estopa/como_camaron"]}

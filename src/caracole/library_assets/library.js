@@ -1298,8 +1298,9 @@
     return /^https:[/][/]/i.test(url) ? url : "";
   };
   // Under a song's chevron, served: Fetch again, for a song with its sheet (a wanted one has Fetch now), and Use
-  // LaCuerda's sheet, when LaCuerda has one of it; neither for an ignored song, nor while a request of it waits or
-  // runs (its line says how that goes, and the line is drawn again once it is over).
+  // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use this one
+  // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
+  // (its line says how that goes, and the line is drawn again once it is over).
   const againActions = (s) => {
     if (s.status === "ignored") return null;
     const names = String(s.title) + " by " + String(s.artist);
@@ -1310,7 +1311,7 @@
         "refresh"));
     }
     const lacuerda = lacuerdaOf(s);
-    if (lacuerda) {
+    if (lacuerda && !card.lacuerdaInDrawer(s, lacuerda)) {
       box.appendChild(lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
         "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh"));
     }

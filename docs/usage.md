@@ -2044,7 +2044,8 @@ From top to bottom, a card has:
    from YouTube.
 3. A tile for each thing to play from, and one for the lyrics.
 4. **Add to a songbook…** and **⋯**, which holds info.json and, served, **Remove**. Served, there
-   are also **Fetch again** and **Use LaCuerda's sheet**.
+   are also **Fetch again** and, for a LaCuerda sheet the sheet tile doesn't list,
+   **Use LaCuerda's sheet**.
 5. Files: the song's other files.
 6. On the sites: a mark for each site. It is in colour when the site has the song, grey when
    caracole asked and the site had nothing, and faint when caracole hasn't asked yet.
@@ -2963,8 +2964,10 @@ row of it has its own Fetch again.
 In a song's card, **Fetch again** looks the song up anew (one `caracole get`). **Use LaCuerda's
 sheet**, when LaCuerda has one, looks it up keeping a LaCuerda sheet, as
 `caracole get --lacuerda` does: the one you picked (`[lacuerda]`), else the best LaCuerda sheet
-caracole saw and didn't keep, else the one the search finds. It goes once the kept sheet is
-LaCuerda's. Ignored songs have neither, and the file on disk never does.
+caracole saw and didn't keep, else the one the search finds. A LaCuerda sheet caracole saw is
+already a row of the sheet tile's list with its own **Use this one**, so the card's foot offers
+it only for a sheet that list doesn't have. It goes once the kept sheet is LaCuerda's. Ignored
+songs have neither, and the file on disk never does.
 
 #### Request a song
 

@@ -191,7 +191,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
     assert found["parts"] == ["card-head", "tiles", "facts", "foot", "card-sites", "find-elsewhere", "progressions"], found
-    assert found["foot"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "⋯"], found
+    assert found["foot"] == ["Fetch again", "Add to a songbook…", "⋯"], found
     assert found["menu"][-1] == "Remove", found
     head = found["head"]
     assert head["text"] == "Hotel California · Eagles" and head["tag"] == "h2", head

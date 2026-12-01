@@ -559,7 +559,7 @@ note("remove", { foot: card.foot, said: go.getAttribute("aria-label"), color: st
 def test_remove_says_remove_and_is_red_and_last(conn, cfg, tmp_path):
     put(cfg, hotel(conn, cfg), "info.json")
     remove = attribute_of(run(conn, cfg, tmp_path, REMOVE, controls=SERVED), "data-remove")
-    assert remove["foot"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "info.json", "Remove"]
+    assert remove["foot"] == ["Fetch again", "Add to a songbook…", "info.json", "Remove"]
     assert remove["last"].split()[0] == "foot-more" and remove["menu"].split()[0] == "remove"  # last, behind ⋯
     assert remove["closed"] == {"open": False, "shown": False, "said": "More: Hotel California"}
     assert remove["opened"] is True  # ⋯ opens info.json and Remove
@@ -627,14 +627,14 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
     # What you play from, a row each at every width: its name and version, the marks of where it came from, its
     # chevron at the end; 56 to 64 px tall on a touch screen, 48 px at most with a mouse, whether the card is under its
     # line (a phone, a laptop under 1200 px) or in the pane beside the list (1280). Under the card's foot only Fetch
-    # again, Use LaCuerda's sheet, Add to a songbook and ⋯ show.
+    # again, Add to a songbook and ⋯ show (its LaCuerda sheet is its drawer's Use this one).
     hotel(conn, cfg)
     rows = attribute_of(run(conn, cfg, tmp_path, TILE_ROWS, controls=SERVED, size=size, touch=touch), "data-rows")
     assert rows and all(max(r["mids"]) - min(r["mids"]) <= 16 for r in rows), rows  # one row
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
     [sheet] = [r for r in rows if r["name"] == "Chord sheet"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
-    assert rows[0]["visible"] == ["Fetch again", "Use LaCuerda's sheet", "Add to a songbook…", "⋯"], rows[0]["visible"]
+    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "⋯"], rows[0]["visible"]
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as

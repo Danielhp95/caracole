@@ -878,5 +878,15 @@ const caracoleCard = (icons, rows) => {
     }
     return box.childNodes.length ? box : null;
   };
-  return { plays, tiles, sites: sitesOf, progressions, findElsewhere, foot };
+  // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use this one (lacuerdaDrawer):
+  // a sheet tile, no UG [pin] over it, and that page among the LaCuerda sheets caracole met, not the one kept. Where it
+  // does, the drawer is the one way to keep it (the owner's ask of 2026-12-01: never two side by side).
+  const lacuerdaInDrawer = (s, url) => {
+    if (!url) return false;
+    const primary = listOf(s.files).find((f) => f && typeof f.name === "string" && f.href && f.primary) || null;
+    if (!primary || !(HUMAN.test(primary.name) || AUTO.test(primary.name))) return false;
+    if (s.versions && s.versions.pinned) return false;
+    return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
+  };
+  return { plays, tiles, sites: sitesOf, progressions, findElsewhere, foot, lacuerdaInDrawer };
 };
