@@ -386,3 +386,40 @@ def test_a_tempo_line_before_the_first_block_is_the_tempo(page, line, tempo):
 def test_a_tempo_line_after_the_first_block_is_not_read(page):
     _, s = read(page, block("--1--") + "\nBPM 140\n" + block("--2--"), text=True)
     assert s["tempo"] == 90
+
+
+# --- bends to a fret, slides with one end, ghost notes, palm mute ---------------------------------------------------
+
+def test_a_bend_with_its_target_is_one_note(page):
+    out, s = read(page, block("-17b19r17-14-"), text=True)
+    assert out["beats"] == 2 and s["bars"] == ["17.1b:8 14.1:8"] and "17.1{b (0 4 0)}" in out["tex"]
+    out, _ = read(page, block("-7b8-"), text=True)
+    assert out["beats"] == 1 and "7.1{b (0 2)}" in out["tex"]
+    out, s = read(page, block("-7b12-"), text=True)  # five frets up is no bend's target: its fret is a note
+    assert out["beats"] == 2 and "7.1{b (0 4)}" in out["tex"] and frets(s) == ["7.1b", "12.1"]
+
+
+@pytest.mark.parametrize("body, tex", [("--3/--1--", "3.1{sou}"), ("--3\\--1--", "3.1{sod}"),
+                                       ("--/5--", "5.1{sib}"), ("--\\5--", "5.1{sia}"), ("--3/5--", "3.1{sl}"),
+                                       ("--3s5--", "3.1{sl}")])
+def test_a_slide_with_one_end_slides_out_or_in(page, body, tex):
+    out, _ = read(page, block(body), text=True)
+    assert tex in out["tex"], out["tex"]
+
+
+def test_a_fret_in_brackets_is_a_ghost_note_and_a_run_in_brackets_is_frets(page):
+    out, s = read(page, block("--(7)--(353)--"), text=True)
+    assert "7.1{g}" in out["tex"] and out["beats"] == 4 and "3.1{g}" not in out["tex"]
+
+
+@pytest.mark.parametrize("where", ["above", "below"])
+def test_a_palm_mute_line_mutes_the_notes_under_its_spans(page, where):
+    pm = "  pm.... \n"
+    lines = block("0-1-2-3-4-")
+    out, _ = read(page, pm + lines if where == "above" else lines + pm, text=True)
+    assert out["tex"].count("pm") == 3 and "0.1{pm}" in out["tex"] and "3.1{pm}" not in out["tex"]
+
+
+def test_a_line_of_words_starting_pm_mutes_nothing(page):
+    out, _ = read(page, "pm the next day\n" + block("0-1-2-"), text=True)
+    assert "pm" not in out["tex"]

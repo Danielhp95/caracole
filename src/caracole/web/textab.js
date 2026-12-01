@@ -59,6 +59,8 @@
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
   const MARKS = { h: "h", p: "h", "/": "sl", "\\": "sl", s: "sl", b: "b (0 4)", "~": "v", v: "v" };
   const TEMPO = /^\s*(tempo|bpm)\s*[:=-]?\s*(\d{2,3})\b/i;
+  const PALM_SPAN = /(?:pm|PM|P\.M\.)[-.~_|]*/g;
+  const PALM_LINE = /^\s*(?:(?:pm|PM|P\.M\.)[-.~_|]*\s*)+$/;
   const MOST_BEATS = 32;  // alphaTab 1.8.4 reads a time signature's numerator up to 32
   const MAX_FRET = 24;
 
@@ -138,6 +140,17 @@
   };
   const noteName = (midi) => SPELLING[midi % 12] + (Math.floor(midi / 12) - 1);
 
+  // The fret written at ``at`` in a staff (a run of two digits 10 to 24, else one digit): its number and where it
+  // ends; null for no digit there.
+  const fretAt = (staff, at) => {
+    if (!/[0-9]/.test(staff[at] || "")) return null;
+    const two = staff.slice(at, at + 2);
+    if (/^[1-9][0-9]$/.test(two) && Number(two) <= MAX_FRET && !/[0-9]/.test(staff[at + 2] || "")) {
+      return { fret: Number(two), end: at + 2 };
+    }
+    return { fret: Number(staff[at]), end: at + 1 };
+  };
+
   // The notes, ties and bar lines of a block's lines.
   const eventsOf = (lines) => {
     const events = [];
@@ -147,7 +160,16 @@
       const { staff, start } = line;
       let last = null;
       let attach = false;
+      let into = null;  // a slide into the next fret, from below (sib) or above (sia)
+      let ghost = false;  // the next fret is in brackets alone: a ghost note
       let j = 0;
+      const marked = (event) => {
+        if (into) event.marks.push(into);
+        if (ghost) event.marks.push("g");
+        into = null;
+        ghost = false;
+        return event;
+      };
       while (j < staff.length) {
         const ch = staff[j];
         const col = start + j;
@@ -157,17 +179,47 @@
           const run = staff.slice(j, k);
           const value = Number(run);
           if (run.length === 2 && run[0] !== "0" && value >= 10 && value <= MAX_FRET) {
-            last = { string, fret: value, from: col, to: col + 1, marks: [] };
+            last = marked({ string, fret: value, from: col, to: col + 1, marks: [] });
             events.push(last);
           } else {
             for (let i = 0; i < run.length; i += 1) {
-              last = { string, fret: Number(run[i]), from: col + i, to: col + i, marks: [] };
+              last = marked({ string, fret: Number(run[i]), from: col + i, to: col + i, marks: [] });
               events.push(last);
             }
           }
           attach = true;
           j = k;
           continue;
+        }
+        const next = staff[j + 1] || "";
+        if (ch === "b" && attach && last && !last.dead) {
+          // NbM: a bend up to fret M (one to three frets up), and NbMrN back down: one note.
+          const target = fretAt(staff, j + 1);
+          if (target && target.fret > last.fret && target.fret - last.fret <= 3) {
+            const bend = 2 * (target.fret - last.fret);
+            let end = target.end;
+            const back = staff[end] === "r" ? fretAt(staff, end + 1) : null;
+            if (back && back.fret === last.fret) end = back.end;
+            last.marks.push(back && back.fret === last.fret ? "b (0 " + bend + " 0)" : "b (0 " + bend + ")");
+            attach = false;
+            j = end;
+            continue;
+          }
+        }
+        if ((ch === "/" || ch === "\\") && !/[0-9]/.test(next) && attach && last) {
+          if (!last.marks.includes("sou") && !last.marks.includes("sod")) last.marks.push(ch === "/" ? "sou" : "sod");
+          attach = false;
+          j += 1;
+          continue;
+        }
+        if ((ch === "/" || ch === "\\") && /[0-9]/.test(next) && !attach) {
+          into = ch === "/" ? "sib" : "sia";
+          j += 1;
+          continue;
+        }
+        if (ch === "(") {
+          const inside = fretAt(staff, j + 1);
+          if (inside && staff[inside.end] === ")") ghost = true;
         }
         if (ch === "x" || ch === "X") {
           last = { string, dead: true, from: col, to: col, marks: [] };
@@ -441,6 +493,17 @@
         }
       }
       const { events, barLines } = eventsOf(group);
+      // Palm mute: a line of pm spans right above or below the block mutes the notes in each span's columns.
+      for (const near of [lines[g.at - 1], lines[g.to]]) {
+        if (near === undefined || !PALM_LINE.test(near)) continue;
+        for (const span of near.matchAll(PALM_SPAN)) {
+          const from = span.index;
+          const to = span.index + span[0].length - 1;
+          for (const event of events) {
+            if (!event.tie && event.from >= from && event.to <= to && !event.marks.includes("pm")) event.marks.push("pm");
+          }
+        }
+      }
       events.sort((a, b) => a.from - b.from);
       const kept = events.filter((event) => {
         if (event.tie) return seen.has(event.string);
