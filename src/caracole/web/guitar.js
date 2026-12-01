@@ -6,8 +6,15 @@
 // alphaTab's synthesizer runs in a worker made from a blob: of the library's own text. Its audio goes through a
 // ScriptProcessor, since an AudioWorklet module can't be loaded here. Every element is made with createElement and
 // textContent. The page says where it stands on <html> (data-rendered, the times the score was drawn;
-// data-player: loading, ready, playing, paused; data-track, the tracks shown, their indexes joined by commas), for
-// the tests.
+// data-player: loading, ready, playing, paused, or none when there is no score to play; data-track, the tracks shown,
+// their indexes joined by commas; data-textab, a text tab's counts), for the tests.
+//
+// A text tab (#gp's data-kind="text": tab.txt, gametab-N.txt) is read as UTF-8 (a byte that isn't is replaced),
+// converted to alphaTex by textab.js (window.caracoleTextab), and its alphaTex's bytes handed to the same loader a
+// Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
+// (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
+// in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"). A tab with no
+// rhythm line says so under the bar (#gp-note: even eighths).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -17,18 +24,40 @@
     status.textContent = text;
     status.classList.toggle("failed", Boolean(failed));
   };
-  const at = window.caracoleAlphaTab;
-  const lib = window.alphaTab;
-  if (!at || !lib) {
-    say("alphaTab didn't load. Download the file instead.", true);
-    return;
-  }
   const bytesOf = (text) => {
     const raw = atob(text);
     const bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
     return bytes;
   };
+  const gp = $("gp");
+  let bytes = bytesOf(gp.textContent.trim());
+  // A text tab: the tab as written, under the score, whatever comes of it.
+  const isText = gp.dataset.kind === "text";
+  const text = isText ? new TextDecoder("utf-8").decode(bytes) : "";
+  let written = null;
+  if (isText) {
+    written = document.createElement("details");
+    written.id = "as-written";
+    written.className = "gp-written";
+    const summary = written.appendChild(document.createElement("summary"));
+    summary.textContent = "The tab as written";
+    written.appendChild(document.createElement("pre")).textContent = text;
+    $("score").after(written);
+  }
+  // No score to play: the reason, the tab as written open.
+  const none = (words, isFailure) => {
+    say(words, isFailure);
+    if (written) written.open = true;
+    root.dataset.player = "none";
+  };
+  const at = window.caracoleAlphaTab;
+  const lib = window.alphaTab;
+  if (!at || !lib) {
+    if (isText) none("Couldn't read this tab: it is below, as written.", true);
+    else say("alphaTab didn't load. Download the file instead.", true);
+    return;
+  }
 
   // alphaTab's workers run the library itself, the very text the bundle holds, as a blob: the sandbox lets the
   // page load no script from the server into a worker, and one of the page's own is allowed (worker-src blob:).
@@ -147,13 +176,40 @@
   settings.player.scrollMode = lib.ScrollMode.Off;  // the page stays where it is until Play
   settings.display.layoutMode = lib.LayoutMode.Page;
 
-  const failed = (e) => say("alphaTab couldn't read this file (" + String((e && (e.message || e)) || "an error") +
-    "). Download it instead.", true);
+  const failed = (e) => {
+    if (isText) none("Couldn't read this tab: it is below, as written.", true);
+    else say("alphaTab couldn't read this file (" + String((e && (e.message || e)) || "an error") +
+      "). Download it instead.", true);
+  };
+  let read = null;
+  if (isText) {
+    try {
+      const heading = document.querySelector("header.top h1");
+      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "");
+    } catch (e) {
+      failed(e);
+      return;
+    }
+    root.dataset.textab = JSON.stringify({ beats: read.beats, blocks: read.blocks, timed: read.timed,
+      skipped: read.skipped });
+    if (!read.beats) {
+      none("No tab in this file the player can read: it is below, as written.", false);
+      return;
+    }
+    bytes = new TextEncoder().encode(read.tex);
+  }
   try {
-    score = lib.importer.ScoreLoader.loadScoreFromBytes(bytesOf($("gp").textContent.trim()), settings);
+    score = lib.importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
   } catch (e) {
     failed(e);
     return;
+  }
+  if (read && !read.timed) {
+    const note = document.createElement("p");
+    note.id = "gp-note";
+    note.className = "gp-note";
+    note.textContent = "Even eighths: this tab gives no rhythm.";
+    $("gp-bar").after(note);
   }
   shown = [Math.max(0, opening(score.tracks))];
   look(settings);
