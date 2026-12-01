@@ -52,14 +52,16 @@
   // A repeat written after a line with no closing bar, after a space: " x2", " [x2]", " x 4", " (x4)".
   const TRAILING = /\s+([[(]?\s*(?:[xX]\s*\d{1,2}|\d{1,2}\s*[xX])\s*[\])]?)\s*$/;
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
+  const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
   const STAFFLIKE = /^(?:[A-Ga-g][#b]?|[1-8])\|.*-/;
   const RHYTHM = /^[WHQEST. ]+$/;
-  const BRACKET = /^[|0-9 -]*[|0-9-][|0-9 -]*$/;
+  const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
   const MARKS = { h: "h", p: "h", "/": "sl", "\\": "sl", s: "sl", b: "b (0 4)", "~": "v", v: "v" };
   const MOST_BEATS = 32;  // alphaTab 1.8.4 reads a time signature's numerator up to 32
   const MAX_FRET = 24;
 
+  const bracket = (line) => BRACKET.test(line) && /[|0-9-]/.test(line);
   const clean = (text) => String(text).replace(/["\\\u0000-\u001f\u007f-\u009f]/g, "").trim();
 
   // A candidate staff line: its name, where its body starts, the body up to its end, and the repeat after it.
@@ -70,17 +72,19 @@
     if (!m) return null;
     const lead = (m[1] || m[2] || "").length + (m[3] || "").length;
     let body = m[4];
-    let staff = body.replace(/\s+$/, "");
+    // trimEnd and slice, never a regex over the whole line: a run of thousands of spaces would backtrack.
+    let staff = body.trimEnd();
     let tail = "";
     const last = body.lastIndexOf("|");
     if (last >= 0 && body.slice(0, last).trim() !== "") {
       staff = body.slice(0, last + 1);
-      tail = body.slice(last + 1);
+      tail = body.slice(last + 1).trim();
     } else {
-      const trailing = TRAILING.exec(staff);
+      const from = Math.max(0, staff.length - TRAILING_MOST);
+      const trailing = TRAILING.exec(staff.slice(from));
       if (trailing) {
         tail = trailing[1];
-        staff = staff.slice(0, trailing.index);
+        staff = staff.slice(0, from + trailing.index).trimEnd();
       }
     }
     if (!staff || !ALPHABET.test(staff) || !staff.includes("-")) return null;
@@ -257,7 +261,7 @@
       if (item.rest) {
         at(item.dur);
         out.push("r");
-        if (item.dotted && item.dur < 32) {
+        if (item.dotted) {
           at(item.dur * 2);
           out.push("r");
         }
@@ -363,7 +367,7 @@
       out.blocks += 1;
       // The rhythm line above it, past a triplet's brackets.
       let k = g.at - 1;
-      while (k >= 0 && lines[k].trim() && BRACKET.test(lines[k])) k -= 1;
+      while (k >= 0 && lines[k].trim() && bracket(lines[k])) k -= 1;
       const rhythm = k >= 0 && RHYTHM.test(lines[k]) && /[WHQEST]/.test(lines[k]) ? lines[k] : null;
       const { events, barLines } = eventsOf(group);
       events.sort((a, b) => a.from - b.from);

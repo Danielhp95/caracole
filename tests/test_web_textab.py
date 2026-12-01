@@ -3,6 +3,7 @@ tests/fixtures/textab (the shapes of real ones) read into alphaTex, and what alp
 (helpers/textab.py): its staff blocks, strings and tuning, frets, chords, marks, bars, repeats, sections, rhythm
 lines, rests and ties; and what it never reads as notes."""
 
+import json
 import re
 
 import pytest
@@ -291,3 +292,27 @@ def test_a_section_whose_block_is_left_out_names_no_later_block(page):
     broken = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n"
     out, s = read(page, "[Verse]\n" + broken + "\n" + block("--3--"), text=True)
     assert (out["blocks"], out["skipped"]) == (1, 1) and s["sections"] == {}
+
+
+# --- what a page full of spaces or odd rests does -------------------------------------------------------------------
+
+LONG_SPACES = [
+    "e|--3--|" + " " * 20000 + "x2\n" + "".join(f"{n}|-----|\n" for n in "BGDAE"),
+    "e|--3--" + " " * 20000 + "x\n" + "".join(f"{n}|-----\n" for n in "BGDAE"),
+    "e|--3--|" + " " * 20000 + "q\n" + "".join(f"{n}|-----|\n" for n in "BGDAE"),
+    " " * 20000 + "\n" + "-" * 20000 + " " * 20000 + "|x\n",
+    "  Q" + " " * 20000 + "Q.\n  |" + " " * 20000 + "3\n" + block("0-1-"),
+]
+
+
+@pytest.mark.parametrize("text", LONG_SPACES, ids=range(len(LONG_SPACES)))
+def test_a_line_of_twenty_thousand_spaces_converts_at_once(page, text):
+    convert(page, "")
+    took = page.js(f"(() => {{ const t = performance.now(); window.caracoleTextab.convert({json.dumps(text)}, ''); "
+                   "return performance.now() - t; })()", said="timed convert")
+    assert took < 100, took
+
+
+def test_a_dotted_32nd_rest_fills_its_bar(page):
+    out, s = read(page, "  E Q T.\n" + block("0-1---------"), text=True)
+    assert "r" in out["tex"] and all(s["fits"]), (out["tex"], s["bars"])
