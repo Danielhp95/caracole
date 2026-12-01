@@ -32,7 +32,8 @@ Every text is data, which the script puts in the page with ``textContent``.
   files never show it: it is the tab's, a set list's as a playlist's;
 - ``error``: why songbooks.toml can't be read (then no songbooks), else None;
 - ``fileLabels``: the labels of a songbook's files, in their order, which the tab shows a songbook Select is making
-  with before they are made;
+  with before they are made; never the Traditional PDF's (``TRADITIONAL``), which only a songbook with Chinese gets, so
+  that most songbooks keep the row they were drawn with once made;
 - ``keys``, ``modes``, ``capoMax`` and ``instruments``: what a setting's menus offer: each pitch class's name as
   chord sheets write it most (``theory.spelling``), the modes with the viewer's names ("Major", "Dorian"...), the
   highest capo (``songbook.CAPO_MAX``), and the viewer's instruments, each ``[id, name, capo]``, whether it takes
@@ -65,6 +66,7 @@ log = logging.getLogger(__name__)
 
 # A songbook's files, as its tab links them: the PDF, the page for the phone, the ChordPro file. The phone makes
 # the page alone (its ``files``: ``[("songbook.html", "Phone page")]``), never chordpro's PDF or .cho.
+TRADITIONAL = "songbook (Traditional).pdf"  # a songbook with a Chinese song's alone
 FILES = (("songbook.pdf", "PDF"), ("songbook (Traditional).pdf", "PDF, Traditional"), ("songbook.html", "Phone page"),
          ("songbook.cho", "ChordPro"))
 
@@ -82,7 +84,7 @@ def songbooks_data(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, 
 
     shared: dict[str, Any] = {"keys": spelling(None), "modes": [[m, MODE_NAMES[m]] for m in MODES],
                               "capoMax": CAPO_MAX, "instruments": [[i.id, i.name, i.capo] for i in INSTRUMENTS],
-                              "fileLabels": [label for _, label in files]}
+                              "fileLabels": [label for name, label in files if name != TRADITIONAL]}
     try:
         books = load_songbooks(songbooks_file(cfg.library_dir))
     except SongbookError as e:

@@ -26,7 +26,10 @@ def _campfire(cfg) -> None:
 def test_a_songbooks_files_are_the_computers_by_default(conn, cfg):
     _campfire(cfg)
     data = songbooks_data(conn, cfg, Overrides())
-    assert data["fileLabels"] == [label for _, label in FILES] == ["PDF", "PDF, Traditional", "Phone page", "ChordPro"]
+    assert [label for _, label in FILES] == ["PDF", "PDF, Traditional", "Phone page", "ChordPro"]
+    # The files a songbook Select is making shows it will have: never its Traditional PDF, which only a songbook with
+    # Chinese gets, so most made songbooks keep the row they were drawn with (nothing moves once made).
+    assert data["fileLabels"] == ["PDF", "Phone page", "ChordPro"]
     [book] = data["books"]
     assert [(f["name"], f["label"], f["href"]) for f in book["files"]] == [
         ("songbook.pdf", "PDF", "_songbooks/Camp%20Fire/songbook.pdf"),

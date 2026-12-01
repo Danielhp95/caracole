@@ -491,16 +491,18 @@
         (line || newBook).focus({ preventScroll: true });
       }, "Forget " + name + ": take it off the page"));
     }
+    // Fetch the missing songs from two of them: one is its own line's Get it alone (one way each, the owner's ask of
+    // 2026-12-01).
     const toGet = listOf(b.set).filter((e) => e && (coming ? e.pending && gettable(e.id) : e.get)).length;
     const was = row.querySelector("form.get-missing");
-    if (!toGet && was && !gone.has(was)) {  // nothing left to get: its room kept until your next click or key
+    if (toGet < 2 && was && !gone.has(was)) {  // one or none left to get: its room kept until your next click or key
       was.classList.add("spent");
       for (const control of was.querySelectorAll("button")) control.disabled = true;
       gone.add(was);
     }
     if (was && gone.has(was)) parts.push(was);
-    if (toGet && server && !readOnly) {
-      const label = toGet === 1 ? "Fetch the missing song" : "Fetch the " + toGet + " missing songs";
+    if (toGet >= 2 && server && !readOnly) {
+      const label = "Fetch the " + toGet + " missing songs";
       if (coming) {
         const box = el("div", "get-missing");  // as the form will hold it
         box.appendChild(soon(label));

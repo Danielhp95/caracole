@@ -1150,6 +1150,17 @@ def test_a_song_fetched_from_the_library_shows_with_its_sheet_in_its_songbooks(s
         assert [p[0] for p in posted] == ["/fetch"] and [c[0] for c in runner.calls] == ["get"]
 
 
+def test_one_missing_song_is_fetched_from_its_own_line_alone(serve, cfg, library, tmp_path):
+    # One way to each thing (the owner's ask of 2026-12-01): with one song missing, its line's Get it is the way, and
+    # the songbook offers no "Fetch the missing song" beside it; from two, both.
+    url, _ = serve(Fake(cfg))
+    hysteria = '#songbooks .set-line[data-entry="Muse - Hysteria"]'
+    with opened(tmp_path, 1280, 800) as page:
+        page.open(url + CAMPFIRE)
+        assert page.js(f"document.querySelector('{hysteria} .set-get') !== null")
+        assert page.js("document.querySelector('#songbooks .book form.get-missing')") is None
+
+
 def test_a_set_lists_get_it_looks_that_song_up(serve, cfg, library, tmp_path):
     runner = Fake(cfg)
     url, posted = serve(runner)

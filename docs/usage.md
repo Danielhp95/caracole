@@ -3351,7 +3351,8 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
   version** runs `--clear`;
 - **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
   songbook;
-- **Fetch the 2 missing songs** looks up each of your songs there without a sheet, in order, then
+- **Fetch the 2 missing songs**, shown once two or more have no sheet (one is its own **Fetch**),
+  looks up each of your songs there without a sheet, in order, then
   runs `caracole songbook render NAME`. Songs not in the library, or ignored, are skipped. If the
   queue has less room than songs, it takes the first ones and offers the rest later;
 - **Add a song** searches your songs and the offline indexes as you type, with no site asked. A

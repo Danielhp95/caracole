@@ -48,6 +48,9 @@ object SongbookSection {
     /** The songbook's files the phone makes, each (name, label), in the order its tab links them. */
     val PHONE_FILES: List<Pair<String, String>> = listOf("songbook.html" to "Phone page")
 
+    /** songbook_section.TRADITIONAL: a songbook with a Chinese song's alone, never in `fileLabels`. */
+    const val TRADITIONAL = "songbook (Traditional).pdf"
+
     /** songbook.FOLDER. */
     private const val FOLDER = "_songbooks"
 
@@ -80,7 +83,7 @@ object SongbookSection {
             "instruments" to JsonArray(Instruments.INSTRUMENTS.values.map {
                 JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.name), JsonPrimitive(it.capo)))
             }),
-            "fileLabels" to JsonArray(files.map { JsonPrimitive(it.second) }),
+            "fileLabels" to JsonArray(files.filter { it.first != TRADITIONAL }.map { JsonPrimitive(it.second) }),
         )
         val books = try {
             Songbooks.all(db)
