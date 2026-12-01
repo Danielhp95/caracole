@@ -444,3 +444,26 @@ def test_a_labels_repeat_is_the_blocks(page):
 def test_a_quoted_long_far_or_repeat_line_is_no_label(page, line):
     _, s = read(page, line + "\n" + block("--1--"), text=True)
     assert s["sections"] == {}
+
+
+def test_a_bracketed_section_and_a_plain_label_over_one_block_are_joined(page):
+    _, s = read(page, "[Intro]\n\nGuitar 1:\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": "Intro · Guitar 1"}
+
+
+def test_a_labels_repeat_of_one_is_no_repeat(page):
+    out, s = read(page, "Part 2 x1\n" + block("--1--|--2--"), text=True)
+    assert "\\ro" not in out["tex"] and "\\rc" not in out["tex"] and s["sections"] == {"0": "Part 2"}
+
+
+@pytest.mark.parametrize("line", ["Repeat that, then play:", "(Same as the beginning, continues x2)",
+                                  "Then play this part slowly here:"])
+def test_a_label_of_prose_names_nothing(page, line):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {}
+
+
+@pytest.mark.parametrize("line, name", [("Guitar Solo:", "Guitar Solo"), ("(Guitar 2)", "Guitar 2")])
+def test_short_labels_still_name_their_block(page, line, name):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": name}

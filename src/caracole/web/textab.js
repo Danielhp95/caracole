@@ -49,7 +49,8 @@
 //
 // Sections. A line "[name]" (40 characters at most) names the next block read, unless a block is left out first;
 // so does a plain label on one of the two lines right above a block: "(Name)" alone, "Name:" alone, or "Guitar 2",
-// "Part 1", "Riff 3" (a repeat after it, "x2", the block's), 40 characters at most and no quote.
+// "Part 1", "Riff 3" (a repeat after it of 2 or more, "x2", the block's), 40 characters and five words at most, no
+// quote or comma. Both waiting for one block, its name is the two: "Intro · Guitar 1".
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line;
@@ -434,10 +435,10 @@
   };
 
   // A plain label: "(Name)" alone, "Name:" alone, or "Guitar 2", "Part 1", "Riff 3" with a repeat after it ("x2"),
-  // 40 characters at most, no quote, a letter in its name; null for any other line.
+  // 40 characters and five words at most, no quote or comma (prose), a letter in its name; null for any other line.
   const plainLabel = (line) => {
     const text = line.trim();
-    if (!text || text.length > 40 || /["\u201c\u201d]/.test(text)) return null;
+    if (!text || text.length > 40 || /["\u201c\u201d,]/.test(text) || text.split(/\s+/).length > 5) return null;
     const found = PLAIN_RIFF.exec(text) || PLAIN_COLON.exec(text) || PLAIN_PAREN.exec(text);
     if (!found || !/[A-Za-z]/.test(found[1]) || REPEAT.test(found[1])) return null;
     const name = clean(found[1]);
@@ -505,8 +506,9 @@
       for (let q = g.at - 1; q >= Math.max(g.at - 2, next > 1 ? groups[next - 2].to : 0); q -= 1) {
         const plain = plainLabel(lines[q]);
         if (plain) {
-          section = plain.name;
-          labelRepeat = plain.repeat;
+          // A [Section] still waiting for its block keeps its name first: "Intro · Guitar 1".
+          section = section ? section + " · " + plain.name : plain.name;
+          labelRepeat = plain.repeat >= 2 ? plain.repeat : 0;
           break;
         }
       }
