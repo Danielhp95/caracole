@@ -1355,7 +1355,7 @@ address, such as `t=2&mode=dorian&capo=0`.
 | `mode`, `capo` | The mode and the capo. |
 | `at` | Chord shapes you chose. |
 | `alt` | "Play X for every Y". |
-| `inst` | The instrument: `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. Without it, the guitar. |
+| `inst` | The instrument: `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle` or `low-whistle`. Without it, the guitar. |
 
 A QUERY with none of `t`, `mode`, `capo`, `alt` or `at` is the song's own version, on that version's
 instrument.
@@ -2423,7 +2423,7 @@ through a reload.
 | `at=3.2` | Chord 3 plays its third shape. |
 | `alt=ionian.0.7.maj7.` | A chord played instead of another: mode, chord, root, suffix, bass. |
 | `fs=20`, `speed=8`, `vol=1` | The text size, the scroll speed and the volume (0 is Off, 3 is Loud). |
-| `inst=ukulele` | The instrument: `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. |
+| `inst=ukulele` | The instrument: `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle` or `low-whistle`. |
 | `var=c` | The instrument's variant, for one that comes in several (a whistle's key), when it isn't the default. Kept for every page, by instrument. |
 | `necks=0`, `py=1`, `trad=1` | The necks hidden, the pinyin shown, Traditional characters. |
 | `theme=dark` | The theme, when it isn't Auto. |
@@ -3654,7 +3654,7 @@ the songbook first, so `remove` also takes out a song you removed from the libra
 | `--key K` | The key the song is played in: `G`, `F#`, `Bb`. |
 | `--mode M` | `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian` or `locrian`. |
 | `--capo N` | 0 to 11. |
-| `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. |
+| `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle` or `low-whistle`. |
 | `--clear` | Takes the setting off. The song is in its own version again. |
 
 The parts you give change and the others stay. The command answers with where the song plays now:

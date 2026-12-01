@@ -256,7 +256,7 @@ object Take {
     private val MODES = listOf("ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian")
     private const val CAPO_MAX = 11
     private val INSTRUMENTS = listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute",
-                                     "recorder")
+                                     "recorder", "whistle", "low-whistle")
 
     /** version.setting_problem: why a setting's parts (each null where it says nothing) make no setting, in Python's
      * words, or null when they make one; the songbook unit is then left, as check_setting's SongbookError leaves it. */

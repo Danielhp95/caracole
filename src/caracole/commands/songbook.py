@@ -181,7 +181,8 @@ def register(app: typer.Typer) -> None:
                 instrument: str | None = typer.Option(
                     None, "--instrument",
                     help="The instrument it is played on: guitar, ukulele, ukulele-low-g, baritone, piano, harmonica, "
-                         "flute or recorder. Its PDF draws that instrument's chords, and its phone page opens there."),
+                         "flute, recorder, whistle or low-whistle. Its PDF draws that instrument's chords, and its "
+                         "phone page opens there."),
                 clear: bool = typer.Option(False, "--clear", help="Take its setting off: the sheet's own.")) -> None:
         """Set the key, mode, capo or instrument a song is played in within a songbook (the parts you give change;
         the others stay), or --clear its setting. A key or a mode with no capo keeps the capo it plays at now; on an

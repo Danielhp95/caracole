@@ -1,5 +1,5 @@
 """The instruments the sheet viewer draws a sheet's chords for: guitar, ukulele (high G, low G, baritone), piano,
-harmonica, flute and recorder.
+harmonica, flute, recorder, tin whistle and low whistle.
 
 The instrument is one setting of the viewer, the player's rather than a song's (viewer.js ``state.inst``, kept once
 for every page as the rail of necks is, and in the address as ``inst=``). Switching it never moves the song: a
@@ -14,15 +14,16 @@ with no capo (``capo`` False: the piano) plays the chords as they sound, the cap
   ``tuning`` is each string's open note as MIDI, in the order a box draws them left to right (a guitar's low E
   first, a ukulele's 4th string first: G4, an octave above its C4 string, re-entrant); "keys", a keyboard strip
   (instruments.js ``keyboard``); any other kind is drawn by a script that registers it (instruments.js
-  ``register``), and the viewer offers it only then: "harmonica" and "wind" (the flute, the recorder) by
-  winds.js, from harp.py's and winds.py's tables;
+  ``register``), and the viewer offers it only then: "harmonica" and "wind" (the flute, the recorder, the
+  whistles) by winds.js, from harp.py's and winds.py's tables;
 - ``capo``: whether it takes a capo;
 - ``shapes``: where the page's ``voicings`` file its chord shapes: "" for the guitar's own keys (voicings.py),
   else the prefix of its table's keys ("ukulele:", "piano:"); ``offset``: its shapes for a root are its table's
   for the root this many semitones up (the baritone's, the ukulele's a fourth lower: 5);
 - ``easy``: the name of its table of easy keys (``EASY``), whose chords sit well under the fingers, which the
   viewer's Easy keys row offers before the capo; None for none;
-- ``voice``: the sound strum.js makes for it ("guitar", "ukulele", "piano", "reed", "flute", "recorder");
+- ``voice``: the sound strum.js makes for it ("guitar", "ukulele", "piano", "reed", "flute", "recorder",
+  "whistle", "low-whistle");
 - ``sounds``: how many semitones its notes sound above where its music is written (0: at concert pitch);
 - ``about``: a line on it, the title of the settings' Instrument menu;
 - ``tab``: its name in short, on the rail's first tab, its necks or its own drawing ("Baritone"), where its own is
@@ -113,7 +114,24 @@ FLUTE = Instrument("flute", "Flute", "wind", capo=False, voice="flute", layout="
 RECORDER = Instrument("recorder", "Recorder", "wind", capo=False, voice="recorder", sounds=12, layout="recorder",
                       about="Soprano recorder, baroque or German fingering. Sounds an octave above the notes it reads.")
 
-INSTRUMENTS: tuple[Instrument, ...] = (GUITAR, UKULELE, UKULELE_LOW_G, BARITONE, PIANO, HARMONICA, FLUTE, RECORDER)
+# The whistles, in the keys the makers sell (R6): the tin whistle's C to G in octave 5 and its A and Bb below the D
+# whistle (A4, Bb4); the low whistle's in octave 4. Each fingered on winds.py's one chart, from its lowest note.
+WHISTLE = Instrument("whistle", "Tin whistle", "wind", capo=False, voice="whistle", easy="whistle", tab="Whistle",
+                     layout="whistle", variant="d", about="Tin whistle, six holes, in the key you choose: its lowest "
+                                                          "note names it.",
+                     variants=(Variant("c", "C", "in C", 72), Variant("d", "D", "in D", 74),
+                               Variant("eb", "Eb", "in Eb", 75), Variant("f", "F", "in F", 77),
+                               Variant("g", "G", "in G", 79), Variant("a", "A", "in A", 69),
+                               Variant("bb", "Bb", "in Bb", 70)))
+LOW_WHISTLE = Instrument("low-whistle", "Low whistle", "wind", capo=False, voice="low-whistle", easy="whistle",
+                         layout="whistle", variant="d",
+                         about="Low whistle: the tin whistle's fingerings, lower, in the key you choose.",
+                         variants=(Variant("c", "C", "in C", 60), Variant("d", "D", "in D", 62),
+                                   Variant("eb", "Eb", "in Eb", 63), Variant("e", "E", "in E", 64),
+                                   Variant("f", "F", "in F", 65), Variant("g", "G", "in G", 67)))
+
+INSTRUMENTS: tuple[Instrument, ...] = (GUITAR, UKULELE, UKULELE_LOW_G, BARITONE, PIANO, HARMONICA, FLUTE, RECORDER,
+                                       WHISTLE, LOW_WHISTLE)
 _BY_ID = {i.id: i for i in INSTRUMENTS}
 
 
@@ -145,9 +163,12 @@ def variants_data() -> dict[str, list[list[Any]]]:
 
 # The keys whose chords sit well on each table's instrument: the tonics of its easy major keys, then of its easy
 # minor ones. The ukulele's C, F, G, Bb, Am, Dm; the baritone's, the same shapes a fourth lower: G, C, D, F, Em, Am.
+# A whistle's is relative to its variant's lowest note: its own key and the fourth above, and their relative minors
+# (a D whistle's D, G, Em, Bm).
 EASY: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = {
     "ukulele": ((0, 5, 7, 10), (9, 2)),
     "baritone": ((7, 0, 2, 5), (4, 9)),
+    "whistle": ((0, 5), (2, 9)),
 }
 
 
@@ -160,6 +181,18 @@ def is_easy(table: str, key: Key) -> bool:
     if key.mode == "aeolian":
         return key.tonic in minors
     return (key.tonic - SCALES["ionian"][MODES.index(key.mode)]) % 12 in majors
+
+
+def easy_names(inst: Instrument, variant: str | None = None) -> list[str]:
+    """The keys that sit well on ``inst`` by name: its table's easy major keys, then its minor ones, counted from its
+    variant's lowest note where it has one (``variant_of``): a D whistle's ["D", "G", "Em", "Bm"]."""
+    if inst.easy is None:
+        return []
+    v = variant_of(inst, variant)
+    up = 0 if v is None or v.bottom is None else v.bottom % 12
+    majors, minors = EASY[inst.easy]
+    return ([key_name(Key((t + up) % 12, "ionian")) for t in majors]
+            + [key_name(Key((t + up) % 12, "aeolian")) for t in minors])
 
 
 def easy_keys(table: str) -> dict[str, list[list[Any]]]:

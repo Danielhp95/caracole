@@ -126,6 +126,16 @@ object Instruments {
         return Math.floorMod(key.tonic - Theory.SCALES.getValue("ionian")[degree], 12) in majors
     }
 
+    /** The keys that sit well on [inst] by name: its table's easy major keys, then its minor ones, counted from its
+     * variant's lowest note where it has one ([variantOf]): a D whistle's ["D", "G", "Em", "Bm"]. */
+    fun easyNames(inst: Instrument, variant: String? = null): List<String> {
+        val table = inst.easy ?: return emptyList()
+        val (majors, minors) = EASY[table] ?: throw NoSuchElementException(table)
+        val up = variantOf(inst, variant)?.bottom?.let { Math.floorMod(it, 12) } ?: 0
+        return majors.map { Theory.keyName(Key(Math.floorMod(it + up, 12), "ionian")) } +
+            minors.map { Theory.keyName(Key(Math.floorMod(it + up, 12), "aeolian")) }
+    }
+
     private val easy = ConcurrentHashMap<String, JsonObject>()
 
     /** The easy keys of [table] in every mode, as the page's data gives them (`easy[table][mode]`): each `[tonic,

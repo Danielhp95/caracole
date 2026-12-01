@@ -171,6 +171,9 @@ def winds_constants() -> dict:
         "SOLFEGE": dict(winds.SOLFEGE),
         "FLUTE_KEYS": list(winds.FLUTE_KEYS),
         "RECORDER_HOLES": list(winds.RECORDER_HOLES),
+        "WHISTLE_HOLES": list(winds.WHISTLE_HOLES),
+        "WHISTLE_HARD": winds.WHISTLE_HARD,
+        "_WHISTLE_CHART": [list(charts) for charts in winds._WHISTLE_CHART],
         "_HIGHEST_STEP": winds._HIGHEST_STEP,
         "WINDS": {name: {f: list(v) if isinstance(v := getattr(w, f), tuple) else v for f in fields}
                   for name, w in winds.WINDS.items()},
@@ -565,6 +568,9 @@ def instruments_records() -> list[dict]:
                     "out": kept(instruments.easy_keys(table))})
         out.append({"fn": HELPER + "is_easy_of", "args": [table, [key_row(k) for k in viewer_corpus.keys()]],
                     "out": [instruments.is_easy(table, k) for k in viewer_corpus.keys()]})
+    asked = [[i.id, v] for i in instruments.INSTRUMENTS for v in (None, "zz", *(x.id for x in i.variants))]
+    out.append({"fn": HELPER + "easy_names_of", "args": [asked],
+                "out": [instruments.easy_names(instruments.instrument(i), v) for i, v in asked]})
     fingerings = sorted(set(voicings.load_voicings()) | set(QUALITIES) | {"foo", "m/3", "maj13"})
     out.append({"fn": HELPER + "ukulele_quality_of", "args": [fingerings],
                 "out": [answer(instruments.ukulele_quality, f) for f in fingerings]})
@@ -769,6 +775,10 @@ def winds_records() -> list[dict]:
             except ValueError:
                 found = {"err": "ValueError"}
             out.append({"fn": HELPER + "fingerings_of", "args": [wind.name, system], "out": found})
+    out.append({"fn": HELPER + "whistle_fingerings_of", "args": [],
+                "out": [[[f.chart, f.text] for f in winds.whistle_fingerings(offset)] for offset in range(-2, 28)]})
+    pairs = [[bottom, pc] for bottom in (60, 62, 67, 69, 70, 72, 74, 79) for pc in range(12)]
+    out.append({"fn": HELPER + "whistle_notes_of", "args": [pairs], "out": [winds.whistle_note(*p) for p in pairs]})
     melodies = [[], [60], [55, 76], [48, 64], [96, 100], [30, 110], [79, 91]]
     for _ in range(80):
         low = rng.randint(20, 100)

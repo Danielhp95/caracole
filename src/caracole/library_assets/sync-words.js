@@ -184,7 +184,8 @@
   // The instrument a version is played on (``inst=``, none for the guitar), as a version's name says it
   // (viewer/version.py ``instrument_words``, which test_sync_words.py holds it to).
   const INSTRUMENTS = { ukulele: "ukulele", "ukulele-low-g": "low-G ukulele", baritone: "baritone ukulele",
-                        piano: "piano", harmonica: "harmonica", flute: "flute", recorder: "recorder" };
+                        piano: "piano", harmonica: "harmonica", flute: "flute", recorder: "recorder",
+                        whistle: "tin whistle", "low-whistle": "low whistle" };
   const keyName = (key) => {
     const m = /^([A-Ga-g])([#b♯♭]?)(m?)$/.exec(key);
     return m ? m[1].toUpperCase() + ACCIDENTAL[m[2]] + (m[3] ? " minor" : " major") : key;

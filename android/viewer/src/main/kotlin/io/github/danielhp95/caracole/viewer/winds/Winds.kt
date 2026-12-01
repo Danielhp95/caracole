@@ -23,11 +23,11 @@ import java.util.Collections
 data class Wind(val name: String, val low: Int, val high: Int, val sounds: Int, val easy: Pair<Int, Int>,
                 val keys: List<String>, val systems: List<String>)
 
-/** winds.Fingering: a note's fingering: as a chart writes it, and the state of each of the instrument's keys ("x"
- * pressed or covered, "o" not, "h" half). */
-data class Fingering(val chart: String, val states: List<String>) {
-    /** The states in one string, as the page's data carries them: "xxxxxxxxo". */
-    val text: String get() = states.joinToString("")
+/** winds.Fingering: a note's fingering: as a chart writes it, the state of each of the instrument's keys ("x"
+ * pressed or covered, "o" not, "h" half), and whether it is overblown (a whistle's second octave). */
+data class Fingering(val chart: String, val states: List<String>, val over: Boolean = false) {
+    /** The states in one string, as the page's data carries them: "xxxxxxxxo"; "+" after them when [over]. */
+    val text: String get() = states.joinToString("") + if (over) "+" else ""
 }
 
 /** winds.Fit: where a melody goes on an instrument: [shift], the whole octaves (in semitones) it sounds the melody
@@ -127,6 +127,28 @@ object Winds {
             ("recorder" to "german") to recorder.entries.associate { (n, c) -> midi(n) to listOf(recorder(german[n] ?: c)) },
         )
     }
+
+    /** The whistles' six holes, the offset from which a note is drawn "hard", and their one chart by semitones above
+     * the lowest note (winds.py's `_WHISTLE_CHART`, 0 to 24), each offset's fingerings, the standard one first. */
+    val WHISTLE_HOLES: List<String> by lazy { strings(json.getValue("WHISTLE_HOLES")) }
+    val WHISTLE_HARD: Int by lazy { json.getValue("WHISTLE_HARD").jsonPrimitive.int }
+    private val whistleChart: List<List<Fingering>> by lazy {
+        json.getValue("_WHISTLE_CHART").jsonArray.map { charts -> charts.jsonArray.map { whistle(it.jsonPrimitive.content) } }
+    }
+
+    private fun whistle(chart: String): Fingering {
+        val over = chart.endsWith(" +")
+        val holes = chart.removeSuffix(" +").replace("|", "")
+        return Fingering(chart, holes.map { c -> if (c == '-') "o" else if (c == 'h') "h" else "x" }, over)
+    }
+
+    /** The fingerings of a note [offset] semitones above a whistle's lowest, the standard one first; none outside 0
+     * to 24. */
+    fun whistleFingerings(offset: Int): List<Fingering> =
+        if (offset in whistleChart.indices) ArrayList(whistleChart[offset]) else emptyList()
+
+    /** The lowest note at or above a whistle's lowest, [bottom], of pitch class [pc]. */
+    fun whistleNote(bottom: Int, pc: Int): Int = bottom + Math.floorMod(pc - bottom, 12)
 
     /** The fingerings of [note] (as the instrument reads it) on [wind] in [system] (its first by default, an empty
      * name too, as Python's `system or …`), the standard one first; none for a note outside its range. An unknown
@@ -248,11 +270,16 @@ object Winds {
             )),
             "recorder" to JsonObject(recorder),
             "solfege" to JsonObject(SOLFEGE.mapValuesTo(LinkedHashMap()) { (_, v) -> JsonPrimitive(v) }),
+            "whistle" to JsonObject(linkedMapOf(
+                "holes" to JsonArray(WHISTLE_HOLES.map(::JsonPrimitive)),
+                "chart" to JsonArray(whistleChart.map { fs -> JsonArray(fs.map { JsonPrimitive(it.text) }) }),
+                "hard" to JsonPrimitive(WHISTLE_HARD),
+            )),
         ))
     }
 
     /** The fingerings the page carries, the same for every page: `{"low": 60, "flute": {"keys", "notes"},
-     * "recorder": {"holes", "baroque", "german"}, "solfege"}`. */
+     * "recorder": {"holes", "baroque", "german"}, "solfege", "whistle": {"holes", "chart", "hard"}}`. */
     fun fingeringData(): JsonObject = fingeringTable
 
     /** The tables for a sheet whose chords are [chords], in [key], with each mode's chords and their alternatives
