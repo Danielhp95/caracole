@@ -1357,13 +1357,15 @@
   // each chord the sheet shows, once, in the order it first comes (two chords shown by one name are one; on a sheet
   // with no Harmony tab or an instrument with no neck, the key's neck first), with every position of it along a neck
   // and a legend naming them, on the instrument played (a ukulele's four strings), or the guitar's on one with no neck
-  // (the piano, the harmonica, the winds: then at the guitar's capo). Picking one, on the neck or in the legend, makes
+  // (the piano, the harmonica: then at the guitar's capo); where the instrument played draws the tab itself
+  // (instruments.js rail: the winds), that drawing in its place (ownRail). Picking one, on the neck or in the legend, makes
   // it the shape the strip and the chord's card show, at every place of that chord, kept with the rest (state.at); one
   // of the guitar's for another instrument holds for the rail alone. Harmonica: the harps for the song as it sounds (a
   // harmonica takes no capo; a transposition moves every harp), the harp chosen (harpAt, above the tonic; until one is
   // tapped, the one the song's harmonica tab plays on, else the first harp.py's choices pick), the key on it and each
   // chord's holes, harp.py's tables looked up. Harmony, on a sheet with a key to read numerals in (hasHarmony): the
-  // key's neck (on the instrument played's necks), then each section's progression (harmonyPane, below). Hide, at the
+  // key's neck (on the instrument played's necks, or the guitar's at its capo where the first tab is an instrument's
+  // own drawing), then each section's progression (harmonyPane, below). Hide, at the
   // rail's top, and the bar's button (after the key, from 1200 px) show it or hide it (state.necks), the two always in
   // step; hidden, the song has the whole width.
   // Narrower, the phone's sheet: the bar's neck (after the key) slides the same overlay up from the bar over half the
@@ -1444,7 +1446,8 @@
       const shapes = shapesOf(rep, s, it);
       return { name, list: shapes.list, mine: shapes.mine, chosen: played ? state.at[c] || 0 : railAt[name] || 0 };
     });
-    // The key's neck: Harmony's where the necks are the instrument's played, else the Guitar tab's head still.
+    // The key's neck: Harmony's where the necks are the instrument's played (or the tab is an instrument's own,
+    // above), else the Guitar tab's head still.
     return { name: String(it.tab || it.name || "Guitar"), strings: (it.tuning || []).length || 6, chords,
       key: key && data.keyScale && !(hasHarmony && played) ? keySpec(s, it) : null };
   };
@@ -2673,7 +2676,7 @@
   };
   // Drawn into the overlay's pane (overlay.js) each time it draws the tab, every control with the data-f the focus
   // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n and prog-named:n:j (its
-  // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck only on the necks of the instrument played.
+  // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck where the first tab has none (below).
   const harmonyPane = (pane) => {
     // Transposed, or another capo, mode, swap, shape or instrument: what it plays is no longer the page's chords.
     if (playing && playing.sounds !== soundsNow()) stopPlaying();
@@ -2687,8 +2690,11 @@
       return node;
     };
     make(box, "p", "hint", "In " + keyWords() + ".").id = "harmony-key";
-    const necks = necksAt();  // on an instrument with no neck, the guitar's key neck heads the Guitar tab instead
-    if (data.keyScale && necks.played) box.appendChild(overlay.keyNeck(keySpec(necks.s, necks.it)));
+    // The key's neck heads Harmony where the rail's first tab has none: the necks are the instrument played's, or
+    // that tab is its own drawing (ownRail: then the guitar's, at its capo). On an instrument with no neck and no
+    // drawing of its own (the piano, the harmonica), it heads the guitar's necks on that tab instead.
+    const necks = necksAt();
+    if (data.keyScale && (necks.played || ownRail())) box.appendChild(overlay.keyNeck(keySpec(necks.s, necks.it)));
     const synth = state.vol > 0 ? synthesis() : null;  // Sound off: no ▶ that would play nothing
     const tempo = make(box, "div", "row");
     tempo.id = "tempo-row";

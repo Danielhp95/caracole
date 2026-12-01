@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from helpers.browser import in_chromium
+from helpers.kazoo import kazoo
 from helpers.targets import small_targets
 from helpers.viewer_pages import harmony_tab, viewer, written
 
@@ -161,10 +162,11 @@ def test_the_rails_harmony_tab_is_fifteen_percent_larger_than_the_phones_its_lin
 
 
 @in_chromium
-def test_on_an_instrument_with_no_neck_the_keys_neck_heads_the_guitar_tab_not_harmony(tmp_path):
+def test_the_keys_neck_heads_harmony_but_on_the_piano_where_it_heads_the_guitars_necks(tmp_path, monkeypatch):
+    kazoo(monkeypatch)
     first = "(() => { const g = document.querySelector('#necks .ov-pane > .kn'); return g && g.querySelector('.kn-name').textContent; })()"
     found = {}
-    for inst in ("guitar", "piano"):
+    for inst in ("guitar", "piano", "kazoo"):
         with viewer(tmp_path, written(tmp_path, CAPO, name=inst) + "#inst=" + inst, **DESKTOP) as b:
             guitar = b.js(first)
             harmony_tab(b)
@@ -173,6 +175,8 @@ def test_on_an_instrument_with_no_neck_the_keys_neck_heads_the_guitar_tab_not_ha
     assert found["guitar"] == [None, "In the key of G (from the sheet).", "G scale"]
     # On the piano the key is A, as it sounds; the guitar's necks, at its capo, play G shapes: their key's neck heads them.
     assert found["piano"] == ["G scale", "In the key of A (from the sheet).", None]
+    # On an instrument that draws its own tab, no neck heads it: the guitar's key neck, at its capo, heads Harmony.
+    assert found["kazoo"] == [None, "In the key of A (from the sheet).", "G scale"]
 
 
 @in_chromium

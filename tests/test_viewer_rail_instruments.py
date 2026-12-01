@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from helpers.browser import CHROMIUM_MARKS
 from helpers.kazoo import kazoo
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import harmony_tab, viewer as open_viewer, written
 
 from test_viewer_instruments_page import CAPO_2, DESKTOP, SONG, choose
 
@@ -121,3 +121,16 @@ def test_on_a_phone_the_sheet_opens_on_the_own_tab(tmp_path, monkeypatch):
         seen = b.js(PANE)
         wide = b.js("document.documentElement.scrollWidth")
     assert seen["own"] == "Kazoo at 0 · 8 chords" and wide == 390
+
+
+def test_on_an_own_tab_harmonys_key_neck_is_the_guitars_six_strings(tmp_path, monkeypatch):
+    kazoo(monkeypatch)
+    with open_viewer(tmp_path, written(tmp_path, CAPO_2) + "#inst=kazoo", **DESKTOP) as b:
+        harmony_tab(b)
+        neck = b.js("""[document.querySelectorAll('#harmony .kn svg .nk-string').length,
+          document.querySelector('#harmony .kn svg').getAttribute('aria-label')]""")
+        b.js("document.querySelectorAll('#harmony .kn-switch button')[1].click()")  # the pentatonic
+        assert b.wait("document.querySelector('#harmony .kn svg').getAttribute('aria-label').includes('pentatonic')")
+        pentatonic = b.js("document.querySelector('#harmony .kn svg').getAttribute('aria-label')")
+    assert neck == [6, "Em scale, tonic E marked"]
+    assert pentatonic == "Em minor pentatonic, tonic E marked"
