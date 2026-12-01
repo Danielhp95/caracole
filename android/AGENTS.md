@@ -1017,6 +1017,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   base written with a `"kept"` only when it holds one; `PeerState.kept`, the state's `kept`) and `Scope`'s parts
   (`PARTS`, `partOf`, `listedSongs` through `Songbooks.entryKeys`, `inScope`, `changeOf`, `namesOf`):
   vectors/sync/kept.jsonl and scope.jsonl.
+- **A songbook from a newer caracole** (R9 of the instruments design): one whose song names a part, an instrument
+  or a variant the phone doesn't know is left whole, in Python's words (`Take.takeSongbook`, `settingProblem`:
+  `SETTING_PARTS`, `INSTRUMENTS`, `VARIANTS`), never kept with the part dropped: the phone makes a songbook's value
+  again from what it stores (`Documents.songbookValue`), so a dropped part would change its digest and the next sync
+  would give the poorer copy back (take.jsonl's `songbook_newer_*`, TakeTest's "aSongbookFromANewerCaracoleIsLeftInWords").
 - **When the phone agrees**: its take stage records what it took as agreed in the take's own write, right after
   `Take.applyUnits` (`SyncEngine.agreeTaken`, `Compare.recordTaken` at the computer's `now` as compared), and its
   agree stage records what the two then hold alike; so a sync that stops after its take (the give refused or cut off,

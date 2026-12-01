@@ -246,6 +246,35 @@ class TakeTest {
         phone.write { db -> assertEquals(listOf("Home"), io.github.danielhp95.caracole.core.library.SongbookStore.all(db).map { it.name }) }
     }
 
+    @Test fun aSongbookFromANewerCaracoleIsLeftInWords() {
+        val phone = phone()
+        phone.write { db -> db.kvSet("songs:key_version", Normalize.KEY_VERSION.toString()) }
+        val stored = json("""{"name": "Campfire", "songs": [["A - B", {}]]}""")
+        val (first, firstWanted) = documents("songbook/campfire" to stored)
+        phone.write { db -> Take.applyUnits(db, phone.store, first, firstWanted, emptyMap(), NOW) }
+        val before = phone.write { db -> io.github.danielhp95.caracole.core.library.SongbookStore.all(db) }
+        for ((parts, why) in listOf(
+            """{"instrument": "ukulele", "tuning": "dgbe"}""" to "its entry can't be read (TypeError: check_setting() got an " +
+                "unexpected keyword argument 'tuning')",
+            """{"instrument": "theremin"}""" to "a setting: instrument must be one of guitar, ukulele, ukulele-low-g, " +
+                "baritone, piano, harmonica, flute, recorder, whistle, low-whistle, got 'theremin'",
+            """{"instrument": "whistle", "variant": "zz"}""" to "a setting: variant must be one of c, d, eb, f, g, a, bb " +
+                "for whistle, got 'zz'",
+        )) {
+            val (source, wanted) = documents(
+                "songbook/campfire" to json("""{"name": "Campfire", "songs": [["A - B", $parts], ["C - D", {}]]}"""),
+                "songbook/other" to json("""{"name": "Other", "songs": [["A - B", {}]]}"""),
+            )
+            val done = phone.write { db -> Take.applyUnits(db, phone.store, source, wanted, emptyMap(), NOW) }
+            assertEquals(listOf("songbook/campfire" to why), done.left, parts)
+            assertEquals(listOf("songbook/other"), done.taken, parts)
+            phone.write { db ->
+                assertEquals(before.single { it.name == "Campfire" },
+                             io.github.danielhp95.caracole.core.library.SongbookStore.all(db).single { it.name == "Campfire" })
+            }
+        }
+    }
+
     private fun quoted(text: String): String = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     /** Muse - Hysteria's song document, a UG sheet version with no kept file, its kv, overrides, raw record and match

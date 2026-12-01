@@ -333,6 +333,14 @@ def _altered(path: str, value: Any) -> Callable[[dict], dict]:
     return alter
 
 
+def _first_parts(parts: dict) -> Callable[[dict], dict]:
+    """A songbook's document whose first song's setting is ``parts``, as a newer caracole may write it."""
+    def change(doc: dict) -> dict:
+        doc["songs"][0][1] = dict(parts)
+        return doc
+    return change
+
+
 def _named(name: str) -> Callable[[dict], dict]:
     return _altered("name", name)
 
@@ -463,6 +471,19 @@ TAKES: dict[str, Take] = {
         "isn't a number, candidates that aren't objects, a tab that isn't text, names beyond a song's, a duration "
         "past 64 bits, a record of another song's): each left, the last taken",
         lambda h: None, _shapes, [*RADIOHEAD.values(), "song/oasis/wonderwall"], SHAPES),
+    "songbook_newer_part": Take(
+        R[12], "a songbook whose song names a part this caracole doesn't know (a newer caracole's): left in words, "
+        "the songbook as it was here, never kept with the part dropped",
+        lambda h: h.songbook("Campfire", ["A - B"]), lambda t: t.songbook("Campfire", ["A - B", "C - D"]),
+        ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "ukulele", "tuning": "dgbe"})}),
+    "songbook_newer_instrument": Take(
+        R[12], "a songbook whose song is played on an instrument this caracole doesn't know: left in words",
+        lambda h: h.songbook("Campfire", ["A - B"]), lambda t: t.songbook("Campfire", ["A - B", "C - D"]),
+        ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "theremin"})}),
+    "songbook_newer_variant": Take(
+        R[12], "a songbook whose song names a variant its instrument lacks here: left in words",
+        lambda h: h.songbook("Campfire", ["A - B"]), lambda t: t.songbook("Campfire", ["A - B", "C - D"]),
+        ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "whistle", "variant": "zz"})}),
     "songbook_named_elsewhere": Take(
         R[12], "a songbook unit whose document's name is another songbook's: left, that songbook as it was",
         lambda h: h.songbook("Other Book", ["A - B"]), lambda t: t.songbook("Campfire", ["Radiohead - Creep"]),

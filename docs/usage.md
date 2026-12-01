@@ -4377,6 +4377,13 @@ and exits 1:
 `peer sync` and `peer import` say each unit they left the same way, by its name. A conflict left
 unanswered says `changed on both sides: choose a side with --choose or --prefer`.
 
+A songbook from a newer caracole, whose song names an instrument, a variant or a part this one
+doesn't know, is left as it was, never taken with that part dropped, and the sync goes on:
+
+    Left as it was: songbook Campfire: a setting: instrument must be one of guitar, ukulele, …
+
+It is offered again at each sync until this caracole is updated.
+
 Without `--progress`, `peer sync`, `pull`, `take` and `import` also say each unit they took and
 gave, by its name: `Took Estopa - Tu Calorro`, `Took Radiohead - Creep (removed)` for a removal,
 `Took Radiohead - Creep (asked for again)` for a removal undone there while the song itself was

@@ -906,3 +906,35 @@ def test_a_songbooks_variant_is_part_of_its_unit_and_one_with_none_keeps_its_val
     done = here.take(there, ["songbook/campfire"])
     assert done.songbooks and 'variant = "c"' in songbooks_file(here.cfg.library_dir).read_text(encoding="utf-8")
     assert here.digests()["songbook/campfire"] == there.digests()["songbook/campfire"]
+
+
+
+@pytest.mark.parametrize(("parts", "why"), [
+    ({"instrument": "ukulele", "tuning": "dgbe"}, "its entry can't be read (TypeError"),
+    ({"instrument": "theremin"}, "a setting: instrument must be one of guitar, ukulele"),
+    ({"instrument": "whistle", "variant": "zz"}, "a setting: variant must be one of c, d, eb")])
+def test_a_songbook_from_a_newer_caracole_is_left_in_words_and_nothing_of_it_is_kept(libraries, parts, why):
+    """R9: a songbook unit naming a part, an instrument or a variant this caracole doesn't know is left as it was,
+    in words, never kept with the unknown part dropped (its digest would no longer be the other side's)."""
+    from caracole.songbook import load_songbooks
+
+    here, there = libraries("here"), libraries("there")
+    here.songbook("Campfire", ["A - B"])
+    there.songbook("Campfire", ["A - B", "C - D"])
+    there.songbook("Other", ["A - B"])
+
+    def newer(doc):
+        doc["songs"][0][1] = dict(parts)
+        return doc
+
+    source = Altered(there.source(), {"songbook/campfire": newer})
+    ids = ["songbook/campfire", "songbook/other"]
+    wanted = [(u, sync.digest_of(sync.value_of_document(u, source.unit(u)))) for u in ids]
+    before = here.digests()["songbook/campfire"]
+    done = sync.apply_units(here.conn, here.cfg, source, wanted, NOW)
+    assert [u for u, _ in done.left] == ["songbook/campfire"] and done.left[0][1].startswith(why), done.left
+    assert done.taken == ["songbook/other"]
+    books = {b.name: b for b in load_songbooks(songbooks_file(here.cfg.library_dir))}
+    assert books["Campfire"].texts == ("A - B",) and books["Campfire"].songs[0].setting is None
+    assert books["Other"].texts == ("A - B",)
+    assert here.digests()["songbook/campfire"] == before
