@@ -50,9 +50,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
 .sync-row .btn { flex: none; min-height: 44px; }
 .sync-said { margin: 0; font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
-.sync-said[data-tone="done"] { color: var(--found); }
 .sync-said[data-tone="failed"] { color: var(--failed); }
-.sync-said[data-tone="running"] { color: var(--muted); }
 label.btn { cursor: pointer; }
 .sync .btn.primary:disabled, .sync-sheet .btn.primary:disabled { border-color: var(--control-edge);
   background: var(--raised); color: var(--muted); }

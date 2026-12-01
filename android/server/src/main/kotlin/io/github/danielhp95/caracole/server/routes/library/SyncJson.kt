@@ -99,12 +99,6 @@ internal object SyncJson {
         return JsonArray(peers.sortedWith { a, b -> Py.CODE_POINT_ORDER.compare(at(b), at(a)) })
     }
 
-    /** sync_routes._synced_at: when this phone last synced with [server], as kv `sync:peer:<id>` records it; null for
-     * never, or a record that can't be read. */
-    fun syncedAt(db: Db, server: String): String? =
-        (record(db.kvGet(SyncEngine.PEER_KEY + server))?.get("synced_at") as? JsonPrimitive)
-            ?.takeIf { it.isString }?.contentOrNull
-
     /** A kv record's JSON object; null for none, or text that isn't one. */
     private fun record(value: String?): JsonObject? = try {
         value?.let { Json.parseToJsonElement(it) } as? JsonObject

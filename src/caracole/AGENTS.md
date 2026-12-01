@@ -468,7 +468,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
       `download`, a harmonica tab's `page` (`_SCORE_FORMATS`, library_page.py's, test_render_kinds.py); none on an
       auto sheet beside a human one;
     - `guitar`, the song's kept Guitar Pro files caracole serve shows in the browser (`inbox.guitar_files`),
-      linked in served settings as Guitar Pro tab;
+      linked from its version list's Guitar Pro group, or, on a page whose list has none (an auto sheet beside a
+      human one), from the settings' Guitar Pro tab row (page.py `lists_guitar`);
     - and `sung`, its data's last member, the song's timed lyrics (`_timed_lyrics`: its stored LRC, lyrics.py
       `synced_lines`, read once a song; none for lyrics that can't be read) matched to that page's own lines
       (viewer/sung.py), on sheet.html, sheet (auto).html and each `version-<tab>.html` alike; none where they meet too

@@ -67,7 +67,7 @@ log = logging.getLogger(__name__)
 # A songbook's files, as its tab links them: the PDF, the page for the phone, the ChordPro file. The phone makes
 # the page alone (its ``files``: ``[("songbook.html", "Phone page")]``), never chordpro's PDF or .cho.
 TRADITIONAL = "songbook (Traditional).pdf"  # a songbook with a Chinese song's alone
-FILES = (("songbook.pdf", "PDF"), ("songbook (Traditional).pdf", "PDF, Traditional"), ("songbook.html", "Phone page"),
+FILES = (("songbook.pdf", "PDF"), (TRADITIONAL, "PDF, Traditional"), ("songbook.html", "Phone page"),
          ("songbook.cho", "ChordPro"))
 
 

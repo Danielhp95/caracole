@@ -1,9 +1,9 @@
 """A search lists your songs first, the sites when you ask: the owner's choice of 2026-11-30.
 
-Typing lists your songs alone and asks nothing, not even /api/search (a local read): "Search the sites for …" under
-them, Enter, or an artist's "More by … on the sites" brings the sites' results; a query none of yours match goes
-there by itself, so a request still takes one search. In the sites' results every song of yours that matches comes
-before the sites' songs, and "‹ Your songs only" goes back. Offline, the sites' results still list (the indexes are
+Typing lists your songs alone and asks nothing, not even /api/search (a local read): one button under them ("More by
+… on the sites" when the query is an artist's name, else "Search the sites for …"), or Enter, brings the sites'
+results; a query none of yours match goes there by itself, so a request still takes one search. In the sites' results
+every song of yours that matches comes before the sites' songs, and Escape goes back, keeping the query. Offline, the sites' results still list (the indexes are
 local), and a site's Fetch waits for a network.
 """
 

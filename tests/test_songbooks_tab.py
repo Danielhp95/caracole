@@ -1152,7 +1152,8 @@ def test_a_song_fetched_from_the_library_shows_with_its_sheet_in_its_songbooks(s
 
 def test_one_missing_song_is_fetched_from_its_own_line_alone(serve, cfg, library, tmp_path):
     # One way to each thing (the owner's ask of 2026-12-01): with one song missing, its line's Get it is the way, and
-    # the songbook offers no "Fetch the missing song" beside it; from two, both.
+    # the songbook offers no "Fetch the missing song" beside it (from two, "Fetch the 2 missing songs" too:
+    # test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again).
     url, _ = serve(Fake(cfg))
     hysteria = '#songbooks .set-line[data-entry="Muse - Hysteria"]'
     with opened(tmp_path, 1280, 800) as page:

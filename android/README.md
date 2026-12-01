@@ -650,9 +650,9 @@ queues nothing. The songbooks are the phone's (`phone_songbooks`), which a sync 
 
 - **A song's chip** sets where the songbook plays it, as on the computer: its key, mode, capo and instrument, or **Its
   own version**; a key or a mode alone keeps the capo it plays at now, and another instrument the pitch it plays at.
-- **Fetch the missing songs** looks up each song of the songbook the phone has no sheet of (one a sync brought plays from
-  the computer's sheet, and is never asked for), as many as the queue has room for, then makes the songbook again; a
-  set list's **Fetch**, that song alone.
+- **Fetch the missing songs**, offered once two or more have no sheet, looks up each song of the songbook the phone has
+  no sheet of (one a sync brought plays from the computer's sheet, and is never asked for), as many as the queue has
+  room for, then makes the songbook again; a set list's **Fetch**, that song alone (with one missing, the one way).
 - **Phone page**: the phone makes each songbook's page itself (`_songbooks/<name>/songbook.html`), from the sheets it
   plays, after every change; the PDF and the ChordPro file are the computer's (chordpro), so the phone links neither.
   A page that can't be made fails its request ("Making the songbook failed."), the change itself made.

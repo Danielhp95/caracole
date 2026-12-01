@@ -11,7 +11,6 @@ import io.github.danielhp95.caracole.core.sync.Comparison
 import io.github.danielhp95.caracole.core.sync.Conflicts
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.PeerError
-import io.github.danielhp95.caracole.core.sync.PeerState
 import io.github.danielhp95.caracole.core.sync.SameCaracole
 import io.github.danielhp95.caracole.core.sync.Scope
 import io.github.danielhp95.caracole.core.sync.Side
@@ -39,7 +38,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import java.time.ZoneId
 
 /** The computer's address the Sync tab syncs with, kept by the app. */
 interface SyncSettings {
@@ -84,15 +82,14 @@ interface SyncSettings {
  * what it did until then), then [afterSync] (the search cache, the page's data).
  *
  * [alone] queues the unattended sync (Sync on Wi-Fi by itself): the three parts, each one-sided change taken or
- * given, each conflict left (Conflicts.LEAVE). A day is said in [zone]'s (the phone's; the corpus's replay, UTC's).
+ * given, each conflict left (Conflicts.LEAVE).
  *
  * Sync on a file's comparison (one SyncFileRoutes' `POST /sync/import/compare` made, kind `"file"`) is read as any
  * other, its choices, parts and conflicts, then handed to [files] (SyncFileRoutes: sync_routes._apply_import), which
  * queues its import; with none, it is refused as a comparison past.
  */
 class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: SyncSettings, val database: Database,
-                 val afterSync: () -> Unit, val name: String = AppConfig.PHONE,
-                 val zone: () -> ZoneId = { ZoneId.systemDefault() }) : RouteModule {
+                 val afterSync: () -> Unit, val name: String = AppConfig.PHONE) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/api/sync", "this phone's sync and the computers it synced with", get = GetAnswer { state() }),
         Route("POST", "/sync/compare", "compare with the computer", post = PostAnswer { _, form -> compare(form) }),
@@ -263,15 +260,6 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         throw Refused(502, "Not reached", e.message ?: "")
     } catch (e: SyncError) {
         throw Refused(502, "Not reached", e.message ?: "")
-    }
-
-    /** sync_routes._not_this_one: refused (409) when the caracole at [address] is this very phone, its database a
-     * copy of the phone's. */
-    private fun notThisOne(address: String, me: String, state: PeerState) {
-        if (me == state.server) {
-            throw Refused(409, "The same scribe", "The scribe at $address is this one (same id, $me): its database is " +
-                                                  "a copy of ours. Give one a new id: caracole peer new-id.")
-        }
     }
 
     /** sync_routes.choices_of: the owner's choices, a line each (`<here|there|skip>\t<unit id>`, a blank line left

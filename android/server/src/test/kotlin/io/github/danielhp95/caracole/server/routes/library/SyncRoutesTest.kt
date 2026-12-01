@@ -34,7 +34,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -64,8 +63,7 @@ class SyncRoutesTest {
         app = TestApp(phone, modules = { database ->
             engine = SyncEngine(database, LibraryStore(File(phone, "library")), state,
                                 client = { PeerClient(ServerAddress.parse(it)) }, mirrorRefresh = null)
-            routes = SyncRoutes(engine, queue, settings, database, afterSync = { synced.incrementAndGet() },
-                                zone = { ZoneOffset.UTC })
+            routes = SyncRoutes(engine, queue, settings, database, afterSync = { synced.incrementAndGet() })
             listOf(routes)
         })
     }

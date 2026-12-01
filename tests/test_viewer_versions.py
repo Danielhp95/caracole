@@ -454,8 +454,8 @@ def test_the_list_groups_every_kind_in_the_cards_order(tmp_path):
 
 @in_chromium
 def test_served_guitar_pro_opens_in_the_browser_and_versions_keep_through_caracole_serve(tmp_path):
-    # Served, a Guitar Pro file caracole serve draws opens its Guitar Pro page (/guitar?file=…, "in the browser"), as
-    # the settings' row does; a Power Tab file is still a download; Keep is caracole serve's /versions page, as ever.
+    # Served, a Guitar Pro file caracole serve draws opens its Guitar Pro page (/guitar?file=…, "in the browser"),
+    # the one way to it on a page with this list (the settings have no Guitar Pro row here); a Power Tab file is still a download; Keep is caracole serve's /versions page, as ever.
     folder(tmp_path, WONDERWALL, kinds=EVERY_KIND)
     with served(tmp_path) as root, viewer(tmp_path, root + "/Artist/Title/sheet.html") as b:
         groups = {kind: items for kind, _, items in b.js(GROUPS)}
