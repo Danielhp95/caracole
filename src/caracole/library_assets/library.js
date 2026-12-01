@@ -2183,9 +2183,9 @@
     score: "Score" };
   const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", ukulele: "ukulele chords",
     harmonica: "harmonica tab", score: "score" };
-  // A song's facts, its card's chips (the owner's pick 3.a of 2026-12-01): the key ("Am"; in words and where it came
-  // from for a screen reader and in its tooltip), the PDF's transposition, the lyrics' state where it needs one, the
-  // day it came ("22 Oct", its year when not this one), and its other artists. None: null.
+  // A song's facts, its card's chips (the owner's pick 3.a of 2026-12-01; its key the head's since the card pass): the
+  // PDF's transposition, the lyrics' state where it needs one, the day it came ("22 Oct", its year when not this one;
+  // its whole date a tap tip's, rows.js tapTip), and its other artists. None: null.
   const LYRICS_CHIP = { pending: "lyrics pending", missing: "no lyrics found", instrumental: "instrumental" };
   const chip = (cls, shown, said, title) => {
     const c = el("span", "chip " + cls);
@@ -2200,10 +2200,7 @@
     return c;
   };
   const factsOf = (s) => {
-    const facts = el("div", "facts");
-    if (typeof s.key === "string" && s.key) {
-      facts.appendChild(chip("key", shortKey(s.key), keyText(s), keyText(s)));
-    }
+    const facts = el("div", "facts");  // the key is the head's (cardHead)
     const shift = Number(s.transpose) || 0;
     if (shift) {
       facts.appendChild(chip("transpose", (shift > 0 ? "+" : "−") + Math.abs(shift), "",
@@ -2211,11 +2208,7 @@
         (Math.abs(shift) === 1 ? "" : "s")));
     }
     if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
-    if (s.added) {
-      const day = dayShort(s.added, new Date());
-      const added = chip("added", day, "Added " + day, "Added " + dayLong(s.added));
-      facts.appendChild(added);
-    }
+    if (s.added) facts.appendChild(rowKit.tapTip(dayShort(s.added, new Date()), "Added " + dayLong(s.added), "chip added"));
     const others = listOf(s.artists).slice(1).map(String);
     if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
@@ -2369,6 +2362,12 @@
     const artists = listOf(s.artists);
     const by = artists.length > 1 ? artists.join(", ") : shownName(s, s.artist);
     if (by) name.appendChild(el("span", "card-by", " \u00b7 " + by));
+    // The key at the line's right end (the owner's card pass of 2026-12-01), its source its tooltip, a tap's on a
+    // touch screen; in place, as the close, out of Tab's way (the line says the key).
+    if (typeof s.key === "string" && s.key) {
+      const key = inner.appendChild(rowKit.tapTip(shortKey(s.key), keyText(s), "card-key"));
+      key.querySelector("button").setAttribute("tabindex", "-1");
+    }
     const close = inner.appendChild(el("button", "card-close"));
     close.type = "button";
     close.setAttribute("aria-label", "Close " + String(title));
@@ -2455,9 +2454,10 @@
     if (!head) return;
     if (on) head.removeAttribute("aria-hidden");
     else head.setAttribute("aria-hidden", "true");
-    const close = head.querySelector(".card-close");
-    if (close && on) close.removeAttribute("tabindex");
-    else if (close) close.setAttribute("tabindex", "-1");
+    for (const stop of head.querySelectorAll(".card-close, .card-key button")) {
+      if (on) stop.removeAttribute("tabindex");
+      else stop.setAttribute("tabindex", "-1");
+    }
     const name = head.querySelector(".card-name");
     if (name && on) name.tabIndex = -1;
     else if (name) name.removeAttribute("tabindex");

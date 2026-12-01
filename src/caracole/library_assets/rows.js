@@ -718,18 +718,8 @@ const caracoleRows = (icons, does) => {
   // ``words`` in a popover beside it; the words are in the page all along, clipped while it is closed, and describe the
   // button, so a screen reader hears them. A second tap, a press elsewhere or Escape on it closes it.
   let tipSerial = 0;
-  const infoTip = (words, name) => {
-    const box = el("span", "info-tip");
-    const go = box.appendChild(el("button", "info-tip-btn"));
-    go.type = "button";
-    go.setAttribute("aria-label", name || "About this");
-    go.setAttribute("aria-expanded", "false");
-    go.appendChild(glyph("info"));
-    const text = box.appendChild(el("span", "info-tip-text", words));
-    tipSerial += 1;
-    text.id = "info-tip-" + tipSerial;
-    text.setAttribute("role", "note");
-    go.setAttribute("aria-describedby", text.id);
+  // A tip's opening and closing (``box``, its ``go`` button), the ⓘ's and tapTip's alike.
+  const toggles = (box, go) => {
     const away = (e) => { if (!box.contains(e.target)) shut(); };
     const shut = () => {
       go.setAttribute("aria-expanded", "false");
@@ -748,6 +738,37 @@ const caracoleRows = (icons, does) => {
       e.stopPropagation();
       shut();
     });
+  };
+  const infoTip = (words, name) => {
+    const box = el("span", "info-tip");
+    const go = box.appendChild(el("button", "info-tip-btn"));
+    go.type = "button";
+    go.setAttribute("aria-label", name || "About this");
+    go.setAttribute("aria-expanded", "false");
+    go.appendChild(glyph("info"));
+    const text = box.appendChild(el("span", "info-tip-text", words));
+    tipSerial += 1;
+    text.id = "info-tip-" + tipSerial;
+    text.setAttribute("role", "note");
+    go.setAttribute("aria-describedby", text.id);
+    toggles(box, go);
+    return box;
+  };
+  // A label whose tooltip says more (the owner's card pass of 2026-12-01: the key's source, the day's whole date, a
+  // site's state): ``shown`` (a text or a node) in a button whose name is ``words`` (in it, visually hidden), and the
+  // same words in a popover a hover (where the pointer hovers) or a tap shows, as the ⓘ's, so a touch screen keeps what
+  // a mouse's tooltip said. ``cls`` names its box.
+  const tapTip = (shown, words, cls) => {
+    const box = el("span", "info-tip tap-tip" + (cls ? " " + cls : ""));
+    const go = box.appendChild(el("button", "info-tip-btn tap-tip-btn"));
+    go.type = "button";
+    go.setAttribute("aria-expanded", "false");
+    const seen = go.appendChild(shown instanceof Node ? el("span", "tap-tip-shown") : el("span", "tap-tip-shown", shown));
+    if (shown instanceof Node) seen.appendChild(shown);
+    seen.setAttribute("aria-hidden", "true");
+    go.appendChild(el("span", "visually-hidden", words));
+    box.appendChild(el("span", "info-tip-text", words)).setAttribute("aria-hidden", "true");
+    toggles(box, go);
     return box;
   };
   // One song of the offline indexes (``item``): each site's row of it, as /api/search gives them (``ug``, an Ultimate
@@ -1523,5 +1544,5 @@ const caracoleRows = (icons, does) => {
     shortDate, dayShort, dayLong, shortKey, counts, opener, instrumentBadges, ugHit, artistHit,
     siteHit, siteArtist, siteArtistSongs, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
     songsOn, meantName, didYouMean, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
-    infoTip };
+    infoTip, tapTip };
 };

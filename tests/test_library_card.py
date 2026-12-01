@@ -838,8 +838,10 @@ def test_the_card_meets_touch_targets_with_a_drawer_open(conn, cfg, tmp_path, si
     from helpers.targets import ARTIST_NAMES, noted, noting, small_targets
 
     hotel(conn, cfg)
+    # A site's mark at the foot is 44 px tall and as wide as the mark and its gap: the owner's one row of marks beside
+    # the foot's three icons (the card pass of 2026-12-01).
     script = 'openCard("Hotel California");\ndrawerOf("Hotel California", "sheet");\n' + noting(
-        "data-short", small_targets(ARTIST_NAMES))
+        "data-short", small_targets(ARTIST_NAMES + ", .foot-sites .tap-tip-btn"))
     dom = run(conn, cfg, tmp_path, script, size=size, controls=SERVED, touch=True)
     assert noted(dom, "data-short") == []
 
@@ -1453,23 +1455,18 @@ def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
     assert facts["tag"] == "DIV"
     by = {c["cls"].split()[-1]: c for c in facts["chips"]}
     assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
-    # The day added: "19 Oct" this year (the viewer's clock: its year after it), "Added" for a screen reader, the
-    # whole day in its tooltip.
+    # The day added: "19 Oct" this year (the viewer's clock: its year after it), its whole date its name, its hover's
+    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would).
     from datetime import datetime
 
     day = "19 Oct" if datetime.now().year == 2026 else "19 Oct 2026"
-    assert (by["added"]["shown"], by["added"]["said"], by["added"]["title"]) == (
-        day, "Added " + day, "Added 19 October 2026"), by["added"]
+    assert (by["added"]["shown"], by["added"]["said"]) == (day, "Added 19 October 2026"), by["added"]
     assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
 
 
-def test_the_key_chip_is_short_and_the_lyrics_chip_says_their_state(conn, cfg, tmp_path):
-    hotel(conn, cfg)
+def test_the_lyrics_chip_says_their_state(conn, cfg, tmp_path):
     song = add_song(conn, "The Beatles", "Yesterday", added_at="")
     update_song(conn, song.id, lyrics_status="pending")
-    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + FACTS)
-    [key] = [c for c in attribute_of(dom, "data-facts")["chips"] if "key" in c["cls"].split()]
-    assert key["shown"] == "Bm" and key["said"].startswith("Key B minor") and key["title"] == key["said"], key
     dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + FACTS)
     assert attribute_of(dom, "data-facts")["chips"] == [
         {"cls": "chip lyrics", "shown": "lyrics pending", "said": "lyrics pending", "title": ""}]
@@ -1540,3 +1537,81 @@ def test_a_narrow_tiles_line_drops_its_rating_never_its_version(conn, cfg, tmp_p
     hotel(conn, cfg)
     assert attribute_of(run(conn, cfg, tmp_path, NARROW_LINE), "data-narrow") == {
         "ver": True, "rated": False, "text": "★ 4.9 · Ver 3"}
+
+
+# --- the card pass (the owner's option B of 2026-12-01: docs/superpowers/specs/2026-12-01-card-pass.md) ---------
+
+HEAD_KEY = """
+const card = cardOf(openCard(window.TITLE));
+const name = card.querySelector(".card-head .card-name"), key = card.querySelector(".card-head .card-key");
+const box = (n) => { const r = n.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; };
+note("key", key && { shown: text(key.querySelector("[aria-hidden=true]")), said: key.querySelector("button")
+  .getAttribute("aria-expanded") !== null ? text(key.querySelector("button .visually-hidden")) : null,
+  name: box(name), key: box(key), accent: getComputedStyle(key.querySelector("button")).color });
+note("chips", Array.from(card.querySelectorAll(".facts > *")).map((c) => c.className));
+"""
+
+
+@pytest.mark.parametrize("size", ["1280,900", "390,844"])
+def test_the_key_is_at_the_right_of_the_cards_title_line(conn, cfg, tmp_path, size):
+    hotel(conn, cfg)
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Hotel California";\n' + HEAD_KEY, controls=SERVED, size=size)
+    key = attribute_of(dom, "data-key")
+    assert key["shown"] == "Bm" and key["said"].startswith("Key B minor"), key
+    if size == "1280,900":  # the pane's heading: the key at its right end, on the name's line
+        assert key["key"][0] > key["name"][1] and key["key"][2] < key["name"][3] and key["name"][2] < key["key"][3], key
+    # The facts' chips keep the lyrics and the day; the key is the head's.
+    assert not any("key" in c.split() for c in attribute_of(dom, "data-chips")), dom
+
+
+def test_a_song_with_no_key_has_nothing_at_the_right_of_its_title(conn, cfg, tmp_path):
+    song = add_song(conn, "The Beatles", "Yesterday")
+    update_song(conn, song.id, lyrics_status="found")
+    dom = run(conn, cfg, tmp_path, 'window.TITLE = "Yesterday";\n' + HEAD_KEY, controls=SERVED)
+    assert attribute_of(dom, "data-key") is None
+
+
+def tap_at(page, js_node):
+    """A finger's tap at the middle of the node ``js_node`` (an expression), as a touch screen sends it."""
+    x, y = page.js(f"(() => {{ const n = {js_node}; n.scrollIntoView({{block: 'center'}});"
+                   " const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+    page.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+    page.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+    time.sleep(0.3)
+
+
+@pytest.mark.parametrize("what", ["key", "day", "site"])
+def test_on_a_touch_screen_a_tap_says_what_a_tooltip_would(conn, cfg, tmp_path, what):
+    # The key's source, the day's whole date and a site's state are words a mouse reads in a tooltip: a finger taps
+    # them, a second tap or Escape hides them again.
+    hotel(conn, cfg)
+    path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW, controls=SERVED))
+    try:
+        b = Browser(tmp_path / "tablet", width=1280, height=900, mobile=True)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    try:
+        b.open(path.as_uri())
+        cards.install(b)
+        b.wait("document.querySelector('#list article.line') !== null")
+        b.js("openCardOf([...document.querySelectorAll('#list .line')].find((l) =>"
+             " l.querySelector('h3').textContent === 'Hotel California'))")
+        where = {"key": ".card-head .card-key", "day": ".facts .added", "site": ".foot-sites .site-tip"}[what]
+        tip = f"document.querySelector('#card-pane {where}')"
+        words = f"{tip}.querySelector('.info-tip-text')"
+        said = b.js(f"{words}.textContent")
+        assert said and b.js(f"{words}.getBoundingClientRect().width") <= 1
+        assert b.js(f"{tip}.querySelector('button .visually-hidden').textContent") == said
+        tap_at(b, f"{tip}.querySelector('button')")
+        assert b.js(f"{words}.getBoundingClientRect().width") > 40, said
+        tap_at(b, f"{tip}.querySelector('button')")
+        assert b.js(f"{words}.getBoundingClientRect().width") <= 1
+        tap_at(b, f"{tip}.querySelector('button')")
+        b.press("Escape")
+        assert b.js(f"{words}.getBoundingClientRect().width") <= 1
+        if what == "day":
+            assert said == "Added 19 October 2026", said
+        if what == "key":
+            assert said.startswith("Key B minor"), said
+    finally:
+        b.close()

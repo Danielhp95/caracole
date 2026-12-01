@@ -332,3 +332,12 @@ body.offline #found .youtube-row button { opacity: .45; cursor: not-allowed; }
   .info-tip:has(> .info-tip-btn:hover) > .info-tip-text { width: max-content; height: auto; margin: 0;
     padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }
 }
+/* A label whose tooltip says more (rows.js tapTip): the ⓘ's popover, its button the label itself, in the text's
+   colour, what it shows drawn by its .tap-tip-shown; on a touch screen a thumb's target, 44 px. */
+.tap-tip-btn { width: auto; min-width: 0; height: auto; margin: 0; padding: 0; border-radius: var(--radius-s);
+  color: inherit; font: inherit; line-height: inherit; }
+.tap-tip-btn[aria-expanded="true"] { color: inherit; }
+.tap-tip-btn:focus-visible { outline-offset: -2px; }
+@media (pointer: coarse) {
+  .tap-tip-btn { min-width: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); }
+}
