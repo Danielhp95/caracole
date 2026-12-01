@@ -221,9 +221,13 @@ class TakeTest {
             """{"capo": "2"}""" to "capo must be a fret from 0 to 11, got '2'",
             """{"key": "Bb", "capo": 12}""" to "capo must be a fret from 0 to 11, got 12",
             """{"instrument": "banjo"}""" to "instrument must be one of guitar, ukulele, ukulele-low-g, baritone, piano, harmonica, flute, recorder, whistle, low-whistle, got 'banjo'",
+            """{"variant": "c"}""" to "variant goes with an instrument that has variants (whistle, low-whistle), got instrument None",
+            """{"instrument": "flute", "variant": "c"}""" to "variant goes with an instrument that has variants (whistle, low-whistle), got instrument 'flute'",
+            """{"instrument": "whistle", "variant": "zz"}""" to "variant must be one of c, d, eb, f, g, a, bb for whistle, got 'zz'",
         )
         for ((parts, problem) in problems) assertEquals(problem, Take.settingProblem(json(parts)), parts)
         for (parts in listOf("""{"key": "G#"}""", """{"mode": "dorian"}""", """{"instrument": "ukulele-low-g"}""",
+                             """{"instrument": "whistle", "variant": "c"}""",
                              """{"capo": -0}""", """{"capo": 11, "key": null}""", "{}")) {
             assertNull(Take.settingProblem(json(parts)), parts)
         }

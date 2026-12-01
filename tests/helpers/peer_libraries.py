@@ -241,4 +241,5 @@ def dense(library: Library) -> None:
     library.songbook("Practice", ["Radiohead - Creep", "Soda Stereo - De Música Ligera (En Vivo)",
                                   "Explosions in the Sky - Your Hand in Mine"],
                      {"Radiohead - Creep": Setting(key="A", mode="dorian", capo=0, instrument="ukulele"),
-                      "Soda Stereo - De Música Ligera (En Vivo)": Setting(instrument="piano")})
+                      "Soda Stereo - De Música Ligera (En Vivo)": Setting(instrument="piano"),
+                      "Explosions in the Sky - Your Hand in Mine": Setting(instrument="whistle", variant="c")})

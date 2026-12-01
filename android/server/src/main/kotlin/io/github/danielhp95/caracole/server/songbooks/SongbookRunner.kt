@@ -24,6 +24,7 @@ import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.lookups.LookupJobs
 import io.github.danielhp95.caracole.server.routes.ExportRoutes
+import io.github.danielhp95.caracole.viewer.version.Version
 import io.github.danielhp95.caracole.viewer.version.Versions
 import java.io.File
 import java.math.BigInteger
@@ -148,18 +149,21 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
         render(book.name, context)
     }
 
-    /** `songbook set NAME SONG [--key K] [--mode M] [--capo N] [--instrument I] | --clear`: where it plays a song. A
-     * key or a mode with no capo keeps the capo it plays at now (SongbookEntries.withCapo); another instrument at the
-     * pitch it plays at now (SongbookEntries.onInstrument). */
+    /** `songbook set NAME SONG [--key K] [--mode M] [--capo N] [--instrument I] [--variant V] | --clear`: where it
+     * plays a song. A key or a mode with no capo keeps the capo it plays at now (SongbookEntries.withCapo); another
+     * instrument at the pitch it plays at now (SongbookEntries.onInstrument); a variant alone is the song's
+     * instrument's, and another instrument with none drops the old one. */
     private suspend fun set(name: String, song: String, o: Map<String, String?>, context: JobContext) {
         val key = o["--key"]
         val mode = o["--mode"]
         val capo = o["--capo"]?.let(::capo)
         val instrument = o["--instrument"]
+        val variant = o["--variant"]
         val clear = "--clear" in o
-        val given = key != null || mode != null || capo != null || instrument != null
+        val given = key != null || mode != null || capo != null || instrument != null || variant != null
         if (clear == given) {
-            throw CommandExit(2, "Give --key, --mode, --capo or --instrument to set, or --clear to take the setting off.")
+            throw CommandExit(2, "Give --key, --mode, --capo, --instrument or --variant to set, or --clear to take the " +
+                                 "setting off.")
         }
         val (shown, new, where, bookName) = change { db ->
             val overrides = readOverrides(db)
@@ -169,10 +173,12 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
             var new: Setting? = null
             if (!clear) {
                 // a part not given (or given empty, which Python's truth reads as none) keeps the song's setting's
+                val playedOn = instrument?.ifEmpty { null }?.let(PyText::lower) ?: old.instrument
+                val kept = if (playedOn == old.instrument) old.variant else null
                 var setting = checkSetting(key?.ifEmpty { null }?.let { PyUnicode.upper(Py.slice(it, 0, 1)) + Py.slice(it, 1, null) }
                                                ?: old.key,
                                            mode?.ifEmpty { null }?.let(PyText::lower) ?: old.mode, capo ?: old.capo,
-                                           instrument?.ifEmpty { null }?.let(PyText::lower) ?: old.instrument)
+                                           playedOn, variant?.ifEmpty { null }?.let(PyText::lower) ?: kept)
                 if (instrument != null) {  // at the pitch it plays at now, as the Songbooks tab's menus keep it
                     setting = SongbookEntries.onInstrument(played(db, overrides, book, entry, old.takeUnless { it == Setting() }),
                                                            setting, keyGiven = key != null, capoGiven = capo != null)
@@ -326,11 +332,11 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
 
     /** songbook.check_setting's problem: version.setting_problem of a setting's parts. */
     private fun problem(setting: Setting): String? =
-        Versions.settingProblem(setting.key, setting.mode, setting.capo, setting.instrument)
+        Versions.settingProblem(setting.key, setting.mode, setting.capo, setting.instrument, setting.variant)
 
     /** songbook.check_setting: the setting these parts make; SongbookError for a part that can't be one. */
-    private fun checkSetting(key: String?, mode: String?, capo: Int?, instrument: String?): Setting {
-        val setting = Setting(key, mode, capo, instrument)
+    private fun checkSetting(key: String?, mode: String?, capo: Int?, instrument: String?, variant: String?): Setting {
+        val setting = Setting(key, mode, capo, instrument, variant)
         problem(setting)?.let { throw SongbookError("a setting: $it") }
         return setting
     }
@@ -341,7 +347,7 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
         private const val SONG = "\"ARTIST - TITLE\""
 
         /** The options that take a value: `set`'s. */
-        private val VALUED = setOf("--key", "--mode", "--capo", "--instrument")
+        private val VALUED = setOf("--key", "--mode", "--capo", "--instrument", "--variant")
         private val SET_OPTIONS = VALUED + "--clear"
 
         /** songbook.SEARCH_MARGIN: a search finds a song when no other one scores within this of it. */
@@ -381,7 +387,9 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
                 0 -> "no capo"
                 else -> "capo ${setting.capo}"
             }
-            val on = Versions.instrumentOf(setting.instrument)?.let { "on the ${Versions.instrumentWords(it)}" }.orEmpty()
+            val on = Versions.instrumentOf(setting.instrument)?.let {
+                "on the ${Versions.playedWords(Version(inst = it.id, variant = setting.variant))}"
+            }.orEmpty()
             val parts = listOf(setting.key?.let { "key $it" }.orEmpty(), setting.mode.orEmpty(), capo, on)
             return parts.filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "the sheet's own setting" }
         }

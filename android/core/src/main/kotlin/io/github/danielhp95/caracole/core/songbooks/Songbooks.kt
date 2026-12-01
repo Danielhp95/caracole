@@ -350,6 +350,7 @@ object Songbooks {
             s.mode?.let { parts["mode"] = JsonPrimitive(it) }
             s.capo?.let { parts["capo"] = JsonPrimitive(it) }
             s.instrument?.let { parts["instrument"] = JsonPrimitive(it) }
+            s.variant?.let { parts["variant"] = JsonPrimitive(it) }
         }
         return JsonArray(listOf(JsonPrimitive(song.text), JsonObject(parts)))
     }
@@ -358,7 +359,7 @@ object Songbooks {
         val parts = (song as JsonArray)[1] as JsonObject
         fun part(name: String) = (parts[name] as? JsonPrimitive)?.takeUnless { it is JsonNull }
         val setting = Setting(part("key")?.content, part("mode")?.content, part("capo")?.intOrNull,
-                              part("instrument")?.content)
+                              part("instrument")?.content, part("variant")?.content)
         SongbookSong(textOf(song), setting.takeUnless { it == Setting() })
     })
 }

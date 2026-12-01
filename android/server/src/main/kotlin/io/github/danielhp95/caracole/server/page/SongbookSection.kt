@@ -81,7 +81,12 @@ object SongbookSection {
             "modes" to JsonArray(Theory.MODES.map { JsonArray(listOf(JsonPrimitive(it), JsonPrimitive(Versions.MODE_NAMES.getValue(it)))) }),
             "capoMax" to JsonPrimitive(Versions.CAPO_MAX),
             "instruments" to JsonArray(Instruments.INSTRUMENTS.values.map {
-                JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.name), JsonPrimitive(it.capo)))
+                val row = mutableListOf<JsonElement>(JsonPrimitive(it.id), JsonPrimitive(it.name), JsonPrimitive(it.capo))
+                if (it.variants.isNotEmpty()) {
+                    row.add(JsonArray(it.variants.map { v -> JsonArray(listOf(JsonPrimitive(v.id), JsonPrimitive(v.name))) }))
+                    row.add(JsonPrimitive(it.variant))
+                }
+                JsonArray(row)
             }),
             "fileLabels" to JsonArray(files.filter { it.first != TRADITIONAL }.map { JsonPrimitive(it.second) }),
         )
@@ -163,17 +168,20 @@ object SongbookSection {
 
     /** songbook_section._plays: where the songbook plays the song in words, and for the setting's menus the key of
      * the shapes played (a pitch class and a mode, null for a sheet with no key), the capo, the tonic it sounds in
-     * and the instrument it is played on; null for a song without a sheet. */
+     * and the instrument it is played on, with its variant for one that has any; null for a song without a sheet. */
     private fun plays(entry: Entry): Pair<String?, JsonObject?> {
         val (label, played) = SongbookEntries.wherePlayed(entry)
         if (played == null) return label to null
         val (key, capo) = played
-        return label to JsonObject(linkedMapOf(
+        val inst = Versions.playedOn(entry.version)
+        val at = linkedMapOf<String, JsonElement>(
             "tonic" to (key?.tonic?.let(::JsonPrimitive) ?: JsonNull), "mode" to text(key?.mode),
             "capo" to JsonPrimitive(capo),
             "sounds" to (key?.let { JsonPrimitive(Math.floorMod(it.tonic + capo, 12)) } ?: JsonNull),
-            "inst" to JsonPrimitive(Versions.playedOn(entry.version).id),
-        ))
+            "inst" to JsonPrimitive(inst.id),
+        )
+        Instruments.variantOf(inst, entry.version.variant)?.let { at["variant"] = JsonPrimitive(it.id) }
+        return label to JsonObject(at)
     }
 
     /** The file a song's [card] opens its line with (its `files`' `primary`), as SongFacts reads it, or null for a

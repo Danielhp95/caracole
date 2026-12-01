@@ -28,6 +28,7 @@ import io.github.danielhp95.caracole.server.jobs.QueueFull
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.songbooks.SongbookEntries
+import io.github.danielhp95.caracole.viewer.version.Version
 import io.github.danielhp95.caracole.viewer.version.Versions
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -276,7 +277,7 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
         }
     }
 
-    /** songbooks._setting_job: `caracole songbook set`, the song's key, mode, capo and instrument in the songbook (each
+    /** songbooks._setting_job: `caracole songbook set`, the song's key, mode, capo, instrument and variant in the songbook (each
      * left out where the form says nothing), or `clear` for its own version; Refused for a setting that can't be one
      * (songbook.check_setting: Versions.settingProblem's words). */
     private fun settingJob(name: String, entry: String, form: Map<String, String>): JobSpec {
@@ -288,8 +289,9 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
             parts = listOf("clear")
             said = ""
         } else {
-            val (key, mode, capo, instrument) = listOf("key", "mode", "capo", "instrument").map { Py.strip(form[it].orEmpty()) }
-            if (key.isEmpty() && mode.isEmpty() && capo.isEmpty() && instrument.isEmpty()) {
+            val (key, mode, capo, instrument, variant) =
+                listOf("key", "mode", "capo", "instrument", "variant").map { Py.strip(form[it].orEmpty()) }
+            if (key.isEmpty() && mode.isEmpty() && capo.isEmpty() && instrument.isEmpty() && variant.isEmpty()) {
                 throw Refused(400, "Not a setting", "Give it a key, a mode, a capo or an instrument, or play it in its " +
                                                     "own version.")
             }
@@ -297,11 +299,13 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
             val m = PyText.lower(mode).ifEmpty { null }
             val c: Any? = capo.ifEmpty { null }?.let { if (asciiDigits(it)) BigInteger(it) else it }
             val i = PyText.lower(instrument).ifEmpty { null }
-            Versions.settingProblem(k, m, c, i)?.let { throw Refused(400, "Not a setting", "The setting: $it") }
-            val setting = Setting(k, m, (c as BigInteger?)?.toInt(), i)
+            val v = PyText.lower(variant).ifEmpty { null }
+            Versions.settingProblem(k, m, c, i, v)?.let { throw Refused(400, "Not a setting", "The setting: $it") }
+            val setting = Setting(k, m, (c as BigInteger?)?.toInt(), i, v)
             options = listOfNotNull(setting.key?.let { "--key" to it }, setting.mode?.let { "--mode" to it },
                                     setting.capo?.let { "--capo" to it.toString() },
-                                    setting.instrument?.let { "--instrument" to it })
+                                    setting.instrument?.let { "--instrument" to it },
+                                    setting.variant?.let { "--variant" to it })
                 .flatMap { (flag, value) -> listOf(flag, value) }
             val where = listOfNotNull(setting.key, setting.mode).filter { it.isNotEmpty() }.joinToString(" ")
             val capoSaid = when (setting.capo) {
@@ -312,12 +316,12 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
             val both = listOf(where, capoSaid).filter { it.isNotEmpty() }.joinToString(", ")
             var words = if (where.isNotEmpty()) "in $both" else if (both.isNotEmpty()) "with $both" else ""
             setting.instrument?.let { id ->
-                val on = "on the ${Versions.instrumentWords(Versions.instrumentOf(id)!!)}"
+                val on = "on the ${Versions.playedWords(Version(inst = id, variant = setting.variant))}"
                 words = if (words.isNotEmpty()) "$words $on" else on
             }
             said = words
             parts = listOf(setting.key.orEmpty(), setting.mode.orEmpty(), setting.capo?.toString().orEmpty(),
-                           setting.instrument.orEmpty())
+                           setting.instrument.orEmpty()) + listOfNotNull(setting.variant)
         }
         val command = listOf("songbook", "set") + options + listOf("--", name, entry)
         val title = if (parts == listOf("clear")) "Play $entry in its own version in \"$name\""

@@ -649,3 +649,32 @@ def test_show_says_where_a_songs_own_key_plays_it_and_when_its_sheet_has_none(se
     assert shown.exit_code == 0, shown.output
     assert shown.output.splitlines()[1:3] == ["  1. Soda Stereo - De Música Ligera (G Dorian)",
                                               "  2. Placeholder Band - Keyless Song (key unknown, as written)"]
+
+
+
+@pytest.mark.slow
+def test_set_variant_keeps_it_beside_the_instrument_and_another_instrument_drops_it(setup):
+    soda = "Soda Stereo - De Música Ligera"
+    assert run(setup, "make", "Gig", soda).exit_code == 0
+    out = run(setup, "set", "Gig", soda, "--instrument", "whistle", "--variant", "c")
+    assert out.exit_code == 0, out.output
+    assert f"{soda}: on the tin whistle in C" in out.output.splitlines()
+    assert "In the songbook: A Minor, tin whistle in C" in out.output.splitlines()
+    assert books(setup)[0].songs[0].setting == Setting(instrument="whistle", variant="c")
+    # a variant alone is the song's instrument's
+    out = run(setup, "set", "Gig", soda, "--variant", "g")
+    assert out.exit_code == 0, out.output
+    assert books(setup)[0].songs[0].setting.variant == "g"
+    # another instrument drops it
+    out = run(setup, "set", "Gig", soda, "--instrument", "flute")
+    assert out.exit_code == 0, out.output
+    assert books(setup)[0].songs[0].setting.variant is None
+    assert "variant" not in (setup[1].library_dir / FILE_NAME).read_text(encoding="utf-8")
+
+
+@pytest.mark.slow
+def test_a_variant_no_instrument_takes_is_refused(setup):
+    soda = "Soda Stereo - De Música Ligera"
+    assert run(setup, "make", "Gig", soda).exit_code == 0
+    out = run(setup, "set", "Gig", soda, "--variant", "c")
+    assert out.exit_code == 1 and "variant goes with" in out.output

@@ -467,7 +467,7 @@ def songbook_value(book) -> dict[str, Any]:
     for entry in book.songs:
         setting = entry.setting
         parts = {} if not setting else {
-            name: getattr(setting, name) for name in ("key", "mode", "capo", "instrument")
+            name: getattr(setting, name) for name in ("key", "mode", "capo", "instrument", "variant")
             if getattr(setting, name) is not None}
         songs.append([entry.text, parts])
     return {"name": book.name, "songs": songs}

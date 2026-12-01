@@ -3396,7 +3396,7 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
   grip move it, sent once you stop;
 - its chip ("A Minor, piano") opens key, mode, capo and instrument. **Play here** runs
   `caracole songbook set NAME SONG --key K --mode M --capo N`, and `--instrument I` when you
-  change instrument. The capo is always sent, so a later sheet still sounds in that key. On an
+  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`. The capo is always sent, so a later sheet still sounds in that key. On an
   instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Its own
   version** runs `--clear`;
 - **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
@@ -3665,6 +3665,7 @@ the songbook first, so `remove` also takes out a song you removed from the libra
 | `--mode M` | `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian` or `locrian`. |
 | `--capo N` | 0 to 11. |
 | `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle` or `low-whistle`. |
+| `--variant V` | The instrument's key, for a whistle: `c`, `d`, `eb`, `f`, `g`, `a` or `bb`; the low whistle's `c`, `d`, `eb`, `e`, `f` or `g`. Alone, it is the song's instrument's; another `--instrument` without it drops it. |
 | `--clear` | Takes the setting off. The song is in its own version again. |
 
 The parts you give change and the others stay. The command answers with where the song plays now:
@@ -3687,8 +3688,13 @@ songs = [
   "Oasis - Wonderwall",
   { song = "Soda Stereo - De Música Ligera", key = "G", mode = "dorian", capo = 0 },
   { song = "Eagles - Hotel California", instrument = "ukulele" },
+  { song = "The Pogues - Dirty Old Town", instrument = "whistle", variant = "c" },
 ]
 ```
+
+`variant` goes with an instrument that comes in several (a whistle's key). The song's page opens on
+that whistle, and its PDF names it ("Tin whistle in C"); without it, the whistle is the player's own
+on the page and D on paper.
 
 A value that is none of those above is an error. It names the songbook and the song, and stops the
 songbooks.

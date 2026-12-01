@@ -1229,3 +1229,13 @@ def test_the_real_pdf_draws_each_songs_instrument_in_one_run(conn, cfg, two):
             assert any(s.startswith("Harmonica: ") for s in strings), strings
         if soda == "guitar":  # one each: a tie, six strings drawn, the ukulele's shapes as frets
             assert any(s.startswith("Ukulele: ") for s in strings), strings
+
+
+
+def test_a_songbooks_song_on_a_variant_starts_its_page_there(conn, cfg, two):
+    from caracole.songbook import _start
+
+    set_setting(cfg, SODA, Setting(instrument="whistle", variant="c"))
+    _, soda = entries_of(conn, cfg)
+    assert _start(soda).endswith("inst=whistle&var=c")
+    assert plays_in(soda) == "A Minor, tin whistle in C"

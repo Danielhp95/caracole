@@ -10,7 +10,7 @@
 {"row":{"created_at":"2026-10-31T00:00:00Z","id":1,"kept_rank":1,"name":"sheet.txt","path":"Radiohead/Creep/sheet.txt","sha256":"2dafa4711a130165a2407cb1a3dc8b69299c1b153f837eac08ba584e1443df7e","song_id":1,"version_id":1},"table":"files"}
 {"row":{"created_at":"2026-10-31T00:00:00Z","id":2,"kept_rank":1,"name":"tab.txt","path":"Radiohead/Creep/tab.txt","sha256":"c5c863eafdfd4f071767ccb0e94be90b4f21a6730f991e6dae8df0b681f52d3d","song_id":1,"version_id":1},"table":"files"}
 {"row":{"created_at":"2026-10-31T00:00:00Z","id":3,"kept_rank":1,"name":"sheet.txt","path":"Soda Stereo/De Música Ligera/sheet.txt","sha256":"2dafa4711a130165a2407cb1a3dc8b69299c1b153f837eac08ba584e1443df7e","song_id":2,"version_id":3},"table":"files"}
-{"row":{"key":"practice","name":"Practice","position":0,"songs":"[[\"Radiohead - Creep\",{\"capo\":0,\"instrument\":\"ukulele\",\"key\":\"A\",\"mode\":\"dorian\"}],[\"Soda Stereo - De Música Ligera (En Vivo)\",{\"instrument\":\"piano\"}],[\"Explosions in the Sky - Your Hand in Mine\",{}]]"},"table":"phone_songbooks"}
+{"row":{"key":"practice","name":"Practice","position":0,"songs":"[[\"Radiohead - Creep\",{\"capo\":0,\"instrument\":\"ukulele\",\"key\":\"A\",\"mode\":\"dorian\"}],[\"Soda Stereo - De Música Ligera (En Vivo)\",{\"instrument\":\"piano\"}],[\"Explosions in the Sky - Your Hand in Mine\",{\"instrument\":\"whistle\",\"variant\":\"c\"}]]"},"table":"phone_songbooks"}
 {"kv":"phone:schema","value":"1"}
 {"kv":"sheet_versions:same:1:101","value":"202"}
 {"kv":"sheet_versions:unkeepable:1","value":"[202]"}

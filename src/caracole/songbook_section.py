@@ -37,7 +37,8 @@ Every text is data, which the script puts in the page with ``textContent``.
 - ``keys``, ``modes``, ``capoMax`` and ``instruments``: what a setting's menus offer: each pitch class's name as
   chord sheets write it most (``theory.spelling``), the modes with the viewer's names ("Major", "Dorian"...), the
   highest capo (``songbook.CAPO_MAX``), and the viewer's instruments, each ``[id, name, capo]``, whether it takes
-  a capo (``instruments.INSTRUMENTS``). A key or a mode a song plays in is the theory's to work out
+  a capo (``instruments.INSTRUMENTS``), and for one that comes in several (a whistle) its variants after them,
+  ``[[id, name], …]`` ("in C"), and its default's id; a song's ``at`` names the variant it plays (``variant``) where it has any. A key or a mode a song plays in is the theory's to work out
   (viewer/theory.py, viewer/version.py): the page only shows the names it is given.
 """
 
@@ -83,7 +84,7 @@ def songbooks_data(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, 
     from caracole.viewer.version import MODE_NAMES
 
     shared: dict[str, Any] = {"keys": spelling(None), "modes": [[m, MODE_NAMES[m]] for m in MODES],
-                              "capoMax": CAPO_MAX, "instruments": [[i.id, i.name, i.capo] for i in INSTRUMENTS],
+                              "capoMax": CAPO_MAX, "instruments": [_instrument_row(i) for i in INSTRUMENTS],
                               "fileLabels": [label for name, label in files if name != TRADITIONAL]}
     try:
         books = load_songbooks(songbooks_file(cfg.library_dir))
@@ -181,17 +182,32 @@ def _made(folder: Any, files: Sequence[tuple[str, str]] = FILES) -> dict[str, fl
     return found
 
 
+def _instrument_row(inst) -> list[Any]:
+    """An instrument as the tab's menus offer it: ``[id, name, whether it takes a capo]``, and for one that comes in
+    several its variants, each ``[id, name]`` ("in C"), then its default's id."""
+    row: list[Any] = [inst.id, inst.name, inst.capo]
+    if inst.variants:
+        row += [[[v.id, v.name] for v in inst.variants], inst.variant]
+    return row
+
+
 def _plays(entry: Entry) -> tuple[str | None, dict[str, Any] | None]:
     """Where the songbook plays the song (``songbook.plays_in``, in words), and for the setting's menus the key of
     the shapes played (a pitch class and a mode, None for a sheet with no key), the capo, the tonic it sounds in
-    and the instrument it is played on; None for a song without a sheet, or one the viewer's code can't read (a bug,
-    logged with its traceback)."""
+    and the instrument it is played on, with its variant for one that comes in several (the default's where none is
+    named); None for a song without a sheet, or one the viewer's code can't read (a bug, logged with its
+    traceback)."""
     from caracole.songbook import where_played
+    from caracole.viewer.instruments import variant_of
     from caracole.viewer.version import played_on
 
     label, played = where_played(entry)
     if played is None:
         return label, None
     key, capo = played
-    return label, {"tonic": key.tonic if key else None, "mode": key.mode if key else None, "capo": capo,
-                   "sounds": (key.tonic + capo) % 12 if key else None, "inst": played_on(entry.version).id}
+    inst = played_on(entry.version)
+    at = {"tonic": key.tonic if key else None, "mode": key.mode if key else None, "capo": capo,
+          "sounds": (key.tonic + capo) % 12 if key else None, "inst": inst.id}
+    if (chosen := variant_of(inst, entry.version.variant)) is not None:
+        at["variant"] = chosen.id
+    return label, at

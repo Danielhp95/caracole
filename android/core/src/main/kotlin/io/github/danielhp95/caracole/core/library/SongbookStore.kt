@@ -27,7 +27,7 @@ data class StoredSongbook(val key: String, val name: String, val songs: JsonArra
  */
 object SongbookStore {
     /** The parts a song's setting in a songbook has (songbook.check_setting's), in song_value's order. */
-    private val SETTING_PARTS = listOf("key", "mode", "capo", "instrument")
+    private val SETTING_PARTS = listOf("key", "mode", "capo", "instrument", "variant")
 
     /** songbook.name_key: NFC, whitespace (Python's) collapsed, casefold. */
     fun nameKey(name: String): String = PyUnicode.casefold(Py.split(PyUnicode.nfc(name)).joinToString(" "))

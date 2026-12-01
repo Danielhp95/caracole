@@ -268,7 +268,7 @@ object SongbookTabReplay : AreaReplay {
         val o = e as? JsonObject ?: return null
         fun string(key: String) = (o[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
         return Setting(string("key"), string("mode"), (o["capo"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.int,
-                       string("instrument"))
+                       string("instrument"), string("variant"))
     }
 
     /** A setting as the records write it: its parts that say something, in songbook_value's order; null for none. */
@@ -279,6 +279,7 @@ object SongbookTabReplay : AreaReplay {
         s.mode?.let { out["mode"] = JsonPrimitive(it) }
         s.capo?.let { out["capo"] = JsonPrimitive(it) }
         s.instrument?.let { out["instrument"] = JsonPrimitive(it) }
+        s.variant?.let { out["variant"] = JsonPrimitive(it) }
         return JsonObject(out)
     }
 

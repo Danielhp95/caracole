@@ -227,7 +227,7 @@ class SongbookRoutesTest {
             listOf("songbook", "move", "--", "Campfire", "Oasis - Wonderwall", "0") to
                 "error: Invalid value for 'POSITION': 0 is not in the range x>=1.",
             listOf("songbook", "set", "--", "Campfire", "Oasis - Wonderwall") to
-                "error: Give --key, --mode, --capo or --instrument to set, or --clear to take the setting off.",
+                "error: Give --key, --mode, --capo, --instrument or --variant to set, or --clear to take the setting off.",
             listOf("songbook", "set", "--capo", "12", "--", "Campfire", "Oasis - Wonderwall") to
                 "error: Invalid value for '--capo': 12 is not in the range 0<=x<=11.",
             listOf("songbook", "add", "--", "Campfire") to "error: Missing argument '\"ARTIST - TITLE\"...'.",
