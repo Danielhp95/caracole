@@ -16,6 +16,8 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.Visibility
+import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -147,6 +149,8 @@ class SyncSheetTest {
 
             // The address typed: the library screen comes back with the sheet, which compares.
             onView(withId(R.id.address)).perform(replaceText(server!!))
+            // The address edited: what was said of a blank one goes.
+            onView(withId(R.id.sync_said)).check(matches(withEffectiveVisibility(Visibility.GONE)))
             onView(withId(R.id.open_sync)).perform(scrollTo(), click())
             val compared = sheet.compared()
             record("compared", compared)

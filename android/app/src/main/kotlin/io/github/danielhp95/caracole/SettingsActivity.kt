@@ -117,6 +117,7 @@ class SettingsActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 settings.server = s?.toString().orEmpty().trim()
+                syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
             }
         })
         findViewById<Button>(R.id.open_library).setOnClickListener { finish() }
