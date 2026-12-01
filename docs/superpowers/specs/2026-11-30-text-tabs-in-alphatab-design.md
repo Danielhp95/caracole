@@ -29,14 +29,21 @@ complexity for this."
   digits, `|`, `x X`, `h p b r s / \ ~ ( ) < > . * L g t`, spaces. It must contain at least one `-` and at least one
   digit or `-` run of 4, and no run of 3+ letters other than those marks. A **block** is 4 to 8 consecutive candidate
   lines of similar length (within 25%); blocks of fewer lines or more are left out. Dense lines with no `---`
-  (`A|33333-66666-…`) count, since the test is the alphabet and the neighbours, not a dash count.
+  (`A|33333-66666-…`) count, since the test is the alphabet and the neighbours, not a dash count. (Review of
+  2026-11-30:) `v` is vibrato too. A staff-like line it can't read (a name or number, `|`, a dash) on top of a group
+  or between two of its lines leaves that block out rather than shift the strings below it. Lines that begin `1`, `2`,
+  `3`… in order with no separator are read with the numbers as labels.
 - **Where a line ends.** Its body stops at its last `|`; anything after it (`| x2`, `|  [x2]`) is never read as notes.
-  `xN` / `[xN]` after the last bar is a repeat count of that block (`\ro` … `\rc N`).
+  `xN` / `[xN]` after the last bar is a repeat count of that block (`\ro` … `\rc N`). A line with no closing bar
+  loses a trailing repeat written after a space (` x2`, ` [x2]`, ` x 4`, ` (x4)`), a repeat count where it reads as
+  one.
 - **Strings.** By position, the block's top line string 1. Tuning: the first block's names, when there are as many as
   lines and all read as notes, mapped to octaves by standard 6-string ranges (string 1 near E4 down to string 6 near
   E2: each name takes the octave that puts it closest to standard's pitch for that string; `e B G D A D` is drop D);
   else standard (E4 B3 G3 D3 A2 E2) for 6 lines, its top N for fewer, and for 7–8 lines B1/F#1 added below. One tuning
-  for the whole tab (alphaTab has one a track): the first block's wins.
+  for the whole tab (alphaTab has one a track): (the controller's ruling of 2026-11-30, replacing "the first block's
+  wins") its most common block size (ties: the larger), named by the first block of that size; a block of fewer lines
+  is read by position, one of more lines, or whose names aren't the tuning's in order, is left out (skipped).
 - **Frets.** A run of digits: a `0` never starts a pair; a pair `10`–`24` is one fret only where the run is exactly
   two digits long; a run of three or more is single-digit frets in a row (`111110` is six notes). `x`/`X` is a muted
   note.
@@ -45,13 +52,15 @@ complexity for this."
 - **Marks after a fret:** `h`/`p` hammer-on/pull-off; `/`, `\`, `s` slide; `b` bend (a whole tone); `~` vibrato;
   anything else passed over. `L` in the staff extends the previous note on that string (a tie), never a new note.
 - **Bars.** Bar lines inside the staff are bars; a block's end is a bar too. A block with no inner bar line is cut
-  into bars of eight beats.
+  into bars of eight beats. Each bar's time signature is its notes' length (`\ts`, the first of x/4, x/8 … x/64 that
+  holds it whole, written where it changes), so no bar plays longer or shorter than its notes; a bar past alphaTab's
+  numerator of 32 is cut where it would be.
 - **Rhythm.** A rhythm line is a line of only `W H Q E S T`, `.` and spaces right above a block (lines between it and
   the block of only `|`, digits, `-` and spaces, such as triplet brackets, may sit between and are ignored). Each
   letter is read at its beat's column or up to two columns before it; a letter over no fret is a rest (`r`). A block
   without one: every beat an eighth.
 - **Sections.** A line `[name]` (≤ 40 characters) before a block becomes `\section "name"`, the name stripped of
-  `"`, `\` and control characters.
+  `"`, `\` and control characters; a block left out first takes the name with it.
 - **Header.** `\title` from the page (the song's title, escaped likewise), `\tempo 90`, one track "Guitar", `\staff
   {tabs}`. Several guitars written one after another ("Guitar 1", "Guitar 2") become one track, in order: accepted.
 - **Out:** `beats` notes read, `blocks` read, `timed` blocks that had a rhythm line, `skipped` candidate groups left
@@ -69,6 +78,8 @@ complexity for this."
   (built with `textContent`): it carries what the converter leaves out (lyrics, chord lines, notes) and is the
   fallback. With `beats === 0`: no score, the status "No tab in this file the player can read: it is below, as
   written.", the `<details>` open. With no block timed: a line under the bar, "Even eighths: this tab gives no rhythm."
+  (some timed: "Even eighths where this tab gives no rhythm."). With parts left out (`skipped`): a line under it, "N
+  parts of the tab are left out: they are below, as written." ("1 part … it is below"), the `<details>` open.
 - Words for a text tab (byte for byte in the vectors): label "Guitar tab" (`tab.txt`) or "Game music tab N"
   (`gametab-N.txt`); the Download link's word "Text" (a `.txt` is served inline, so the link opens the text);
   guitar.js's failure "Couldn't read this tab: it is below, as written."; the `<noscript>` line "Turn on JavaScript to

@@ -23,8 +23,11 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `#gp`, a "Text" link with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
-    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score and `#gp-note` (even
-    eighths) under the bar; nothing readable or refused, `data-player="none"` and no API made.
+    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
+    eighths, all or where no rhythm line) and `#gp-left` (the parts `skipped`, the details then open) under the bar;
+    nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
+    notes' length (alphaTab plays a bar for its time signature's length), the tuning from the commonest block size,
+    and leaves out a block a line it can't read would shift or whose names aren't the tuning's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted.
   - `caracole youtube --sheet --progress` queued under `jobs.YOUTUBE_SHEET` and the song's key (never joining its
