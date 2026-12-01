@@ -405,6 +405,39 @@
     });
   }
 
+  // The song's Guitar Pro files (``guitar``: their names, beside the sheet), in the settings, a row each, ↗: served,
+  // each opens caracole serve's Guitar Pro page for it (/guitar?file=…, "in the browser"), in this tab, as Export
+  // does; from a file, each is the file itself, a download saved under the song's name (``guitarDownload``: "Eagles -
+  // Hotel California (2).gp5").
+  (() => {
+    const row = $("guitar-row");
+    const box = $("guitar-links");
+    const names = Array.isArray(data.guitar) ? data.guitar.filter((n) => typeof n === "string" && n) : [];
+    if (!row || !box || !names.length) return;
+    const saved = Array.isArray(data.guitarDownload) && data.guitarDownload.length === names.length
+      ? data.guitarDownload : [];
+    const folder = served ? sheetPath().split("/").slice(0, -1).join("/") : "";
+    const OUT = ["M7 17 17 7", "M8 7h9v9"];  // ↗, a place away from the page
+    names.forEach((name, i) => {
+      const a = box.appendChild(document.createElement("a"));
+      a.className = "goto";
+      const words = a.appendChild(document.createElement("span"));
+      words.className = "goto-lab";
+      words.textContent = "Guitar Pro tab" + (names.length > 1 ? " " + (i + 1) : "");
+      const where = a.appendChild(document.createElement("span"));
+      where.className = "goto-v";
+      where.textContent = served ? "in the browser" : "download";
+      const icon = where.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      for (const d of OUT) icon.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path")).setAttribute("d", d);
+      a.setAttribute("href", served ? "/guitar?file=" + encodeURIComponent(folder + "/" + name)
+        : encodeURIComponent(name));
+      if (!served && typeof saved[i] === "string" && saved[i]) a.setAttribute("download", saved[i]);
+    });
+    row.hidden = false;
+  })();
+
   // The YouTube video an auto sheet's audio came from (``video``, render.py), under the notice: YouTube's mark (its
   // icon, a data: URI, else its letters, as the library page draws a source: rows.js sourceMark), named "from YouTube"
   // for a screen reader; the video's title, a plain link to it, in this tab, as the page's other links (the sandbox

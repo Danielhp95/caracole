@@ -75,8 +75,9 @@ written ``\\u003c``:
   Pro file's ``browser`` and ``download``, a harmonica tab's ``page``, a score's ``download`` but a PDF's; an auto
   sheet kept beside a human one has none;
 - ``guitar``: the names of the song's Guitar Pro files beside the page that caracole serve shows in the browser
-  (render.py, ``inbox.guitar_files``), or none; the page links them from its version list (``kinds``) alone, so the
-  script reads neither (kept for the PhoneRender port's data). ``guitarDownload``, beside it: the name each saves under,
+  (render.py, ``inbox.guitar_files``), for the settings' Guitar Pro row (``_GUITAR_ROW``) of a page whose version
+  list has no Guitar Pro group (``lists_guitar``; else the list's group links them alone): served, each a link to
+  caracole serve's Guitar Pro page; or none, and no row. ``guitarDownload``, beside it: the name each saves under,
   from a file (``download_names.download_name``, the title clean as caracole serve names it: "Eagles - Hotel California
   (2).gp5"), its link's ``download``;
 - ``sung``, the last member, for a song whose timed lyrics meet the sheet's lines (render.py ``_timed_lyrics``,
@@ -343,8 +344,9 @@ def build_viewer(
     it keeps a file of, as its library card names them), goes in its data as ``kinds``, right after ``versions``;
     without it (an auto sheet kept beside a human one), the data has none. ``guitar``, the
     names of the song's Guitar Pro files beside the page that caracole serve shows in the browser (render.py), goes
-    in its data as ``guitar`` (with ``guitarDownload``); without any, neither. The page links them from its version
-    list (``kinds``) alone.
+    in its data as ``guitar``, and, on a page whose version list has no Guitar Pro group (``lists_guitar``: an auto
+    sheet kept beside a human one has no ``kinds``), its settings get a Guitar Pro row (``_GUITAR_ROW``): one way to
+    each file, never two and never none (the owner's ask of 2026-12-01). Without any, neither.
     ``harmonica``, the song's harmonica tabs beside the page (render.py, ``inbox.harmonica_files``: ``{"name",
     "href", "page"}`` and the ``key`` its page named, if any), goes in its data as ``harmonicaTabs``; without any,
     the data has none. A tab's ``harp``, the pitch class of the harp it plays on (render.py, harpfit.py), is the
@@ -383,7 +385,7 @@ def build_viewer(
     return _page(
         page_title,
         _body(sheet, title, song_key, origin, pdf, tuning=data.get("tuningName"), export=export,
-              names=names, pdf_traditional=pdf_traditional, credit=video is not None)
+              guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional, credit=video is not None)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
         scripts=(_sound(), _overlay(), _instruments(), _winds(), _layers(), _kinds(), script),
@@ -755,7 +757,7 @@ def key_line_text(key: Key | None, capo: int | None) -> str:
 
 
 def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: str | None, *,
-          tuning: str | None = None, export: bool = True,
+          tuning: str | None = None, export: bool = True, guitar: bool = False,
           names: Mapping[str, Mapping[str, str]] | None = None, pdf_traditional: str | None = None,
           credit: bool = False) -> str:
     pdf_link = pdf_line([(pdf, "PDF", pdf_traditional)]) if pdf else ""
@@ -770,7 +772,7 @@ def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: st
         + _song_html(sheet, credit=credit)
         + _footer(pdf_link)
         + "</div>\n"
-        + (_SHEET_CONTROLS if export else _CONTROLS)
+        + _with_guitar(_SHEET_CONTROLS if export else _CONTROLS, guitar)
         + _VERSION_LIST
     )
 
@@ -1011,8 +1013,8 @@ def _words(text: str) -> list[str]:
 # one line, and the instrument's own rows (instruments.js) under it; after a rule, Keep the screen on, the minutes the
 # screen stays on after the last touch in a stepper at its right ("Off", "10 min" … "60 min": screen.js keeps them for
 # every page, viewer.js draws them); after a rule, the places to go, a row each (›
-# opens something here, ↗ leaves the page): Hide controls (``_FULL_ROW``, full screen) and Export PDF (``_EXPORT_ROW``, a
-# sheet's alone; the song's Guitar Pro files are the version list's, kinds.js, never a row here too); and after another, Reset all, quiet. Harmony is
+# opens something here, ↗ leaves the page): Hide controls (``_FULL_ROW``, full screen), the song's Guitar Pro files
+# (``_GUITAR_ROW``, only where the version list has no Guitar Pro group: ``lists_guitar``) and Export PDF (``_EXPORT_ROW``, a sheet's alone); and after another, Reset all, quiet. Harmony is
 # no place here: it is the overlay's third tab, which viewer.js draws (``harmonyPane``).
 # Each kind of control has one look: a stepper for a number, a segmented control for one of a few, pills for one of
 # many, a switch for on or off, a row with › or ↗ for a place to go.
@@ -1175,7 +1177,24 @@ _VERSION_LIST = """<section class="sheet-ui panel vlist" id="version-list" hidde
 </section>
 """
 
+# A sheet viewer's Guitar Pro files, in its settings, for a song that has some: the script fills in a row for each
+# (viewer.js: caracole serve's Guitar Pro page, served; the file itself, from a file).
+_GUITAR_ROW = '<div id="guitar-row" hidden><div id="guitar-links"></div></div>\n'
 _PLACES_END = '</div>\n<div class="panel-end ruled">'  # where the places to go end, before Reset all
+
+
+def lists_guitar(kinds: Mapping[str, Any] | None) -> bool:
+    """Whether the version list ``kinds`` gives the page holds a Guitar Pro group (render.py ``_kinds_data``), which
+    then links the song's Guitar Pro files in place of the settings' row."""
+    groups = kinds.get("groups") if isinstance(kinds, Mapping) else None
+    return isinstance(groups, list) and any(isinstance(g, Mapping) and g.get("kind") == "guitar"
+                                            and isinstance(g.get("items"), list) and len(g["items"]) > 0
+                                            for g in groups)
+
+
+def _with_guitar(controls: str, guitar: bool) -> str:
+    """``controls`` with the Guitar Pro row after Hide controls, when the song has Guitar Pro files."""
+    return controls.replace(_FULL_ROW, _FULL_ROW + _GUITAR_ROW, 1) if guitar else controls
 
 
 # Export PDF's question, served, pressed on a version other than the song's own (viewer.js fills it in and opens it): a

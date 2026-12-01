@@ -60,8 +60,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     Pro file caracole serve draws its `/guitar?file=` page (served alone), a text tab and a game music tab their
     `/guitar?file=` page too (served alone; a server with no alphaTab sends it on to the text), any other file the
     file itself; this page's
-    own row ticked, `aria-current`, no link. It is the one way to a song's Guitar Pro files: the settings have no
-    Guitar Pro row (the owner's ask of 2026-12-01).
+    own row ticked, `aria-current`, no link. Where it has a Guitar Pro group it is the one way to a song's Guitar Pro
+    files, the settings with no Guitar Pro row; on a page whose list has none (an auto sheet kept beside a human one:
+    no `kinds`, render.py) the settings' row (page.py `_GUITAR_ROW`, `lists_guitar`; SheetPage.kt `listsGuitar`,
+    from the kept `guitar` and `guitarDownload` data) is: one way, never two and never none (the owner's ask of
+    2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
     `GLYPH_OF`, card.js's glyph of each kind, which
     `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a

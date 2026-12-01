@@ -594,11 +594,31 @@ def test_the_guitar_pro_files_beside_the_page_are_named_for_the_song_they_downlo
     assert data_of(build_viewer(remastered, guitar=("guitar-1.gp5",)))["guitarDownload"] == ["Placeholders - Minor.gp5"]
 
 
-def test_the_settings_have_no_guitar_pro_row_the_version_list_links_them():
-    # One way to a song's Guitar Pro file: the version list's Guitar Pro group (kinds.js; test_viewer_versions.py
-    # holds its links and download names), never a row of the settings beside it.
-    html = build_viewer(MINOR, guitar=("guitar-2.gp5",))
-    assert 'id="guitar-row"' not in html and 'id="guitar-links"' not in html
+GUITAR_KINDS = {"sheet": "sheet", "page": "sheet.html", "groups": [
+    {"kind": "guitar", "items": [{"name": "guitar-2.gp5", "label": "Guitar Pro 2", "browser": True,
+                                  "download": "Placeholders - Minor (2).gp5"}]}]}
+
+
+def test_the_settings_guitar_pro_row_only_where_the_version_list_has_no_guitar_pro_group():
+    # One way to a song's Guitar Pro file, never two and never none: the version list's Guitar Pro group (kinds.js;
+    # test_viewer_versions.py holds its links and download names) where the page has one; the settings' row on a page
+    # whose list has none (an auto sheet kept beside a human one: no ``kinds``, render.py).
+    listed = build_viewer(MINOR, guitar=("guitar-2.gp5",), kinds=GUITAR_KINDS)
+    assert 'id="guitar-row"' not in listed and 'id="guitar-links"' not in listed
+    beside = build_viewer(MINOR, guitar=("guitar-2.gp5",))
+    assert 'id="guitar-row"' in beside
+    no_group = build_viewer(MINOR, guitar=("guitar-2.gp5",), kinds={"sheet": "sheet", "page": "sheet.html", "groups": []})
+    assert 'id="guitar-row"' in no_group
+    assert 'id="guitar-row"' not in build_viewer(MINOR)  # no file, no row
+
+
+@in_chromium
+def test_from_a_file_the_settings_guitar_pro_link_names_the_song_in_its_download_attribute(tmp_path):
+    # The attribute alone, which Chromium ignores on a page opened as a file (docs/usage.md says so).
+    dom = dump_dom(build_viewer(MINOR, guitar=("guitar-2.gp5",)), tmp_path)
+    links = re.findall(r'<a class="goto" ([^>]*)><span class="goto-lab">([^<]*)</span><span class="goto-v">([^<]*)<',
+                       re.search(r'id="guitar-links"[^>]*>(.*?)</div>', dom, re.S).group(1))
+    assert links == [('href="guitar-2.gp5" download="Placeholders - Minor (2).gp5"', "Guitar Pro tab", "download")], links
 
 
 @in_chromium

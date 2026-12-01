@@ -67,8 +67,8 @@ def hide_controls(b: Browser) -> None:
 def test_the_page_has_a_handle_and_hide_controls():
     songbook = build_songbook("Campfire", [BookSong("One", "Synthetic", cho=UG_CHO, id="aaaa")])
     with_files = build_viewer(UG_CHO, guitar=("guitar-1.gp5",))
-    assert '<div class="places ruled" id="places">\n' + page._FULL_ROW in with_files
-    assert 'id="guitar-row"' not in with_files  # its files are the version list's
+    # No version list (no ``kinds``): the Guitar Pro row after Hide controls is its files' one way.
+    assert '<div class="places ruled" id="places">\n' + page._FULL_ROW + page._GUITAR_ROW in with_files
     for html in (build_viewer(UG_CHO), songbook):
         assert html.count(page._HANDLE) == 1
         assert page._HANDLE == ('<button type="button" class="handle" id="handle" hidden aria-label="Show controls">'

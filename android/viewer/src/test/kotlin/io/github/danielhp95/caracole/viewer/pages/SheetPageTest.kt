@@ -14,6 +14,7 @@ import io.github.danielhp95.caracole.viewer.theory.Key
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
 
 /** viewer.pages.SheetPage is viewer/page.py: every record of vectors/viewer/pages_parts.jsonl, pages-*.jsonl and
  * page_whole.json (PagesReplay), and a few cases by hand. */
@@ -30,10 +31,18 @@ class SheetPageTest {
         misses.assertNone()
     }
 
-    @Test fun theControlsHoldTheFullScreenRowOnce() {
+    @Test fun theControlsHoldTheFullScreenRowOnceForTheGuitarProRowToFollow() {
         assertEquals(1, SheetPage.CONTROLS.split(PageConstants.FULL_ROW).size - 1)
         assertTrue("<div id=\"harmony-row\"" !in SheetPage.CONTROLS)  // Harmony is the overlay's third tab
         assertEquals("../../index.html", SheetPage.LIBRARY_PAGE)
+    }
+
+    @Test fun theSettingsGuitarProRowIsOnlyForAPageWhoseVersionListHasNoGuitarProGroup() {
+        fun kinds(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonObject
+        assertTrue(SheetPage.listsGuitar(kinds("""{"groups":[{"kind":"guitar","items":[{"name":"guitar-1.gp5"}]}]}""")))
+        assertTrue(!SheetPage.listsGuitar(null))  // an auto sheet beside a human one: no version list
+        assertTrue(!SheetPage.listsGuitar(kinds("""{"groups":[{"kind":"guitar","items":[]}]}""")))
+        assertTrue(!SheetPage.listsGuitar(kinds("""{"groups":[{"kind":"tab","items":[{"name":"tab.txt"}]}]}""")))
     }
 
     @Test fun aServerSendsThePagesOwnPolicyInASandbox() {

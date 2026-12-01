@@ -91,7 +91,7 @@ object SheetPage {
         val pageTitle = if (sheet.artist.isNotEmpty()) "$title · ${sheet.artist}" else title
         val names = namesTable("hanzi" in data, listOf(title, sheet.artist, pageTitle))
         val tuning = (data["tuningName"] as? JsonPrimitive)?.content
-        val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export,
+        val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export, guitar = i.guitar.isNotEmpty() && !listsGuitar(i.kinds),
                         names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null) +
             Inline.jsonBlock("song", JsonObject(data)) +
             (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "")
@@ -184,7 +184,7 @@ object SheetPage {
     /** _body: the page's header (its ‹, named Library, the title, the artist, the version line, the song's facts),
      * the song, the footer, and the controls; [tuning] the one the sheet's notes name. */
     private fun body(sheet: Sheet, title: String, key: Key?, origin: String?, pdf: String?, tuning: String?,
-                     export: Boolean, names: Map<String, Map<String, String>>?, pdfTraditional: String?,
+                     export: Boolean, guitar: Boolean, names: Map<String, Map<String, String>>?, pdfTraditional: String?,
                      credit: Boolean): String {
         val pdfLink = if (!pdf.isNullOrEmpty()) pdfLine(listOf(Triple(pdf, "PDF", pdfTraditional))) else ""
         val controls = if (export) PageConstants.SHEET_CONTROLS else PageConstants.CONTROLS
@@ -198,8 +198,27 @@ object SheetPage {
             songHtml(sheet, credit = credit) +
             footer(pdfLink) +
             "</div>\n" +
-            controls +
+            withGuitar(controls, guitar) +
             PageConstants.VERSION_LIST
+    }
+
+    /** page.lists_guitar: whether the version list [kinds] gives the page holds a Guitar Pro group, which then links
+     * the song's Guitar Pro files in place of the settings' row (one way to each file, never two and never none). */
+    fun listsGuitar(kinds: JsonObject?): Boolean {
+        val groups = kinds?.get("groups") as? JsonArray ?: return false
+        return groups.any { g ->
+            g is JsonObject && (g["kind"] as? JsonPrimitive)?.let { it.isString && it.content == "guitar" } == true &&
+                (g["items"] as? JsonArray)?.isNotEmpty() == true
+        }
+    }
+
+    /** _with_guitar: [controls] with the Guitar Pro row after Hide controls, when the song has Guitar Pro files. */
+    private fun withGuitar(controls: String, guitar: Boolean): String {
+        if (!guitar) return controls
+        val at = controls.indexOf(PageConstants.FULL_ROW)
+        if (at < 0) return controls
+        val end = at + PageConstants.FULL_ROW.length
+        return controls.substring(0, end) + PageConstants.GUITAR_ROW + controls.substring(end)
     }
 
     private val TWELVE = BigInteger.valueOf(12)
