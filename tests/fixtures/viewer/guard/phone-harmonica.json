@@ -1,0 +1,6350 @@
+{
+"#necks": {
+"html": [
+"<aside class=\"necks top\" id=\"necks\" aria-label=\"Necks and harps\" data-sheet=\"half\" role=\"dialog\">",
+"<header class=\"nk-head\">",
+"<button class=\"ov-handle\" type=\"button\" aria-label=\"Full screen\" aria-pressed=\"false\" aria-controls=\"necks\">",
+"<span class=\"ov-grip\" aria-hidden=\"true\">",
+"</span>",
+"</button>",
+"<div class=\"nk-row\">",
+"<div class=\"seg ov-tabs\" role=\"tablist\" aria-label=\"Instruments\" data-f=\"tabs\">",
+"<button type=\"button\" id=\"necks-tab-guitar\" data-tab=\"guitar\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Guitar</button>",
+"<button type=\"button\" id=\"necks-tab-harmonica\" data-tab=\"harmonica\" role=\"tab\" aria-selected=\"true\" aria-controls=\"necks-pane\" tabindex=\"0\">Harmonica</button>",
+"<button type=\"button\" id=\"necks-tab-harmony\" data-tab=\"harmony\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmony</button>",
+"</div>",
+"<button class=\"x ov-close\" type=\"button\" aria-label=\"Close\">×</button>",
+"</div>",
+"<div class=\"ov-clip\">",
+"<div class=\"ov-slim\" inert=\"\">",
+"<p class=\"ov-harp\">",
+"<b>C harp</b> · 1st, ionian</p>",
+"<button class=\"chip ov-change\" type=\"button\">",
+"<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">",
+"<circle cx=\"8\" cy=\"8\" r=\"6.2\">",
+"</circle>",
+"<circle cx=\"8\" cy=\"8\" r=\"2.2\" class=\"fill\">",
+"</circle>",
+"</svg>Change harp</button>",
+"</div>",
+"</div>",
+"</header>",
+"<div class=\"ov-pane\" id=\"necks-pane\" data-tab=\"harmonica\" role=\"tabpanel\" aria-labelledby=\"necks-tab-harmonica\">",
+"<section class=\"hw\">",
+"<svg class=\"hw-ring\" viewBox=\"0 0 172 172\" role=\"radiogroup\" aria-label=\"Harps for C\" data-f=\"ring\">",
+"<circle class=\"hw-track\" cx=\"86\" cy=\"86\" r=\"56\">",
+"</circle>",
+"<path class=\"hw-band\" stroke-width=\"27\" d=\"M86 30 A56 56 0 0 0 58.000000000000014 37.50257738807143\">",
+"</path>",
+"<g class=\"hw-harp sel\" role=\"radio\" aria-checked=\"true\" tabindex=\"0\" aria-label=\"C harp, 1st position, ionian\" data-offset=\"0\" data-i=\"0\">",
+"<circle class=\"hw-hit\" cx=\"86\" cy=\"30\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"86\" cy=\"30\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"86\" y=\"33.3\" text-anchor=\"middle\" aria-hidden=\"true\">C</text>",
+"</g>",
+"<text class=\"hw-ord\" x=\"86\" y=\"12\" text-anchor=\"middle\" aria-hidden=\"true\">1st</text>",
+"<g class=\"hw-harp good\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"F harp, 2nd position, mixolydian\" data-offset=\"5\" data-i=\"1\">",
+"<circle class=\"hw-hit\" cx=\"58.000000000000014\" cy=\"37.50257738807143\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"58.000000000000014\" cy=\"37.50257738807143\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"58.000000000000014\" y=\"40.80257738807143\" text-anchor=\"middle\" aria-hidden=\"true\">F</text>",
+"</g>",
+"<text class=\"hw-ord\" x=\"47.500000000000014\" y=\"22.316043908598218\" text-anchor=\"middle\" aria-hidden=\"true\">2nd</text>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"Bb harp, 3rd position, dorian\" data-offset=\"10\" data-i=\"2\">",
+"<circle class=\"hw-hit\" cx=\"37.50257738807143\" cy=\"58\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"37.50257738807143\" cy=\"58\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"37.50257738807143\" y=\"61.3\" text-anchor=\"middle\" aria-hidden=\"true\">Bb</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"Eb harp, 4th position, aeolian\" data-offset=\"3\" data-i=\"3\">",
+"<circle class=\"hw-hit\" cx=\"30\" cy=\"86\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"30\" cy=\"86\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"30\" y=\"89.3\" text-anchor=\"middle\" aria-hidden=\"true\">Eb</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"Ab harp, 5th position, phrygian\" data-offset=\"8\" data-i=\"4\">",
+"<circle class=\"hw-hit\" cx=\"37.50257738807144\" cy=\"114\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"37.50257738807144\" cy=\"114\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"37.50257738807144\" y=\"117.3\" text-anchor=\"middle\" aria-hidden=\"true\">Ab</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"Db harp, 6th position, locrian\" data-offset=\"1\" data-i=\"5\">",
+"<circle class=\"hw-hit\" cx=\"57.99999999999997\" cy=\"134.49742261192856\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"57.99999999999997\" cy=\"134.49742261192856\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"57.99999999999997\" y=\"137.79742261192857\" text-anchor=\"middle\" aria-hidden=\"true\">Db</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"F# harp, 7th position\" data-offset=\"6\" data-i=\"6\">",
+"<circle class=\"hw-hit\" cx=\"85.99999999999999\" cy=\"142\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"85.99999999999999\" cy=\"142\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"85.99999999999999\" y=\"145.3\" text-anchor=\"middle\" aria-hidden=\"true\">F#</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"B harp, 8th position\" data-offset=\"11\" data-i=\"7\">",
+"<circle class=\"hw-hit\" cx=\"114\" cy=\"134.49742261192856\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"114\" cy=\"134.49742261192856\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"114\" y=\"137.79742261192857\" text-anchor=\"middle\" aria-hidden=\"true\">B</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"E harp, 9th position\" data-offset=\"4\" data-i=\"8\">",
+"<circle class=\"hw-hit\" cx=\"134.49742261192856\" cy=\"114.00000000000003\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"134.49742261192856\" cy=\"114.00000000000003\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"134.49742261192856\" y=\"117.30000000000003\" text-anchor=\"middle\" aria-hidden=\"true\">E</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"A harp, 10th position\" data-offset=\"9\" data-i=\"9\">",
+"<circle class=\"hw-hit\" cx=\"142\" cy=\"86.00000000000001\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"142\" cy=\"86.00000000000001\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"142\" y=\"89.30000000000001\" text-anchor=\"middle\" aria-hidden=\"true\">A</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"D harp, 11th position\" data-offset=\"2\" data-i=\"10\">",
+"<circle class=\"hw-hit\" cx=\"134.49742261192858\" cy=\"58.00000000000004\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"134.49742261192858\" cy=\"58.00000000000004\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"134.49742261192858\" y=\"61.30000000000004\" text-anchor=\"middle\" aria-hidden=\"true\">D</text>",
+"</g>",
+"<g class=\"hw-harp\" role=\"radio\" aria-checked=\"false\" tabindex=\"-1\" aria-label=\"G harp, 12th position, lydian\" data-offset=\"7\" data-i=\"11\">",
+"<circle class=\"hw-hit\" cx=\"113.99999999999999\" cy=\"37.50257738807143\" r=\"15\">",
+"</circle>",
+"<circle class=\"hw-dot\" cx=\"113.99999999999999\" cy=\"37.50257738807143\" r=\"12.5\">",
+"</circle>",
+"<text class=\"hw-kn\" x=\"113.99999999999999\" y=\"40.80257738807143\" text-anchor=\"middle\" aria-hidden=\"true\">G</text>",
+"</g>",
+"<text class=\"hw-key\" x=\"86\" y=\"92\" text-anchor=\"middle\" aria-hidden=\"true\">C</text>",
+"</svg>",
+"<div class=\"hw-side\">",
+"<p class=\"hw-name\">C harp</p>",
+"<p class=\"hw-pos\">1st position, ionian</p>",
+"<p class=\"hw-plays\">Plays C, G7, Dm7 and C/E.</p>",
+"</div>",
+"</section>",
+"<p class=\"hw-hint\">Tap a harp. Shaded: harps that play the song's chords.</p>",
+"<section class=\"hk\">",
+"<p class=\"hk-name\">C on a C harp<small>1st position, ionian</small>",
+"</p>",
+"<div class=\"chips hk-switch\" data-f=\"hk\">",
+"<button class=\"chip\" type=\"button\" aria-pressed=\"true\">Scale</button>",
+"<button class=\"chip\" type=\"button\" aria-pressed=\"false\">Major pentatonic</button>",
+"<button class=\"chip\" type=\"button\" aria-pressed=\"false\">Blues</button>",
+"</div>",
+"<svg class=\"harp\" viewBox=\"0 0 272 156\" role=\"img\" aria-label=\"C on a C harp: tonic and scale marked\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"47.5\">bend</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"68.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"109.5\">blow</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"130.5\">bend</text>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"3\" data-row=\"bend\" data-note=\"Ab\" data-depth=\"3\">",
+"<circle class=\"hx-dot\" cx=\"90\" cy=\"10.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-in draw\" data-role=\"bent-in\" data-hole=\"2\" data-row=\"bend\" data-note=\"F\" data-depth=\"2\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"27.5\" r=\"6.5\">",
+"</circle>",
+"<text class=\"hx-name sm\" x=\"66\" y=\"29.9\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx bent-in draw\" data-role=\"bent-in\" data-hole=\"3\" data-row=\"bend\" data-note=\"A\" data-depth=\"2\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"27.5\" r=\"6.5\">",
+"</circle>",
+"<text class=\"hx-name sm\" x=\"90\" y=\"29.9\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"1\" data-row=\"bend\" data-note=\"Db\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"42\" cy=\"44.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"2\" data-row=\"bend\" data-note=\"F#\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"66\" cy=\"44.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"3\" data-row=\"bend\" data-note=\"Bb\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"90\" cy=\"44.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"4\" data-row=\"bend\" data-note=\"Db\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"114\" cy=\"44.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-out draw\" data-role=\"bent-out\" data-hole=\"6\" data-row=\"bend\" data-note=\"Ab\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"162\" cy=\"44.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"68.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"68.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"68.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"68.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"68.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"68.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"68.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"68.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"68.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx in draw\" data-role=\"in\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"65.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"68.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"79\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"89\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"89\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"89\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"89\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"89\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"89\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"89\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"89\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"89\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"89\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx tonic blow\" data-role=\"tonic\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"109.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"109.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"109.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tonic blow\" data-role=\"tonic\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"109.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"109.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"109.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tonic blow\" data-role=\"tonic\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"109.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"109.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx in blow\" data-role=\"in\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"109.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tonic blow\" data-role=\"tonic\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"106.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"109.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx bent-out blow\" data-role=\"bent-out\" data-hole=\"8\" data-row=\"bend\" data-note=\"Eb\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"210\" cy=\"127.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-out blow\" data-role=\"bent-out\" data-hole=\"9\" data-row=\"bend\" data-note=\"F#\" data-depth=\"1\">",
+"<circle class=\"hx-dot\" cx=\"234\" cy=\"127.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"<g class=\"hx bent-in blow\" data-role=\"bent-in\" data-hole=\"10\" data-row=\"bend\" data-note=\"B\" data-depth=\"1\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"127.5\" r=\"6.5\">",
+"</circle>",
+"<text class=\"hx-name sm\" x=\"258\" y=\"129.9\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx bent-out blow\" data-role=\"bent-out\" data-hole=\"10\" data-row=\"bend\" data-note=\"Bb\" data-depth=\"2\">",
+"<circle class=\"hx-dot\" cx=\"258\" cy=\"144.5\" r=\"1.6\">",
+"</circle>",
+"</g>",
+"</svg>",
+"<p class=\"hk-legend\">",
+"<span>",
+"<span class=\"sw k-tonic\" aria-hidden=\"true\">",
+"</span>C, the tonic</span>",
+"<span>",
+"<span class=\"sw k-in\" aria-hidden=\"true\">",
+"</span>in the scale</span>",
+"<span>",
+"<span class=\"sw k-bent\" aria-hidden=\"true\">",
+"</span>bent</span>",
+"</p>",
+"<p class=\"hk-out\">Every note it plays is in C major.</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">C</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"C: blow 1–3\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<rect class=\"hx-run blow\" x=\"31\" y=\"43.5\" width=\"70\" height=\"24\" rx=\"12\">",
+"</rect>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-blow\" aria-hidden=\"true\">",
+"</span>blow 1–3</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">Am</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"Am: no chord here: play its notes one hole at a time\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-none\" aria-hidden=\"true\">",
+"</span>no chord here: play its notes one hole at a time</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">F</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"F: no chord here: play its notes one hole at a time\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-none\" aria-hidden=\"true\">",
+"</span>no chord here: play its notes one hole at a time</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">G7</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"G7: draw 2–5\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<rect class=\"hx-run draw\" x=\"55\" y=\"2.5\" width=\"94\" height=\"24\" rx=\"12\">",
+"</rect>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-draw\" aria-hidden=\"true\">",
+"</span>draw 2–5</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">Dm7</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"Dm7: draw 4–6 · as Dm, its triad\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<rect class=\"hx-run draw\" x=\"103\" y=\"2.5\" width=\"70\" height=\"24\" rx=\"12\">",
+"</rect>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx run draw\" data-role=\"run\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-draw\" aria-hidden=\"true\">",
+"</span>draw 4–6 · as Dm, its triad</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">Bb</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"Bb: no chord here: play its notes one hole at a time\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-none\" aria-hidden=\"true\">",
+"</span>no chord here: play its notes one hole at a time</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">C/E</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"C/E: blow 2–4\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<rect class=\"hx-run blow\" x=\"55\" y=\"43.5\" width=\"70\" height=\"24\" rx=\"12\">",
+"</rect>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"42\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx run blow\" data-role=\"run\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"114\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"162\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<circle class=\"hx-note\" cx=\"234\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<circle class=\"hx-note\" cx=\"258\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-blow\" aria-hidden=\"true\">",
+"</span>blow 2–4</p>",
+"</section>",
+"<section class=\"hc\">",
+"<p class=\"hc-name\">E</p>",
+"<svg class=\"harp\" viewBox=\"0 0 272 71\" role=\"img\" aria-label=\"E: no chord here: play its notes one hole at a time\">",
+"<text class=\"hx-lab\" x=\"0\" y=\"17.5\">draw</text>",
+"<text class=\"hx-lab\" x=\"0\" y=\"58.5\">blow</text>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"1\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"42\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"2\" data-row=\"draw\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"66\" y=\"17.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"3\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"90\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"90\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"4\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"114\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"5\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"138\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"6\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"162\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<g class=\"hx tone draw\" data-role=\"tone\" data-hole=\"7\" data-row=\"draw\" data-note=\"B\">",
+"<circle class=\"hx-note\" cx=\"186\" cy=\"14.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"186\" y=\"17.5\" text-anchor=\"middle\">B</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"8\" data-row=\"draw\" data-note=\"D\">",
+"<text class=\"hx-name\" x=\"210\" y=\"17.5\" text-anchor=\"middle\">D</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"9\" data-row=\"draw\" data-note=\"F\">",
+"<text class=\"hx-name\" x=\"234\" y=\"17.5\" text-anchor=\"middle\">F</text>",
+"</g>",
+"<g class=\"hx off draw\" data-role=\"off\" data-hole=\"10\" data-row=\"draw\" data-note=\"A\">",
+"<text class=\"hx-name\" x=\"258\" y=\"17.5\" text-anchor=\"middle\">A</text>",
+"</g>",
+"<rect class=\"hx-comb\" x=\"30\" y=\"28\" width=\"240\" height=\"14\" rx=\"4\">",
+"</rect>",
+"<text class=\"hx-hole\" x=\"42\" y=\"38\" text-anchor=\"middle\">1</text>",
+"<text class=\"hx-hole\" x=\"66\" y=\"38\" text-anchor=\"middle\">2</text>",
+"<text class=\"hx-hole\" x=\"90\" y=\"38\" text-anchor=\"middle\">3</text>",
+"<text class=\"hx-hole\" x=\"114\" y=\"38\" text-anchor=\"middle\">4</text>",
+"<text class=\"hx-hole\" x=\"138\" y=\"38\" text-anchor=\"middle\">5</text>",
+"<text class=\"hx-hole\" x=\"162\" y=\"38\" text-anchor=\"middle\">6</text>",
+"<text class=\"hx-hole\" x=\"186\" y=\"38\" text-anchor=\"middle\">7</text>",
+"<text class=\"hx-hole\" x=\"210\" y=\"38\" text-anchor=\"middle\">8</text>",
+"<text class=\"hx-hole\" x=\"234\" y=\"38\" text-anchor=\"middle\">9</text>",
+"<text class=\"hx-hole\" x=\"258\" y=\"38\" text-anchor=\"middle\">10</text>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"1\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"42\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"2\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"66\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"66\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"3\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"90\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"4\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"114\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"5\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"138\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"138\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"6\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"162\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"7\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"186\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"<g class=\"hx tone blow\" data-role=\"tone\" data-hole=\"8\" data-row=\"blow\" data-note=\"E\">",
+"<circle class=\"hx-note\" cx=\"210\" cy=\"55.5\" r=\"10\">",
+"</circle>",
+"<text class=\"hx-name\" x=\"210\" y=\"58.5\" text-anchor=\"middle\">E</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"9\" data-row=\"blow\" data-note=\"G\">",
+"<text class=\"hx-name\" x=\"234\" y=\"58.5\" text-anchor=\"middle\">G</text>",
+"</g>",
+"<g class=\"hx off blow\" data-role=\"off\" data-hole=\"10\" data-row=\"blow\" data-note=\"C\">",
+"<text class=\"hx-name\" x=\"258\" y=\"58.5\" text-anchor=\"middle\">C</text>",
+"</g>",
+"</svg>",
+"<p class=\"hc-run\">",
+"<span class=\"sw b-none\" aria-hidden=\"true\">",
+"</span>no chord here: play its notes one hole at a time</p>",
+"</section>",
+"</div>",
+"</aside>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"Arial|13.3333px|400|normal|normal|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"Arial|13.3333px|400|normal|normal|rgb(0, 0, 0)|rgb(149, 142, 130)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgb(236, 233, 227)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|600|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|600|normal|18.56px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|25.6px|400|normal|25.6px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|flex|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.024px|700|normal|18.8848px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|600|normal|16.24px|rgb(31, 30, 28)|rgb(240, 238, 233)|rgb(0, 0, 0)|none|1px|1|flex|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|600|normal|16.24px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|none|rgb(31, 30, 28)|1.6px|1|block|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|600|normal|16.24px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|none|rgb(31, 30, 28)|1.6px|1|inline|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|600|normal|16.24px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(31, 30, 28)|none|1.6px|1|inline|hidden",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|none|rgb(225, 221, 213)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|none|rgb(239, 217, 207)|27px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgba(0, 0, 0, 0)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|9.5px|800|normal|13.775px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(255, 255, 255)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|7.5px|600|normal|10.875px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(31, 30, 28)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(255, 255, 255)|rgb(149, 142, 130)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|9.5px|800|normal|13.775px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|17px|800|normal|24.65px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(31, 30, 28)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|17.6px|800|normal|21.12px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|15.552px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|15.552px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|10.56px|400|normal|15.312px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|700|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|500|normal|16.24px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(247, 246, 243)|rgb(31, 30, 28)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgb(240, 238, 233)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|9px|600|normal|13.05px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|0.4|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|none|rgb(151, 59, 157)|1.3px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|7px|700|normal|10.15px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(151, 59, 157)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|8.5px|700|normal|12.325px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(255, 255, 255)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(240, 238, 233)|rgb(225, 221, 213)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|8.5px|400|normal|12.325px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|16.704px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|16.704px|rgb(31, 30, 28)|rgb(180, 68, 30)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|16.704px|rgb(31, 30, 28)|rgb(31, 30, 28)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.52px|400|normal|16.704px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.2px|400|normal|16.24px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(239, 217, 207)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|8.5px|700|normal|12.325px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|0.6|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(255, 255, 255)|rgb(27, 95, 193)|1.5px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|8.5px|700|normal|12.325px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(27, 95, 193)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(255, 255, 255)|rgb(180, 68, 30)|1.5px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|8.5px|700|normal|12.325px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline-flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgb(180, 68, 30)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(220, 230, 248)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(27, 95, 193)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|11.84px|400|normal|17.168px|rgb(31, 30, 28)|rgb(27, 95, 193)|rgb(0, 0, 0)|none|1px|1|block|visible"
+],
+"rows": [
+[
+0,
+0,
+390,
+455.75,
+0
+],
+[
+1,
+1,
+388,
+72,
+0
+],
+[
+1,
+1,
+388,
+72,
+1
+],
+[
+174,
+10,
+42,
+5,
+2
+],
+[
+17,
+23,
+364,
+50,
+3
+],
+[
+17,
+23,
+199.88,
+50,
+4
+],
+[
+20,
+26,
+47.78,
+44,
+5
+],
+[
+68.78,
+26,
+77.53,
+44,
+6
+],
+[
+147.31,
+26,
+66.56,
+44,
+5
+],
+[
+337,
+26,
+44,
+44,
+7
+],
+[
+1,
+73,
+388,
+61,
+8
+],
+[
+1,
+12,
+388,
+53,
+9
+],
+[
+17,
+28.41,
+247.08,
+19.17,
+10
+],
+[
+17,
+29.41,
+41.97,
+16,
+11
+],
+[
+272.08,
+16,
+108.92,
+44,
+12
+],
+[
+283.08,
+31.84,
+12.31,
+12.31,
+13
+],
+[
+284.46,
+33.23,
+9.54,
+9.54,
+14
+],
+[
+287.54,
+36.31,
+3.39,
+3.39,
+15
+],
+[
+17,
+73,
+356,
+1888.78,
+8
+],
+[
+17,
+73,
+356,
+178,
+16
+],
+[
+17,
+79,
+172,
+172,
+8
+],
+[
+47,
+109,
+112,
+112,
+17
+],
+[
+75,
+109,
+28,
+7.5,
+18
+],
+[
+88,
+94,
+30,
+30,
+19
+],
+[
+88,
+94,
+30,
+30,
+20
+],
+[
+90.5,
+96.5,
+25,
+25,
+21
+],
+[
+99.46,
+103.3,
+7.08,
+11,
+22
+],
+[
+98.02,
+84,
+10.29,
+9,
+23
+],
+[
+60,
+101.5,
+30,
+30,
+19
+],
+[
+60,
+101.5,
+30,
+30,
+20
+],
+[
+62.5,
+104,
+25,
+25,
+24
+],
+[
+72.22,
+110.8,
+6,
+11,
+22
+],
+[
+57.52,
+94.32,
+14.26,
+9,
+23
+],
+[
+39.5,
+122,
+30,
+30,
+19
+],
+[
+39.5,
+122,
+30,
+30,
+20
+],
+[
+42,
+124.5,
+25,
+25,
+25
+],
+[
+48.32,
+131.3,
+12.38,
+11,
+26
+],
+[
+32,
+150,
+30,
+30,
+19
+],
+[
+32,
+150,
+30,
+30,
+20
+],
+[
+34.5,
+152.5,
+25,
+25,
+25
+],
+[
+41.07,
+159.3,
+11.86,
+11,
+26
+],
+[
+39.5,
+178,
+30,
+30,
+19
+],
+[
+39.5,
+178,
+30,
+30,
+20
+],
+[
+42,
+180.5,
+25,
+25,
+25
+],
+[
+47.82,
+187.3,
+13.38,
+11,
+26
+],
+[
+60,
+198.5,
+30,
+30,
+19
+],
+[
+60,
+198.5,
+30,
+30,
+20
+],
+[
+62.5,
+201,
+25,
+25,
+25
+],
+[
+68.53,
+207.8,
+12.94,
+11,
+26
+],
+[
+88,
+206,
+30,
+30,
+19
+],
+[
+88,
+206,
+30,
+30,
+20
+],
+[
+90.5,
+208.5,
+25,
+25,
+25
+],
+[
+97.1,
+215.3,
+12.56,
+11,
+26
+],
+[
+116,
+198.5,
+30,
+30,
+19
+],
+[
+116,
+198.5,
+30,
+30,
+20
+],
+[
+118.5,
+201,
+25,
+25,
+25
+],
+[
+127.84,
+207.8,
+7,
+11,
+26
+],
+[
+136.5,
+178,
+30,
+30,
+19
+],
+[
+136.5,
+178,
+30,
+30,
+20
+],
+[
+139,
+180.5,
+25,
+25,
+25
+],
+[
+148.6,
+187.3,
+6,
+11,
+26
+],
+[
+144,
+150,
+30,
+30,
+19
+],
+[
+144,
+150,
+30,
+30,
+20
+],
+[
+146.5,
+152.5,
+25,
+25,
+25
+],
+[
+155.34,
+159.3,
+8,
+11,
+26
+],
+[
+136.5,
+122,
+30,
+30,
+19
+],
+[
+136.5,
+122,
+30,
+30,
+20
+],
+[
+139,
+124.5,
+25,
+25,
+25
+],
+[
+148.06,
+131.3,
+7,
+11,
+26
+],
+[
+116,
+101.5,
+30,
+30,
+19
+],
+[
+116,
+101.5,
+30,
+30,
+20
+],
+[
+118.5,
+104,
+25,
+25,
+25
+],
+[
+127.42,
+110.8,
+7.16,
+11,
+26
+],
+[
+96.67,
+155,
+12.66,
+20,
+27
+],
+[
+193,
+134.89,
+180,
+60.22,
+8
+],
+[
+193,
+134.89,
+180,
+21.11,
+28
+],
+[
+193,
+158.3,
+180,
+15.53,
+29
+],
+[
+193,
+179.58,
+180,
+15.53,
+30
+],
+[
+17,
+253,
+356,
+15.31,
+31
+],
+[
+17,
+272.31,
+356,
+343.09,
+8
+],
+[
+17,
+284.31,
+356,
+23.19,
+32
+],
+[
+125.89,
+290.31,
+98.56,
+14,
+33
+],
+[
+17,
+313.5,
+356,
+44,
+3
+],
+[
+17,
+313.5,
+53.09,
+44,
+34
+],
+[
+76.09,
+313.5,
+116.22,
+44,
+35
+],
+[
+198.31,
+313.5,
+53.14,
+44,
+35
+],
+[
+17,
+361.5,
+356,
+204.17,
+8
+],
+[
+17,
+412.67,
+28.84,
+14,
+36
+],
+[
+17,
+440.15,
+28.66,
+14,
+36
+],
+[
+17,
+493.81,
+27.62,
+14,
+36
+],
+[
+17,
+521.3,
+28.84,
+14,
+36
+],
+[
+132.7,
+373.15,
+4.19,
+4.19,
+19
+],
+[
+132.7,
+373.15,
+4.19,
+4.19,
+37
+],
+[
+94.88,
+388.98,
+17.01,
+17.01,
+19
+],
+[
+94.88,
+388.98,
+17.01,
+17.01,
+38
+],
+[
+100.7,
+391.63,
+5.38,
+11,
+39
+],
+[
+126.29,
+388.98,
+17.01,
+17.01,
+19
+],
+[
+126.29,
+388.98,
+17.01,
+17.01,
+38
+],
+[
+131.37,
+391.63,
+7,
+11,
+39
+],
+[
+69.88,
+417.65,
+4.19,
+4.19,
+19
+],
+[
+69.88,
+417.65,
+4.19,
+4.19,
+37
+],
+[
+101.29,
+417.65,
+4.19,
+4.19,
+19
+],
+[
+101.29,
+417.65,
+4.19,
+4.19,
+37
+],
+[
+132.7,
+417.65,
+4.19,
+4.19,
+19
+],
+[
+132.7,
+417.65,
+4.19,
+4.19,
+37
+],
+[
+164.11,
+417.65,
+4.19,
+4.19,
+19
+],
+[
+164.11,
+417.65,
+4.19,
+4.19,
+37
+],
+[
+226.93,
+417.65,
+4.19,
+4.19,
+19
+],
+[
+226.93,
+417.65,
+4.19,
+4.19,
+37
+],
+[
+58.89,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+67.96,
+440.15,
+8.03,
+14,
+40
+],
+[
+90.3,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+99.21,
+440.15,
+8.34,
+14,
+40
+],
+[
+121.71,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+131.12,
+440.15,
+7.36,
+14,
+40
+],
+[
+153.12,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+162.19,
+440.15,
+8.03,
+14,
+40
+],
+[
+184.53,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+194.35,
+440.15,
+7,
+14,
+40
+],
+[
+215.94,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+224.88,
+440.15,
+9,
+14,
+40
+],
+[
+247.35,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+256.76,
+440.15,
+7.36,
+14,
+40
+],
+[
+278.76,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+287.84,
+440.15,
+8.03,
+14,
+40
+],
+[
+310.17,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+320,
+440.15,
+7,
+14,
+40
+],
+[
+341.58,
+434.14,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+434.14,
+26.18,
+26.18,
+24
+],
+[
+350.52,
+440.15,
+9,
+14,
+40
+],
+[
+56.27,
+464.89,
+314.11,
+18.32,
+41
+],
+[
+69.71,
+466.98,
+4.53,
+14,
+42
+],
+[
+99.99,
+466.98,
+6.78,
+14,
+42
+],
+[
+131.36,
+466.98,
+7,
+14,
+42
+],
+[
+162.61,
+466.98,
+7.19,
+14,
+42
+],
+[
+194.32,
+466.98,
+6.59,
+14,
+42
+],
+[
+225.58,
+466.98,
+7,
+14,
+42
+],
+[
+257.29,
+466.98,
+6.3,
+14,
+42
+],
+[
+288.41,
+466.98,
+7,
+14,
+42
+],
+[
+319.82,
+466.98,
+7,
+14,
+42
+],
+[
+348.91,
+466.98,
+11.53,
+14,
+42
+],
+[
+58.89,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+487.8,
+26.18,
+26.18,
+21
+],
+[
+67.86,
+493.81,
+8.22,
+14,
+40
+],
+[
+90.3,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+100.01,
+493.81,
+7,
+14,
+40
+],
+[
+121.71,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+130.62,
+493.81,
+8.34,
+14,
+40
+],
+[
+153.12,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+487.8,
+26.18,
+26.18,
+21
+],
+[
+162.1,
+493.81,
+8.22,
+14,
+40
+],
+[
+184.53,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+194.24,
+493.81,
+7,
+14,
+40
+],
+[
+215.94,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+224.86,
+493.81,
+8.34,
+14,
+40
+],
+[
+247.35,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+487.8,
+26.18,
+26.18,
+21
+],
+[
+256.33,
+493.81,
+8.22,
+14,
+40
+],
+[
+278.76,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+288.48,
+493.81,
+7,
+14,
+40
+],
+[
+310.17,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+487.8,
+26.18,
+26.18,
+24
+],
+[
+319.09,
+493.81,
+8.34,
+14,
+40
+],
+[
+341.58,
+487.8,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+487.8,
+26.18,
+26.18,
+21
+],
+[
+350.56,
+493.81,
+8.22,
+14,
+40
+],
+[
+289.76,
+526.28,
+4.19,
+4.19,
+19
+],
+[
+289.76,
+526.28,
+4.19,
+4.19,
+37
+],
+[
+321.17,
+526.28,
+4.19,
+4.19,
+19
+],
+[
+321.17,
+526.28,
+4.19,
+4.19,
+37
+],
+[
+346.17,
+519.86,
+17.01,
+17.01,
+19
+],
+[
+346.17,
+519.86,
+17.01,
+17.01,
+38
+],
+[
+351.64,
+522.51,
+6.06,
+11,
+39
+],
+[
+352.58,
+548.53,
+4.19,
+4.19,
+19
+],
+[
+352.58,
+548.53,
+4.19,
+4.19,
+37
+],
+[
+17,
+569.13,
+356,
+16.69,
+43
+],
+[
+17,
+569.13,
+78.23,
+16.69,
+43
+],
+[
+17,
+572.47,
+10,
+10,
+44
+],
+[
+107.23,
+569.13,
+78.33,
+16.69,
+43
+],
+[
+107.23,
+572.47,
+10,
+10,
+45
+],
+[
+197.56,
+569.13,
+40.34,
+16.69,
+43
+],
+[
+197.56,
+572.47,
+10,
+10,
+46
+],
+[
+17,
+589.17,
+356,
+16.23,
+47
+],
+[
+17,
+615.41,
+356,
+168.3,
+8
+],
+[
+17,
+628.41,
+356,
+23.19,
+32
+],
+[
+17,
+657.59,
+356,
+92.92,
+8
+],
+[
+17.01,
+669.5,
+28.66,
+14,
+36
+],
+[
+17.01,
+723.16,
+27.62,
+14,
+36
+],
+[
+57.58,
+714.52,
+91.61,
+31.41,
+48
+],
+[
+67.96,
+669.5,
+8.03,
+14,
+19
+],
+[
+67.96,
+669.5,
+8.03,
+14,
+49
+],
+[
+90.3,
+663.48,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+663.48,
+26.18,
+26.18,
+50
+],
+[
+99.22,
+669.5,
+8.34,
+14,
+51
+],
+[
+131.12,
+669.5,
+7.36,
+14,
+19
+],
+[
+131.12,
+669.5,
+7.36,
+14,
+49
+],
+[
+162.19,
+669.5,
+8.03,
+14,
+19
+],
+[
+162.19,
+669.5,
+8.03,
+14,
+49
+],
+[
+194.35,
+669.5,
+7,
+14,
+19
+],
+[
+194.35,
+669.5,
+7,
+14,
+49
+],
+[
+224.88,
+669.5,
+9,
+14,
+19
+],
+[
+224.88,
+669.5,
+9,
+14,
+49
+],
+[
+256.76,
+669.5,
+7.36,
+14,
+19
+],
+[
+256.76,
+669.5,
+7.36,
+14,
+49
+],
+[
+287.83,
+669.5,
+8.03,
+14,
+19
+],
+[
+287.83,
+669.5,
+8.03,
+14,
+49
+],
+[
+319.99,
+669.5,
+7,
+14,
+19
+],
+[
+319.99,
+669.5,
+7,
+14,
+49
+],
+[
+350.52,
+669.5,
+9,
+14,
+19
+],
+[
+350.52,
+669.5,
+9,
+14,
+49
+],
+[
+56.27,
+694.24,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+696.33,
+4.53,
+14,
+42
+],
+[
+100,
+696.33,
+6.78,
+14,
+42
+],
+[
+131.36,
+696.33,
+7,
+14,
+42
+],
+[
+162.61,
+696.33,
+7.19,
+14,
+42
+],
+[
+194.32,
+696.33,
+6.59,
+14,
+42
+],
+[
+225.58,
+696.33,
+7,
+14,
+42
+],
+[
+257.29,
+696.33,
+6.3,
+14,
+42
+],
+[
+288.41,
+696.33,
+7,
+14,
+42
+],
+[
+319.81,
+696.33,
+7,
+14,
+42
+],
+[
+348.9,
+696.33,
+11.53,
+14,
+42
+],
+[
+58.89,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+717.14,
+26.18,
+26.18,
+21
+],
+[
+67.87,
+723.16,
+8.22,
+14,
+40
+],
+[
+90.3,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+717.14,
+26.18,
+26.18,
+21
+],
+[
+100.01,
+723.16,
+7,
+14,
+40
+],
+[
+121.71,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+717.14,
+26.18,
+26.18,
+21
+],
+[
+130.63,
+723.16,
+8.34,
+14,
+40
+],
+[
+153.12,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+162.1,
+723.16,
+8.22,
+14,
+53
+],
+[
+184.53,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+194.24,
+723.16,
+7,
+14,
+53
+],
+[
+215.94,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+224.86,
+723.16,
+8.34,
+14,
+53
+],
+[
+247.35,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+256.33,
+723.16,
+8.22,
+14,
+53
+],
+[
+278.76,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+288.47,
+723.16,
+7,
+14,
+53
+],
+[
+310.17,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+319.09,
+723.16,
+8.34,
+14,
+53
+],
+[
+341.58,
+717.14,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+717.14,
+26.18,
+26.18,
+52
+],
+[
+350.56,
+723.16,
+8.22,
+14,
+53
+],
+[
+17,
+753.94,
+64.25,
+17.17,
+54
+],
+[
+17,
+757.52,
+10,
+10,
+55
+],
+[
+17,
+783.7,
+356,
+168.3,
+8
+],
+[
+17,
+796.7,
+356,
+23.19,
+32
+],
+[
+17,
+825.89,
+356,
+92.92,
+8
+],
+[
+17.01,
+837.79,
+28.66,
+14,
+36
+],
+[
+17.01,
+891.45,
+27.62,
+14,
+36
+],
+[
+67.96,
+837.79,
+8.03,
+14,
+19
+],
+[
+67.96,
+837.79,
+8.03,
+14,
+49
+],
+[
+99.22,
+837.79,
+8.34,
+14,
+19
+],
+[
+99.22,
+837.79,
+8.34,
+14,
+49
+],
+[
+131.12,
+837.79,
+7.36,
+14,
+19
+],
+[
+131.12,
+837.79,
+7.36,
+14,
+49
+],
+[
+162.19,
+837.79,
+8.03,
+14,
+19
+],
+[
+162.19,
+837.79,
+8.03,
+14,
+49
+],
+[
+194.35,
+837.79,
+7,
+14,
+19
+],
+[
+194.35,
+837.79,
+7,
+14,
+49
+],
+[
+215.94,
+831.78,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+831.78,
+26.18,
+26.18,
+50
+],
+[
+224.88,
+837.79,
+9,
+14,
+51
+],
+[
+256.76,
+837.79,
+7.36,
+14,
+19
+],
+[
+256.76,
+837.79,
+7.36,
+14,
+49
+],
+[
+287.83,
+837.79,
+8.03,
+14,
+19
+],
+[
+287.83,
+837.79,
+8.03,
+14,
+49
+],
+[
+319.99,
+837.79,
+7,
+14,
+19
+],
+[
+319.99,
+837.79,
+7,
+14,
+49
+],
+[
+341.58,
+831.78,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+831.78,
+26.18,
+26.18,
+50
+],
+[
+350.52,
+837.79,
+9,
+14,
+51
+],
+[
+56.27,
+862.54,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+864.62,
+4.53,
+14,
+42
+],
+[
+100,
+864.62,
+6.78,
+14,
+42
+],
+[
+131.36,
+864.62,
+7,
+14,
+42
+],
+[
+162.61,
+864.62,
+7.19,
+14,
+42
+],
+[
+194.32,
+864.62,
+6.59,
+14,
+42
+],
+[
+225.58,
+864.62,
+7,
+14,
+42
+],
+[
+257.29,
+864.62,
+6.3,
+14,
+42
+],
+[
+288.41,
+864.62,
+7,
+14,
+42
+],
+[
+319.81,
+864.62,
+7,
+14,
+42
+],
+[
+348.9,
+864.62,
+11.53,
+14,
+42
+],
+[
+58.89,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+67.87,
+891.45,
+8.22,
+14,
+53
+],
+[
+90.3,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+100.01,
+891.45,
+7,
+14,
+53
+],
+[
+130.63,
+891.45,
+8.34,
+14,
+19
+],
+[
+130.63,
+891.45,
+8.34,
+14,
+49
+],
+[
+153.12,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+162.1,
+891.45,
+8.22,
+14,
+53
+],
+[
+184.53,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+194.24,
+891.45,
+7,
+14,
+53
+],
+[
+224.86,
+891.45,
+8.34,
+14,
+19
+],
+[
+224.86,
+891.45,
+8.34,
+14,
+49
+],
+[
+247.35,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+256.33,
+891.45,
+8.22,
+14,
+53
+],
+[
+278.76,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+288.47,
+891.45,
+7,
+14,
+53
+],
+[
+319.09,
+891.45,
+8.34,
+14,
+19
+],
+[
+319.09,
+891.45,
+8.34,
+14,
+49
+],
+[
+341.58,
+885.44,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+885.44,
+26.18,
+26.18,
+52
+],
+[
+350.56,
+891.45,
+8.22,
+14,
+53
+],
+[
+17,
+922.23,
+277.78,
+17.17,
+54
+],
+[
+17,
+925.81,
+10,
+10,
+56
+],
+[
+17,
+952,
+356,
+168.3,
+8
+],
+[
+17,
+965,
+356,
+23.19,
+32
+],
+[
+17,
+994.19,
+356,
+92.92,
+8
+],
+[
+17.01,
+1006.09,
+28.66,
+14,
+36
+],
+[
+17.01,
+1059.75,
+27.62,
+14,
+36
+],
+[
+67.96,
+1006.09,
+8.03,
+14,
+19
+],
+[
+67.96,
+1006.09,
+8.03,
+14,
+49
+],
+[
+99.22,
+1006.09,
+8.34,
+14,
+19
+],
+[
+99.22,
+1006.09,
+8.34,
+14,
+49
+],
+[
+131.12,
+1006.09,
+7.36,
+14,
+19
+],
+[
+131.12,
+1006.09,
+7.36,
+14,
+49
+],
+[
+162.19,
+1006.09,
+8.03,
+14,
+19
+],
+[
+162.19,
+1006.09,
+8.03,
+14,
+49
+],
+[
+184.53,
+1000.08,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1000.08,
+26.18,
+26.18,
+50
+],
+[
+194.35,
+1006.09,
+7,
+14,
+51
+],
+[
+215.94,
+1000.08,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+1000.08,
+26.18,
+26.18,
+50
+],
+[
+224.88,
+1006.09,
+9,
+14,
+51
+],
+[
+256.76,
+1006.09,
+7.36,
+14,
+19
+],
+[
+256.76,
+1006.09,
+7.36,
+14,
+49
+],
+[
+287.83,
+1006.09,
+8.03,
+14,
+19
+],
+[
+287.83,
+1006.09,
+8.03,
+14,
+49
+],
+[
+310.17,
+1000.08,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1000.08,
+26.18,
+26.18,
+50
+],
+[
+319.99,
+1006.09,
+7,
+14,
+51
+],
+[
+341.58,
+1000.08,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+1000.08,
+26.18,
+26.18,
+50
+],
+[
+350.52,
+1006.09,
+9,
+14,
+51
+],
+[
+56.27,
+1030.83,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1032.92,
+4.53,
+14,
+42
+],
+[
+100,
+1032.92,
+6.78,
+14,
+42
+],
+[
+131.36,
+1032.92,
+7,
+14,
+42
+],
+[
+162.61,
+1032.92,
+7.19,
+14,
+42
+],
+[
+194.32,
+1032.92,
+6.59,
+14,
+42
+],
+[
+225.58,
+1032.92,
+7,
+14,
+42
+],
+[
+257.29,
+1032.92,
+6.3,
+14,
+42
+],
+[
+288.41,
+1032.92,
+7,
+14,
+42
+],
+[
+319.81,
+1032.92,
+7,
+14,
+42
+],
+[
+348.9,
+1032.92,
+11.53,
+14,
+42
+],
+[
+58.89,
+1053.74,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1053.74,
+26.18,
+26.18,
+52
+],
+[
+67.87,
+1059.75,
+8.22,
+14,
+53
+],
+[
+100.01,
+1059.75,
+7,
+14,
+19
+],
+[
+100.01,
+1059.75,
+7,
+14,
+49
+],
+[
+130.63,
+1059.75,
+8.34,
+14,
+19
+],
+[
+130.63,
+1059.75,
+8.34,
+14,
+49
+],
+[
+153.12,
+1053.74,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1053.74,
+26.18,
+26.18,
+52
+],
+[
+162.1,
+1059.75,
+8.22,
+14,
+53
+],
+[
+194.24,
+1059.75,
+7,
+14,
+19
+],
+[
+194.24,
+1059.75,
+7,
+14,
+49
+],
+[
+224.86,
+1059.75,
+8.34,
+14,
+19
+],
+[
+224.86,
+1059.75,
+8.34,
+14,
+49
+],
+[
+247.35,
+1053.74,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+1053.74,
+26.18,
+26.18,
+52
+],
+[
+256.33,
+1059.75,
+8.22,
+14,
+53
+],
+[
+288.47,
+1059.75,
+7,
+14,
+19
+],
+[
+288.47,
+1059.75,
+7,
+14,
+49
+],
+[
+319.09,
+1059.75,
+8.34,
+14,
+19
+],
+[
+319.09,
+1059.75,
+8.34,
+14,
+49
+],
+[
+341.58,
+1053.74,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+1053.74,
+26.18,
+26.18,
+52
+],
+[
+350.56,
+1059.75,
+8.22,
+14,
+53
+],
+[
+17,
+1090.53,
+277.78,
+17.17,
+54
+],
+[
+17,
+1094.11,
+10,
+10,
+56
+],
+[
+17,
+1120.3,
+356,
+168.3,
+8
+],
+[
+17,
+1133.3,
+356,
+23.19,
+32
+],
+[
+17,
+1162.48,
+356,
+92.92,
+8
+],
+[
+17.01,
+1174.39,
+28.66,
+14,
+36
+],
+[
+17.01,
+1228.05,
+27.62,
+14,
+36
+],
+[
+88.99,
+1165.76,
+123.02,
+31.41,
+57
+],
+[
+58.89,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1168.37,
+26.18,
+26.18,
+50
+],
+[
+67.96,
+1174.39,
+8.03,
+14,
+51
+],
+[
+90.3,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+1168.37,
+26.18,
+26.18,
+58
+],
+[
+99.22,
+1174.39,
+8.34,
+14,
+40
+],
+[
+121.71,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+1168.37,
+26.18,
+26.18,
+58
+],
+[
+131.12,
+1174.39,
+7.36,
+14,
+40
+],
+[
+153.12,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1168.37,
+26.18,
+26.18,
+58
+],
+[
+162.19,
+1174.39,
+8.03,
+14,
+40
+],
+[
+184.53,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1168.37,
+26.18,
+26.18,
+58
+],
+[
+194.35,
+1174.39,
+7,
+14,
+40
+],
+[
+224.88,
+1174.39,
+9,
+14,
+19
+],
+[
+224.88,
+1174.39,
+9,
+14,
+49
+],
+[
+247.35,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+1168.37,
+26.18,
+26.18,
+50
+],
+[
+256.76,
+1174.39,
+7.36,
+14,
+51
+],
+[
+278.76,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+1168.37,
+26.18,
+26.18,
+50
+],
+[
+287.83,
+1174.39,
+8.03,
+14,
+51
+],
+[
+310.17,
+1168.37,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1168.37,
+26.18,
+26.18,
+50
+],
+[
+319.99,
+1174.39,
+7,
+14,
+51
+],
+[
+350.52,
+1174.39,
+9,
+14,
+19
+],
+[
+350.52,
+1174.39,
+9,
+14,
+49
+],
+[
+56.27,
+1199.13,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1201.22,
+4.53,
+14,
+42
+],
+[
+100,
+1201.22,
+6.78,
+14,
+42
+],
+[
+131.36,
+1201.22,
+7,
+14,
+42
+],
+[
+162.61,
+1201.22,
+7.19,
+14,
+42
+],
+[
+194.32,
+1201.22,
+6.59,
+14,
+42
+],
+[
+225.58,
+1201.22,
+7,
+14,
+42
+],
+[
+257.29,
+1201.22,
+6.3,
+14,
+42
+],
+[
+288.41,
+1201.22,
+7,
+14,
+42
+],
+[
+319.81,
+1201.22,
+7,
+14,
+42
+],
+[
+348.9,
+1201.22,
+11.53,
+14,
+42
+],
+[
+67.87,
+1228.05,
+8.22,
+14,
+19
+],
+[
+67.87,
+1228.05,
+8.22,
+14,
+49
+],
+[
+100.01,
+1228.05,
+7,
+14,
+19
+],
+[
+100.01,
+1228.05,
+7,
+14,
+49
+],
+[
+121.71,
+1222.03,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+1222.03,
+26.18,
+26.18,
+52
+],
+[
+130.63,
+1228.05,
+8.34,
+14,
+53
+],
+[
+162.1,
+1228.05,
+8.22,
+14,
+19
+],
+[
+162.1,
+1228.05,
+8.22,
+14,
+49
+],
+[
+194.24,
+1228.05,
+7,
+14,
+19
+],
+[
+194.24,
+1228.05,
+7,
+14,
+49
+],
+[
+215.94,
+1222.03,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+1222.03,
+26.18,
+26.18,
+52
+],
+[
+224.86,
+1228.05,
+8.34,
+14,
+53
+],
+[
+256.33,
+1228.05,
+8.22,
+14,
+19
+],
+[
+256.33,
+1228.05,
+8.22,
+14,
+49
+],
+[
+288.47,
+1228.05,
+7,
+14,
+19
+],
+[
+288.47,
+1228.05,
+7,
+14,
+49
+],
+[
+310.17,
+1222.03,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1222.03,
+26.18,
+26.18,
+52
+],
+[
+319.09,
+1228.05,
+8.34,
+14,
+53
+],
+[
+350.56,
+1228.05,
+8.22,
+14,
+19
+],
+[
+350.56,
+1228.05,
+8.22,
+14,
+49
+],
+[
+17,
+1258.83,
+67.5,
+17.17,
+54
+],
+[
+17,
+1262.41,
+10,
+10,
+59
+],
+[
+17,
+1288.59,
+356,
+168.3,
+8
+],
+[
+17,
+1301.59,
+356,
+23.19,
+32
+],
+[
+17,
+1330.78,
+356,
+92.92,
+8
+],
+[
+17.01,
+1342.68,
+28.66,
+14,
+36
+],
+[
+17.01,
+1396.34,
+27.62,
+14,
+36
+],
+[
+151.81,
+1334.05,
+91.61,
+31.41,
+57
+],
+[
+58.89,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1336.67,
+26.18,
+26.18,
+50
+],
+[
+67.96,
+1342.68,
+8.03,
+14,
+51
+],
+[
+99.22,
+1342.68,
+8.34,
+14,
+19
+],
+[
+99.22,
+1342.68,
+8.34,
+14,
+49
+],
+[
+131.12,
+1342.68,
+7.36,
+14,
+19
+],
+[
+131.12,
+1342.68,
+7.36,
+14,
+49
+],
+[
+153.12,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1336.67,
+26.18,
+26.18,
+58
+],
+[
+162.19,
+1342.68,
+8.03,
+14,
+40
+],
+[
+184.53,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1336.67,
+26.18,
+26.18,
+58
+],
+[
+194.35,
+1342.68,
+7,
+14,
+40
+],
+[
+215.94,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+1336.67,
+26.18,
+26.18,
+58
+],
+[
+224.88,
+1342.68,
+9,
+14,
+40
+],
+[
+256.76,
+1342.68,
+7.36,
+14,
+19
+],
+[
+256.76,
+1342.68,
+7.36,
+14,
+49
+],
+[
+278.76,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+1336.67,
+26.18,
+26.18,
+50
+],
+[
+287.83,
+1342.68,
+8.03,
+14,
+51
+],
+[
+310.17,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1336.67,
+26.18,
+26.18,
+50
+],
+[
+319.99,
+1342.68,
+7,
+14,
+51
+],
+[
+341.58,
+1336.67,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+1336.67,
+26.18,
+26.18,
+50
+],
+[
+350.52,
+1342.68,
+9,
+14,
+51
+],
+[
+56.27,
+1367.43,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1369.51,
+4.53,
+14,
+42
+],
+[
+100,
+1369.51,
+6.78,
+14,
+42
+],
+[
+131.36,
+1369.51,
+7,
+14,
+42
+],
+[
+162.61,
+1369.51,
+7.19,
+14,
+42
+],
+[
+194.32,
+1369.51,
+6.59,
+14,
+42
+],
+[
+225.58,
+1369.51,
+7,
+14,
+42
+],
+[
+257.29,
+1369.51,
+6.3,
+14,
+42
+],
+[
+288.41,
+1369.51,
+7,
+14,
+42
+],
+[
+319.81,
+1369.51,
+7,
+14,
+42
+],
+[
+348.9,
+1369.51,
+11.53,
+14,
+42
+],
+[
+58.89,
+1390.33,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1390.33,
+26.18,
+26.18,
+52
+],
+[
+67.87,
+1396.34,
+8.22,
+14,
+53
+],
+[
+100.01,
+1396.34,
+7,
+14,
+19
+],
+[
+100.01,
+1396.34,
+7,
+14,
+49
+],
+[
+130.63,
+1396.34,
+8.34,
+14,
+19
+],
+[
+130.63,
+1396.34,
+8.34,
+14,
+49
+],
+[
+153.12,
+1390.33,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1390.33,
+26.18,
+26.18,
+52
+],
+[
+162.1,
+1396.34,
+8.22,
+14,
+53
+],
+[
+194.24,
+1396.34,
+7,
+14,
+19
+],
+[
+194.24,
+1396.34,
+7,
+14,
+49
+],
+[
+224.86,
+1396.34,
+8.34,
+14,
+19
+],
+[
+224.86,
+1396.34,
+8.34,
+14,
+49
+],
+[
+247.35,
+1390.33,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+1390.33,
+26.18,
+26.18,
+52
+],
+[
+256.33,
+1396.34,
+8.22,
+14,
+53
+],
+[
+288.47,
+1396.34,
+7,
+14,
+19
+],
+[
+288.47,
+1396.34,
+7,
+14,
+49
+],
+[
+319.09,
+1396.34,
+8.34,
+14,
+19
+],
+[
+319.09,
+1396.34,
+8.34,
+14,
+49
+],
+[
+341.58,
+1390.33,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+1390.33,
+26.18,
+26.18,
+52
+],
+[
+350.56,
+1396.34,
+8.22,
+14,
+53
+],
+[
+17,
+1427.13,
+161.52,
+17.17,
+54
+],
+[
+17,
+1430.7,
+10,
+10,
+59
+],
+[
+17,
+1456.89,
+356,
+168.3,
+8
+],
+[
+17,
+1469.89,
+356,
+23.19,
+32
+],
+[
+17,
+1499.08,
+356,
+92.92,
+8
+],
+[
+17.01,
+1510.98,
+28.66,
+14,
+36
+],
+[
+17.01,
+1564.64,
+27.62,
+14,
+36
+],
+[
+58.89,
+1504.97,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1504.97,
+26.18,
+26.18,
+50
+],
+[
+67.96,
+1510.98,
+8.03,
+14,
+51
+],
+[
+99.22,
+1510.98,
+8.34,
+14,
+19
+],
+[
+99.22,
+1510.98,
+8.34,
+14,
+49
+],
+[
+131.12,
+1510.98,
+7.36,
+14,
+19
+],
+[
+131.12,
+1510.98,
+7.36,
+14,
+49
+],
+[
+153.12,
+1504.97,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1504.97,
+26.18,
+26.18,
+50
+],
+[
+162.19,
+1510.98,
+8.03,
+14,
+51
+],
+[
+184.53,
+1504.97,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1504.97,
+26.18,
+26.18,
+50
+],
+[
+194.35,
+1510.98,
+7,
+14,
+51
+],
+[
+224.88,
+1510.98,
+9,
+14,
+19
+],
+[
+224.88,
+1510.98,
+9,
+14,
+49
+],
+[
+256.76,
+1510.98,
+7.36,
+14,
+19
+],
+[
+256.76,
+1510.98,
+7.36,
+14,
+49
+],
+[
+278.76,
+1504.97,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+1504.97,
+26.18,
+26.18,
+50
+],
+[
+287.83,
+1510.98,
+8.03,
+14,
+51
+],
+[
+310.17,
+1504.97,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1504.97,
+26.18,
+26.18,
+50
+],
+[
+319.99,
+1510.98,
+7,
+14,
+51
+],
+[
+350.52,
+1510.98,
+9,
+14,
+19
+],
+[
+350.52,
+1510.98,
+9,
+14,
+49
+],
+[
+56.27,
+1535.72,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1537.81,
+4.53,
+14,
+42
+],
+[
+100,
+1537.81,
+6.78,
+14,
+42
+],
+[
+131.36,
+1537.81,
+7,
+14,
+42
+],
+[
+162.61,
+1537.81,
+7.19,
+14,
+42
+],
+[
+194.32,
+1537.81,
+6.59,
+14,
+42
+],
+[
+225.58,
+1537.81,
+7,
+14,
+42
+],
+[
+257.29,
+1537.81,
+6.3,
+14,
+42
+],
+[
+288.41,
+1537.81,
+7,
+14,
+42
+],
+[
+319.81,
+1537.81,
+7,
+14,
+42
+],
+[
+348.9,
+1537.81,
+11.53,
+14,
+42
+],
+[
+67.87,
+1564.64,
+8.22,
+14,
+19
+],
+[
+67.87,
+1564.64,
+8.22,
+14,
+49
+],
+[
+100.01,
+1564.64,
+7,
+14,
+19
+],
+[
+100.01,
+1564.64,
+7,
+14,
+49
+],
+[
+130.63,
+1564.64,
+8.34,
+14,
+19
+],
+[
+130.63,
+1564.64,
+8.34,
+14,
+49
+],
+[
+162.1,
+1564.64,
+8.22,
+14,
+19
+],
+[
+162.1,
+1564.64,
+8.22,
+14,
+49
+],
+[
+194.24,
+1564.64,
+7,
+14,
+19
+],
+[
+194.24,
+1564.64,
+7,
+14,
+49
+],
+[
+224.86,
+1564.64,
+8.34,
+14,
+19
+],
+[
+224.86,
+1564.64,
+8.34,
+14,
+49
+],
+[
+256.33,
+1564.64,
+8.22,
+14,
+19
+],
+[
+256.33,
+1564.64,
+8.22,
+14,
+49
+],
+[
+288.47,
+1564.64,
+7,
+14,
+19
+],
+[
+288.47,
+1564.64,
+7,
+14,
+49
+],
+[
+319.09,
+1564.64,
+8.34,
+14,
+19
+],
+[
+319.09,
+1564.64,
+8.34,
+14,
+49
+],
+[
+350.56,
+1564.64,
+8.22,
+14,
+19
+],
+[
+350.56,
+1564.64,
+8.22,
+14,
+49
+],
+[
+17,
+1595.42,
+277.78,
+17.17,
+54
+],
+[
+17,
+1599,
+10,
+10,
+56
+],
+[
+17,
+1625.19,
+356,
+168.3,
+8
+],
+[
+17,
+1638.19,
+356,
+23.19,
+32
+],
+[
+17,
+1667.38,
+356,
+92.92,
+8
+],
+[
+17.01,
+1679.28,
+28.66,
+14,
+36
+],
+[
+17.01,
+1732.94,
+27.62,
+14,
+36
+],
+[
+88.99,
+1724.31,
+91.61,
+31.41,
+48
+],
+[
+67.96,
+1679.28,
+8.03,
+14,
+19
+],
+[
+67.96,
+1679.28,
+8.03,
+14,
+49
+],
+[
+90.3,
+1673.26,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+1673.26,
+26.18,
+26.18,
+50
+],
+[
+99.22,
+1679.28,
+8.34,
+14,
+51
+],
+[
+131.12,
+1679.28,
+7.36,
+14,
+19
+],
+[
+131.12,
+1679.28,
+7.36,
+14,
+49
+],
+[
+162.19,
+1679.28,
+8.03,
+14,
+19
+],
+[
+162.19,
+1679.28,
+8.03,
+14,
+49
+],
+[
+194.35,
+1679.28,
+7,
+14,
+19
+],
+[
+194.35,
+1679.28,
+7,
+14,
+49
+],
+[
+224.88,
+1679.28,
+9,
+14,
+19
+],
+[
+224.88,
+1679.28,
+9,
+14,
+49
+],
+[
+256.76,
+1679.28,
+7.36,
+14,
+19
+],
+[
+256.76,
+1679.28,
+7.36,
+14,
+49
+],
+[
+287.83,
+1679.28,
+8.03,
+14,
+19
+],
+[
+287.83,
+1679.28,
+8.03,
+14,
+49
+],
+[
+319.99,
+1679.28,
+7,
+14,
+19
+],
+[
+319.99,
+1679.28,
+7,
+14,
+49
+],
+[
+350.52,
+1679.28,
+9,
+14,
+19
+],
+[
+350.52,
+1679.28,
+9,
+14,
+49
+],
+[
+56.27,
+1704.02,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1706.11,
+4.53,
+14,
+42
+],
+[
+100,
+1706.11,
+6.78,
+14,
+42
+],
+[
+131.36,
+1706.11,
+7,
+14,
+42
+],
+[
+162.61,
+1706.11,
+7.19,
+14,
+42
+],
+[
+194.32,
+1706.11,
+6.59,
+14,
+42
+],
+[
+225.58,
+1706.11,
+7,
+14,
+42
+],
+[
+257.29,
+1706.11,
+6.3,
+14,
+42
+],
+[
+288.41,
+1706.11,
+7,
+14,
+42
+],
+[
+319.81,
+1706.11,
+7,
+14,
+42
+],
+[
+348.9,
+1706.11,
+11.53,
+14,
+42
+],
+[
+58.89,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+58.89,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+67.87,
+1732.94,
+8.22,
+14,
+53
+],
+[
+90.3,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+1726.92,
+26.18,
+26.18,
+21
+],
+[
+100.01,
+1732.94,
+7,
+14,
+40
+],
+[
+121.71,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+1726.92,
+26.18,
+26.18,
+21
+],
+[
+130.63,
+1732.94,
+8.34,
+14,
+40
+],
+[
+153.12,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+153.12,
+1726.92,
+26.18,
+26.18,
+21
+],
+[
+162.1,
+1732.94,
+8.22,
+14,
+40
+],
+[
+184.53,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+194.24,
+1732.94,
+7,
+14,
+53
+],
+[
+215.94,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+215.94,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+224.86,
+1732.94,
+8.34,
+14,
+53
+],
+[
+247.35,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+256.33,
+1732.94,
+8.22,
+14,
+53
+],
+[
+278.76,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+288.47,
+1732.94,
+7,
+14,
+53
+],
+[
+310.17,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+310.17,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+319.09,
+1732.94,
+8.34,
+14,
+53
+],
+[
+341.58,
+1726.92,
+26.18,
+26.18,
+19
+],
+[
+341.58,
+1726.92,
+26.18,
+26.18,
+52
+],
+[
+350.56,
+1732.94,
+8.22,
+14,
+53
+],
+[
+17,
+1763.72,
+66.98,
+17.17,
+54
+],
+[
+17,
+1767.3,
+10,
+10,
+55
+],
+[
+17,
+1793.48,
+356,
+168.3,
+8
+],
+[
+17,
+1806.48,
+356,
+23.19,
+32
+],
+[
+17,
+1835.67,
+356,
+92.92,
+8
+],
+[
+17.01,
+1847.58,
+28.66,
+14,
+36
+],
+[
+17.01,
+1901.23,
+27.62,
+14,
+36
+],
+[
+67.96,
+1847.58,
+8.03,
+14,
+19
+],
+[
+67.96,
+1847.58,
+8.03,
+14,
+49
+],
+[
+99.22,
+1847.58,
+8.34,
+14,
+19
+],
+[
+99.22,
+1847.58,
+8.34,
+14,
+49
+],
+[
+121.71,
+1841.56,
+26.18,
+26.18,
+19
+],
+[
+121.71,
+1841.56,
+26.18,
+26.18,
+50
+],
+[
+131.12,
+1847.58,
+7.36,
+14,
+51
+],
+[
+162.19,
+1847.58,
+8.03,
+14,
+19
+],
+[
+162.19,
+1847.58,
+8.03,
+14,
+49
+],
+[
+194.35,
+1847.58,
+7,
+14,
+19
+],
+[
+194.35,
+1847.58,
+7,
+14,
+49
+],
+[
+224.88,
+1847.58,
+9,
+14,
+19
+],
+[
+224.88,
+1847.58,
+9,
+14,
+49
+],
+[
+247.35,
+1841.56,
+26.18,
+26.18,
+19
+],
+[
+247.35,
+1841.56,
+26.18,
+26.18,
+50
+],
+[
+256.76,
+1847.58,
+7.36,
+14,
+51
+],
+[
+287.83,
+1847.58,
+8.03,
+14,
+19
+],
+[
+287.83,
+1847.58,
+8.03,
+14,
+49
+],
+[
+319.99,
+1847.58,
+7,
+14,
+19
+],
+[
+319.99,
+1847.58,
+7,
+14,
+49
+],
+[
+350.52,
+1847.58,
+9,
+14,
+19
+],
+[
+350.52,
+1847.58,
+9,
+14,
+49
+],
+[
+56.27,
+1872.32,
+314.1,
+18.32,
+41
+],
+[
+69.71,
+1874.4,
+4.53,
+14,
+42
+],
+[
+100,
+1874.4,
+6.78,
+14,
+42
+],
+[
+131.36,
+1874.4,
+7,
+14,
+42
+],
+[
+162.61,
+1874.4,
+7.19,
+14,
+42
+],
+[
+194.32,
+1874.4,
+6.59,
+14,
+42
+],
+[
+225.58,
+1874.4,
+7,
+14,
+42
+],
+[
+257.29,
+1874.4,
+6.3,
+14,
+42
+],
+[
+288.41,
+1874.4,
+7,
+14,
+42
+],
+[
+319.81,
+1874.4,
+7,
+14,
+42
+],
+[
+348.9,
+1874.4,
+11.53,
+14,
+42
+],
+[
+67.87,
+1901.23,
+8.22,
+14,
+19
+],
+[
+67.87,
+1901.23,
+8.22,
+14,
+49
+],
+[
+90.3,
+1895.22,
+26.18,
+26.18,
+19
+],
+[
+90.3,
+1895.22,
+26.18,
+26.18,
+52
+],
+[
+100.01,
+1901.23,
+7,
+14,
+53
+],
+[
+130.63,
+1901.23,
+8.34,
+14,
+19
+],
+[
+130.63,
+1901.23,
+8.34,
+14,
+49
+],
+[
+162.1,
+1901.23,
+8.22,
+14,
+19
+],
+[
+162.1,
+1901.23,
+8.22,
+14,
+49
+],
+[
+184.53,
+1895.22,
+26.18,
+26.18,
+19
+],
+[
+184.53,
+1895.22,
+26.18,
+26.18,
+52
+],
+[
+194.24,
+1901.23,
+7,
+14,
+53
+],
+[
+224.86,
+1901.23,
+8.34,
+14,
+19
+],
+[
+224.86,
+1901.23,
+8.34,
+14,
+49
+],
+[
+256.33,
+1901.23,
+8.22,
+14,
+19
+],
+[
+256.33,
+1901.23,
+8.22,
+14,
+49
+],
+[
+278.76,
+1895.22,
+26.18,
+26.18,
+19
+],
+[
+278.76,
+1895.22,
+26.18,
+26.18,
+52
+],
+[
+288.47,
+1901.23,
+7,
+14,
+53
+],
+[
+319.09,
+1901.23,
+8.34,
+14,
+19
+],
+[
+319.09,
+1901.23,
+8.34,
+14,
+49
+],
+[
+350.56,
+1901.23,
+8.22,
+14,
+19
+],
+[
+350.56,
+1901.23,
+8.22,
+14,
+49
+],
+[
+17,
+1932.02,
+277.78,
+17.17,
+54
+],
+[
+17,
+1935.59,
+10,
+10,
+56
+]
+]
+}
+}

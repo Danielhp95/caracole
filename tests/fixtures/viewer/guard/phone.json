@@ -1,0 +1,4474 @@
+{
+"#necks": {
+"html": [
+"<aside class=\"necks top\" id=\"necks\" aria-label=\"Necks and harps\" data-sheet=\"half\" role=\"dialog\">",
+"<header class=\"nk-head\">",
+"<button class=\"ov-handle\" type=\"button\" aria-label=\"Full screen\" aria-pressed=\"false\" aria-controls=\"necks\">",
+"<span class=\"ov-grip\" aria-hidden=\"true\">",
+"</span>",
+"</button>",
+"<div class=\"nk-row\">",
+"<div class=\"seg ov-tabs\" role=\"tablist\" aria-label=\"Instruments\" data-f=\"tabs\">",
+"<button type=\"button\" id=\"necks-tab-guitar\" data-tab=\"guitar\" role=\"tab\" aria-selected=\"true\" aria-controls=\"necks-pane\" tabindex=\"0\">Guitar</button>",
+"<button type=\"button\" id=\"necks-tab-harmonica\" data-tab=\"harmonica\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmonica</button>",
+"<button type=\"button\" id=\"necks-tab-harmony\" data-tab=\"harmony\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmony</button>",
+"</div>",
+"<button class=\"x ov-close\" type=\"button\" aria-label=\"Close\">×</button>",
+"</div>",
+"</header>",
+"<div class=\"ov-pane\" id=\"necks-pane\" data-tab=\"guitar\" role=\"tabpanel\" aria-labelledby=\"necks-tab-guitar\">",
+"<div class=\"nk\" data-name=\"C\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">C</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"C\" data-f=\"nk:C\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · open\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · fret 3\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">3</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 5\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">5</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 8\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">8</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"C: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"45\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"36\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"3.2\" data-p=\"1\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"2.9\" data-p=\"2\" data-fret=\"8\" cx=\"153.3\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"54\" r=\"3.2\" data-p=\"3\" data-fret=\"8\" cx=\"156.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"45\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"9\" cx=\"175.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"3.2\" data-p=\"3\" data-fret=\"8\" cx=\"156.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"2.9\" data-p=\"3\" data-fret=\"8\" cx=\"159.7\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"36\" r=\"4.2\" data-p=\"0\" data-fret=\"2\" cx=\"42.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"27\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"18\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"9\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"Am\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">Am</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"Am\" data-f=\"nk:Am\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · open\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · fret 2\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">2</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 5\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">5</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 7\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">7</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"-5 0 308 63\" role=\"img\" aria-label=\"Am: 4 positions\" style=\"width: calc(101.65%); margin-left: calc(-1.65017%);\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-open p1 few\" cy=\"45\" r=\"2.146\" data-p=\"1\" data-fret=\"0\" cx=\"4.000000000000001\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"36\" r=\"2.9\" data-p=\"1\" data-fret=\"2\" cx=\"45.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"54\" r=\"3.2\" data-p=\"2\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"45\" r=\"3.2\" data-p=\"2\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"2.9\" data-p=\"2\" data-fret=\"7\" cx=\"134.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-open p3 few\" cy=\"45\" r=\"2.146\" data-p=\"3\" data-fret=\"0\" cx=\"8.736\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"2.9\" data-p=\"3\" data-fret=\"7\" cx=\"140.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"9\" cx=\"175.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"3.2\" data-p=\"3\" data-fret=\"8\" cx=\"156.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen few\" cy=\"45\" r=\"2.664\" data-p=\"0\" data-fret=\"0\" cx=\"-0.7359999999999989\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"36\" r=\"3.6\" data-p=\"0\" data-fret=\"2\" cx=\"39.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"27\" r=\"4.2\" data-p=\"0\" data-fret=\"2\" cx=\"42.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"18\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"9\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"F\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">F</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"F\" data-f=\"nk:F\">",
+"<button class=\"alike p0\" type=\"button\" role=\"radio\" aria-label=\"1 · fret 1\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">1</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button class=\"alike p1\" type=\"button\" role=\"radio\" aria-label=\"2 · fret 1\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">1</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 3\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">3</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 5\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">5</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"F: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-dot p1 few\" cy=\"36\" r=\"2.146\" data-p=\"1\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"2.9\" data-p=\"1\" data-fret=\"2\" cx=\"45.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"2.9\" data-p=\"1\" data-fret=\"1\" cx=\"26.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"2.9\" data-p=\"1\" data-fret=\"1\" cx=\"26.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2 few\" cy=\"36\" r=\"2.146\" data-p=\"2\" data-fret=\"3\" cx=\"66.236\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"2.9\" data-p=\"2\" data-fret=\"6\" cx=\"115.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"45\" r=\"3.2\" data-p=\"3\" data-fret=\"8\" cx=\"156.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"3.2\" data-p=\"3\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"2.9\" data-p=\"3\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"2.9\" data-p=\"3\" data-fret=\"6\" cx=\"121.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"2.9\" data-p=\"3\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"54\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"4.2\" data-p=\"0\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen few\" cy=\"36\" r=\"2.664\" data-p=\"0\" data-fret=\"3\" cx=\"56.764\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"27\" r=\"3.6\" data-p=\"0\" data-fret=\"2\" cx=\"39.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"18\" r=\"3.6\" data-p=\"0\" data-fret=\"1\" cx=\"20.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"9\" r=\"3.6\" data-p=\"0\" data-fret=\"1\" cx=\"20.3\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"G7\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">G7</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"G7\" data-f=\"nk:G7\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · open\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · fret 3\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">3</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 5\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">5</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 10\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">10</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"G7: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"54\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"45\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"36\" r=\"3.2\" data-p=\"1\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"3.2\" data-p=\"1\" data-fret=\"4\" cx=\"80.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"3.2\" data-p=\"1\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"3.2\" data-p=\"1\" data-fret=\"3\" cx=\"61.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"45\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"3.2\" data-p=\"2\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"3.2\" data-p=\"2\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"3.2\" data-p=\"2\" data-fret=\"6\" cx=\"118.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"3.2\" data-p=\"2\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"54\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"45\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"3.2\" data-p=\"3\" data-fret=\"12\" cx=\"232.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"3.2\" data-p=\"3\" data-fret=\"12\" cx=\"232.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"54\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"4.2\" data-p=\"0\" data-fret=\"2\" cx=\"42.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"36\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"27\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"18\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"9\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"Dm7\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">Dm7</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"Dm7\" data-f=\"nk:Dm7\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · fret 10\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">10</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · open\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 5\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">5</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 6\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">6</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"Dm7: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-open p1\" cy=\"36\" r=\"3.2\" data-p=\"1\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"3.2\" data-p=\"1\" data-fret=\"2\" cx=\"42.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"3.2\" data-p=\"1\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"3.2\" data-p=\"1\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"45\" r=\"3.2\" data-p=\"2\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"2.9\" data-p=\"2\" data-fret=\"7\" cx=\"134.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"3.2\" data-p=\"2\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"2.9\" data-p=\"2\" data-fret=\"6\" cx=\"115.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"3.2\" data-p=\"2\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"2.9\" data-p=\"3\" data-fret=\"7\" cx=\"140.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"2.9\" data-p=\"3\" data-fret=\"6\" cx=\"121.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"3.2\" data-p=\"3\" data-fret=\"8\" cx=\"156.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"54\" r=\"4.2\" data-p=\"0\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"36\" r=\"4.2\" data-p=\"0\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"27\" r=\"4.2\" data-p=\"0\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"18\" r=\"4.2\" data-p=\"0\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"Bb\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">Bb</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"Bb\" data-f=\"nk:Bb\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · fret 1\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">1</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · fret 3\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">3</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 6\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">6</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 8\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">8</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"Bb: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"54\" r=\"2.9\" data-p=\"1\" data-fret=\"6\" cx=\"115.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"45\" r=\"3.2\" data-p=\"1\" data-fret=\"5\" cx=\"99.5\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"36\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"54\" r=\"2.9\" data-p=\"2\" data-fret=\"6\" cx=\"121.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"45\" r=\"2.9\" data-p=\"2\" data-fret=\"8\" cx=\"153.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"2.9\" data-p=\"2\" data-fret=\"8\" cx=\"153.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"3.2\" data-p=\"2\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"3.2\" data-p=\"2\" data-fret=\"6\" cx=\"118.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"3.2\" data-p=\"2\" data-fret=\"6\" cx=\"118.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"45\" r=\"2.9\" data-p=\"3\" data-fret=\"8\" cx=\"159.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"2.9\" data-p=\"3\" data-fret=\"8\" cx=\"159.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"3.2\" data-p=\"3\" data-fret=\"11\" cx=\"213.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"3.2\" data-p=\"3\" data-fret=\"10\" cx=\"194.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"36\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"27\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"18\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"9\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"C/E\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">C/E</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"C/E\" data-f=\"nk:C/E\">",
+"<button class=\"alike p0\" type=\"button\" role=\"radio\" aria-label=\"1 · open\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button class=\"alike p1\" type=\"button\" role=\"radio\" aria-label=\"2 · open\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button class=\"alike p2\" type=\"button\" role=\"radio\" aria-label=\"3 · open\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button class=\"alike p3\" type=\"button\" role=\"radio\" aria-label=\"4 · open\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">open</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"-5 0 308 63\" role=\"img\" aria-label=\"C/E: 4 positions\" style=\"width: calc(101.65%); margin-left: calc(-1.65017%);\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-open p1\" cy=\"54\" r=\"2.9\" data-p=\"1\" data-fret=\"0\" cx=\"7.4\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"45\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1 few\" cy=\"36\" r=\"1.6257575757575755\" data-p=\"1\" data-fret=\"2\" cx=\"40.7060606060606\">",
+"</circle>",
+"<circle class=\"nk-open p1 few\" cy=\"27\" r=\"1.6257575757575755\" data-p=\"1\" data-fret=\"0\" cx=\"2.206060606060607\">",
+"</circle>",
+"<circle class=\"nk-dot p1 few\" cy=\"18\" r=\"1.6257575757575755\" data-p=\"1\" data-fret=\"1\" cx=\"21.706060606060607\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"2.9\" data-p=\"1\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2 few\" cy=\"36\" r=\"1.6257575757575755\" data-p=\"2\" data-fret=\"2\" cx=\"44.2939393939394\">",
+"</circle>",
+"<circle class=\"nk-open p2 few\" cy=\"27\" r=\"1.6257575757575755\" data-p=\"2\" data-fret=\"0\" cx=\"5.793939393939395\">",
+"</circle>",
+"<circle class=\"nk-dot p2 few\" cy=\"18\" r=\"1.6257575757575755\" data-p=\"2\" data-fret=\"1\" cx=\"25.293939393939393\">",
+"</circle>",
+"<circle class=\"nk-open p2\" cy=\"9\" r=\"2.9\" data-p=\"2\" data-fret=\"0\" cx=\"7.4\">",
+"</circle>",
+"<circle class=\"nk-dot p3 few\" cy=\"36\" r=\"1.6257575757575755\" data-p=\"3\" data-fret=\"2\" cx=\"47.88181818181818\">",
+"</circle>",
+"<circle class=\"nk-open p3 few\" cy=\"27\" r=\"1.6257575757575755\" data-p=\"3\" data-fret=\"0\" cx=\"9.381818181818183\">",
+"</circle>",
+"<circle class=\"nk-dot p3 few\" cy=\"18\" r=\"1.6257575757575755\" data-p=\"3\" data-fret=\"1\" cx=\"28.881818181818183\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"2.9\" data-p=\"3\" data-fret=\"3\" cx=\"64.7\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"54\" r=\"3.6\" data-p=\"0\" data-fret=\"0\" cx=\"1\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"3.6\" data-p=\"0\" data-fret=\"3\" cx=\"58.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen few\" cy=\"36\" r=\"2.018181818181818\" data-p=\"0\" data-fret=\"2\" cx=\"37.11818181818182\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen few\" cy=\"27\" r=\"2.018181818181818\" data-p=\"0\" data-fret=\"0\" cx=\"-1.381818181818181\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen few\" cy=\"18\" r=\"2.018181818181818\" data-p=\"0\" data-fret=\"1\" cx=\"18.118181818181817\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"9\" r=\"3.6\" data-p=\"0\" data-fret=\"0\" cx=\"1\">",
+"</circle>",
+"</svg>",
+"</div>",
+"<div class=\"nk\" data-name=\"E\">",
+"<div class=\"nk-chord\">",
+"<p class=\"nk-name\">E</p>",
+"<div class=\"nk-legend\" role=\"radiogroup\" aria-label=\"E\" data-f=\"nk:E\">",
+"<button type=\"button\" role=\"radio\" aria-label=\"1 · open\" aria-checked=\"true\" tabindex=\"0\" data-p=\"0\">open</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"2 · fret 2\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"1\">2</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"3 · fret 4\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"2\">4</button>",
+"<span class=\"nk-sep\" aria-hidden=\"true\"> · </span>",
+"<button type=\"button\" role=\"radio\" aria-label=\"4 · fret 7\" aria-checked=\"false\" tabindex=\"-1\" data-p=\"3\">7</button>",
+"</div>",
+"</div>",
+"<svg class=\"neck\" viewBox=\"0 0 303 63\" role=\"img\" aria-label=\"E: 4 positions\">",
+"<line class=\"nk-string\" x1=\"14\" y1=\"9\" x2=\"299\" y2=\"9\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"18\" x2=\"299\" y2=\"18\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"27\" x2=\"299\" y2=\"27\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"36\" x2=\"299\" y2=\"36\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"45\" x2=\"299\" y2=\"45\">",
+"</line>",
+"<line class=\"nk-string\" x1=\"14\" y1=\"54\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"33\" y1=\"9\" x2=\"33\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"52\" y1=\"9\" x2=\"52\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"71\" y1=\"9\" x2=\"71\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"90\" y1=\"9\" x2=\"90\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"109\" y1=\"9\" x2=\"109\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"128\" y1=\"9\" x2=\"128\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"147\" y1=\"9\" x2=\"147\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"166\" y1=\"9\" x2=\"166\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"185\" y1=\"9\" x2=\"185\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"204\" y1=\"9\" x2=\"204\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"223\" y1=\"9\" x2=\"223\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"242\" y1=\"9\" x2=\"242\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"261\" y1=\"9\" x2=\"261\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"280\" y1=\"9\" x2=\"280\" y2=\"54\">",
+"</line>",
+"<line class=\"nk-fret\" x1=\"299\" y1=\"9\" x2=\"299\" y2=\"54\">",
+"</line>",
+"<rect class=\"nk-nut\" x=\"12.5\" y=\"8\" width=\"3\" height=\"47\">",
+"</rect>",
+"<circle class=\"nk-inlay\" cx=\"61.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"99.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"137.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"175.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"18\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"232.5\" cy=\"45\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-inlay\" cx=\"289.5\" cy=\"31.5\" r=\"1.8\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"36\" r=\"2.9\" data-p=\"1\" data-fret=\"2\" cx=\"45.7\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"27\" r=\"2.9\" data-p=\"1\" data-fret=\"4\" cx=\"77.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"18\" r=\"2.9\" data-p=\"1\" data-fret=\"5\" cx=\"96.3\">",
+"</circle>",
+"<circle class=\"nk-dot p1\" cy=\"9\" r=\"2.9\" data-p=\"1\" data-fret=\"4\" cx=\"77.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"45\" r=\"2.9\" data-p=\"2\" data-fret=\"7\" cx=\"134.3\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"36\" r=\"3.2\" data-p=\"2\" data-fret=\"6\" cx=\"118.5\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"27\" r=\"2.9\" data-p=\"2\" data-fret=\"4\" cx=\"83.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"18\" r=\"2.9\" data-p=\"2\" data-fret=\"5\" cx=\"102.7\">",
+"</circle>",
+"<circle class=\"nk-dot p2\" cy=\"9\" r=\"2.9\" data-p=\"2\" data-fret=\"4\" cx=\"83.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"45\" r=\"2.9\" data-p=\"3\" data-fret=\"7\" cx=\"140.7\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"36\" r=\"3.2\" data-p=\"3\" data-fret=\"9\" cx=\"175.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"27\" r=\"3.2\" data-p=\"3\" data-fret=\"9\" cx=\"175.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"18\" r=\"3.2\" data-p=\"3\" data-fret=\"9\" cx=\"175.5\">",
+"</circle>",
+"<circle class=\"nk-dot p3\" cy=\"9\" r=\"3.2\" data-p=\"3\" data-fret=\"7\" cx=\"137.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"54\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"45\" r=\"4.2\" data-p=\"0\" data-fret=\"2\" cx=\"42.5\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"36\" r=\"3.6\" data-p=\"0\" data-fret=\"2\" cx=\"39.3\">",
+"</circle>",
+"<circle class=\"nk-dot p0 chosen\" cy=\"27\" r=\"4.2\" data-p=\"0\" data-fret=\"1\" cx=\"23.5\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"18\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"<circle class=\"nk-open p0 chosen\" cy=\"9\" r=\"4.2\" data-p=\"0\" data-fret=\"0\" cx=\"7\">",
+"</circle>",
+"</svg>",
+"</div>",
+"</div>",
+"</aside>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"Arial|13.3333px|400|normal|normal|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"Arial|13.3333px|400|normal|normal|rgb(0, 0, 0)|rgb(149, 142, 130)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgb(236, 233, 227)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|600|normal|18.56px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|600|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|25.6px|400|normal|25.6px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|700|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|650|normal|18.56px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|rgb(100, 95, 87)|0.7px|0.8|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|0.35|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(31, 111, 235)|rgb(255, 255, 255)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(42, 138, 74)|rgb(255, 255, 255)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(138, 79, 199)|rgb(255, 255, 255)|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|rgb(31, 30, 28)|2px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(180, 68, 30)|2px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(31, 111, 235)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(138, 79, 199)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(180, 68, 30)|1.2px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(31, 111, 235)|rgb(255, 255, 255)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(42, 138, 74)|rgb(255, 255, 255)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|rgb(31, 30, 28)|1.2px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(31, 111, 235)|1.4px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(42, 138, 74)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|none|rgb(42, 138, 74)|1.4px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(138, 79, 199)|rgb(255, 255, 255)|0.6px|1|inline|visible"
+],
+"rows": [
+[
+0,
+0,
+390,
+455.75,
+0
+],
+[
+1,
+1,
+388,
+72,
+0
+],
+[
+1,
+1,
+388,
+72,
+1
+],
+[
+174,
+10,
+42,
+5,
+2
+],
+[
+17,
+23,
+364,
+50,
+3
+],
+[
+17,
+23,
+199.88,
+50,
+4
+],
+[
+20,
+26,
+47.78,
+44,
+5
+],
+[
+68.78,
+26,
+77.53,
+44,
+6
+],
+[
+147.31,
+26,
+66.56,
+44,
+6
+],
+[
+337,
+26,
+44,
+44,
+7
+],
+[
+17,
+73,
+356,
+1143.13,
+8
+],
+[
+17,
+73,
+356,
+142.02,
+8
+],
+[
+17,
+85,
+356,
+44,
+3
+],
+[
+17,
+95.41,
+11.84,
+23.19,
+9
+],
+[
+38.84,
+85,
+208.67,
+44,
+3
+],
+[
+38.84,
+85,
+44,
+44,
+10
+],
+[
+82.84,
+97.72,
+10.89,
+18.55,
+11
+],
+[
+93.73,
+85,
+44,
+44,
+12
+],
+[
+137.73,
+97.72,
+10.89,
+18.55,
+11
+],
+[
+148.63,
+85,
+44,
+44,
+12
+],
+[
+192.63,
+97.72,
+10.89,
+18.55,
+11
+],
+[
+203.52,
+85,
+44,
+44,
+12
+],
+[
+17,
+131,
+356,
+74.02,
+13
+],
+[
+33.46,
+141.57,
+334.83,
+0,
+14
+],
+[
+33.46,
+152.15,
+334.83,
+0,
+14
+],
+[
+33.46,
+162.72,
+334.83,
+0,
+14
+],
+[
+33.46,
+173.29,
+334.83,
+0,
+14
+],
+[
+33.46,
+183.87,
+334.83,
+0,
+14
+],
+[
+33.46,
+194.44,
+334.83,
+0,
+14
+],
+[
+55.78,
+141.57,
+0,
+52.87,
+14
+],
+[
+78.1,
+141.57,
+0,
+52.87,
+14
+],
+[
+100.42,
+141.57,
+0,
+52.87,
+14
+],
+[
+122.75,
+141.57,
+0,
+52.87,
+14
+],
+[
+145.07,
+141.57,
+0,
+52.87,
+14
+],
+[
+167.39,
+141.57,
+0,
+52.87,
+14
+],
+[
+189.71,
+141.57,
+0,
+52.87,
+14
+],
+[
+212.04,
+141.57,
+0,
+52.87,
+14
+],
+[
+234.36,
+141.57,
+0,
+52.87,
+14
+],
+[
+256.68,
+141.57,
+0,
+52.87,
+14
+],
+[
+279,
+141.57,
+0,
+52.87,
+14
+],
+[
+301.32,
+141.57,
+0,
+52.87,
+14
+],
+[
+323.65,
+141.57,
+0,
+52.87,
+14
+],
+[
+345.97,
+141.57,
+0,
+52.87,
+14
+],
+[
+368.29,
+141.57,
+0,
+52.87,
+14
+],
+[
+31.7,
+140.4,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+165.89,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+165.89,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+165.89,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+165.89,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+150.03,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+181.75,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+165.89,
+4.23,
+4.23,
+16
+],
+[
+89.62,
+180.46,
+6.81,
+6.81,
+17
+],
+[
+126.74,
+169.89,
+6.81,
+6.81,
+17
+],
+[
+126.74,
+159.31,
+6.81,
+6.81,
+17
+],
+[
+126.74,
+148.74,
+6.81,
+6.81,
+17
+],
+[
+85.5,
+137.81,
+7.52,
+7.52,
+17
+],
+[
+134.26,
+169.89,
+6.81,
+6.81,
+18
+],
+[
+134.26,
+159.31,
+6.81,
+6.81,
+18
+],
+[
+134.26,
+148.74,
+6.81,
+6.81,
+18
+],
+[
+193.71,
+138.17,
+6.81,
+6.81,
+18
+],
+[
+197.11,
+190.68,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+180.11,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+169.54,
+7.52,
+7.52,
+19
+],
+[
+219.44,
+158.96,
+7.52,
+7.52,
+19
+],
+[
+197.11,
+148.39,
+7.52,
+7.52,
+19
+],
+[
+201.23,
+138.17,
+6.81,
+6.81,
+19
+],
+[
+81.27,
+179.64,
+8.46,
+8.46,
+20
+],
+[
+62.01,
+168.36,
+9.87,
+9.87,
+20
+],
+[
+20.3,
+157.79,
+9.87,
+9.87,
+21
+],
+[
+39.68,
+147.21,
+9.87,
+9.87,
+20
+],
+[
+20.3,
+136.64,
+9.87,
+9.87,
+21
+],
+[
+17,
+215.02,
+356,
+143.02,
+8
+],
+[
+17,
+228.02,
+356,
+44,
+3
+],
+[
+17,
+238.42,
+26.55,
+23.19,
+9
+],
+[
+53.55,
+228.02,
+208.67,
+44,
+3
+],
+[
+53.55,
+228.02,
+44,
+44,
+10
+],
+[
+97.55,
+240.73,
+10.89,
+18.55,
+11
+],
+[
+108.44,
+228.02,
+44,
+44,
+12
+],
+[
+152.44,
+240.73,
+10.89,
+18.55,
+11
+],
+[
+163.33,
+228.02,
+44,
+44,
+12
+],
+[
+207.33,
+240.73,
+10.89,
+18.55,
+11
+],
+[
+218.22,
+228.02,
+44,
+44,
+12
+],
+[
+11.14,
+274.02,
+361.86,
+74.02,
+13
+],
+[
+33.47,
+284.59,
+334.83,
+0,
+14
+],
+[
+33.47,
+295.16,
+334.83,
+0,
+14
+],
+[
+33.47,
+305.74,
+334.83,
+0,
+14
+],
+[
+33.47,
+316.31,
+334.83,
+0,
+14
+],
+[
+33.47,
+326.88,
+334.83,
+0,
+14
+],
+[
+33.47,
+337.46,
+334.83,
+0,
+14
+],
+[
+55.79,
+284.59,
+0,
+52.87,
+14
+],
+[
+78.11,
+284.59,
+0,
+52.87,
+14
+],
+[
+100.43,
+284.59,
+0,
+52.87,
+14
+],
+[
+122.75,
+284.59,
+0,
+52.87,
+14
+],
+[
+145.08,
+284.59,
+0,
+52.87,
+14
+],
+[
+167.4,
+284.59,
+0,
+52.87,
+14
+],
+[
+189.72,
+284.59,
+0,
+52.87,
+14
+],
+[
+212.04,
+284.59,
+0,
+52.87,
+14
+],
+[
+234.36,
+284.59,
+0,
+52.87,
+14
+],
+[
+256.69,
+284.59,
+0,
+52.87,
+14
+],
+[
+279.01,
+284.59,
+0,
+52.87,
+14
+],
+[
+301.33,
+284.59,
+0,
+52.87,
+14
+],
+[
+323.65,
+284.59,
+0,
+52.87,
+14
+],
+[
+345.98,
+284.59,
+0,
+52.87,
+14
+],
+[
+368.3,
+284.59,
+0,
+52.87,
+14
+],
+[
+31.7,
+283.41,
+3.52,
+55.22,
+15
+],
+[
+87.16,
+308.91,
+4.23,
+4.23,
+16
+],
+[
+131.8,
+308.91,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+308.91,
+4.23,
+4.23,
+16
+],
+[
+221.09,
+308.91,
+4.23,
+4.23,
+16
+],
+[
+288.06,
+293.05,
+4.23,
+4.23,
+16
+],
+[
+288.06,
+324.77,
+4.23,
+4.23,
+16
+],
+[
+355.02,
+308.91,
+4.23,
+4.23,
+16
+],
+[
+19.2,
+324.36,
+5.04,
+5.04,
+22
+],
+[
+67.3,
+312.9,
+6.81,
+6.81,
+17
+],
+[
+126.75,
+302.33,
+6.81,
+6.81,
+17
+],
+[
+126.75,
+291.76,
+6.81,
+6.81,
+17
+],
+[
+126.75,
+281.18,
+6.81,
+6.81,
+17
+],
+[
+130.16,
+333.7,
+7.52,
+7.52,
+18
+],
+[
+174.8,
+323.12,
+7.52,
+7.52,
+18
+],
+[
+171.39,
+312.9,
+6.81,
+6.81,
+18
+],
+[
+134.27,
+302.33,
+6.81,
+6.81,
+18
+],
+[
+134.27,
+291.76,
+6.81,
+6.81,
+18
+],
+[
+134.27,
+281.18,
+6.81,
+6.81,
+18
+],
+[
+24.76,
+324.36,
+5.04,
+5.04,
+23
+],
+[
+178.91,
+312.9,
+6.81,
+6.81,
+19
+],
+[
+219.44,
+301.98,
+7.52,
+7.52,
+19
+],
+[
+241.77,
+291.4,
+7.52,
+7.52,
+19
+],
+[
+197.12,
+280.83,
+7.52,
+7.52,
+19
+],
+[
+13.02,
+323.75,
+6.26,
+6.26,
+24
+],
+[
+58.96,
+312.08,
+8.46,
+8.46,
+20
+],
+[
+62.01,
+300.8,
+9.87,
+9.87,
+20
+],
+[
+39.69,
+290.23,
+9.87,
+9.87,
+20
+],
+[
+20.31,
+279.65,
+9.87,
+9.87,
+21
+],
+[
+17,
+358.03,
+356,
+143.02,
+8
+],
+[
+17,
+371.03,
+356,
+44,
+3
+],
+[
+17,
+381.44,
+9.39,
+23.19,
+9
+],
+[
+36.39,
+371.03,
+208.67,
+44,
+3
+],
+[
+36.39,
+371.03,
+44,
+44,
+10
+],
+[
+80.39,
+383.75,
+10.89,
+18.55,
+11
+],
+[
+91.28,
+371.03,
+44,
+44,
+12
+],
+[
+135.28,
+383.75,
+10.89,
+18.55,
+11
+],
+[
+146.17,
+371.03,
+44,
+44,
+12
+],
+[
+190.17,
+383.75,
+10.89,
+18.55,
+11
+],
+[
+201.06,
+371.03,
+44,
+44,
+12
+],
+[
+17,
+417.03,
+356,
+74.02,
+13
+],
+[
+33.46,
+427.6,
+334.83,
+0,
+14
+],
+[
+33.46,
+438.18,
+334.83,
+0,
+14
+],
+[
+33.46,
+448.75,
+334.83,
+0,
+14
+],
+[
+33.46,
+459.33,
+334.83,
+0,
+14
+],
+[
+33.46,
+469.9,
+334.83,
+0,
+14
+],
+[
+33.46,
+480.47,
+334.83,
+0,
+14
+],
+[
+55.78,
+427.6,
+0,
+52.87,
+14
+],
+[
+78.1,
+427.6,
+0,
+52.87,
+14
+],
+[
+100.42,
+427.6,
+0,
+52.87,
+14
+],
+[
+122.75,
+427.6,
+0,
+52.87,
+14
+],
+[
+145.07,
+427.6,
+0,
+52.87,
+14
+],
+[
+167.39,
+427.6,
+0,
+52.87,
+14
+],
+[
+189.71,
+427.6,
+0,
+52.87,
+14
+],
+[
+212.04,
+427.6,
+0,
+52.87,
+14
+],
+[
+234.36,
+427.6,
+0,
+52.87,
+14
+],
+[
+256.68,
+427.6,
+0,
+52.87,
+14
+],
+[
+279,
+427.6,
+0,
+52.87,
+14
+],
+[
+301.32,
+427.6,
+0,
+52.87,
+14
+],
+[
+323.65,
+427.6,
+0,
+52.87,
+14
+],
+[
+345.97,
+427.6,
+0,
+52.87,
+14
+],
+[
+368.29,
+427.6,
+0,
+52.87,
+14
+],
+[
+31.7,
+426.43,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+451.92,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+451.92,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+451.92,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+451.92,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+436.06,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+467.78,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+451.92,
+4.23,
+4.23,
+16
+],
+[
+86.74,
+456.8,
+5.04,
+5.04,
+25
+],
+[
+67.29,
+445.35,
+6.81,
+6.81,
+17
+],
+[
+44.97,
+434.77,
+6.81,
+6.81,
+17
+],
+[
+44.97,
+424.2,
+6.81,
+6.81,
+17
+],
+[
+92.31,
+456.8,
+5.04,
+5.04,
+26
+],
+[
+126.74,
+445.35,
+6.81,
+6.81,
+18
+],
+[
+149.06,
+434.77,
+6.81,
+6.81,
+18
+],
+[
+126.74,
+424.2,
+6.81,
+6.81,
+18
+],
+[
+197.11,
+466.14,
+7.52,
+7.52,
+19
+],
+[
+174.79,
+455.57,
+7.52,
+7.52,
+19
+],
+[
+134.26,
+445.35,
+6.81,
+6.81,
+19
+],
+[
+156.58,
+434.77,
+6.81,
+6.81,
+19
+],
+[
+134.26,
+424.2,
+6.81,
+6.81,
+19
+],
+[
+39.68,
+475.54,
+9.87,
+9.87,
+20
+],
+[
+84.33,
+464.97,
+9.87,
+9.87,
+20
+],
+[
+80.57,
+456.2,
+6.26,
+6.26,
+27
+],
+[
+58.95,
+444.52,
+8.46,
+8.46,
+20
+],
+[
+36.63,
+433.95,
+8.46,
+8.46,
+20
+],
+[
+36.63,
+423.38,
+8.46,
+8.46,
+20
+],
+[
+17,
+501.05,
+356,
+143.02,
+8
+],
+[
+17,
+514.05,
+356,
+44,
+3
+],
+[
+17,
+524.45,
+21.31,
+23.19,
+9
+],
+[
+48.31,
+514.05,
+208.67,
+44,
+3
+],
+[
+48.31,
+514.05,
+44,
+44,
+10
+],
+[
+92.31,
+526.77,
+10.89,
+18.55,
+11
+],
+[
+103.2,
+514.05,
+44,
+44,
+12
+],
+[
+147.2,
+526.77,
+10.89,
+18.55,
+11
+],
+[
+158.09,
+514.05,
+44,
+44,
+12
+],
+[
+202.09,
+526.77,
+10.89,
+18.55,
+11
+],
+[
+212.98,
+514.05,
+44,
+44,
+12
+],
+[
+17,
+560.05,
+356,
+74.02,
+13
+],
+[
+33.46,
+570.62,
+334.83,
+0,
+14
+],
+[
+33.46,
+581.19,
+334.83,
+0,
+14
+],
+[
+33.46,
+591.77,
+334.83,
+0,
+14
+],
+[
+33.46,
+602.34,
+334.83,
+0,
+14
+],
+[
+33.46,
+612.92,
+334.83,
+0,
+14
+],
+[
+33.46,
+623.49,
+334.83,
+0,
+14
+],
+[
+55.78,
+570.62,
+0,
+52.87,
+14
+],
+[
+78.1,
+570.62,
+0,
+52.87,
+14
+],
+[
+100.42,
+570.62,
+0,
+52.87,
+14
+],
+[
+122.75,
+570.62,
+0,
+52.87,
+14
+],
+[
+145.07,
+570.62,
+0,
+52.87,
+14
+],
+[
+167.39,
+570.62,
+0,
+52.87,
+14
+],
+[
+189.71,
+570.62,
+0,
+52.87,
+14
+],
+[
+212.04,
+570.62,
+0,
+52.87,
+14
+],
+[
+234.36,
+570.62,
+0,
+52.87,
+14
+],
+[
+256.68,
+570.62,
+0,
+52.87,
+14
+],
+[
+279,
+570.62,
+0,
+52.87,
+14
+],
+[
+301.32,
+570.62,
+0,
+52.87,
+14
+],
+[
+323.65,
+570.62,
+0,
+52.87,
+14
+],
+[
+345.97,
+570.62,
+0,
+52.87,
+14
+],
+[
+368.29,
+570.62,
+0,
+52.87,
+14
+],
+[
+31.7,
+569.45,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+594.94,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+594.94,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+594.94,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+594.94,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+579.08,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+610.8,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+594.94,
+4.23,
+4.23,
+16
+],
+[
+89.62,
+620.08,
+6.81,
+6.81,
+17
+],
+[
+126.74,
+609.51,
+6.81,
+6.81,
+17
+],
+[
+85.5,
+598.58,
+7.52,
+7.52,
+17
+],
+[
+107.83,
+588.01,
+7.52,
+7.52,
+17
+],
+[
+85.5,
+577.43,
+7.52,
+7.52,
+17
+],
+[
+85.5,
+566.86,
+7.52,
+7.52,
+17
+],
+[
+134.26,
+609.51,
+6.81,
+6.81,
+18
+],
+[
+130.15,
+598.58,
+7.52,
+7.52,
+18
+],
+[
+174.79,
+588.01,
+7.52,
+7.52,
+18
+],
+[
+152.47,
+577.43,
+7.52,
+7.52,
+18
+],
+[
+174.79,
+566.86,
+7.52,
+7.52,
+18
+],
+[
+241.76,
+619.73,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+609.16,
+7.52,
+7.52,
+19
+],
+[
+286.4,
+598.58,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+588.01,
+7.52,
+7.52,
+19
+],
+[
+286.4,
+577.43,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+566.86,
+7.52,
+7.52,
+19
+],
+[
+81.27,
+619.26,
+8.46,
+8.46,
+20
+],
+[
+62.01,
+607.98,
+9.87,
+9.87,
+20
+],
+[
+20.3,
+597.41,
+9.87,
+9.87,
+21
+],
+[
+20.3,
+586.83,
+9.87,
+9.87,
+21
+],
+[
+20.3,
+576.26,
+9.87,
+9.87,
+21
+],
+[
+39.68,
+565.69,
+9.87,
+9.87,
+20
+],
+[
+17,
+644.06,
+356,
+143.02,
+8
+],
+[
+17,
+657.06,
+356,
+44,
+3
+],
+[
+17,
+667.47,
+35.47,
+23.19,
+9
+],
+[
+62.47,
+657.06,
+208.67,
+44,
+3
+],
+[
+62.47,
+657.06,
+44,
+44,
+10
+],
+[
+106.47,
+669.78,
+10.89,
+18.55,
+11
+],
+[
+117.36,
+657.06,
+44,
+44,
+12
+],
+[
+161.36,
+669.78,
+10.89,
+18.55,
+11
+],
+[
+172.25,
+657.06,
+44,
+44,
+12
+],
+[
+216.25,
+669.78,
+10.89,
+18.55,
+11
+],
+[
+227.14,
+657.06,
+44,
+44,
+12
+],
+[
+17,
+703.06,
+356,
+74.02,
+13
+],
+[
+33.46,
+713.64,
+334.83,
+0,
+14
+],
+[
+33.46,
+724.21,
+334.83,
+0,
+14
+],
+[
+33.46,
+734.78,
+334.83,
+0,
+14
+],
+[
+33.46,
+745.36,
+334.83,
+0,
+14
+],
+[
+33.46,
+755.93,
+334.83,
+0,
+14
+],
+[
+33.46,
+766.5,
+334.83,
+0,
+14
+],
+[
+55.78,
+713.64,
+0,
+52.87,
+14
+],
+[
+78.1,
+713.64,
+0,
+52.87,
+14
+],
+[
+100.42,
+713.64,
+0,
+52.87,
+14
+],
+[
+122.75,
+713.64,
+0,
+52.87,
+14
+],
+[
+145.07,
+713.64,
+0,
+52.87,
+14
+],
+[
+167.39,
+713.64,
+0,
+52.87,
+14
+],
+[
+189.71,
+713.64,
+0,
+52.87,
+14
+],
+[
+212.04,
+713.64,
+0,
+52.87,
+14
+],
+[
+234.36,
+713.64,
+0,
+52.87,
+14
+],
+[
+256.68,
+713.64,
+0,
+52.87,
+14
+],
+[
+279,
+713.64,
+0,
+52.87,
+14
+],
+[
+301.32,
+713.64,
+0,
+52.87,
+14
+],
+[
+323.65,
+713.64,
+0,
+52.87,
+14
+],
+[
+345.97,
+713.64,
+0,
+52.87,
+14
+],
+[
+368.29,
+713.64,
+0,
+52.87,
+14
+],
+[
+31.7,
+712.46,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+737.96,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+737.96,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+737.96,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+737.96,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+722.1,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+753.82,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+737.96,
+4.23,
+4.23,
+16
+],
+[
+21.47,
+741.6,
+7.52,
+7.52,
+28
+],
+[
+63.18,
+731.02,
+7.52,
+7.52,
+17
+],
+[
+40.86,
+720.45,
+7.52,
+7.52,
+17
+],
+[
+40.86,
+709.88,
+7.52,
+7.52,
+17
+],
+[
+130.15,
+752.17,
+7.52,
+7.52,
+18
+],
+[
+171.39,
+741.95,
+6.81,
+6.81,
+18
+],
+[
+130.15,
+731.02,
+7.52,
+7.52,
+18
+],
+[
+149.06,
+720.8,
+6.81,
+6.81,
+18
+],
+[
+130.15,
+709.88,
+7.52,
+7.52,
+18
+],
+[
+178.9,
+741.95,
+6.81,
+6.81,
+19
+],
+[
+174.79,
+731.02,
+7.52,
+7.52,
+19
+],
+[
+156.58,
+720.8,
+6.81,
+6.81,
+19
+],
+[
+197.11,
+709.88,
+7.52,
+7.52,
+19
+],
+[
+240.58,
+761.57,
+9.87,
+9.87,
+20
+],
+[
+240.58,
+740.42,
+9.87,
+9.87,
+20
+],
+[
+240.58,
+729.85,
+9.87,
+9.87,
+20
+],
+[
+240.58,
+719.28,
+9.87,
+9.87,
+20
+],
+[
+17,
+787.08,
+356,
+143.02,
+8
+],
+[
+17,
+800.08,
+356,
+44,
+3
+],
+[
+17,
+810.48,
+20.67,
+23.19,
+9
+],
+[
+47.67,
+800.08,
+208.67,
+44,
+3
+],
+[
+47.67,
+800.08,
+44,
+44,
+10
+],
+[
+91.67,
+812.8,
+10.89,
+18.55,
+11
+],
+[
+102.56,
+800.08,
+44,
+44,
+12
+],
+[
+146.56,
+812.8,
+10.89,
+18.55,
+11
+],
+[
+157.45,
+800.08,
+44,
+44,
+12
+],
+[
+201.45,
+812.8,
+10.89,
+18.55,
+11
+],
+[
+212.34,
+800.08,
+44,
+44,
+12
+],
+[
+17,
+846.08,
+356,
+74.02,
+13
+],
+[
+33.46,
+856.65,
+334.83,
+0,
+14
+],
+[
+33.46,
+867.23,
+334.83,
+0,
+14
+],
+[
+33.46,
+877.8,
+334.83,
+0,
+14
+],
+[
+33.46,
+888.37,
+334.83,
+0,
+14
+],
+[
+33.46,
+898.95,
+334.83,
+0,
+14
+],
+[
+33.46,
+909.52,
+334.83,
+0,
+14
+],
+[
+55.78,
+856.65,
+0,
+52.87,
+14
+],
+[
+78.1,
+856.65,
+0,
+52.87,
+14
+],
+[
+100.42,
+856.65,
+0,
+52.87,
+14
+],
+[
+122.75,
+856.65,
+0,
+52.87,
+14
+],
+[
+145.07,
+856.65,
+0,
+52.87,
+14
+],
+[
+167.39,
+856.65,
+0,
+52.87,
+14
+],
+[
+189.71,
+856.65,
+0,
+52.87,
+14
+],
+[
+212.04,
+856.65,
+0,
+52.87,
+14
+],
+[
+234.36,
+856.65,
+0,
+52.87,
+14
+],
+[
+256.68,
+856.65,
+0,
+52.87,
+14
+],
+[
+279,
+856.65,
+0,
+52.87,
+14
+],
+[
+301.32,
+856.65,
+0,
+52.87,
+14
+],
+[
+323.65,
+856.65,
+0,
+52.87,
+14
+],
+[
+345.97,
+856.65,
+0,
+52.87,
+14
+],
+[
+368.29,
+856.65,
+0,
+52.87,
+14
+],
+[
+31.7,
+855.48,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+880.97,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+880.97,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+880.97,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+880.97,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+865.11,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+896.83,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+880.97,
+4.23,
+4.23,
+16
+],
+[
+149.06,
+906.11,
+6.81,
+6.81,
+17
+],
+[
+130.15,
+895.19,
+7.52,
+7.52,
+17
+],
+[
+89.62,
+884.97,
+6.81,
+6.81,
+17
+],
+[
+89.62,
+874.39,
+6.81,
+6.81,
+17
+],
+[
+89.62,
+863.82,
+6.81,
+6.81,
+17
+],
+[
+156.58,
+906.11,
+6.81,
+6.81,
+18
+],
+[
+193.71,
+895.54,
+6.81,
+6.81,
+18
+],
+[
+193.71,
+884.97,
+6.81,
+6.81,
+18
+],
+[
+174.79,
+874.04,
+7.52,
+7.52,
+18
+],
+[
+152.47,
+863.47,
+7.52,
+7.52,
+18
+],
+[
+152.47,
+852.89,
+7.52,
+7.52,
+18
+],
+[
+201.23,
+895.54,
+6.81,
+6.81,
+19
+],
+[
+201.23,
+884.97,
+6.81,
+6.81,
+19
+],
+[
+241.76,
+874.04,
+7.52,
+7.52,
+19
+],
+[
+264.08,
+863.47,
+7.52,
+7.52,
+19
+],
+[
+241.76,
+852.89,
+7.52,
+7.52,
+19
+],
+[
+39.68,
+894.01,
+9.87,
+9.87,
+20
+],
+[
+81.27,
+884.14,
+8.46,
+8.46,
+20
+],
+[
+81.27,
+873.57,
+8.46,
+8.46,
+20
+],
+[
+81.27,
+863,
+8.46,
+8.46,
+20
+],
+[
+39.68,
+851.72,
+9.87,
+9.87,
+20
+],
+[
+17,
+930.09,
+356,
+143.02,
+8
+],
+[
+17,
+943.09,
+356,
+44,
+3
+],
+[
+17,
+953.5,
+27.77,
+23.19,
+9
+],
+[
+54.77,
+943.09,
+208.67,
+44,
+3
+],
+[
+54.77,
+943.09,
+44,
+44,
+10
+],
+[
+98.77,
+955.81,
+10.89,
+18.55,
+11
+],
+[
+109.66,
+943.09,
+44,
+44,
+12
+],
+[
+153.66,
+955.81,
+10.89,
+18.55,
+11
+],
+[
+164.55,
+943.09,
+44,
+44,
+12
+],
+[
+208.55,
+955.81,
+10.89,
+18.55,
+11
+],
+[
+219.44,
+943.09,
+44,
+44,
+12
+],
+[
+11.14,
+989.09,
+361.86,
+74.02,
+13
+],
+[
+33.47,
+999.67,
+334.83,
+0,
+14
+],
+[
+33.47,
+1010.24,
+334.83,
+0,
+14
+],
+[
+33.47,
+1020.81,
+334.83,
+0,
+14
+],
+[
+33.47,
+1031.39,
+334.83,
+0,
+14
+],
+[
+33.47,
+1041.96,
+334.83,
+0,
+14
+],
+[
+33.47,
+1052.54,
+334.83,
+0,
+14
+],
+[
+55.79,
+999.67,
+0,
+52.87,
+14
+],
+[
+78.11,
+999.67,
+0,
+52.87,
+14
+],
+[
+100.43,
+999.67,
+0,
+52.87,
+14
+],
+[
+122.75,
+999.67,
+0,
+52.87,
+14
+],
+[
+145.08,
+999.67,
+0,
+52.87,
+14
+],
+[
+167.4,
+999.67,
+0,
+52.87,
+14
+],
+[
+189.72,
+999.67,
+0,
+52.87,
+14
+],
+[
+212.04,
+999.67,
+0,
+52.87,
+14
+],
+[
+234.36,
+999.67,
+0,
+52.87,
+14
+],
+[
+256.69,
+999.67,
+0,
+52.87,
+14
+],
+[
+279.01,
+999.67,
+0,
+52.87,
+14
+],
+[
+301.33,
+999.67,
+0,
+52.87,
+14
+],
+[
+323.65,
+999.67,
+0,
+52.87,
+14
+],
+[
+345.98,
+999.67,
+0,
+52.87,
+14
+],
+[
+368.3,
+999.67,
+0,
+52.87,
+14
+],
+[
+31.7,
+998.49,
+3.52,
+55.22,
+15
+],
+[
+87.16,
+1023.99,
+4.23,
+4.23,
+16
+],
+[
+131.8,
+1023.99,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+1023.99,
+4.23,
+4.23,
+16
+],
+[
+221.09,
+1023.99,
+4.23,
+4.23,
+16
+],
+[
+288.06,
+1008.13,
+4.23,
+4.23,
+16
+],
+[
+288.06,
+1039.85,
+4.23,
+4.23,
+16
+],
+[
+355.02,
+1023.99,
+4.23,
+4.23,
+16
+],
+[
+22.3,
+1049.13,
+6.81,
+6.81,
+28
+],
+[
+89.62,
+1038.55,
+6.81,
+6.81,
+17
+],
+[
+62.93,
+1029.48,
+3.82,
+3.82,
+25
+],
+[
+17.7,
+1018.9,
+3.82,
+3.82,
+22
+],
+[
+40.61,
+1008.33,
+3.82,
+3.82,
+25
+],
+[
+82.1,
+996.26,
+6.81,
+6.81,
+17
+],
+[
+67.15,
+1029.48,
+3.82,
+3.82,
+26
+],
+[
+21.91,
+1018.9,
+3.82,
+3.82,
+29
+],
+[
+44.82,
+1008.33,
+3.82,
+3.82,
+26
+],
+[
+22.3,
+996.26,
+6.81,
+6.81,
+30
+],
+[
+71.36,
+1029.48,
+3.82,
+3.82,
+31
+],
+[
+26.13,
+1018.9,
+3.82,
+3.82,
+23
+],
+[
+49.04,
+1008.33,
+3.82,
+3.82,
+31
+],
+[
+89.62,
+996.26,
+6.81,
+6.81,
+19
+],
+[
+13.96,
+1048.31,
+8.46,
+8.46,
+21
+],
+[
+81.28,
+1037.73,
+8.46,
+8.46,
+20
+],
+[
+58.25,
+1029.02,
+4.74,
+4.74,
+27
+],
+[
+13.02,
+1018.44,
+4.74,
+4.74,
+24
+],
+[
+35.93,
+1007.87,
+4.74,
+4.74,
+27
+],
+[
+13.96,
+995.44,
+8.46,
+8.46,
+21
+],
+[
+17,
+1073.11,
+356,
+143.02,
+8
+],
+[
+17,
+1086.11,
+356,
+44,
+3
+],
+[
+17,
+1096.52,
+9.72,
+23.19,
+9
+],
+[
+36.72,
+1086.11,
+208.67,
+44,
+3
+],
+[
+36.72,
+1086.11,
+44,
+44,
+10
+],
+[
+80.72,
+1098.83,
+10.89,
+18.55,
+11
+],
+[
+91.61,
+1086.11,
+44,
+44,
+12
+],
+[
+135.61,
+1098.83,
+10.89,
+18.55,
+11
+],
+[
+146.5,
+1086.11,
+44,
+44,
+12
+],
+[
+190.5,
+1098.83,
+10.89,
+18.55,
+11
+],
+[
+201.39,
+1086.11,
+44,
+44,
+12
+],
+[
+17,
+1132.11,
+356,
+74.02,
+13
+],
+[
+33.46,
+1142.68,
+334.83,
+0,
+14
+],
+[
+33.46,
+1153.26,
+334.83,
+0,
+14
+],
+[
+33.46,
+1163.83,
+334.83,
+0,
+14
+],
+[
+33.46,
+1174.4,
+334.83,
+0,
+14
+],
+[
+33.46,
+1184.98,
+334.83,
+0,
+14
+],
+[
+33.46,
+1195.55,
+334.83,
+0,
+14
+],
+[
+55.78,
+1142.68,
+0,
+52.87,
+14
+],
+[
+78.1,
+1142.68,
+0,
+52.87,
+14
+],
+[
+100.42,
+1142.68,
+0,
+52.87,
+14
+],
+[
+122.75,
+1142.68,
+0,
+52.87,
+14
+],
+[
+145.07,
+1142.68,
+0,
+52.87,
+14
+],
+[
+167.39,
+1142.68,
+0,
+52.87,
+14
+],
+[
+189.71,
+1142.68,
+0,
+52.87,
+14
+],
+[
+212.04,
+1142.68,
+0,
+52.87,
+14
+],
+[
+234.36,
+1142.68,
+0,
+52.87,
+14
+],
+[
+256.68,
+1142.68,
+0,
+52.87,
+14
+],
+[
+279,
+1142.68,
+0,
+52.87,
+14
+],
+[
+301.32,
+1142.68,
+0,
+52.87,
+14
+],
+[
+323.65,
+1142.68,
+0,
+52.87,
+14
+],
+[
+345.97,
+1142.68,
+0,
+52.87,
+14
+],
+[
+368.29,
+1142.68,
+0,
+52.87,
+14
+],
+[
+31.7,
+1141.51,
+3.52,
+55.22,
+15
+],
+[
+87.15,
+1167,
+4.23,
+4.23,
+16
+],
+[
+131.79,
+1167,
+4.23,
+4.23,
+16
+],
+[
+176.44,
+1167,
+4.23,
+4.23,
+16
+],
+[
+221.08,
+1167,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+1151.14,
+4.23,
+4.23,
+16
+],
+[
+288.05,
+1182.86,
+4.23,
+4.23,
+16
+],
+[
+355.01,
+1167,
+4.23,
+4.23,
+16
+],
+[
+67.29,
+1171,
+6.81,
+6.81,
+17
+],
+[
+104.42,
+1160.42,
+6.81,
+6.81,
+17
+],
+[
+126.74,
+1149.85,
+6.81,
+6.81,
+17
+],
+[
+104.42,
+1139.28,
+6.81,
+6.81,
+17
+],
+[
+171.39,
+1181.57,
+6.81,
+6.81,
+18
+],
+[
+152.47,
+1170.64,
+7.52,
+7.52,
+18
+],
+[
+111.94,
+1160.42,
+6.81,
+6.81,
+18
+],
+[
+134.26,
+1149.85,
+6.81,
+6.81,
+18
+],
+[
+111.94,
+1139.28,
+6.81,
+6.81,
+18
+],
+[
+178.9,
+1181.57,
+6.81,
+6.81,
+19
+],
+[
+219.44,
+1170.64,
+7.52,
+7.52,
+19
+],
+[
+219.44,
+1160.07,
+7.52,
+7.52,
+19
+],
+[
+219.44,
+1149.5,
+7.52,
+7.52,
+19
+],
+[
+174.79,
+1138.92,
+7.52,
+7.52,
+19
+],
+[
+20.3,
+1190.62,
+9.87,
+9.87,
+21
+],
+[
+62.01,
+1180.04,
+9.87,
+9.87,
+20
+],
+[
+58.95,
+1170.17,
+8.46,
+8.46,
+20
+],
+[
+39.68,
+1158.9,
+9.87,
+9.87,
+20
+],
+[
+20.3,
+1148.32,
+9.87,
+9.87,
+21
+],
+[
+20.3,
+1137.75,
+9.87,
+9.87,
+21
+]
+]
+}
+}

@@ -1,0 +1,135 @@
+[
+ {
+  "id": "guitar",
+  "name": "Guitar",
+  "kind": "strings",
+  "capo": true,
+  "shapes": "",
+  "offset": 0,
+  "easy": null,
+  "voice": "guitar",
+  "sounds": 0,
+  "about": "Standard tuning, E A D G B E.",
+  "tab": "Guitar",
+  "tuning": [
+   40,
+   45,
+   50,
+   55,
+   59,
+   64
+  ]
+ },
+ {
+  "id": "ukulele",
+  "name": "Ukulele",
+  "kind": "strings",
+  "capo": true,
+  "shapes": "ukulele:",
+  "offset": 0,
+  "easy": "ukulele",
+  "voice": "ukulele",
+  "sounds": 0,
+  "about": "G C E A, high G.",
+  "tab": "Ukulele",
+  "tuning": [
+   67,
+   60,
+   64,
+   69
+  ],
+  "near": {}
+ },
+ {
+  "id": "ukulele-low-g",
+  "name": "Ukulele, low G",
+  "kind": "strings",
+  "capo": true,
+  "shapes": "ukulele:",
+  "offset": 0,
+  "easy": "ukulele",
+  "voice": "ukulele",
+  "sounds": 0,
+  "about": "G C E A, low G.",
+  "tab": "Ukulele",
+  "tuning": [
+   55,
+   60,
+   64,
+   69
+  ],
+  "near": {}
+ },
+ {
+  "id": "baritone",
+  "name": "Baritone ukulele",
+  "kind": "strings",
+  "capo": true,
+  "shapes": "ukulele:",
+  "offset": 5,
+  "easy": "baritone",
+  "voice": "ukulele",
+  "sounds": 0,
+  "about": "D G B E, a guitar's top 4 strings: ukulele shapes, named a 4th lower.",
+  "tab": "Baritone",
+  "tuning": [
+   50,
+   55,
+   59,
+   64
+  ],
+  "near": {}
+ },
+ {
+  "id": "piano",
+  "name": "Piano",
+  "kind": "keys",
+  "capo": false,
+  "shapes": "piano:",
+  "offset": 0,
+  "easy": null,
+  "voice": "piano",
+  "sounds": 0,
+  "about": "Chords as they sound, capo folded in: root position, 2 inversions, a left-hand bass.",
+  "tab": "Piano"
+ },
+ {
+  "id": "harmonica",
+  "name": "Harmonica",
+  "kind": "harmonica",
+  "capo": false,
+  "shapes": "",
+  "offset": 0,
+  "easy": null,
+  "voice": "reed",
+  "sounds": 0,
+  "about": "10-hole diatonic, Richter tuned: the harps for the song in their positions, each chord's holes on the one chosen.",
+  "tab": "Harmonica"
+ },
+ {
+  "id": "flute",
+  "name": "Flute",
+  "kind": "wind",
+  "capo": false,
+  "shapes": "",
+  "offset": 0,
+  "easy": null,
+  "voice": "flute",
+  "sounds": 0,
+  "about": "Concert flute, as the song sounds: the key's scale and each chord's notes, fingered.",
+  "tab": "Flute"
+ },
+ {
+  "id": "recorder",
+  "name": "Recorder",
+  "kind": "wind",
+  "capo": false,
+  "shapes": "",
+  "offset": 0,
+  "easy": null,
+  "voice": "recorder",
+  "sounds": 12,
+  "about": "Soprano recorder, baroque or German fingering. Sounds an octave above the notes it reads.",
+  "tab": "Recorder"
+ }
+]

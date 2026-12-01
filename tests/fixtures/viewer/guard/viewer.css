@@ -1,0 +1,1311 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --raised: #f0eee9;
+  --text: #1f1e1c;
+  --muted: #645f57;
+  --border: #e1ddd5;
+  --border-strong: #958e82;  /* a control's own edge: a stepper, a select, a switch off (3:1) */
+  --grip: #958e82;  /* the overlay's sheet's handle (3:1) */
+  --sunk: #ece9e3;  /* a segmented control's track */
+  --seg-on: #ffffff;  /* its chosen segment */
+  --knob: #ffffff;  /* a switch's knob, off */
+  --orig-edge: #8a8378;  /* the song's own mode, among the modes */
+  --orig-bg: #f1eee8;
+  --accent: #b4441e;
+  --accent-soft: #efd9cf;
+  --on-accent: #ffffff;
+  --focus: #1f6feb;
+  --mark: #fde8cd;
+  --sung: #fdf1e4;  /* the line being sung, behind its words and chords (4.5:1 for both) */
+  --fs: 18px;
+  --p1: #b4441e;
+  --p2: #1f6feb;
+  --p3: #2a8a4a;
+  --p4: #8a4fc7;
+  --home: #1c7a3c;
+  --away: #1b5fc1;
+  --away-soft: #dce6f8;  /* a harp's draw run, as --accent-soft is its blow run's (the overlay) */
+  --on-away: #ffffff;
+  --pull: #973b9d;
+  --kb-white: #fdfcfa;
+  --kb-black: #2b2926;
+  --off: #a3261b;  /* a note from outside the key, in a numeral's tooltip */
+  --off-bg: #fbe1dd;
+  --kb-lit: #8a8378;  /* a key lit for a chord from outside the key: apart from the white keys and the black */
+}
+/* The dark palette is the screen's alone: printed, a page keeps the light one, whatever the screen's scheme. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131312;
+    --surface: #1d1c1b;
+    --raised: #292826;
+    --text: #edebe7;
+    --muted: #aaa59c;
+    --border: #363431;
+    --border-strong: #4b4844;
+    --grip: #7d776f;
+    --sunk: #181716;
+    --seg-on: #292826;
+    --knob: #d8d4cc;
+    --orig-edge: #8f8a82;
+    --orig-bg: #2f2d2a;
+    --accent: #f0895c;
+    --accent-soft: #4a2a1c;
+    --on-accent: #1b0e07;
+    --focus: #6ea8fe;
+    --mark: #4d3416;
+    --sung: #2f2418;
+    --p1: #f0895c;
+    --p2: #6ea8fe;
+    --p3: #5fcf85;
+    --p4: #c79bf2;
+    --kb-white: #d6d2cb;
+    --kb-black: #262422;
+    --home: #b8f2c7;
+    --away: #a0c6ff;
+    --away-soft: #1b2a44;
+    --on-away: #0b1a33;
+    --pull: #cc8ad9;
+    --off: #ff9d92;
+    --off-bg: #3d1713;
+    --kb-lit: #7d786f;
+  }
+}
+/* Dark chosen (html[data-theme], screen.js): the same palette again, which a media query and an attribute can't share
+   one selector for; test_viewer_theme.py fails on any token one copy lacks. Under @media screen, so paper is light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #131312;
+    --surface: #1d1c1b;
+    --raised: #292826;
+    --text: #edebe7;
+    --muted: #aaa59c;
+    --border: #363431;
+    --border-strong: #4b4844;
+    --grip: #7d776f;
+    --sunk: #181716;
+    --seg-on: #292826;
+    --knob: #d8d4cc;
+    --orig-edge: #8f8a82;
+    --orig-bg: #2f2d2a;
+    --accent: #f0895c;
+    --accent-soft: #4a2a1c;
+    --on-accent: #1b0e07;
+    --focus: #6ea8fe;
+    --mark: #4d3416;
+    --sung: #2f2418;
+    --p1: #f0895c;
+    --p2: #6ea8fe;
+    --p3: #5fcf85;
+    --p4: #c79bf2;
+    --kb-white: #d6d2cb;
+    --kb-black: #262422;
+    --home: #b8f2c7;
+    --away: #a0c6ff;
+    --away-soft: #1b2a44;
+    --on-away: #0b1a33;
+    --pull: #cc8ad9;
+    --off: #ff9d92;
+    --off-bg: #3d1713;
+    --kb-lit: #7d786f;
+  }
+}
+:root[data-theme="light"] { color-scheme: light; }
+/* On paper: the light palette's colour scheme for the browser's own parts too, and a margin on every side, which
+   Android's print framework gives a WebView's page none of (a sheet, a songbook and a harmonica tab's page alike:
+   each inlines this stylesheet first). */
+@media print { :root { color-scheme: light; } }
+@page { margin: 15mm; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; }  /* no blue flash on a tap, as on the computer (the owner's ask, 2026-11-23) */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Room for the bar (--foot: its height and the screen's safe area) and a little more, and the pill's while it shows
+   (below 1200 px: from 1200 px it sits under the toolbar, and the page keeps no room for it at its foot, so a song laid
+   out again while it shows keeps its columns); then half a screen past the song's end (::after), so its last lines can
+   come up to the middle of the screen. Never in the padding: layout() reads that as the bar's room. */
+.page { max-width: 760px; margin: 0 auto; padding: 0 16px calc(var(--foot) + 19px + var(--pill)); }
+.page::after { content: ""; display: block; height: 50vh; }
+
+/* The title block. */
+.head { padding: 6px 0 4px; }
+.back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+  margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; }
+.head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.artist { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+/* The artist's name, a link to the library page on their songs (page.py artist_line): the line as it was, underlined
+   in the text's colour under the pointer or the focus; a thumb's target, 44 px either way, that reaches over the gaps
+   above and below its line and moves nothing (its padding and margins cancel out), over the lines beside it for a
+   finger (positioned: the key line under it would take a touch at its foot). The focus ring goes round the name
+   alone, as round the whole target it would cross the title. */
+.artist a { position: relative; display: inline-block; min-width: 44px; padding: calc((44px - 1lh) / 2) 0;
+  margin: calc((1lh - 44px) / 2) 0; text-decoration: none; text-underline-offset: 2px; }
+.artist a:hover, .artist a:focus-visible { color: var(--text); text-decoration: underline; }
+.artist a:focus-visible { outline: none; }
+.artist a:focus-visible > span { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+/* The header's facts: a harmonica tab's one line (harptab_page.py, p.facts); a sheet's three, Tuning, Capo and Key
+   (page.py facts_html, dl.facts), each a label and its value, the labels muted in a column as wide as the longest,
+   a value in the text's colour, wrapping anywhere rather than widen a phone's page (a long tuning the notes name). */
+.facts { margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+.facts:empty { display: none; }
+.facts b { color: var(--text); font-weight: 650; }
+.facts .from { font-size: .8rem; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 10px 0 0; padding-top: 8px;
+  border-top: 1px solid var(--border); font-size: .9rem; }
+dl.facts .fact { display: contents; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+dl.facts .from { color: var(--muted); }
+/* The version line, under the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
+   the song keeps with how many of it, in the muted colour, the library card's glyphs; the whole a button that opens
+   the list. On a narrow screen the line wraps between its parts rather than widen the page, and the icons go under
+   it. */
+.versions { display: flex; align-items: center; margin: 6px 0 0; }
+.vnow { flex: 0 1 auto; min-width: 0; min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 8px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: .88rem; line-height: 1.3; text-align: start; font-variant-numeric: tabular-nums; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+#ver-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+#ver-line > span { min-width: 0; overflow-wrap: anywhere; }
+#ver-line .vw { display: inline-block; max-width: 100%; }  /* a part wraps whole, "★ 4.86 (408)" never apart */
+.vnow > svg { flex: none; width: 12px; height: 12px; fill: var(--muted); }  /* the chevron */
+.kinds { display: inline-flex; gap: 10px; }
+.kind { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.kind svg { width: 16px; height: 16px; }
+.kind .n { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.vnow[aria-expanded="true"] { background: var(--raised); }
+.notice { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--raised); color: var(--muted);
+  font-size: .85rem; }
+/* Under it, the YouTube video the recording came from (page.py _CREDIT, drawn by viewer.js), as a video's card
+   names it: YouTube's mark, beside the video's title, a link in the text's colour, and its channel under the title,
+   muted. A long title wraps rather than widen the page; the link is a thumb's target, 44 px tall, that moves nothing
+   (its padding and margins cancel out), as the artist's is. */
+.credit { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px;
+  margin: 10px 0 0; padding: 0 12px; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.credit[hidden] { display: none; }
+.credit .source { grid-row: 1; width: 16px; height: 16px; border-radius: 4px; }
+.credit .source.letters { display: inline-grid; place-items: center; width: 20px; height: 20px;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); font-size: 10px;
+  font-weight: 750; letter-spacing: -.02em; line-height: 1; }
+.credit a { grid-column: 2; justify-self: start; padding: calc((44px - 1lh) / 2) 0; margin: calc((1lh - 44px) / 2) 0;
+  color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 2px; }
+.credit .channel { grid-column: 2; font-size: .8rem; overflow-wrap: anywhere; }
+
+/* The sheet: each chord over the syllable it falls on. A chord and its first word make one
+   column (.s); every other word is a column of its own (.w), so a narrow screen wraps a line
+   between words and never parts a chord from its syllable; a word a chord falls inside is one
+   group of its columns (.word), so a row breaks before the word, never inside it, and inside it
+   only where it is wider than the line. A word with no chord keeps a chord's
+   row over it (.w::before): a line in the chord's size, 1.25em at the size the page sets, and as
+   tall as the chord however large the browser draws the text. An em length isn't: a browser
+   that draws the text alone larger (an app's text zoom, a minimum font size) leaves it as the
+   page set it. */
+.sheet { margin-top: 18px; font-size: var(--fs); line-height: 1.3; }
+.sec { margin: 0 0 1.05em; break-inside: avoid; }
+.sec.chorus { margin-left: -14px; padding-left: 11px; border-left: 3px solid var(--accent-soft); }
+.lbl { margin: 0 0 .3em; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; }
+.l { margin: 0; overflow-wrap: anywhere; }
+.l + .l { margin-top: .12em; }
+/* a sung line's wrapped rows sit together, and the next line stands apart by more (D3): its tail never reads as a
+   line of its own. The harmonica tab's page keeps .12em, the design gives it no line rule. */
+.sheet:not(.harp-tab) .l + .l { margin-top: .4em; }
+/* The line being sung while the song scrolls by itself (viewer.js lightSung): a band behind it, reaching a little past
+   its edges into the room around it, so nothing on the line moves; it goes from one line to the next at once. */
+.l.sung { background: var(--sung); border-radius: 6px; box-shadow: 0 0 0 .2em var(--sung); }
+.s { display: inline-flex; flex-direction: column; vertical-align: bottom; }
+.s > .c, .s > .m { display: block; align-self: flex-start; font-size: .82em; line-height: 1.524; white-space: nowrap; }
+.s > .c { padding-right: .35em; }
+.y, .w { white-space: pre-wrap; }
+.y:empty::after { content: "\00a0"; }
+.w { display: inline-block; vertical-align: bottom; }
+/* A column fit() widened inside a word ("wo[G][D]rd"): a muted 1 px leader fills the gap at the text's baseline,
+   so the word reads as one and not two. It takes no room (absolute, from the end of the column's own text), so the
+   column keeps its line. Chords never touch; the gap stays. Never under a reading's ruby. */
+.l:not(.py) .y.ext { position: relative; }
+.l:not(.py) .y.ext::before { content: ""; position: absolute; left: var(--ink, 0px); right: 0; bottom: .3em;
+  border-bottom: 1px solid var(--muted); }
+.word { display: inline-flex; flex-wrap: wrap; align-items: flex-end; max-width: 100%; vertical-align: bottom; }
+.w::before, .tight .s::before { content: "\00a0"; display: block; font-size: .82em; line-height: calc(1.25 / .82); }
+.c { position: relative; color: var(--accent); font-weight: 700; border-radius: 4px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+/* A larger target than the name, for a thumb (WCAG 2.5.8: 24 by 24 px at least), that moves
+   nothing on the sheet. Where two chords are close, the later one's target reaches into the
+   gap, never over the earlier one's name. */
+.c::after { content: ""; position: absolute; inset: -10px -8px; }
+.c:hover { background: var(--accent-soft); }
+.c.on { background: var(--mark); box-shadow: 0 0 0 2px var(--mark); }
+.c.changed { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* Numerals (viewer.js): after the chord's name, smaller, in the colour of its family (home, away, pull), or in
+   its place (data-nm="numerals"), as large as a chord's name; a chord from outside the key underlined. With the
+   colours off (data-roles), muted beside a name, the chords' own colour in its place. A numeral's target for a
+   finger reaches round it, over the chord's own on its side (above the chord's ::after, which comes later). */
+.c .nm { position: relative; z-index: 1; margin-left: .3em; font-size: .8em; font-weight: 650; color: var(--muted); }
+html[data-nm="numerals"] .c .nm { margin-left: 0; font-size: 1em; font-weight: 700; }
+.nm.r-h { color: var(--home); }
+.nm.r-a { color: var(--away); }
+.nm.r-p { color: var(--pull); }
+html[data-roles="off"] .c .nm { color: var(--muted); }
+html[data-roles="off"][data-nm="numerals"] .c .nm { color: var(--accent); }
+.nm.out { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.nm-x, .nm-b { font-size: .86em; }
+.c .nm::after { content: ""; position: absolute; inset: -10px -8px -10px -3px; }
+html[data-nm="numerals"] .c .nm::after { inset: -10px -8px; }
+/* A numeral's tooltip, by it (placed in the page by the script: --tip-top, --tip-left), one width whatever it shows:
+   the chord, its numeral as the sheet draws it and its role in its colour (--role, by the numeral's family; muted for
+   a chord from outside the key, or with the colours off; --role-key, the keys it lights, a grey both kinds of key
+   stand apart from there); its line and its key; the chord's notes on a twelve-note circle (viewer.js clock: .tc)
+   beside their list, which goes under it on a screen too narrow for both, or as tiles over a keyboard (data-view);
+   a line for a note from outside the key; the button to the other view and the dots that mark the one shown; ▶ Hear
+   it and Shapes, a finger's 44 px where a pointer is coarse. A view fades in, unless motion is reduced. */
+.tip { --role: var(--muted); --role-key: var(--kb-lit); position: absolute; z-index: 9; top: var(--tip-top, 0px);
+  left: var(--tip-left, 0px); width: min(340px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border-strong);
+  border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / .22);
+  font-size: .9rem; line-height: 1.35; }
+.tip[data-role="h"] { --role: var(--home); --role-key: var(--home); }
+.tip[data-role="a"] { --role: var(--away); --role-key: var(--away); }
+.tip[data-role="p"] { --role: var(--pull); --role-key: var(--pull); }
+html[data-roles="off"] .tip { --role: var(--muted); --role-key: var(--kb-lit); }
+.tip p { margin: 0; }
+.tip-head { display: flex; align-items: center; gap: 10px; }
+.tip-chord { font-size: 1.5rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.1; overflow-wrap: anywhere; }
+.tip-nm .nm { display: inline-block; padding: 3px 8px; border-radius: 8px; font-weight: 750; font-size: .9rem;
+  background: color-mix(in srgb, currentColor 14%, transparent); }
+html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
+.tip-role { margin-left: auto; color: var(--role); font-size: .8rem; font-weight: 700; text-align: end; }
+.tip .tip-line { margin-top: 8px; font-size: .86rem; }
+.tip .tip-key { margin-top: 2px; color: var(--muted); font-size: .78rem; }
+.tip-pic { margin-top: 10px; }
+.tip-circle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tip-clock { flex: none; width: 150px; height: 150px; }
+.tc { display: block; width: 100%; height: 100%; overflow: visible; }
+.tc-ring { fill: none; stroke: var(--border-strong); stroke-width: 1; }
+.tc-shape { fill: var(--role); fill-opacity: .18; stroke: var(--role); stroke-width: 1.5; stroke-linejoin: round; }
+.tc-dot { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+.tc-dot.in { fill: var(--raised); stroke: var(--muted); }
+.tc-dot.on { fill: var(--surface); stroke: var(--role); stroke-width: 1.5; }
+.tc-dot.root { fill: var(--accent); stroke: var(--accent); }
+.tc-dot.off { fill: var(--off-bg); stroke: var(--off); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tc-name { fill: var(--muted); opacity: .6; font: 500 7.5px system-ui, sans-serif; text-anchor: middle;
+  dominant-baseline: central; }
+.tc-name.in { opacity: 1; }
+.tc-name.on { fill: var(--text); opacity: 1; font-size: 9px; font-weight: 750; }
+.tc-name.root { fill: var(--on-accent); }
+.tip-notes { flex: 1 1 120px; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .86rem; }
+.tip-notes li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 8px;
+  border: 1px solid transparent; border-radius: 7px; background: var(--sunk); }
+.tip-notes b { font-weight: 750; }
+.tip-notes span { color: var(--muted); font-size: .76rem; font-weight: 600; }
+.tip-notes .root { background: var(--accent-soft); }
+.tip-notes .root span { color: var(--accent); }
+.tip-notes .off { border: 1px dashed var(--off); background: transparent; }
+.tip-notes .off span { color: var(--off); }
+.tip-tiles { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tip-tiles li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 1px; padding: 7px 2px 6px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--sunk); }
+.tip-tiles b { font-size: 1.15rem; font-weight: 750; line-height: 1.1; }
+.tip-tiles small { color: var(--muted); font-size: .72rem; font-weight: 650; }
+.tip-tiles .root { border-color: var(--accent); background: var(--accent-soft); }
+.tip-tiles .root small { color: var(--accent); }
+.tip-tiles .off { border-style: dashed; border-color: var(--off); }
+.tip-tiles .off small { color: var(--off); }
+.tip-kb { margin-top: 10px; }
+.tip-kb svg { width: 100%; height: 64px; }
+.tip-kb rect { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tip-kb .kb-white.kb-on, .tip-kb .kb-black.kb-on { fill: var(--role-key); stroke: var(--kb-black); }
+.tip-kb .kb-white.kb-bass, .tip-kb .kb-black.kb-bass { fill: var(--accent); stroke: var(--kb-black); }
+.tip-kb .kb-white.off, .tip-kb .kb-black.off { fill: var(--off-bg); stroke: var(--off); stroke-width: 1.5;
+  stroke-dasharray: 3 2; }
+.tip-circle:not([hidden]), .tip-keys:not([hidden]) { animation: tip-in .16s ease-out; }
+@keyframes tip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tip-circle:not([hidden]), .tip-keys:not([hidden]) { animation: none; }
+}
+.tip .tip-off { margin-top: 8px; color: var(--off); font-size: .8rem; }
+.tip-switch { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; }
+/* ‹ Circle before the dots on the keyboard's view, Keyboard › after them on the circle's; Hear it last on both. */
+.tip[data-view="keys"] .tip-dots { order: 1; }
+.tip-switch .tip-hear { order: 2; margin-left: 4px; }
+.tip-dots { display: inline-flex; gap: 5px; }
+.tip-dots > span { width: 7px; height: 7px; border: 1px solid var(--muted); border-radius: 50%; }
+.tip[data-view="circle"] .tip-dots > span:first-child, .tip[data-view="keys"] .tip-dots > span:last-child {
+  background: var(--muted); }
+.tip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-strong); border-radius: 9px; background: none; color: var(--text); font: inherit;
+  font-size: .82rem; font-weight: 650; cursor: pointer; }
+.tip-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+  stroke-linejoin: round; }
+.tip-hear { border-color: var(--accent); color: var(--accent); }
+.tip-hear svg { fill: currentColor; stroke: none; }
+/* The Harmony tab (viewer.js), the overlay's third: the key the numerals are read in, the key's neck, the tempo, and
+   each section's progression, a button to its section, ▶ beside it, and its songs, and those of each named progression
+   it contains; the numeral playing marked. A section's heading names its progression. Its sizes are --nk times the
+   page's, as the rest of the rail's are (1 in the phone's sheet): its text in em, its targets and room in
+   calc(… * var(--nk)), the shared controls' (.hint, .lab, .row, .stepper, .round, .link) scoped to the pane. */
+.progs { margin: 0; padding: 0; list-style: none; }
+.prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 calc(8px * var(--nk));
+  padding: calc(6px * var(--nk)) 0; border-top: 1px solid var(--border); }
+.prog-go { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2px * var(--nk));
+  min-height: calc(44px * var(--nk)); padding: calc(4px * var(--nk)) 0; border: 0; border-radius: 8px; background: none;
+  color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.prog-sec { color: var(--muted); font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.prog-nums { font-size: 1.05em; font-weight: 700; overflow-wrap: anywhere; }
+.pn { border-radius: 4px; }
+.pn.on { background: var(--mark); box-shadow: 0 0 0 2px var(--mark); }
+.prog-x { margin-left: .45em; color: var(--muted); font-weight: 600; }
+.prog-var { white-space: nowrap; }
+.prog-about { color: var(--muted); font-size: .82em; }
+.prog-about:empty { display: none; }
+.prog-songs, .prog-named { grid-column: 1 / -1; justify-self: start; }
+.prog > .link { font-size: .85em; }  /* over .link's font: inherit: a line under the numerals, smaller than they are */
+.hint-inline { color: var(--muted); font-size: .82em; }
+#harmony-key { margin: calc(10px * var(--nk)) 0 0; }
+.necks .harmony .hint { font-size: .82em; }
+.necks .harmony .lab { min-width: calc(92px * var(--nk)); font-size: .85em; }
+.necks .harmony .row { gap: calc(8px * var(--nk)) calc(10px * var(--nk)); padding: calc(10px * var(--nk)) 0; }
+.necks .harmony .stepper { gap: calc(6px * var(--nk)); }
+.necks .harmony .stepper button { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk));
+  padding: 0 calc(12px * var(--nk)); font-size: .95em; }
+.necks .harmony .round { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk)); font-size: 1.3em; }
+.necks .harmony .link { min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); }
+.lbl .prog-of { font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* With the script, a chord may reach over the words after it (.tight); the script widens
+   a column only where two chords would touch. It sits in its column's row, a line in its size
+   (.tight .s::before, with .w::before). */
+.tight .s { position: relative; }
+.tight .s > .c, .tight .s > .m { position: absolute; top: 0; left: 0; padding-right: 0; }
+/* Pinyin (viewer.js, the settings' Pinyin): each Chinese character's reading over it, between its chord and it,
+   muted and smaller. A character and its reading are one column, as wide as the wider of the two, each centred
+   on the other, so a chord at its column's left stays over its character. In a sung line (.l.py) every column
+   keeps the readings' room whether it has a reading or not, a line in the reading's size (.6em at a line height
+   of 1.4) under the chord's row, and a reading takes that room rather than more, lifted out of its column by its
+   own height (1lh), so the chords of a row stay at one height. Lines, not em lengths, as the chord's row: as tall
+   as the reading however large the browser draws the text. A word's room under its row (.w::before) is that line
+   in the row's own line height (1.25em). A line of text grows by its readings where it has some. Printed, as on
+   the screen. */
+.sheet ruby.py { display: inline-flex; flex-direction: column-reverse; align-items: center; vertical-align: bottom;
+  white-space: nowrap; }
+.sheet ruby.py > rt { display: block; padding: 0 .2em; color: var(--muted); font-size: .6em; font-weight: 400;
+  line-height: 1.4; text-align: center; -webkit-user-select: none; user-select: none; }
+.l.py .s > .y::before { content: "\00a0"; display: block; font-size: .6em; line-height: 1.4; }
+.l.py .w::before { padding-bottom: calc(1lh * .6 * 1.4 / 1.25); }
+.l.py .w > ruby.py > rt, .l.py .s > .y > ruby.py > rt { margin-top: -1lh; }
+.l.chords { line-height: 1.6; }
+.l.chords .c { font-size: .92em; margin-right: .55em; }
+.m { color: var(--muted); font-style: italic; font-weight: 400; }
+.l.chords .m { font-size: .85em; }
+/* A line of chords that writes bars (page.py _bars_html): a row of bar cells, a bar line either side of each (two
+   cells side by side share theirs), each holding its chords and a muted dot for each beat after a chord's first. The
+   cells share the row's width, and the row wraps between two cells, never inside one; a repeat mark before the first
+   or after the last sits outside them. */
+.l.bars { display: flex; flex-wrap: wrap; align-items: baseline; }
+.barcell { display: inline-flex; flex: 1 0 auto; min-width: 4.5em; align-items: baseline; gap: .4em; padding: 0 .4em;
+  border-inline: 2px solid var(--border-strong); }
+.barcell + .barcell { margin-left: -2px; }
+.l.bars > .m { padding: 0 .4em; }
+.l.bars .c { margin-right: 0; }
+.beat { color: var(--muted); font-weight: 400; -webkit-user-select: none; user-select: none; }
+.tab { margin: .25em 0; padding: .55em .7em; overflow-x: auto; border-radius: 8px; background: var(--raised);
+  font: .78em/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.gap { height: .65em; }
+/* What the tab says before its first section or riff (notes, a link, a chord legend): small and muted,
+   folded after two lines, with More (a <details>: it opens without the script too). */
+.pre { margin: 0 0 1.05em; color: var(--muted); font-size: .75em; line-height: 1.4; break-inside: avoid; }
+.pre summary { display: flex; align-items: flex-end; gap: 12px; min-height: 44px; padding: 3px 0; list-style: none;
+  cursor: pointer; }
+.pre summary::-webkit-details-marker { display: none; }
+.pre .peek { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.pre .more, .pre .less { flex: none; margin-left: auto; color: var(--accent); font-weight: 650; }
+.pre .named { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.pre[open] .peek, .pre[open] .more, .pre:not([open]) .less, .pre:not([open]) .named { display: none; }
+.pre[open] summary { align-items: center; }
+.pre .l.chords .c, .pre .l.chords .m { font-size: 1em; }  /* a legend's chords, as its lines of text */
+/* Paper has no More to press: printed, the notes print whole, without their peek (viewer.js opens
+   them for the printout where ::details-content is missing). */
+@media print {
+  .pre .more, .pre .less { display: none; }
+  @supports selector(::details-content) {
+    .pre summary { display: none; }
+    .pre::details-content { content-visibility: visible; }
+  }
+}
+
+/* Every chord's shape at a glance: large enough to read, without the fingers (the card has them). */
+.strip { display: flex; gap: 6px; margin: 14px -16px 0; padding: 4px 16px 6px; overflow-x: auto;
+  scrollbar-width: thin; scroll-margin: 8px 0 calc(var(--foot) + 8px); }  /* brought into view clear of the bar */
+.strip button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 4px 2px;
+  min-width: 48px;  /* a chord with no shape (N.C.) is its name alone: still a finger's target */
+  border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .82rem;
+  font-weight: 700; cursor: pointer; }
+.strip svg { width: 76px; height: auto; }
+
+.foot { margin-top: 32px; color: var(--muted); font-size: .8rem; }
+.foot p { margin: 6px 0 0; }
+.licence summary { padding: 6px 0; cursor: pointer; }
+.licence pre { margin: 4px 0 0; white-space: pre-wrap; font: .72rem/1.4 ui-monospace, SFMono-Regular, Menlo,
+  Consolas, monospace; }
+.foot .pdf { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;
+  text-decoration: none; }
+
+/* The bar at the foot: the key between − and +, the necks' button, Aa, Scroll's arrow and ⋯, each of those after the
+   key with its word under it, on a background of its own, so it never sits over the words; 63 px tall with its
+   padding and its line (--foot). It slides away as you scroll down (.away) and back as you scroll up;
+   while the song scrolls by itself it is out of the way, back when it pauses, under the pill. From 1200 px it is a
+   toolbar under the song's title instead (below, after the room it leaves at the foot). */
+.bar { --bar-l: max(8px, env(safe-area-inset-left)); --bar-r: max(8px, env(safe-area-inset-right));
+  position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
+  padding: 4px var(--bar-r) calc(4px + env(safe-area-inset-bottom)) var(--bar-l);
+  border-top: 1px solid var(--border); background: var(--surface); color: var(--text);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / .06); transition: transform .2s ease; }
+.bar.away { transform: translateY(calc(100% + 14px)); }  /* its shadow out of sight too */
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+.bar-in { display: flex; align-items: center; gap: 4px; max-width: 728px; margin: 0 auto; }
+.bar button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 12px; background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.bar svg { width: 16px; height: 16px; fill: currentColor; }
+/* − Em +: the song a semitone down or up, its key in short between them, a button that opens the key list; the rest
+   sit at the end. */
+.keys { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; height: 54px; max-width: 240px;
+  border-radius: 12px; background: var(--raised); }
+.keys .step { height: 54px; font-size: 1.35rem; }
+.now { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2px;
+  text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.now .k, .now .d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now .k { font-weight: 700; }
+.now .d { color: var(--muted); font-size: .72rem; }
+.now .d:empty { display: none; }
+/* What changed the chords you see, when the chords shown moved from the sheet as written (a move, another capo): in
+   the accent (viewer.js keyShort). */
+.now .d.changed { color: var(--accent); font-weight: 700; }
+/* Too narrow for the capo and the transposition on one line: one over the other, closer together, so the
+   three lines keep within the buttons' height. */
+.now .d.stack { line-height: 1.05; }
+.now .d.stack > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* The bar's key is a button (the key list's), off .bar button's 44 px box: the room between − and +, as tall as they
+   are; open while the list is, tinted and ringed in the accent as the neck's sheet. A sheet with no key has none. */
+.bar button.now { display: flex; flex: 1 1 auto; align-items: stretch; width: auto; height: 54px; min-width: 0;
+  padding: 0 2px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.bar button.now[aria-expanded="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bar button.now:disabled { cursor: default; }
+.tool { font-weight: 650; }
+/* A tool after the key: its icon over its word, as tall as the key. Every icon has a slot as tall as Scroll's disc,
+   itself in the middle of it, so the icons share a line and the words another. A tool pressed or open says its word
+   in the accent too. */
+.bar .tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 54px; }
+.bar .tool > :first-child { flex: none; height: 34px; }
+.bar .tool > .ic { display: grid; place-items: center; }  /* Aa, ♪: a glyph */
+.bw { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
+.bar .tool:is([aria-pressed="true"], [aria-expanded="true"]) .bw { color: var(--accent); }
+/* Scroll: an arrow down to a line (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
+   while it is on, counting down, scrolling or paused (viewer.js: aria-pressed). */
+.bar .play .disc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); }
+.bar .play .disc svg { width: 18px; height: 18px; fill: none; }
+.bar .play[aria-pressed="true"] .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+/* Aa: the text size in a small box over the bar, beside the song (nothing behind it is dimmed). */
+.size-box { position: relative; flex: none; margin-left: auto; }  /* Aa, Scroll and ⋯ at the end, keys or none */
+/* The necks' button, the first of the tools at the end, right after the key (viewer.js, harptab.js): from 1200 px,
+   where there is a rail, the rail of necks shown or hidden, pressed while it shows; below it, where there is none,
+   in its place the neck, the overlay's sheet up or down, tinted while the sheet is open. Pressed or open, tinted and
+   ringed in the accent (the ring 3:1 at least against the bar, light and dark). The strip of chord shapes is the
+   settings' All chord shapes alone. */
+.bar .necks-toggle, .bar .necks-open { margin-left: auto; }
+.bar .necks-toggle:not([hidden]) ~ .necks-open, .bar .necks-toggle:not([hidden]) ~ .size-box,
+.bar .necks-open:not([hidden]) ~ .size-box { margin-left: 0; }
+.bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
+.bar .necks-toggle[aria-pressed="true"], .bar .necks-open[aria-expanded="true"] { background: var(--accent-soft);
+  color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* A phone: the tools side by side with no gap (each 44 px, its icon in the middle) and the bar closer to
+   the screen's edges, so the key between − and + keeps its room: "Ab mixolydian" whole at 390 px. */
+@media (max-width: 419px) {
+  .bar { --bar-l: max(4px, env(safe-area-inset-left)); --bar-r: max(4px, env(safe-area-inset-right)); }
+  .bar-in { gap: 0; }
+  .keys { margin-right: 2px; }
+  .now, .bar button.now { padding: 0; }
+}
+/* A finger's 48 px: the bar's, Aa's box's (its theme's too) and the pill's buttons (a minimum: the tools stay 54 px
+   tall and --foot 63 px). Under 380 px a phone keeps its 44 px widths, 48 tall: six of 48 px would leave a 320 px
+   phone's key 24 px. */
+@media (pointer: coarse) {
+  .bar .tool, .keys .step, .sizes button, .sizes .seg > button, .pill button { min-width: 48px; min-height: 48px; }
+  .pill .ring { width: 48px; height: 48px; }
+}
+@media (pointer: coarse) and (max-width: 379.98px) {
+  .bar .tool, .keys .step, .sizes button, .pill button { min-width: 44px; }
+  .pill .ring { width: 44px; }
+}
+/* Where the bar spans the screen (a phone's, under 744 px), its corner buttons take taps up to the screen's edges:
+   − at the left, the last tool (More, or the harmonica page's Scroll) at the right, down to the screen's foot. */
+@media (pointer: coarse) and (max-width: 743.98px) {
+  #t-down, #h-down, #more, .bar-in > #scroll:last-child { position: relative; }
+  #t-down::after, #h-down::after { content: ""; position: absolute; top: 0; right: 0;
+    bottom: calc(-4px - env(safe-area-inset-bottom)); left: calc(-1 * var(--bar-l)); }
+  #more::after, .bar-in > #scroll:last-child::after { content: ""; position: absolute; top: 0; left: 0;
+    bottom: calc(-4px - env(safe-area-inset-bottom)); right: calc(-1 * var(--bar-r)); }
+}
+.bar #size[aria-expanded="true"] { background: var(--raised); }
+/* Its two rows: the text size, A− and A+ either side of it, and under it the theme (screen.js), Auto, Light or Dark,
+   in a segmented control as wide as the box. */
+.sizes { position: absolute; z-index: 1; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 3px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: 0 4px 18px rgb(0 0 0 / .16);
+  white-space: nowrap; }
+.size-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.sizes .seg { border-radius: 11px; }
+.sizes .seg > button { width: auto; height: auto; min-width: 0; }
+.sizes output { min-width: 4.2em; text-align: center; font-size: .9rem; font-weight: 650;
+  font-variant-numeric: tabular-nums; }
+.sizes button[aria-disabled="true"] { opacity: .35; cursor: default; }
+/* Hover only where a pointer hovers: on a phone it would stay on the last button tapped, in the bar
+   and in the pill alike. */
+@media (hover: hover) {
+  .bar button:hover, .pill button:hover { background: var(--raised); }
+  .keys .step:hover, .bar button.now:not(:disabled):not([aria-expanded="true"]):hover { background: var(--border); }
+  .pill .go:hover { background: var(--accent); }
+  .sizes button[aria-disabled="true"]:hover { background: none; }
+  .vnow:hover, a.ver-main:hover { background: var(--raised); }  /* a sheet's versions */
+}
+/* Scrolling by itself: the pill that steers it, above the bar's place (--foot) whether the bar is there
+   or not, and above a sheet docked on the bar (from 1200 px under the toolbar, below). Its first button counts
+   down (a ring that empties, and the seconds), then shows ❚❚, or ▶ when paused; every state is the same size and in
+   the same place, so nothing moves under a thumb. */
+.pill { position: fixed; z-index: 8; right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--foot) + 12px); display: flex; align-items: center; gap: 2px; padding: 3px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  box-shadow: 0 2px 12px rgb(0 0 0 / .14); font-variant-numeric: tabular-nums; }
+.pill button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 1.35rem; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pill .go { background: var(--accent); color: var(--on-accent); }
+.pill .go > * { grid-area: 1 / 1; }
+.pill .end { color: var(--muted); }
+.pill output { min-width: 2.4ch; text-align: center; font-weight: 700; }
+.i-pause, .i-play { width: 16px; height: 16px; fill: currentColor; }
+.pill .ring { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(-90deg); }
+.pill .ring .track { opacity: .3; }
+.pill .ring .arc { stroke-dasharray: 100; stroke-dashoffset: 0; }
+.tick { font-size: 1.05rem; font-weight: 700; }
+.pill .ring, .pill .tick, .pill .i-play,
+.pill[data-state="counting"] .i-pause, .pill[data-state="paused"] .i-pause { display: none; }
+.pill[data-state="counting"] .tick, .pill[data-state="paused"] .i-play { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .pill[data-state="counting"] .ring { display: block; }
+  .pill[data-state="counting"] .ring .arc { animation: drain 3s linear forwards; }
+}
+@keyframes drain { to { stroke-dashoffset: 100; } }
+/* Full screen (viewer.js: html[data-full], a layer): every control marked data-controls (the bar), the header's facts
+   and the why go, and the rail of necks with them, so that the song has the screen; a thin handle stays at the
+   window's foot, its bar a grip, a thumb's target on a touch screen, and a tap on it brings them back. Printed, a page
+   is the whole page, whatever the screen shows. */
+@media screen { html[data-full] :is([data-controls], .facts, .why) { display: none !important; } }
+.handle { position: fixed; z-index: 8; left: 50%; bottom: 0; transform: translateX(-50%); width: 96px;
+  height: calc(28px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); border: 0;
+  background: none; cursor: pointer; transition: opacity .15s ease; -webkit-tap-highlight-color: transparent; }
+.handle::before { content: ""; display: block; width: 40px; height: 5px; margin: 0 auto; border-radius: 3px;
+  background: var(--muted); opacity: .7; }
+.handle:focus-visible { outline-offset: -3px; }  /* inside its box, the window's foot under it */
+@media (pointer: coarse) { .handle { height: calc(48px + env(safe-area-inset-bottom)); } }
+@starting-style { .handle { opacity: 0; } }  /* it fades in as it shows */
+@media (prefers-reduced-motion: reduce) { .handle { transition: none; } }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0; }
+/* The settings and a chord's card, beside the song and never over it: nothing dims it. On a phone each
+   docks at the foot, on the bar (--foot: its height; the bar stays while one is docked, even as the song
+   scrolls by itself, the pill above), the settings in at most 45 % of the screen and the card in about
+   200 px; the one opened last hides the other until it closes. The page leaves room under the song for it
+   (--dock: its height, from the script), so the song's end comes up above it: the versions list too, a sheet
+   from the bottom. From 900 px wide, the settings are a rail beside the song, and the card a popover by its
+   chord and the versions list one under its line (below). */
+:root { --foot: calc(63px + env(safe-area-inset-bottom)); --rail: 360px; --pill: 0px; }
+html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
+@media (pointer: coarse) { html[data-pill] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
+.sheet-ui { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--foot); max-width: 620px; max-height: 45vh;
+  max-height: 45dvh; margin: 0 auto; padding: 6px 16px 14px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / .12); }
+.sheet-ui:not(.top) { visibility: hidden; }
+@media screen {
+  html[data-dock] { scroll-padding-bottom: calc(var(--dock) + var(--foot) + var(--pill) + 8px); }
+  html[data-dock] .page { padding-bottom: calc(var(--dock) + var(--foot) + 19px + var(--pill)); }
+  html[data-dock] .pill { bottom: calc(var(--dock) + var(--foot) + 12px); }
+  html[data-dock="necks-full"] .pill { bottom: calc(var(--foot) + 12px); }  /* over the foot of the whole-screen sheet */
+}
+/* From 1200 px wide the bar is a toolbar under the song's title: layers.js's toolbar() puts it right after the song's
+   header.head, in the page's flow (a songbook's shown song's own), and back where the page wrote it below 1200 px. A
+   row of pills in the phone's order, none pushed to the end: the key between − and +, its key over its word, then
+   each tool its icon and its word side by side; 56 px tall with its padding (--toolbar). Once the title scrolls away
+   it sticks to the window's top, on the page's background, over the song and under every layer and popover; the sheet
+   keeps room for it, and what is brought into view comes up below it (scroll-padding-top). It never slides away; while
+   autoscroll counts down and runs it is asleep (data-asleep, viewer.js and harptab.js): out of sight with its room
+   kept, so the song doesn't jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), Aa's
+   box under Aa. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
+   as at every width, and full screen keeps no room for the toolbar it hides. The key's pill keeps its floor (− and +
+   at their 44 px, the key between them at three quarters of its longest, "Ab mixolydian"); where a rail on either
+   side leaves the row no room for every tool's word beside it, the tools are their icons alone, each still named by
+   its word, kept for a screen reader (the container query on .bar-in). */
+@media screen and (min-width: 1200px) {
+  :root { --foot: env(safe-area-inset-bottom); --toolbar: 56px; }
+  html[data-pill] { --pill: 0px; }  /* under the toolbar: its room the toolbar's at the top (room()), none at the foot */
+  html:not([data-full]) { scroll-padding-top: calc(var(--toolbar) + 8px); }
+  .bar { position: sticky; z-index: 6; top: 0; left: auto; right: auto; bottom: auto; margin-top: 10px; padding: 6px 0;
+    border: 0; background: var(--bg); box-shadow: none; transition: none; }
+  .bar.away { transform: none; }
+  .bar[data-asleep] { visibility: hidden; }
+  .bar-in { justify-content: flex-start; gap: 8px; max-width: none; margin: 0; container: toolbar / inline-size; }
+  .keys { flex: 0 1 220px; height: 44px; min-width: 172px; max-width: 220px; border-radius: 22px;
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+  .keys .step { height: 44px; border-radius: 22px; }
+  .bar button.now { height: 44px; border-radius: 10px; }
+  .bar .tool { flex-direction: row; gap: 7px; width: auto; height: 44px; padding: 0 15px 0 12px; border-radius: 22px;
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+  .bar .tool > :first-child { height: auto; }
+  .bar .necks-toggle, .bar .necks-open, .size-box { margin-left: 0; }
+  .bw { font-size: .84rem; color: var(--text); }
+  .bar .play .disc { width: 26px; height: 26px; }
+  .bar .play .disc svg { width: 15px; height: 15px; }
+  .bar .play[aria-pressed="true"] .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
+  .sizes { top: calc(100% + 10px); bottom: auto; }
+  .pill { top: calc(var(--toolbar-bottom, 0px) + 12px); bottom: auto; }
+  @container toolbar (max-width: 37.5rem) {
+    .bar .tool { justify-content: center; min-width: 44px; padding: 0 13px; }
+    .bar .tool .bw { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap; }
+    .bar .tool:is([aria-pressed="true"], [aria-expanded="true"]) { color: var(--accent); }  /* as its word would say */
+  }
+}
+.ui-head { display: flex; align-items: center; gap: 8px; }
+/* Room for two lines, as tall as the close button: a heading that wraps at one capo and not at
+   the next moves nothing under it. */
+.ui-head h2 { display: flex; align-items: center; min-height: 2.4em; margin: 0; font-size: 1.15rem; line-height: 1.2; }
+.panel .ui-head { padding-bottom: 6px; }  /* the second line clear of the line under it */
+/* The versions list's head kept at its top as its rows scroll (it opens scrolled to this page's row), its × within
+   reach: over the list's padding above it, and its sides, so that no row shows round it. */
+#version-list .ui-head { position: sticky; z-index: 1; top: -6px; margin: -6px -16px 0; padding: 6px 16px;
+  background: var(--surface); }
+.ui-head h2:focus { outline: none; }  /* where focus lands as it opens; not a control */
+.x { flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none;
+  color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+/* The settings (#panel): four sections under small headings (Key, Show, Sound, Screen: the owner's pick of
+   2026-12-01). Its head is "Settings", then its actions as icons, Hide controls and on a sheet Export PDF, then ×. */
+#panel .ui-head { padding-bottom: 2px; }
+#panel .ui-head h2 { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; }
+.head-acts { flex: none; display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.head-acts .x { margin-left: 0; }
+.head-icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+.head-icon[hidden] { display: none; }
+.head-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
+  stroke-linejoin: round; }
+.head-icon[aria-expanded="true"] { color: var(--accent); }
+/* A section: its heading small and muted, as the Sites table's; the sections apart by space, no rule. */
+.set { margin-bottom: 8px; }
+.set-head { margin: 10px 0 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; }
+#set-key .set-head { margin-top: 4px; }
+/* Capo, labelled over its stepper, a Reset by the label while the value differs, in a line as tall with it as
+   without, so the stepper never moves; the stepper's edge then in the accent. */
+.num { min-width: 0; margin-bottom: 12px; }
+#capo-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+#capo-row .num-top { justify-content: flex-start; gap: 10px; margin-bottom: 0; color: var(--text); font-size: .92rem;
+  font-weight: 400; }
+#capo-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
+.num-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px;
+  margin-bottom: 5px; color: var(--muted); font-size: .84rem; font-weight: 600; }
+.undo { display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; border-radius: 6px;
+  background: none; color: var(--accent); font: inherit; font-size: .76rem; font-weight: 650; cursor: pointer; }
+.undo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
+  stroke-linejoin: round; }
+#panel .stepper { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border-strong);
+  border-radius: 10px; }
+#panel .stepper.changed { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-strong)); }
+#panel .stepper button { flex: none; width: 44px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0;
+  border-radius: 9px;
+  background: none; color: var(--text); font-size: 1.15rem; line-height: 1; }
+#panel .stepper button:focus-visible { outline-offset: -3px; }
+#panel .stepper output { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0;
+  padding: 0 2px; border-inline: 1px solid var(--border); text-align: center; line-height: 1.2; font-weight: 700; }
+/* The easier capos and an instrument's easy keys, under them: a small label, then the pills. */
+.opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 12px; }
+.opts-lab { color: var(--muted); font-size: .8rem; font-weight: 600; }
+/* Pills, for one of many: the modes, the capos, the easy keys, an instrument's own choices. The one chosen has the
+   accent's edge and fill; what a pill adds in small (a capo's shapes) follows its name. Among the modes the song's
+   own (orig) has a 2 px edge in a lighter grey and a lighter fill, and a 2 px accent edge when it is chosen too. */
+#panel .chips { gap: 6px; }
+#panel .chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text); font-size: .84rem;
+  font-weight: 550; }
+#panel .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+#panel .chip small { display: inline; font-size: .74rem; font-weight: 500; color: var(--muted); opacity: 1; }
+#panel .chip.orig { padding: 0 11px; border: 2px solid var(--orig-edge); background: var(--orig-bg); }
+#panel .chip.orig[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+/* The key list (#key-list): the twelve keys four a row, as written first across its row, in the song's own mode's
+   look (.chip.orig's edge and fill); the key played in the accent's edge. A key's name wraps at its space where four
+   don't fit a row ("Ab" over "mixolydian"), a little smaller where even that is too long (viewer.js fitKeys). Each
+   44 px tall, a finger's 48 on a touch screen. */
+.keys12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 2px; }
+.keys12 > button { min-width: 0; height: 44px; padding: 0 2px; border: 1px solid var(--border); border-radius: 10px;
+  background: none; color: var(--text); font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.1;
+  cursor: pointer; }
+.keys12 > .key-as { grid-column: 1 / -1; border: 2px solid var(--orig-edge); background: var(--orig-bg); }
+.keys12 > button[aria-pressed="true"] { border: 2px solid var(--accent); }
+@media (hover: hover) { .keys12 > button:not([aria-pressed="true"]):hover { background: var(--raised); } }
+@media (pointer: coarse) { .keys12 > button { height: 48px; } }
+/* Mode: its label, and at its right a menu of the modes (the platform's own, its arrow drawn, as the instrument's). */
+.modes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.modes .lab { min-width: 0; font-size: .92rem; font-weight: 400; color: var(--text); }
+.pick { position: relative; flex: 0 1 auto; min-width: 0; }
+.pick::after, .inst-pick::after { content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px;
+  margin-top: -5px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+  pointer-events: none; }
+/* A rule between the groups, across the whole panel (--pad: the panel's own padding at the side). */
+#panel { --pad: 16px; }
+.ruled { margin-inline: calc(-1 * var(--pad)); padding: 10px var(--pad) 0; border-top: 1px solid var(--border); }
+/* The chord names, one of three: segments in a sunken track, the one chosen raised; a segment greyed where it has
+   nothing to show (no numerals for a song with no key). */
+.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--sunk); }
+.seg > button { flex: 1 1 0; display: grid; place-items: center; min-width: 0; min-height: 32px; padding: 0 6px;
+  border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: .84rem;
+  font-weight: 600; text-align: center; cursor: pointer; }
+.seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] { background: var(--seg-on); color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .25), inset 0 0 0 1px var(--border-strong); }
+.seg > button:disabled { opacity: .45; cursor: default; }
+.seg > button:focus-visible { outline-offset: -1px; }
+.chords > .seg { margin: 2px 0 6px; }
+.chords > .hint { margin: 0 0 4px; }
+/* On or off: a row, its words and the switch at its right, the whole row the button (pressed while it is on); the
+   switch's track in the accent while on, its knob over at the right. Role colours says them, each in its colour. */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px;
+  padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: .92rem; text-align: start;
+  cursor: pointer; }
+.switch::after { content: ""; flex: none; width: 42px; height: 24px; border-radius: 999px;
+  background: radial-gradient(circle at 12px 50%, var(--knob) 8.5px, transparent 9px) var(--border-strong); }
+.switch[aria-pressed="true"]::after { background-color: var(--accent);
+  background-image: radial-gradient(circle at 30px 50%, #fff 8.5px, transparent 9px); }
+#pinyin-row .hint { margin: -6px 0 4px; }
+/* The Chinese characters, Simplified or Traditional, as the chord names are chosen, above Pinyin: each segment named
+   in English, then in its own characters, muted. */
+#hanzi-row .seg { margin: 6px 0 4px; }
+#hanzi .zh { margin-left: 4px; color: var(--muted); font-weight: 500; }
+/* The instrument, a menu (the platform's own, its arrow drawn), and the strum's loudness, four speakers in a
+   segmented control, on one line; on a screen too narrow for both, the speakers under the menu. An instrument's own
+   rows (instruments.js) right under the line. */
+.duo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 4px 0 2px; }
+.inst-pick { position: relative; flex: 0 1 auto; min-width: 0; }
+#insts, #mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
+  border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
+  font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.icons { flex: none; }
+.icons > button { flex: none; width: 32px; color: var(--muted); }
+.icons svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
+  stroke-linejoin: round; }
+.inst-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 6px 0 2px; }
+/* Keep the screen on, after a rule: its words, and at its right the minutes in a stepper, as wide whatever it says
+   ("Off", "10 min" … "60 min"), under the words at the right where a phone has no room for both on one line (a
+   320 px one); an end greyed where the minutes stop (aria-disabled, the focus kept, as Aa's). */
+#awake-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding-bottom: 10px; font-size: .92rem; }
+#awake-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
+#awake-row output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#panel .stepper button[aria-disabled="true"] { opacity: .35; cursor: default; }
+/* A Guitar Pro file, in Show: a full-width row each, its words, and at its right where it goes, then ↗ (away from
+   the page). Its hover reaches a little past the panel's text on either side. */
+.goto { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% + 16px);
+  min-height: 44px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--text);
+  font: inherit; font-size: .92rem; text-align: start; text-decoration: none; cursor: pointer; }
+.goto-lab { flex: none; }
+.goto-v { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; color: var(--muted);
+  font-size: .85rem; text-align: end; }
+.goto svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round; }
+/* Export PDF's command, from a file, unfolded under the head. */
+.export-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 8px; }
+.export-file .hint { margin: 0; }
+/* Reset all, after the last rule: quiet, centred. */
+.panel-end { display: flex; justify-content: center; margin-top: 4px; padding-top: 8px; }
+.quiet { min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--muted);
+  font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+@media (hover: hover) {
+  #panel .stepper button:not([aria-disabled="true"]):hover, .undo:hover { background: var(--raised); }
+  #panel .chip:not([aria-pressed="true"]):hover { background: var(--raised); }
+  .seg > button:not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover { color: var(--text); }
+  .goto:hover, .quiet:hover, .tip-btn:hover, .head-icon:hover { background: var(--raised); }
+}
+/* A finger's target, 44 px either way, wherever a pointer is coarse: the steppers taller, a Reset's target reaching
+   over the line round it, the line no taller. */
+@media (pointer: coarse) {
+  #panel .stepper button { height: 44px; }
+  .tip-btn { min-height: 44px; min-width: 44px; }
+  .undo { min-height: 44px; margin: -10px -2px; padding: 0 6px; }
+  #panel .chip { min-width: 44px; min-height: 44px; }
+  .seg > button { min-height: 44px; }
+  #insts, #mode-pick { height: 44px; }
+  .quiet { min-height: 44px; }
+  .icons > button { width: 44px; }
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0;
+  border-top: 1px solid var(--border); }
+.lab { min-width: 92px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper output { min-width: 3.2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stepper button, .chip, .btn, .round { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit; font-size: .95rem;
+  cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips:empty { display: none; }
+.chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.chip small { display: block; font-size: .7rem; opacity: .75; }
+.link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit;
+  font-weight: 600; cursor: pointer; }
+a.link { display: inline-flex; align-items: center; text-decoration: none; }
+a.link[hidden] { display: none; }
+.cmd { flex: 1 1 100%; min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--raised); font-size: .8rem;
+  overflow-wrap: anywhere; user-select: all; }
+.hint { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
+.hint:empty { display: none; }
+.center { text-align: center; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+/* The list: a group a kind, its heading the kind's glyph, its name and how many; in each a row each, in rank order,
+   this page's shaded and ticked; what to do with one under it. */
+.kind-group + .kind-group { margin-top: 10px; }
+.kind-head { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); font-size: .75rem;
+  font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.vers { margin: 0; padding: 0; list-style: none; }
+.ver { display: flex; flex-wrap: wrap; align-items: center; padding: 2px 0; border-top: 1px solid var(--border); }
+.ver-main { flex: 1 1 9em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 44px; padding: 10px 8px;
+  border-radius: 10px; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ver-main[aria-current] { background: var(--raised); }
+.ver-main > .glyph-check { flex: none; align-self: center; color: var(--accent); }
+.ver-name { font-weight: 650; }
+a.ver-main .ver-name { color: var(--accent); }
+.ver-rate { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ver-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: .75rem;
+  font-weight: 650; }
+.tag.one { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.ver-note { flex-basis: 100%; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.ver-acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-left: auto; padding: 0 4px; }
+.ver > .vcmd { padding: 0 8px 8px; }
+.vrow:empty { display: none; }
+.vcmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; padding-bottom: 4px; }
+/* The card (the owner's pick of 2026-12-01, 6 G): its head; one row of small diagrams, the chord as written first,
+   then the chords to play instead, wrapping, nothing off the edge; the shape's note; Play … for every …, its line kept
+   so the card holds still as it comes and goes; and one line of the chord's notes and its solo scale. */
+.card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "head" "alts" "note" "use" "info"; height: 320px; }
+.card .notes { grid-area: info; height: 1.45em; margin: 6px 0 0; overflow: hidden; color: var(--muted);
+  font-size: .85rem; white-space: nowrap; text-overflow: ellipsis; }
+.card .notes .tn { color: var(--text); font-weight: 600; }
+.card .notes .sn { color: var(--text); font-weight: 650; }
+.card:not([hidden]) { display: grid; }
+.card .ui-head { grid-area: head; }
+/* Circle & keyboard, an icon at the head's end before × (viewer.js shows it where the tooltip has notes to draw). */
+.card .head-icon[hidden] { display: none; }
+/* A chord's shape note, over a hidden copy of the note its other shapes have (viewer.js): one height for both. */
+#shape-note:not(:empty) { display: grid; }
+#shape-note > span { grid-area: 1 / 1; }
+#shape-note .room { visibility: hidden; }
+/* The row: a button a chord, its diagram over its name, the one shown ringed in the accent with its "2 of 4"; the
+   chord as written in bold. A finger's 44 px at least. */
+.alt-row { grid-area: alts; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin: 4px -4px 0;
+  padding: 0 4px; overflow-y: auto; }  /* on a phone the card holds its height: a long row scrolls in it */
+.alt { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 44px; min-height: 44px;
+  padding: 3px 4px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.alt[aria-pressed="true"] { outline: 1.5px solid var(--accent); outline-offset: -1px; }
+.alt[aria-pressed="true"]:focus-visible { outline-width: 3px; }
+.alt-name { font-size: .72rem; font-weight: 500; line-height: 1.2; }
+.alt.written .alt-name { font-weight: 700; }
+.alt .count { color: var(--muted); font-size: .66rem; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .alt:hover { background: var(--raised); } }
+.round { border-radius: 50%; padding: 0; font-size: 1.3rem; }
+.round:disabled { opacity: .35; cursor: default; }
+.diagram { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px;
+  color: var(--muted); font-size: .8rem; text-align: center; }
+.diagram.bare { display: none; }  /* no shape and no picture: its name alone */
+.diagram svg { width: 48px; height: auto; }
+.sub { margin: 2px 0 8px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; }
+.card .actions { grid-area: use; min-height: 44px; margin-top: 6px; }
+.card .hint { grid-area: note; margin-top: 4px; text-align: start; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; }
+/* Export PDF's question (viewer.js): a modal dialog in the middle of the screen, the song dimmed under it, a card like
+   the chord's; the version in bold, what it does under it, then its three answers a row each, the first the accent's.
+   Its box (.ask-in) holds the padding, so that a tap on the dialog itself is one on the backdrop. */
+.ask { width: min(400px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+.ask::backdrop { background: rgb(0 0 0 / .45); }
+.ask-in { padding: 6px 16px 16px; }
+.ask-v { margin: 2px 0 0; font-weight: 650; }
+.ask .hint { margin-top: 4px; font-size: .88rem; }
+.ask-acts { display: grid; gap: 8px; margin-top: 16px; }
+.ask-acts .btn { justify-content: center; width: 100%; }
+.noscript { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; padding: 8px 16px; background: var(--raised);
+  color: var(--muted); font-size: .85rem; text-align: center; }
+
+/* The chord diagrams. */
+.dg-grid { stroke: currentColor; stroke-width: .9; opacity: .55; }
+.dg-nut { fill: currentColor; }
+.dg-open { fill: none; stroke: currentColor; stroke-width: 1.1; }
+.dg-mute { stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
+.dg-dot, .dg-barre { fill: var(--accent); }
+.dg-finger { fill: var(--on-accent); font: 700 6.5px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.dg-fret { fill: currentColor; font: 600 7px system-ui, sans-serif; text-anchor: end; dominant-baseline: central; }
+/* A piano's keyboard strip (instruments.js keyboard): the right hand's keys lit, the bass marked. Wider than a
+   chord box: the card's diagram makes room for it, and so does its button in the strip. */
+.kb { display: block; height: auto; }
+.kb-white { fill: var(--kb-white); stroke: var(--kb-black); stroke-width: .6; }
+.kb-black { fill: var(--kb-black); stroke: var(--kb-black); stroke-width: .6; }
+.kb-white.kb-on, .kb-black.kb-on { fill: var(--accent); stroke: var(--kb-black); }
+.kb-white.kb-bass, .kb-black.kb-bass { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.diagram[data-kind="keys"], .diagram[data-kind="keys"] svg { width: 88px; }
+.strip svg.kb { width: 132px; }
+.inst-panel:empty { display: none; }
+.inst-panel > .hint { margin: 0; }
+/* The harmonica and the winds (winds.js): a harp's ten holes, those a chord plays lit; a flute's keys or a
+   recorder's holes down its length for each note, pressed or covered filled. As wide as a keyboard on the card. */
+.hp { display: block; width: 100%; height: auto; }
+.hp-hole { fill: var(--surface); stroke: var(--muted); stroke-width: .7; }
+.hp-hole.hp-on { fill: var(--accent); stroke: var(--accent); }
+.hp-num { fill: var(--muted); font: 600 6px system-ui, sans-serif; text-anchor: middle; }
+.hp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.hp-card p { margin: 0; }
+.hp-text { color: var(--text); font-size: .9rem; font-weight: 650; }
+.hp-harp { font-size: .75rem; }
+.wd { display: block; width: 26px; height: auto; }
+.wd-key { fill: var(--surface); stroke: var(--text); stroke-width: .8; }
+.wd-key.wd-on, .wd-half, .wd-bell.wd-on { fill: var(--text); }
+.wd-bell { fill: var(--surface); stroke: var(--text); stroke-width: .6; }
+.wd-split { stroke: var(--muted); stroke-width: .6; }
+.wd-tones { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.wd-tone { display: flex; flex-direction: column; align-items: center; color: var(--text); font-size: .8rem;
+  font-weight: 650; }
+.wd-names { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.diagram[data-kind="harmonica"], .diagram[data-kind="wind"] { width: 120px; }
+.diagram svg.hp { width: 100%; }
+.diagram svg.wd { width: 18px; }  /* six notes (a 13th) in a row, in the diagram's 120 px */
+.diagram .wd-tones { gap: 2px; }
+.strip svg.hp { width: 76px; }
+.inst-panel .wd-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.inst-panel .wd-part { flex-basis: 100%; }
+.wd-title { margin: 4px 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.wd-part .wd-tones { justify-content: flex-start; }
+.wl { flex-basis: 100%; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.wl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.wl-row .hp { flex: none; width: 76px; }
+.wl-name { min-width: 3.2em; }
+.wl-text { flex: 1 1 10em; min-width: 0; color: var(--muted); font-size: .88rem; }
+.wd-row .wd-tones { justify-content: flex-start; }
+.wd-tabs { margin: 0; padding: 0; list-style: none; }
+.wd-tabs .wd-key { margin-left: 4px; color: var(--muted); font-size: .85rem; }
+.wd-tabs .wd-text { margin-left: 8px; color: var(--muted); font-size: .85rem; }  /* the tab's text, beside its page */
+
+/* A wide screen: one column, centred, in larger text; columns side by side only for a song the window
+   shows whole that way, the fewest that do, two to five (viewer.js layout() measures it, and says how
+   many in data-columns). A longer song would run down the first column and back up the next, against
+   the reading order and the autoscroll. Each column is at least as wide as the song's widest line, at
+   least 16 em of the reader's own text and never asked for more than 24 em (the owner's narrower
+   columns, D8): never a smaller text to make them fit. */
+@media (min-width: 1100px) {
+  .page { max-width: 860px; }
+  :root:not([data-columns]) .sheet, :root[data-columns="1"] .sheet { font-size: calc(var(--fs) + 3px); }
+}
+/* The columns span the window, 5% of the room each side (the room beside the rail of necks, which
+   moves the body over for it: a padding's percentage is of that room), and share it: the room over
+   widens each column, never the gap, which is narrower between three or more. On the screen alone:
+   printed, the song is one column. */
+@media screen and (min-width: 1100px) {
+  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 5%; padding-right: 5%; }
+  :root[data-columns="2"] .sheet { column-count: 2; column-gap: clamp(56px, 4vw, 96px); }
+  :root[data-columns="3"] .sheet { column-count: 3; }
+  :root[data-columns="4"] .sheet { column-count: 4; }
+  :root[data-columns="5"] .sheet { column-count: 5; }
+  :root[data-columns="3"] .sheet, :root[data-columns="4"] .sheet, :root[data-columns="5"] .sheet {
+    column-gap: clamp(40px, 2.5vw, 64px); }
+}
+/* layout() measures each of the song's lines as it would run unwrapped: for a moment, as wide as its
+   content (a row of bar cells with its cells at their own width, a tab as wide as its text). */
+.sheet.measure .sec > .l, .sheet.measure .sec > .tab { width: max-content; }
+/* From 900 px wide: the settings a rail beside the song, which moves over for it, and the card a
+   popover by its chord, placed in the page by the script (--pop-top, --pop-left). Both may be open. So is
+   the versions list, a popover under its line (layers.js placeUnder: 6 px under #ver-now, at its left, within the
+   window less the rails, --pop-room), beside the rail and moving nothing, its rows scrolling within it past 60 % of
+   the window, or past the bar's top where that comes first (--pop-y: its top in the window as it was placed), so its
+   last row is always within reach. */
+@media screen and (min-width: 900px) {
+  .sheet-ui:not(.top) { visibility: visible; }
+  .sheet-ui.panel { top: 0; bottom: 0; left: auto; right: 0; width: var(--rail); max-width: none; max-height: none;
+    margin: 0; padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); border: 0; border-left: 1px solid var(--border);
+    border-radius: 0; box-shadow: -2px 0 14px rgb(0 0 0 / .06); }
+  #panel { --pad: 20px; }
+  html[data-panel] body { padding-right: var(--rail); }
+  html[data-panel] .pill { right: calc(var(--rail) + 16px); }
+  .sheet-ui.card { position: absolute; top: var(--pop-top, 0px); right: auto; bottom: auto; left: var(--pop-left, 0px);
+    width: 340px; height: auto; max-width: none; max-height: none; margin: 0; padding-bottom: 14px; overflow: visible;
+    border-bottom: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+  .sheet-ui.card[data-kind="keys"], .sheet-ui.card[data-kind="harmonica"], .sheet-ui.card[data-kind="wind"] {
+    width: 470px; }
+  /* The list is a .panel too (its head's room): its rail's edges, padding and shadow are the card's here. */
+  #version-list { position: absolute; top: var(--pop-top, 0px); left: var(--pop-left, 0px); right: auto; bottom: auto;
+    width: min(380px, calc(100vw - 32px), var(--pop-room, 380px));
+    max-height: max(9rem, min(60vh, calc(100vh - var(--foot) - var(--pop-y, 0px) - 8px)));
+    max-height: max(9rem, min(60dvh, calc(100dvh - var(--foot) - var(--pop-y, 0px) - 8px)));
+    padding: 6px 16px 14px; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+}
+@media print {
+  .bar, .pill, .handle, .sheet-ui, .tip, .back, .necks, .strip, .foot, .noscript, .versions { display: none !important; }
+  body { background: #fff; color: #000; }
+  .page { max-width: none; padding: 0; }
+  .page::after { content: none; }
+  .c { color: #b4441e; }
+  .sheet ruby.py > rt { color: #645f57; }
+  .l.sung { background: none; box-shadow: none; }  /* the line being sung is the screen's */
+  .tab { background: none; padding: 0; }
+}
+
+/* A chord's neck: its positions as dots in four colours (--p1 to --p4), the chosen one bolder, the tab's
+   own ringed. Open strings are rings at the nut. A note several positions play is a smaller dot each. */
+.neck { display: block; width: 100%; height: auto; color: var(--muted); }
+.nk-string, .nk-fret { stroke: currentColor; stroke-width: .7; opacity: .8; }  /* 3:1 at least, light and dark */
+.nk-nut { fill: currentColor; }
+.nk-inlay { fill: currentColor; opacity: .35; }
+.nk-dot, .nk-open { stroke: var(--surface); stroke-width: 1; }
+.nk-open { fill: none; stroke-width: 1.4; }
+.nk-dot.p0 { fill: var(--p1); }
+.nk-dot.p1 { fill: var(--p2); }
+.nk-dot.p2 { fill: var(--p3); }
+.nk-dot.p3 { fill: var(--p4); }
+.nk-open.p0 { stroke: var(--p1); }
+.nk-open.p1 { stroke: var(--p2); }
+.nk-open.p2 { stroke: var(--p3); }
+.nk-open.p3 { stroke: var(--p4); }
+.nk-dot.tabs { stroke: var(--text); stroke-width: 1.4; }
+.nk-dot.chosen, .nk-open.chosen { stroke-width: 2; }
+.nk-dot.chosen { stroke: var(--text); }
+.nk-dot.few, .nk-open.few { stroke-width: .6; }  /* three or more on one note, smaller (viewer.js neck) */
+.nk-dot.few.chosen, .nk-open.few.chosen { stroke-width: 1.2; }
+
+/* From 1200 px wide: the rail of necks on the left (viewer.js shows it while you keep it shown, and says so in
+   data-necks), which the song and its toolbar move over for, as they do for the settings' rail on the right. It
+   scrolls on its own, and a wheel or a finger at its end leaves the song where it is. Everything in it is
+   --nk times the page's sizes (the owner's 15 % more than the first 300 px): the rail, its padding, its text,
+   the legends' buttons and swatches and the key's switch; the necks, drawn at its width, grow with it. */
+:root { --nk: 1.15; --necks: calc(300px * var(--nk)); }
+@media screen and (min-width: 1200px) {
+  .necks { position: fixed; z-index: 7; top: 0; bottom: 0; left: 0; width: var(--necks); overflow-y: auto;
+    overscroll-behavior: contain; padding: 0 calc(16px * var(--nk)) calc(18px + env(safe-area-inset-bottom));
+    border-right: 1px solid var(--border); background: var(--surface); font-size: calc(1rem * var(--nk));
+    scrollbar-width: thin; }
+  html[data-necks] body { padding-left: var(--necks); }
+}
+/* Its head, kept at its top as it scrolls: its tabs, Guitar, Harmonica and Harmony (overlay.js; or its one tab's
+   name), and Hide (the bar's button brings it back), far enough below the rail's top for the keyboard's ring round
+   Hide to show whole. */
+.nk-head { position: sticky; z-index: 2; top: 0; margin: 0 calc(-16px * var(--nk));
+  padding: calc(6px * var(--nk)) calc(8px * var(--nk)) 0 calc(16px * var(--nk)); background: var(--surface); }
+.nk-row { display: flex; align-items: center; gap: 4px; }
+.nk-title { margin: 0; color: var(--muted); font-size: .72em; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; }
+.nk-hide { flex: none; display: grid; place-items: center; width: calc(44px * var(--nk)); height: calc(44px * var(--nk));
+  margin-left: auto; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+.nk-hide svg { width: calc(16px * var(--nk)); height: calc(16px * var(--nk)); fill: currentColor; }
+@media (hover: hover) { .nk-hide:hover { background: var(--raised); color: var(--text); } }
+.nk { padding: calc(12px * var(--nk)) 0 calc(10px * var(--nk)); }
+.nk + .nk { border-top: 1px solid var(--border); }
+/* A chord's head: its name, and beside it its shapes' frets, one muted line (the owner's pick of 2026-12-01). */
+.nk-chord { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(10px * var(--nk));
+  margin-bottom: calc(2px * var(--nk)); }
+.nk-name { margin: 0; font-weight: 700; }
+.nk .neck { cursor: pointer; }  /* a dot clicked plays its shape */
+.nk-none { margin: 0; color: var(--muted); font-size: .82em; }
+/* The line: each position's fret, a button to play it, a dot between them; muted, the one played in the text's colour.
+   A finger's 44 px tall, as wide on a touch screen. */
+.nk-legend { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+.nk-legend button { display: inline-grid; place-items: center; min-width: calc(24px * var(--nk));
+  min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); border: 0; border-radius: 8px;
+  background: none; color: var(--muted); font: inherit; font-size: .8em; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.nk-legend button[aria-checked="true"] { color: var(--text); font-weight: 650; }
+.nk-legend .nk-sep { color: var(--faint); font-size: .8em; white-space: pre; }
+@media (hover: hover) { .nk-legend button:hover { background: var(--raised); color: var(--text); } }
+@media (pointer: coarse) { .nk-legend button { min-width: 44px; } }
+/* Two shapes the line says alike: each word underlined in its shape's dot colour (overlay.js `alike`). */
+.nk-legend button.alike { text-decoration: underline 3px; text-underline-offset: 5px; }
+.nk-legend button.alike.p0 { text-decoration-color: var(--p1); }
+.nk-legend button.alike.p1 { text-decoration-color: var(--p2); }
+.nk-legend button.alike.p2 { text-decoration-color: var(--p3); }
+.nk-legend button.alike.p3 { text-decoration-color: var(--p4); }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.necks .sw { width: calc(10px * var(--nk)); height: calc(10px * var(--nk)); }
+/* The key's neck: its scale's notes, the tonic larger in the accent's colour, open strings as rings. In the
+   rail, its switch as large as the rest of it. */
+.kn { padding: 12px 0 10px; }
+.kn + .nk { border-top: 1px solid var(--border); }
+.kn-name { margin: 0 0 6px; font-weight: 700; }
+.kn-switch { margin: 0 0 8px; }
+.necks .kn { padding: calc(12px * var(--nk)) 0 calc(10px * var(--nk)); }
+.necks .kn-name { margin-bottom: calc(6px * var(--nk)); }
+.necks .kn-switch { gap: calc(8px * var(--nk)); margin-bottom: calc(8px * var(--nk)); }
+.necks .kn-switch .chip { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk));
+  padding: 0 calc(12px * var(--nk)); font-size: .95em; }
+.kn-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 1; }
+.kn-dot.tonic { fill: var(--accent); }
+.kn-dot.open { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.kn-dot.open.tonic { stroke: var(--accent); }
+.sw.p0 { background: var(--p1); }
+.sw.p1 { background: var(--p2); }
+.sw.p2 { background: var(--p3); }
+.sw.p3 { background: var(--p4); }
+.sw.tabs { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--text); }  /* ringed, as on the neck */
+
+/* The overlay's tabs (overlay.js): a segmented control in the rail's head, the tab shown raised; three of them
+   (Harmony too) fit beside Hide at 1200 px, its scroll bar beside them, the longest neck's name ("Baritone") too. */
+.ov-tabs { flex: 0 1 auto; min-width: 0; gap: 1px; padding: 2px; }
+.ov-tabs > button { flex: none; min-width: calc(44px * var(--nk)); min-height: calc(38px * var(--nk));
+  padding: 0 calc(5px * var(--nk)); font-size: .8em; }
+/* The slim bar: once the circle has scrolled out of the rail, it slides in under the head, naming the harp, with
+   Change harp, which goes back up to the circle. Out of the way, it is clipped, and inert. */
+.ov-clip { position: absolute; top: 100%; left: 0; right: 0; overflow: hidden; padding-bottom: 8px;
+  pointer-events: none; }
+.ov-slim { display: flex; align-items: center; gap: 8px; padding: calc(4px * var(--nk)) calc(8px * var(--nk))
+  calc(4px * var(--nk)) calc(16px * var(--nk)); border-bottom: 1px solid var(--border); background: var(--surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .08); transform: translateY(calc(-100% - 8px)); visibility: hidden;
+  transition: transform .18s, visibility 0s .18s; }
+.ov-slim.on { transform: none; visibility: visible; pointer-events: auto; transition: transform .18s; }
+@media (prefers-reduced-motion: reduce) { .ov-slim, .ov-slim.on { transition: none; } }
+.ov-harp { flex: 1 1 auto; min-width: 0; margin: 0; font-size: .74em; }
+.ov-harp b { font-size: 1.1em; }
+.necks .ov-change { display: inline-flex; align-items: center; gap: 5px; flex: none; min-width: calc(44px * var(--nk));
+  min-height: calc(40px * var(--nk)); padding: 0 calc(10px * var(--nk)); font-size: .7em; font-weight: 600; }
+.ov-change svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ov-change svg .fill { fill: currentColor; stroke: none; }
+/* Below 1200 px the overlay is the phone's sheet (overlay.js, data-sheet), slid up from the bar by its neck (viewer.js,
+   harptab.js) over about half the screen and docked on the bar, as the settings are, the song readable and scrollable
+   above it; its handle takes it to the whole screen but a strip of the song at the top, and back. It holds what the rail
+   holds at the page's own sizes (--nk 1), every target a thumb's, and scrolls on its own, its head kept at its top: the
+   handle across it, its grip in the middle, reaching down under the row of the tabs and ✕, which lets a tap between
+   them through to it. At most 620 px wide, as the settings docked are, and beside their rail from 900 px; on a phone the
+   one opened last shows, as the settings and the card do. */
+@media screen and (max-width: 1199.98px) {
+  .necks[data-sheet] { --nk: 1; position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--foot); height: 54vh;
+    height: 54dvh; max-width: 620px; margin: 0 auto; padding: 0 16px 18px; overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid var(--border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface);
+    box-shadow: 0 -6px 22px rgb(0 0 0 / .18); font-size: 1rem; scrollbar-width: thin; }
+  .necks[data-sheet="full"] { height: calc(100vh - var(--foot) - 24px); height: calc(100dvh - var(--foot) - 24px); }
+  .necks[data-sheet] .nk-head { padding-top: 22px; }
+  .necks[data-sheet] .nk-row { position: relative; z-index: 1; pointer-events: none; }
+  .necks[data-sheet] .nk-row > :not(.nk-title) { pointer-events: auto; }
+  .necks[data-sheet] .ov-change, .necks[data-sheet] .ov-tabs > button { min-height: 44px; }
+  .necks[data-sheet] .hw { grid-template-columns: min(172px, 54%) minmax(0, 1fr); }
+}
+/* Up to 1199 px the bar and the necks' sheet at the foot leave the settings' rail its room; from 1200 px the bar is a
+   toolbar in the song's column, which the rail's room in body's padding moves over for. */
+@media screen and (min-width: 900px) and (max-width: 1199.98px) {
+  html[data-panel] .bar, html[data-panel] .necks[data-sheet] { right: var(--rail); }
+}
+@media screen and (max-width: 899.98px) { .necks[data-sheet]:not(.top) { visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) { .necks[data-sheet] { animation: sheet-up .22s ease-out; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.ov-handle { position: absolute; z-index: 0; inset: 0; display: flex; justify-content: center; padding: 9px 0 0;
+  border: 0; border-radius: 18px 18px 0 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ov-grip { width: 42px; height: 5px; border-radius: 3px; background: var(--grip); }
+.ov-handle:focus-visible { outline: none; }
+.ov-handle:focus-visible .ov-grip { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) { .ov-handle:hover .ov-grip { background: var(--muted); } }
+/* The Harmonica tab: the circle of fifths, small, the harp chosen beside it, then the key on that harp and a card per
+   chord, each harp's ten holes drawn across the rail. Its sizes are --nk times the page's, as the necks' are. */
+.hw { display: grid; grid-template-columns: calc(172px * var(--nk)) minmax(0, 1fr); gap: calc(4px * var(--nk));
+  align-items: center; padding-top: calc(6px * var(--nk)); }
+.hw-ring { display: block; width: 100%; height: auto; overflow: visible; }
+.hw-track { fill: none; stroke: var(--border); stroke-dasharray: 2 4; }
+.hw-band { fill: none; stroke: var(--accent-soft); stroke-linecap: round; }
+.hw-band.one { fill: var(--accent-soft); stroke: none; }
+.hw-harp { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.hw-hit { fill: transparent; }
+.hw-dot { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.hw-kn { fill: var(--muted); font-size: 9.5px; font-weight: 800; pointer-events: none; }
+.hw-harp.good .hw-dot { fill: var(--text); stroke: none; }
+.hw-harp.good .hw-kn { fill: var(--surface); }
+.hw-harp.sel .hw-dot { fill: var(--accent); stroke: none; }
+.hw-harp.sel .hw-kn { fill: var(--on-accent); }
+.hw-harp:focus-visible .hw-dot { stroke: var(--focus); stroke-width: 3; }
+@media (hover: hover) { .hw-harp:not(.sel):hover .hw-dot { stroke: var(--accent); stroke-width: 1.5; } }
+.hw-ord { fill: var(--muted); font-size: 7.5px; font-weight: 600; }
+.hw-key { fill: var(--text); font-size: 17px; font-weight: 800; }
+.hw-side { min-width: 0; }
+.hw-name { margin: 0; font-size: 1.1em; font-weight: 800; line-height: 1.2; }
+.hw-pos, .hw-plays { margin: .2em 0 0; font-size: .72em; line-height: 1.35; }
+.hw-pos { color: var(--muted); }
+.hw-plays { margin-top: .5em; }
+.hw-tag { display: inline-block; margin: .35em 0 0; padding: 1px 7px; border-radius: 8px; background: var(--accent-soft);
+  color: var(--accent); font-size: .6em; font-weight: 700; }
+.hw-hint { margin: calc(2px * var(--nk)) 0 calc(4px * var(--nk)); color: var(--muted); font-size: .66em;
+  text-align: center; }
+.hw-none { margin: calc(12px * var(--nk)) 0; color: var(--muted); font-size: .82em; }
+.hk, .hc { padding: calc(12px * var(--nk)) 0 calc(10px * var(--nk)); }
+.hk + .hc, .hc + .hc { border-top: 1px solid var(--border); }
+.hk-name, .hc-name { margin: 0 0 calc(6px * var(--nk)); font-weight: 700; }
+.hk-name small, .hc-name small { margin-left: .45em; color: var(--muted); font-size: .7em; font-weight: 500; }
+.necks .hk-switch { flex-wrap: nowrap; gap: calc(6px * var(--nk)); margin-bottom: calc(4px * var(--nk)); }
+.necks .hk-switch .chip { flex: none; min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk));
+  padding: 0 calc(10px * var(--nk)); font-size: .74em; }
+.hk-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: .3em 0 0; font-size: .72em; }
+.hk-legend > span, .hc-run { display: inline-flex; align-items: center; gap: 6px; }
+.hk-out { margin: .3em 0 0; color: var(--muted); font-size: .7em; }
+.hc-run { margin: .2em 0 0; font-size: .74em; }
+.sw.k-tonic, .sw.b-blow { background: var(--accent); }
+.sw.k-in { background: var(--text); }
+.sw.k-bent { box-shadow: inset 0 0 0 1.5px var(--pull); }
+.sw.b-draw { background: var(--away); }
+.sw.b-none { box-shadow: inset 0 0 0 1.5px var(--muted); }
+/* A harp's holes: draw above the comb, blow below, as a player holds it, bends beyond (the key's card). The key's
+   tonic filled in the accent, a note of its scale filled dark, any other outlined and faint; a bent note in the scale
+   outlined in --pull, one outside it a faint dot. On a chord's card, the run that plays it filled in its breath's colour (blow the
+   accent, draw --away) on a soft band (dashed for a minor stand-in), its other notes outlined, the rest faint. */
+.harp { display: block; width: 100%; height: auto; margin-top: calc(4px * var(--nk)); }
+.hx-lab { fill: var(--muted); font-size: 9px; font-weight: 600; }
+.hx-comb { fill: var(--raised); stroke: var(--border); }
+.hx-hole { fill: var(--muted); font-size: 8.5px; }
+.hx-name { fill: var(--text); font-size: 8.5px; font-weight: 700; }
+.hx-name.sm { font-size: 7px; }
+.hx.tonic .hx-note, .hx.bent-tonic .hx-note { fill: var(--accent); }
+.hx.tonic .hx-name, .hx.bent-tonic .hx-name { fill: var(--on-accent); }
+.hx.in .hx-note { fill: var(--text); }
+.hx.in .hx-name { fill: var(--surface); }
+.hx.out .hx-note { fill: none; stroke: var(--border-strong); stroke-width: 1; opacity: .7; }
+.hx.out .hx-name, .hx.off .hx-name { fill: var(--muted); opacity: .6; }
+.hx.bent-in .hx-note { fill: none; stroke: var(--pull); stroke-width: 1.3; }
+.hx.bent-in .hx-name { fill: var(--pull); }
+.hx-dot { fill: var(--muted); opacity: .4; }
+.hx.plain .hx-note { fill: none; stroke: var(--muted); stroke-width: 1; }
+.hx-run.blow { fill: var(--accent-soft); }
+.hx-run.draw { fill: var(--away-soft); }
+.hx-run.sub { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 2; }
+.hx.run.blow .hx-note { fill: var(--accent); }
+.hx.run.draw .hx-note { fill: var(--away); }
+.hx.run.blow .hx-name { fill: var(--on-accent); }
+.hx.run.draw .hx-name { fill: var(--on-away); }
+.hx.tone .hx-note { fill: var(--surface); stroke-width: 1.5; }
+.hx.tone.blow .hx-note { stroke: var(--accent); }
+.hx.tone.draw .hx-note { stroke: var(--away); }
+.hx.tone.blow .hx-name { fill: var(--accent); }
+.hx.tone.draw .hx-name { fill: var(--away); }

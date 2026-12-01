@@ -1,0 +1,116 @@
+{
+"#necks": {
+"html": [
+"<aside class=\"necks\" id=\"necks\" aria-label=\"Chord necks\">",
+"<header class=\"nk-head\">",
+"<div class=\"nk-row\">",
+"<div class=\"seg ov-tabs\" role=\"tablist\" aria-label=\"Instruments\" data-f=\"tabs\">",
+"<button type=\"button\" id=\"necks-tab-guitar\" data-tab=\"guitar\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Guitar</button>",
+"<button type=\"button\" id=\"necks-tab-harmonica\" data-tab=\"harmonica\" role=\"tab\" aria-selected=\"true\" aria-controls=\"necks-pane\" tabindex=\"0\">Harmonica</button>",
+"</div>",
+"<button class=\"nk-hide\" type=\"button\" aria-label=\"Hide necks\" aria-controls=\"necks\">",
+"<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">",
+"<path d=\"M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z\" fill-rule=\"evenodd\">",
+"</path>",
+"</svg>",
+"</button>",
+"</div>",
+"</header>",
+"<div class=\"ov-pane\" id=\"necks-pane\" data-tab=\"harmonica\" role=\"tabpanel\" aria-labelledby=\"necks-tab-harmonica\">",
+"<p class=\"hw-none\">No key, so no harp to suggest.</p>",
+"</div>",
+"</aside>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgb(236, 233, 227)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|14.72px|600|normal|21.344px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|14.72px|600|normal|21.344px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.088px|400|normal|21.8776px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible"
+],
+"rows": [
+[
+0,
+0,
+345,
+800,
+0
+],
+[
+0,
+0,
+344,
+57.48,
+0
+],
+[
+18.39,
+6.89,
+316.42,
+50.59,
+1
+],
+[
+18.39,
+7.34,
+150.98,
+49.69,
+2
+],
+[
+21.39,
+10.34,
+54.91,
+43.69,
+3
+],
+[
+77.3,
+10.34,
+89.08,
+43.69,
+4
+],
+[
+284.22,
+6.89,
+50.59,
+50.59,
+5
+],
+[
+300.31,
+22.98,
+18.39,
+18.39,
+6
+],
+[
+301.46,
+25.28,
+16.09,
+13.79,
+7
+],
+[
+18.39,
+71.28,
+307.22,
+21.88,
+8
+],
+[
+18.39,
+71.28,
+307.22,
+21.88,
+9
+]
+]
+}
+}
