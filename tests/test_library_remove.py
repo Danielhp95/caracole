@@ -15,6 +15,7 @@ import time
 import pytest
 from conftest import add_song
 from helpers import browser, cards
+from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS
 from test_web_page import COUNTS, QUICK, FakeCaracole, press_remove, serve  # noqa: F401  (serve: a fixture)
 
@@ -385,8 +386,7 @@ def test_a_song_removed_from_the_search_leaves_its_results(serve, cfg, conn, tmp
         page.open(url)
         cards.install(page)
         for query, song in (("radiohead", creep), ("wonderwall", wonderwall)):
-            page.js("document.getElementById('q').focus(); document.getElementById('q').select()")
-            page.type(query)
+            into_sites(page, query, answered=False)
             assert page.wait(f"document.getElementById('found').dataset.query === {json.dumps(query)}")
             item = f'#found [data-id="{song.id}"]'
             assert page.wait(f"document.querySelector('{item}') !== null"), page.js(found)

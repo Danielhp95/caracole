@@ -3271,7 +3271,7 @@
         }
         foldsEnd();
         if (items.length <= BIG_GROUP) {
-          unlaid(group, { bands: 1, lines: items.length });
+          unlaid(group, { bands: moreBy ? 2 : 1, lines: items.length });  // More by…'s tail about a band's height
         } else {  // its band always laid out, its lines in runs
           const box = group.querySelector(":scope > .lines");
           box.replaceChildren(...runsOf(Array.from(box.children), "lines"));

@@ -15,6 +15,7 @@ import time
 from datetime import UTC, datetime
 
 import pytest
+from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from test_web_page_search import GROUPS, LINES, FakeGet, posted, sites
 
@@ -100,10 +101,9 @@ LOOKUP_TITLES = f"{HT_ROWS}.map((h) => h.querySelector('.row-title').textContent
 
 
 def search(browser, base, query):
-    """The library page, ``query`` typed into its bar: it searches as you type, no Enter needed."""
+    """The library page, ``query`` typed into its bar and the sites' results entered (helpers.library_search)."""
     browser.open(base)
-    browser.js("document.getElementById('q').focus()")
-    browser.type(query)
+    into_sites(browser, query, answered=False)
 
 
 def test_billy_joel_is_harptabs_coms_artist_with_his_songs_whose_get_it_keeps_that_tab(cfg, live, browser):
