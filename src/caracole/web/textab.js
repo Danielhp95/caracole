@@ -176,6 +176,9 @@
           events.push({ string, tie: true, from: col, to: col, marks: [] });
           last = null;
           attach = false;
+        } else if (ch === "g" && attach && last && /[0-9]/.test(staff[j + 1] || "")) {
+          last.grace = true;  // NgM: N a grace note before M
+          attach = false;
         } else if (Object.prototype.hasOwnProperty.call(MARKS, ch)) {
           if (attach && last && !last.marks.includes(MARKS[ch])) last.marks.push(MARKS[ch]);
         } else if (ch === "-" || ch === "|" || ch === " ") {
@@ -202,52 +205,69 @@
     const beats = [];
     for (const event of sorted) {
       const beat = beats[beats.length - 1];
-      if (beat && event.from <= beat.col) {
+      if (beat && event.from <= beat.col && !beat.grace === !event.grace) {
         beat.notes.push(event);
         beat.col = Math.max(beat.col, event.to);
       } else {
-        beats.push({ notes: [event], col: event.to, dur: 8, dotted: false });
+        beats.push({ notes: [event], col: event.to, dur: 8, dotted: false, grace: Boolean(event.grace) });
       }
     }
     beats.forEach((beat) => beat.notes.sort((a, b) => a.string - b.string));
     return beats;
   };
 
-  // A rhythm line's letters given to the beats: each letter to the nearest beat at its column or up to two after
-  // it, a beat one letter at most; a letter left is a rest.
-  const timeBeats = (rhythm, beats) => {
+  // A rhythm line's letters given to the beats (a grace note takes none). In a bar with as many letters as beats,
+  // each within two columns of its beat, they pair in order; else each letter goes to the nearest beat at its column
+  // or up to two after it, a beat one letter at most. A letter left is a rest. A letter in a triplet's bracket
+  // (``spans``, [first, last] columns) is a triplet's.
+  const timeBeats = (rhythm, beats, barLines, spans) => {
     const letters = [];
     for (let i = 0; i < rhythm.length; i += 1) {
       const dur = DURATIONS[rhythm[i]];
-      if (dur) letters.push({ col: i, dur, dotted: rhythm[i + 1] === "." });
+      if (dur) {
+        letters.push({ col: i, dur, dotted: rhythm[i + 1] === ".", tu: spans.some(([a, z]) => i >= a && i <= z) });
+      }
     }
-    const pairs = [];
-    letters.forEach((letter, l) => beats.forEach((beat, b) => {
-      const distance = beat.col - letter.col;
-      if (distance >= 0 && distance <= 2) pairs.push({ l, b, distance });
-    }));
-    pairs.sort((x, y) => x.distance - y.distance || letters[x.l].col - letters[y.l].col);
     const taken = new Set();
     const given = new Set();
-    for (const { l, b } of pairs) {
-      if (taken.has(l) || given.has(b)) continue;
+    const give = (l, b) => {
       taken.add(l);
       given.add(b);
       beats[b].dur = letters[l].dur;
       beats[b].dotted = letters[l].dotted;
+      beats[b].tu = letters[l].tu;
+    };
+    const barOf = (col) => barLines.filter((line) => line < col).length;
+    for (let n = 0; n <= barLines.length; n += 1) {
+      const ls = letters.map((_, l) => l).filter((l) => barOf(letters[l].col) === n);
+      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barOf(beats[b].col) === n);
+      if (ls.length && ls.length === bs.length && ls.every((l, i) => Math.abs(beats[bs[i]].col - letters[l].col) <= 2)) {
+        ls.forEach((l, i) => give(l, bs[i]));
+      }
+    }
+    const pairs = [];
+    letters.forEach((letter, l) => beats.forEach((beat, b) => {
+      const distance = beat.col - letter.col;
+      if (!beat.grace && distance >= 0 && distance <= 2) pairs.push({ l, b, distance });
+    }));
+    pairs.sort((x, y) => x.distance - y.distance || letters[x.l].col - letters[y.l].col);
+    for (const { l, b } of pairs) {
+      if (!taken.has(l) && !given.has(b)) give(l, b);
     }
     return letters.filter((_, l) => !taken.has(l)).map((letter) => ({ rest: true, ...letter }));
   };
 
   const noteText = (note) => (note.tie ? "-" : note.dead ? "x" : String(note.fret)) + "." + note.string;
+  const beatEffects = (beat) => [].concat(beat.dotted ? ["d"] : [], beat.tu ? ["tu 3"] : [], beat.grace ? ["gr"] : []);
   const beatText = (beat) => {
     if (beat.notes.length === 1) {
       const note = beat.notes[0];
-      const effects = note.marks.concat(beat.dotted ? ["d"] : []);
+      const effects = note.marks.concat(beatEffects(beat));
       return noteText(note) + (effects.length ? "{" + effects.join(" ") + "}" : "");
     }
     const inner = beat.notes.map((note) => noteText(note) + (note.marks.length ? "{" + note.marks.join(" ") + "}" : ""));
-    return "(" + inner.join(" ") + ")" + (beat.dotted ? "{d}" : "");
+    const effects = beatEffects(beat);
+    return "(" + inner.join(" ") + ")" + (effects.length ? "{" + effects.join(" ") + "}" : "");
   };
   // A bar's items as alphaTex: the duration at its start and wherever it changes; a dotted rest as two rests.
   const barText = (items) => {
@@ -260,42 +280,56 @@
     for (const item of items) {
       if (item.rest) {
         at(item.dur);
-        out.push("r");
+        out.push(item.tu ? "r{tu 3}" : "r");
         if (item.dotted) {
           at(item.dur * 2);
           out.push("r");
         }
       } else {
         at(item.dur);
-        out.push(beatText(item));
+        // A grace note before the beat takes its time from the beat before it: first in its bar, on the beat.
+        const text = beatText(item);
+        out.push(item.grace && out.every((part) => part.startsWith(":")) ? text.replace("gr}", "gr ob}") : text);
       }
     }
     return out.join(" ");
   };
 
-  // An item's length in 64ths, and a bar's time signature from its length: the smallest of x/4, x/8 … x/64 that
-  // holds it whole, or null past alphaTab's numerator.
-  const lengthOf = (item) => (64 / item.dur) * (item.dotted ? 1.5 : 1);
+  // An item's length in 192nds (a triplet's two thirds, a grace note's none), and a bar's time signature from its
+  // length: the smallest of x/4, x/8 … x/64 that holds it whole, or null past alphaTab's numerator or for none.
+  const lengthOf = (item) => item.grace ? 0 : (192 / item.dur) * (item.dotted ? 1.5 : 1) * (item.tu ? 2 / 3 : 1);
+  const plainLength = (item) => lengthOf({ ...item, tu: false, grace: false });
   const signature = (length) => {
     for (const den of [4, 8, 16, 32, 64]) {
-      const num = (length * den) / 64;
-      if (Number.isInteger(num)) return num <= MOST_BEATS ? [num, den] : null;
+      const num = (length * den) / 192;
+      if (Number.isInteger(num)) return num > 0 && num <= MOST_BEATS ? [num, den] : null;
     }
     return null;
   };
-  // A bar cut where it would be longer than a time signature alphaTab reads.
+  // A bar's time signature; a bar its triplets or grace notes leave with none (part of a triplet) played without
+  // them.
+  const barSignature = (bar) => {
+    const sig = signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
+    if (sig) return sig;
+    bar.forEach((item) => {
+      item.tu = false;
+      item.grace = false;
+    });
+    return signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
+  };
+  // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole).
   const fitted = (bar) => {
     const out = [];
     let piece = [];
     let length = 0;
     for (const item of bar) {
-      if (piece.length && !signature(length + lengthOf(item))) {
+      if (piece.length && !signature(length + plainLength(item))) {
         out.push(piece);
         piece = [];
         length = 0;
       }
       piece.push(item);
-      length += lengthOf(item);
+      length += plainLength(item);
     }
     if (piece.length) out.push(piece);
     return out;
@@ -369,6 +403,14 @@
       let k = g.at - 1;
       while (k >= 0 && lines[k].trim() && bracket(lines[k])) k -= 1;
       const rhythm = k >= 0 && RHYTHM.test(lines[k]) && /[WHQEST]/.test(lines[k]) ? lines[k] : null;
+      // A triplet's brackets: |--3--| on a line between the rhythm line and the block, or right above the rhythm line.
+      const spans = [];
+      if (rhythm) {
+        for (let q = k - 1; q < g.at; q += 1) {
+          if (q < 0 || q === k || !bracket(lines[q])) continue;
+          for (const found of lines[q].matchAll(/\|-*3-*\|/g)) spans.push([found.index - 1, found.index + found[0].length]);
+        }
+      }
       const { events, barLines } = eventsOf(group);
       events.sort((a, b) => a.from - b.from);
       const kept = events.filter((event) => {
@@ -380,7 +422,7 @@
       let items = beats.slice();
       if (rhythm) {
         out.timed += 1;
-        items = items.concat(timeBeats(rhythm, beats)).sort((a, b) => a.col - b.col);
+        items = items.concat(timeBeats(rhythm, beats, barLines, spans)).sort((a, b) => a.col - b.col);
       }
       out.beats += kept.filter((event) => !event.tie).length;
       // Bars: by the bar lines, or by eight when none stands between two of its items; each no longer than a time
@@ -395,14 +437,15 @@
         }
         cut = cut.filter((bar) => bar && bar.length);
       } else {
-        for (let n = 0; n < items.length; n += 8) cut.push(items.slice(n, n + 8));
+        if (rhythm) cut.push(items);  // a timed block with no inner bar line: one bar
+        else for (let n = 0; n < items.length; n += 8) cut.push(items.slice(n, n + 8));
       }
       cut = cut.flatMap(fitted);
       const repeat = group.map((line) => line.repeat).find((count) => count >= 2) || 0;
       cut.forEach((bar, n) => {
         let head = "";
         if (n === 0 && section) head += '\\section "' + section + '" ';
-        const [num, den] = signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
+        const [num, den] = barSignature(bar);
         if (num + "/" + den !== signed) head += "\\ts " + num + " " + den + " ";
         signed = num + "/" + den;
         if (n === 0 && repeat) head += "\\ro ";

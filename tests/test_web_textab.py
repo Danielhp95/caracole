@@ -316,3 +316,41 @@ def test_a_line_of_twenty_thousand_spaces_converts_at_once(page, text):
 def test_a_dotted_32nd_rest_fills_its_bar(page):
     out, s = read(page, "  E Q T.\n" + block("0-1---------"), text=True)
     assert "r" in out["tex"] and all(s["fits"]), (out["tex"], s["bars"])
+
+
+# --- rhythm: one bar, letters in order, triplets, grace notes -------------------------------------------------------
+
+def test_a_timed_block_with_no_inner_bar_line_is_one_bar(page):
+    out, s = read(page, "  " + "E " * 11 + "\n" + block("0-1-2-3-4-0-1-2-3-4-0-"), text=True)
+    assert out["beats"] == 11 and len(s["bars"]) == 1 and s["ts"] == [[11, 8]] and all(s["fits"])
+
+
+def test_letters_one_column_after_their_frets_are_paired_in_order(page):
+    _, s = read(page, "   Q Q Q Q\n" + block("0-1-2-3--"), text=True)
+    assert s["bars"] == ["0.1:4 1.1:4 2.1:4 3.1:4"]
+
+
+def test_a_triplet_bracket_makes_its_letters_a_triplet(page):
+    out, s = read(page, "  E  E  E  Q  Q  Q\n  |--3--|\n" + block("0--1--2--3--0--1--"), text=True)
+    assert out["tex"].count("{tu 3}") == 3 and "\\ts" not in out["tex"]
+    assert s["ts"] == [[4, 4]] and all(s["fits"]) and len(s["bars"]) == 1
+
+
+def test_a_triplet_bracket_above_the_rhythm_line_counts_too(page):
+    out, s = read(page, "  |--3--|\n  E  E  E  Q  Q  Q\n" + block("0--1--2--3--0--1--"), text=True)
+    assert out["tex"].count("{tu 3}") == 3 and all(s["fits"])
+
+
+def test_a_bar_with_part_of_a_triplet_drops_it(page):
+    out, s = read(page, "  E  E  E  Q  Q  Q\n  |-3-|\n" + block("0--1--2--3--0--1--"), text=True)
+    assert "{tu" not in out["tex"] and all(s["fits"])
+
+
+def test_a_grace_note_takes_no_letter_and_no_length(page):
+    out, s = read(page, "  Q   Q\n" + block("3--2g4--"), text=True)
+    assert "2.1{gr} :4 4.1" in out["tex"] and all(s["fits"]) and out["beats"] == 3
+    # First in its bar there is no beat before it to take its time from: played on the beat.
+    out, s = read(page, "    Q\n" + block("--2g4--"), text=True)
+    assert "2.1{gr ob} :4 4.1" in out["tex"] and all(s["fits"]) and out["beats"] == 2
+    _, s = read(page, block("--2g--"), text=True)
+    assert s["bars"] == ["2.1:8"]
