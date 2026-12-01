@@ -36,6 +36,9 @@ class AudioSongRouteTest {
     private lateinit var app: TestApp
     private val queue = JobQueue(CoroutineScope(Job().apply { cancel() }))
 
+    /** How the route measures a file found (AudioRoutes' `measure`): a test shrinks or deletes it there. */
+    private var measure: (File) -> Long = { it.length() }
+
     private fun phone(): TestApp {
         val dir = tmp.newFolder()
         val state = File(dir, "state")
@@ -45,7 +48,8 @@ class AudioSongRouteTest {
             val parts = PhoneParts(database, store, state, config, queue, PhonePageData(MirrorPageData(null), store),
                                    { Clients(config(), File(state, "cache"), { RefusingTransport }, Pacing.REAL) },
                                    SongPages.NONE, SongbookPages.NONE, Alerts.NONE, Pacing.REAL, searchesLacuerda = false)
-            listOf(AudioRoutes(parts, AudioStore(state, AudioStore.Examiner { _, _ -> throw IllegalStateException("nothing read") }), { null }))
+            listOf(AudioRoutes(parts, AudioStore(state, AudioStore.Examiner { _, _ -> throw IllegalStateException("nothing read") }),
+                               { null }, measure = { measure(it) }))
         })
         return app
     }
@@ -86,6 +90,55 @@ class AudioSongRouteTest {
         val past = app.get("/audio/song?song=$id", "range" to "bytes=64-")
         assertEquals(416, past.status)
         assertEquals("bytes */64", past.header("Content-Range"))
+    }
+
+    @Test fun `youtubes audio is never served and another sites page gets nothing`() {
+        phone()
+        val video = tmp.newFile("x.m4a").apply { writeBytes(ByteArray(64)) }
+        val id = song(video.path)
+        app.database.writeBlocking { db ->
+            db.execute("INSERT INTO kv (key, value) VALUES (?, ?)", "youtube:$id",
+                       "{\"audio\": \"${video.path}\", \"video\": {\"id\": \"dQw4w9WgXcQ\", \"title\": \"t\"}}")
+        }
+        assertEquals(404, app.get("/audio/song?song=$id").status)
+        val own = song(tmp.newFile("own.mp3").apply { writeBytes(ByteArray(64)) }.path)
+        val refused = app.get("/audio/song?song=$own", "sec-fetch-site" to "cross-site")
+        assertEquals(403, refused.status)
+        assertEquals(null, refused.header("Content-Range"))
+        assertEquals(200, app.get("/audio/song?song=$own", "sec-fetch-site" to "same-origin").status)
+    }
+
+    @Test fun `a long file a multi range a number past a long and a 416 with no audio type`() {
+        phone()
+        val data = ByteArray((AudioRoutes.RANGE_MOST + 10_000).toInt()) { it.toByte() }
+        val id = song(tmp.newFile("long.mp3").apply { writeBytes(data) }.path)
+        val capped = app.get("/audio/song?song=$id", "range" to "bytes=0-")
+        assertEquals(206, capped.status)
+        assertContentEquals(data.copyOf(AudioRoutes.RANGE_MOST.toInt()), bytes(capped))
+        assertEquals("bytes 0-${AudioRoutes.RANGE_MOST - 1}/${data.size}", capped.header("Content-Range"))
+        val several = app.get("/audio/song?song=$id", "range" to "bytes=0-1,4-5")
+        assertEquals(200, several.status)
+        assertContentEquals(data, bytes(several))
+        val huge = app.get("/audio/song?song=$id", "range" to "bytes=" + "9".repeat(25) + "-")
+        assertEquals(416, huge.status)
+        assertEquals(null, huge.header("Content-Type"))
+        val suffix = app.get("/audio/song?song=$id", "range" to "bytes=-" + "9".repeat(25))
+        assertEquals(206, suffix.status)
+        assertEquals("bytes 0-${AudioRoutes.RANGE_MOST - 1}/${data.size}", suffix.header("Content-Range"))
+    }
+
+    @Test fun `a file shrunk after it was found is read as it is now and one gone is not found`() {
+        phone()
+        val file = tmp.newFile("shrunk.mp3").apply { writeBytes(ByteArray(100) { 7 }) }
+        val id = song(file.path)
+        measure = { 1000L }  // it was longer when found
+        val part = app.get("/audio/song?song=$id", "range" to "bytes=90-")
+        assertEquals(206, part.status)
+        assertContentEquals(ByteArray(10) { 7 }, bytes(part))
+        assertEquals("bytes 90-99/1000", part.header("Content-Range"))
+        assertEquals(416, app.get("/audio/song?song=$id", "range" to "bytes=200-").status)
+        measure = { f -> f.length().also { f.delete() } }  // gone right after it was found
+        assertEquals(404, app.get("/audio/song?song=$id", "range" to "bytes=0-").status)
     }
 
     @Test fun `no song no audio or its file gone is not found and no path is read`() {

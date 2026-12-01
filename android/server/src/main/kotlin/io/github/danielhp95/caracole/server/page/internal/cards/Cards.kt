@@ -322,7 +322,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
     }
 
     /** library_page._versions_data: the kept versions in rank order (each as_data's, with the link it opens, where it
-     * came from and its lyric score), how many UG still has, how many a keep may still keep and one press keeps, and
+     * came from, its lyric score and whether it is caracole's own pick, `pick`), how many UG still has, how many a keep may still keep and one press keeps, and
      * whether a `[pin]` chooses the sheet; null for a song with none. */
     private fun versionsData(versions: UgVersions?, names: Set<String>, base: String): JsonElement {
         versions ?: return JsonNull
@@ -339,6 +339,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 put("source", JsonPrimitive("ug"))
                 put("complete", version.complete?.let(::JsonPrimitive) ?: JsonNull)
                 put("coverage", version.coverage?.let(::JsonPrimitive) ?: JsonNull)
+                put("pick", JsonPrimitive(version.rank == 1 && !version.gone))
             })
         }
         return JsonObject(linkedMapOf(

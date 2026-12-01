@@ -126,6 +126,79 @@ def test_no_song_no_audio_or_its_file_gone_is_not_found_and_no_path_is_read(conn
         assert (response.body or b"") != secret.read_bytes()
 
 
+def test_youtubes_audio_is_never_served_only_the_songs_own(conn, cfg):
+    # What _auto_audio marks as here alone (the review of 2026-12-01, M1): the audio YouTube gave stays in the cache.
+    song = auto_song(conn, cfg)
+    video = cfg.cache_dir / "youtube" / "x.m4a"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    video.write_bytes(b"\0" * 64)
+    update_song(conn, song.id, audio_path=str(video))
+    kv_set_json(conn, f"youtube:{song.id}", {"audio": str(video), "video": {
+        "id": "dQw4w9WgXcQ", "title": "Greensleeves", "channel": "c", "duration": 192.4}})
+    assert get(app_for(cfg), f"/audio/song?song={song.id}").status == 404
+
+
+def test_another_sites_audio_element_gets_nothing(conn, cfg):
+    song = auto_song(conn, cfg)
+    given(conn, cfg.state_dir, song, "MP3", 2.0)
+    app = app_for(cfg)
+    refused = get(app, f"/audio/song?song={song.id}", **{"sec-fetch-site": "cross-site"})
+    assert refused.status == 403 and header(refused, "Content-Range") is None
+    for site in ("same-origin", "none"):
+        answer = get(app, f"/audio/song?song={song.id}", **{"sec-fetch-site": site})
+        assert answer.status == 200, site
+        if answer.stream:
+            answer.stream.close()
+
+
+def test_edges_a_long_file_a_multi_range_and_a_416_with_no_audio_type(conn, cfg):
+    from caracole.web.audio_routes import RANGE_MOST
+
+    song = auto_song(conn, cfg)
+    path = given(conn, cfg.state_dir, song, "MP3", 2.0)
+    data = bytes(range(256)) * (RANGE_MOST // 256 + 40)  # past one Range's most
+    path.write_bytes(data)
+    app = app_for(cfg)
+    capped = get(app, f"/audio/song?song={song.id}", range="bytes=0-")
+    assert capped.status == 206 and capped.body == data[:RANGE_MOST]
+    assert header(capped, "Content-Range") == f"bytes 0-{RANGE_MOST - 1}/{len(data)}"
+    several = get(app, f"/audio/song?song={song.id}", range="bytes=0-1,4-5")  # one range served, or the whole
+    body = several.body or several.stream.read()
+    if several.stream:
+        several.stream.close()
+    assert several.status == 200 and body == data
+    past = get(app, f"/audio/song?song={song.id}", range=f"bytes={len(data) + 5}-")
+    assert past.status == 416 and header(past, "Content-Type") in (None, "text/plain; charset=utf-8")
+    assert not (header(past, "Content-Type") or "").startswith("audio/")
+    huge = get(app, f"/audio/song?song={song.id}", range="bytes=" + "9" * 25 + "-")
+    assert huge.status == 416
+
+
+def test_a_file_shrunk_after_it_was_found_is_read_as_it_is_now(conn, cfg, monkeypatch):
+    import os
+
+    song = auto_song(conn, cfg)
+    path = given(conn, cfg.state_dir, song, "MP3", 2.0)
+    path.write_bytes(b"x" * 100)
+    real = os.fstat
+    monkeypatch.setattr(os, "fstat", lambda fd: os.stat_result((*real(fd)[:6], 1000, *real(fd)[7:])))  # it was longer
+    part = get(app_for(cfg), f"/audio/song?song={song.id}", range="bytes=90-")
+    assert part.status == 206 and part.body == b"x" * 10
+    assert header(part, "Content-Range") == "bytes 90-99/1000"
+    gone = get(app_for(cfg), f"/audio/song?song={song.id}", range="bytes=200-")
+    assert gone.status == 416
+
+
+def test_a_file_gone_after_it_was_found_is_not_found(conn, cfg, monkeypatch):
+    from pathlib import Path
+
+    song = auto_song(conn, cfg)
+    path = given(conn, cfg.state_dir, song, "MP3", 2.0)
+    path.unlink()
+    monkeypatch.setattr(Path, "is_file", lambda self: True)  # found, then gone before it was opened
+    assert get(app_for(cfg), f"/audio/song?song={song.id}", range="bytes=0-").status == 404
+
+
 def test_the_served_library_page_may_play_its_own_audio(conn, cfg):
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
     assert "media-src 'self'" in html

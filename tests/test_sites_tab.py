@@ -6,6 +6,7 @@ import dataclasses
 import html as html_module
 import json
 import re
+from pathlib import Path
 from datetime import UTC, datetime
 
 import pytest
@@ -84,6 +85,17 @@ def test_the_written_file_draws_the_ledger(conn, cfg):
     assert "2 songs" in out["ug"] and "1 sheet" in out["ug"] and "58 / 60" in out["ug"] and "OK" in out["ug"]
     assert out["icon"] is True
     assert "11 sites" in out["head"] and "58 requests" in out["head"]
+
+
+def test_every_site_caracole_reads_is_in_one_of_the_tables_groups():
+    # A new site lands under its kind, never under "Other": sites.js's GROUPS names every sites.SITES key once.
+    from caracole import sites
+
+    script = (Path(sites.__file__).parent / "library_assets" / "sites.js").read_text(encoding="utf-8")
+    groups = re.search(r"const GROUPS = (\[.*?\]\]\]);", script, re.S).group(1)
+    named = re.findall(r'"([a-z]+)"', re.sub(r'\["[A-Z][^"]*", ', "[", groups))
+    assert sorted(named) == sorted(site.key for site in sites.SITES)
+    assert [name for name, _ in GROUPED] == re.findall(r'\["([A-Z][^"]*)", \[', groups)
 
 
 @pytest.mark.parametrize("size", [(1280, 900), (390, 844)])

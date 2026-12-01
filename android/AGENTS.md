@@ -1708,8 +1708,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   100 MiB under an allocation bound) and LibraryRoutesTest's removal.
 
 - AudioRoutes' `GET /audio/song?song=ID` is audio_routes.song_audio: the song's own audio file by its record
-  (`audio_path`, the phone's store's), never a path from the request, whole (Body.FromFile) or a `Range` of it (206,
-  1 MiB at most; 416 past its end), its type, `no-store`; 404 no song, no audio or gone (AudioSongRouteTest). The
+  (`audio_path`, the phone's store's), never a path from the request, never YouTube's (`youtubeAudios`, kv
+  `youtube:<id>`), 403 to `Sec-Fetch-Site: cross-site`, whole (Body.FromFile) or one `Range` of it (206, 1 MiB at
+  most, sized by the bytes read; several: the whole file; a number past a Long's read as Python's int would be; 416
+  past its end or what is there now, no audio type), `no-store`; 404 no song, no audio of its own, or gone before or
+  as it is read (AudioSongRouteTest; its `measure` the tests' hook). The
   served page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `autoAudio` is
   library_page._auto_audio, held by the cards vectors (vectors/web/cards_full.jsonl: a YouTube video's, a file given
   to the other caracole's); a song the phone holds as the computer does takes the computer's card's while its own

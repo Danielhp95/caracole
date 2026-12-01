@@ -225,6 +225,27 @@ def test_the_settings_are_key_show_sound_and_screen_under_their_headings(tmp_pat
 
 
 @in_chromium
+def test_a_section_shows_by_any_row_a_later_pass_adds_and_never_by_a_hint(tmp_path):
+    # The rule names no row (the review of 2026-12-01, M3): what a later pass adds (the instruments plan's rows) counts
+    # with no list to change; a heading, a hint or a screen reader's words (data-hint) never do.
+    add = """(() => { const key = document.getElementById('set-key'), row = document.createElement('%s');
+      row.id = 'added'; %s key.appendChild(row); document.getElementById('t-up').click(); })()"""
+    shown = "!document.getElementById('set-key').hidden"
+    with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#inst=piano") as b:
+        b.click("#more")
+        before = b.js(shown)
+        b.js(add % ("p", "row.dataset.hint = ''; row.textContent = 'a hint';"))
+        hint = b.js(shown)
+        b.js("document.getElementById('added').remove()")
+        b.js(add % ("div", "const part = row.appendChild(document.createElement('span')); part.hidden = true;"))
+        parts_hidden = b.js(shown)
+        b.js("document.getElementById('added').remove()")
+        b.js(add % ("div", "row.textContent = 'a new row';"))
+        added = b.js(shown)
+    assert [before, hint, parts_hidden, added] == [False, False, False, True]
+
+
+@in_chromium
 def test_export_pdfs_title_says_key_mode_and_capo(tmp_path):
     with viewer(tmp_path, with_files(tmp_path).as_uri()) as b:
         b.click("#more")
@@ -799,6 +820,32 @@ def test_the_cards_chords_are_one_row_of_diagrams_a_tap_uses_one_or_shows_its_ne
     assert other["name"] == names[1] and other["row"][1][1] == "true" and other["row"][0][1] == "false"
     assert other["row"][0][4] is None  # the written one now a diagram of its first shape, no count
     assert right["focus"] == names[2] and left["focus"] == names[0]  # the arrows go along the row
+
+
+@in_chromium
+def test_on_a_phone_a_long_rows_diagram_the_arrows_reach_comes_into_view_and_a_tap_keeps_the_rows_scroll(tmp_path):
+    # The review of 2026-12-01's nit: the row scrolls in the 320 px card; a diagram the arrows reach is brought into
+    # view in it, and a tap on one low in it leaves the row where it was.
+    look = """(() => { const row = document.getElementById('alts'), r = row.getBoundingClientRect();
+      const a = document.activeElement, b = a.getBoundingClientRect();
+      return {n: row.children.length, top: row.scrollTop, seen: b.top >= r.top - 1 && b.bottom <= r.bottom + 1,
+              focus: a.classList.contains('alt')}; })()"""
+    with viewer(tmp_path, written(tmp_path, UG_CHO)) as b:  # 390 × 844
+        tap_at(b, *chord(b, "G")[:2])
+        assert b.wait("!document.getElementById('card').hidden")
+        b.js("document.getElementById('alts').style.maxHeight = '72px'")  # a row longer than its room
+        b.js("document.querySelector('#alts .alt[aria-pressed=\"true\"]').focus()")
+        b.press("ArrowLeft")  # round to the last
+        last = b.js(look)
+        b.js("document.getElementById('alts').scrollTop = 1e6")
+        bottom = b.js("document.getElementById('alts').scrollTop")
+        target = b.js("""(() => { const row = document.getElementById('alts'), all = [...row.children];
+          const r = row.getBoundingClientRect(), b = all[all.length - 1].getBoundingClientRect();
+          return [b.left + b.width / 2, Math.min(b.top + b.height / 2, r.bottom - 8)]; })()""")
+        tap_at(b, *target)
+        after = b.js(look)
+    assert last["n"] >= 9 and last["seen"] and last["focus"] and last["top"] > 0  # 8 alternatives at least
+    assert bottom > 0 and after["top"] == bottom
 
 
 @in_chromium

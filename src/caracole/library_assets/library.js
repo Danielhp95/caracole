@@ -2289,9 +2289,10 @@
       choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use", "Use " + ver + " of " + names,
         "Makes it the sheet the title opens: a [pin] in overrides.toml",
         { tab: String(v.tab) }) : null),
-      // The default row's Use while you chose another: your choice taken out of [pin] (no Back to our pick: the card
-      // pass of 2026-12-01), never a pin of the default.
-      clear: () => (free() ? versionsForm(s, "/versions/clear", "Use", "Use caracole's pick for " + names,
+      // The default row's Use while you chose another, or the ✓ row's Unpin where your choice is caracole's own pick
+      // or that pick isn't kept: your choice taken out of [pin] (no Back to our pick: the card pass of 2026-12-01).
+      clear: (word) => (free() ? versionsForm(s, "/versions/clear", word || "Use",
+        (word ? "Unpin the sheet of " : "Use caracole's pick for ") + names,
         "Takes your choice out of [pin]: caracole picks the sheet again") : null),
       keepMore: (rest, n) => {
         if (!free() || !(n > 0)) return null;
@@ -2310,8 +2311,8 @@
   // head (cardHead), what you play from it as tiles and their versions' drawer (the owner's ask of 2026-11-30: what a
   // card is opened for, first), its facts, then what needs you (its picker or what to do about its match, where its
   // audio comes from, a LaCuerda pick, Look in the index), its foot
-  // (Fetch again, Use LaCuerda's sheet, Add to a songbook…, info.json, Remove), its other files, which sites have it,
-  // where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
+  // (Fetch again, Add to a songbook…, Remove, every site's mark; LaCuerda's sheet a row of its sheet's drawer), its
+  // other files, where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
   // line, from the song and its request as they are then: a card first opened while the song's request waits or runs
   // has no Fetch again and a picker that only lists; one first opened while its removal counts down has its forms'
   // buttons waiting with the line's (countdownIn). ``chevron``: its line's, which its head's close presses.

@@ -152,8 +152,9 @@ for (const fold of document.querySelectorAll("details")) fold.open = true;
 """
 
 
-# A site's mark at a song card's foot (card.js sitesOf, a tap tip): 44 px tall and as wide as the mark, the owner's one
-# row of marks beside the foot's three icons (the card pass of 2026-12-01): never a short target by width.
+# A site's mark at a song card's foot (card.js sitesOf, a tap tip): 44 px tall and 24 wide (WCAG 2.5.8's least, the
+# review of 2026-12-01), the owner's row of marks beside the foot's three icons: held to 24 by its own test
+# (test_library_card.py's foot), not to 44.
 SITE_MARKS = ".foot-sites .tap-tip-btn"
 # A drawer row's name (card.js versionRow): a link whose ::after covers its whole row, 44 px tall, its target.
 ROW_LINKS = ".drawer .vrow a.ver"

@@ -1110,7 +1110,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <section class="sheet-ui panel" id="panel" hidden role="dialog" aria-labelledby="panel-title">
 <header class="ui-head"><h2 id="panel-title" tabindex="-1">Settings</h2>
 <span class="head-acts">""" + _FULL_OPEN + """<button type="button" class="x" data-close aria-label="Close">×</button></span></header>
-<div class="set" id="set-key" role="group" aria-labelledby="set-key-head"><h3 class="set-head" id="set-key-head">Key</h3>
+<div class="set" id="set-key" role="group" aria-labelledby="set-key-head"><h3 class="set-head" data-hint id="set-key-head">Key</h3>
 <div class="num" id="capo-row"><div class="num-top"><span id="capo-lab">Capo</span>
 <button type="button" class="undo" id="reset-capo" hidden aria-label="Reset capo">""" + _UNDO + """Reset</button></div>
 <span class="stepper" role="group" aria-labelledby="capo-lab"><button type="button" id="capo-down" aria-label="Capo down a fret">−</button>
@@ -1120,21 +1120,21 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <p class="hint" id="easy-hint"></p></div>
 <div class="modes" id="mode-row" hidden><label class="lab" id="mode-lab" for="mode-pick">Mode</label>
 <span class="pick"><select id="mode-pick" aria-describedby="mode-hint"></select></span><span class="vh" id="mode-hint"></span></div></div>
-<div class="set chords" id="names-row" role="group" aria-labelledby="set-show-head"><h3 class="set-head" id="set-show-head">Show</h3>
+<div class="set chords" id="names-row" role="group" aria-labelledby="set-show-head"><h3 class="set-head" data-hint id="set-show-head">Show</h3>
 <div class="seg" id="names" role="group" aria-label="Chord names"></div>
-<p class="hint" id="names-hint"></p>
+<p class="hint" id="names-hint" data-hint></p>
 <button type="button" class="switch" id="roles" aria-pressed="true" aria-describedby="roles-said" title="Role colours: home, away and pull, each in its colour">Role colours</button>
-<span class="vh" id="roles-said">Home, away and pull, each in its colour.</span>
+<span class="vh" id="roles-said" data-hint>Home, away and pull, each in its colour.</span>
 """ + _GUITAR_AFTER + """<div id="hanzi-row" hidden><div class="seg" id="hanzi" role="group" aria-label="Chinese characters"><button type="button" id="hanzi-s" aria-pressed="true" aria-controls="sheet"><span>Simplified <span class="zh" lang="zh-Hans">简体</span></span></button>
 <button type="button" id="hanzi-t" aria-pressed="false" aria-controls="sheet"><span>Traditional <span class="zh" lang="zh-Hant">繁體</span></span></button></div></div>
 <div id="pinyin-row" hidden><button type="button" class="switch" id="pinyin-chip" aria-pressed="false" aria-controls="sheet" aria-describedby="pinyin-hint">Pinyin</button>
 <p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div></div>
-<div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" id="set-sound-head">Sound</h3>
+<div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" data-hint id="set-sound-head">Sound</h3>
 <div class="duo" id="inst-line"><span class="inst-pick" id="inst-row" hidden><select id="insts" aria-label="Instrument"></select></span>
 <span id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
 <span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div>
 <div class="inst-panel" id="inst-panel" hidden></div></div>
-<div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" id="set-screen-head">Screen</h3>
+<div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
 <output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div></div>

@@ -177,11 +177,13 @@ a.tile-source:hover { background: var(--raised); }
 .foot .btn.icon.remove:hover, .foot .btn.icon.remove:focus-visible { border-color: var(--failed); background: var(--failed-bg); }
 .foot-sites { --mark: calc(16 * var(--sp)); --mark-gap: calc(4 * var(--sp)); display: flex; flex-wrap: wrap;
   align-items: center; margin-left: auto; padding-left: 8px; }
-.foot-sites .site-tip > .tap-tip-btn { display: inline-grid; place-items: center; padding: 0 calc(2 * var(--sp)); }
+/* Each mark 24 px wide at least, 4 px a side (WCAG 2.5.8; the review of 2026-12-01), wrapping where a row is short. */
+.foot-sites .site-tip > .tap-tip-btn { display: inline-grid; place-items: center; min-width: 24px;
+  padding: 0 calc(4 * var(--sp)); }
 .foot-sites .tap-tip-shown { display: grid; place-items: center; }  /* the mark alone, no line box round it */
 .foot-sites .site-tip > .info-tip-text { left: auto; right: 0; }
 @media (pointer: coarse) {
-  .foot-sites .site-tip > .tap-tip-btn { min-width: 0; }  /* 44 px tall, as wide as its mark: one row beside the icons */
+  .foot-sites .site-tip > .tap-tip-btn { min-width: 24px; }  /* 44 px tall, 24 wide: a row beside the icons */
 }
 
 /* A song's lyrics looked up under another name (library.js lyricsPanel): in what needs you, open, for a song with no

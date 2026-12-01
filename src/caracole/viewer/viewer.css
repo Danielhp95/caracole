@@ -1148,6 +1148,12 @@ a.ver-main .ver-name { color: var(--accent); }
 .nk-legend .nk-sep { color: var(--faint); font-size: .8em; white-space: pre; }
 @media (hover: hover) { .nk-legend button:hover { background: var(--raised); color: var(--text); } }
 @media (pointer: coarse) { .nk-legend button { min-width: 44px; } }
+/* Two shapes the line says alike: each word underlined in its shape's dot colour (overlay.js `alike`). */
+.nk-legend button.alike { text-decoration: underline 3px; text-underline-offset: 5px; }
+.nk-legend button.alike.p0 { text-decoration-color: var(--p1); }
+.nk-legend button.alike.p1 { text-decoration-color: var(--p2); }
+.nk-legend button.alike.p2 { text-decoration-color: var(--p3); }
+.nk-legend button.alike.p3 { text-decoration-color: var(--p4); }
 .sw { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .necks .sw { width: calc(10px * var(--nk)); height: calc(10px * var(--nk)); }
 /* The key's neck: its scale's notes, the tonic larger in the accent's colour, open strings as rings. In the

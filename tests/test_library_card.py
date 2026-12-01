@@ -1039,7 +1039,7 @@ const made = (label) => { const b = document.createElement("button"); b.textCont
   return b; };
 const s = { id: 1, title: "Song", artist: "Band", instruments: [], files: [{ name: "sheet.txt", href: "a/sheet.txt",
   primary: true }], source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [
-    { number: 3, rank: 1, chosen: false, rating: 4.8, votes: 900, href: "a/version-3.html" },
+    { number: 3, rank: 1, chosen: false, pick: true, rating: 4.8, votes: 900, href: "a/version-3.html" },
     { number: 4, rank: 2, chosen: true, rating: 4.7, votes: 90, href: "a/sheet.html" }] } };
 const tiles = card.tiles(s, { acts: { clear: () => made("clear"), choose: () => made("choose") } });
 document.body.appendChild(tiles);
@@ -1059,6 +1059,85 @@ def test_the_default_rows_use_takes_your_choice_out_and_nothing_says_back_to_our
         {"ver": "Ver 3", "dflt": "caracole's pick: the best rated version with the most of the lyrics", "acts": ["clear"]},
         {"ver": "Ver 4", "dflt": None, "acts": ["In use"]}]
     assert "Back" not in attribute_of(dom, "data-words") and "our pick" not in attribute_of(dom, "data-words")
+
+
+# The default row in each case the review of 2026-12-01 named (I1): ``versions`` and ``lacuerdaVersions`` as the data
+# gives them, each UG row's ``pick`` caracole's own (sheet_versions' rank 1, library_page._versions_data).
+DEFAULTS = """
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const made = (label) => (word) => { const said = typeof word === "string" ? word : "";
+  const b = document.createElement("button"); b.textContent = said || label; b.dataset.made = label + (said ? ":" + said : "");
+  return b; };
+const acts = { clear: made("clear"), choose: made("choose"), useLaCuerda: made("lacuerda") };
+const v = (number, rank, chosen, pick) => ({ number, rank, chosen, pick, rating: 4.5, votes: 9, href: "a/v" + number });
+const base = { title: "Song", artist: "Band", instruments: [], files: [{ name: "sheet.txt", href: "a/sheet.txt",
+  primary: true }] };
+const cases = {
+  pinOnPick: { source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [v(3, 1, true, true), v(4, 2, false, false)] },
+    lacuerdaVersions: [{ href: "https://acordes.lacuerda.net/x/y.shtml", coverage: 0.9, sheet: false }] },
+  pinAlone: { source: "ug", versions: { pinned: true, total: 5, rest: 3, list: [v(4, 2, true, false)] } },
+  lacuerdaInUse: { source: "lacuerda", versions: { pinned: false, total: 2, rest: 0, list: [v(3, 1, false, true)] },
+    lacuerdaVersions: [{ href: "https://acordes.lacuerda.net/x/y.shtml", coverage: 0.9, sheet: true }] },
+  chosenNotFirst: { source: "ug", versions: { pinned: false, total: 2, rest: 0, list: [v(3, 1, false, true), v(4, 2, true, false)] } },
+};
+const out = {};
+for (const [name, c] of Object.entries(cases)) {
+  const tiles = card.tiles(Object.assign({ id: name }, base, c), { acts });
+  document.body.appendChild(tiles);
+  tiles.querySelector(".tile-sheet > button.tile-more").click();
+  out[name] = Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => [r.dataset.source, r.querySelector(".ver").textContent,
+    r.querySelector(".dflt") !== null, Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent)]);
+}
+note("defaults", out);
+"""
+
+
+def test_the_default_row_is_the_one_in_use_or_caracoles_pick_under_a_pin_and_a_pin_always_has_a_way_out(conn, cfg,
+                                                                                                        tmp_path):
+    dom = run(conn, cfg, tmp_path, DEFAULTS)
+    seen = attribute_of(dom, "data-defaults")
+    # A pin on caracole's own pick: the ✓ row keeps a way out (Unpin, /versions/clear); LaCuerda's Use waits for it.
+    assert seen["pinOnPick"] == [["ug", "Ver 3", True, ["In use", "clear:Unpin"]], ["ug", "Ver 4", False, ["choose"]],
+                                 ["lacuerda", "LaCuerda", False, []]]
+    # Only the pinned version kept: no default row listed, the ✓ row unpins.
+    assert seen["pinAlone"] == [["ug", "Ver 4", False, ["In use", "clear:Unpin"]]]
+    # LaCuerda's sheet in use, no pin: the default is that row; no UG row is default, its Use a pin as any version's.
+    assert seen["lacuerdaInUse"] == [["ug", "Ver 3", False, ["choose"]], ["lacuerda", "LaCuerda", True, ["In use"]]]
+    # No pin, UG's sheet another version than rank 1 now: the default is the one in use.
+    assert seen["chosenNotFirst"] == [["ug", "Ver 3", False, ["choose"]], ["ug", "Ver 4", True, ["In use"]]]
+
+
+TILE_MARKS = """
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const s = { id: 1, title: "Song", artist: "Band", instruments: [], source: "ug",
+  files: [{ name: "sheet.txt", href: "a/sheet.txt", primary: true }, { name: "sheet (auto).txt", href: "a/auto.txt" }],
+  autoSheet: { href: "a/sheet%20(auto).html" }, autoAudio: { kind: "youtube", name: "Song (live)", seconds: 200,
+    href: "https://www.youtube.com/watch?v=abcdefghijk", here: false },
+  versions: { pinned: false, total: 1, rest: 0, list: [{ number: 1, rank: 1, chosen: true, pick: true, href: "a/sheet.html" }] } };
+const tiles = card.tiles(s, { acts: {} });
+document.body.appendChild(tiles);
+note("marks", Array.from(tiles.querySelectorAll(".tile-sheet [data-source]")).map((m) => m.dataset.source));
+"""
+
+
+def test_the_sheet_tiles_marks_say_youtube_for_an_auto_sheet_made_from_a_video(conn, cfg, tmp_path):
+    # As its drawer's row says it (the review of 2026-12-01, M4): YT, never ♪, for YouTube's audio.
+    marks = attribute_of(run(conn, cfg, tmp_path, TILE_MARKS), "data-marks")
+    assert "youtube" in marks and "auto" not in marks, marks
+
+
+def test_the_versions_data_marks_caracoles_own_pick(conn, cfg):
+    from caracole.library_page import _versions_data, _UgVersions
+    from caracole.sheet_versions import SheetVersion
+
+    def version(tab, rank, *, gone=False, chosen=False):
+        return SheetVersion(version_id=rank, tab_id=tab, number=rank, rating=4.0, votes=1, label=None, note=None,
+                            coverage=None, complete=None, rank=rank, kept=True, chosen=chosen, gone=gone,
+                            page=f"version-{tab}.html", url="u")
+    data = _versions_data(_UgVersions(listed=[version("1", 1), version("2", 2, chosen=True), version("3", 3, gone=True)],
+                                      rest=0, keep_more=0, pinned=True),
+                          {"version-1.html", "version-2.html", "version-3.html", "sheet.txt"}, "A/B")
+    assert [(x["tab"], x["pick"]) for x in data["list"]] == [("1", True), ("2", False), ("3", False)]
 
 
 def test_lacuerda_use_posts_the_lookup_with_its_page(conn, cfg, versions_served, browser):
@@ -1188,11 +1267,15 @@ note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" "
     .dataset.source, t.querySelector("[data-source]").dataset.state, text(t.querySelector(".info-tip-text"))]),
   more: card.querySelector("details.foot-more, .foot-menu, .card-sites, .info-file") !== null,
   red: getComputedStyle(remove).color === getComputedStyle(probe).color,
-  trash: remove.querySelector("svg.glyph-trash") !== null, filled: getComputedStyle(remove).backgroundColor });
+  trash: remove.querySelector("svg.glyph-trash") !== null, filled: getComputedStyle(remove).backgroundColor,
+  widths: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).map((b) => b.getBoundingClientRect().width),
+  inside: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).every((b) =>
+    b.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5),
+  sideways: document.documentElement.scrollWidth > innerWidth });
 """
 
 
-@pytest.mark.parametrize(("size", "touch"), [("390,844", True), ("1280,900", False)])
+@pytest.mark.parametrize(("size", "touch"), [("360,740", True), ("390,844", True), ("1280,900", False)])
 def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg, tmp_path, size, touch):
     # The owner's card pass (option B): no ⋯; Remove a red trash bin beside Add to a songbook; info.json gone; every
     # site's mark at the far end, its state its tooltip's and a tap's words.
@@ -1210,6 +1293,8 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     assert set(states.values()) >= {"have"} and len(states) >= 5, foot  # every site, not only those that have it
     assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "MuseScore",
                                        "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
+    # Each mark 24 px wide at least (WCAG 2.5.8, the review of 2026-12-01, M6), wrapping inside the card if it must.
+    assert min(foot["widths"]) >= 24 and foot["inside"] and not foot["sideways"], foot
 
 
 NARROW_LINE = """

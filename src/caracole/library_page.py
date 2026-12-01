@@ -875,10 +875,12 @@ def _versions_data(versions: _UgVersions | None, names: set[str], base: str) -> 
     - ``list``, the kept ones (the one and those kept beside it) in rank order, as ``as_data`` gives each, with the
       link that opens it (its viewer page, else its text while render hasn't written the page; the one, else its
       PDF, as its title opens it), where it came from (``source``, Ultimate Guitar), and what its lyric score was,
-      ``coverage`` and ``complete`` (None for one never scored);
+      ``coverage`` and ``complete`` (None for one never scored), and whether it is caracole's own pick (``pick``:
+      the ranking's first, never a gone one, what the fetch keeps as the sheet with no ``[pin]``);
     - ``total``, the chords versions UG still has (neither gone nor found under an earlier match);
     - ``rest``, how many of those a keep may still keep, and ``keepMore``, how many one press of Fetch them keeps;
-    - ``pinned``, whether a ``[pin]`` chooses its sheet (Back to caracole's pick).
+    - ``pinned``, whether a ``[pin]`` chooses its sheet (the drawer's default row then caracole's pick, whose Use, or
+      the ✓ row's Unpin, takes the pin out).
 
     None for a song with no UG version recorded for its sheet. Not ``as_data``'s shape, which the viewer pages'
     ``versions`` is (every version, gone ones too): the library page lists what its folder holds, and counts the
@@ -897,7 +899,8 @@ def _versions_data(versions: _UgVersions | None, names: set[str], base: str) -> 
         name = next((n for n in opens if n in names), None)
         if name is not None:
             listed.append({**entry, "href": f"{base}/{quote(name, safe='')}", "source": "ug",
-                           "complete": version.complete, "coverage": version.coverage})
+                           "complete": version.complete, "coverage": version.coverage,
+                           "pick": version.rank == 1 and not version.gone})
     return {"total": sum(not v.gone for v in versions.listed), "list": listed, "rest": versions.rest,
             "keepMore": versions.keep_more, "pinned": versions.pinned}
 

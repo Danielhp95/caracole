@@ -80,8 +80,11 @@ const caracoleCard = (icons, rows) => {
   // A row a version or a file, its site's mark first, its name a link that opens it (the whole row its target: a
   // LaCuerda row its page, in a new tab, ↗ in its tooltip), what you'd choose it by, and one short action: Use, or ✓
   // on the one in use (a file's ⬇, a recording's ▶). ``r``: { source, ver, href, how, said, stars, note, dflt,
-  // actions, cls }; ``note`` and ``actions`` Nodes or texts; ``dflt``, caracole's own pick ("default").
+  // actions, cls }; ``note`` and ``actions`` Nodes or texts; ``dflt``, the default row ("default"; a text, its
+  // tooltip, else DEFAULT_SAID's).
   const DEFAULT_SAID = "caracole's pick: the best rated version with the most of the lyrics";
+  // The default row with no [pin]: the sheet caracole chose and the title opens, whatever its site.
+  const IN_USE_SAID = "caracole's pick: the sheet in use";
   const versionRow = (r) => {
     const row = el("li", "vrow" + (r.cls ? " " + r.cls : ""));
     if (r.source) row.dataset.source = r.source;
@@ -101,7 +104,7 @@ const caracoleCard = (icons, rows) => {
     }
     if (r.dflt) {
       const d = main.appendChild(el("span", "dflt", "default"));
-      d.title = DEFAULT_SAID;
+      d.title = typeof r.dflt === "string" ? r.dflt : DEFAULT_SAID;
     }
     const stars = main.appendChild(el("span", "stars"));
     if (r.stars === "New") stars.appendChild(el("span", "new", "New"));
@@ -154,17 +157,20 @@ const caracoleCard = (icons, rows) => {
   // caracole keeps some.
   const ugListed = (v) => Boolean(v && typeof v === "object" && (Number(v.total) > 0 || listOf(v.list).length));
   // Ultimate Guitar's versions of the sheet (the data's ``versions``), in rank order: ✓ on the one in use, Use on the
-  // others (``acts.choose``, a [pin]); caracole's own pick (rank 1) marked default, whose Use, while you chose another,
-  // takes your choice out (``acts.clear``: no Back to our pick, the card pass of 2026-12-01); then the rest counted,
-  // with what fetches them (``acts.keepMore``, or the file's command).
+  // others (``acts.choose``, a [pin]). The default row (the review of 2026-12-01, I1): with no [pin], the row in use,
+  // whatever its site (here a UG one, else LaCuerda's in lacuerdaRows); under a [pin], caracole's own pick (``pick``,
+  // the data's), whose Use takes your choice out (``acts.clear``: no Back to our pick). A [pin] always has a way out:
+  // on caracole's pick itself, or with that pick not kept, the ✓ row's Unpin. Then the rest counted, with what
+  // fetches them (``acts.keepMore``, or the file's command).
   const ugRows = (s, ol, acts) => {
     const v = s.versions;
     const list = listOf(v.list).filter((x) => x && typeof x === "object");
     const title = String(s.title);
-    const first = list.reduce((best, x) => (best === null || Number(x.rank) < Number(best.rank) ? x : best), null);
+    const pick = list.find((x) => x.pick === true) || null;
+    const unpinOnCheck = Boolean(v.pinned) && (!pick || pick.chosen);
     for (const x of list) {
       const ver = "Ver " + (Number(x.number) || "?");
-      const dflt = x === first;
+      const dflt = v.pinned ? x === pick : x.chosen ? IN_USE_SAID : false;
       const note = [];
       if (x.gone) note.push("gone from UG");
       // What differs ("Acoustic"), never the type a tile says already ("Chords").
@@ -175,8 +181,10 @@ const caracoleCard = (icons, rows) => {
       if (share) note.push(share);
       if (x.note) note.push(String(x.note));
       const actions = [];
-      if (x.chosen) actions.push(inUse());
-      else if (dflt && v.pinned && acts.clear) actions.push(acts.clear());
+      if (x.chosen) {
+        actions.push(inUse());
+        if (unpinOnCheck && acts.clear) actions.push(acts.clear("Unpin"));
+      } else if (dflt && v.pinned && acts.clear) actions.push(acts.clear());
       else if (!x.gone && acts.choose) actions.push(acts.choose(x, ver));
       ol.appendChild(versionRow({ source: "ug", ver, href: x.href, said: "Open " + ver + " of " + title,
         stars: rowStars(x), note, dflt, actions, cls: (x.chosen ? "cur" : "") + (x.gone ? " gone" : "") }));
@@ -219,7 +227,8 @@ const caracoleCard = (icons, rows) => {
       else if (acts.useLaCuerda && !pinned) actions.push(acts.useLaCuerda(x, ver === "LaCuerda" ? "sheet" : ver));
       ol.appendChild(versionRow({ source: "lacuerda", ver, href: x.href, how: external,
         said: (ver === "LaCuerda" ? "LaCuerda's sheet" : ver) + " of " + title + " on LaCuerda, new tab",
-        note: [rowShare(null, x.coverage) || "not scored"], actions, cls: x.sheet ? "cur" : "" }));
+        note: [rowShare(null, x.coverage) || "not scored"], actions, dflt: x.sheet && !pinned ? IN_USE_SAID : false,
+        cls: x.sheet ? "cur" : "" }));
     });
   };
   // The auto chords beside a human sheet, or alone (``autoSheet``; the sheet's own for an auto sheet alone): a row
@@ -394,8 +403,10 @@ const caracoleCard = (icons, rows) => {
           fixed: !extra && met.length === 1 && Boolean(met[0] && met[0].sheet),
           fill: (ol) => lacuerdaRows(s, ol, acts, extra) });
       }
+      // The auto sheet's mark, its tile's and its drawer's alike: YT for audio YouTube gave, ♪ for your own.
+      const autoMark = s.autoAudio && s.autoAudio.kind === "youtube" ? "youtube" : "auto";
       if (auto) {
-        chips.push({ source: s.autoAudio && s.autoAudio.kind === "youtube" ? "youtube" : "auto", count: 1, unit: "version",
+        chips.push({ source: autoMark, count: 1, unit: "version",
           fixed: false,
           fill: (ol) => autoRows(s, ol, auto.href, acts) });
       }
@@ -415,7 +426,7 @@ const caracoleCard = (icons, rows) => {
       const kept = v ? listOf(v.list).filter((x) => x && typeof x === "object").length : 0;
       const listed = kept + met.length + (auto ? 1 : 0);
       const inUse = (s.source === "ug" && kept > 0) || (s.source === "lacuerda" && met.some((x) => x && x.sheet));
-      const sources = [s.source, kept ? "ug" : "", met.length ? "lacuerda" : "", auto ? "auto" : ""];
+      const sources = [s.source, kept ? "ug" : "", met.length ? "lacuerda" : "", auto ? autoMark : ""];
       made.push({ kind: "sheet", glyph: ukulele ? "ukulele" : "sheet", name, auto: autoOnly,
         open: { href: primary.href }, said: "Open the " + (autoOnly ? "auto chords" : ukulele ? "ukulele chords"
           : "chords") + " of " + title, from, version,

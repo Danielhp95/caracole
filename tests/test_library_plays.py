@@ -77,7 +77,7 @@ def test_a_line_has_a_button_for_each_thing_it_holds_to_play_from_none_first(con
                                               "Eagles - Hotel California.mxl"]
     # Named for what it opens, where its versions came from, and how many the card lists.
     assert [p["said"] for p in shown] == [
-        "Open the chords of Hotel California, from UG, LaCuerda and the audio (auto-chords), "
+        "Open the chords of Hotel California, from UG, LaCuerda and your own audio, "
         "6 versions",
         "Download the Guitar Pro file of Hotel California, from gtptabs and your inbox, 2 files",
         "Open the tab of Hotel California",

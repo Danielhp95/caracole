@@ -62,6 +62,7 @@ RAIL = """(() => {
       return {name: g.querySelector('.nk-name').textContent, label: svg ? svg.getAttribute('aria-label') : null,
               legend: radios.map((r) => r.getAttribute('aria-label')),
               line: g.querySelector('.nk-legend') ? g.querySelector('.nk-legend').textContent : null,
+              alike: radios.map((r) => (r.classList.contains('alike') ? getComputedStyle(r).textDecorationColor : null)),
               checked: radios.findIndex((r) => r.getAttribute('aria-checked') === 'true'),
               dots: svg ? [...svg.querySelectorAll('circle[data-p]')].map((c) => [Number(c.dataset.p),
                 Number(c.dataset.fret), c.classList.contains('nk-open') ? 'open' : 'dot']) : []};
@@ -530,6 +531,13 @@ def test_every_legend_names_its_shapes_apart(tmp_path):
     assert all(len(set(names)) == len(names) for names in heard)
     assert [c["line"] for c in seen["chords"]] == ["1 · 1 · 3 · 5", "open · 12 · open · open", "open · open · 5 · 5",
                                                    "open · open · 5 · 7"]
+    # Words the line says alike are told apart by sight too: each underlined in its own shape's dot colour (M5); a word
+    # said once is left plain.
+    marked = [[k for k, colour in enumerate(c["alike"]) if colour] for c in seen["chords"]]
+    assert marked == [[0, 1], [0, 2, 3], [0, 1, 2, 3], [0, 1]]
+    for chord in seen["chords"]:
+        colours = [colour for colour in chord["alike"] if colour]
+        assert len(set(colours)) == len(colours), chord  # each its own colour
 
 
 @pytest.mark.parametrize("size", [{"width": 1280, "height": 800, "mobile": False}, {"width": 390, "height": 844}])

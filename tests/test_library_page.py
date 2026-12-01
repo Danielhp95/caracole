@@ -2188,7 +2188,7 @@ def test_each_file_shows_its_sites_icon_or_badge_in_a_real_browser(conn, cfg, tm
     assert lc and all(m["tag"] == "span" and m["role"] == "img" and m["text"] == "LC" and
                       m["name"] == "from LaCuerda" for m in lc), lc
     assert any(m["source"] == "lrclib" and m["text"] == "LR" for m in marks)
-    assert any(m["source"] == "auto" and m["text"] == "♪" and m["name"] == "from the audio (auto-chords)"
+    assert any(m["source"] == "auto" and m["text"] == "♪" and m["name"] == "from your own audio"
                for m in marks)
     assert any(m["source"] == "youtube" for m in marks)  # Wonderwall's search link
     # A site's icon is 16 px; its badge, there until the icon is in, is bigger, its letters
@@ -2995,8 +2995,8 @@ def test_an_auto_sheet_from_youtube_audio_shows_where_it_came_from(conn, cfg, tm
     assert 'aria-label="from YouTube"' in cards.card_of(dom, "Creep")
     zebra = line_without_card(dom, "斑马，斑马")
     assert re.search(r'<a class="play play-sheet auto" ', zebra), zebra
-    assert 'aria-label="from the audio (auto-chords)"' in cards.card_of(dom, "斑马，斑马")
-    assert [said for _, said in play_links(zebra)] == ["Open the auto chords of 斑马，斑马, from the audio (auto-chords)"]
+    assert 'aria-label="from your own audio"' in cards.card_of(dom, "斑马，斑马")
+    assert [said for _, said in play_links(zebra)] == ["Open the auto chords of 斑马，斑马, from your own audio"]
 
 
 def layout_of(dom: str) -> dict:
@@ -3041,7 +3041,7 @@ def test_a_phones_title_sorted_line_has_its_artist_above_its_title_and_its_statu
     # The auto sheet's line says so by its button, as a badge would.
     dancing = line_of(listing(dump_dom(path, tmp_path, "#sort=title")), "Dancing Queen")
     assert [said for _, said in play_links(dancing)] == [
-        "Open the auto chords of Dancing Queen, from the audio (auto-chords)"], dancing
+        "Open the auto chords of Dancing Queen, from your own audio"], dancing
     assert ">Needs review<" in dancing and not re.search(r'<span class="badge[^"]*">Auto sheet<', dancing)
 
 

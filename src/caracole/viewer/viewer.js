@@ -1122,11 +1122,13 @@
       return level;
     }) : []);
     // A section of the settings none of whose rows shows (Key on a piano with no key; Sound with neither a choice of
-    // instrument nor a strum) hides with its heading.
+    // instrument nor a strum) hides with its heading. A row is shown unless it is hidden, or marked `data-hint` (a
+    // heading, a hint, words for a screen reader: page.py's markup), or every one of its own parts is either (a line
+    // of controls, each hidden); a row a later pass adds counts so with no list here to change.
+    const counts = (node) => !node.hidden && !("hint" in node.dataset);
     for (const set of $("panel").querySelectorAll(".set")) {
-      set.hidden = !Array.prototype.some.call(set.children, (row) => !row.classList.contains("set-head")
-        && !row.hidden && !row.classList.contains("vh") && row.id !== "names-hint"
-        && (row.id !== "inst-line" || !$("inst-row").hidden || !$("sound-row").hidden));
+      set.hidden = !Array.prototype.some.call(set.children, (row) => counts(row)
+        && (!row.children.length || Array.prototype.some.call(row.children, counts)));
     }
     drawSpeed();
     drawStrip();
@@ -1763,6 +1765,7 @@
     shown.position = null;
     const row = $("alts");
     const had = Array.prototype.indexOf.call(row.children, document.activeElement);
+    const scrolled = row.scrollTop;  // a long row scrolls in a phone's card: a tap leaves it where it was
     row.textContent = "";
     [-1].concat(list.map((_, j) => j)).forEach((j) => {
       const chord = j >= 0 ? list[j] : base(i);
@@ -1820,6 +1823,7 @@
         hear();
       });
     });
+    row.scrollTop = scrolled;
     const to = had >= 0 ? row.querySelector('[aria-pressed="true"]') : null;
     if (to) to.focus({ preventScroll: true });
     const capoNote = capoNow() ? " Capo on fret " + capoNow() + "." : saysNoCapo() ? " No capo." : "";
@@ -1869,6 +1873,7 @@
     const to = all[(at + step + all.length) % all.length];
     for (const b of all) b.tabIndex = b === to ? 0 : -1;
     to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: "nearest", inline: "nearest" });  // within the card's row, which scrolls on a phone
   });
   // The card's chord, one line: its notes ("D · F · A · C", their intervals in their title), then the scale for a solo
   // over it in bold (its notes in its title), by page.py's tables (the chord's name, and the scale's, on the

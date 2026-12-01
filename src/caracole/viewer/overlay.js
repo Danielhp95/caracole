@@ -236,9 +236,13 @@
       legend.setAttribute("role", "radiogroup");
       legend.setAttribute("aria-label", chord.name);
       legend.dataset.f = "nk:" + chord.name;
-      neckLabels(chord.list, chord.mine).forEach(([name, word], p) => {
+      const labels = neckLabels(chord.list, chord.mine);
+      // Two shapes the line would say alike ("1 · 1", "tab · tab"): each such word underlined in its shape's dot colour
+      // (p0–p3, as on the neck), so the eye tells them apart without a tap (the review of 2026-12-01, M5).
+      const seen = labels.reduce((n, [, word]) => n.set(word, (n.get(word) || 0) + 1), new Map());
+      labels.forEach(([name, word], p) => {
         if (p) el("span", "nk-sep", legend, " · ").setAttribute("aria-hidden", "true");
-        const b = el("button", "", legend, word);
+        const b = el("button", seen.get(word) > 1 ? "alike p" + (p % 4) : "", legend, word);
         b.type = "button";
         b.setAttribute("role", "radio");
         b.setAttribute("aria-label", name);

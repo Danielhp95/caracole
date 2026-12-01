@@ -131,9 +131,13 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
 - **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's own
   audio, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
-  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request; its audio type
-  (`AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for a `Range` (`RANGE_MOST`, 1 MiB, at most), 416 past its end; 404 no
-  song, no audio or its file gone; `Cache-Control: no-store`; nothing written, the audio never in the library. The
+  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, and only the song's
+  own audio, what `_auto_audio` marks as here, never YouTube's (`youtube_fetch.videos_by_audio`, the review of
+  2026-12-01); 403 to another site's page (`Sec-Fetch-Site: cross-site`: its `<audio>` neither plays the files nor
+  learns which songs have audio); its audio type (`AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for one `Range`
+  (`RANGE_MOST`, 1 MiB, at most; several: the whole file), sized by the bytes read; 416, with no audio type, past its
+  end or past what is there now; 404 no song, no audio of its own or its file gone, before or as it is read;
+  `Cache-Control: no-store`; nothing written, the audio never in the library. The
   phone's AudioRoutes answers it alike (AudioSongRouteTest; test_web_audio_play.py the computer's). The card's
   `autoAudio` (library_page.py `_auto_audio`, the phone's Cards.kt) says what an auto sheet was made from: a video's
   title, length and address, or the file's name, length and whether it is `here`.
