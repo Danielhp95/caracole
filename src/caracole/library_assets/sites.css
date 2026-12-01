@@ -9,7 +9,12 @@
   padding: 8px 14px; }
 .site-row.head { display: none; background: var(--raised); color: var(--muted); font-size: .72rem; font-weight: 700;
   letter-spacing: .04em; text-transform: uppercase; }
-.site + .site, .site-row.head + .site { border-top: 1px solid var(--border); }
+.site + .site { border-top: 1px solid var(--border); }
+/* A group's heading: a row spanning the table, in the columns' header's look (sites.js GROUPS). */
+.site-group-head { margin: 0; padding: 6px 14px; border-top: 1px solid var(--border); background: var(--raised);
+  color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.site-group-head + .site { border-top: 1px solid var(--border); }
+.ledger > .site-group:first-child .site-group-head { border-top: 0; }
 .site-line { width: 100%; min-height: 52px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
   cursor: pointer; }
 .site-line:hover, .site-line[aria-expanded="true"] { background: var(--card); }

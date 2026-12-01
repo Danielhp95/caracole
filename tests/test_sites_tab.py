@@ -23,6 +23,9 @@ from test_library_page_songbooks import sha
 NOW = datetime(2026, 10, 29, 3, 41, tzinfo=UTC)
 ORDER = ["ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "musescore", "harptabs", "gametabs", "ireal",
          "youtube"]
+# The table's groups, by what each site gives (the owner's pick of 2026-12-01), each site under one heading.
+GROUPED = [["Chord sheets", ["ug", "lacuerda", "ireal"]], ["Tabs", ["gtptabs", "harptabs", "gametabs"]],
+           ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Scores", ["musescore"]], ["Audio", ["youtube"]]]
 
 
 def figures(conn, cfg):
@@ -76,10 +79,37 @@ def test_the_written_file_draws_the_ledger(conn, cfg):
              ug: ug.textContent, head: q('.sites-head').textContent, icon: !!ug.querySelector('img, .letters')};
     """)
     assert out["shown"] is True
-    assert out["sites"] == ORDER
+    assert out["sites"] == [key for _, keys in GROUPED for key in keys]
+    assert sorted(out["sites"]) == sorted(ORDER)  # every site the data lists, once
     assert "2 songs" in out["ug"] and "1 sheet" in out["ug"] and "58 / 60" in out["ug"] and "OK" in out["ug"]
     assert out["icon"] is True
     assert "11 sites" in out["head"] and "58 requests" in out["head"]
+
+
+@pytest.mark.parametrize("size", [(1280, 900), (390, 844)])
+@in_chromium
+def test_the_table_is_grouped_by_what_each_site_gives_under_one_header(conn, cfg, size):
+    figures(conn, cfg)
+    out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
+      const r = (e) => e.getBoundingClientRect();
+      const ledger = q('.ledger');
+      out = {groups: qa('.ledger > .site-group').map((g) => [g.querySelector('.site-group-head').textContent,
+               Array.from(g.querySelectorAll('.site-line')).map((b) => b.dataset.site),
+               g.getAttribute('role'), document.getElementById(g.getAttribute('aria-labelledby')) ===
+                 g.querySelector('.site-group-head')]),
+             headers: qa('.site-row.head').length, first: ledger.firstElementChild.classList.contains('head'),
+             heads: qa('.site-group-head').map((h) => [h.tagName, Math.round(r(h).width),
+               getComputedStyle(h).textTransform, getComputedStyle(h).fontSize,
+               getComputedStyle(h).textTransform === getComputedStyle(q('.site-row.head span')).textTransform ||
+                 q('.site-row.head').getClientRects().length === 0]),
+             wide: Math.round(r(ledger).width), scroll: document.documentElement.scrollWidth, page: innerWidth};
+    """, size=size)
+    assert [[name, keys] for name, keys, _, _ in out["groups"]] == GROUPED
+    assert all(role == "group" and named for _, _, role, named in out["groups"])
+    assert out["headers"] == 1 and out["first"] is True  # the columns' header once, at the top
+    for tag, width, _, _, alike in out["heads"]:
+        assert tag == "H3" and width >= out["wide"] - 2 and alike, out  # spanning the table, the header's look
+    assert out["scroll"] <= out["page"]
 
 
 @in_chromium

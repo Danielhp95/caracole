@@ -1,4 +1,5 @@
-// The Sites tab (sites.py gives its data, the page's "sites"): each website caracole reads, a line a site. A line says
+// The Sites tab (sites.py gives its data, the page's "sites"): each website caracole reads, a line a site, under a
+// heading of what it gives (GROUPS: the owner's pick of 2026-12-01, the columns' header once at the top). A line says
 // what its index holds, what your library keeps from it, the last nightly run's requests and its status; pressed, it
 // opens under itself to robots.txt in words (the closed paths worth naming, each with what it closes), the site's
 // terms, how far its index has got, caracole's pace and its last request. Drawn once, from the page's data alone: in
@@ -68,6 +69,15 @@
     pill(head, ["No run yet"]);
   }
 
+  // The table's groups, by what each site gives, a site under its main one (UG's sheets, not its text tabs); one the
+  // groups don't name under "Other", last. Each a group of lines named by its heading, the columns' header's look.
+  const GROUPS = [["Chord sheets", ["ug", "lacuerda", "ireal"]], ["Tabs", ["gtptabs", "harptabs", "gametabs"]],
+    ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Scores", ["musescore"]], ["Audio", ["youtube"]]];
+  const groupOf = (key) => {
+    const found = GROUPS.find(([, keys]) => keys.indexOf(key) >= 0);
+    return found ? found[0] : "Other";
+  };
+  const groups = new Map(GROUPS.map(([name]) => [name, []]).concat([["Other", []]]));
   const ledger = el("div", "ledger");
   const columns = el("div", "site-row head");
   columns.setAttribute("aria-hidden", "true");
@@ -203,7 +213,18 @@
       more.hidden = !open;
     });
     wrap.append(line, more);
-    ledger.append(wrap);
+    groups.get(groupOf(s.key)).push(wrap);
+  }
+  let n = 0;
+  for (const [name, lines] of groups) {
+    if (!lines.length) continue;
+    const group = el("div", "site-group");
+    const heading = el("h3", "site-group-head", name);
+    heading.id = "site-group-" + n++;
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-labelledby", heading.id);
+    group.append(heading, ...lines);
+    ledger.append(group);
   }
   panel.replaceChildren(head, ledger);
 })();

@@ -2194,7 +2194,9 @@ serve](#caracole-serve).
 #### The Sites tab
 
 The tab says what caracole has from each [site it reads](sources.md), with the last nightly run's
-times and requests over the list. It sends no request itself.
+times and requests over the list. It sends no request itself. The sites are grouped by what they
+give: Chord sheets (Ultimate Guitar, LaCuerda, iReal Pro), Tabs (gtptabs.com, harptabs.com,
+gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics), Scores (MuseScore) and Audio (YouTube).
 
 | Column | What it counts |
 |---|---|
