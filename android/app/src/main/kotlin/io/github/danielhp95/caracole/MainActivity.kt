@@ -31,6 +31,7 @@ import android.window.OnBackInvokedDispatcher
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
@@ -162,6 +163,7 @@ class MainActivity : Activity() {
         }
 
         findViewById<ImageButton>(R.id.sync).setOnClickListener { showSheet(SYNC) }
+        pullToSync()
         findViewById<ImageButton>(R.id.more).setOnClickListener { menu(it) }
         backCallback()
         screen.launch { start(savedInstanceState) }
@@ -339,6 +341,35 @@ class MainActivity : Activity() {
         super.onStart()
         scope = MainScope()
         scope.launch { Caracole.status.collect { show(it) } }
+    }
+
+    /**
+     * A pull down at the library page's top ([PullToSync.mayPull]) runs the quiet sync, Sync on Wi-Fi's
+     * ([Syncs.run], `probe` false: no address, or nothing answering, is said on the bar), its spinner shown while a
+     * sync runs ([Caracole.status]); with a dialog open over the page ([PullToSync.OPEN_LAYER_JS]) it syncs nothing.
+     */
+    private fun pullToSync() {
+        val pull = findViewById<SwipeRefreshLayout>(R.id.pull)
+        pull.setColorSchemeResources(R.color.accent)
+        pull.setOnChildScrollUpCallback { _, _ -> !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1)) }
+        pull.setOnRefreshListener {
+            web.evaluateJavascript(PullToSync.OPEN_LAYER_JS) { open ->
+                if (open == "true") {
+                    pull.isRefreshing = false
+                    return@evaluateJavascript
+                }
+                screen.launch {
+                    try {
+                        Syncs.run(applicationContext, probe = false)
+                    } finally {
+                        pull.isRefreshing = Caracole.status.value is SyncState.Running
+                    }
+                }
+            }
+        }
+        screen.launch {
+            Caracole.status.collect { state -> if (state !is SyncState.Running) pull.isRefreshing = false }
+        }
     }
 
     override fun onStop() {

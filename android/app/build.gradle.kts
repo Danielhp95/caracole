@@ -295,6 +295,8 @@ dependencies {
     implementation(project(":server"))
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
+    // A pull down at the library page's top syncs (PullToSync).
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // The chord and beat models on ONNX Runtime (the design's stage S), both builds, where :ml is (the ml shell), and
     // :autochords' audio lengths (PhoneExaminer) and hearing's types (the Chords bench's whole-pipeline mode); without
