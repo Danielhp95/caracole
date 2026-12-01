@@ -2277,7 +2277,6 @@ set to silent may stay silent.
 | **Instrument** | How chords are drawn and heard (below). |
 | **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
 | **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
-| **Guitar Pro tab ↗** | One row for each of the song's Guitar Pro files (not Power Tab). With `caracole serve` the file opens in the browser (see [Guitar Pro files in the browser](#caracole-serve)). From the folder it downloads. |
 | **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
 | **Export PDF** | With `caracole serve`, downloads a PDF of the song as you play it now, on the instrument shown. **Make mine** also saves that as the song's own version (`[version]`), where the page then starts. From the folder you get the [`caracole render --version`](#one-step-at-a-time) command to copy. |
 | **Reset all** | Puts the key, the mode, the capo and the swapped chords back where the page starts. It also shows the necks, hides the pinyin and returns to Simplified. It leaves the instrument and the screen minutes. |
@@ -3412,8 +3411,8 @@ working after an upgrade.
 
 A Guitar Pro file caracole keeps (`guitar-N.gp3`, `.gp4`, `.gp5`, `.gpx` or `.gp`, from `_inbox/`
 or gtptabs.com) has its own group in the song's card (`Guitar Pro 1 · gtptabs.com`), with **Open
-in the browser** and **Download**. A served sheet viewer offers it as **Guitar Pro tab** in its ⋯
-settings, and a songbook's set list has a guitar after the title.
+in the browser** and **Download**. A served sheet viewer lists it under **Guitar Pro** in its list of
+versions (the line under the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. A bar at the top has **Play**,

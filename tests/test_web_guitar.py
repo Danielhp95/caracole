@@ -375,5 +375,5 @@ def test_each_viewer_of_a_song_with_a_guitar_pro_file_names_it(conn, cfg):
 
     render_all(conn, cfg, Overrides(), runner=fake_chordpro)
     page = sheet.read_text()
-    assert 'id="guitar-row"' in page and '"guitar":["guitar-1.gpx"]' in page
+    assert 'id="guitar-row"' not in page and '"guitar":["guitar-1.gpx"]' in page  # linked by the version list
     assert get_song(conn, song.id).id == song.id
