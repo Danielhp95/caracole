@@ -55,6 +55,9 @@ const caracoleRows = (icons, does) => {
     check: ["M5 12.5l4.5 4.5L19 7.5"],
     close: ["M6 6l12 12M18 6L6 18"],
     plus: ["M12 5v14M5 12h14"],
+    // a recording's ▶ and ❚❚ (a card's own audio, card.js autoRows)
+    play: ["M8 5.5v13l10.5-6.5z"],
+    pause: ["M8.5 5.5v13", "M15.5 5.5v13"],
     // an index read in part: a pie with a slice cut
     part: ["M12 3v9h9", "M21 12a9 9 0 1 1-9-9"],
   };

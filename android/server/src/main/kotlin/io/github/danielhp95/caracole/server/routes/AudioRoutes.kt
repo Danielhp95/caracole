@@ -34,8 +34,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import io.github.danielhp95.caracole.server.http.Body
+import io.github.danielhp95.caracole.server.http.GetAnswer
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.time.Instant
 
 /**
@@ -55,6 +59,11 @@ import java.time.Instant
  *                          `caracole audio --progress --upload=ID --song=…` queued under `audio:` and the song's key;
  *                          asked again while one waits or runs, that one is the answer and this file is let go
  *     POST /audio/drop      a staged upload deleted now (JSON `{"upload"}`: the dialog's Cancel)
+ *     GET /audio/song?song= the song's own audio ([songAudio]), read-only, for its card's drawer to play (the owner's
+ *                          card pass of 2026-12-01): the file its record names (`audio_path`: the phone's store's),
+ *                          never a path from the request; its audio type, `Accept-Ranges`, 206 for a `Range`
+ *                          ([RANGE_MOST] at most), 416 past its end; 404 no song, no audio or its file gone;
+ *                          `no-store`; nothing written
  *
  * Refused as caracole serve refuses, in its words: a phone that makes no sheet from audio (409, "No sheets from audio
  * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too); the
@@ -80,7 +89,38 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
               post = PostAnswer { _, form -> sheetFromAudio(form) }),
         Route("POST", "/audio/drop", "a staged upload deleted now ({\"upload\"})", body = Route.JSON,
               limit = App.MAX_BODY, document = DocumentAnswer { _, doc -> drop(doc as JsonElement) }),
+        Route("GET", "/audio/song", "a song's own audio, read-only, for its card's drawer to play (song)",
+              get = GetAnswer { songAudio(it) }),
     )
+
+    /** audio_routes.song_audio: the song's audio file, found by its record alone, whole or a range of it. */
+    private fun songAudio(request: Request): Response {
+        val text = PyUrl.query(request.target)["song"].orEmpty()
+        val id = Py.strip(text).toLongOrNull() ?: throw Refused(400, "Not a song", "Which song? The address names none.")
+        val song = parts.database.read { db -> Songs.byId(db, id) }
+            ?: throw Refused(404, "No such song", "That song isn't in the logbook.")
+        val file = song.audioPath?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isFile }
+            ?: throw Refused(404, "No audio", "This song has no audio on this device.")
+        val size = file.length()
+        val kind = AUDIO_TYPES[file.name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".${Py.asciiLower(it)}" }]
+            ?: "application/octet-stream"
+        val headers = mutableListOf("Content-Type" to kind, "Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
+        val range = RANGE.matchEntire(Py.strip(request.headers["range"].orEmpty()))
+        if (range == null || range.value == "bytes=-") return Response(200, Body.FromFile(file, size), headers)
+        val (first, last) = range.destructured
+        val (start, asked) = if (first.isEmpty()) maxOf(0L, size - last.toLong()) to size - 1
+                             else first.toLong() to (if (last.isNotEmpty()) last.toLong() else size - 1)
+        if (start >= size || asked < start) {
+            return Response(416, Body.Empty, (headers + ("Content-Range" to "bytes */$size")).toMutableList())
+        }
+        val end = minOf(asked, size - 1, start + RANGE_MOST - 1)
+        val bytes = RandomAccessFile(file, "r").use { f ->
+            f.seek(start)
+            ByteArray((end - start + 1).toInt()).also { f.readFully(it) }
+        }
+        headers += "Content-Range" to "bytes $start-${start + bytes.size - 1}/$size"
+        return Response(206, Body.Bytes(bytes), headers)
+    }
 
     private fun canMake() {
         val reason = problem() ?: return
@@ -315,6 +355,16 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
     }
 
     companion object {
+        /** audio_routes.AUDIO_TYPES: a song's audio by its type, as a browser's <audio> plays it. */
+        val AUDIO_TYPES: Map<String, String> = mapOf(
+            ".mp3" to "audio/mpeg", ".m4a" to "audio/mp4", ".mp4" to "audio/mp4", ".aac" to "audio/aac",
+            ".flac" to "audio/flac", ".ogg" to "audio/ogg", ".oga" to "audio/ogg", ".opus" to "audio/ogg",
+            ".wav" to "audio/wav", ".webm" to "audio/webm")
+
+        /** audio_routes.RANGE_MOST: a Range's bytes sent at most. */
+        const val RANGE_MOST: Long = 1024L * 1024L
+        private val RANGE = Regex("bytes=([0-9]*)-([0-9]*)")
+
         /** How a refusal begins where no sheet can be made (audio_routes.NOT_HERE). */
         const val NOT_HERE = "No sheets from audio files here"
         const val WAITS = "That file waits for its sheet: cancel its request in the Journal first."

@@ -104,7 +104,7 @@ class AssemblyTest {
             "ReviewRoutes" to listOf("GET /review", "POST /review"),
             "ExportRoutes" to listOf("GET /export.pdf"),
             "GuitarRoutes" to listOf("GET /guitar", "GET /assets/alphatab/"),
-            "AudioRoutes" to listOf("POST /audio/upload", "POST /audio", "POST /audio/drop"),
+            "AudioRoutes" to listOf("POST /audio/upload", "POST /audio", "POST /audio/drop", "GET /audio/song"),
             "YouTubeRoutes" to listOf("POST /youtube", "GET /api/youtube/video", "POST /youtube/video",
                                       "POST /youtube/search", "GET /youtube/thumb/"),
             "SyncRoutes" to listOf("GET /api/sync", "POST /sync/compare", "GET /api/sync/unit",

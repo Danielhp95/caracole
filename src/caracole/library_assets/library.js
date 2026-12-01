@@ -2231,6 +2231,46 @@
     postInPlace(form, go, s);
     return form;
   };
+  // A song's own audio, played from its card's drawer (the owner's card pass of 2026-12-01): ▶ named "Play <its
+  // name>", ❚❚ "Pause <its name>" while it plays, one <audio> for the page, its source caracole serve's GET
+  // /audio/song?song=<id> (web/audio_routes.py: the song's file by its record, never a path; media-src 'self').
+  let player = null;
+  const playButton = (s, a) => {
+    const name = String(a.name || s.title);
+    const src = "audio/song?song=" + encodeURIComponent(String(s.id));
+    const go = el("button", "btn small icon play-audio");
+    go.type = "button";
+    const show = (playing) => {
+      go.replaceChildren(glyph(playing ? "pause" : "play"));
+      go.setAttribute("aria-label", (playing ? "Pause " : "Play ") + name);
+      go.title = (playing ? "Pause " : "Play ") + name;
+    };
+    show(false);
+    const mine = () => player && player.dataset.song === String(s.id);
+    go.addEventListener("click", () => {
+      if (!player) {
+        player = document.createElement("audio");
+        player.preload = "none";
+        player.hidden = true;
+        document.body.appendChild(player);
+      }
+      if (mine() && !player.paused) {
+        player.pause();
+        return;
+      }
+      if (!mine()) {
+        player.dataset.song = String(s.id);
+        player.src = src;
+      }
+      if (!go.dataset.heard) {  // this button follows the player from its first press on
+        go.dataset.heard = "1";
+        const sync = () => show(mine() && !player.paused);
+        for (const kind of ["play", "pause", "ended", "emptied"]) player.addEventListener(kind, sync);
+      }
+      player.play().catch(() => show(false));
+    });
+    return go;
+  };
   // What a card's drawers do with a song's versions (card.js ``acts``), each made when its drawer opens. Served,
   // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use
   // (``caracole versions --choose``, a [pin]), the default row's Use while you chose another (``--clear``), Fetch
@@ -2261,6 +2301,7 @@
           title + " from UG",
           "Keeps them beside the sheet, 1 request each");
       },
+      play: (song, a) => playButton(song, a),
       useLaCuerda: (x, ver) => (free() ? lookupForm(s, "Use", "Use LaCuerda's " + ver + " of " + names,
         "Fetches the song and keeps this LaCuerda sheet", String(x.href)) : null),
     };

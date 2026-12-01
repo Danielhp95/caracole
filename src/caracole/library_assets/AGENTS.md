@@ -235,9 +235,9 @@ It is rows.js's, shared by both pages:
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
-- A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use this one (a row of its sheet tile's
+- A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
-  search's LaCuerda row of it, only where that drawer lists no Use this one for that page: card.js
+  search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
   `lacuerdaInDrawer`, one way each; a wanted song with no sheet tile a tile of its own, "LaCuerda's sheet") post
   `/lookup` exactly as the lookup page's rows of it do (test_web_page_again.py).
 - A hit's name on the lookup page presses its Fetch (or Add again), disabled while that button is (rows.js
@@ -487,8 +487,8 @@ It is rows.js's, shared by both pages:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
   kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the drawer's LaCuerda row (`lacuerdaExtra`) only where the
-  drawer has no Use this one for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the drawer's Back to our
-  pick first); the toolbar's Clear (`#clear-filters`) hidden while
+  drawer has no Use for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the default row's Use, which
+  drops the pin, first); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
   keeps the query); "Just requested"'s lines the tray lists (from two requests, `body.with-tray`) out of sight, visually
   hidden so their live regions still speak, their controls out of the tab order meanwhile (library.js `trayTabs`,
@@ -585,4 +585,15 @@ It is rows.js's, shared by both pages:
     drawer's game music tabs) open `guitar?file=<its path>` where `o.guitar` (served with alphaTab; card.js `player`,
     from the file's own href: the cards' data unchanged), else the text, which stays a download in the drawer;
   - its UG versions not kept are counted (`versions.rest`, `sheet_versions.may_keep`), and Fetch them keeps them,
-    `caracole versions --keep-more`, within a lookup's budget (test_library_card.py).
+    `caracole versions --keep-more`, within a lookup's budget (test_library_card.py);
+  - a tile's drawer is one list since the owner's card pass of 2026-12-01 (`ol.vrows`, card.js `versionRow`, built by
+    `ugRows`, `lacuerdaRows`, `autoRows` and `fileRows`): each row its site's mark, its name, its note (`rowStars`
+    "★ 4.85 · 12.6k", `rowShare` "87% lyrics"), the row a link (`a.ver::after` covers it), one action, Use or the ✓
+    of the one in use (`inUse`); caracole's own pick the row marked `default` (the lowest rank), whose Use, under a
+    `[pin]`, is `acts.clear` (`/versions/clear`); LaCuerda's rows no Use under a pin; "+N on UG" (`.drawer-rest`) with
+    Fetch them; a file a row with its own ⬇; the downloads last, ⬇ chips with no lead;
+  - the auto chords row (`autoRows`, from the card's `autoAudio`, library_page.py `_auto_audio`, the phone's
+    Cards.kt): no Use (no command makes an auto sheet the one in use); a YouTube video's title, length and "video ↗";
+    audio of the song's own, its name and length, with ▶ (`acts.play`, library.js `playButton`: one `<audio>` for the
+    page, `audio/song?song=<id>`, the served policy's `media-src 'self'`; ❚❚ while it plays) where it is `here`, else
+    "not on this device" (test_web_audio_play.py).

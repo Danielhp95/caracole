@@ -12,6 +12,11 @@
                           ``album`` and ``duration``, else the file's: written to wanted.txt first, as a request
                           is), with ``caracole audio --upload`` queued
     POST /audio/drop      a staged upload deleted now (JSON ``{"upload"}``: the dialog's Cancel)
+    GET /audio/song?song= the song's own audio (``song_audio``), read-only, for its card's drawer to play (the owner's
+                          card pass of 2026-12-01): the file its record names (``audio_path``: a purchase in Music/,
+                          ``state_dir/audio/``'s), never a path from the request; its audio type, ``Accept-Ranges``,
+                          206 for a ``Range`` (``RANGE_MOST`` at most), 416 past its end; 404 no song, no audio or its
+                          file gone; ``no-store``; nothing written, the audio never in the library
 
 The job is one ``caracole audio --progress --upload=<id> --song=<display>`` (jobs.py ``audio_sheet_steps``,
 audio_sheet.py): the file kept as the song's audio, the lyrics from the lyrics sites, else the words heard from the
@@ -22,7 +27,7 @@ while one waits or runs, that one is the answer, and the second file staged is l
 ``AUDIO_STEPS``).
 
 The client never names a path: ``name`` is a name to show, the upload is named by its 16-hex id, checked whole, and
-nothing is served back from the folder. A new upload lets go of every earlier one no waiting or running job names
+nothing is served back from the folder but a song's own audio, by the song's id (``GET /audio/song``). A new upload lets go of every earlier one no waiting or running job names
 (``jobs.uploads_named``), and one left an hour is swept. Refused, as data to the page's script (``pages.Refused``),
 in audio_store.py's words where they are its: a caracole that makes no chords (409, "No sheets from audio files
 here: …", ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp is needed), a file with no name or no bytes
@@ -44,6 +49,7 @@ from typing import TYPE_CHECKING, Any
 from caracole.audio_store import AUDIO_MAX
 from caracole.web.app import (
     MAX_BODY,
+    Request,
     Response,
     Route,
     WebApp,
@@ -72,7 +78,52 @@ ROUTES = (
           limit=AUDIO_MAX),
     Route("POST", "/audio", lambda app, asked, form: sheet_from_audio(app, form)),
     Route("POST", "/audio/drop", lambda app, asked, doc: drop(app, doc), body="json", limit=MAX_BODY),
+    Route("GET", "/audio/song", lambda app, asked: song_audio(app, asked)),
 )
+
+# A song's audio by its type, as a browser's <audio> plays it (audio_store.FORMATS' and a purchase's names).
+AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac",
+               ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
+               ".wav": "audio/wav", ".webm": "audio/webm"}
+RANGE_MOST = 1024 * 1024  # a Range's bytes sent at most: the rest asked for again, as a player does
+
+
+def song_audio(app: WebApp, asked: Request) -> Response:
+    """``GET /audio/song?song=ID``: the song's audio file, found by its record alone (module docstring)."""
+    import os
+    import re
+    from pathlib import Path
+
+    from caracole.songs import get_song
+
+    fields = query(asked)
+    with app.db() as conn, no_such_song():
+        song = get_song(conn, song_id((fields.get("song") or [""])[0], where="address"))
+    path = Path(song.audio_path) if song.audio_path else None
+    try:
+        handle = path.open("rb") if path is not None and path.is_file() else None
+    except OSError:
+        handle = None
+    if handle is None:
+        raise Refused(404, "No audio", "This song has no audio on this device.")
+    size = os.fstat(handle.fileno()).st_size
+    kind = AUDIO_TYPES.get(path.suffix.lower(), "application/octet-stream")
+    headers = [("Content-Type", kind), ("Accept-Ranges", "bytes"), ("Cache-Control", "no-store")]
+    asked_range = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", asked.headers.get("range", "").strip())
+    if asked_range is None or asked_range.group(0) == "bytes=-":
+        return Response(200, headers=headers, stream=handle)
+    with handle:
+        first, last = asked_range.groups()
+        if first == "":  # the last N bytes
+            start, end = max(0, size - int(last)), size - 1
+        else:
+            start, end = int(first), (int(last) if last else size - 1)
+        if start >= size or end < start:
+            return Response(416, headers=headers + [("Content-Range", f"bytes */{size}")])
+        end = min(end, size - 1, start + RANGE_MOST - 1)
+        handle.seek(start)
+        body = handle.read(end - start + 1)
+    return Response(206, body, headers + [("Content-Range", f"bytes {start}-{start + len(body) - 1}/{size}")])
 
 
 def audio_reason(cfg: Config) -> str | None:

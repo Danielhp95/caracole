@@ -2054,29 +2054,37 @@ From top to bottom, a card has:
    you can search for it or buy it.
 7. Progressions: click one to see your songs that play it too.
 
-Click a tile to open what it holds. The tile says which version that is (`★ 4.9 · Ver 3`, its
-rating and number; the drawer has the votes). The arrow at its end opens a drawer. The downloads
-come first: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed (.lrc), and
-each format of a score.
+Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
+Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
+for its name; `IN` is your inbox). A second line says only what you'd choose by: the sheet's
+version (`★ 4.9 · Ver 3`), `2 files` or `2 tabs` when there are several, a score's formats, `timed`
+lyrics. A tile that downloads (a score with no PDF) has a ⬇; one that opens has no arrow. The
+chevron at its end opens its drawer.
 
-The drawer then lists the versions by site. For Ultimate Guitar it says how many the site has and
-how many caracole keeps (`13 on UG · 3 in your logbook`). Each kept version shows its rating, how
-much of the lyrics it has, and `our pick` or `your choice`. **In use** marks the sheet, and
-**Open** opens any of them. LaCuerda's sheets each link to their page there.
+The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
+(`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
+(a LaCuerda row opens its page there). **✓** marks the sheet in use. caracole's own pick is the row
+marked **default**. Under UG's rows, `+18 on UG` with **Fetch them**. The sheet's drawer also lists
+the LaCuerda sheets caracole met and the auto chords beside a human sheet: from YouTube, the
+video's title, length and a link to it; from your own audio, the file's name and length, with ▶ to
+play it where the file is on this device (`caracole serve` or the phone), else "not on this
+device". A Guitar Pro, harmonica or game tab drawer has a row a file, each with its own ⬇. The
+downloads come last: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed
+(.lrc), and each format of a score.
 
-Served, the drawer's buttons do what [`caracole versions`](#caracole-versions) does:
+Served, the rows' buttons do what [`caracole versions`](#caracole-versions) does:
 
 | Button | What it does | Option |
 |---|---|---|
-| **Use this one** | Makes that version the sheet, with a `[pin]` | `--choose` |
-| **Back to our pick** | Drops your pin | `--clear` |
+| **Use** | Makes that version the sheet, with a `[pin]` | `--choose` |
+| **Use**, on the default row while you chose another | Drops your pin | `--clear` |
 | **Fetch them** | Keeps the versions not kept yet, as many as one lookup may | `--keep-more` |
 
 When more versions are left than one lookup may keep, the button says **Fetch 6 more**. Press it
-again for the next ones. On a LaCuerda sheet, **Use this one** looks the song up and keeps that
-sheet. A `[pin]` on Ultimate Guitar outranks it, so the drawer asks you to press **Back to our
-pick** first. From the folder, the drawer gives the `caracole versions --keep-more` command to
-run.
+again for the next ones. On a LaCuerda row, **Use** looks the song up and keeps that sheet. A
+`[pin]` on Ultimate Guitar outranks it, so LaCuerda's rows have no Use until the default row's Use
+drops the pin. The auto chords row has no Use. From the folder, the drawer gives the
+`caracole versions --keep-more` command to run.
 
 A song that needs review lists its candidates, numbered as [`caracole review`](#review) numbers
 them. Each has the reason the matcher thought of it and a link to its page on UG. Served, the list
@@ -3423,8 +3431,8 @@ working after an upgrade.
 #### Guitar Pro files in the browser
 
 A Guitar Pro file caracole keeps (`guitar-N.gp3`, `.gp4`, `.gp5`, `.gpx` or `.gp`, from `_inbox/`
-or gtptabs.com) has its own group in the song's card (`Guitar Pro 1 · gtptabs.com`), with **Open
-in the browser** and **Download**. A served sheet viewer lists it under **Guitar Pro** in its list of
+or gtptabs.com) is a row of the Guitar Pro tile's drawer in the song's card: tap it to open it in the
+browser, or its ⬇ to download it. A served sheet viewer lists it under **Guitar Pro** in its list of
 versions (the line under the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where

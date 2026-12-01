@@ -129,6 +129,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a
     drop load another page (library.js `keepDrops`): a file dropped where nothing takes it, or a link or text outside a
     field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
+- **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's own
+  audio, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
+  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request; its audio type
+  (`AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for a `Range` (`RANGE_MOST`, 1 MiB, at most), 416 past its end; 404 no
+  song, no audio or its file gone; `Cache-Control: no-store`; nothing written, the audio never in the library. The
+  phone's AudioRoutes answers it alike (AudioSongRouteTest; test_web_audio_play.py the computer's). The card's
+  `autoAudio` (library_page.py `_auto_audio`, the phone's Cards.kt) says what an auto sheet was made from: a video's
+  title, length and address, or the file's name, length and whether it is `here`.
 - **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
   request and no lock: its state, the tab's names, its artist's page, `guess`, the library's `song`, `hits` as
   /api/search's `index` items) and `POST /ug/link` (`caracole ug --link --progress` queued under `jobs.UG_LINK`, among

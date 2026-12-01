@@ -215,6 +215,11 @@ def build_full(conn, cfg) -> Library:
     game = _version(conn, lost, "gametabs", 801, "guitar", "gametab", url="https://gametabs.net/x/801")
     _keep(conn, cfg, lost, game, "gametab-1.txt")
     _write(cfg, lost, "sheet (auto).html", "lyrics.txt")
+    # its audio YouTube's, the video's title and length its drawer's row says (the card's autoAudio)
+    conn.execute("UPDATE songs SET audio_path = 'cache/youtube/lost.m4a', duration_ms = 200500 WHERE id = ?",
+                 (lost.id,))
+    kv_set_json(conn, f"youtube:{lost.id}", {"audio": "cache/youtube/lost.m4a", "video": {
+        "id": "abcdefghijk", "title": "Lost Song", "channel": "Somebody", "duration": 201.7}})
 
     # 11. Your own version: a move from the sheet (t=), and one kept by its key, the PDF made 5 up
     letitbe = lib.song("The Beatles", "Let It Be", added="2026-10-11T00:00:00Z", status="found")
@@ -232,6 +237,15 @@ def build_full(conn, cfg) -> Library:
     roads = lib.song("Portishead", "Roads", added="2026-10-13T00:00:00Z", status="wanted",
                      match_decision="not_found", matched_at=CHECKED)
     conn.execute("UPDATE songs SET audio_path = 'Portishead/Dummy/Roads.flac' WHERE id = ?", (roads.id,))
+
+    # 12b. An auto sheet alone, from audio of its own given to the other caracole: named, timed, not on this device
+    river = lib.song("Calla Lake", "River Road", added="2026-10-13T00:00:00Z", status="found")
+    auto = _version(conn, river, "auto", "auto", "sheet", "auto", raw={})
+    _keep(conn, cfg, river, auto, "sheet (auto).txt")
+    _write(cfg, river, "sheet (auto).html")
+    conn.execute("UPDATE songs SET audio_path = 'nowhere/audio/1-0123456789abcdef.mp3', duration_ms = 198400 "
+                 "WHERE id = ?", (river.id,))
+    kv_set(conn, f"audio:name:{river.id}", "River Road.mp3")
 
     # 13. Accepted, fetched, its index tabs no chords: its artist's page read again after 30 days
     blur = lib.song("Blur", "Song 2", added="2026-10-14T00:00:00Z", status="wanted", match_decision="accept",
