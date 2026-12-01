@@ -292,17 +292,22 @@ const caracoleCard = (icons, rows) => {
       from.id = idFor("from");
       open.setAttribute("aria-describedby", from.id);
     }
-    const go = el("span", "tile-go");
-    go.appendChild(glyph(t.open.download !== undefined ? "download" : "open"));
-    open.append(ico, words, go);
+    open.append(ico, words);
+    if (t.open.download !== undefined) {  // a tap downloads: its ⬇ says so (one that opens has no arrow)
+      const go = open.appendChild(el("span", "tile-go"));
+      go.appendChild(glyph("download"));
+    }
     box.appendChild(open);
     const one = chips.length === 1 && chips[0].fixed ? chips[0] : null;
     if (one && one.href) {
       const back = anchor(one.href, "tile-source", { external: true });
       back.setAttribute("aria-label", t.name + ": its page on " + nameOf(one.source));
+      back.title = t.name + ": its page on " + nameOf(one.source);
       const mark = sourceMark(one.source);
-      if (mark) back.appendChild(mark);
-      back.appendChild(el("span", "tile-source-name", nameOf(one.source)));
+      if (mark) {
+        mark.removeAttribute("title");
+        back.appendChild(mark);
+      }
       box.appendChild(back);
     } else {
       const marks = el("span", "tile-source");
@@ -362,13 +367,11 @@ const caracoleCard = (icons, rows) => {
       const auto = s.autoSheet && typeof s.autoSheet === "object" && !autoOnly ? s.autoSheet : null;
       files.filter((f) => (autoOnly ? AUTO : HUMAN).test(f.name) || (auto && AUTO.test(f.name))).forEach(claim);
       const ukulele = listOf(s.instruments).indexOf("ukulele") >= 0;
-      const name = autoOnly ? "Auto sheet" : ukulele ? "Ukulele chords" : "Chord sheet";
+      const name = autoOnly ? "Auto chords" : ukulele ? "Ukulele" : "Chords";
       const v = s.versions && typeof s.versions === "object" ? s.versions : null;
       const one = v ? listOf(v.list).find((x) => x && x.chosen) : null;
       const version = one ? { ver: "Ver " + (Number(one.number) || "?"), stars: starsOf(one) } : null;
-      const from = version ? [version.stars, version.ver].filter(Boolean).join(" · ")
-        : autoOnly || s.source === "auto" || s.source === "youtube" ? "from the recording"
-        : s.source ? nameOf(s.source) : "";
+      const from = version ? [version.stars, version.ver].filter(Boolean).join(" · ") : "";  // its marks say whose
       const chips = [];
       if (ugListed(v)) {
         chips.push({ source: "ug", count: Number(v.total) || listOf(v.list).length, unit: "version",
@@ -397,7 +400,8 @@ const caracoleCard = (icons, rows) => {
       const inUse = (s.source === "ug" && kept > 0) || (s.source === "lacuerda" && met.some((x) => x && x.sheet));
       const sources = [s.source, kept ? "ug" : "", met.length ? "lacuerda" : "", auto ? "auto" : ""];
       made.push({ kind: "sheet", glyph: ukulele ? "ukulele" : "sheet", name, auto: autoOnly,
-        open: { href: primary.href }, said: "Open the " + name.toLowerCase() + " of " + title, from, version,
+        open: { href: primary.href }, said: "Open the " + (autoOnly ? "auto chords" : ukulele ? "ukulele chords"
+          : "chords") + " of " + title, from, version,
         chips, downloads, sources: distinct(sources), count: listed + (inUse ? 0 : 1),
         unit: "version" });
     }
@@ -436,7 +440,7 @@ const caracoleCard = (icons, rows) => {
       const t = { kind: "guitar", glyph: "guitar", name: "Guitar Pro", plural: "Guitar Pro files", unit: "file",
         open: shown || { href: first.href, download: typeof first.download === "string" ? first.download : "" },
         said: (shown ? "Open the Guitar Pro tab of " : "Download the Guitar Pro file of ") + title,
-        from: String(first.name),
+        from: guitar.length > 1 ? many(guitar.length, "file") : "",
         downloads: [downloadLink(first, ext, "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => browser(f), count: guitar.length };
       t.chips = bySource(guitar).map((g) => ({ source: g.source, count: g.files.length, unit: "file",
@@ -445,8 +449,8 @@ const caracoleCard = (icons, rows) => {
     }
     if (tab) {
       claim(tab);
-      made.push({ kind: "tab", glyph: "guitar", name: "Guitar tab", open: player(tab) || { href: tab.href },
-        said: "Open the guitar tab of " + title, from: tab.source ? nameOf(tab.source) : "a text tab",
+      made.push({ kind: "tab", glyph: "guitar", name: "Tab", open: player(tab) || { href: tab.href },
+        said: "Open the tab of " + title, from: "",
         chips: tab.source ? [{ source: tab.source, count: 1, fixed: true }] : [],
         downloads: [downloadLink(tab, "Text", "Download the guitar tab of " + title)], count: 1, unit: "tab" });
     }
@@ -456,9 +460,9 @@ const caracoleCard = (icons, rows) => {
     if (harp.length) {
       harp.forEach(claim);
       const first = harp[0];
-      const t = { kind: "harmonica", glyph: "harmonica", name: "Harmonica tab", plural: "harmonica tabs", unit: "tab",
+      const t = { kind: "harmonica", glyph: "harmonica", name: "Harmonica", plural: "harmonica tabs", unit: "tab",
         open: { href: harpPage(first) || first.href }, said: "Open the harmonica tab of " + title,
-        from: plainLabel(first).replace(/^Harmonica tab/, "Tab"),
+        from: harp.length > 1 ? many(harp.length, "tab") : "",
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => ({ href: harpPage(f) || f.href }), count: harp.length };
       t.chips = bySource(harp).map((g) => ({ source: g.source, count: g.files.length, unit: "tab",
@@ -472,9 +476,9 @@ const caracoleCard = (icons, rows) => {
     if (games.length) {
       games.forEach(claim);
       const first = games[0];
-      const t = { kind: "gametab", glyph: "guitar", name: "Game music tab", plural: "game music tabs", unit: "tab",
-        open: player(first) || { href: first.href }, said: "Open the game music tab of " + title,
-        from: plainLabel(first).replace(/^Game music tab/, "Tab"),
+      const t = { kind: "gametab", glyph: "guitar", name: "Game tab", plural: "game tabs", unit: "tab",
+        open: player(first) || { href: first.href }, said: "Open the game tab of " + title,
+        from: games.length > 1 ? many(games.length, "tab") : "",
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => player(f) || { href: f.href }, count: games.length };
       t.chips = bySource(games).map((g) => ({ source: g.source, count: g.files.length, unit: "tab",
@@ -496,7 +500,7 @@ const caracoleCard = (icons, rows) => {
       const from = s.lyricsFrom && s.lyricsFrom.source === source && typeof s.lyricsFrom.href === "string"
         ? s.lyricsFrom.href : null;
       made.push({ kind: "lyrics", glyph: "lyrics", name: "Lyrics", open: { href: lyrics[0].href },
-        said: "Open the lyrics of " + title, from: timed ? "timed" : "plain",
+        said: "Open the lyrics of " + title, from: timed ? "timed" : "",
         chips: source ? [{ source, count: 1, fixed: true, href: from }] : [], downloads });
     }
 
@@ -504,13 +508,16 @@ const caracoleCard = (icons, rows) => {
     const scores = files.filter((f) => SCORE.test(f.name));
     if (scores.length) {
       scores.forEach(claim);
-      const first = scores[0];
       const format = (f) => SCORE_FORMATS[SCORE.exec(f.name)[1]] || f.name;
-      const pdf = /[.]pdf$/i.test(first.name);
+      // It opens its PDF where one of its files is one, whatever file is first; else the first downloads (its ⬇).
+      const shownPdf = scores.find((f) => /[.]pdf$/i.test(f.name)) || null;
+      const first = shownPdf || scores[0];
+      const pdf = Boolean(shownPdf);
+      const formats = distinct((shownPdf ? [shownPdf] : []).concat(scores).map(format));
       const t = { kind: "score", glyph: "score", name: "Score", plural: "scores", unit: "file",
         open: pdf ? { href: first.href } : { href: first.href, download: typeof first.download === "string"
           ? first.download : "" },
-        said: (pdf ? "Open the score of " : "Download the score of ") + title, from: plainLabel(first),
+        said: (pdf ? "Open the score of " : "Download the score of ") + title, from: formats.join(" · "),
         downloads: scores.map((f) => downloadLink(f, format(f), "Download " + plainLabel(f) + " of " + title)),
         opener: (f) => (/[.]pdf$/i.test(f.name) ? { href: f.href } : null), count: scores.length };
       t.chips = bySource(scores).map((g) => ({ source: g.source, count: g.files.length, unit: "file",

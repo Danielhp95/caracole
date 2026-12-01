@@ -129,19 +129,19 @@ def test_tiles_in_order_with_their_open_links(conn, cfg, tmp_path):
     card = attribute_of(run(conn, cfg, tmp_path, 'note("card", noteCard("Hotel California"));'), "data-card")
     tiles = card["tiles"]
     # The line's order, its text tab a tile of its own beside its Guitar Pro files.
-    assert [t["name"] for t in tiles] == ["Chord sheet", "Guitar Pro", "Guitar tab", "Harmonica tab", "Lyrics",
+    assert [t["name"] for t in tiles] == ["Chords", "Guitar Pro", "Tab", "Harmonica", "Lyrics",
                                           "Score"], tiles
     assert [t["href"] for t in tiles] == [HOTEL + "sheet.html", HOTEL + "guitar-1.gp5", HOTEL + "tab.txt",
                                           HOTEL + "harmonica-1.txt", HOTEL + "lyrics.txt", HOTEL + "score-1.mxl"]
     assert [t["said"] for t in tiles] == [
-        "Open the chord sheet of Hotel California", "Download the Guitar Pro file of Hotel California",
-        "Open the guitar tab of Hotel California", "Open the harmonica tab of Hotel California",
+        "Open the chords of Hotel California", "Download the Guitar Pro file of Hotel California",
+        "Open the tab of Hotel California", "Open the harmonica tab of Hotel California",
         "Open the lyrics of Hotel California", "Download the score of Hotel California"]
     # From the file, a Guitar Pro file and a MusicXML score download under the song's name.
     assert tiles[1]["download"] == "Eagles - Hotel California.gp5" and tiles[0]["download"] is None
     assert tiles[5]["download"] == "Eagles - Hotel California.mxl"
-    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "guitar-1.gp5", "a text tab", "Tab 1",
-                                          "timed", "Score 1 (MusicXML)"]
+    # A second line only for what you'd choose by (the card pass of 2026-12-01).
+    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "2 files", None, None, "timed", "MusicXML"]
     assert not any("primary" in t["cls"].split() for t in tiles)  # none first
     # Served with alphaTab, the Guitar Pro tile opens caracole serve's Guitar Pro page.
     served = attribute_of(run(conn, cfg, tmp_path, 'note("card", noteCard("Hotel California"));', controls=SERVED),
@@ -160,8 +160,8 @@ def test_each_tiles_drawer_holds_its_downloads_and_a_part_a_source(conn, cfg, tm
         return [d.tile, d.after.split(" ")[1], d.files.map((f) => f.text), d.parts]; }),
       open: cardOf(lineOf("Hotel California")).querySelectorAll(".drawer:not([hidden])").length });"""
     shown = attribute_of(run(conn, cfg, tmp_path, script), "data-drawers")
-    assert shown["more"] == ["Chord sheet: its versions and downloads", "Guitar Pro: its files and downloads",
-                             "Guitar tab: its downloads", "Harmonica tab: its downloads", "Lyrics: its downloads",
+    assert shown["more"] == ["Chords: its versions and downloads", "Guitar Pro: its files and downloads",
+                             "Tab: its downloads", "Harmonica: its downloads", "Lyrics: its downloads",
                              "Score: its downloads"]
     assert shown["sources"] == [["ug", "lacuerda"], ["gtptabs", "inbox"], [], ["harptabs"], ["lrclib"], ["inbox"]]
     assert shown["drawers"] == [
@@ -190,11 +190,12 @@ def test_lyrics_from_megalobiz_link_back_to_their_page_from_the_tile(conn, cfg, 
     const link = cardOf(lineOf("Hotel California")).querySelector(".tile-lyrics > a.tile-source");
     note("link", { tag: link.tagName.toLowerCase(), href: link.getAttribute("href"), target: link.target,
                    rel: link.rel, said: link.getAttribute("aria-label"),
-                   name: text(link.querySelector(".tile-source-name")), mark: link.querySelector("[data-source]").dataset.source });
+                   name: link.title, mark: link.querySelector("[data-source]").dataset.source });
     """
     link = attribute_of(run(conn, cfg, tmp_path, script), "data-link")
     assert link == {"tag": "a", "href": url, "target": "_blank", "rel": "noopener noreferrer",
-                    "said": "Lyrics: its page on Megalobiz", "name": "Megalobiz", "mark": "megalobiz"}
+                    "said": "Lyrics: its page on Megalobiz", "name": "Lyrics: its page on Megalobiz", "mark": "megalobiz"}
+    # Its mark alone (the card pass of 2026-12-01: no site's name beside it), its words its name and its tooltip.
 
 
 def test_lyrics_from_azlyrics_link_back_to_their_page_from_the_tile(conn, cfg, tmp_path):
@@ -210,10 +211,10 @@ def test_lyrics_from_azlyrics_link_back_to_their_page_from_the_tile(conn, cfg, t
     openCard("Hotel California");
     const link = cardOf(lineOf("Hotel California")).querySelector(".tile-lyrics > a.tile-source");
     note("link", { href: link.getAttribute("href"), said: link.getAttribute("aria-label"),
-                   name: text(link.querySelector(".tile-source-name")) });
+                   name: link.title });
     """
     link = attribute_of(run(conn, cfg, tmp_path, script), "data-link")
-    assert link == {"href": url, "said": "Lyrics: its page on AZLyrics", "name": "AZLyrics"}
+    assert link == {"href": url, "said": "Lyrics: its page on AZLyrics", "name": "Lyrics: its page on AZLyrics"}
 
 
 def test_a_tab_of_game_music_is_a_tile_of_its_own_opened_as_text(conn, cfg, tmp_path):
@@ -232,8 +233,8 @@ def test_a_tab_of_game_music_is_a_tile_of_its_own_opened_as_text(conn, cfg, tmp_
     [tile] = attribute_of(dom, "data-card")["tiles"]
     folder = "Hollow%20Knight/Resting%20Grounds/"
     assert (tile["name"], tile["from"], tile["href"], tile["said"], tile["more"]) == (
-        "Game music tab", "Tab 1", folder + "gametab-1.txt", "Open the game music tab of Resting Grounds",
-        "Game music tab: its tabs and downloads")
+        "Game tab", "2 tabs", folder + "gametab-1.txt", "Open the game tab of Resting Grounds",
+        "Game tab: its tabs and downloads")
     assert tile["sources"] == ["gametabs"]
     drawer = attribute_of(dom, "data-drawer")
     assert [f["text"] for f in drawer["files"]] == ["Text"]
@@ -276,7 +277,7 @@ def test_a_tiles_chevron_opens_its_drawer_and_another_closes_it(conn, cfg, tmp_p
     chevrons = attribute_of(run(conn, cfg, tmp_path, CHEVRONS), "data-chevrons")
     first, second = chevrons["first"], chevrons["second"]
     assert first["sheet"] == "true" and first["controls"] == first["drawer"]["id"] and not first["drawer"]["hidden"]
-    assert (first["drawer"]["label"], first["drawer"]["tile"]) == ("Chord sheet", "sheet")  # named by its tile
+    assert (first["drawer"]["label"], first["drawer"]["tile"]) == ("Chords", "sheet")  # named by its tile
     assert first["drawer"]["after"] == first["open"][0] and first["open"][0].startswith("tile tile-sheet")
     assert first["drawer"]["what"] == "UG · chord sheets"
     assert second["sheet"] == "false" and second["guitar"] == "true" and second["open"] == 1
@@ -384,7 +385,7 @@ def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, 
         assert browser.js("document.querySelectorAll('.tile.open').length") == 0
         browser.click(".tile-sheet > button.tile-more")
         assert browser.js("document.querySelector('.drawer .drawer-close').getAttribute('aria-label')") == (
-            "Close: Chord sheet")
+            "Close: Chords")
         browser.click(".drawer .drawer-close")
         assert browser.wait("document.querySelector('.drawer').hidden")
         assert browser.js("document.activeElement.matches('.tile-sheet > button.tile-more')") is True
@@ -461,8 +462,8 @@ def test_a_text_tab_alone_is_a_guitar_tab_tile(conn, cfg, tmp_path):
                                    'note("drawer", noteDrawer("Creep"));')
     guitar = attribute_of(dom, "data-card")["tiles"][1]
     assert (guitar["name"], guitar["href"], guitar["said"]) == (
-        "Guitar tab", "Radiohead/Creep/tab.txt", "Open the guitar tab of Creep")
-    assert guitar["sources"] == ["ug"] and guitar["more"] == "Guitar tab: its downloads"
+        "Tab", "Radiohead/Creep/tab.txt", "Open the tab of Creep")
+    assert guitar["sources"] == ["ug"] and guitar["more"] == "Tab: its downloads"
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["Text"] and drawer["parts"] == []
 
@@ -477,8 +478,8 @@ def test_served_a_text_tab_s_tile_opens_the_player_and_its_drawer_keeps_the_text
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Creep"));\ndrawerOf("Creep", "tab");\n'
                                    'note("drawer", noteDrawer("Creep"));', controls=SERVED)
     guitar = attribute_of(dom, "data-card")["tiles"][1]
-    assert (guitar["name"], guitar["href"]) == ("Guitar tab", "guitar?file=Radiohead%2FCreep%2Ftab.txt")
-    assert guitar["said"] == "Open the guitar tab of Creep"
+    assert (guitar["name"], guitar["href"]) == ("Tab", "guitar?file=Radiohead%2FCreep%2Ftab.txt")
+    assert guitar["said"] == "Open the tab of Creep"
     drawer = attribute_of(dom, "data-drawer")
     assert [(f["text"], f["href"]) for f in drawer["files"]] == [("Text", "Radiohead/Creep/tab.txt")]
 
@@ -495,7 +496,7 @@ def test_served_each_game_music_tab_of_the_drawer_opens_the_player(conn, cfg, tm
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Resting Grounds"));\n'
                                    'drawerOf("Resting Grounds", "gametab");\n'
                                    'note("drawer", noteDrawer("Resting Grounds", "gametabs"));', controls=SERVED)
-    [game] = [t for t in attribute_of(dom, "data-card")["tiles"] if t["name"] == "Game music tab"]
+    [game] = [t for t in attribute_of(dom, "data-card")["tiles"] if t["name"] == "Game tab"]
     folder = "Hollow%20Knight%2FResting%20Grounds%2F"
     assert game["href"] == "guitar?file=" + folder + "gametab-1.txt"
     drawer = attribute_of(dom, "data-drawer")
@@ -512,10 +513,11 @@ def test_a_score_you_filed_is_a_tile(conn, cfg, tmp_path):
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Desperado"));\ndrawerOf("Desperado", "score");\n'
                                    'note("drawer", noteDrawer("Desperado"));')
     score = attribute_of(dom, "data-card")["tiles"][1]
-    # It opens the first, in inbox.py's order of formats: MusicXML, a download; a PDF the browser shows opens.
-    assert (score["name"], score["href"], score["said"]) == ("Score", "Eagles/Desperado/score-1.mxl",
-                                                            "Download the score of Desperado")
-    assert score["download"] == "Eagles - Desperado.mxl"
+    # It opens its PDF, which the browser shows, whatever file is first (the card pass of 2026-12-01); its second line
+    # its formats.
+    assert (score["name"], score["href"], score["said"], score["from"]) == (
+        "Score", "Eagles/Desperado/score-1.pdf", "Open the score of Desperado", "PDF · MusicXML")
+    assert score["download"] is None
     assert "stack" in score["cls"].split()
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["MusicXML", "PDF", "PDF"]
@@ -530,9 +532,9 @@ def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
     dom = run(conn, cfg, tmp_path, 'note("card", noteCard("斑马，斑马"));\ndrawerOf("斑马，斑马", "sheet");\n'
                                    'note("drawer", noteDrawer("斑马，斑马"));')
     [tile] = attribute_of(dom, "data-card")["tiles"]
-    assert tile["name"] == "Auto sheet" and tile["from"] == "from the recording"
+    assert tile["name"] == "Auto chords" and tile["from"] is None  # its mark says it (the card pass of 2026-12-01)
     assert "auto" in tile["cls"].split() and "primary" not in tile["cls"].split()
-    assert tile["sources"] == ["auto"] and tile["more"] == "Auto sheet: its downloads"
+    assert tile["sources"] == ["auto"] and tile["more"] == "Auto chords: its downloads"
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["PDF", "Text"] and drawer["parts"] == []
 
@@ -602,7 +604,7 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
     rows = attribute_of(run(conn, cfg, tmp_path, TILE_ROWS, controls=SERVED, size=size, touch=touch), "data-rows")
     assert rows and all(max(r["mids"]) - min(r["mids"]) <= 16 for r in rows), rows  # one row
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
-    [sheet] = [r for r in rows if r["name"] == "Chord sheet"]
+    [sheet] = [r for r in rows if r["name"] == "Chords"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
     assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], rows[0]["visible"]
 
@@ -612,7 +614,7 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
 PHONE_TILE = """
 const card = cardOf(openCard("Hotel California")), q = (sel) => card.querySelector(sel);
 const from = q(".tile-sheet .tile-from"), rated = from.querySelector(".tile-rated");
-note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(".tile-score .tile-go").checkVisibility(),
+note("tile", { opens: q(".tile-sheet .tile-go") !== null, downloads: q(".tile-score .tile-go").checkVisibility(),
   glyph: q(".tile-score .tile-go svg").getAttribute("class"), text: text(from),
   shown: Array.from(from.children).filter((c) => { const b = c.getBoundingClientRect(), f = from.getBoundingClientRect();
     return b.bottom <= f.bottom + 0.5 && b.right <= f.right + 0.5; }).sort((a, b) => a.getBoundingClientRect().left -
@@ -624,20 +626,16 @@ note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(
 @pytest.mark.parametrize(("size", "touch"), [("360,780", True), ("390,844", True), ("1200,900", False),
                                              ("1280,900", False)])
 def test_a_phones_tile_keeps_a_downloads_glyph_and_its_version_whole(conn, cfg, tmp_path, size, touch):
-    # On a phone a tile that opens leaves out its arrow for its name and version, but one that downloads keeps its
+    # A tile that opens has no arrow at any width (the card pass of 2026-12-01), but one that downloads keeps its
     # download glyph, so it never looks like one that opens; the sheet's version is the one in use (its tile shows no
     # other), so it says its rating and number alone, "★ 4.9 · Ver 3", which fits uncut (the owner's pick 3.a of
-    # 2026-12-01). Its rating is shown whole or not at all. With a mouse a tile keeps its arrow at any width: in the
-    # pane at 1200 px, its tiles under 400 px, as at 1280.
+    # 2026-12-01). Its rating is shown whole or not at all.
     hotel(conn, cfg)
     tile = attribute_of(run(conn, cfg, tmp_path, PHONE_TILE, controls=SERVED, size=size, touch=touch), "data-tile")
     assert tile["downloads"] is True and "glyph-download" in tile["glyph"].split(), tile
     assert tile["text"] == "★ 4.9 · Ver 3", tile  # what a screen reader is told, whatever the width
     assert tile["fits"] is True and tile["whole"] == "block", tile  # a flex item: whole, or on a line out of sight
-    if touch:  # a phone's tile
-        assert tile["opens"] is False and tile["shown"] == "★ 4.9 · Ver 3", tile
-    else:  # the pane's, with a mouse
-        assert tile["opens"] is True and tile["shown"] == "★ 4.9 · Ver 3", tile
+    assert tile["opens"] is False and tile["shown"] == "★ 4.9 · Ver 3", tile
 
 
 MANY = """
@@ -1307,3 +1305,35 @@ def test_on_a_touch_screen_a_tap_says_what_a_tooltip_would(conn, cfg, tmp_path, 
             assert said.startswith("Key B minor"), said
     finally:
         b.close()
+
+
+# --- the tiles (the card pass's "Tiles", the mockup's Proposed column) -------------------------------------------
+
+TILES_SAID = """
+const card = cardOf(openCard("Hotel California"));
+note("tiles", Array.from(card.querySelectorAll(".tiles > .tile")).map((t) => ({
+  name: text(t.querySelector(".tile-name")), from: t.querySelector(".tile-from") ? text(t.querySelector(".tile-from")) : null,
+  go: t.querySelector(".tile-go svg") ? t.querySelector(".tile-go svg").getAttribute("class") : null,
+  said: t.querySelector(".tile-open").getAttribute("aria-label"),
+  words: Array.from(t.querySelectorAll(".tile-source-name")).map(text) })));
+"""
+
+
+def test_the_tiles_say_little_short_names_no_arrows_marks_alone(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    tiles = attribute_of(run(conn, cfg, tmp_path, TILES_SAID), "data-tiles")
+    assert [t["name"] for t in tiles] == ["Chords", "Guitar Pro", "Tab", "Harmonica", "Lyrics", "Score"], tiles
+    # A second line only for what you'd choose by: the sheet's version, lyrics timed, a score's format.
+    assert [t["from"] for t in tiles] == ["★ 4.9 · Ver 3", "2 files", None, None, "timed", "MusicXML"], tiles
+    # No → on a tile that opens; a download keeps ⬇ (the score, a MusicXML file alone).
+    # On the file page the Guitar Pro file is a download too (served with alphaTab, its page: no ⬇).
+    assert [t["go"] for t in tiles] == [None, "glyph glyph-download", None, None, None, "glyph glyph-download"], tiles
+    assert tiles[0]["said"] == "Open the chords of Hotel California", tiles
+    assert all(t["words"] == [] for t in tiles), tiles  # no site's name beside its mark
+
+
+def test_the_inbox_mark_is_in():
+    from caracole import icons
+
+    inbox = icons.SOURCES[icons.INBOX]
+    assert inbox.letters == "IN" and inbox.name == "your inbox"

@@ -77,10 +77,10 @@ def test_a_line_has_a_button_for_each_thing_it_holds_to_play_from_none_first(con
                                               "Eagles - Hotel California.mxl"]
     # Named for what it opens, where its versions came from, and how many the card lists.
     assert [p["said"] for p in shown] == [
-        "Open the chord sheet of Hotel California, from UG, LaCuerda and the audio (auto-chords), "
+        "Open the chords of Hotel California, from UG, LaCuerda and the audio (auto-chords), "
         "6 versions",
         "Download the Guitar Pro file of Hotel California, from gtptabs and your inbox, 2 files",
-        "Open the guitar tab of Hotel California",
+        "Open the tab of Hotel California",
         "Open the harmonica tab of Hotel California, from harptabs",
         "Download the score of Hotel California, from your inbox"]
     assert all(p["title"] == p["said"] for p in shown)  # the pointer's tooltip says it too
@@ -131,7 +131,7 @@ def test_an_auto_sheet_is_a_button_in_its_colour_and_ukulele_chords_the_ukuleles
     update_song(conn, zebra.id, status="found")
     [auto] = plays(conn, cfg, tmp_path, "斑马，斑马")
     assert auto["kind"] == "sheet" and "auto" in auto["cls"].split()
-    assert auto["said"].startswith("Open the auto sheet of 斑马，斑马")
+    assert auto["said"].startswith("Open the auto chords of 斑马，斑马")
     uke = add_song(conn, "Israel Kamakawiwoʻole", "Over the Rainbow")
     v = upsert_version(conn, provider="ug", tab_id="8", song_id=uke.id, slot="sheet", kind="ukulele", rating=4.8,
                        votes=50, version=1, label=None, url="https://tabs.ultimate-guitar.com/tab/x-ukulele-8",
@@ -159,7 +159,7 @@ def test_game_music_tabs_are_a_button_and_a_song_with_nothing_has_none(conn, cfg
     shown = attribute_of(run(conn, cfg, tmp_path, script), "data-plays")
     [game] = shown["game"]
     assert (game["kind"], game["inst"], game["marks"], game["n"]) == ("gametab", "guitar", ["gametabs"], "2")
-    assert game["said"] == "Open the game music tab of Resting Grounds, from gametabs, 2 tabs"
+    assert game["said"] == "Open the game tab of Resting Grounds, from gametabs, 2 tabs"
     assert shown["none"]
 
 

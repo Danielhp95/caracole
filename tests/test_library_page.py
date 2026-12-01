@@ -2260,12 +2260,12 @@ def test_a_songs_title_is_no_link_and_its_buttons_open_what_it_holds(conn, cfg, 
     creep = line_of(shown, "Creep")
     assert '<a class="line-title"' not in creep and re.search(r'<div class="line-title opens-card"><h3', creep), creep
     assert play_links(creep) == [
-        ("Radiohead/Creep/sheet.html", "Open the chord sheet of Creep, from UG"),
+        ("Radiohead/Creep/sheet.html", "Open the chords of Creep, from UG"),
         ("Radiohead/Creep/guitar-1.gp5", "Download the Guitar Pro file of Creep"),
-        ("Radiohead/Creep/tab.txt", "Open the guitar tab of Creep")], creep
+        ("Radiohead/Creep/tab.txt", "Open the tab of Creep")], creep
     assert re.search(r'<div class="line-action"></div>', creep), creep
     wonderwall = line_of(shown, "Wonderwall")
-    assert play_links(wonderwall) == [("Oasis/Wonderwall/sheet.pdf", "Open the chord sheet of Wonderwall")]
+    assert play_links(wonderwall) == [("Oasis/Wonderwall/sheet.pdf", "Open the chords of Wonderwall")]
     assert "line-plays" not in line_of(shown, "Yesterday")  # no file: a title alone
 
 
@@ -2354,7 +2354,7 @@ note("hrefs", [...seen]);""", "hrefs", size=cards.IN_PLACE)
     assert reached == {"sheet.html", "sheet.pdf", "sheet.txt", "sheet.cho", "lyrics.txt", "lyrics.lrc", "guitar-1.gp5",
                        "tab.txt"}, reached  # no info.json: the card pass of 2026-12-01
     assert re.findall(r'<span class="tile-name"[^>]*>([^<]*)</span>', menu) == [
-        "Chord sheet", "Guitar Pro", "Guitar tab", "Lyrics"]
+        "Chords", "Guitar Pro", "Tab", "Lyrics"]
     assert '<p class="subhead">Files</p>' not in menu  # nothing left over
     # A sheet with no viewer opens its PDF, its tile too; nothing else to list.
     wonderwall = line_without_card(dom, "Wonderwall")
@@ -2631,7 +2631,7 @@ def test_a_lines_menu_lists_its_kept_versions_each_opening_its_page_and_the_titl
     dom = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
     line = line_without_card(dom, "Wonderwall")
     assert play_links(line)[0] == ("Oasis/Wonderwall/sheet.html",
-                                   "Open the chord sheet of Wonderwall, from UG, 3 versions"), line
+                                   "Open the chords of Wonderwall, from UG, 3 versions"), line
     assert "PDF · G Dorian, capo 0" in [f["text"] for f in drawer["files"]]
 
 
@@ -2656,7 +2656,7 @@ drawerOf("De Música Ligera", "sheet");
 note("one", { from: card.tiles[0].from, ug: noteDrawer("De Música Ligera", "ug"),
   lc: noteDrawer("De Música Ligera", "lacuerda") });"""
     one = card_notes(conn, cfg, tmp_path, script, "one")
-    assert one["from"] == "LaCuerda"
+    assert one["from"] is None  # its mark says LaCuerda (the card pass of 2026-12-01)
     assert [(r["ver"], r["acts"]) for r in one["ug"]["rows"]] == [("Ver 2", ["Open"])]
     assert [(r["ver"], r["acts"]) for r in one["lc"]["rows"]] == [("Version 1", ["In use", "Its page ↗"])]
 
@@ -2708,7 +2708,7 @@ def test_on_a_phone_files_open_with_a_tap_the_title_opens_the_card_and_tab_goes_
         phone.js(f"{q}.focus()")
         phone.press("Tab")
         assert phone.js("document.activeElement.getAttribute('aria-label')") == (
-            "Open the chord sheet of Creep, from UG")
+            "Open the chords of Creep, from UG")
         phone.click(line + " .line-plays a")
         assert phone.wait("location.pathname.endsWith('/Radiohead/Creep/sheet.html')")
 
@@ -2894,7 +2894,7 @@ def test_a_line_shows_its_title_a_button_for_what_it_holds_its_key_and_main_acti
     top = line_without_card(dom, "Creep")
     # A button for its sheet, marked with where it came from; its lyrics none; found, it needs no badge.
     assert re.search(r'<h3[^>]*>Creep</h3>', top)
-    assert play_links(top) == [("Radiohead/Creep/sheet.pdf", "Open the chord sheet of Creep, from UG")]
+    assert play_links(top) == [("Radiohead/Creep/sheet.pdf", "Open the chords of Creep, from UG")]
     assert re.findall(r'class="source[^"]*"[^>]*data-source="([^"]*)"', top) == ["ug"]  # its button's mark alone
     assert 'class="badge' not in top and "line-sites" not in top
     assert "Key G major (from the tab)" in top
@@ -2909,7 +2909,7 @@ def test_a_line_shows_its_title_a_button_for_what_it_holds_its_key_and_main_acti
     assert ">More: Creep<" in creep and "Lyrics" in cards.card_of(opened, "Creep")
     soda = line_without_card(dom, "De Música Ligera")
     assert 'aria-label="from LaCuerda"' in cards.card_of(opened, "De Música Ligera")
-    assert play_links(soda)[0][1] == "Open the chord sheet of De Música Ligera, from LaCuerda"
+    assert play_links(soda)[0][1] == "Open the chords of De Música Ligera, from LaCuerda"
     wonderwall = line_without_card(dom, "Wonderwall")
     assert ">Wanted<" in wonderwall and "line-action" in wonderwall and "Find the chords" in cards.card_of(
         opened, "Wonderwall")
@@ -2981,7 +2981,7 @@ def test_an_auto_sheet_from_youtube_audio_shows_where_it_came_from(conn, cfg, tm
     # Its line's button is its auto sheet's, in the auto sheet's colour, marked with where it came from (YouTube),
     # its name saying it is an auto sheet, for a screen reader and as its tooltip: no badge. Which sites have it is
     # its card's (YouTube's among them, on its route).
-    assert play_links(top) == [("Radiohead/Creep/sheet%20%28auto%29.pdf", "Open the auto sheet of Creep, from YouTube")]
+    assert play_links(top) == [("Radiohead/Creep/sheet%20%28auto%29.pdf", "Open the auto chords of Creep, from YouTube")]
     assert re.search(r'<a class="play play-sheet auto" ', top), top
     assert re.findall(r'class="source[^"]*"[^>]*data-source="([^"]*)"', top) == ["youtube"], top
     assert 'class="badge' not in top
@@ -2997,7 +2997,7 @@ def test_an_auto_sheet_from_youtube_audio_shows_where_it_came_from(conn, cfg, tm
     zebra = line_without_card(dom, "斑马，斑马")
     assert re.search(r'<a class="play play-sheet auto" ', zebra), zebra
     assert 'aria-label="from the audio (auto-chords)"' in cards.card_of(dom, "斑马，斑马")
-    assert [said for _, said in play_links(zebra)] == ["Open the auto sheet of 斑马，斑马, from the audio (auto-chords)"]
+    assert [said for _, said in play_links(zebra)] == ["Open the auto chords of 斑马，斑马, from the audio (auto-chords)"]
 
 
 def layout_of(dom: str) -> dict:
@@ -3042,7 +3042,7 @@ def test_a_phones_title_sorted_line_has_its_artist_above_its_title_and_its_statu
     # The auto sheet's line says so by its button, as a badge would.
     dancing = line_of(listing(dump_dom(path, tmp_path, "#sort=title")), "Dancing Queen")
     assert [said for _, said in play_links(dancing)] == [
-        "Open the auto sheet of Dancing Queen, from the audio (auto-chords)"], dancing
+        "Open the auto chords of Dancing Queen, from the audio (auto-chords)"], dancing
     assert ">Needs review<" in dancing and not re.search(r'<span class="badge[^"]*">Auto sheet<', dancing)
 
 
@@ -3078,7 +3078,7 @@ def test_a_lines_menu_opens_and_closes_and_its_artists_name_shows_their_songs(co
     path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), LINE_CLICKS_MENU))
     dom = dump_dom(path, tmp_path)
     notes = json.loads(html_module.unescape(re.search(r'data-notes="([^"]*)"', dom).group(1)))
-    assert notes["opened"] == {"expanded": "true", "hidden": False, "tiles": ["Chord sheet", "Guitar tab", "Lyrics"]}, notes
+    assert notes["opened"] == {"expanded": "true", "hidden": False, "tiles": ["Chords", "Tab", "Lyrics"]}, notes
     assert notes["closed"] == {"expanded": "false", "hidden": True}, notes
     assert notes["artist"]["hash"] == "#q=Radiohead", notes  # their name searched for
     assert sorted(notes["artist"]["titles"]) == ["Creep", "Lucky"], notes
@@ -3306,7 +3306,7 @@ def test_a_line_has_a_button_for_what_the_song_holds_not_a_mark_of_its_sources(c
     assert all(g["tip"] == g["said"] and g["after"] == "h3" for g in hotel["plays"]), hotel
     assert hotel["marks"] == [] and hotel["badges"] == [] and hotel["key"] == "Bm", hotel
     [auto] = parts["斑马，斑马"]["plays"]
-    assert auto["said"].startswith("Open the auto sheet of") and "auto" in auto["cls"].split(), auto
+    assert auto["said"].startswith("Open the auto chords of") and "auto" in auto["cls"].split(), auto
     assert [g["kind"] for g in parts["Creep"]["plays"]] == ["sheet", "tab"]
     [uke] = parts["Riptide"]["plays"]
     assert uke["said"] == "Open the ukulele chords of Riptide, from UG"
@@ -3329,7 +3329,7 @@ HIT_AND_HOLDS = """
   const sheet = document.createElement("a");
   sheet.className = "play play-sheet";
   sheet.dataset.kind = "sheet";
-  sheet.setAttribute("aria-label", "Open the chord sheet of Live Forever");
+  sheet.setAttribute("aria-label", "Open the chords of Live Forever");
   plays.appendChild(sheet);
   list.appendChild(window.caracole.resultRow({ dense: true, title: "Live Forever", key: "G", plays }));
   document.body.appendChild(list);
@@ -4163,7 +4163,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     assert re.search(r'<div class="line-action"></div>', soda), soda
     assert re.search(r'<span class="line-key"[^>]*>', soda) and "Key A minor (from the tab)" in soda
     top = line_without_card(dom, "De Música Ligera")
-    assert [said for _, said in play_links(top)] == ["Open the chord sheet of De Música Ligera, from UG"]
+    assert [said for _, said in play_links(top)] == ["Open the chords of De Música Ligera, from UG"]
     assert 'class="badge' not in top
     menu = cards.card_of(dom, "De Música Ligera")
     assert 'aria-label="Download the Text of De Música Ligera"' in menu and "−2" in menu

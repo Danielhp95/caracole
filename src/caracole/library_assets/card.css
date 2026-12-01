@@ -24,7 +24,7 @@
 .tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
   column-gap: calc(8 * var(--sp)); min-width: 0; padding-right: calc(6 * var(--sp)); border-radius: var(--radius-l, 12px);
   background: var(--surface); }
-.tile-open { grid-column: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+.tile-open { grid-column: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
   gap: calc(10 * var(--sp)); padding: calc(5 * var(--sp)) calc(4 * var(--sp)) calc(5 * var(--sp)) calc(10 * var(--sp)); border-radius: var(--radius-l, 12px) 0 0 var(--radius-l, 12px); color: inherit; text-decoration: none; }
 .tile-open:hover .tile-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tile-ico { display: grid; place-items: center; width: calc(34 * var(--sp)); height: calc(34 * var(--sp)); border-radius: var(--radius-m, 8px); background: var(--raised);
@@ -41,18 +41,12 @@
   height: 1.2em; }
 .tile-from > .tile-ver { order: -1; flex: none; }
 .tile-from > .tile-rated { flex: none; margin-right: .3em; }
+/* No arrow on a tile that opens (the tile itself opens, the card pass of 2026-12-01); one that downloads keeps its ⬇. */
+.tile-open:has(> .tile-go) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .tile-go { display: grid; color: var(--muted); }
 .tile-go svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-/* A phone's tile (on a touch screen, under 400 px): its name and version the room of the arrow of a tile that opens (a
-   download's glyph kept), so "★ 4.9 · Ver 3" fits; with a mouse a tile keeps it at any width, the laptop's pane at
-   1200 px (tiles under 400 px) too. Under 300 px (a phone 360 px wide or less) its parts a little closer. Each width in the text's pixels
-   (base.css --sp: a root line is 16 of them), so the text shown larger takes the narrower card's layout. */
-@media (pointer: coarse) {
-  @container tiles (max-width: 24.9375rlh) {
-    .tile-open:has(> .tile-go > .glyph-open) { grid-template-columns: auto minmax(0, 1fr); }
-    .tile-go:has(> .glyph-open) { display: none; }
-  }
-}
+/* Under 300 px (a phone 360 px wide or less) a tile's parts a little closer. Each width in the text's pixels (base.css
+   --sp: a root line is 16 of them), so the text shown larger takes the narrower card's layout. */
 @container tiles (max-width: 18.6875rlh) {
   .tile { column-gap: calc(6 * var(--sp)); }
   .tile > .tile-open { gap: calc(8 * var(--sp)); padding-left: calc(8 * var(--sp)); }
@@ -69,10 +63,11 @@
 .tile.open > .tile-open { border-bottom-left-radius: 0; }
 .tile.open::before, .tile.open::after { content: none; }
 /* Where its versions came from: their marks; or the one page its lyrics link back to (Megalobiz's, AZLyrics'), its
-   mark and its name. */
+   mark alone, named and titled (the card pass of 2026-12-01). */
 .tile-source { grid-column: 2; display: flex; align-items: center; gap: calc(4 * var(--sp)); min-width: 0; min-height: calc(32 * var(--sp));
   color: var(--muted); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-a.tile-source:hover .tile-source-name { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+a.tile-source { justify-content: center; min-width: calc(32 * var(--sp)); border-radius: var(--radius-s); }
+a.tile-source:hover { background: var(--raised); }
 /* A site's mark in the card is 4 px at every size (rows.css's letters give 5). */
 .tile-source .source, .drawer-head .source { border-radius: var(--radius-s, 4px); }
 /* Its chevron, at the tile's end: turned while its drawer shows, in the accent. */
