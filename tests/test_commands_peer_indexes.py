@@ -410,8 +410,8 @@ def test_after_an_import_keeps_a_conflict_there_a_sync_from_its_files_caracole_t
 KILLED = """
 import os, signal, sys
 import caracole.commands.peer as peer
-def killed(*args, **kw):  # the service restarts as the merge runs: SIGTERM, Python's default, no finally run
-    os.kill(os.getpid(), signal.SIGTERM)
+def killed(*args, **kw):  # killed as the merge runs (SIGKILL, a stop that timed out): no finally run
+    os.kill(os.getpid(), signal.SIGKILL)
 peer._merge_told = killed
 from caracole.cli import main
 sys.argv = ["caracole", *sys.argv[1:]]
@@ -489,7 +489,7 @@ def test_an_index_copy_a_killed_import_left_is_swept_an_hour_after(libraries, tm
     done = subprocess.run([sys.executable, "-c", KILLED, "--config", config, "peer", "import", "--yes", "--parts",
                            "indexes", str(f)], env={**os.environ, "PYTHONPATH": subprocess_pythonpath(src)},
                           capture_output=True, text=True, timeout=120)
-    assert done.returncode == -15, done.stdout + done.stderr
+    assert done.returncode == -9, done.stdout + done.stderr
     folder = studio.cfg.cache_dir / "peer"
     (left,) = [p for p in folder.iterdir() if p.name.startswith("import-indexes-")]
     peer_routes._leftovers(folder)
