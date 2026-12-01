@@ -456,7 +456,7 @@ def on(inst: str | None, cho: str = UG_CHO, *, diagrams: bool = True, **v) -> st
     shapes, capo = viewer_key(cho), parse_sheet(cho).capo
     key, played_capo = played_key(version, shapes, capo)
     return pdf_text(apply_version(cho, version, key=shapes, capo_sheet=capo), key=key, capo=played_capo,
-                    defined=True, instrument=played_on(version), diagrams=diagrams)
+                    defined=True, instrument=played_on(version), variant=version.variant, diagrams=diagrams)
 
 
 def define_frets(text: str) -> dict[str, list[str]]:
@@ -560,3 +560,12 @@ def test_the_rows_of_diagrams_are_the_instruments():
     keys = [*instrument_config(PIANO), "{title: T}"]
     assert shape.keyboard_per_row == 5 and column_height([*keys, *body], shape) == page - 2 * shape.keyboard_row
     assert column_height([*keys, "{diagrams: off}", *body], shape) == page
+
+
+
+def test_a_whistles_pdf_names_its_key_and_the_keys_it_plays_well_then_the_scale():
+    lines = on("whistle", variant="c").splitlines()
+    assert "{subtitle: The Placeholders · Tin whistle in C · Key A}" in lines and "{diagrams: off}" in lines
+    assert lines[lines.index("Plays well in C, F, Dm, Am") + 1] == "A major scale: A B C# D E F# G# A"
+    assert "Plays well in D, G, Em, Bm" in on("whistle").splitlines()
+    assert "{subtitle: The Placeholders · Low whistle in D · Key A}" in on("low-whistle").splitlines()

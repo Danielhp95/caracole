@@ -250,3 +250,11 @@ def test_the_pdf_is_in_the_characters_the_viewer_shows_the_chinese_in(app, queue
     rendered_song(conn, cfg)  # in Spanish
     latin = get(app, pdf_url(query="t=2&capo=0&trad=1"))
     assert unquote(header(latin, "content-disposition").split("filename*=UTF-8''")[1]) == NAME
+
+
+
+def test_the_pdf_of_a_whistle_in_c_downloads_named_for_it(app, conn, cfg, printed):
+    rendered_song(conn, cfg)
+    answered = get(app, pdf_url(query="t=0&inst=whistle&var=c"))
+    assert answered.status == 200
+    assert unquote(header(answered, "content-disposition").split("''")[1]).endswith(", tin whistle in C).pdf")

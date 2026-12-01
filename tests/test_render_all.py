@@ -2858,3 +2858,52 @@ def test_an_export_names_its_instrument_or_takes_the_songs_own(conn, cfg):
     assert export_version("inst=guitar", own) == Version(t=2, capo=0)  # the guitar, asked for by name
     assert export_version("t=2&capo=0", own) == Version(t=2, capo=0)  # a version and no instrument: the guitar
     assert export_version("t=1&inst=piano", own) == Version(t=1, inst="piano")
+
+
+
+# --- an export on a whistle: named for its key --------------------------------------------------------------------
+
+
+def test_an_export_on_a_whistle_is_named_for_its_key_and_two_keys_keep_two_files(conn, cfg):
+    from caracole.render import EXPORT_KV
+
+    song = add_song(conn, "Soda Stereo", "De Música Ligera")
+    human_sheet(conn, cfg, song, GM_SHEET, tonality="Gm")
+    render(conn, cfg)
+    in_c, run = export(conn, cfg, song, "t=0&inst=whistle&var=c")
+    in_d, _ = export(conn, cfg, song, "t=0&inst=whistle", runner=run)
+    assert in_c == pdf_of(cfg, song, "sheet (G Minor, tin whistle in C).pdf")
+    assert in_d == pdf_of(cfg, song, "sheet (G Minor, tin whistle in D).pdf")
+    record = kv_get_json(conn, f"{EXPORT_KV}{song.id}")
+    assert record["G Minor, tin whistle in C"]["query"].endswith("inst=whistle&var=c")
+    assert "G Minor, tin whistle in D" in record
+
+
+def test_an_exports_address_carries_the_variant():
+    from caracole.viewer.version import Version
+    from caracole.render import export_version
+
+    assert export_version("inst=whistle&var=c", Version(t=2)) == Version(t=2, inst="whistle", variant="c")
+    assert export_version("t=1&inst=whistle&var=c", Version(t=2)) == Version(t=1, inst="whistle", variant="c")
+
+
+def test_the_songs_own_pdf_is_the_guitars_whatever_the_variant():
+    from caracole.viewer.version import Version
+    from caracole.render import on_the_guitar
+
+    assert on_the_guitar(Version(t=1, inst="whistle", variant="c", at={0: 1})) == Version(t=1)
+
+
+def test_make_this_my_version_keeps_no_variant(conn, cfg):
+    from caracole.render import export_sheet
+    from caracole.viewer.version import Version
+
+    song = add_song(conn, "Soda Stereo", "De Música Ligera")
+    human_sheet(conn, cfg, song, GM_SHEET, tonality="Gm")
+    render(conn, cfg)
+    sheet = export_sheet(conn, cfg, song)
+    assert "var" not in sheet.entry(Version(inst="whistle", variant="c"))
+    nokey = add_song(conn, "Synthetic", "No Key")
+    human_sheet(conn, cfg, nokey, "[tab][ch]N.C.[/ch]\r\nla[/tab]\r\n")
+    render(conn, cfg)
+    assert "var" not in export_sheet(conn, cfg, nokey).entry(Version(t=1, inst="whistle", variant="c"))

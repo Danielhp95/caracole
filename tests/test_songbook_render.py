@@ -1239,3 +1239,12 @@ def test_a_songbooks_song_on_a_variant_starts_its_page_there(conn, cfg, two):
     _, soda = entries_of(conn, cfg)
     assert _start(soda).endswith("inst=whistle&var=c")
     assert plays_in(soda) == "A Minor, tin whistle in C"
+
+
+
+def test_a_songbooks_song_on_a_whistle_in_c_prints_its_key(conn, cfg, two):
+    set_setting(cfg, SODA, Setting(instrument="whistle", variant="c"))
+    fake = FakeChordPro()
+    assert render(conn, cfg, runner=fake).rendered == 1
+    _, soda = inputs(fake, pdf_call(fake))
+    assert "Tin whistle in C" in soda and "Plays well in C, F, Dm, Am" in soda.splitlines()

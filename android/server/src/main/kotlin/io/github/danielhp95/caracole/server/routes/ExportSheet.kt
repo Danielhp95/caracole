@@ -62,7 +62,10 @@ class ExportSheet(val song: SongRow, val text: String, val found: SongKey?, val 
 
     /** entry: the `[version]` Make this my version writes for [v] of this sheet: [v] kept by its key
      * (Versions.entry), else, for a sheet with no key, a move from it as an address that names its `t`. */
-    fun entry(v: Version): String = read { Versions.entry(v, text, shapes, capo) } ?: Exports.query(v)
+    fun entry(v: Version): String {
+        val kept = v.copy(variant = null)  // no variant kept: the instrument's alone
+        return read { Versions.entry(kept, text, shapes, capo) } ?: Exports.query(kept)
+    }
 
     /** kept: what Make this my version leaves in the song's `[version]` for [v] ([entry]), or null where [v] plays this
      * sheet where the song plays without one (its `[transpose]`, else as written): the entry goes. */
@@ -121,7 +124,8 @@ object Exports {
         val version = Versions.fromQuery(query)
         if (names.none { it in VERSION_NAMES }) {
             if ("inst" !in names) return own
-            return own.copy(inst = version.inst, at = if (version.inst != own.inst) emptyMap() else own.at)
+            return own.copy(inst = version.inst, variant = version.variant,
+                            at = if (version.inst != own.inst) emptyMap() else own.at)
         }
         return if ("t" in names) version else version.copy(t = own.t)
     }

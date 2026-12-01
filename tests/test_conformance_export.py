@@ -346,6 +346,7 @@ def requests(cfg, songs) -> list[dict[str, Any]]:
     a(_asked(cfg, "a move past the octave", _target(soda, "t=14")))
     a(_asked(cfg, "on the ukulele", _target(soda, "inst=ukulele")))
     a(_asked(cfg, "on the piano, two up", _target(soda, "t=2&inst=piano")))
+    a(_asked(cfg, "on a tin whistle in C", _target(soda, "inst=whistle&var=c")))
     a(_asked(cfg, "on the guitar, named", _target(soda, "inst=guitar")))
     a(_asked(cfg, "an instrument there is none of", _target(soda, "inst=banjo")))
     a(_asked(cfg, "a chord's shape chosen", _target(soda, _query(t=2, at={0: 1}))))
@@ -463,6 +464,8 @@ SHEETS = (  # (song, case, query)
     (SODA, "on the ukulele", "inst=ukulele"),
     (SODA, "on the piano, three up", "t=3&inst=piano&capo=2"),
     (SODA, "on the baritone, a shape", "inst=baritone&at=2.1"),
+    (SODA, "on a tin whistle in C", "inst=whistle&var=c"),
+    (SODA, "on a tin whistle, its default", "t=1&inst=whistle"),
     (BESIDE, "the human sheet", "t=1"),
     (AUTO, "an auto sheet: its own", ""),
     (AUTO, "an auto sheet: a version", "t=3&mode=mixolydian"),
@@ -518,6 +521,7 @@ MINE = (  # (case, song's name as given, query)
     ("a sheet with no key: a move", "Nadie - Sin Acordes", "t=2"),
     ("an auto sheet", "Los Autómatas - Canción Sintética", "t=3&mode=mixolydian"),
     ("on the ukulele", "Soda Stereo - De Música Ligera", "inst=ukulele&t=2"),
+    ("on a low whistle in G", "Soda Stereo - De Música Ligera", "inst=low-whistle&var=g&t=2"),
     ("a Chinese sheet in Traditional", "宋冬野 - 斑馬斑馬", "t=2&trad=1"),
     ("an ignored song", "Café Tacvba - Eres", "t=2"),
     ("no such song", "Nobody - Nothing", "t=2"),
