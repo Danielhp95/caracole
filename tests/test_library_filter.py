@@ -632,7 +632,7 @@ def test_each_active_filter_is_a_removable_tag(shelf, laptop):
     laptop.open(shelf.as_uri() + "#mode=minor")
     assert [t["text"] for t in laptop.js(TAGS)] == ["Minor", "Clear"]
     laptop.open(shelf.as_uri() + "#tonic=E&show=review")
-    assert [t["text"] for t in laptop.js(TAGS)] == ["Needs review", "E", "Clear"]
+    assert [t["text"] for t in laptop.js(TAGS)] == ["Needs review", "E"]  # every song hidden: the list's Show all
     laptop.open(shelf.as_uri())
     assert laptop.js(TAGS) == [] and laptop.js("document.getElementById('tags').hidden")
 
@@ -641,8 +641,9 @@ def test_clear_lets_every_filter_go_but_the_search(shelf, laptop):
     from urllib.parse import parse_qs
 
     for clear in ("#clear-filters", "#clear-all"):  # the toolbar's Clear, and the panel's Clear all
-        laptop.open(shelf.as_uri() + "#q=dylan&show=wanted&inst=harmonica&mode=major")
-        assert laptop.js(TITLES) == []
+        # Filters that leave a song: the toolbar's Clear shows (none hide every one: Show all is that one's way).
+        laptop.open(shelf.as_uri() + "#q=dylan&mode=major")
+        assert laptop.js(TITLES), laptop.js(TITLES)
         if clear == "#clear-all":
             laptop.click("#filter")
             assert laptop.wait(f"{PANEL}.open")
@@ -667,6 +668,21 @@ def test_the_panel_shows_only_what_applies(conn, cfg, laptop):
     assert laptop.js(shown) == ["Status"]
     assert laptop.js("[...document.querySelectorAll('[data-show]')].filter((b) => b.checkVisibility())"
                      ".map((b) => b.dataset.show)") == ["all", "found", "wanted"]  # no Review: none needs it
+
+
+def test_filters_that_hide_every_song_are_cleared_by_show_all_alone_beside_each_tags_x(shelf, laptop):
+    # One way to each thing (the owner's ask of 2026-12-01): when the filters hide every song, the list's Show all lets
+    # them go, and the toolbar's Clear beside it hides; each tag's × still lets its own go. Once a song shows, Clear
+    # is back.
+    laptop.open(shelf.as_uri() + "#q=hotel&show=wanted&inst=harmonica,score&key=Bm")
+    assert [n for n in laptop.js("[...document.querySelectorAll('#list > button')].map((n) => n.textContent)")] == [
+        "Show all 1 match"]
+    shown = laptop.js(TAGS)
+    assert "Clear" not in [t["text"] for t in shown], shown
+    assert [t["text"] for t in shown] == ["Wanted", "Harmonica", "Score", "B minor"] and all(t["x"] for t in shown)
+    laptop.click('#tags .tag[data-filter="Wanted"]')  # its ×: Hotel California, found, shows again
+    assert laptop.wait(f"{TITLES}.length === 1"), laptop.js(TITLES)
+    assert "Clear" in [t["text"] for t in laptop.js(TAGS)]
 
 
 def test_no_match_names_every_filter_and_show_all_clears_them(shelf, laptop):

@@ -2110,7 +2110,8 @@ box and it lists up to five songs you opened recently in this browser.
 | Key | Major or Minor, a tonic, or both. "F# minor" and "Gb minor" are one key. |
 
 The filters that are on show as tags under the box. Click a tag to drop it. **Clear** drops them
-all and keeps the search.
+all and keeps the search. When the filters hide every song, the list says which and offers
+**Show all** in Clear's place.
 
 **Sort** orders the list by artist, by title or by when the songs were added. When more than 40
 songs show, sorted by artist or title, a row of letters jumps to each letter.

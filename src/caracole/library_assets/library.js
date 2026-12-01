@@ -3331,6 +3331,7 @@
         save();
       });
       list.appendChild(all);
+      clearTags.hidden = true;  // one way to let them all go: this Show all, each tag's × still its own
     } else if (!shown.length && state.prog) {
       // The progression hides them: the line above says which, with Show all.
       list.appendChild(el("p", "empty", state.q ? "No songs with " + progNumerals(state.prog) + " match “" + state.q + "”."
@@ -3382,7 +3383,8 @@
   const loose = (fits) => order.filter((i) => counted(songs[i]) && (!state.prog || playsProg(songs[i], state.prog)) &&
     fits(i)).length;
   // The filters on, as tags before Filter: the status, each instrument (its glyph), the key, each a button that lets
-  // it go, then Clear. Drawn again only when they change.
+  // it go, then Clear (hidden while they hide every song: the list's Show all is the way then). Drawn again only when
+  // they change.
   const tags = byId("tags");
   const clearTags = byId("clear-filters");
   const tag = (text, drop, glyphName) => {
@@ -3420,12 +3422,12 @@
       : state.mode ? (state.mode === "major" ? "Major" : "Minor") : tonicName(Number(state.tonic), ""),
     () => { state.mode = ""; state.tonic = ""; }]);
     const drawn = JSON.stringify(on.map((t) => t[0]));
+    clearTags.hidden = !filtered();  // and hidden again by render while an empty list's Show all is the way
+    tags.hidden = !filtered();
     if (drawn === tagsDrawn) return;
     tagsDrawn = drawn;
     for (const old of tags.querySelectorAll(".tag[data-filter]")) old.remove();
     for (const [text, drop, glyphName] of on) clearTags.before(tag(text, drop, glyphName));
-    clearTags.hidden = !filtered();
-    tags.hidden = !filtered();
   };
   clearTags.addEventListener("click", () => {
     clearFilters();
