@@ -248,27 +248,9 @@ object Syncs {
 
     fun size(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
 
-    /**
-     * Settings' Test: the computer at [typed] (the address as typed) asked what it holds, changing nothing
-     * (SyncRoutes.tested, `POST /sync/test`'s answer), said in its words ("studio answered: 96 songs, 3 songbooks,
-     * its indexes read 02/11/26"); or why it can't be, in the words the sheet says it (no address, not an address,
-     * nothing answering, this very phone). Blocks: called off the main thread.
-     */
-    fun tested(context: Context, typed: String): String = try {
-        if (typed.isBlank()) throw SyncError.NoAddress()
-        val answer = Caracole.phone(context).sync.tested(SyncEngine.peerAddress(typed))
-        (answer["said"] as? JsonPrimitive)?.contentOrNull ?: answer.toString()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        // Anything, the unexpected too: said on the screen, never a crash.
-        words(e)
-    } catch (e: VirtualMachineError) {
-        throw e
-    } catch (e: Throwable) {
-        // An Error too: the phone's caracole that can't start (its SQLite's native library that won't load).
-        why(e)
-    }
+    /** Settings' Sync with no address typed: why nothing opens, in the sheet's words (SyncError.NoAddress), said in
+     * place, as Test once said it (one way to each thing: Sync's sheet says the rest of an address). */
+    fun noAddress(): String = words(SyncError.NoAddress())
 
     /** How often the screen's line reads the unattended sync's stage. */
     private const val FOLLOW_MS = 500L

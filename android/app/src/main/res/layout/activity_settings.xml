@@ -49,29 +49,16 @@
                 android:maxLines="1"
                 android:minHeight="48dp" />
 
-            <!-- Test: the computer at that address asked what it holds, nothing changed (SyncRoutes.tested). Sync, right
-                 after it: the library page's sync sheet for that address, as the bar's sync button opens it. -->
-            <LinearLayout
-                android:layout_width="match_parent"
+            <!-- Sync: the library page's sync sheet for that address, as the bar's sync button opens it; the sheet says
+                 whether a caracole answers there. With no address, why nothing opens is said under it. -->
+            <Button
+                android:id="@+id/open_sync"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/test"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/test" />
-
-                <Button
-                    android:id="@+id/open_sync"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/sync" />
-            </LinearLayout>
+                android:text="@string/sync" />
 
             <TextView
-                android:id="@+id/test_result"
+                android:id="@+id/sync_said"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

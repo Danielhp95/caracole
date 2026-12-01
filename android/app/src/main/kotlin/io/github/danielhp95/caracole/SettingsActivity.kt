@@ -11,7 +11,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
-import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Switch
@@ -38,10 +37,9 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * The settings: caracole serve's address, Test (the computer at that address asked what it holds, nothing changed:
- * SyncRoutes.tested's words, "studio answered: 96 songs, 3 songbooks, its indexes read 02/11/26"), the storage the
- * copy takes, Sync beside Test (the library page's sync sheet at its sync flow, for the address typed; a blank one
- * is said as Test says it, and nothing opens), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
+ * The settings: caracole serve's address, the storage the copy takes, Sync (the library page's sync sheet at its sync
+ * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
+ * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
  * page's sync sheet at that flow, MainActivity's [MainActivity.SHEET]), the text size a pinch left, with Reset, and
  * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
  * 2026 · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov 2026 · …"), else of
@@ -64,7 +62,7 @@ import java.time.Instant
 class SettingsActivity : Activity() {
     private lateinit var settings: Settings
     private lateinit var address: EditText
-    private lateinit var testResult: TextView
+    private lateinit var syncSaid: TextView
     private lateinit var storage: TextView
     private lateinit var textSize: TextView
     private lateinit var resetTextSize: Button
@@ -102,7 +100,7 @@ class SettingsActivity : Activity() {
         settings = Settings(this)
 
         address = findViewById(R.id.address)
-        testResult = findViewById(R.id.test_result)
+        syncSaid = findViewById(R.id.sync_said)
         storage = findViewById(R.id.storage)
         textSize = findViewById(R.id.text_size)
         resetTextSize = findViewById(R.id.reset_text_size)
@@ -121,12 +119,6 @@ class SettingsActivity : Activity() {
                 settings.server = s?.toString().orEmpty().trim()
             }
         })
-        address.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_DONE) test()
-            false
-        }
-
-        findViewById<Button>(R.id.test).setOnClickListener { test() }
         findViewById<Button>(R.id.open_library).setOnClickListener { finish() }
 
         val wifi = findViewById<Switch>(R.id.wifi)
@@ -280,9 +272,16 @@ class SettingsActivity : Activity() {
         startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.SHEET, flow))
     }
 
-    /** Sync: the sheet at its sync flow for the address typed; with none, Test's own words for it, in place. */
+    /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with
+     * none, why nothing opens, in place ([Syncs.noAddress]). */
     private fun openSync() {
-        if (address.text.toString().isBlank()) test() else sheet(MainActivity.SYNC)
+        if (address.text.toString().isNotBlank()) {
+            syncSaid.visibility = View.GONE
+            sheet(MainActivity.SYNC)
+            return
+        }
+        syncSaid.visibility = View.VISIBLE
+        syncSaid.text = Syncs.noAddress()
     }
 
     /** Android 13 and later show the notification of a sync that left conflicts, and the site catalogues' download's
@@ -291,18 +290,6 @@ class SettingsActivity : Activity() {
         if (Build.VERSION.SDK_INT < 33) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
-    }
-
-    /** Asks the computer what it holds, changing nothing, and says it ([Syncs.tested]). */
-    private fun test() {
-        settings.server = address.text.toString().trim()
-        testResult.visibility = View.VISIBLE
-        testResult.text = getString(R.string.testing)
-        val typed = settings.server
-        val app = applicationContext
-        scope.launch {
-            testResult.text = withContext(Dispatchers.IO) { Syncs.tested(app, typed) }
-        }
     }
 
     /** "Storage used: 41 MB", the copy of the computer's pages; Open the library once there is one. */

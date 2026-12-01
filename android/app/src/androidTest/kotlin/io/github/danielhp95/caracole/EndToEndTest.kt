@@ -76,15 +76,8 @@ class EndToEndTest {
         record("files", manifest.entries.size)
         assertTrue(manifest.entries.all { mirror.blob(it.sha256).isFile })
 
-        ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
-            onView(withId(R.id.test)).perform(click())
-            var said = ""
-            waitUntil("Test's answer") {
-                settings.onActivity { said = it.findViewById<TextView>(R.id.test_result).text.toString() }
-                // SyncRoutes.tested's words: "<the computer's name> answered: N songs, M songbooks, …".
-                " answered: " in said && " song" in said
-            }
-            record("test", said)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            // No Test beside Sync (one way to each thing): the settings as they are, for the record.
             shot("settings")
         }
 
