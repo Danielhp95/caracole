@@ -61,6 +61,9 @@
   const TEMPO = /^\s*(tempo|bpm)\s*[:=-]?\s*(\d{2,3})\b/i;
   const PALM_SPAN = /(?:pm|PM|P\.M\.)[-.~_|]*/g;
   const PALM_LINE = /^\s*(?:(?:pm|PM|P\.M\.)[-.~_|]*\s*)+$/;
+  const PLAIN_RIFF = /^((?:guitar|part|riff)\s*\d{1,2})(?:\s+[xX]\s*(\d{1,2}))?$/i;
+  const PLAIN_COLON = /^([^:()[\]]+):$/;
+  const PLAIN_PAREN = /^\(([^()[\]]+)\)$/;
   const MOST_BEATS = 32;  // alphaTab 1.8.4 reads a time signature's numerator up to 32
   const MAX_FRET = 24;
 
@@ -416,6 +419,17 @@
     return 90;
   };
 
+  // A plain label: "(Name)" alone, "Name:" alone, or "Guitar 2", "Part 1", "Riff 3" with a repeat after it ("x2"),
+  // 40 characters at most, no quote, a letter in its name; null for any other line.
+  const plainLabel = (line) => {
+    const text = line.trim();
+    if (!text || text.length > 40 || /["\u201c\u201d]/.test(text)) return null;
+    const found = PLAIN_RIFF.exec(text) || PLAIN_COLON.exec(text) || PLAIN_PAREN.exec(text);
+    if (!found || !/[A-Za-z]/.test(found[1]) || REPEAT.test(found[1])) return null;
+    const name = clean(found[1]);
+    return name ? { name, repeat: found[2] ? Number(found[2]) : 0 } : null;
+  };
+
   const convert = (text, title = "") => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
@@ -472,6 +486,16 @@
         continue;
       }
       next += 1;
+      // A plain label one or two lines above the block: its name, and its repeat ("Riff 1 x2").
+      let labelRepeat = 0;
+      for (let q = g.at - 1; q >= Math.max(g.at - 2, next > 1 ? groups[next - 2].to : 0); q -= 1) {
+        const plain = plainLabel(lines[q]);
+        if (plain) {
+          section = plain.name;
+          labelRepeat = plain.repeat;
+          break;
+        }
+      }
       i = g.to;
       if (!g.whole || g.lines.length > tuning.length || !named(g)) {
         out.skipped += 1;
@@ -534,7 +558,7 @@
       }
       // Each bar's pieces once fitted, with the bar line's number they came from (a block with no inner bar: none).
       cut = cut.flatMap(({ n, items: bar }) => fitted(bar).map((piece) => ({ n: inner ? n : -1, items: piece })));
-      const repeat = group.map((line) => line.repeat).find((count) => count >= 2) || 0;
+      const repeat = group.map((line) => line.repeat).find((count) => count >= 2) || labelRepeat;
       const { opens, closes } = repeatDots(group, barLines);
       cut.forEach(({ n: barNo, items: bar }, n) => {
         let head = "";

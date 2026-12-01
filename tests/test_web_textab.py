@@ -423,3 +423,24 @@ def test_a_palm_mute_line_mutes_the_notes_under_its_spans(page, where):
 def test_a_line_of_words_starting_pm_mutes_nothing(page):
     out, _ = read(page, "pm the next day\n" + block("0-1-2-"), text=True)
     assert "pm" not in out["tex"]
+
+
+# --- plain labels ---------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("label, name", [("Guitar 2:", "Guitar 2"), ("(Chorus)", "Chorus"), ("Intro:", "Intro"),
+                                         ("Riff 1", "Riff 1"), ("part 3", "part 3")])
+def test_a_plain_label_above_a_block_names_it(page, label, name):
+    _, s = read(page, label + "\n\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": name}
+
+
+def test_a_labels_repeat_is_the_blocks(page):
+    _, s = read(page, "Riff 1 x2\n" + block("--1--|--2--"), text=True)
+    assert s["sections"] == {"0": "Riff 1"} and s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2}
+
+
+@pytest.mark.parametrize("line", ['"Oh my love:"', "(x4)", "A line that someone sings, far over forty letters:",
+                                  "Chorus:\n\n\n"])
+def test_a_quoted_long_far_or_repeat_line_is_no_label(page, line):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {}
