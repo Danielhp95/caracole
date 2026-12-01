@@ -15,7 +15,16 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;
   - a song's kept Guitar Pro files are `inbox.guitar_files`, which library_page.py (`guitarPage`),
-    songbook_section.py (a set list's `guitar`) and render.py (the viewer's `guitar`) read too.
+    songbook_section.py (a set list's `guitar`) and render.py (the viewer's `guitar`) read too;
+  - a song's kept text tabs too (`inbox.text_tab_files`: `tab.txt` of kind `tabs`, `gametab-N.txt` of kind
+    `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
+    is gone from the book…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
+    303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
+    `#gp`, a "Text" link with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
+    converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
+    guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
+    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score and `#gp-note` (even
+    eighths) under the bar; nothing readable or refused, `data-player="none"` and no API made.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted.
   - `caracole youtube --sheet --progress` queued under `jobs.YOUTUBE_SHEET` and the song's key (never joining its

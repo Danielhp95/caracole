@@ -111,8 +111,8 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
     `harmonica-N.html`, a kind of its own by its name, served as a viewer is: `app.written_page`.
   - index.html itself, recorded by `library_page.write_library_page`, only at `/offline/index.html`, with no sandbox.
 - **The one page that loads anything from caracole serve is the Guitar Pro page** (`web/guitar_routes.py`,
-  `guitar_page.py`: a song's kept `guitar-N.*` file drawn and played by alphaTab, made per request, nothing written
-  into the library).
+  `guitar_page.py`: a song's kept `guitar-N.*` file, or its text tab read into alphaTex in the page by textab.js,
+  drawn and played by alphaTab, made per request, nothing written into the library).
   - Served in a sandbox, it loads alphaTab's one bundle (`web/alphatab.py`: the library, its font and its SoundFont,
     from `CARACOLE_ALPHATAB_DIR`) by `<script src integrity crossorigin>`, which its policy allows by the bundle's
     SHA-256, as it does the `@font-face` stylesheet alphaTab adds (`alphatab.font_face`, pinned by

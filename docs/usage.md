@@ -2018,7 +2018,9 @@ A line has the song's title and a button for each thing you can play from: a cho
 Pro file, a guitar tab (Ultimate Guitar's text tab), a harmonica tab, a game music tab and a score
 you filed. A button opens its file at once. The sheet opens in [the sheet
 viewer](#the-sheet-viewer). A Guitar Pro file opens in the browser where `caracole serve` can show
-it, and downloads otherwise. The small marks on a button say [which sites its versions came
+it, and downloads otherwise. A guitar tab or a game music tab opens there too, read into notes and
+played (see [Guitar Pro files in the browser](#guitar-pro-files-in-the-browser)), and otherwise opens
+as text. The small marks on a button say [which sites its versions came
 from](#where-each-file-came-from).
 
 The line also shows the song's [key](#the-songs-key) and, when the song needs something, a status:
@@ -2341,8 +2343,9 @@ The line under the artist says what you are reading: "Chords · Ver 7 of 13 · a
 
 **Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
 the sheet, the kept versions and the one you are reading. The song's other files follow: a
-harmonica tab opens its page, a text tab or a score's PDF opens the file, and a Guitar Pro file
-downloads, or opens in the browser with `caracole serve`.
+harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
+opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
+same page as a Guitar Pro file, which plays it.
 
 With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
 kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
@@ -3429,6 +3432,17 @@ alphaTab for this, which the Nix packages carry (`CARACOLE_ALPHATAB_DIR`; withou
 [deploy.md](deploy.md#4-the-fonts-and-alphatab)). Without it the server still runs, the card says
 Guitar Pro files are downloads, and `/guitar` says why. `index.html` opened from the folder lists
 the file as a download.
+
+A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's `gametab-N.txt`,
+opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
+lines into notes in the browser and alphaTab plays them on one guitar track, with the same tempo,
+view and Play and Stop. Each note is an even eighth unless the tab gives a rhythm line (the letters
+W H Q E S T over the staff, as gametabs.net writes them); the page says "Even eighths: this tab
+gives no rhythm." when none does. Under the score, **The tab as written** unfolds the text itself,
+with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in this
+file the player can read: it is below, as written." and opens the text. The page's **Text** link
+opens the file. A text tab is shown up to 512 KiB. Without alphaTab, `/guitar` of a text tab sends
+the browser to the text.
 
 #### Another caracole's sync
 
