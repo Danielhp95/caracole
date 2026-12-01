@@ -3933,9 +3933,6 @@
   // The bar's id, sent with each search: a search typed on stops the older ones of this bar alone, never another
   // page's (another person searching at once is answered too: web/search_routes.py).
   const SEARCH_BOX = Math.random().toString(36).slice(2, 12) || "bar";
-  // Over the results, while some of yours match: back to your songs alone, the query kept (the owner's choice of
-  // 2026-11-30: your songs, then the sites when asked).
-  const allMine = el("p", "all-mine");
   const groupsBox = el("div", "groups");
   const lcBox = el("div", "lacuerda-search-box");  // LaCuerda's own search, under the results
   const notesBox = el("div", "notes");
@@ -4591,11 +4588,6 @@
         : hadLine ? (hadHit && lines.find((a) => String(a.dataset.hit || "") === hadHit)) || lines[0] : null;
       if (back) back.focus({ preventScroll: true });
     }
-    allMine.replaceChildren();
-    if (mine.length) {
-      allMine.appendChild(button("\u2039 Your songs only", "more-by yours-only", () => leaveAll(true)));
-    }
-    allMine.hidden = !allMine.childNodes.length;
     drawCounts(mine.length);
     const said = keptSaid();
     if (keptNote.firstChild.textContent !== said) keptNote.firstChild.textContent = said;
@@ -4865,7 +4857,7 @@
   let linkFor = "";  // the video the panel is for
   let linkPanel = null;
   const linkMode = (on) => {
-    for (const node of [progNote, allMine, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
+    for (const node of [progNote, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
     results.classList.toggle("link-mode", on);
     linkBox.hidden = !on;
   };
@@ -5333,7 +5325,7 @@
     }
   };
   // ``typing``: left as what is typed is too short to search, the sites still asked for once it is long enough again
-  // (sitesAsked); any other way out (Escape, ←, Your songs only, Back) is the owner's, which ends the asking.
+  // (sitesAsked); any other way out (Escape, ←, Back) is the owner's, which ends the asking.
   const leaveAll = (focus, typing) => {
     if (!typing) sitesAsked = false;
     if (!state.all) return;
@@ -5357,9 +5349,8 @@
   if (server) {
     const head = el("div", "results-head");  // what of yours the filters keep here (the way back is the box's ←)
     head.appendChild(keptNote);
-    allMine.hidden = true;
     linkBox.hidden = true;
-    found.append(head, linkBox, progNote, allMine, groupsBox, ytBox, lcBox, notesBox);
+    found.append(head, linkBox, progNote, groupsBox, ytBox, lcBox, notesBox);
   }
   // A key that ends an input method's word (pinyin, kana) is still typing, never a command.
   const composing = (e) => e.isComposing || e.keyCode === 229;

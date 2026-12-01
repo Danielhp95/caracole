@@ -44,10 +44,10 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   (`moreOnSites`, the tail, `searchFor(name, { sites: true })`, one history step even for the same query), else "Search
   the sites for “q” ›" under your songs (`sitesLine`, `.search-sites`); and Enter; by themselves only for a link (a video's, a UG page's) or a query none of
   yours shows for (`noneOfYours`, the list's own filters), so a request still takes one search. Once asked
-  (`sitesAsked`), typing over stays there until the owner leaves them (←, Escape, Back, "‹ Your songs only"). An
+  (`sitesAsked`), typing over stays there until the owner leaves them (←, Escape, Back: Escape keeps the query, and no
+  "‹ Your songs only" sits over them, the owner's ask of 2026-12-01, one way each). An
   artist's name pressed, or `#by=`/`#artist=`, lists your songs of theirs alone. In the sites' results every song of
-  yours that matches comes first under its artist, none cut (no `MINE_SHOWN`), "‹ Your songs only" over them
-  (`.yours-only`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
+  yours that matches comes first under its artist, none cut (no `MINE_SHOWN`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
   still list (the indexes are local), a line's Fetch, Ask LaCuerda and a YouTube row's Make sheet are
   `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda's search nor YouTube's suggestion
   goes by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).

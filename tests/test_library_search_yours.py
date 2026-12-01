@@ -167,7 +167,11 @@ def test_every_song_of_yours_comes_before_the_sites(cfg, live, browser):
     assert sorted(line[0] for line in eagles[1][:8]) == titles
     assert [line[1] for line in eagles[1][8:]] == ["ug"] * 3
     assert browser.js("!/All \\d+ of your songs/.test(document.getElementById('found').textContent)")
-    browser.js("document.querySelector('#found .yours-only').click()")  # ‹ Your songs only: the query kept
+    # One way back to your songs alone, the query kept: Escape (the box's ← ends the search); no "‹ Your songs only"
+    # over them (the owner's ask of 2026-12-01: never two ways side by side).
+    assert browser.js("document.querySelector('#found .yours-only')") is None
+    browser.js("document.getElementById('q').focus()")
+    browser.press("Escape")
     assert browser.wait(f"!{IN_SITES} && document.getElementById('q').value === 'eagles'")
     assert browser.js("document.querySelectorAll('#list article').length") == 8
 

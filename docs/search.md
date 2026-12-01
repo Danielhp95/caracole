@@ -3,7 +3,8 @@
 The search box on the library page finds your songs as you type. Under them, one button (or Enter)
 adds the songs the sites have: **More by …** when you searched an artist's name, else **Search the
 sites for "…"**. A search none of your songs match goes to the sites straight away. In the sites'
-results all your matching songs come first; **‹ Your songs only** goes back.
+results all your matching songs come first; Escape goes back to your songs, keeping the search,
+and the box's **←** ends it.
 
 The sites' results read the copy of each site's catalogue that caracole keeps on your computer
 (and on the phone), so they work offline and contact no site, with the two exceptions below.
