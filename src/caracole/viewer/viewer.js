@@ -783,8 +783,18 @@
 
   // --- the instrument: what the chords are drawn and heard for ------------------------------------------
   // The settings' Instrument menu offers each instrument of data.instruments the page draws (``drawn``); one drawn by
-  // its own script (instruments.js register) draws its chords, a line under the key line, and a row of the settings.
+  // its own script (instruments.js register) draws its chords, a line under the key line, and the rail's first tab.
   // Where the page is played, for such a script (its ``view``, documented in instruments.js).
+  // The harmonica's harp, the rail's (its circle), which the card, the strip and the sound follow: the one tapped
+  // (harpAt, semitones above the tonic as it sounds), else the one the song's harmonica tab plays on, else the first
+  // harp.py's choices pick, else the 1st position; null with no key or no harps for the mode.
+  let harpAt = null;
+  const harpNow = () => {
+    if (!key || !data.harpRing || !data.harps || !data.harps[modeNow()]) return null;
+    if (harpAt !== null) return harpAt;
+    const tabs = Array.isArray(data.harpTabs) ? data.harpTabs : [], choices = data.harps[modeNow()] || [];
+    return tabs.length ? tabs[0] : choices.length ? choices[0][1] : 0;
+  };
   const view = () => {
     const chords = [], seen = new Set(), s = shift();
     for (let i = 0; i < count; i++) {
@@ -799,7 +809,8 @@
     }
     const carry = screenChoices(new URLSearchParams()).toString();
     return Object.freeze({ data, instrument: inst(), mode: modeNow(), shift: s, key: key ? keyName(s) : "",
-      names: Object.freeze(names(s)), chords: Object.freeze(chords), carry: carry ? "#" + carry : "" });
+      names: Object.freeze(names(s)), chords: Object.freeze(chords), carry: carry ? "#" + carry : "",
+      harp: harpNow() });
   };
   const partsOf = () => (kit && inst().kind !== "strings" && inst().kind !== "keys" ? kit.registered(inst().id) : null);
   // A chord as its instrument's script draws it (``bare``: the strip's), or null; and the notes it sounds there.
@@ -841,8 +852,8 @@
   };
   // The Instrument menu, what it says of the one chosen (its title), and what follows the instrument in the settings:
   // Capo on one that takes a capo; Easy keys, nearest the key played first, on one that has them (instruments.py EASY:
-  // the ukulele's C, F, G, Bb, Am, Dm), each moving the song there as Transpose does; the row an instrument's script
-  // fills. The menu's options are made again only when the instruments offered change (one registered).
+  // the ukulele's C, F, G, Bb, Am, Dm), each moving the song there as Transpose does. No instrument draws in the
+  // settings: its own pictures are the rail's (instruments.js rail). The menu's options are made again only when the instruments offered change (one registered).
   function drawInstruments() {
     const offered = INSTRUMENTS.filter(drawn);
     $("inst-row").hidden = offered.length < 2;
@@ -870,15 +881,6 @@
     }, move ? signed(move) : "now")));
     $("easy-hint").textContent = table.length ? "Keys that sit well on the " + instWords(inst())
       + ". Each transposes the song there." : "";
-    const panelBox = $("inst-panel");
-    panelBox.textContent = "";
-    const parts = partsOf();
-    if (parts && typeof parts.panel === "function") {
-      try {
-        parts.panel(view(), panelBox);
-      } catch (err) { /* its script's fault: no row */ }
-    }
-    panelBox.hidden = panelBox.childNodes.length === 0;
   }
   // Another instrument, from the Instrument menu: the song stays where it is played, its chords drawn and heard anew.
   const setInst = (id) => {
@@ -1460,7 +1462,6 @@
     const j = alts(i).findIndex((a) => sameRep(a, rep));
     return j >= 0 && byAlt && byAlt[mode] && byAlt[mode][i] ? byAlt[mode][i][j] : null;
   };
-  let harpAt = null;  // the harp tapped on the circle, semitones above the tonic as it sounds; null: none yet
   const harmonicaTab = () => {
     if (!key || !data.harpRing || !data.harps || !data.harps[modeNow()]) {
       return { key: null, none: "No key, so no harp to suggest.", plain: null };
@@ -1476,7 +1477,7 @@
     });
     return { key: keyName(s), tonic: mod12(key.tonic + s), names: n, harpKeys: data.harpKeys, ring: data.harpRing,
       holes: data.harpHoles, scales: data.harpScales[mode], outside: data.harpOutside[mode], choices, chords, tabs,
-      chosen: harpAt !== null ? harpAt : tabs.length ? tabs[0] : choices.length ? choices[0][1] : 0 };
+      chosen: harpNow() };
   };
   const rail = overlay && necksEl ? overlay.rail(necksEl, {
     first: "guitar",
@@ -1497,6 +1498,10 @@
     chooseHarp: (offset) => {
       harpAt = offset;
       drawNecks();
+      if (partsOf()) {  // the harmonica played: its strip and its card follow the harp
+        drawStrip();
+        if (!card.hidden) drawCard();
+      }
     },
     hide: () => {
       showNecks(false);
@@ -2613,7 +2618,7 @@
     const found = window.caracoleSound;
     return found && found.available !== false && typeof found.play === "function" ? found : null;
   };
-  const soundsNow = () => musicOf(state) + "|" + state.inst;
+  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + harpNow();
   // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it).
   const drawPlaying = () => {
     const box = document.getElementById("harmony");

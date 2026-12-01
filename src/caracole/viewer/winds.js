@@ -15,11 +15,10 @@
   //                   Its line in the header's facts, Harmonica, under the Key line: "G harp (1st position) · C
   //                   harp (2nd)" (harp.py header_line's harps, the line's label the instrument's name). Its
   //                   picture of a chord: the harp's ten holes, those it plays lit, and what to play ("draw 2–5",
-  //                   "draw 4–6 (as Dm, minor substitute)", "not on this harp"), on the harp chosen in its settings
-  //                   row (Harp: the harps of that line, the first by default; this page's choice alone),
-  //                   which lists the song's harmonica tabs too (data.harmonicaTabs: a link each to its page beside
-  //                   the page, harmonica-N.html, its holes over the words, and to its text, with the key its
-  //                   harptabs.com page named, "key C (harptabs)", never a harp's).
+  //                   "draw 4–6 (as Dm, minor substitute)", "not on this harp"), on the harp ``view.harp`` (the
+  //                   rail's: the one tapped on its circle, else the song's harmonica tab's, else the first of
+  //                   that line), named by its place on the circle (data.harpRing). It draws nothing in the
+  //                   settings; the song's harmonica tabs are the versions list's Harmonica group.
   //   the flute and   winds.py's tables: data.windForms[f], a chord's notes as steps above its root, its form ``f``
   //   the recorder    by its index (data.windChords[mode][i], data.windAlts[mode][i][j]; mode "" for a sheet with no
   //                   key); each note read is data.winds.low + the root's pitch class as shown + a step, and the key's
@@ -34,9 +33,8 @@
   //
   // The note names and the recorder's fingering are the player's, kept for every page (localStorage
   // "caracole-viewer-winds": {"names": "letters" | "solfege", "recorder": "baroque" | "german"}), where the browser
-  // keeps anything. A choice in the harmonica's settings row redraws the page: the event "caracole:instruments" on
-  // document, which viewer.js answers by drawing it again, and the focus goes back to the chip pressed; one in a
-  // wind's tab draws the tab again (the rail's ``ui.again``), the focus back on the chip now pressed.
+  // keeps anything. A choice in a wind's tab draws the tab again (the rail's ``ui.again``), the focus back on the chip
+  // now pressed.
   const kit = window.caracoleInstruments;
   if (!kit) return;
   const NS = "http://www.w3.org/2000/svg";
@@ -68,12 +66,6 @@
     try {
       localStorage.setItem(PREFS, JSON.stringify(prefs));
     } catch (err) { /* no storage: for this page alone */ }
-  };
-  let harpAt = null;  // the position of the harp chosen on this page; null: the first offered
-  const again = (id, chip) => {
-    document.dispatchEvent(new CustomEvent("caracole:instruments", { detail: { id } }));
-    const to = document.querySelector('[data-wind-chip="' + chip + '"]');
-    if (to) to.focus({ preventScroll: true });
   };
   const chipOf = (text, small, pressed, name, onClick) => {
     const b = el("button", "chip", null, text);
@@ -110,18 +102,19 @@
   const harps = (view) => (view.key && view.data.harps && view.data.harps[view.mode]) || [];
   const harpKey = (view, harp) => mod12(tonicOf(view) + harp[1]);
   const harpName = (view, harp) => view.data.harpKeys[harpKey(view, harp)] + " harp";
-  // A harp's position in words, from its label ("1st position", "2nd", "4th, aeolian"): "4th position, aeolian", and
-  // in short for its chip, "4th, aeolian".
-  const short = (harp) => harp[2].replace(" position", "");
-  const position = (harp) => short(harp).replace(/^(\w+)/, "$1 position");
-  const chosen = (view) => {
-    const list = harps(view);
-    return list.find((h) => h[0] === harpAt) || list[0] || null;
+  // The harp played, ``view.harp`` semitones above the tonic, in words by its place on the circle (data.harpRing:
+  // [offset, ordinal, mode], the 1st first): "C harp, 2nd position", and from the 3rd on its mode, "Bb harp, 4th
+  // position, aeolian", as harp.py's labels say a harp of the header's list.
+  const playedName = (view) => {
+    const ring = Array.isArray(view.data.harpRing) ? view.data.harpRing : [];
+    const at = ring.findIndex((r) => r[0] === view.harp);
+    const words = at < 0 ? "" : ", " + ring[at][1] + " position" + (at >= 2 && ring[at][2] ? ", " + ring[at][2] : "");
+    return view.data.harpKeys[mod12(tonicOf(view) + view.harp)] + " harp" + words;
   };
-  const entryOf = (view, chord, harp) => {
+  const entryOf = (view, chord, offset) => {
     const f = formOf(view, view.data.harpChords, view.data.harpAlts, chord);
     const form = f === null || f === undefined ? null : view.data.harpForms[f];
-    return form ? form[harp[1]] || null : null;
+    return form ? form[offset] || null : null;
   };
   // What to play, as harp.py's entry_text writes it.
   const entryText = (entry, root) => {
@@ -148,85 +141,28 @@
     }
     return root;
   };
-  // The song's harmonica tabs beside the page (data.harmonicaTabs: harptabs.com's, kept), a link each to its page
-  // (``page``: harmonica-N.html, render.py; the screen's choices with it, ``view.carry``) and one to its text, with the key its page's Key chip named, if any, as
-  // harptabs.com's: the song's key on some tabs and the harp's on others, so never called a harp.
-  const tabs = (view, box) => {
-    const list = Array.isArray(view.data.harmonicaTabs) ? view.data.harmonicaTabs : [];
-    if (!list.length) return;
-    const part = el("div", "wd-part", box);
-    el("p", "wd-title", part, list.length === 1 ? "Harmonica tab" : "Harmonica tabs");
-    const links = el("ul", "wd-tabs", part);
-    for (const tab of list) {
-      if (!tab || typeof tab.href !== "string") continue;
-      const item = el("li", "", links);
-      const name = String(tab.name || tab.href);
-      if (typeof tab.page === "string" && tab.page) {
-        const number = /^harmonica-(\d+)\.txt$/.exec(name);  // "harmonica-1.txt": Tab 1
-        const label = number ? "Tab " + number[1] : name.replace(/\.txt$/, "");
-        el("a", "link", item, label).href = tab.page + String(view.carry || "");
-        const text = el("a", "wd-text", item, "text");
-        text.href = tab.href;
-        text.setAttribute("aria-label", label + ", as text");  // "Tab 1, as text"
-      } else {
-        el("a", "link", item, name).href = tab.href;
-      }
-      if (tab.key) {
-        el("span", "wd-key", item, "key " + tab.key + " (harptabs)").title =
-          "The key harptabs' page names: the song's or the harp's";
-      }
-    }
-  };
   const harmonica = {
     header(view) {
       const list = harps(view);
       return list.map((h) => harpName(view, h) + " (" + h[2] + ")").join(" · ");
     },
     diagram(view, chord, bare) {
-      const harp = chosen(view);
-      if (!harp) return null;
-      const entry = entryOf(view, chord, harp);
+      if (view.harp === null || view.harp === undefined) return null;
+      const entry = entryOf(view, chord, view.harp);
       const text = entryText(entry, view.names[chord.root]);
       const strip = holes(entry, chord.name + ": " + text, bare);
       if (bare) return strip;
       const box = el("div", "hp-card");
       box.appendChild(strip);
       el("p", "hp-text", box, text);
-      el("p", "hp-harp", box, harpName(view, harp) + ", " + position(harp));
+      el("p", "hp-harp", box, playedName(view));
       return box;
     },
-    panel(view, box) {
-      const list = harps(view);
-      if (!list.length) {
-        el("p", "hint", box, "No key, so no harp to suggest.");
-        tabs(view, box);
-        return;
-      }
-      const harp = chosen(view);
-      const chips = line(box, "Harp");
-      list.forEach((h) => chips.appendChild(chipOf(harpName(view, h), short(h), h === harp,
-        "harp-" + h[0], () => {
-          harpAt = h[0];
-          again(view.instrument.id, "harp-" + h[0]);
-        })));
-      el("p", "hint", box, "Harps for the song, best first. Each chord on the one chosen: its holes, a minor "
-        + "substitute, or none.");
-      const rows = el("ul", "wl", box);
-      for (const chord of view.chords) {
-        const entry = entryOf(view, chord, harp);
-        const text = entryText(entry, view.names[chord.root]);
-        const row = el("li", "wl-row", rows);
-        row.dataset.chord = chord.name;
-        row.appendChild(holes(entry, chord.name + ": " + text, true));
-        el("b", "wl-name", row, chord.name);
-        el("span", "wl-text", row, text);
-      }
-      tabs(view, box);
-    },
     notes(view, chord) {
-      const harp = chosen(view);
-      const entry = harp ? entryOf(view, chord, harp) : null;
-      const layout = entry && view.data.winds && view.data.winds.harps ? view.data.winds.harps[harpKey(view, harp)] : null;
+      const offset = view.harp;
+      const entry = offset === null || offset === undefined ? null : entryOf(view, chord, offset);
+      const layout = entry && view.data.winds && view.data.winds.harps
+        ? view.data.winds.harps[mod12(tonicOf(view) + offset)] : null;
       if (!layout) return null;
       return (entry[1] === "blow" ? layout[0] : layout[1]).slice(entry[2] - 1, entry[3]);
     },

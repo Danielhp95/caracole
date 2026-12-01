@@ -2331,9 +2331,11 @@ fingered. It switches the note names between A–G and Do–Si, and the recorder
 German fingering. With an instrument's own tab, the guitar's key neck heads the Harmony tab.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
-harps that play the song, best first, each with its position. The **Harp** row picks one and
-lists the holes for each chord: "draw 2–5", "blow 1–3 (as C)" where the harp has only the plain
-chord, or "not on this harp". It also links the song's harmonica tabs.
+harps that play the song, best first, each with its position. The harp played is the one tapped
+on the rail's Harmonica circle (at first the one the song's harmonica tab plays on, else the
+best): each chord's card and the strip show its holes on it, "draw 2–5", "blow 1–3 (as C)" where
+the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
+versions list. No instrument draws anything in the settings.
 
 The piano, harmonica, flute and recorder take no capo, so their chords are named as they sound.
 

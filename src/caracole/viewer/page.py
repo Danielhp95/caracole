@@ -1011,8 +1011,8 @@ def _words(text: str) -> list[str]:
 # pressed while it is on: Role colours, its legend in its title and description, All chord shapes, the strip's one
 # switch, the song's Guitar Pro files where the version list has no Guitar Pro group, ``_GUITAR_ROW`` after
 # ``_GUITAR_AFTER``, and on a sheet with Chinese its characters, Simplified or Traditional, each named in its own
-# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line, the
-# instrument's own rows, instruments.js, under it), Screen (Keep the screen on, the minutes the screen stays on after
+# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line: an
+# instrument's own pictures are the rail's, instruments.js), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
 # draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
@@ -1132,8 +1132,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" data-hint id="set-sound-head">Sound</h3>
 <div class="duo" id="inst-line"><span class="inst-pick" id="inst-row" hidden><select id="insts" aria-label="Instrument"></select></span>
 <span id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
-<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div>
-<div class="inst-panel" id="inst-panel" hidden></div></div>
+<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div></div>
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
