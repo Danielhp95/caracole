@@ -498,35 +498,26 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The unattended sync's line ([Syncs.run]): "Syncing with the computer…" while it runs, then the stage it is at and
-     * what that says ("Syncing with the computer · Updating the indexes · …"); at its end, for a few seconds, what it
-     * came to in its own words ("Up to date: 1 taken", "2 changed on both sides: tap Sync to choose", or why it
-     * failed). A sync from the sheet says how it goes in the sheet.
+     * The unattended sync's line ([Syncs.run], [SyncLine]): nothing while it runs (a pull's spinner says it does); at its
+     * end, for a few seconds, what it came to in its own words ("Up to date: 1 taken", "2 changed on both sides: tap
+     * Sync to choose", or why it failed). A sync from the sheet says how it goes in the sheet.
      */
     private fun show(state: SyncState) {
         hiding?.cancel()
-        status.maxLines = 1  // a sync's line, its words changing as it goes: one line, never the bar's height changing
-        when (state) {
-            SyncState.Idle -> status.visibility = View.GONE
-            is SyncState.Running -> {
-                status.text = state.doing?.let { getString(R.string.syncing_doing, it) } ?: getString(R.string.syncing)
-                status.visibility = View.VISIBLE
-            }
-            is SyncState.Ended -> {
-                val outcome = state.outcome
-                val age = System.currentTimeMillis() - outcome.at
-                if (age > SHOW_ENDED_MS) {
-                    status.visibility = View.GONE
-                    return
-                }
-                status.text = outcome.text
-                status.visibility = View.VISIBLE
-                if (outcome.ok && !shown) showLibrary()
-                hiding = scope.launch {
-                    delay(SHOW_ENDED_MS - age)
-                    status.visibility = View.GONE
-                }
-            }
+        status.maxLines = 1  // a sync's outcome: one line, never the bar's height changing
+        val now = System.currentTimeMillis()
+        val text = SyncLine.text(state, now)
+        if (text == null) {
+            status.visibility = View.GONE
+            return
+        }
+        status.text = text
+        status.visibility = View.VISIBLE
+        val outcome = (state as SyncState.Ended).outcome
+        if (outcome.ok && !shown) showLibrary()
+        hiding = scope.launch {
+            delay(SyncLine.SHOW_ENDED_MS - (now - outcome.at))
+            status.visibility = View.GONE
         }
     }
 
@@ -818,7 +809,6 @@ class MainActivity : Activity() {
         /** The sheet's network sync, the bar's button's and the notification's. */
         const val SYNC = "sync"
 
-        private const val SHOW_ENDED_MS = 5_000L
         /** The saved state's: the catalogues' offer still to answer, and whether Settings opens after it. */
         private const val OFFERING = "catalogues_offering"
         private const val OFFER_SETTINGS = "catalogues_offer_settings"
