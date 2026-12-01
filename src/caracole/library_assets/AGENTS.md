@@ -476,7 +476,8 @@ It is rows.js's, shared by both pages:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
   kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's Use LaCuerda's sheet only where the
-  drawer has no Use this one for it (card.js `lacuerdaInDrawer`); the toolbar's Clear (`#clear-filters`) hidden while
+  drawer has no Use this one for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the drawer's Back to our
+  pick first); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
   keeps the query); "Just requested"'s lines the tray lists (from two requests, `body.with-tray`) out of sight, visually
   hidden so their live regions still speak, while a line the tray doesn't list (Sending…, refused, unreachable:

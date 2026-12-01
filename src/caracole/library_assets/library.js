@@ -1310,7 +1310,8 @@
         "Fetches the song anew: UG's best sheet, then the rest", "",
         "refresh"));
     }
-    const lacuerda = lacuerdaOf(s);
+    // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the drawer's Back to our pick the way.
+    const lacuerda = s.versions && s.versions.pinned ? "" : lacuerdaOf(s);
     if (lacuerda && !card.lacuerdaInDrawer(s, lacuerda)) {
       box.appendChild(lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
         "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh"));

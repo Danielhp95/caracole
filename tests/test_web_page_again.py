@@ -295,3 +295,32 @@ def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, li
     body = posted.next(0)
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key],
                                        "lacuerda": [LC + "estopa/como_camaron"]}
+
+
+def test_with_a_ug_pin_the_foot_offers_no_lacuerda_sheet_the_drawer_says_back_to_our_pick(cfg, live, browser):
+    # A UG version you chose (a [pin]) outranks a LaCuerda sheet: the foot's Use LaCuerda's sheet would keep nothing.
+    # The one way is the drawer's: its note and Back to our pick, then its Use this one.
+    from caracole.overrides import add_pin
+
+    base, posted = live
+    song = camaron(cfg)
+    conn = db.connect(cfg.db_path)
+    try:
+        upsert_version(conn, provider="lacuerda", tab_id="estopa/como_camaron", song_id=song.id, slot="sheet",
+                       kind="chords", rating=0, votes=0, version=1, label=None, url=LC + "estopa/como_camaron",
+                       raw={}, now="x")
+        conn.commit()
+    finally:
+        conn.close()
+    add_pin(cfg.overrides_file, song.display, ["https://tabs.ultimate-guitar.com/tab/estopa/como-camaron-chords-1"])
+    add_lacuerda(cfg.overrides_file, song.display, LC + "estopa/otra_version")  # not the drawer's: the foot's before
+    browser.open(base)
+    assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
+    browser.click(cards.name_of(line(song)))
+    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null")
+    assert browser.js(menu_button(song, USE)) is None
+    panel = cards.card_js(line(song))
+    browser.js(f"{panel}.querySelector('.tile-sheet > button.tile-more').click()")
+    back = f"[...{panel}.querySelectorAll('.drawer button')].find((b) => b.textContent === 'Back to our pick') || null"
+    assert browser.wait(f"({back}) !== null"), browser.js(f"{panel}.querySelector('.drawer').textContent")
+    assert posted == []
