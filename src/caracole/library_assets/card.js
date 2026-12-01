@@ -79,11 +79,11 @@ const caracoleCard = (icons, rows) => {
   // --- a tile's drawer: one list (the owner's card pass of 2026-12-01) -------------------------------------------
   // A row a version or a file, its site's mark first, its name a link that opens it (the whole row its target: a
   // LaCuerda row its page, in a new tab, ↗ in its tooltip), what you'd choose it by, and one short action: Use, or ✓
-  // on the one in use (a file's ⬇, a recording's ▶). ``r``: { source, ver, href, how, said, stars, note, dflt,
-  // actions, cls }; ``note`` and ``actions`` Nodes or texts; ``dflt``, the default row ("default"; a text, its
-  // tooltip, else DEFAULT_SAID's).
+  // on the one in use (a file's ⬇, a recording's ▶). ``r``: { source, ver, href, how, said, stars, note, actions,
+  // cls }; ``note`` and ``actions`` Nodes or texts. The default row says so in its action, at the row's right end, in
+  // the room the others' Use takes (the owner's ask of 2026-12-01): "✓ Default" in use, a Default button else.
   const DEFAULT_SAID = "caracole's pick: the best rated version with the most of the lyrics";
-  // The default row with no [pin]: the sheet caracole chose and the title opens, whatever its site.
+  // The default row with no [pin] on another site: the sheet caracole chose and the title opens.
   const IN_USE_SAID = "caracole's pick: the sheet in use";
   const versionRow = (r) => {
     const row = el("li", "vrow" + (r.cls ? " " + r.cls : ""));
@@ -102,10 +102,6 @@ const caracoleCard = (icons, rows) => {
     } else {
       main.appendChild(el("span", "ver", r.ver));
     }
-    if (r.dflt) {
-      const d = main.appendChild(el("span", "dflt", "default"));
-      d.title = typeof r.dflt === "string" ? r.dflt : DEFAULT_SAID;
-    }
     const stars = main.appendChild(el("span", "stars"));
     if (r.stars === "New") stars.appendChild(el("span", "new", "New"));
     else if (r.stars) stars.appendChild(el("b", null, r.stars));
@@ -119,13 +115,25 @@ const caracoleCard = (icons, rows) => {
     row.appendChild(acts);
     return row;
   };
-  // ✓ on the one in use, its words a screen reader's.
-  const inUse = () => {
-    const box = el("span", "inuse");
+  // ✓ on the one in use, its words a screen reader's; on the default row "✓ Default", its tooltip ``said``.
+  const inUse = (said) => {
+    const box = el("span", said ? "inuse dflt" : "inuse");
     box.appendChild(glyph("check"));
-    box.appendChild(el("span", "visually-hidden", "In use"));
-    box.title = "In use";
+    if (said) {
+      box.appendChild(el("span", "dflt-word", "Default"));
+      box.appendChild(el("span", "visually-hidden", ", in use"));
+    } else {
+      box.appendChild(el("span", "visually-hidden", "In use"));
+    }
+    box.title = said || "In use";
     return box;
+  };
+  // The default row's button (acts.clear's form), marked as the default (its words the form's: "Use caracole's
+  // pick for …").
+  const asDefault = (form) => {
+    const button = form && form.tagName === "BUTTON" ? form : form && form.querySelector ? form.querySelector("button") : null;
+    if (button) button.classList.add("dflt");
+    return form;
   };
   const downloadLink = (f, label, said) => {
     const a = anchor(f.href, "dl", { download: typeof f.download === "string" ? f.download : "" });
@@ -158,10 +166,11 @@ const caracoleCard = (icons, rows) => {
   const ugListed = (v) => Boolean(v && typeof v === "object" && (Number(v.total) > 0 || listOf(v.list).length));
   // Ultimate Guitar's versions of the sheet (the data's ``versions``), in rank order: ✓ on the one in use, Use on the
   // others (``acts.choose``, a [pin]). The default row (the review of 2026-12-01, I1): with no [pin], the row in use,
-  // whatever its site (here a UG one, else LaCuerda's in lacuerdaRows); under a [pin], caracole's own pick (``pick``,
-  // the data's), whose Use takes your choice out (``acts.clear``: no Back to our pick). A [pin] always has a way out:
-  // on caracole's pick itself, or with that pick not kept, the ✓ row's Unpin. Then the rest counted, with what
-  // fetches them (``acts.keepMore``, or the file's command).
+  // whatever its site (here a UG one, "✓ Default", else LaCuerda's in lacuerdaRows); under a [pin], caracole's own
+  // pick (``pick``, the data's), its one action Default, which takes your choice out (``acts.clear``: no Back to our
+  // pick). A [pin] always has a way out: on caracole's pick itself its "✓ Default" is that button, and with that pick
+  // not kept the ✓ row's is "✓ Unpin". Each row's right end holds one thing. Then the rest counted, with what fetches
+  // them (``acts.keepMore``, or the file's command).
   const ugRows = (s, ol, acts) => {
     const v = s.versions;
     const list = listOf(v.list).filter((x) => x && typeof x === "object");
@@ -170,7 +179,7 @@ const caracoleCard = (icons, rows) => {
     const unpinOnCheck = Boolean(v.pinned) && (!pick || pick.chosen);
     for (const x of list) {
       const ver = "Ver " + (Number(x.number) || "?");
-      const dflt = v.pinned ? x === pick : x.chosen ? IN_USE_SAID : false;
+      const dflt = v.pinned ? x === pick : Boolean(x.chosen);
       const note = [];
       if (x.gone) note.push("gone from UG");
       // What differs ("Acoustic"), never the type a tile says already ("Chords").
@@ -181,13 +190,17 @@ const caracoleCard = (icons, rows) => {
       if (share) note.push(share);
       if (x.note) note.push(String(x.note));
       const actions = [];
-      if (x.chosen) {
-        actions.push(inUse());
-        if (unpinOnCheck && acts.clear) actions.push(acts.clear("Unpin"));
-      } else if (dflt && v.pinned && acts.clear) actions.push(acts.clear());
-      else if (!x.gone && acts.choose) actions.push(acts.choose(x, ver));
+      if (x.chosen && unpinOnCheck && acts.clear) {
+        actions.push(dflt ? asDefault(acts.clear("✓ Default")) : acts.clear("✓ Unpin"));
+      } else if (x.chosen) {
+        actions.push(dflt ? inUse(DEFAULT_SAID) : inUse());
+      } else if (dflt && v.pinned && acts.clear) {
+        actions.push(asDefault(acts.clear("Default")));
+      } else if (!x.gone && acts.choose) {
+        actions.push(acts.choose(x, ver));
+      }
       ol.appendChild(versionRow({ source: "ug", ver, href: x.href, said: "Open " + ver + " of " + title,
-        stars: rowStars(x), note, dflt, actions, cls: (x.chosen ? "cur" : "") + (x.gone ? " gone" : "") }));
+        stars: rowStars(x), note, actions, cls: (x.chosen ? "cur" : "") + (x.gone ? " gone" : "") }));
     }
     const rest = Number(v.rest) || 0;
     if (rest > 0) {
@@ -223,11 +236,11 @@ const caracoleCard = (icons, rows) => {
     met.forEach((x, n) => {
       const ver = met.length > 1 ? "Ver " + (n + 1) : "LaCuerda";
       const actions = [];
-      if (x.sheet) actions.push(inUse());
+      if (x.sheet) actions.push(pinned ? inUse() : inUse(IN_USE_SAID));
       else if (acts.useLaCuerda && !pinned) actions.push(acts.useLaCuerda(x, ver === "LaCuerda" ? "sheet" : ver));
       ol.appendChild(versionRow({ source: "lacuerda", ver, href: x.href, how: external,
         said: (ver === "LaCuerda" ? "LaCuerda's sheet" : ver) + " of " + title + " on LaCuerda, new tab",
-        note: [rowShare(null, x.coverage) || "not scored"], actions, dflt: x.sheet && !pinned ? IN_USE_SAID : false,
+        note: [rowShare(null, x.coverage) || "not scored"], actions,
         cls: x.sheet ? "cur" : "" }));
     });
   };

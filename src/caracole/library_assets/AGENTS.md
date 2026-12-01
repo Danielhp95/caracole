@@ -487,7 +487,7 @@ It is rows.js's, shared by both pages:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
   kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the drawer's LaCuerda row (`lacuerdaExtra`) only where the
-  drawer has no Use for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the default row's Use, which
+  drawer has no Use for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the default row's Default, which
   drops the pin, first); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
   keeps the query); "Just requested"'s lines the tray lists (from two requests, `body.with-tray`) out of sight, visually
@@ -589,8 +589,10 @@ It is rows.js's, shared by both pages:
   - a tile's drawer is one list since the owner's card pass of 2026-12-01 (`ol.vrows`, card.js `versionRow`, built by
     `ugRows`, `lacuerdaRows`, `autoRows` and `fileRows`): each row its site's mark, its name, its note (`rowStars`
     "★ 4.85 · 12.6k", `rowShare` "87% lyrics"), the row a link (`a.ver::after` covers it), one action, Use or the ✓
-    of the one in use (`inUse`); caracole's own pick the row marked `default` (the lowest rank), whose Use, under a
-    `[pin]`, is `acts.clear` (`/versions/clear`); LaCuerda's rows no Use under a pin; "+N on UG" (`.drawer-rest`) with
+    of the one in use (`inUse`), the default row's action at its right end in the same room (the owner's ask of
+    2026-12-01): "✓ Default" (`inUse(said)`), or, under a `[pin]`, caracole's `pick` row's Default button
+    (`asDefault(acts.clear("Default"))`, `/versions/clear`); a pin on the pick, or with it not kept, unpins from its ✓
+    ("✓ Default", "✓ Unpin"); LaCuerda's rows no Use under a pin; "+N on UG" (`.drawer-rest`) with
     Fetch them; a file a row with its own ⬇; the downloads last, ⬇ chips with no lead;
   - the auto chords row (`autoRows`, from the card's `autoAudio`, library_page.py `_auto_audio`, the phone's
     Cards.kt): no Use (no command makes an auto sheet the one in use); a YouTube video's title, length and "video ↗";

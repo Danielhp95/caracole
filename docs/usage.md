@@ -2063,9 +2063,10 @@ chevron at its end opens its drawer.
 
 The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
 (`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
-(a LaCuerda row opens its page there). **✓** marks the sheet in use. The row marked **default** is
-the sheet caracole chose, whatever its site; while you chose a version yourself (a `[pin]`), it is
-the UG version caracole ranks first. Under UG's rows, `+18 on UG` with **Fetch them**. The sheet's drawer also lists
+(a LaCuerda row opens its page there). Each row ends in one thing: **Use**, or **✓** on the sheet in
+use. The default row is the sheet caracole chose, whatever its site, and says **✓ Default**; while
+you chose a version yourself (a `[pin]`), it is the UG version caracole ranks first, and its
+**Default** button drops your pin. Under UG's rows, `+18 on UG` with **Fetch them**. The sheet's drawer also lists
 the LaCuerda sheets caracole met and the auto chords beside a human sheet: from YouTube, the
 video's title, length and a link to it; from your own audio, the file's name and length, with ▶ to
 play it where the file is on this device (`caracole serve` or the phone), else "not on this
@@ -2078,14 +2079,14 @@ Served, the rows' buttons do what [`caracole versions`](#caracole-versions) does
 | Button | What it does | Option |
 |---|---|---|
 | **Use** | Makes that version the sheet, with a `[pin]` | `--choose` |
-| **Use**, on the default row while you chose another | Drops your pin | `--clear` |
-| **Unpin**, beside ✓, where you chose caracole's own pick or it isn't kept | Drops your pin | `--clear` |
+| **Default**, on the default row while you chose another | Drops your pin | `--clear` |
+| **✓ Default** or **✓ Unpin**, where you chose caracole's own pick or it isn't kept | Drops your pin | `--clear` |
 | **Fetch them** | Keeps the versions not kept yet, as many as one lookup may | `--keep-more` |
 
 When more versions are left than one lookup may keep, the button says **Fetch 6 more**. Press it
 again for the next ones. On a LaCuerda row, **Use** looks the song up and keeps that sheet. A
-`[pin]` on Ultimate Guitar outranks it, so LaCuerda's rows have no Use until the default row's Use,
-or Unpin, drops the pin. The auto chords row has no Use. From the folder, the drawer gives the
+`[pin]` on Ultimate Guitar outranks it, so LaCuerda's rows have no Use until **Default**, **✓ Default**
+or **✓ Unpin** drops the pin. The auto chords row has no Use. From the folder, the drawer gives the
 `caracole versions --keep-more` command to run.
 
 A song that needs review lists its candidates, numbered as [`caracole review`](#review) numbers

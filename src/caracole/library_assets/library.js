@@ -2289,11 +2289,17 @@
       choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use", "Use " + ver + " of " + names,
         "Makes it the sheet the title opens: a [pin] in overrides.toml",
         { tab: String(v.tab) }) : null),
-      // The default row's Use while you chose another, or the ✓ row's Unpin where your choice is caracole's own pick
-      // or that pick isn't kept: your choice taken out of [pin] (no Back to our pick: the card pass of 2026-12-01).
-      clear: (word) => (free() ? versionsForm(s, "/versions/clear", word || "Use",
-        (word ? "Unpin the sheet of " : "Use caracole's pick for ") + names,
-        "Takes your choice out of [pin]: caracole picks the sheet again") : null),
+      // The default row's Default while you chose another ("Use caracole's pick for …"), or, where your choice is
+      // caracole's own pick or that pick isn't kept, the ✓ row's "✓ Default" or "✓ Unpin" ("Unpin the sheet of …"):
+      // your choice taken out of [pin] (no Back to our pick: the card pass of 2026-12-01).
+      clear: (word) => {
+        if (!free()) return null;
+        const unpin = Boolean(word) && word.startsWith("✓");
+        return versionsForm(s, "/versions/clear", word || "Default",
+          (unpin ? "Unpin the sheet of " : "Use caracole's pick for ") + names,
+          unpin ? "Takes your choice out of [pin]: caracole picks the sheet again"
+            : "Use caracole's pick: the best rated version with the most of the lyrics");
+      },
       keepMore: (rest, n) => {
         if (!free() || !(n > 0)) return null;
         const some = n < rest;

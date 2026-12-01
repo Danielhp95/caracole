@@ -321,7 +321,7 @@ def test_the_ug_drawer_lists_the_kept_versions_and_counts_the_rest(conn, cfg, tm
         ("Ver 3", "★ 4.86 · 408"), ("Ver 4", "★ 4.75 · 850"), ("Ver 5", "★ 4.70 · 800")], rows
     assert [r["note"] for r in rows] == ["All the lyrics", "80% lyrics", "50% lyrics"]
     assert [r["dflt"] for r in rows] == [True, False, False]  # caracole's own pick: default
-    assert [r["acts"] for r in rows] == [["In use"], [], []]  # ✓ on the one in use; the file chooses nothing
+    assert [r["acts"] for r in rows] == [["Default, in use"], [], []]  # "✓ Default" on the one in use; the file chooses nothing
     assert [r["open"] for r in rows] == [HOTEL + "sheet.html", HOTEL + "version-46191.html",
                                          HOTEL + "version-46192.txt"]
     assert "cur" in rows[0]["cls"].split()
@@ -977,6 +977,26 @@ def press(browser, item, words, where=".drawer"):
     browser.click(f"{card(browser, item)} {where} button[data-press-me]")
 
 
+def test_the_default_sits_at_the_rows_right_end_in_the_room_the_others_use_takes(conn, cfg, versions_served,
+                                                                                browser):
+    # The owner's ask of 2026-12-01: "default" leaves the row's middle for its action column, one thing a row.
+    base, _, _ = versions_served
+    song = hotel(conn, cfg)
+    browser.open(base)
+    item = drawer_of(browser, song)
+    rows = browser.js(f"""[...document.querySelectorAll('{card(browser, item)} {UG}')].map((r) => {{
+      const acts = [...r.querySelectorAll('.vbtns > *')], b = r.querySelector('.vbtns').getBoundingClientRect();
+      const row = r.getBoundingClientRect(), pad = parseFloat(getComputedStyle(r).paddingRight);
+      return {{n: acts.length, right: Math.round(b.right), rowRight: Math.round(row.right - pad),
+               middle: r.querySelector('.vmain .dflt') !== null, dflt: r.querySelector('.vbtns .dflt') !== null,
+               words: acts.map((a) => a.textContent), title: (r.querySelector('.vbtns .dflt') || {{}}).title || null}}; }})""")
+    assert [r["n"] for r in rows] == [1, 1, 1] and not any(r["middle"] for r in rows)
+    assert rows[0]["dflt"] and rows[0]["words"] == ["Default, in use"]
+    assert rows[0]["title"] == "caracole's pick: the best rated version with the most of the lyrics"  # the old tooltip
+    # Each at its row's right end (the first row's leaves the drawer's ✕ its room), as the Use buttons are.
+    assert all(abs(r["rowRight"] - r["right"]) <= 1 for r in rows), rows
+
+
 def test_use_this_one_posts_choose_with_the_tab(conn, cfg, versions_served, browser):
     base, posts, _ = versions_served
     song = hotel(conn, cfg)
@@ -984,7 +1004,7 @@ def test_use_this_one_posts_choose_with_the_tab(conn, cfg, versions_served, brow
     item = drawer_of(browser, song)
     assert browser.js(f"[...document.querySelectorAll('{card(browser, item)} {UG}')].map((r) => "
                       "[...r.querySelectorAll('.vbtns button, .vbtns .inuse')].map((b) => b.textContent))") == [
-        ["In use"], ["Use"], ["Use"]]
+        ["Default, in use"], ["Use"], ["Use"]]
     press(browser, item, "Use", UG)
     assert posts.next(0) == ("/versions/choose", {"csrf": "tok", "song": str(song.id), "identity": song.key, "tab": "46191"})
     # Its request shows on the song's line, as a lookup's does.
@@ -1041,23 +1061,25 @@ const s = { id: 1, title: "Song", artist: "Band", instruments: [], files: [{ nam
   primary: true }], source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [
     { number: 3, rank: 1, chosen: false, pick: true, rating: 4.8, votes: 900, href: "a/version-3.html" },
     { number: 4, rank: 2, chosen: true, rating: 4.7, votes: 90, href: "a/sheet.html" }] } };
-const tiles = card.tiles(s, { acts: { clear: () => made("clear"), choose: () => made("choose") } });
+const tiles = card.tiles(s, { acts: { clear: (word) => made("clear" + (word ? ":" + word : "")),
+  choose: () => made("choose") } });
 document.body.appendChild(tiles);
 tiles.querySelector(".tile-sheet > button.tile-more").click();
 note("pinned", Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => ({ ver: r.querySelector(".ver").textContent,
-  dflt: r.querySelector(".dflt") ? r.querySelector(".dflt").title : null,
+  dflt: r.querySelector(".vbtns .dflt") !== null, middle: r.querySelector(".vmain .dflt") !== null,
   acts: Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent) })));
 note("words", tiles.querySelector(".drawer").textContent);
 """
 
 
 def test_the_default_rows_use_takes_your_choice_out_and_nothing_says_back_to_our_pick(conn, cfg, tmp_path):
-    # No Back to our pick anywhere (the card pass of 2026-12-01): caracole's own pick is the row marked default, and
-    # while you chose another (a [pin]) its Use takes your choice out (acts.clear, /versions/clear), never pins it.
+    # No Back to our pick anywhere (the card pass of 2026-12-01): caracole's own pick is the default row, and while you
+    # chose another (a [pin]) its one action, Default at the row's right end, takes your choice out (acts.clear,
+    # /versions/clear), never pins it; nothing says "default" in the row's middle (the owner's ask of 2026-12-01).
     dom = run(conn, cfg, tmp_path, PINNED)
     assert attribute_of(dom, "data-pinned") == [
-        {"ver": "Ver 3", "dflt": "caracole's pick: the best rated version with the most of the lyrics", "acts": ["clear"]},
-        {"ver": "Ver 4", "dflt": None, "acts": ["In use"]}]
+        {"ver": "Ver 3", "dflt": True, "middle": False, "acts": ["clear:Default"]},
+        {"ver": "Ver 4", "dflt": False, "middle": False, "acts": ["In use"]}]
     assert "Back" not in attribute_of(dom, "data-words") and "our pick" not in attribute_of(dom, "data-words")
 
 
@@ -1086,7 +1108,8 @@ for (const [name, c] of Object.entries(cases)) {
   document.body.appendChild(tiles);
   tiles.querySelector(".tile-sheet > button.tile-more").click();
   out[name] = Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => [r.dataset.source, r.querySelector(".ver").textContent,
-    r.querySelector(".dflt") !== null, Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent)]);
+    r.querySelector(".vbtns .dflt") !== null, Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent)]);
+  out[name + ":middle"] = tiles.querySelectorAll(".vmain .dflt").length;
 }
 note("defaults", out);
 """
@@ -1096,15 +1119,17 @@ def test_the_default_row_is_the_one_in_use_or_caracoles_pick_under_a_pin_and_a_p
                                                                                                         tmp_path):
     dom = run(conn, cfg, tmp_path, DEFAULTS)
     seen = attribute_of(dom, "data-defaults")
-    # A pin on caracole's own pick: the ✓ row keeps a way out (Unpin, /versions/clear); LaCuerda's Use waits for it.
-    assert seen["pinOnPick"] == [["ug", "Ver 3", True, ["In use", "clear:Unpin"]], ["ug", "Ver 4", False, ["choose"]],
+    # Each row's right end holds one thing (the owner's ask of 2026-12-01): Use, ✓, "✓ Default" or Default.
+    # A pin on caracole's own pick: its "✓ Default" is the way out (/versions/clear); LaCuerda's Use waits for it.
+    assert seen["pinOnPick"] == [["ug", "Ver 3", True, ["clear:✓ Default"]], ["ug", "Ver 4", False, ["choose"]],
                                  ["lacuerda", "LaCuerda", False, []]]
     # Only the pinned version kept: no default row listed, the ✓ row unpins.
-    assert seen["pinAlone"] == [["ug", "Ver 4", False, ["In use", "clear:Unpin"]]]
+    assert seen["pinAlone"] == [["ug", "Ver 4", False, ["clear:✓ Unpin"]]]
     # LaCuerda's sheet in use, no pin: the default is that row; no UG row is default, its Use a pin as any version's.
-    assert seen["lacuerdaInUse"] == [["ug", "Ver 3", False, ["choose"]], ["lacuerda", "LaCuerda", True, ["In use"]]]
+    assert seen["lacuerdaInUse"] == [["ug", "Ver 3", False, ["choose"]], ["lacuerda", "LaCuerda", True, ["Default, in use"]]]
     # No pin, UG's sheet another version than rank 1 now: the default is the one in use.
-    assert seen["chosenNotFirst"] == [["ug", "Ver 3", False, ["choose"]], ["ug", "Ver 4", True, ["In use"]]]
+    assert seen["chosenNotFirst"] == [["ug", "Ver 3", False, ["choose"]], ["ug", "Ver 4", True, ["Default, in use"]]]
+    assert all(seen[name + ":middle"] == 0 for name in ("pinOnPick", "pinAlone", "lacuerdaInUse", "chosenNotFirst"))
 
 
 TILE_MARKS = """

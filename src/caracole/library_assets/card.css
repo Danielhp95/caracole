@@ -128,8 +128,9 @@ a.tile-source:hover { background: var(--raised); }
 .drawer .vrow .note a { position: relative; z-index: 1; color: var(--muted); }
 .drawer .vbtns { position: relative; z-index: 1; grid-area: auto; justify-content: flex-end; }
 .drawer .vrow .ver, .drawer .vrow .stars, .drawer .vrow .note { grid-area: auto; }
-.dflt { padding: 0 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); color: var(--muted);
-  font-size: .72rem; font-weight: 650; }
+/* The default row's action, at the row's right end in the room the others' Use takes: "✓ Default" in use, the
+   ✓ in --found and the word beside it; a Default button else (library.js clear). */
+.inuse.dflt { display: inline-flex; gap: 4px; padding: 0 8px; font-size: .8rem; font-weight: 650; }
 .vrow.absent .vmain { color: var(--muted); }
 .dl-icon { display: grid; place-items: center; min-width: calc(36 * var(--sp)); min-height: calc(36 * var(--sp));
   border-radius: 50%; }
