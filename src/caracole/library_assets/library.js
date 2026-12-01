@@ -115,7 +115,6 @@
   const inits = songs.map((s) => String(s.initials || ""));  // a title's initials: "wywh" finds Wish You Were Here
 
   const STATUS_TEXT = { found: "Found", wanted: "Wanted", ignored: "Ignored" };
-  const LYRICS_TEXT = { pending: "Lyrics pending", missing: "No lyrics found", instrumental: "Instrumental" };
   const label = (texts, value) => (own.call(texts, value) ? texts[value] : "");
   const SHOWS = {
     all: () => true,
@@ -335,7 +334,7 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, shortDate, dayShort, dayLong,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayShort, dayLong,
     shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
@@ -3102,13 +3101,15 @@
   const tell = () => {
     const total = songs.filter(counted).length;
     const n = shownNow.filter((i) => counted(songs[i])).length;
-    count.hidden = n === total;
+    count.hidden = n === total || (Boolean(server) && state.all);  // the sites' results say their own counts
     const said = n === total ? "" : n + " of " + plural(total, "song");
     if (count.dataset.said !== said) {  // a live region: said again only when it changes
       count.dataset.said = said;
       const shown = el("span", null, n === total ? "" : n + " / " + total);
       shown.setAttribute("aria-hidden", "true");
       count.replaceChildren(...(said ? [shown, el("span", "visually-hidden", said)] : []));
+      // The words typed stop short of it by its own width (library.css), read once a change.
+      count.parentElement.style.setProperty("--count-w", Math.ceil(shown.getBoundingClientRect().width) + "px");
     }
     const shows = server && state.all ? resultsShown : n;
     if (filterLive.textContent !== plural(shows, "song")) filterLive.textContent = plural(shows, "song");
@@ -3254,6 +3255,7 @@
     drawBar(!matching.some((i) => counted(songs[i])), keyed(state.q));  // a removed song matches nothing
     let answerInList = false;  // the file's line that searches the sites, in the list's empty state
     if (searchingAll) {
+      count.hidden = true;  // the sites' results say their own counts (tell)
       drawResults(query, false);
       keepSelected();
       placePlays();

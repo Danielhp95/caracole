@@ -46,23 +46,30 @@
 .view:disabled { opacity: .55; }
 .view:disabled label { cursor: default; }
 .view label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
-/* An ⓘ (guitar.js infoTip): the glyph in a 44 px target; its words clipped until it is hovered or tapped open
-   (Enter or Space from the keyboard), then a popover under the file's line, within its width. */
+/* An ⓘ (guitar.js infoTip): the glyph in a 44 px target; its words clipped until it is tapped open (Enter or Space
+   from the keyboard), or hovered by a pointer that hovers (a finger leaves no hover: a second tap or Escape closes
+   it), then a popover under the file's line, within its width. */
 .gp-sub { position: relative; }
+/* Which library, on the file's line: no rule before it, the line's size (base.css .libname is a header's). */
+.gp-sub .libname { padding-left: 0; border-left: 0; font-size: inherit; font-weight: inherit; }
 .gp-tip { display: inline-flex; }
 .gp-tip-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px -10px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
-.gp-tip-btn:hover, .gp-tip-btn[aria-expanded="true"] { color: var(--accent); }
+.gp-tip-btn[aria-expanded="true"] { color: var(--accent); }
 .gp-tip-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -8px; }
 .gp-tip-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.gp-tip-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%);
-  white-space: nowrap; }
-.gp-tip:has(.gp-tip-btn:hover, .gp-tip-btn[aria-expanded="true"]) .gp-tip-text {
-  z-index: 9; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(24rem, 100%);
-  height: auto; margin: 0; padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal;
-  box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--radius-m);
+.gp-tip-text { position: absolute; z-index: 9; top: calc(100% + 6px); left: 0; width: 1px; height: 1px;
+  max-width: min(24rem, 100%); margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  box-sizing: border-box; border: 0 solid var(--border-strong); border-radius: var(--radius-m);
   background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); font-size: .88rem;
   line-height: 1.35; }
+.gp-tip:has(.gp-tip-btn[aria-expanded="true"]) .gp-tip-text { width: max-content; height: auto; margin: 0;
+  padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }
+@media (hover: hover) {
+  .gp-tip-btn:hover { color: var(--accent); }
+  .gp-tip:has(.gp-tip-btn:hover) .gp-tip-text { width: max-content; height: auto; margin: 0; padding: 8px 12px;
+    overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }
+}
 /* Under the header, the tracks (not kept at the top: the player is at the foot). */
 .gp-bar { display: grid; gap: 8px; margin: 4px 0 0; }
 .gp-bar:has(> .gp-tracks[hidden]:only-child) { display: none; }

@@ -763,3 +763,49 @@ def test_nothing_shows_under_the_bar_while_typing_your_songs(shelf, tmp_path):
         assert page.js("document.getElementById('q').getAttribute('aria-describedby')") == "bar-status"
         assert page.js(f"{status}.getBoundingClientRect().width") <= 1
         assert page.js("document.querySelector('.searchbar .bar-said').getBoundingClientRect().height") == 0
+
+
+ROOM = """(() => { const q = document.getElementById('q'), s = getComputedStyle(q), r = q.getBoundingClientRect();
+  const c = document.getElementById('count');
+  return { text: Math.round(r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2),
+           shown: c.hidden ? 0 : Math.round(c.getBoundingClientRect().width), hidden: c.hidden,
+           words: (c.querySelector('.visually-hidden') || { textContent: '' }).textContent }; })()"""
+
+
+@pytest.fixture
+def served_shelf(conn, cfg, shelf, monkeypatch):
+    """The shelf's page as caracole serve writes it where a sheet can be made from an audio file: the bar's "+" too."""
+    import caracole.library_page as library_page
+    from caracole.audio_store import AUDIO_MAX, TOO_BIG
+    from caracole.library_page import WebControls
+
+    monkeypatch.setattr(library_page, "audio_member", lambda cfg: {"ok": True, "why": None, "limit": AUDIO_MAX,
+                                                                       "too_big": TOO_BIG})
+    return write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW,
+                                                                  controls=WebControls(csrf="tok")))
+
+
+@pytest.mark.parametrize("width", [360, 390])
+def test_on_a_narrow_phone_the_count_leaves_the_words_typed_their_room(served_shelf, tmp_path, width):
+    # Served, the "+", Filter and Sort beside the box, the ← and × in it: the count shows only where the words typed
+    # keep their room (80 px at the least), else it is a screen reader's alone, still said.
+    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=True) as page:
+        page.open(served_shelf.as_uri())
+        assert page.js("document.getElementById('add-audio') !== null") is True
+        page.click("#q")
+        page.type("creep")
+        assert page.wait("!document.getElementById('count').hidden")
+        room = page.js(ROOM)
+        assert room["text"] >= 80, room
+        assert room["words"] == "1 of 9 songs", room
+
+
+def test_the_sites_results_hide_the_count_and_reserve_it_no_room(served_shelf, tmp_path):
+    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(served_shelf.as_uri() + "#q=creep&all=1")
+        assert page.wait("document.body.classList.contains('searching-all')")
+        room = page.js(ROOM)
+        assert room["hidden"] is True, room
+        clear = page.js("document.getElementById('clear').getBoundingClientRect().width")
+        pad = page.js("parseFloat(getComputedStyle(document.getElementById('q')).paddingRight)")
+        assert pad <= clear + 4, (pad, clear)  # room for × alone

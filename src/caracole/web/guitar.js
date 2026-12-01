@@ -43,9 +43,9 @@
     more.querySelector("summary").focus();
   });
   $("gp-file").addEventListener("click", () => { more.open = false; });
-  // An ⓘ (``id``): a button named ``name`` whose hover, focus or tap shows ``words`` in a popover beside it; the
-  // words are in the page all along, clipped while it is closed, so a screen reader hears them as the button's
-  // description. A second tap, a press elsewhere or Escape on it closes it.
+  // An ⓘ (``id``): a button named ``name`` whose tap (Enter or Space), or a hovering pointer, shows ``words`` in a
+  // popover beside it; the words are in the page all along, clipped while it is closed, so a screen reader hears them
+  // as the button's description. A second tap, a press elsewhere or Escape on it closes it.
   const SVG = "http://www.w3.org/2000/svg";
   const infoTip = (id, words, name) => {
     const box = document.createElement("span");

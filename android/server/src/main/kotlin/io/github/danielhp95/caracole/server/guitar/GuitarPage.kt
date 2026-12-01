@@ -63,8 +63,9 @@ object GuitarPage {
     /**
      * guitar_page.build_page: the page for the Guitar Pro file at [path] (its library path, [label] naming it:
      * "Guitar Pro 1"), of the song [songId] ([title] by [artist]), its bytes [data]; [sheet], the library path of the
-     * song's sheet viewer, when it has one; [libraryName], the library the server shows. [kind] "text": a text tab's
-     * page (`data-kind="text"` on its bytes, its "Text" link, its own `<noscript>` words).
+     * song's sheet viewer, when it has one; [libraryName], the library the server shows, on the file's line with its
+     * badge. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, its ⋯'s "Text", its own `<noscript>`
+     * words).
      */
     fun build(title: String, artist: String, songId: Long, path: String, label: String, data: ByteArray, at: AlphaTab,
               sheet: String? = null, libraryName: LibraryName? = null, kind: String = "gp"): String {
@@ -82,7 +83,9 @@ object GuitarPage {
                        else "Turn on JavaScript to see and hear the tab, or download the file."
         val name = path.substringAfterLast('/')
         val subLine = (if (artist.isNotEmpty()) "<span class=\"by\">${esc(artist)}</span> · " else "") +
-            "<span class=\"file\" title=\"${esc(name)}\">${esc(label)}</span>"
+            "<span class=\"file\" title=\"${esc(name)}\">${esc(label)}</span>" +
+            (if (libraryName != null && (libraryName.name.isNotEmpty() || !libraryName.badge.isNullOrEmpty()))
+                 " · " + libraryName.markup() else "")
         val tabTitle = libraryName?.title("$title · $label") ?: "$title · $label · caracole"
         return "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +

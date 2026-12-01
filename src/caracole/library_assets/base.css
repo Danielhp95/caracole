@@ -120,7 +120,6 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
   letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
 .top .links { flex: none; margin-left: auto; }
 .top .navlink { padding: 0 14px; font-size: .92rem; }
-.top-sub { margin: 0 0 4px; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
 /* Which library the page shows (library_name.py): its name after caracole's, muted, behind a thin rule, and the badge
    of a library that isn't the usual one ("Scratch library", "Demo") after it, a pill in --wanted's colours with a
    dashed edge. On a phone, with a badge, the two are a line of their own under the header; with none, the name is in

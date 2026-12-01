@@ -2774,7 +2774,8 @@ def test_the_select_bar_of_the_file_on_disk_and_its_command_on_a_touch_phone(con
     assert short == [] and weak == [], (short, weak)
 
 
-# The heights of the compact controls, as a mouse gets them.
+# The heights of the compact controls, as a mouse gets them: icons alone (Filter, Sort, a card's foot) are a thumb's
+# target at every pointer, the owner's picks 2.b and 3.a of 2026-12-01, and are no compact control.
 COMPACT = """
 (() => {
   const tall = (selector) => {
@@ -2795,8 +2796,6 @@ def test_a_mouse_keeps_the_compact_controls(conn, cfg, tmp_path):
     # A laptop's window whose cards open under their lines, every one of them open.
     heights = noted(dump_dom(write_library_page(cfg.library_dir, html), tmp_path, size="1024,800"), "data-compact")
     assert all(h is not None and h < 44 for h in heights.values()), heights
-    # Icons alone are a thumb's target at every pointer (the owner's pick 2.b and 3.a of 2026-12-01): Filter, Sort and
-    # a card's foot.
 
 
 # The songs' box's border against a field's, both as the browser draws them.

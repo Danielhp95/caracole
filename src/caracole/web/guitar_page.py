@@ -2,9 +2,9 @@
 played in the browser by alphaTab (alphatab.py).
 
 At its top, a header as the sheet viewer's: a ‹ back to the song in the library (``/#song=<id>``), the song's title,
-its artist and the file it shows; at its right the sheet viewer as an icon (when the song has one) and ⋯, a menu of
-the file itself (a download; a text tab's "Text") and the view, Tab only or Score and tab (tab only from the start on
-a screen under 600 px wide, where the tab is drawn at 0.8 of its size: three or four bars a line on a phone). Under
+its artist, the file it shows and the library (its badge after it, a ``--label`` server's: no logo line says it); at
+its right the sheet viewer as an icon (when the song has one) and ⋯, a menu of the file itself (a download; a text
+tab's "Text") and the view, Tab only or Score and tab (tab only from the start on a screen under 600 px wide, where the tab is drawn at 0.8 of its size: three or four bars a line on a phone). Under
 it the score's tracks, laid out (guitar.js: the one it opens on, and how to show several; none for a score of one
 track): on a wide screen a chip each, a button that shows the track, pressed while it is shown, with a speaker on it
 that mutes it, and its instrument ("6 strings"), wrapping; on a screen under 600 px one button naming the track shown,
@@ -98,6 +98,8 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
     name = path.rsplit("/", 1)[-1]
     sub_line = (f'<span class="by">{escape(artist)}</span> · ' if artist else "") + (
         f'<span class="file" title="{escape(name, quote=True)}">{escape(label)}</span>')
+    if library_name is not None and (library_name.name or library_name.badge):  # which library, its badge after it
+        sub_line += " · " + library_name.markup()
     return "".join((
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'

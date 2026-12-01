@@ -405,8 +405,8 @@ const caracoleCard = (icons, rows) => {
     name.id = idFor("tile");
     if (t.version) {  // the sheet's version in use: its rating, whole or not at all, then its number ("★ 4.8 · Ver 1")
       const from = words.appendChild(el("span", "tile-from"));
-      if (t.version.stars) from.append(el("span", "tile-rated", t.version.stars), " · ");
-      from.append(t.version.ver);
+      if (t.version.stars) from.append(el("span", "tile-rated", t.version.stars + " · "));
+      from.append(el("span", "tile-ver", t.version.ver));  // what stays where the tile is narrow (card.css)
       from.id = idFor("from");
       open.setAttribute("aria-describedby", from.id);
     } else if (t.from) {
@@ -453,7 +453,7 @@ const caracoleCard = (icons, rows) => {
   // Ukulele Chords), its Guitar Pro files, its text tab, its harmonica tabs, its tabs of game music, its lyrics and the
   // scores you filed; a tile each in its card (tiles), and but its lyrics a button each on its line (plays). Each
   // { kind, glyph, name, open, said, from, version, chips, downloads, opener, auto, sources, count, unit }: ``from``,
-  // which it is; ``version``, the sheet's version in use ({ ver, rated, stars }), which its tile's from line is made of;
+  // which it is; ``version``, the sheet's version in use ({ ver, stars }), which its tile's from line is made of;
   // ``chips``, its versions a source each ({ source, count, unit, fixed, href, fill(part) }: ``fixed``, one version
   // and nothing to choose; ``href``, a fixed source's page to link back to; ``fill``, what draws that source's part
   // of its drawer);
@@ -484,7 +484,7 @@ const caracoleCard = (icons, rows) => {
       const name = autoOnly ? "Auto sheet" : ukulele ? "Ukulele chords" : "Chord sheet";
       const v = s.versions && typeof s.versions === "object" ? s.versions : null;
       const one = v ? listOf(v.list).find((x) => x && x.chosen) : null;
-      const version = one ? { ver: "Ver " + (Number(one.number) || "?"), rated: rated(one), stars: starsOf(one) } : null;
+      const version = one ? { ver: "Ver " + (Number(one.number) || "?"), stars: starsOf(one) } : null;
       const from = version ? [version.stars, version.ver].filter(Boolean).join(" · ")
         : autoOnly || s.source === "auto" || s.source === "youtube" ? "from the recording"
         : s.source ? nameOf(s.source) : "";

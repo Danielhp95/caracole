@@ -3454,11 +3454,11 @@ lines into notes in the browser and alphaTab plays them on one guitar track, wit
 view and Play and Stop. Each note is an even eighth unless the tab gives a rhythm line (the letters
 W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
 eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
-rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score, **The tab as written** unfolds the text
-itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
+rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score,
+**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
 are counted under the tracks ("2 parts of the tab are left out: they are below, as written."), the text
-open. The page's **Text** link opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
+open. **Text**, in the page's ⋯, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
 `/guitar` of a text tab sends the browser to the text.
 
 #### Another caracole's sync

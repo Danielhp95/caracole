@@ -641,12 +641,15 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as
-# it shows (innerText leaves out what is hidden) and whether it is cut.
+# it shows (the parts inside its box, left to right) and whether it is cut.
 PHONE_TILE = """
 const card = cardOf(openCard("Hotel California")), q = (sel) => card.querySelector(sel);
 const from = q(".tile-sheet .tile-from"), rated = from.querySelector(".tile-rated");
 note("tile", { opens: q(".tile-sheet .tile-go").checkVisibility(), downloads: q(".tile-score .tile-go").checkVisibility(),
-  glyph: q(".tile-score .tile-go svg").getAttribute("class"), text: text(from), shown: from.innerText,
+  glyph: q(".tile-score .tile-go svg").getAttribute("class"), text: text(from),
+  shown: Array.from(from.children).filter((c) => { const b = c.getBoundingClientRect(), f = from.getBoundingClientRect();
+    return b.bottom <= f.bottom + 0.5 && b.right <= f.right + 0.5; }).sort((a, b) => a.getBoundingClientRect().left -
+    b.getBoundingClientRect().left).map((c) => c.textContent).join(""),
   fits: from.scrollWidth <= from.clientWidth, whole: rated ? getComputedStyle(rated).display : null });
 """
 
@@ -663,7 +666,7 @@ def test_a_phones_tile_keeps_a_downloads_glyph_and_its_version_whole(conn, cfg, 
     tile = attribute_of(run(conn, cfg, tmp_path, PHONE_TILE, controls=SERVED, size=size, touch=touch), "data-tile")
     assert tile["downloads"] is True and "glyph-download" in tile["glyph"].split(), tile
     assert tile["text"] == "★ 4.9 · Ver 3", tile  # what a screen reader is told, whatever the width
-    assert tile["fits"] is True and tile["whole"] == "inline-block", tile
+    assert tile["fits"] is True and tile["whole"] == "block", tile  # a flex item: whole, or on a line out of sight
     if touch:  # a phone's tile
         assert tile["opens"] is False and tile["shown"] == "★ 4.9 · Ver 3", tile
     else:  # the pane's, with a mouse
@@ -1520,3 +1523,20 @@ def test_the_foot_is_icons_and_the_sites_that_have_it(conn, cfg, tmp_path, size,
     assert foot["label"] is False and foot["items"][-1] == "foot-sites", foot
     assert foot["marks"] and all(state == "have" for _, state in foot["marks"]), foot
     assert foot["everyLabel"] == "On the sites" and len(foot["every"]) >= len(foot["marks"]), foot
+
+
+NARROW_LINE = """
+const card = cardOf(openCard("Hotel California"));
+const from = card.querySelector(".tile-sheet .tile-from");
+from.style.width = "48px";  // a tile narrower than its line: what goes is the rating, never its number
+const r = from.getBoundingClientRect(), shown = (n) => { const b = n.getBoundingClientRect();
+  return b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5 && b.left >= r.left - 0.5 && b.right <= r.right + 0.5; };
+note("narrow", { ver: shown(from.querySelector(".tile-ver")), rated: shown(from.querySelector(".tile-rated")),
+  text: text(from) });
+"""
+
+
+def test_a_narrow_tiles_line_drops_its_rating_never_its_version(conn, cfg, tmp_path):
+    hotel(conn, cfg)
+    assert attribute_of(run(conn, cfg, tmp_path, NARROW_LINE), "data-narrow") == {
+        "ver": True, "rated": False, "text": "★ 4.9 · Ver 3"}

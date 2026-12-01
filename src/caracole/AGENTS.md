@@ -1053,8 +1053,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 ### library_name.py
 
 - Which library a page shows (`LibraryName`): its name after caracole's in the header and the tab's title of
-  index.html and every page caracole serve writes itself (top.py, pages.py, lookup_page.py, guitar_page.py:
-  `WebApp.library_name`).
+  index.html and every page caracole serve writes itself (top.py, pages.py, lookup_page.py; guitar_page.py's on the
+  file's line under its title, its header the sheet viewer's: `WebApp.library_name`).
 - On caracole serve's alone, a badge for a library that isn't the owner's usual one, with the logo on its colour
   (`scratch_badge`, once at start):
   - `caracole serve --label`, else `SCRATCH` for a config file, library folder or state folder in a temporary folder;

@@ -396,3 +396,19 @@ def test_each_viewer_of_a_song_with_a_guitar_pro_file_names_it(conn, cfg):
     page = sheet.read_text()
     assert 'id="guitar-row"' not in page and '"guitar":["guitar-1.gpx"]' in page  # linked by the version list
     assert get_song(conn, song.id).id == song.id
+
+
+def test_the_page_says_which_library_after_the_artist_line_with_its_badge(fake_alphatab):
+    # The header is the viewer's, with no logo line: a server started with --label still says, on the file's line,
+    # which library this is, its badge after its name.
+    from caracole.library_name import LibraryName
+
+    at = alphatab.load(fake_alphatab)
+    html = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                  label="Guitar Pro 1", data=b"x", at=at, library_name=LibraryName("Tabs", "Demo"))
+    sub = re.search(r'<p class="gp-sub">(.*?)</p>', html).group(1)
+    assert sub.startswith('<span class="by">Band</span> · <span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
+    assert sub.endswith(" · " + LibraryName("Tabs", "Demo").markup())
+    plain = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                   label="Guitar Pro 1", data=b"x", at=at)
+    assert "libname" not in re.search(r'<p class="gp-sub">(.*?)</p>', plain).group(1)

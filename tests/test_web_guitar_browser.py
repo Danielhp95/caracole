@@ -1223,8 +1223,11 @@ def test_the_menu_holds_the_file_and_the_view_and_closes_as_a_menu_does(served, 
 
 
 def test_the_tab_s_note_is_an_info_button(cfg, conn, tmp_path):
+    # With a mouse, which hovers (a touch screen's: test_on_a_touch_screen_the_tab_s_info_closes_…).
+    from helpers.browser import FINE_POINTER
+
     server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
-    page = opened(tmp_path, url, width=390, height=844, mobile=True)
+    page = opened(tmp_path, url, width=390, height=844, args=FINE_POINTER)
     try:
         assert page.wait(RENDERED, 30)
         button = "document.querySelector('#gp-note .gp-tip-btn')"
@@ -1259,6 +1262,32 @@ def test_the_tab_s_note_is_an_info_button(cfg, conn, tmp_path):
         page.click("#score")
         assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
         assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+
+def test_on_a_touch_screen_the_tab_s_info_closes_by_a_second_tap_or_escape(cfg, conn, tmp_path):
+    from test_library_info_tip import tap
+
+    server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
+    page = opened(tmp_path, url, width=390, height=844, mobile=True)
+    try:
+        assert page.wait(RENDERED, 30)
+        button = "document.querySelector('#gp-note .gp-tip-btn')"
+        words = "document.querySelector('#gp-note .gp-tip-text')"
+        tap(page, "#gp-note .gp-tip-btn")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "true"
+        assert page.js(f"{words}.getBoundingClientRect().width") > 100
+        tap(page, "#gp-note .gp-tip-btn")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        assert page.js(f"{words}.getBoundingClientRect().width") <= 1
+        tap(page, "#gp-note .gp-tip-btn")
+        page.press("Escape")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        assert page.js(f"{words}.getBoundingClientRect().width") <= 1
     finally:
         page.close()
         server.shutdown()

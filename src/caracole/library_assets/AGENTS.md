@@ -160,13 +160,17 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   `#filter` named and titled "Filter"/"Filter N", `#sort`'s label "Sort" and its title "Sort: " and its order, set by
   `render`; filter.css's `.bar-row .tool` rules, 44 of the text's pixels); the count is in the box at its right,
   left of ×, `p.in-count#count` (library.js `tell`: "1 / 140" `aria-hidden`, "1 of 140 songs" visually hidden, a live
-  region; none while every song shows; the input's right padding leaves it room, library.css); `drawBar`'s lines are
+  region; none while every song shows or the sites' results show; the input's right padding leaves it its own width,
+  `--count-w` on `.field`; shown only where the box is 240 px wide or more, a container query, so the words typed keep
+  80 px on a phone with the "+", Filter and Sort, a screen reader's alone else: test_library_filter.py); `drawBar`'s
+  lines are
   hints (`say(text, marks, hint)`, `.bar-said.hinted`): the box's description alone, the row under the bar taking no
   room while you type your songs. The sites' search's words (its progress, what followed an answer, an error) still
   show; so do its marks.
 - **An informational hint is an ⓘ** (rows.js `infoTip(words, name)`, rows.css `.info-tip`; guitar.js its own): a
-  button named `name` ("About this"), its words a `role="note"` that describes it and is clipped until it is hovered
-  or tapped open (a press elsewhere, a second tap or Escape on it closes it), a 44 px target over a 16 px glyph. A
+  button named `name` ("About this"), its words a `role="note"` that describes it and is clipped until it is tapped
+  open, or hovered under `(hover: hover)` alone (a finger leaves no hover: a second tap, a press elsewhere or Escape
+  closes it), a 44 px target as tall as its line over a 16 px glyph, overlapping no line under it. A
   warning, an error, a state that changes, a request's outcome, a command to run and the reason a control is off keep
   their words (the ledger lists each hint and why).
 
@@ -584,7 +588,8 @@ It is rows.js's, shared by both pages:
     chevron: on a touch screen 56–64 px tall from a 360 px phone, a long name wrapping at 320; 48 at most with a
     mouse; on a touch screen under 400 px no open arrow, a download's glyph kept, a mouse keeping it at any width, the
     pane's at 1200 px too; the sheet's version its rating and number alone, "★ 4.9 · Ver 3", its votes the drawer's
-    (`starsOf`); its rating, `.tile-rated`, whole or not at all), its chevron opening its drawer under it, touching it (its downloads, then a part a source of its versions),
+    (`starsOf`); its rating, `.tile-rated`, whole or not at all, and the part that goes where the line doesn't fit,
+    never `.tile-ver`), its chevron opening its drawer under it, touching it (its downloads, then a part a source of its versions),
     which reads the page's data alone, never a request; the Guitar tab's and Game music tab's (and each of the
     drawer's game music tabs) open `guitar?file=<its path>` where `o.guitar` (served with alphaTab; card.js `player`,
     from the file's own href: the cards' data unchanged), else the text, which stays a download in the drawer;

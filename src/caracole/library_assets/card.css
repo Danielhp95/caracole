@@ -35,6 +35,12 @@
 .tile-from { overflow: hidden; color: var(--muted); font-size: .78rem; line-height: 1.2; white-space: nowrap;
   text-overflow: ellipsis; }
 .tile-rated { display: inline-block; }  /* a rating shown whole or not at all, never cut inside its number */
+/* The sheet's version line, "★ 4.9 · Ver 3": where it doesn't fit, the rating goes (to a line of its own, out of
+   sight), never the number. Laid out from the right in the order number, rating, packed to the left. */
+.tile-from:has(> .tile-ver) { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-end;
+  height: 1.2em; }
+.tile-from > .tile-ver { order: -1; flex: none; }
+.tile-from > .tile-rated { flex: none; margin-right: .3em; }
 .tile-go { display: grid; color: var(--muted); }
 .tile-go svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
 /* A phone's tile (on a touch screen, under 400 px): its name and version the room of the arrow of a tile that opens (a

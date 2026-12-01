@@ -10,7 +10,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
-    title and the artist's line, `.gp-sheet` and `#gp-more` ⋯ at its right, its menu the file, `#gp-file`, and the
+    title and the artist's line, the file's and the library's name with its badge after them (`.gp-sub`: no logo line
+    says which library), `.gp-sheet` and `#gp-more` ⋯ at its right, its menu the file, `#gp-file`, and the
     view, `#view`: the one place for Tab only and Score and tab), the tracks laid out as chips with their instrument
     ("6 strings"), each muted on its own with `changeTrackMute`, and the player floating at the foot (`#gp-pill`:
     `#play`, the viewer's `i-play`/`i-pause` paths, named and titled Play or Pause; `#stop`, back to the start; the

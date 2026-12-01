@@ -85,14 +85,23 @@
 }
 .field input::placeholder { color: var(--muted); opacity: 1; }
 .field input:not(:placeholder-shown) { padding-right: calc(48 * var(--sp)); }  /* room for the clear button */
-/* The count, "1 / 140", inside the box at its right, left of ×: the words typed stop short of it. */
-.in-count { position: absolute; top: 0; bottom: 0; right: calc(12 * var(--sp)); display: flex; align-items: center;
-  margin: 0; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+/* The count, "1 / 140", inside the box at its right, left of ×: the words typed stop short of it, by its own width
+   (--count-w, library.js tell). Only in a box wide enough that the words keep their room (80 px at the least beside
+   the ←, × and the count: a phone with the "+", Filter and Sort has none to spare), else a screen reader's alone,
+   still a live region. */
+.field { container: field / inline-size; }
+.in-count { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums;
   pointer-events: none; }
 .in-count[hidden] { display: none; }
-.field:has(> .clear:not([hidden])) > .in-count { right: calc(46 * var(--sp)); }
-.field:has(> .in-count:not([hidden])) input { padding-right: calc(24 * var(--sp) + 6.5em); }
-.field:has(> .in-count:not([hidden])):has(> .clear:not([hidden])) input { padding-right: calc(56 * var(--sp) + 6.5em); }
+@container field (min-width: 240px) {
+  .in-count { top: 0; bottom: 0; right: calc(12 * var(--sp)); display: flex; align-items: center; width: auto;
+    height: auto; margin: 0; overflow: visible; clip: auto; }
+  .field:has(> .clear:not([hidden])) > .in-count { right: calc(46 * var(--sp)); }
+  .field:has(> .in-count:not([hidden])) input { padding-right: calc(24 * var(--sp) + var(--count-w, 0px)); }
+  .field:has(> .in-count:not([hidden])):has(> .clear:not([hidden])) input {
+    padding-right: calc(56 * var(--sp) + var(--count-w, 0px)); }
+}
 .field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .field input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
 .clear { position: absolute; top: 1px; right: 1px; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); border: 0; border-radius: var(--radius-l);
