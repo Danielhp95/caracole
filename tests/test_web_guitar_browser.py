@@ -1109,3 +1109,39 @@ def test_a_phone_shows_a_text_tab_with_no_sideways_scroll(cfg, conn, tmp_path):
         page.close()
         server.shutdown()
         server.server_close()
+
+
+BROKEN = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n\n"
+
+
+@pytest.mark.parametrize("left, said", [
+    (1, "1 part of the tab is left out: it is below, as written."),
+    (2, "2 parts of the tab are left out: they are below, as written.")])
+def test_what_the_page_leaves_out_is_said_and_the_tab_as_written_opens(cfg, conn, tmp_path, left, said):
+    server, _, url = serving_text(cfg, conn, (BROKEN * left + fixture("ug-bars.txt")).encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert json.loads(page.js("document.documentElement.dataset.textab"))["skipped"] == left
+        assert page.js("document.getElementById('gp-left').textContent") == said
+        assert page.js("document.getElementById('gp-note').nextElementSibling.id") == "gp-left"
+        assert page.js(f"{WRITTEN}.open") is True
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_tab_timed_in_part_says_even_eighths_where_it_gives_no_rhythm(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, (fixture("gt-ten.txt") + "\n" + fixture("ug-bars.txt")).encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.getElementById('gp-note').textContent") == \
+            "Even eighths where this tab gives no rhythm."
+        assert page.js("document.getElementById('gp-left')") is None and page.js(f"{WRITTEN}.open") is False
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()

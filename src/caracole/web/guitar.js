@@ -13,8 +13,9 @@
 // converted to alphaTex by textab.js (window.caracoleTextab), and its alphaTex's bytes handed to the same loader a
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
-// in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"). A tab with no
-// rhythm line says so under the bar (#gp-note: even eighths).
+// in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
+// when the converter left parts of it out, which a line under the bar counts (#gp-left). A tab with blocks with no
+// rhythm line says so under the bar (#gp-note: even eighths, there or where it gives none).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -204,12 +205,28 @@
     failed(e);
     return;
   }
-  if (read && !read.timed) {
-    const note = document.createElement("p");
-    note.id = "gp-note";
-    note.className = "gp-note";
-    note.textContent = "Even eighths: this tab gives no rhythm.";
-    $("gp-bar").after(note);
+  if (read) {
+    // Under the bar: where the rhythm is even eighths, and how many parts of the tab were left out (the tab as
+    // written then open).
+    const lines = [];
+    if (read.timed < read.blocks) {
+      lines.push(["gp-note", read.timed ? "Even eighths where this tab gives no rhythm."
+        : "Even eighths: this tab gives no rhythm."]);
+    }
+    if (read.skipped) {
+      lines.push(["gp-left", read.skipped === 1 ? "1 part of the tab is left out: it is below, as written."
+        : read.skipped + " parts of the tab are left out: they are below, as written."]);
+      written.open = true;
+    }
+    let after = $("gp-bar");
+    for (const [id, words] of lines) {
+      const note = document.createElement("p");
+      note.id = id;
+      note.className = "gp-note";
+      note.textContent = words;
+      after.after(note);
+      after = note;
+    }
   }
   shown = [Math.max(0, opening(score.tracks))];
   look(settings);
