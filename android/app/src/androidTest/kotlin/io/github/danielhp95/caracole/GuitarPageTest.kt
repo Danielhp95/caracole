@@ -42,7 +42,8 @@ import java.util.Base64
  * AlphaTabAssets (the page's request carries no launch cookie) and checked by its integrity, alphaTab drawing the
  * score with the font its policy allows by hash and its synthesizer's worker ready; Play plays and Stop stops; its
  * Download hands the file to another app; and the library page says the phone shows Guitar Pro files
- * (`server.guitar`).
+ * (`server.guitar`). A text tab kept there opens on the same page, converted by textab.js in the WebView and played,
+ * the tab as written under it.
  */
 @RunWith(AndroidJUnit4::class)
 class GuitarPageTest {
@@ -155,6 +156,55 @@ class GuitarPageTest {
             } finally {
                 Intents.release()
             }
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    @Test fun aTextTabOpensOnThePhonesOwnPageConvertedAndPlayedByAlphaTabFromTheApk() {
+        // A gametabs.net tab kept in the phone's library: textab.js reads it in the WebView, alphaTab plays it, the
+        // tab as written under the score.
+        Settings(context).server = "http://10.0.2.2:9"
+        val phone = Caracole.phone(context)
+        val data = instrumentation.context.assets.open("fixtures/textab/gt-rhythm.txt").use { it.readBytes() }
+        val path = phone.parts.database.writeBlocking { db ->
+            val song = phone.parts.store.add(db, "caracole tests", "Synthetic Waltz", now = STAMP)
+            val version = Versions.upsert(db, "gametabs", "tabs/x/y", song.id, "guitar", "gametab", 5.0, 10, 1, null,
+                                          "https://gametabs.net/tabs/x/y", JsonObject(emptyMap()), STAMP)
+            Kept.keepFile(db, phone.parts.store, song, version, "gametab-1.txt", data, 1, STAMP)
+            db.one("SELECT path FROM files WHERE song_id = ? AND name = ?", song.id, "gametab-1.txt") { it.text(0)!! }!!
+        }
+        val page = Pages.origin() + "/guitar?file=" + URLEncoder.encode(path, "UTF-8")
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val js = { script: String -> evaluate(main, script) }
+            waitUntil("the library page") {
+                url(main).substringBefore('#') == Pages.address("") && js("document.readyState") == "complete"
+            }
+            main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(page) }
+            waitUntil("the Guitar Pro page") { url(main) == page && js("document.readyState") == "complete" }
+            waitUntil("alphaTab to draw the tab", 90_000) {
+                js("Number(document.documentElement.dataset.rendered) >= 1 && !!document.querySelector('#score canvas, #score svg')") == true
+            }
+            val drawn = JSONObject(js("""JSON.stringify({origin: String(window.origin),
+                failed: document.getElementById('gp-status').classList.contains('failed'),
+                textab: JSON.parse(document.documentElement.dataset.textab),
+                written: !!document.getElementById('as-written'),
+                open: document.getElementById('as-written').open,
+                text: document.querySelector('#as-written pre').textContent,
+                label: document.querySelector('.top-sub .file').textContent})""") as String)
+            record("text tab", drawn)
+            assertEquals("the page is sandboxed, an opaque origin", "null", drawn.getString("origin"))
+            assertFalse(drawn.toString(), drawn.getBoolean("failed"))
+            val counts = drawn.getJSONObject("textab")
+            assertEquals(listOf(26, 2, 2, 0), listOf("beats", "blocks", "timed", "skipped").map { counts.getInt(it) })
+            assertTrue("the tab as written", drawn.getBoolean("written"))
+            assertFalse("folded", drawn.getBoolean("open"))
+            assertEquals(String(data, Charsets.UTF_8), drawn.getString("text"))
+            assertEquals("Game music tab 1", drawn.getString("label"))
+            waitUntil("the synthesizer ready", 90_000) { js("document.documentElement.dataset.player") == "ready" }
+            tap(main, "#play")
+            waitUntil("playing", 30_000) { js("document.documentElement.dataset.player") == "playing" }
+            tap(main, "#stop")
+            waitUntil("stopped", 30_000) { js("document.documentElement.dataset.player") != "playing" }
         }
         Log.i(TAG, "RESULT $found")
     }
