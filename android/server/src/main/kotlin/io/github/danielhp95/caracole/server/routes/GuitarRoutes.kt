@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.routes
 
 import io.github.danielhp95.caracole.core.inbox.GuitarFiles
+import io.github.danielhp95.caracole.core.inbox.TextTabFiles
 import io.github.danielhp95.caracole.core.keys.SafeName
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
@@ -45,14 +46,18 @@ import java.nio.file.attribute.BasicFileAttributes
  *
  * `/guitar` shows only a file the phone's library records as a song's Guitar Pro file (GuitarFiles.of: a
  * `guitar-N.<ext>` in `files`) in a format alphaTab reads: any other path, a Power Tab file, a file gone, a link in its
- * place or a folder of the path that is one is refused (404); past 8 MiB, 413. The page is made for each request,
- * nothing is written, and it is served in a sandbox with its own policy.
+ * place or a folder of the path that is one is refused (404); past 8 MiB, 413. It shows a text tab the library records
+ * too (TextTabFiles.of: `tab.txt` of kind `tabs`, `gametab-N.txt` of kind `gametab`), "Guitar tab" or "Game music tab
+ * N", which the page converts in the WebView (textab.js): the same checks, 512 KiB at most ([MAX_TEXT]), its own words
+ * when gone; any other path is "Not a tab file". The page is made for each request, nothing is written, and it is
+ * served in a sandbox with its own policy.
  *
  * The bundle is [alphaTab]'s: on the phone the APK's (AlphaTabBundle.installed), which the app's WebView answers from
  * its assets before any request reaches the server (AlphaTabAssets), since the sandboxed page's request for it carries
  * no launch cookie; this route answers it only where it holds the bundle's bytes (the JVM's tests). Without a bundle
- * `/guitar` says so (503), as caracole serve without `CARACOLE_ALPHATAB_DIR` does, and the library page offers Guitar
- * Pro files as downloads ([available], ServerControls.guitar). The pages name the library as [libraryName] says.
+ * `/guitar` of a text tab the library records is a 303 to the text itself, and of any other path says so (503), as
+ * caracole serve without `CARACOLE_ALPHATAB_DIR` does, and the library page offers Guitar Pro files as downloads
+ * ([available], ServerControls.guitar). The pages name the library as [libraryName] says.
  *
  * What the phone does beyond caracole serve: a path its library records no Guitar Pro file at, that the computer's
  * pages copied to the phone list as a file ([mirrored]: the mirror's, a song only the mirror has), is the file
@@ -66,13 +71,14 @@ class GuitarRoutes(
     private val mirrored: (String) -> Boolean = { path -> mirrorOf(parts)?.lookup(path)?.entry?.isPage == false },
 ) : RouteModule {
     override val routes: List<Route> = listOf(
-        Route("GET", "/guitar", "the page of a Guitar Pro file caracole keeps (file: its path in the library)",
+        Route("GET", "/guitar", "the page of a Guitar Pro file or a text tab caracole keeps (file: its path in the " +
+                  "library)",
               get = GetAnswer { guitar(it.target) }),
         Route("GET", ASSETS, "alphaTab's bundle, which that page loads: to any origin, kept for good", under = true,
               get = GetAnswer { asset(address(it).substring(ASSETS.length)) }),
     )
 
-    /** guitar_routes.guitar: `GET /guitar?file=…`, the page of a song's Guitar Pro file. */
+    /** guitar_routes.guitar: `GET /guitar?file=…`, the page of a song's Guitar Pro file or text tab. */
     fun guitar(target: String): Response {
         val fields = try {
             fields(PyUrl.urlsplit(target).query)
@@ -83,30 +89,48 @@ class GuitarRoutes(
         if (asked.size != 1) throw notKept()
         val path = asked[0]
         if (path.isEmpty() || Py.len(path) > MAX_PATH || path.any { it.code < 32 }) throw notKept()
-        val at = alphaTab() ?: throw Refused(503, "No alphaTab here", NO_ALPHATAB)
+        val at = alphaTab()
+        if (at == null) {
+            // A text tab: the text itself, as the library page's link was before.
+            if (parts.database.read { db -> TextTabFiles.of(db, path = path) }.isNotEmpty()) return seeOther(path)
+            throw Refused(503, "No alphaTab here", NO_ALPHATAB)
+        }
         val kept = parts.database.read { db ->
-            GuitarFiles.of(db, path = path).firstOrNull()?.let { file ->
-                if (!file.inBrowser) throw Refused(404, "A Power Tab file", POWER_TAB)
-                file to (Songs.byId(db, file.songId) ?: throw Refused(404, "No such song", NO_SUCH_SONG))
-            }
+            val gp = GuitarFiles.of(db, path = path).firstOrNull()
+            val tab = if (gp == null) TextTabFiles.of(db, path = path).firstOrNull() else null
+            when {
+                gp != null -> {
+                    if (!gp.inBrowser) throw Refused(404, "A Power Tab file", POWER_TAB)
+                    Kept(gp.songId, "Guitar Pro ${gp.wholeNumber}", false)
+                }
+                tab != null -> Kept(tab.songId, tab.label, true)
+                else -> null
+            }?.let { it to (Songs.byId(db, it.songId) ?: throw Refused(404, "No such song", NO_SUCH_SONG)) }
         }
         if (kept == null) {
-            if (mirrored(path)) return Response(303, Body.Empty, mutableListOf("Location" to "/" + PyUrl.quote(path)))
+            if (mirrored(path)) return seeOther(path)
             throw notKept()
         }
         val (file, song) = kept
-        val data = readLibraryFile(path) ?: throw Refused(404, "Not in the book", GONE)
-        if (data.size > MAX_FILE) throw tooLarge()
+        val limit = if (file.text) MAX_TEXT else MAX_FILE
+        val data = readLibraryFile(path, limit) ?: throw Refused(404, "Not in the book", if (file.text) TAB_GONE else GONE)
+        if (data.size > limit) throw tooLarge()
         val html = GuitarPage.build(
             title = song.title, artist = song.artists.ifEmpty { listOf(song.artist) }.joinToString(", "),
-            songId = song.id, path = path, label = "Guitar Pro ${file.wholeNumber}", data = data, at = at,
-            sheet = viewerOf(song), libraryName = libraryName(),
+            songId = song.id, path = path, label = file.label, data = data, at = at,
+            sheet = viewerOf(song), libraryName = libraryName(), kind = if (file.text) "text" else "gp",
         )
         // A sandbox, an origin of its own; downloads, for its Download link (the file is sent as an attachment).
         val csp = "sandbox allow-scripts allow-downloads; ${GuitarPage.policy(at)}; ${App.FRAMES}"
         return Response(200, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
                         mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to csp))
     }
+
+    /** What `/guitar` shows of a path: its song, its label, and whether it is a text tab. */
+    private data class Kept(val songId: Long, val label: String, val text: Boolean)
+
+    private fun seeOther(path: String): Response =
+        Response(303, Body.Empty, mutableListOf("Location" to "/" + PyUrl.quote(path)))
 
     /** guitar_routes.asset: `GET /assets/alphatab/<name>`, the bundle by the name the page loads it by. */
     fun asset(name: String): Response {
@@ -148,10 +172,11 @@ class GuitarRoutes(
      * files.read_library_file's bytes: the parts of the `/`-separated [path] checked (no empty part, `.`, `..`, hidden
      * name or NUL, nothing under the phone's state), a kind of file the library serves ([FileTypes]), each folder on
      * the way opened as no link, the file a regular file and no link, at most [FileTypes.MAX_BYTES]; null otherwise.
-     * Beyond Python: a file past [MAX_FILE] is refused (413, as `guitar` refuses its bytes) before it is read, and
-     * no more than one byte past it is read of one that grew since, so the phone never holds 64 MiB to refuse it.
+     * Beyond Python: a file past [limit] ([MAX_FILE], a text tab's [MAX_TEXT]) is refused (413, as `guitar` refuses
+     * its bytes) before it is read, and no more than one byte past it is read of one that grew since, so the phone
+     * never holds 64 MiB to refuse it.
      */
-    private fun readLibraryFile(path: String): ByteArray? {
+    private fun readLibraryFile(path: String, limit: Int): ByteArray? {
         val names = path.split('/')
         if (names.any { it.isEmpty() || it == "." || it == ".." || it.startsWith(".") || '\u0000' in it }) return null
         if (hidden(names)) return null
@@ -167,8 +192,8 @@ class GuitarRoutes(
             val file = at.resolve(names.last())
             val info = Files.readAttributes(file, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
             if (!info.isRegularFile || info.size() > FileTypes.MAX_BYTES) return null
-            if (info.size() > MAX_FILE) throw tooLarge()
-            Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { readAtMost(it, MAX_FILE + 1) }
+            if (info.size() > limit) throw tooLarge()
+            Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { readAtMost(it, limit + 1) }
         } catch (e: IOException) {
             null
         } catch (e: InvalidPathException) {
@@ -224,22 +249,26 @@ class GuitarRoutes(
 
         /** Bytes: a Guitar Pro file is tens of kilobytes; the page holds it in base64. */
         const val MAX_FILE = 8 * 1024 * 1024
+
+        /** Bytes: a text tab is a few kilobytes (guitar_routes.MAX_TEXT). */
+        const val MAX_TEXT = 512 * 1024
         const val ONE_YEAR = 365 * 24 * 3600
         private const val MAX_FIELDS = 4
 
         /** library_page._primary's viewers and PDFs, in a line's order (_SHEET_PAGES'). */
         private val SHEETS = listOf("sheet.html", "sheet.pdf", "sheet (auto).html", "sheet (auto).pdf")
 
-        private const val NOT_KEPT = "Not a Guitar Pro file in the book."
+        private const val NOT_KEPT = "Not a Guitar Pro file or a guitar tab in the book."
         private const val POWER_TAB = "alphaTab can't read Power Tab files. Download it from its song's ⋯ in the book."
         private const val NO_ALPHATAB = "No alphaTab on this server (CARACOLE_ALPHATAB_DIR isn't set), so no Guitar " +
             "Pro in the browser. Download the file from its song's ⋯ in the book."
         private const val NO_SUCH_SONG = "That song isn't in the logbook."
         private const val GONE = "That Guitar Pro file is gone from the book. Tonight's run fetches it again, or " +
             "files it from the inbox."
+        private const val TAB_GONE = "That tab is gone from the book. Tonight's run fetches it again."
         private const val TOO_LARGE = "Too large to show here. Download it."
 
-        private fun notKept() = Refused(404, "Not a Guitar Pro file", NOT_KEPT)
+        private fun notKept() = Refused(404, "Not a tab file", NOT_KEPT)
         private fun tooLarge() = Refused(413, "Too large", TOO_LARGE)
 
         /** The mirror the phone's library page reads (its cards' copy of the computer's pages), if any. PhoneParts

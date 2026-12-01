@@ -115,6 +115,41 @@ class GuitarPageTest {
         }
     }
 
+    @Test fun aTextTabsPageIsCaracoleServesAndWithoutABundleItIsTheTextItself() {
+        val at = AlphaTabBundle.load(STANDINS)
+        for (withBundle in listOf(true, false)) {
+            val dir = tmp.newFolder()
+            TestApp(dir, modules = { db ->
+                listOf(GuitarRoutes(TestParts.of(db, dir, scope), alphaTab = { if (withBundle) at else null },
+                                    libraryName = { LibraryName.phone("") }))
+            }).use { test ->
+                val store = LibraryStore(test.libraryDir)
+                val (tab, gp) = test.database.writeBlocking { db ->
+                    val song = store.add(db, "caracole tests", "Ñandú Study", now = STAMP)
+                    val ug = Versions.upsert(db, "ug", "9", song.id, "guitar", "tabs", 4.5, 3, 1, null,
+                                             "https://tabs.ultimate-guitar.com/tab/9", JsonObject(emptyMap()), STAMP)
+                    Kept.keepFile(db, store, song, ug, "tab.txt", "e|--0--3--|\n".toByteArray(), 1, STAMP)
+                    val gtp = Versions.upsert(db, "gtptabs", "12", song.id, "guitar", "guitar-pro", 4.0, 0, 1, null,
+                                              "https://gtptabs.com/tabs/12.html", JsonObject(emptyMap()), STAMP)
+                    Kept.keepFile(db, store, song, gtp, "guitar-1.gp", SYNTHETIC, 1, STAMP)
+                    db.one("SELECT path FROM files WHERE name = 'tab.txt'") { it.text(0)!! }!! to
+                        db.one("SELECT path FROM files WHERE name = 'guitar-1.gp'") { it.text(0)!! }!!
+                }
+                val page = test.get(target(tab))
+                if (withBundle) {
+                    assertEquals(200, page.status)
+                    assertTrue("id=\"gp\" data-kind=\"text\">" in page.text)
+                    assertTrue(">Guitar tab</span>" in page.text && ">Text</a>" in page.text)
+                    assertTrue("<script>${GuitarPage.textab()}</script>\n<script>${GuitarPage.script()}</script>" in page.text)
+                } else {
+                    assertEquals(303, page.status)
+                    assertEquals("/caracole%20tests/%C3%91and%C3%BA%20Study/tab.txt", page.header("Location"))
+                    assertEquals(503, test.get(target(gp)).status)  // a Guitar Pro file still says so
+                }
+            }
+        }
+    }
+
     @Test fun aPathInThePhonesStateFolderIsNeverReadEvenWhereTheStateIsInTheLibrary() {
         val at = AlphaTabBundle.load(STANDINS)
         library(alphaTab = at, state = "library/caracole tests") { test, path ->
@@ -131,7 +166,9 @@ class GuitarPageTest {
         val dir = tmp.newFolder()
         val mirror = Mirror(File(dir, "mirror")).apply { blobs.mkdirs() }
         val gp = "Traditional/Greensleeves/guitar-1.gp"
-        val entries = listOf(gp to "application/octet-stream", "Traditional/Greensleeves/sheet.html" to "text/html; charset=utf-8",
+        val tab = "Traditional/Greensleeves/tab.txt"
+        val entries = listOf(gp to "application/octet-stream", tab to "text/plain; charset=utf-8",
+                             "Traditional/Greensleeves/sheet.html" to "text/html; charset=utf-8",
                              "index.html" to "text/html; charset=utf-8")
             .map { (path, type) ->
                 val bytes = path.toByteArray()
@@ -151,10 +188,13 @@ class GuitarPageTest {
             val file = test.get(target(gp))
             assertEquals(303, file.status)
             assertEquals("/Traditional/Greensleeves/guitar-1.gp", file.header("Location"))
+            val text = test.get(target(tab))  // a text tab only the mirror has: its file too
+            assertEquals(303, text.status)
+            assertEquals("/Traditional/Greensleeves/tab.txt", text.header("Location"))
             for (other in listOf("Traditional/Greensleeves/sheet.html", "Traditional/Greensleeves/guitar-2.gp")) {
                 val refused = test.get(target(other))
                 assertEquals(404, refused.status, other)
-                assertEquals(JsonPrimitive("Not a Guitar Pro file in the book."), refused.data?.get("error"))
+                assertEquals(JsonPrimitive("Not a Guitar Pro file or a guitar tab in the book."), refused.data?.get("error"))
             }
         }
     }
