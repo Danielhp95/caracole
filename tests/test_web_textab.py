@@ -165,3 +165,64 @@ def test_crlf_and_stray_bytes_change_nothing(page):  # Review Focus 3
     assert convert(page, plain + "caf� é\n", "T")["tex"] == convert(page, plain, "T")["tex"]
     # A tab character: that line is no candidate, and the two lines above it and three below are no block.
     assert convert(page, plain.replace("G|-", "G|\t", 1), "T")["blocks"] == 0
+
+
+# --- rhythm lines, rests, ties and names ----------------------------------------------------------------------------
+
+def test_a_rhythm_line_times_its_block_named_or_not(page):
+    out, s = read(page, "gt-rhythm.txt")
+    assert {k: out[k] for k in COUNTS} == {"beats": 26, "blocks": 2, "timed": 2, "skipped": 0}
+    assert s["bars"] == [
+        "2.3+0.6:8 1.2:8 3.2:8 2.3:8 1.2:8d 0.2:8d 1.2:8",
+        "3.6:8 0.3:8 1.2:8 2.3:8 3.2:8d 1.2:8d 0.2:8",
+        "2.3+0.6:8 1.2:8 3.2+0.5:8 2.3:8 1.2+2.4:8d 0.2:16 2.5:8 1.2:8"]  # the unnamed system: the same strings
+    assert s["tuning"] == STANDARD
+
+
+def test_a_letter_over_no_fret_is_a_rest_and_a_double_bar_is_one(page):
+    out, s = read(page, "gt-rest.txt")
+    assert s["bars"] == ["r:2 1.2:8d 3.2:16", "1.2+0.3+2.4+3.5:4 0.1:8 3.1:4 1.2:4"]  # the ungraced 0: an eighth
+    assert (out["beats"], out["timed"]) == (9, 1)
+
+
+def test_an_l_extends_the_note_before_it_on_its_string(page):
+    out, s = read(page, "gt-tie.txt")
+    assert s["bars"] == [
+        "2.6:16 4.4:16 5.1:8 5.2:8d 3.2:8 0.1:8 4.3:8 0.2:16 4.3:16 0.1:16",
+        "1.6:16 0.3:16 5.1:8 5.2:8 1.6T:16 3.2+0.5:8 0.1:8 4.3:8 0.2+0.5T:16 4.3:16 0.1:16"]
+    assert (out["beats"], out["timed"]) == (21, 1)  # the two ties are no notes read
+
+
+def test_a_right_aligned_ten_takes_the_letter_over_its_last_digit(page):
+    out, s = read(page, "gt-ten.txt")
+    assert s["bars"] == ["9.4+10.5:2 11.4+13.5:4 13.4+15.5:4"] and (out["beats"], out["timed"]) == (6, 1)
+
+
+def test_every_letter_is_its_length(page):
+    _, s = read(page, "  W H Q E S T\n" + block("0-1-2-3-4-5---"), text=True)
+    assert [b.split(":")[1] for b in s["bars"][0].split()] == ["1", "2", "4", "8", "16", "32"]
+
+
+def test_bracket_lines_between_the_letters_and_the_block_are_ignored(page):
+    out = convert(page, "  Q Q Q\n  |--3--|  \n" + block("0-1-2--"))
+    assert out["timed"] == 1 and out["skipped"] == 0 and out["beats"] == 3
+    assert score(page, out["tex"])["bars"] == ["0.1:4 1.1:4 2.1:4"]
+
+
+def test_a_block_without_letters_among_timed_ones_is_even_eighths(page):
+    out, s = read(page, fixture("gt-ten.txt") + "\n" + fixture("ug-bars.txt"), text=True)
+    assert (out["blocks"], out["timed"]) == (2, 1) and s["bars"][-1] == "0.5:8 1.2:8 2.3:8"
+
+
+def test_a_tie_with_nothing_before_it_is_left_out(page):
+    out, s = read(page, block("--L--3--"), text=True)
+    assert s["bars"] == ["3.1:8"] and out["beats"] == 1
+
+
+def test_names_are_stripped_of_quotes_backslashes_and_controls(page):  # Review Focus 4
+    rest = fixture("ug-bars.txt").split("\n", 2)[2]
+    out = convert(page, '[Verse "1" \\ro </script>\x07]\n' + rest, 'A "B" \\title\x00C')
+    s = score(page, out["tex"])
+    assert s["title"] == "A B titleC" and s["sections"] == {"0": "Verse 1 ro </script>"}
+    long = "[" + "x" * 41 + "]\n" + rest
+    assert score(page, convert(page, long)["tex"])["sections"] == {}  # over 40 characters: no section
