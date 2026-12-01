@@ -349,7 +349,8 @@ class MainActivity : Activity() {
     }
 
     /**
-     * A pull down at the library page's top ([PullToSync.mayPull]) runs the quiet sync, Sync on Wi-Fi's
+     * A pull down at the library page's top, on its Library tab ([PullToSync.mayPull]), never from what takes its own
+     * touches (a songbook song's grip: [PullToSync.pullableAt]), runs the quiet sync, Sync on Wi-Fi's
      * ([Syncs.run], `probe` false: no address, or nothing answering, is said on the bar), its spinner shown while a
      * sync runs ([Caracole.status]); with a dialog open over the page ([PullToSync.OPEN_LAYER_JS]) it syncs nothing.
      */

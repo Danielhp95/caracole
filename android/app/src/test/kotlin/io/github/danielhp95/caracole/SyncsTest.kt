@@ -336,4 +336,14 @@ class SyncsTest {
         assertEquals(SyncState.Idle, Caracole.status.value)
         assertEquals(emptyList(), notified)
     }
+
+    @Test
+    fun `a pull while a sync runs leaves its running status, never Idle under the spinner`() = runBlocking {
+        val running = SyncState.Running("Copying the computer's pages · 120 of 640 pages")
+        Caracole.status.value = running
+        val busy = Syncs.Unattended(alone = { null }, await = { error("awaited") })
+        assertNull(Syncs.run(settings("http://192.168.1.20:8737"), probe = false, http = Http(), ask = {},
+                             phone = { busy }) { n, songs -> notified.add(n to songs) })
+        assertEquals(running, Caracole.status.value)
+    }
 }

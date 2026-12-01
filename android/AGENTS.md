@@ -34,7 +34,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `http://127.0.0.1:8738`, the debug build's 8739 (`Caracole.PORT`, BuildConfig's `SERVER_PORT`), else a free port;
   the launch's secret a cookie, `caracole-launch`, set in the WebView, which loads that exact origin alone,
   `mirror.Links`); a pull down at the library page's top (`PullToSync`: the WebView in a SwipeRefreshLayout, the
-  library page alone, at its top, no `dialog[open]`), the unattended sync below (`Syncs.run(probe = false)`), its
+  library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
+  `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the bar's sync button, the library page's sync sheet
   (`SheetAddress`, `#sheet=sync`; Settings' Sync, beside Test, opens it at `#sheet=sync`, a blank address said in
   place as Test says it, and Export and Import a file at theirs, the page's file input reaching

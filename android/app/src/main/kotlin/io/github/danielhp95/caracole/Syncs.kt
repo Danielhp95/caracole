@@ -105,13 +105,15 @@ object Syncs {
             if (probe && (e is SyncError || (e is PeerError && e !is OtherKeys))) return null
             return ended(settings, Outcome(System.currentTimeMillis(), false, words(e)))
         }
+        val before = status.value
         status.value = SyncState.Running(null)
         val outcome = try {
             val side = withContext(Dispatchers.IO) { phone() }
             val job = side.alone(address)
             if (job == null) {
-                // A sync with that computer waits or runs already (one from the sheet, say): it is that one's.
-                status.value = SyncState.Idle
+                // A sync with that computer waits or runs already (one from the sheet, say): it is that one's, and
+                // the status as it was (that sync's Running, never Idle under a pull's spinner).
+                status.value = before
                 return null
             }
             val done = coroutineScope {
