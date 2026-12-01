@@ -882,7 +882,8 @@ def test_the_notes_of_a_voicing_on_any_tuning_and_a_pianos_as_they_are(tmp_path)
         assert b.js(notes % ('["1343", "1243", 5, []]', 0, "[55, 60, 64, 69]")) == [60, 67, 72, 76]  # from fret 5
         assert b.js(notes % ('["0003", "0003", 1, []]', 0, "null")) == []  # four frets: no guitar's
         assert b.js(notes % ("[48, 60, 64, 67]", 0, "null")) == [48, 60, 64, 67]
-        assert b.js("window.caracoleSound.voices") == ["guitar", "ukulele", "piano", "reed", "flute", "recorder"]
+        assert b.js("window.caracoleSound.voices") == ["guitar", "ukulele", "piano", "reed", "flute", "recorder",
+                                                      "whistle", "low-whistle"]
 
 
 @in_chromium
@@ -983,6 +984,25 @@ def test_the_harmonica_and_the_winds_play_their_own_notes(tmp_path, inst, heard)
         tap(b, '#sheet .c[data-c="0"]')
         assert b.wait("document.documentElement.dataset.heard !== undefined")
         assert look(b)["heard"] == heard
+
+
+IN_G_WHISTLED = "{title: Whistled}\n{artist: Synthetic}\n{key: G}\n{comment: Verse}\n[G]la la [D]la la\n"
+
+
+@in_chromium
+def test_a_whistles_chord_sounds_note_after_note_at_its_keys_pitch(tmp_path):
+    url = written(tmp_path, build_viewer(IN_G_WHISTLED))
+    heard = {}
+    for address, chord in (("#inst=whistle", 0), ("#inst=low-whistle", 0), ("#inst=whistle", 1),
+                           ("#inst=whistle&var=g", 1)):
+        with opened(tmp_path, url + address) as b:
+            tap(b, f'#sheet .c[data-c="{chord}"]')
+            assert b.wait("document.documentElement.dataset.heard !== undefined")
+            heard[(address, chord)] = look(b)["heard"]
+    assert heard[("#inst=whistle", 0)] == "783.99 987.77 1174.66"  # G5 B5 D6 on the D whistle
+    assert heard[("#inst=low-whistle", 0)] == "392.00 493.88 587.33"  # G4 B4 D5
+    assert heard[("#inst=whistle", 1)] == "587.33 739.99 880.00"  # D5 F#5 A5
+    assert heard[("#inst=whistle&var=g", 1)] == "1174.66 1479.98 1760.00"  # D6: the first D at or above G5
 
 
 @in_chromium

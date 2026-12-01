@@ -84,7 +84,8 @@
   // ``release``, with ``breath`` of noise and ``vibrato``, its pitch's waver once held, as a share of it), each note
   // at ``level``. The ukulele's nylon rings shorter and duller, strummed a little slower. A harmonica's free reeds
   // are bright, every harmonic there, the odd ones stronger, its holes sounding at once; a flute is nearly pure,
-  // breathy and wavering, a recorder purer still and steady, each playing a chord's notes one after another.
+  // breathy and wavering, a recorder purer still and steady, a tin whistle brighter than it and breathier, a low
+  // whistle softer, slower to speak; each playing a chord's notes one after another.
   const VOICES = Object.freeze({
     guitar: Object.freeze({ kind: "pluck", blend: BLEND, ring: 1, gap: GAP, level: LEVEL }),
     ukulele: Object.freeze({ kind: "pluck", blend: 0.42, ring: 0.45, gap: 0.03, level: LEVEL }),
@@ -95,6 +96,10 @@
       vibrato: 0.004, partials: Object.freeze([1, 0.26, 0.09, 0.035]) }),
     recorder: Object.freeze({ kind: "blow", gap: 0.12, level: 0.24, attack: 0.04, release: 0.2, breath: 0.025,
       vibrato: 0, partials: Object.freeze([1, 0.12, 0.05]) }),
+    whistle: Object.freeze({ kind: "blow", gap: 0.12, level: 0.22, attack: 0.03, release: 0.18, breath: 0.04,
+      vibrato: 0, partials: Object.freeze([1, 0.3, 0.14, 0.07, 0.035]) }),
+    "low-whistle": Object.freeze({ kind: "blow", gap: 0.12, level: 0.26, attack: 0.08, release: 0.3, breath: 0.04,
+      vibrato: 0, partials: Object.freeze([1, 0.2, 0.07, 0.03]) }),
   });
   const voiceOf = (name) => (Object.prototype.hasOwnProperty.call(VOICES, name) ? name : "guitar");
   const Context = window.AudioContext || window.webkitAudioContext || null;
