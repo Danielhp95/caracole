@@ -35,7 +35,8 @@
   //                                                     the sheet "<name> and harps"; ``pane`` is emptied before
   //                                                     each call, and one that throws leaves it empty. ``ui``:
   //                                                     {again() (the tab drawn anew, the focus back on the
-  //                                                     control of the same data-f), setVariant(id)}. An
+  //                                                     control of the same data-f), setVariant(id) (the
+  //                                                     variant ``id`` played, kept for every page)}. An
   //                                                     instrument with no ``rail`` keeps the guitar's necks there
   //                                       notes(view, chord)
   //                                                     the MIDI notes a tap on the chord sounds, struck together
@@ -50,7 +51,9 @@
   //                                     screen's choices a link to another page of the song takes on, as the
   //                                     address writes them: "#necks=0&inst=harmonica", or "" for none), harp (the
   //                                     harmonica's harp, the rail's: semitones above the tonic shown, null with no
-  //                                     key)}; ``chord`` is one of those. No part draws in the settings
+  //                                     key), variant (the instrument's variant played, {id, label, name,
+  //                                     bottom}: the one chosen, else its default; null for an instrument with
+  //                                     none)}; ``chord`` is one of those. No part draws in the settings
   //   registered(id)                    its ``parts``, or null
   const NS = "http://www.w3.org/2000/svg";
   const svg = (tag, attrs, parent) => {

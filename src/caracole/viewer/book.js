@@ -52,15 +52,18 @@
   // The player's instrument: the one the song came with in its address (carried from the song before; none where the
   // browser keeps it), or the last one chosen here by hand; and the one the song's own version names, if any, which
   // it opens on (viewer.js), its own alone. On such a song the address's inst= is the song's own once the viewer has
-  // written it, so the player's goes on beside it (player=), for a reload there where the browser keeps nothing.
+  // written it, so the player's goes on beside it (player=), for a reload there where the browser keeps nothing. So
+  // does the player's variant of it (a whistle's key: pvar=, empty for the default; viewer.js var=).
   const given = new URLSearchParams(hash);
   let player = given.has("player") ? given.get("player") : given.get("inst"), ownInst = null;
+  let playerVar = given.has("pvar") ? given.get("pvar") : given.get("var");
   const notePlayer = () => {
     if (ownInst === null || player === null) return;
     try {
       const to = new URLSearchParams(location.hash.slice(1));
-      if (to.get("player") === player) return;
+      if (to.get("player") === player && to.get("pvar") === (playerVar || "")) return;
       to.set("player", player);
+      to.set("pvar", playerVar || "");
       history.replaceState(history.state, "", "#" + to.toString());
     } catch (err) { /* an address the page can't change */ }
   };
@@ -127,6 +130,10 @@
       player = e.target.value;
       notePlayer();
     });
+    document.addEventListener("caracole:variant", (e) => {  // chosen by hand (viewer.js): the player's
+      playerVar = e.detail && typeof e.detail.variant === "string" ? e.detail.variant : "";
+      notePlayer();
+    });
     const title = current.querySelector("h2.title");
     const name = document.querySelector(".book-head h1");
     if (title && name) document.title = title.textContent + " · " + name.textContent;
@@ -175,15 +182,17 @@
   // viewer keeps them in ("necks=0", "py=1", "trad=1", "inst=ukulele", "theme=dark", "awake=15") goes on with every
   // step, to the next song or the contents (where screen.js applies the theme). From a song on an instrument of its
   // own, the step goes on with the player's.
-  const SCREEN = ["necks", "py", "trad", "inst", "theme", "awake"];
+  const SCREEN = ["necks", "py", "trad", "inst", "var", "theme", "awake"];
   const carryScreen = (from) => {
     const at = String(from || "").indexOf("#");
     const was = new URLSearchParams(at >= 0 ? from.slice(at + 1) : "");
     const to = new URLSearchParams(location.hash.slice(1));
-    let changed = to.has("player");  // the song's own address alone holds it (notePlayer)
+    let changed = to.has("player") || to.has("pvar");  // the song's own address alone holds them (notePlayer)
     to.delete("player");
+    to.delete("pvar");
     for (const name of SCREEN) {
-      const kept = name === "inst" && ownInst !== null ? player : was.get(name);
+      const kept = ownInst === null ? was.get(name) : name === "inst" ? player : name === "var" ? playerVar || null
+        : was.get(name);
       if (to.get(name) === kept) continue;
       if (kept !== null) to.set(name, kept);
       else to.delete(name);

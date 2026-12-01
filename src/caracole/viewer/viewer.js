@@ -219,6 +219,69 @@
       localStorage.setItem(INSTRUMENT, state.inst);
     } catch (err) { /* private mode, or a server's sandbox: the address keeps it */ }
   };
+  // And so is the variant of each instrument that comes in several (a whistle's key: data.winds.variants, each [id,
+  // label, name, bottom]; the entry's ``variant`` its default): the player's, by instrument (state.variant, never in
+  // the song's own record's reading), kept once for every page (localStorage VARIANT, {"whistle": "c"}) and in the
+  // address (var=c, the instrument played's) while it is not the default, or always where the song's own version
+  // names one, which that song starts on as it starts on its instrument. An id the instrument lacks is none named:
+  // its default.
+  const VARIANT = "caracole-viewer-variant";
+  const VARIANTS = data.winds && data.winds.variants && typeof data.winds.variants === "object" ? data.winds.variants
+    : {};
+  const variantsOf = (id) => (own.call(VARIANTS, id) && Array.isArray(VARIANTS[id]) ? VARIANTS[id] : []);
+  const variantIn = (id, v) => (typeof v === "string" && variantsOf(id).some((x) => x[0] === v) ? v : null);
+  const defaultOf = (id) => {
+    const i = instOf(id);
+    return variantIn(id, i && i.variant) || (variantsOf(id).length ? variantsOf(id)[0][0] : null);
+  };
+  const keptVariants = () => {
+    try {
+      const kept = JSON.parse(localStorage.getItem(VARIANT) || "null");
+      return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : null;
+    } catch (err) {
+      return null;  // no storage, or a record that isn't one: none kept
+    }
+  };
+  state.variant = {};
+  {
+    const kept = keptVariants();
+    for (const id of Object.keys(VARIANTS)) {
+      const v = kept ? variantIn(id, kept[id]) : null;
+      if (v !== null) state.variant[id] = v;
+    }
+    const named = variantIn(state.inst, hash.get("var"));  // as choiceOf reads a choice, by the instrument's entry
+    if (named !== null && (!returning || !kept || variantIn(state.inst, kept[state.inst]) === null)) {
+      state.variant[state.inst] = named;
+    }
+  }
+  const startVar = startInst !== null ? variantIn(startInst, start.get("var")) : null;
+  if (startVar !== null && state.inst === startInst && data.start
+    && !["t", "mode", "capo", "alt", "at"].some((name) => hash.has(name))) state.variant[startInst] = startVar;
+  // The variant played, [id, label, name, bottom], or null for an instrument with none.
+  const variantNow = () => {
+    const id = inst().id;
+    const v = variantIn(id, state.variant[id]) || defaultOf(id);
+    return v === null ? null : variantsOf(id).find((x) => x[0] === v) || null;
+  };
+  // Whether the address names it: not the default, or the song's own version names one.
+  const namesVariant = () => {
+    const v = variantNow();
+    return v !== null && (v[0] !== defaultOf(inst().id) || (startVar !== null && inst().id === startInst));
+  };
+  const keepVariant = () => {
+    try {
+      const kept = keptVariants() || {};
+      kept[inst().id] = state.variant[inst().id];
+      localStorage.setItem(VARIANT, JSON.stringify(kept));
+    } catch (err) { /* private mode, or a server's sandbox: the address keeps it */ }
+  };
+  // Told to the page (a songbook keeps the player's, book.js): the instrument played and its variant, null for the
+  // default or for none.
+  const tellVariant = () => {
+    const v = variantNow();
+    document.dispatchEvent(new CustomEvent("caracole:variant", { detail: { inst: inst().id,
+      variant: v === null || v[0] === defaultOf(inst().id) ? null : v[0] } }));
+  };
   adopt(hash);
   if (sizeOf(hash.get("fs")) !== null) state.fs = sizeOf(hash.get("fs"));
   if (speedOf(hash.get("speed")) !== null) state.speed = speedOf(hash.get("speed"));
@@ -241,8 +304,10 @@
       // page made again in another own version (Make mine elsewhere, a songbook's setting) opens in that one. Away
       // from it, or on another instrument than the one it names, t always: an address naming none would start in the
       // own version (and on its instrument) again.
+      const now = variantNow();
       const chosen = !data.start || musicOf(state) !== musicOf(startVersion())
-        || (startInst !== null && state.inst !== startInst);
+        || (startInst !== null && state.inst !== startInst)
+        || (startVar !== null && state.inst === startInst && (now === null || now[0] !== startVar));
       keep("t", state.t, chosen && (Boolean(data.start) || state.t !== (Number(data.transpose) || 0)));
       keep("mode", state.mode, chosen && state.mode !== null);
       keep("capo", state.capo, chosen && state.capo !== null);
@@ -257,6 +322,7 @@
       keep("py", "1", state.py);
       keep("trad", "1", state.trad);
       keep("inst", state.inst, state.inst !== "guitar" || Boolean(startInst));
+      keep("var", now ? now[0] : "", namesVariant());
       screenKit.carry(params);  // the theme while it isn't Auto, the minutes the screen stays on while they aren't 10
       const fragment = params.toString();
       if (fragment !== location.hash.slice(1)) {
@@ -276,7 +342,9 @@
     if (!link || !cmd) return;
     // A Chinese sheet's export is in the characters its Chinese is shown in (render.py: trad=1, its label says so)
     const traditional = Boolean(data.hanzi) && state.trad;
-    const words = versionWords().filter(Boolean).concat(traditional ? ["Traditional"] : []).join(", ");
+    const played = variantNow();  // the variant played, by its instrument's name: "Kazoo in A"
+    const words = versionWords().filter(Boolean).concat(played ? [String(inst().name) + " " + played[2]] : [])
+      .concat(traditional ? ["Traditional"] : []).join(", ");
     for (const v of [link, $("export-fold")]) if (v) v.title = "Export PDF: " + words;
     const version = new URLSearchParams(location.hash.slice(1));
     if (!traditional) version.delete("trad");
@@ -778,6 +846,7 @@
     if (state.py) params.set("py", "1");
     if (state.trad) params.set("trad", "1");
     if (state.inst !== "guitar") params.set("inst", state.inst);
+    if (namesVariant()) params.set("var", variantNow()[0]);
     return screenKit.carry(params);
   }
 
@@ -810,7 +879,8 @@
     const carry = screenChoices(new URLSearchParams()).toString();
     return Object.freeze({ data, instrument: inst(), mode: modeNow(), shift: s, key: key ? keyName(s) : "",
       names: Object.freeze(names(s)), chords: Object.freeze(chords), carry: carry ? "#" + carry : "",
-      harp: harpNow() });
+      harp: harpNow(), variant: variantNow() === null ? null : Object.freeze({ id: variantNow()[0],
+        label: variantNow()[1], name: variantNow()[2], bottom: variantNow()[3] }) });
   };
   const partsOf = () => (kit && inst().kind !== "strings" && inst().kind !== "keys" ? kit.registered(inst().id) : null);
   // A chord as its instrument's script draws it (``bare``: the strip's), or null; and the notes it sounds there.
@@ -871,7 +941,11 @@
     menu.value = inst().id;
     menu.title = String(inst().about || "");
     $("capo-row").hidden = !takesCapo();
-    const table = key && inst().easy && data.easy && data.easy[inst().easy] ? data.easy[inst().easy][modeNow()] || [] : [];
+    const listed = key && inst().easy && data.easy && data.easy[inst().easy] ? data.easy[inst().easy][modeNow()] || [] : [];
+    // A variant with a lowest note (a whistle's key) reads its table from it: each tonic that many semitones up.
+    const played = variantNow(), bottom = played && Number.isInteger(played[3]) ? played[3] : null;
+    const table = bottom === null ? listed : listed.map(([tonic]) => [mod12(tonic + bottom),
+      data.keyNames[modeNow()][mod12(tonic + bottom)]]);
     $("easy-row").hidden = table.length === 0;
     const here = key ? mod12(key.tonic + shift()) : 0;  // the tonic of the shapes played
     const moves = table.map(([tonic, name]) => [mod12(tonic - here + 6) - 6, String(name)])
@@ -880,7 +954,7 @@
       if (move) step(wrapT(state.t + move));
     }, move ? signed(move) : "now")));
     $("easy-hint").textContent = table.length ? "Keys that sit well on the " + instWords(inst())
-      + ". Each transposes the song there." : "";
+      + (played ? " " + played[2] : "") + ". Each transposes the song there." : "";
   }
   // Another instrument, from the Instrument menu: the song stays where it is played, its chords drawn and heard anew.
   const setInst = (id) => {
@@ -889,6 +963,16 @@
     keepInst();
     render();
     place();
+    tellVariant();
+  };
+  // Another variant of the instrument played, by hand (its tab's chips: the rail's ui.setVariant): kept for every
+  // page, the page drawn again.
+  const setVariant = (v) => {
+    if (variantIn(inst().id, v) === null) return;
+    state.variant[inst().id] = v;
+    keepVariant();
+    render();
+    tellVariant();
   };
   $("insts").addEventListener("change", () => setInst($("insts").value));
   // An instrument registered once the page is drawn: the row offers it, and a page on it draws it.
@@ -1428,7 +1512,7 @@
   };
   const railUi = Object.freeze({
     again: () => drawNecks(),  // drawn anew, the focus back on the control of the same data-f (overlay.js)
-    setVariant: () => {},
+    setVariant: (v) => setVariant(v),
   });
   const guitarTab = () => {
     const parts = ownRail();
@@ -2618,7 +2702,7 @@
     const found = window.caracoleSound;
     return found && found.available !== false && typeof found.play === "function" ? found : null;
   };
-  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + harpNow();
+  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + harpNow() + "|" + (variantNow() || [""])[0];
   // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it).
   const drawPlaying = () => {
     const box = document.getElementById("harmony");
@@ -2867,6 +2951,7 @@
     for (const i of Object.keys(atSeen)) delete atSeen[i];  // the version's shapes are for its own chords
     Object.assign(state, ownVersion());  // the song's own version, if it has one (the one made yours here, else its)
     if (startInst) state.inst = startInst;  // and its instrument; else the instrument stays the player's
+    if (startVar !== null) state.variant[startInst] = startVar;  // and its variant; else the player's stays
     keepNecks();  // the rail of necks back, on every sheet
     keepPinyin();  // and the pinyin off
     keepHanzi();  // and the Chinese in Simplified characters

@@ -2424,6 +2424,7 @@ through a reload.
 | `alt=ionian.0.7.maj7.` | A chord played instead of another: mode, chord, root, suffix, bass. |
 | `fs=20`, `speed=8`, `vol=1` | The text size, the scroll speed and the volume (0 is Off, 3 is Loud). |
 | `inst=ukulele` | The instrument: `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. |
+| `var=c` | The instrument's variant, for one that comes in several (a whistle's key), when it isn't the default. Kept for every page, by instrument. |
 | `necks=0`, `py=1`, `trad=1` | The necks hidden, the pinyin shown, Traditional characters. |
 | `theme=dark` | The theme, when it isn't Auto. |
 | `awake=15` | The minutes the screen stays on, when they aren't 10. `awake=0` is Off. |
