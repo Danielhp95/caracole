@@ -1,6 +1,6 @@
 """Full screen on the sheet viewer (viewer.js, layers.js, viewer.css): the controls hidden for reading.
 
-The settings' Hide controls (``#full-open``, the first of the places to go) or a double tap beside the song
+The settings' Hide controls (``#full-open``, an icon in their head) or a double tap beside the song
 (``caracoleLayers.doubleTap``, on what ``caracoleLayers.MARGIN_SKIP`` leaves: no word, chord, title or control) hides
 every control marked ``data-controls`` (the bar), the header's facts and the rail of necks, ``html[data-full="on"]``;
 a thin handle stays at the foot (``#handle``, "Show controls"), and a tap on it, Escape or Back brings them back. It is
@@ -67,17 +67,17 @@ def hide_controls(b: Browser) -> None:
 def test_the_page_has_a_handle_and_hide_controls():
     songbook = build_songbook("Campfire", [BookSong("One", "Synthetic", cho=UG_CHO, id="aaaa")])
     with_files = build_viewer(UG_CHO, guitar=("guitar-1.gp5",))
-    # No version list (no ``kinds``): the Guitar Pro row after Hide controls is its files' one way.
-    assert '<div class="places ruled" id="places">\n' + page._FULL_ROW + page._GUITAR_ROW in with_files
+    # No version list (no ``kinds``): the Guitar Pro row after All chord shapes is its files' one way.
+    assert page._GUITAR_AFTER + page._GUITAR_ROW in with_files
     for html in (build_viewer(UG_CHO), songbook):
         assert html.count(page._HANDLE) == 1
         assert page._HANDLE == ('<button type="button" class="handle" id="handle" hidden aria-label="Show controls">'
                                 '</button>\n')
         assert '<div class="bar" id="bar" data-controls hidden role="region" aria-label="Controls">' in html
-        # Hide controls, the first of the places to go (a song's Guitar Pro files after it, then Export PDF).
-        assert '<div class="places ruled" id="places">\n' + page._FULL_ROW in html
-        assert '<span class="goto-lab">Hide controls</span><span class="goto-v">full screen' in page._FULL_ROW
-        assert 'id="full-open"' in page._FULL_ROW
+        # Hide controls, an icon in the settings' head, named and titled, before ×.
+        assert '<span class="head-acts">' + page._FULL_OPEN in html
+        assert 'aria-label="Hide controls" title="Hide controls"' in page._FULL_OPEN
+        assert 'id="full-open"' in page._FULL_OPEN
         # The handle right after the pill, out of the bar.
         assert html.index(page._HANDLE) > html.index('<div class="pill" id="pill"')
         assert html.index(page._HANDLE) < html.index('<p class="vh" id="scroll-status"')

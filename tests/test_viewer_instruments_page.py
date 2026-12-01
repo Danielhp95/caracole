@@ -103,8 +103,8 @@ def test_a_ukulele_draws_each_chord_as_a_four_string_box_as_python_shapes_it(tmp
         strings = b.js("[...document.querySelectorAll('#strip svg')].map((s) => s.querySelectorAll('[data-string]').length)")
         b.click('#sheet .c[data-c="1"]')
         assert b.wait("!document.getElementById('card').hidden")
-        card = [b.js(BOXES + "(document.querySelectorAll('#diagram svg'))")[0], b.js("document.querySelector('#diagram .count').textContent")]
-        b.click("#next")
+        card = [b.js(BOXES + "(document.querySelectorAll('#diagram svg'))")[0], b.js("document.querySelector('#alts .count').textContent")]
+        b.click("#alts .alt[aria-pressed='true']")  # its next shape
         second = b.js(BOXES + "(document.querySelectorAll('#diagram svg'))")[0]
     assert names == ["Eb", "Cm", "Ab", "Bb7", "Fm7", "Db", "Eb/G", "G"]
     expected = first_shapes(inst, SONG_CHORDS, 3)
@@ -134,9 +134,9 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_and_its_bass_mar
         b.click('#sheet .c[data-c="6"]')  # C/E
         assert b.wait("document.getElementById('card-name').textContent === 'C/E'")
         card = [b.js(BOARDS + "(document.querySelectorAll('#diagram svg'))")[0],
-                b.js("document.querySelector('#diagram .count').textContent"),
+                b.js("document.querySelector('#alts .count').textContent"),
                 b.js("document.getElementById('shape-note').textContent")]
-        b.click("#next")
+        b.click("#alts .alt[aria-pressed='true']")  # its next shape
         second = [b.js(BOARDS + "(document.querySelectorAll('#diagram svg'))")[0],
                   b.js("document.getElementById('shape-note').textContent")]
         wide = b.js("[document.getElementById('diagram').getBoundingClientRect().width, document.documentElement.scrollWidth]")
@@ -147,7 +147,7 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_and_its_bass_mar
     assert card[2] == "Root position · E in the bass, left hand"
     assert second[0]["on"] == c_e[1][1:] and second[1] == "1st inversion · E in the bass, left hand"
     assert card[0]["keys"] == second[0]["keys"]  # one keyboard for all three: the card keeps its width
-    assert wide[0] >= 170 and wide[1] == 390
+    assert wide[0] >= 80 and wide[1] == 390  # a keyboard, wider than a chord's box, and nothing sideways
 
 
 # --- the capo, folded in on the piano -------------------------------------------------------------------------
@@ -439,11 +439,11 @@ def test_no_sideways_scroll_at_390_px_with_the_strip_and_a_card_open(tmp_path, n
         b.click('#sheet .c[data-c="3"]')
         assert b.wait("!document.getElementById('card').hidden")
         seen = b.js("""[document.documentElement.scrollWidth, innerWidth,
-          document.querySelector('#diagram svg').getBoundingClientRect().right,
-          document.getElementById('alts').getBoundingClientRect().left,
-          document.getElementById('card').getBoundingClientRect().right]""")
+          Math.max(...[...document.querySelectorAll('#alts .alt')].map((a) => a.getBoundingClientRect().right)),
+          document.getElementById('card').getBoundingClientRect().right,
+          document.querySelectorAll('#alts .alt').length]""")
     assert seen[0] == seen[1] == 390
-    assert seen[2] < seen[3] < seen[4]  # the shape whole, beside the chords to play instead
+    assert seen[2] <= seen[3] and seen[4] > 1  # every diagram of the row whole, inside the card: it wraps
 
 
 # --- an instrument another script draws --------------------------------------------------------------------------

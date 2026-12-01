@@ -161,63 +161,92 @@ def test_from_900_px_wide_the_settings_are_a_rail_beside_the_song(tmp_path, widt
 
 @in_chromium
 @pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
-def test_the_head_clears_the_line_under_it(tmp_path, size):
-    # Its title on one line, and what is set under it, however long that runs, above Transpose and Capo.
-    measure = """(() => { const lines = (el) => { const range = document.createRange(); range.selectNodeContents(el);
-        return [new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, range.getBoundingClientRect().bottom]; };
-      return [lines(document.querySelector('#panel-title'))[0], lines(document.querySelector('#panel-sum'))[1],
-              document.querySelector('#t-row').getBoundingClientRect().top]; })()"""
-    with viewer(tmp_path, written(tmp_path) + "#t=1&mode=mixolydian&capo=11&inst=baritone", **size) as b:
+def test_the_head_is_settings_then_hide_controls_export_and_close_as_icons(tmp_path, size):
+    # The owner's pick of 2026-12-01 (5 A): no line of what is set (the bar says the key); the actions as icons.
+    measure = """(() => { const q = (s) => document.querySelector(s), r = (s) => q(s).getBoundingClientRect();
+      const shown = (e) => e.getClientRects().length > 0;
+      const range = document.createRange(); range.selectNodeContents(q('#panel-title'));
+      return {lines: new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size,
+              head: [...q('#panel .ui-head').querySelectorAll('button, a')].filter(shown).map((e) => [e.id || e.className,
+                e.getAttribute('aria-label'), e.title, e.textContent.trim(), Math.round(e.getBoundingClientRect().width),
+                Math.round(e.getBoundingClientRect().height), e.querySelector('svg') !== null]),
+              level: Math.abs(r('#full-open').top - r('#panel .x').top) <= 1,
+              below: r('#set-key-head').top >= r('#panel .ui-head').bottom,
+              gone: ['panel-sum', 't-row', 'shift', 'reset-t', 'places', 'export-row'].filter((id) => q('#' + id))}; })()"""
+    with viewer(tmp_path, with_files(tmp_path).as_uri() + "#t=1&mode=mixolydian&capo=11&inst=baritone", **size) as b:
         b.click("#more")
-        lines, text, row = b.js(measure)
-    assert lines == 1 and text <= row - 4
+        seen = b.js(measure)
+    assert seen["lines"] == 1 and seen["level"] and seen["below"] and seen["gone"] == []
+    assert [h[:4] for h in seen["head"]] == [
+        ["full-open", "Hide controls", "Hide controls", "", ], ["export-fold", "Export PDF",
+         "Export PDF: F# Mixolydian, capo 11", ""], ["x", "Close", "", "×"]]
+    assert all(h[4] >= 44 and h[5] >= 44 for h in seen["head"])
+    assert all(h[6] for h in seen["head"][:2])  # drawn, not words
 
 
 # --- what the settings hold, top to bottom ------------------------------------------------------------
 
 IN_E = "{title: In E}\n{artist: Synthetic}\n{key: E}\n{comment: Verse}\n[E]la la [A]la la [B7]la la [E]la\n"
 NO_KEY = "{title: Riffs}\n{artist: Synthetic}\n{capo: 1}\n{comment: Verse}\n[N.C.]Made up [Xq]words\n"
-# The settings' head: its title, the line of what is set, and the part of it in bold.
-HEAD = """[document.getElementById('panel-title').textContent, document.getElementById('panel-sum').textContent,
-  (document.querySelector('#panel-sum b') || {}).textContent || '']"""
-# Whether each Reset shows, and whether its stepper's edge says the value differs.
+# What is set, in words, as Export PDF's title says it (version.py's played_label), the settings having no line of it.
+SAID = "document.querySelector('#export, #export-fold').title"
+# Whether Capo's Reset shows, and whether its stepper's edge says the value differs.
 RESETS = """(() => { const q = (s) => document.querySelector(s);
   const shown = (el) => !el.hidden && el.getClientRects().length > 0;
-  return {t: shown(q('#reset-t')), capo: shown(q('#reset-capo')),
-          tMarked: q('#shift').closest('.stepper').classList.contains('changed'),
-          capoMarked: q('#capo-up').closest('.stepper').classList.contains('changed')}; })()"""
-# The settings' Transpose: the key, over the word the bar's key says under it ("capo 2 · +1", "key").
-SHIFT = "document.querySelector('#shift .d').textContent"
-SHIFT_SAID = "[...document.getElementById('shift').children].map((e) => e.textContent)"
+  return {capo: shown(q('#reset-capo')), capoMarked: q('#capo-up').closest('.stepper').classList.contains('changed')}; })()"""
+# The bar's word under its key ("capo 2 · +1", "key").
+SHIFT = "document.querySelector('#key-now .d').textContent"
+# The settings' sections shown, each its heading and the ids of its rows shown.
+SECTIONS = """[...document.querySelectorAll('#panel .set')].filter((s) => s.getClientRects().length > 0).map((s) =>
+  [s.querySelector('.set-head').textContent, [...s.children].filter((r) => !r.classList.contains('set-head')
+    && !r.classList.contains('vh') && r.getClientRects().length > 0 && r.id).map((r) => r.id)])"""
 
 
 def mode(b: Browser, name: str) -> None:
-    """The settings' mode ``name``, pressed."""
-    b.js(f"[...document.querySelectorAll('#modes .chip')].find((c) => c.firstChild.textContent === {name!r}).click()")
+    """The settings' mode ``name``, chosen in its menu as a hand chooses it."""
+    b.js(f"""(() => {{ const m = document.getElementById('mode-pick');
+      m.value = [...m.options].find((o) => o.textContent.split(' · ')[0] === {name!r}).value;
+      m.dispatchEvent(new Event('change', {{bubbles: true}})); }})()""")
 
 
 @in_chromium
-def test_the_settings_head_says_key_mode_capo_and_instrument(tmp_path):
-    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+def test_the_settings_are_key_show_sound_and_screen_under_their_headings(tmp_path):
+    with viewer(tmp_path, with_files(tmp_path, ZH).as_uri()) as b:  # Guitar Pro files, Chinese
         b.click("#more")
-        first = b.js(HEAD)
+        guitar = b.js(SECTIONS)
+    with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#inst=piano") as b:
+        b.click("#more")
+        bare = b.js(SECTIONS)
+    assert guitar == [["Key", ["capo-row", "mode-row"]],
+                      ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row"]],
+                      ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+    # No key, no capo: no Key section; the names' hint says why there are no numerals.
+    assert bare == [["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+
+
+@in_chromium
+def test_export_pdfs_title_says_key_mode_and_capo(tmp_path):
+    with viewer(tmp_path, with_files(tmp_path).as_uri()) as b:
+        b.click("#more")
+        first = b.js(SAID)
         mode(b, "Dorian")
         b.click("#capo-up")
         b.click("#capo-up")
-        chosen = b.js(HEAD)
-    with viewer(tmp_path, written(tmp_path, name="Long") + "#inst=piano") as b:
+        chosen = b.js(SAID)
+    with viewer(tmp_path, with_files(tmp_path, name="Piano").as_uri() + "#inst=piano") as b:
         b.click("#more")
-        piano = b.js(HEAD)
-    with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#t=2") as b:
+        piano = b.js(SAID)
+    with viewer(tmp_path, with_files(tmp_path, NO_KEY, name="Riffs").as_uri() + "#t=2") as b:
         b.click("#more")
-        moved = b.js(HEAD)
-        b.click("#reset-t")
-        unknown = b.js(HEAD)
-    assert first == ["Settings", "E Major · Guitar", "E Major"]
-    assert chosen == ["Settings", "D Dorian · capo 2 · Guitar", "D Dorian"]  # the shapes played, and the capo
-    assert piano == ["Settings", "A Major · Piano", "A Major"]  # G shapes, capo 2: no capo, the key it sounds in
-    assert moved == ["Settings", "Transposed +2 · capo 1 · Guitar", "Transposed +2"]
-    assert unknown == ["Settings", "As written · capo 1 · Guitar", "As written"]
+        moved = b.js(SAID)
+        b.click("#t-down")
+        b.click("#t-down")
+        unknown = b.js(SAID)
+    assert first == "Export PDF: E Major"
+    assert chosen == "Export PDF: D Dorian, capo 2"  # the shapes played, and the capo
+    assert piano == "Export PDF: E Major"
+    assert moved == "Export PDF: Transposed +2, capo 1"
+    assert unknown == "Export PDF: As written, capo 1"
 
 
 @in_chromium
@@ -231,155 +260,83 @@ def test_a_reset_shows_only_while_a_value_differs(tmp_path):
         b.press("Enter")
         back = [b.js(RESETS), b.js("document.getElementById('capo-at').textContent"),
                 b.js("document.activeElement.closest('.stepper') === document.getElementById('capo-up').parentElement")]
-        b.click("#t-up")
-        up = b.js(RESETS)
-    assert sheet == {"t": False, "capo": False, "tMarked": False, "capoMarked": False}
-    assert capo == {"t": False, "capo": True, "tMarked": False, "capoMarked": True}
+    assert sheet == {"capo": False, "capoMarked": False}
+    assert capo == {"capo": True, "capoMarked": True}
     assert back == [sheet, "2", True]  # the focus on the stepper it put back, not lost with the Reset
-    assert up == {"t": True, "capo": False, "tMarked": True, "capoMarked": False}
 
 
 @in_chromium
-def test_transpose_reset_goes_back_to_the_pdfs_transposition(tmp_path):
+def test_reset_all_and_the_key_list_bring_the_transposition_back(tmp_path):
+    # The settings have no Transpose (the owner's pick of 2026-12-01): the bar's key list's key as written goes back to
+    # the sheet as written, Reset all to the PDF's transposition.
     page = tmp_path / "Artist" / "Moved" / "sheet.html"
     page.parent.mkdir(parents=True)
     page.write_text(build_viewer(LONG, transpose=2), encoding="utf-8")
     with viewer(tmp_path, page.as_uri()) as b:
+        pdf = b.js(SHIFT)
+        b.click("#t-down")
+        b.click("#key-now")
+        b.click("#key-items .key-as")
+        written_key = b.js(SHIFT)
         b.click("#more")
-        pdf = [b.js(SHIFT), b.js(RESETS)["t"]]
-        b.click("#t-down")
-        b.click("#t-down")
-        zero = [b.js(SHIFT), b.js(RESETS)["t"]]  # the sheet as written, which the PDF isn't
-        b.js("document.getElementById('reset-t').focus()")
-        b.press("Enter")
-        back = [b.js(SHIFT), b.js(RESETS)["t"]]
-        focus = b.js("document.activeElement.id")
-    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them; transposed by the bar's − alone
-    assert pdf == ["capo 2 · +2", False] and zero == ["capo 2", True] and back == ["capo 2 · +2", False]
-    assert focus == "panel-title"  # the Reset gone, the focus kept in the settings (Transpose has no stepper button)
-
-
-# The settings' Transpose on a phone: each of its lines [its text, whole: no wider than its box (to the fraction of a
-# pixel) and inside the stepper], its word's lines, and whether its stepper is as tall as the Capo's beside it.
-SHIFT_WHOLE = """(() => { const out = document.getElementById('shift'), o = out.getBoundingClientRect();
-  const lines = [...out.children].map((e) => { const text = document.createRange(); text.selectNodeContents(e);
-    const box = e.getBoundingClientRect();
-    return [e.textContent,
-            text.getBoundingClientRect().width <= box.width && box.top >= o.top && box.bottom <= o.bottom]; });
-  const d = document.createRange(); d.selectNodeContents(out.querySelector('.d'));
-  const rows = new Set([...d.getClientRects()].map((r) => Math.round(r.top))).size;
-  const level = out.parentElement.getBoundingClientRect().height
-    === document.getElementById('capo-at').parentElement.getBoundingClientRect().height;
-  return [lines, rows, level]; })()"""
+        b.click("#reset-all")
+        back = b.js(SHIFT)
+    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them
+    assert pdf == "capo 2 · +2" and written_key == "capo 2" and back == "capo 2 · +2"
 
 
 @in_chromium
-def test_the_settings_say_the_transposition_as_the_bar_does(tmp_path):
-    from test_viewer_bar import MINOR  # in Cm, with no capo
-
-    # Heard whole: the key and the word, neither hidden from a screen reader (the settings have no line of their own).
-    assert '<output id="shift"><span class="k">0</span><span class="d"></span></output>' in build_viewer(MINOR)
-    with viewer(tmp_path, written(tmp_path, MINOR) + "#t=2") as b:
-        b.click("#more")
-        moved = b.js(SHIFT_SAID)
-        b.click("#capo-up")
-        b.click("#capo-up")
-        capo = b.js(SHIFT_SAID)  # the capo plays it: the chords as written
-        bar = b.js("[document.querySelector('#key-now .k').textContent, "
-                   "document.querySelector('#key-now .d').textContent]")
-    with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#t=2") as b:
-        b.click("#more")
-        keyless = b.js(SHIFT_SAID)
-    with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#capo=0") as b:
-        b.click("#more")
-        keyless_off = [b.js(SHIFT_SAID), b.js("document.querySelector('#key-now .d').textContent")]
-    assert moved == ["Dm", "+2"] and capo == ["Cm", "capo 2"] and bar == capo
-    assert keyless == ["+2", ""]  # no key to name: how far the chords moved alone
-    assert keyless_off == [["+1", ""], "no capo · +1"]  # its capo off: the chords a fret up, as the bar says
-    # On a 360 px phone, the count with a capo is whole, on one line now that no − and + share its row, its read-out
-    # as tall as the Capo's stepper; on a 390 px one, on one line.
-    for fragment, said, width, rows in (("#t=1", ["Ab", "capo 2 · +1"], 360, 1),
-                                        ("#capo=0", ["A", "no capo · +2"], 360, 1),
-                                        ("#t=1", ["Ab", "capo 2 · +1"], 390, 1)):
-        with viewer(tmp_path, written(tmp_path, UG_CHO, name=f"Narrow{fragment[1:4]}{width}") + fragment, width=width,
-                    height=740) as b:
-            b.click("#more")
-            seen = b.js(SHIFT_WHOLE)
-        assert seen == [[[said[0], True], [said[1], True]], rows, True], (fragment, width, seen)
-
-
-@in_chromium
-def test_transpose_and_capo_share_a_line_at_390px(tmp_path):
+def test_capo_is_a_line_its_stepper_at_the_right_at_390px(tmp_path):
     seen = """(() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
-      return {rows: [r('#t-row').top, r('#capo-row').top], steppers: [r('#shift').top, r('#capo-down').top],
-              between: r('#shift').right <= r('#capo-down').left, page: document.documentElement.scrollWidth}; })()"""
+      return {level: Math.abs((r('#capo-lab').top + r('#capo-lab').bottom) - (r('#capo-down').top + r('#capo-down').bottom)) <= 2,
+              right: Math.round(r('#panel').right - r('#capo-up').right), page: document.documentElement.scrollWidth,
+              stepper: Math.round(r('#capo-up').right - r('#capo-down').left)}; })()"""
     with viewer(tmp_path) as b:
         b.click("#more")
         b.click("#capo-up")  # its Reset shown: nothing moves
         shown = b.js(seen)
         b.click("#reset-capo")
         hidden = b.js(seen)
-    assert shown["rows"][0] == shown["rows"][1] and shown["steppers"][0] == shown["steppers"][1]
-    assert shown["between"] and shown["page"] <= 390
+    assert shown["level"] and shown["right"] <= 24 and shown["page"] <= 390
     assert hidden == shown
 
 
 @in_chromium
-def test_an_instrument_without_a_capo_shows_transpose_alone(tmp_path):
+def test_an_instrument_without_a_capo_has_no_capo_row(tmp_path):
     with viewer(tmp_path, written(tmp_path) + "#inst=piano") as b:
         b.click("#more")
-        seen = b.js("""(() => { const q = (s) => document.querySelector(s), panel = q('#panel');
-          const style = getComputedStyle(panel);
-          return {capo: q('#capo-row').getClientRects().length > 0, width: q('#t-row').getBoundingClientRect().width,
-                  room: panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)}; })()""")
-    assert not seen["capo"] and seen["width"] >= seen["room"] - 1  # the whole width
+        seen = b.js(SECTIONS)
+    assert seen[0] == ["Key", ["mode-row"]]
 
 
-# Each mode's pill: its name, whether it is pressed and the song's own (orig), and its edge: its width and whether
-# it is the accent (the chords' colour); and the line over them: "Mode", what the mode played sounds like.
-MODES = """(() => { const accent = getComputedStyle(document.querySelector('#sheet .c')).color;
-  const pills = [...document.querySelectorAll('#modes .chip')].map((c) => { const s = getComputedStyle(c);
-    return [c.firstChild.textContent, c.getAttribute('aria-pressed'), c.classList.contains('orig'), s.borderTopWidth,
-            s.borderTopColor === accent]; });
-  const line = (el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
-  const label = document.querySelector('#mode-row .lab'), what = document.getElementById('mode-hint');
-  return {pills, label: label.textContent, what: what.textContent, level: Math.abs(line(label) - line(what)) <= 2,
-          said: /as written/i.test(document.getElementById('panel').textContent)}; })()"""
+# Mode's menu: its tag, its options (value, words), the one chosen, its title and the description it is read with.
+MODES = """(() => { const m = document.getElementById('mode-pick');
+  return {tag: m.tagName, options: [...m.options].map((o) => [o.value, o.textContent]), value: m.value, title: m.title,
+          said: document.getElementById(m.getAttribute('aria-describedby')).textContent,
+          label: document.querySelector('label[for="mode-pick"]').textContent,
+          level: Math.abs(m.getBoundingClientRect().top + m.getBoundingClientRect().bottom
+            - document.getElementById('mode-lab').getBoundingClientRect().top
+            - document.getElementById('mode-lab').getBoundingClientRect().bottom) <= 2,
+          written: /as written/i.test(document.getElementById('panel').textContent)}; })()"""
 
 
 @in_chromium
-def test_the_songs_own_mode_is_marked_and_says_no_as_written(tmp_path):
-    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
-        b.click("#more")
-        seen = b.js(MODES)
-    names = [p[0] for p in seen["pills"]]
-    assert names == ["Major", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Minor", "Locrian"]
-    assert seen["pills"][0] == ["Major", "true", True, "2px", True]  # the song's, and chosen: a 2 px accent edge
-    assert all(not p[2] and p[1] == "false" and p[3] == "1px" and not p[4] for p in seen["pills"][1:])
-    assert not seen["said"]
-
-
-@in_chromium
-def test_the_chosen_mode_is_the_accent_and_the_own_one_keeps_its_mark(tmp_path):
-    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
-        b.click("#more")
-        mode(b, "Dorian")
-        seen = b.js(MODES)
-    major, dorian = seen["pills"][:2]
-    assert major == ["Major", "false", True, "2px", False]  # its own, a thicker edge of another colour
-    assert dorian == ["Dorian", "true", False, "1px", True]
-    assert not seen["said"]
-
-
-@in_chromium
-def test_the_mode_line_says_what_it_sounds_like(tmp_path):
+def test_mode_is_a_menu_the_songs_own_said_in_it(tmp_path):
     with viewer(tmp_path, written(tmp_path, IN_E)) as b:
         b.click("#more")
         major = b.js(MODES)
         mode(b, "Dorian")
-        dorian = b.js(MODES)
-    assert [major["label"], major["what"], major["level"]] == ["Mode", "bright, settled", True]
-    assert [dorian["what"], dorian["level"]] == ["minor, brighter 6th", True]
+        dorian = [b.js(MODES), b.js("location.hash"), b.js(SHIFT)]
+        mode(b, "Major")
+        back = b.js("location.hash")
+    assert major["tag"] == "SELECT" and major["label"] == "Mode" and major["level"]
+    assert major["options"] == [["ionian", "Major · the song's own"], ["dorian", "Dorian"], ["phrygian", "Phrygian"],
+                                ["lydian", "Lydian"], ["mixolydian", "Mixolydian"], ["aeolian", "Minor"],
+                                ["locrian", "Locrian"]]
+    assert major["value"] == "ionian" and major["title"] == major["said"] == "bright, settled"
+    assert dorian[0]["value"] == "dorian" and dorian[0]["title"] == dorian[0]["said"] == "minor, brighter 6th"
+    assert "mode=dorian" in dorian[1] and dorian[2] == "key"  # transposes nothing: the key's word only
+    assert "mode=" not in back and not major["written"]
 
 
 # The chord names' segments: the words shown, the words a screen reader hears, pressed, offered (not disabled).
@@ -390,11 +347,12 @@ NAMES = """[...document.querySelectorAll('#names > button')].map((c) => [c.textC
 SWITCHES = """(() => { const accent = getComputedStyle(document.querySelector('#sheet .c')).color;
   const shown = (el) => Boolean(el) && el.getClientRects().length > 0;
   return {switches: [...document.querySelectorAll('#panel .switch')].filter(shown).map((s) => [s.id,
-            s.textContent.replace(/home away pull$/, '').trim(), s.getAttribute('aria-pressed'),
+            s.textContent.trim(), s.getAttribute('aria-pressed'),
             getComputedStyle(s, '::after').backgroundColor === accent]),
           strip: !document.getElementById('strip').hidden, pinyin: document.querySelectorAll('#sheet ruby').length > 0,
           roles: document.documentElement.dataset.roles || 'on',
-          colours: [...document.querySelectorAll('#roles .roles > span')].map((s) => [s.textContent, getComputedStyle(s).color])}; })()"""
+          legend: [document.getElementById('roles').title,
+                   document.getElementById(document.getElementById('roles').getAttribute('aria-describedby')).textContent]}; })()"""
 ZH = "{title: 合成}\n{artist: 示例}\n{key: C}\n{comment: Verse}\n[C]你好 [G]世界\n"
 
 
@@ -425,8 +383,8 @@ def test_role_colours_all_shapes_and_pinyin_are_switches(tmp_path):
     assert [s[2] for s in flipped["switches"]] == ["false", "true", "true"]
     assert [s[3] for s in flipped["switches"]] == [False, True, True]
     assert [flipped[k] for k in ("strip", "pinyin", "roles")] == [True, True, "off"]
-    home, away, pull = first["colours"]  # Role colours, then home, away and pull in their own colours
-    assert [home[0], away[0], pull[0]] == ["home", "away", "pull"] and len({home[1], away[1], pull[1]}) == 3
+    assert first["legend"] == ["Role colours: home, away and pull, each in its colour",
+                               "Home, away and pull, each in its colour."]  # in its tooltip and description
 
 
 @in_chromium
@@ -525,16 +483,19 @@ def test_the_instrument_and_the_strum_share_a_line_and_its_own_rows_follow_it(tm
     assert harp["panel"] >= harp["menu"]["bottom"]  # the harmonica's own rows right under the line
 
 
-# The places to go, in order, as each row says them: its id, its words, the words at its right, and its address.
-PLACES = """(() => { const shown = (el) => el.getClientRects().length > 0;
-  const rows = [...document.querySelectorAll('#places .goto')].filter(shown).map((g) => [g.id,
+# The Guitar Pro rows, in Show, as each says itself: its words, the words at its right, its address and its download's
+# name; and Export PDF in the head: its tag, title and address, and the command's box under the head.
+FILES = """(() => { const shown = (el) => el.getClientRects().length > 0, q = (s) => document.querySelector(s);
+  const rows = [...document.querySelectorAll('#guitar-row .goto')].filter(shown).map((g) => [
     g.querySelector('.goto-lab').textContent, g.querySelector('.goto-v').textContent, g.getAttribute('href'),
     g.getAttribute('download')]);
-  const r = (s) => document.querySelector(s).getBoundingClientRect();
-  return {rows, after: r('#places').top >= r('#inst-line').bottom,
-          file: shown(document.getElementById('export-file')) ? [document.getElementById('export-cmd').textContent,
-            shown(document.getElementById('export-copy'))] : null,
-          expanded: (document.getElementById('export-fold') || {getAttribute() { return null; }}).getAttribute('aria-expanded'),
+  const r = (s) => q(s).getBoundingClientRect();
+  const exp = [q('#export'), q('#export-fold')].find(shown);
+  return {rows, inShow: q('#guitar-row').parentElement.id === 'names-row' && r('#guitar-row').top >= r('#strip-toggle').bottom,
+          export: exp ? [exp.id, exp.tagName, exp.title, exp.getAttribute('href'), exp.closest('.ui-head') !== null] : null,
+          file: shown(q('#export-file')) ? [q('#export-cmd').textContent, shown(q('#export-copy')),
+            r('#export-file').top >= r('#panel .ui-head').bottom] : null,
+          expanded: (q('#export-fold') || {getAttribute() { return null; }}).getAttribute('aria-expanded'),
           page: document.documentElement.scrollWidth}; })()"""
 
 
@@ -547,35 +508,33 @@ def with_files(tmp_path: Path, cho: str = IN_E, name: str = "Files", **options) 
 
 
 @in_chromium
-def test_hide_controls_guitar_pro_and_export_are_the_settings_places(tmp_path):
-    # No Harmony row: Harmony is the overlay's third tab (test_viewer_harmony_tab.py). The Guitar Pro rows: these pages
-    # have no version list (no ``kinds``, as an auto sheet beside a human one), so the settings are their one way.
+def test_guitar_pro_files_are_rows_of_show_and_export_is_an_icon_in_the_head(tmp_path):
+    # The Guitar Pro rows: these pages have no version list (no ``kinds``, as an auto sheet beside a human one), so the
+    # settings are their one way, under Show (the builder's call, ledgered).
     from caracole.viewer import viewer_csp
     from test_viewer_necks import served
 
     with viewer(tmp_path, with_files(tmp_path).as_uri() + "#mode=dorian&capo=2") as b:
         b.click("#more")
-        folded = b.js(PLACES)
+        folded = b.js(FILES)
         b.click("#export-fold")
-        unfolded = b.js(PLACES)
+        unfolded = b.js(FILES)
     sheet = "/Artist/Files/sheet.html"
     with served({sheet: (build_viewer(IN_E, guitar=("guitar-1.gp5",)), viewer_csp)}) as site, \
             viewer(tmp_path, site + sheet + "#t=-2") as b:
         b.click("#more")
-        served_rows = b.js(PLACES)
+        served_rows = b.js(FILES)
     assert folded["rows"] == [
-        ["full-open", "Hide controls", "full screen", None, None],
-        ["", "Guitar Pro tab 1", "download", "guitar-1.gp5", "Synthetic - In E.gp5"],
-        ["", "Guitar Pro tab 2", "download", "guitar-2.gpx", "Synthetic - In E (2).gpx"],
-        ["export-fold", "Export PDF", "D Dorian, capo 2", None, None]]  # the version in words
-    assert folded["after"] and folded["file"] is None and folded["expanded"] == "false" and folded["page"] <= 390
-    assert unfolded["expanded"] == "true" and unfolded["file"][1]  # the command, and Copy
+        ["Guitar Pro tab 1", "download", "guitar-1.gp5", "Synthetic - In E.gp5"],
+        ["Guitar Pro tab 2", "download", "guitar-2.gpx", "Synthetic - In E (2).gpx"]] and folded["inShow"]
+    assert folded["export"] == ["export-fold", "BUTTON", "Export PDF: D Dorian, capo 2", None, True]  # the version
+    assert folded["file"] is None and folded["expanded"] == "false" and folded["page"] <= 390
+    assert unfolded["expanded"] == "true" and unfolded["file"][1:] == [True, True]  # Copy, under the head
     assert unfolded["file"][0] == "caracole render --song 'Synthetic - In E' --version 'mode=dorian&capo=2'"
-    assert [row[:3] for row in served_rows["rows"]] == [
-        ["full-open", "Hide controls", "full screen"], ["", "Guitar Pro tab", "in the browser"],
-        ["export", "Export PDF", "D Major"]]
-    assert served_rows["rows"][1][3] == "/guitar?file=" + "Artist%2FFiles%2Fguitar-1.gp5"
-    assert served_rows["rows"][2][3].startswith("/export.pdf?sheet=Artist%2FFiles%2Fsheet.html&t=-2")
+    assert [row[:2] for row in served_rows["rows"]] == [["Guitar Pro tab", "in the browser"]]
+    assert served_rows["rows"][0][2] == "/guitar?file=" + "Artist%2FFiles%2Fguitar-1.gp5"
+    assert served_rows["export"][:3] == ["export", "A", "Export PDF: D Major"]
+    assert served_rows["export"][3].startswith("/export.pdf?sheet=Artist%2FFiles%2Fsheet.html&t=-2")
 
 
 @in_chromium
@@ -586,12 +545,12 @@ def test_reset_everything_is_last_and_quiet(tmp_path):
           const shown = [...q('#panel').querySelectorAll('a[href], button, select')].filter((e) => e.getClientRects().length);
           const r = reset.getBoundingClientRect(), panel = q('#panel').getBoundingClientRect();
           return {last: shown[shown.length - 1] === reset, centred: Math.abs((r.left + r.right) - (panel.left + panel.right)) <= 2,
-                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#panel-sum')).color,
+                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#set-key-head')).color,
                   ruled: getComputedStyle(reset.parentElement).borderTopStyle === 'solid'}; })()""")
         b.click("#reset-all")
-        after = [b.js(SHIFT), b.js("location.hash"), b.js(HEAD)[1]]
+        after = [b.js(SHIFT), b.js("location.hash"), b.js(SAID)]
     assert seen == {"last": True, "centred": True, "quiet": True, "ruled": True}
-    assert after == ["key", "", "E Major · Guitar"]
+    assert after == ["key", "", "Export PDF: E Major"]
 
 
 @in_chromium
@@ -603,17 +562,17 @@ def test_the_songbook_has_the_same_panel_without_export(tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
     parts = """(() => { const shown = (id) => { const e = document.getElementById(id); return Boolean(e) && e.getClientRects().length > 0; };
-      return ['t-row', 'capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'insts', 'volumes',
-              'export-row', 'export', 'export-fold', 'reset-all'].filter(shown); })()"""
+      return ['capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'insts', 'volumes', 'full-open',
+              'export', 'export-fold', 'reset-all'].filter(shown); })()"""
     with viewer(tmp_path, path.as_uri() + "#song-1") as b:
         b.click("#more")
-        first = [b.js(parts), b.js(HEAD)[1]]
+        first = [b.js(parts), b.js("document.querySelector('#key-now .k').textContent")]
         to_song(b, 2)
         b.click("#more")
-        second = [b.js(parts), b.js(HEAD)[1]]
-    every = ["t-row", "capo-row", "mode-row", "names", "roles", "strip-toggle", "insts", "volumes", "reset-all"]
-    assert first == [every, "G Major · capo 2 · Guitar"]
-    assert second == [every, "E Major · Guitar"]  # the head follows the song shown
+        second = [b.js(parts), b.js("document.querySelector('#key-now .k').textContent")]
+    every = ["capo-row", "mode-row", "names", "roles", "strip-toggle", "insts", "volumes", "full-open", "reset-all"]
+    assert first == [every, "G"]
+    assert second == [every, "E"]  # the key follows the song shown
 
 
 @in_chromium
@@ -626,7 +585,7 @@ def test_on_a_phone_every_control_of_the_settings_is_a_thumbs_target(tmp_path):
         shown = b.js("[...document.querySelectorAll('#panel button, #panel a[href], #panel select')]"
                      ".filter((e) => e.checkVisibility()).length")
         sideways = b.js("document.documentElement.scrollWidth > innerWidth")
-    assert small == [] and shown > 30 and not sideways
+    assert small == [] and shown > 20 and not sideways
 
 
 # --- a chord's card ------------------------------------------------------------------------------------
@@ -649,7 +608,7 @@ def test_on_a_phone_a_chords_card_docks_and_the_next_chord_tapped_fills_it(tmp_p
     card, bar = first["card"], first["bar"]
     assert first["name"] == "G" and not first["inert"] and not first["scrim"]
     assert card["bottom"] == bar["top"] and card["left"] == 0 and card["right"] == 390  # docked on the bar
-    assert 150 <= card["height"] <= 290  # about a third of the screen: most of the song stays in view
+    assert 150 <= card["height"] <= 330  # under two fifths of the screen: most of the song stays in view
     assert min(sizes) >= 44
     assert second["name"] == "D" and second["card"] == card  # filled in place, holding still
     assert scrolled["y"] >= second["y"] + 150 and scrolled["card"] == card  # the song scrolls under it
@@ -719,7 +678,7 @@ def test_an_open_card_follows_the_key_and_the_mode(tmp_path):
         up = b.js("[document.querySelector('#card-name').textContent,"
                   " document.querySelector('#diagram svg').getAttribute('aria-label')]")
         b.click("#more")
-        b.js("[...document.querySelectorAll('#modes .chip')].find((c) => c.firstChild.textContent === 'Minor').click()")
+        mode(b, "Minor")
         minor = look(b)
         sheet = b.js("window.picked.textContent")
     assert up == ["Ab", "Ab"]
@@ -752,11 +711,12 @@ def test_while_the_song_scrolls_by_itself_a_card_docks_on_the_bar_under_the_pill
     assert closed["card"] is None and closed["bar"] is None and closed["pill"] == alone["pill"]
 
 
-# The card's notes, each with its interval, and its scale for a solo: its name and its notes.
-NOTES = """({notes: [...document.querySelectorAll('#card-tones .tn')].map((t) => [t.firstChild.textContent,
-    t.querySelector('small').textContent]),
+# The card's notes, each with its interval (its title), and its scale for a solo: its name and its notes (its title);
+# and the line they share, as it reads.
+NOTES = """({notes: [...document.querySelectorAll('#card-tones .tn')].map((t) => [t.textContent, t.title]),
   scale: document.querySelector('#card-scale .sn') ? [document.querySelector('#card-scale .sn').textContent,
-    document.querySelector('#card-scale .sx').textContent] : null,
+    document.getElementById('card-scale').title.split(': ')[1]] : null,
+  line: document.getElementById('card-notes').textContent,
   name: document.getElementById('card-name').textContent,
   box: (() => { const r = document.getElementById('card').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })()})"""
 IN_C = "{title: Notes}\n{artist: Synthetic}\n{key: C}\n{comment: Verse}\n[C]made [Dm7]up [G7]words [C]here\n"
@@ -771,16 +731,74 @@ def test_a_chords_card_lists_its_notes_and_the_scale_for_a_solo_over_it(tmp_path
         b.click("#t-up")
         b.click("#t-up")
         em7 = b.js(NOTES)
-        b.js("document.querySelectorAll('#alts .chip')[1].click()")  # an alternative, tried
+        b.js("document.querySelectorAll('#alts .alt')[1].click()")  # an alternative, tried
         tried = b.js(NOTES)
         targets = b.js(small_targets(".foot *"))
     assert dm7["notes"] == [["D", "R"], ["F", "♭3"], ["A", "5"], ["C", "♭7"]]
     assert dm7["scale"] == ["D Dorian", "D E F G A B C"]
+    assert dm7["line"] == "D · F · A · C · D Dorian"  # one line (the owner's 6 G)
     assert em7["name"] == "Em7" and em7["notes"] == [["E", "R"], ["G", "♭3"], ["B", "5"], ["D", "♭7"]]
     assert em7["scale"] == ["E Dorian", "E F# G A B C# D"]
     assert tried["name"] != "Em7" and tried["notes"] and tried["notes"] != em7["notes"] and tried["scale"]
     assert dm7["box"] == em7["box"] == tried["box"]  # the card holds still from chord to chord
     assert targets == []
+
+
+# The card's row: each chord's button [its name, pressed, written, its picture drawn, its count, its name for a screen
+# reader, its Tab stop]; the card's edges; what is gone.
+ROW = """(() => { const card = document.getElementById('card').getBoundingClientRect();
+  const all = [...document.querySelectorAll('#alts .alt')];
+  return {row: all.map((b) => [b.querySelector('.alt-name').textContent, b.getAttribute('aria-pressed'),
+            b.classList.contains('written'), b.querySelector('svg') !== null,
+            b.querySelector('.count') ? b.querySelector('.count').textContent : null, b.getAttribute('aria-label'),
+            b.tabIndex]),
+          inside: all.every((b) => { const r = b.getBoundingClientRect(); return r.left >= card.left - 1
+            && r.right <= card.right + 1; }),
+          rows: new Set(all.map((b) => Math.round(b.getBoundingClientRect().top))).size,
+          big: all.every((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44),
+          shown: document.querySelector('#alts .alt[aria-pressed="true"] #diagram') !== null,
+          ringed: getComputedStyle(document.querySelector('#alts .alt[aria-pressed="true"]')).outlineStyle,
+          gone: ['prev', 'next', 'alts-title'].filter((id) => document.getElementById(id)),
+          tip: (() => { const t = document.getElementById('card-tip');
+            return [t.getAttribute('aria-label'), t.title, t.textContent.trim(), t.querySelector('svg') !== null]; })(),
+          name: document.getElementById('card-name').textContent,
+          focus: document.activeElement && document.activeElement.querySelector
+            ? (document.activeElement.querySelector('.alt-name') || {}).textContent || document.activeElement.id : null}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
+def test_the_cards_chords_are_one_row_of_diagrams_a_tap_uses_one_or_shows_its_next_shape(tmp_path, size):
+    # The owner's pick of 2026-12-01 (6 G): the chord as written first, ringed; every alternative drawn beside it.
+    with viewer(tmp_path, written(tmp_path, IN_C), **size) as b:
+        b.js("document.querySelector('#sheet .c').click()")  # C
+        assert b.wait("!document.getElementById('card').hidden")
+        first = b.js(ROW)
+        b.click("#alts .alt[aria-pressed='true']")  # the one shown again: its next shape
+        second = b.js(ROW)
+        count = int(first["row"][0][4].split(" of ")[1])
+        for _ in range(count - 1):
+            b.click("#alts .alt[aria-pressed='true']")
+        round_ = b.js(ROW)
+        b.click("#alts .alt:nth-child(2)")  # another: used
+        other = b.js(ROW)
+        b.js("document.querySelector('#alts .alt[aria-pressed=\"true\"]').focus()")
+        b.press("ArrowRight")
+        right = b.js(ROW)
+        b.press("ArrowLeft")
+        b.press("ArrowLeft")
+        left = b.js(ROW)
+    names = [r[0] for r in first["row"]]
+    assert names[0] == "C" and len(names) > 3 and first["row"][0][1:4] == ["true", True, True]
+    assert all(r[1] == "false" and not r[2] and r[3] and r[4] is None and r[6] == -1 for r in first["row"][1:])
+    assert first["row"][0][4] == f"1 of {count}" and first["row"][0][5] == f"C, shape 1 of {count}" and count > 1
+    assert first["row"][0][6] == 0  # the row one Tab stop, on the one shown
+    assert first["inside"] and first["big"] and first["shown"] and first["ringed"] == "solid" and first["gone"] == []
+    assert first["tip"] == ["Circle & keyboard", "Circle & keyboard", "", True]
+    assert second["row"][0][4] == f"2 of {count}" and round_["row"][0][4] == f"1 of {count}"  # round to the first
+    assert other["name"] == names[1] and other["row"][1][1] == "true" and other["row"][0][1] == "false"
+    assert other["row"][0][4] is None  # the written one now a diagram of its first shape, no count
+    assert right["focus"] == names[2] and left["focus"] == names[0]  # the arrows go along the row
 
 
 @in_chromium
@@ -789,7 +807,7 @@ def test_a_card_for_a_chord_caracole_cant_read_lists_no_notes(tmp_path):
         b.js("document.querySelector('#sheet .c').click()")
         assert b.wait("!document.getElementById('card').hidden")
         seen = b.js(NOTES)
-    assert seen["notes"] == [] and seen["scale"] is None and seen["name"] == "N.C."
+    assert seen["notes"] == [] and seen["scale"] is None and seen["name"] == "N.C." and seen["line"] == ""
 
 
 # --- both open: Escape, and the focus ---------------------------------------------------------------------
@@ -836,7 +854,7 @@ def test_the_card_comes_after_its_chord_in_the_focus_order(tmp_path):
         refilled = look(b)
         tab(b, back=True)
         back = b.js("chords.indexOf(document.activeElement)")
-    assert "next" in inside and len(inside) >= 3  # its own buttons first...
+    assert "alt written" in inside and len(inside) >= 3  # its own buttons first (its row one stop)...
     assert landed == 2  # ...then the chord after the one that opened it, not the end of the page
     assert refilled["focus"] == "card-name" and refilled["name"] == "Em"
     assert back == 2  # and back out to its chord
@@ -845,30 +863,27 @@ def test_the_card_comes_after_its_chord_in_the_focus_order(tmp_path):
 @in_chromium
 @pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
 def test_a_chip_pressed_keeps_the_focus_though_its_row_is_drawn_anew(tmp_path, size):
-    # The capo's frets, the modes and the card's chords are drawn anew as one is pressed: the focus stays
+    # The capo's frets and the card's chords are drawn anew as one is pressed: the focus stays
     # on the one pressed, in the settings or the card, not on the page behind them.
-    focused = """(() => { const a = document.activeElement, row = a && a.closest('.chips');
-      return row ? [row.id, a.firstChild.textContent, a.getAttribute('aria-pressed')] : [a ? a.tagName : null]; })()"""
+    focused = """(() => { const a = document.activeElement, row = a && a.closest('.chips, .alt-row');
+      return row ? [row.id, a.querySelector('.alt-name') ? a.querySelector('.alt-name').textContent : a.firstChild.textContent,
+                    a.getAttribute('aria-pressed')] : [a ? a.tagName : null]; })()"""
     with viewer(tmp_path, written(tmp_path) + "#t=1", **size) as b:  # in Ab: frets to suggest
         b.js("document.querySelector('#more').focus()")
         b.press("Enter")
         b.js("document.querySelector('#capo .chip').focus()")
         b.press("Enter")
         capo = b.js(focused)
-        b.js("[...document.querySelectorAll('#modes .chip')].find((c) => c.firstChild.textContent === 'Dorian').focus()")
-        b.press("Enter")
-        mode = b.js(focused)
         b.js("document.querySelectorAll('#sheet .c')[0].focus()")
         b.press("Enter")  # its card
-        name = b.js("document.querySelectorAll('#alts .chip')[1].firstChild.textContent")
-        b.js("document.querySelectorAll('#alts .chip')[1].focus()")
+        name = b.js("document.querySelectorAll('#alts .alt')[1].querySelector('.alt-name').textContent")
+        b.js("document.querySelectorAll('#alts .alt')[1].focus()")
         b.press("Enter")
         alt = b.js(focused)
         b.js("document.querySelector('#use').focus()")  # Play it for every one
         b.press("Enter")
         used = b.js(focused)
     assert capo == ["capo", "Capo 1", "true"]
-    assert mode == ["modes", "Dorian", "true"]
     assert alt == ["alts", name, "true"]
     assert used == ["alts", name, "true"]  # Play … hides once played: the focus on the chord played
 
@@ -906,8 +921,8 @@ def test_the_file_viewer_shows_the_command_to_export(tmp_path):
     # A page opened from the disk has no server to ask: the settings say what to run, with Copy.
     with viewer(tmp_path, written(tmp_path) + "#t=2&capo=1&fs=20") as b:
         b.js("document.querySelector('#more').click()")
-        folded = b.js("[document.getElementById('export-file').hidden, document.getElementById('export-fold').textContent]")
-        b.click("#export-fold")  # Export PDF's row unfolds it
+        folded = b.js("[document.getElementById('export-file').hidden, document.getElementById('export-fold').title]")
+        b.click("#export-fold")  # Export PDF's icon unfolds it
         shown = b.js("""(() => {
           const q = (s) => document.querySelector(s);
           const box = (el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; };
@@ -917,7 +932,7 @@ def test_the_file_viewer_shows_the_command_to_export(tmp_path):
         })()""")
         b.js("document.querySelector('#t-up').click()")
         moved = b.js("document.querySelector('#export-cmd').textContent")
-    assert folded == [True, "Export PDFBb Major, capo 1"]  # G shapes with capo 2, up two, on capo 1: Bb shapes
+    assert folded == [True, "Export PDF: Bb Major, capo 1"]  # G shapes with capo 2, up two, on capo 1: Bb shapes
     assert shown["cmd"] == "caracole render --song 'Synthetic - Long Song' --version 't=2&capo=1'"
     assert shown["link"] is True and shown["cmdSeen"] and not shown["sideways"]
     assert "--mine" in shown["hint"]  # and how to make it the song's own version

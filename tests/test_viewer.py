@@ -557,16 +557,17 @@ def test_the_script_runs_and_leaves_the_sheet_as_written(tmp_path):
 @in_chromium
 @pytest.mark.parametrize(
     ("cho", "label", "set"),
-    [(UG_CHO, "G shapes · capo 2 · sounds A", "G Major · capo 2 · Guitar"),
-     (WALL, "Em shapes · capo 2 · sounds F#m", "E Minor · capo 2 · Guitar"), (MINOR, "Key Cm", "C Minor · Guitar")],
+    [(UG_CHO, "G shapes · capo 2 · sounds A", "Export PDF: G Major, capo 2"),
+     (WALL, "Em shapes · capo 2 · sounds F#m", "Export PDF: E Minor, capo 2"), (MINOR, "Key Cm", "Export PDF: C Minor")],
     ids=["capo", "capo-on-open-shapes", "no-capo"],
 )
 def test_the_bar_and_the_settings_say_what_the_key_line_says(tmp_path, cho, label, set):
     # The bar (to a screen reader, whole) says what the header's Capo and Key lines say: the shapes, the capo and the
-    # key the song sounds in. The settings' head says what is set: the shapes played, the capo and the instrument.
+    # key the song sounds in. Export PDF's title says what is set: the shapes played and the capo.
     html = build_viewer(cho)
     said, heading, summary = run_in_page(html, tmp_path, """
-      out = [q("#key-full").textContent, q("#panel-title").textContent, q("#panel-sum").textContent];
+      out = [q("#key-full").textContent, q("#panel-title").textContent,
+             (q("#export-fold:not([hidden])") || q("#export")).title];
     """)
     assert said == label and heading == "Settings" and summary == set
 
@@ -755,7 +756,8 @@ def test_the_capo_control_fits_a_phone_and_holds_still(tmp_path):
         return page.as_uri()
 
     box = "(() => { const r = document.querySelector('%s').getBoundingClientRect(); return [r.top, r.width, r.height]; })()"
-    said = "[document.querySelector('#panel-sum').textContent, document.querySelector('#reset-capo').hidden]"
+    said = ("[(document.querySelector('#export-fold:not([hidden])') || document.querySelector('#export')).title, "
+            "document.querySelector('#reset-capo').hidden]")
     with Chromium(tmp_path / "profile") as browser:
         tab = phone_tab(browser, written("Wall", WALL))
         tab.click("#more")
@@ -790,8 +792,10 @@ def test_tapping_a_chord_shows_its_shapes_and_alternatives(tmp_path):
     card = re.search(r'<section class="sheet-ui card[^"]*" id="card"([^>]*)>(.*?)</section>', dom, re.S)
     assert "hidden" not in card.group(1)
     assert '<h2 id="card-name" tabindex="-1">G</h2>' in card.group(2)
-    assert "<svg" in card.group(2) and card.group(2).count('class="dg-dot"') == 3  # 320003
-    assert ">Gmaj7</button>" in card.group(2) and ">Em</button>" in card.group(2)
+    shown = re.search(r'<button type="button" class="alt written" aria-pressed="true"[^>]*>(.*?)</button>', card.group(2),
+                      re.S).group(1)
+    assert "<svg" in shown and shown.count('class="dg-dot"') == 3  # 320003, the chord as written, shown
+    assert '<span class="alt-name">Gmaj7</span>' in card.group(2) and '<span class="alt-name">Em</span>' in card.group(2)
 
 
 # Taps through the page as a guitarist would; run after the page's own script.
@@ -803,7 +807,7 @@ window.addEventListener("load", () => {
     .find((b) => b.firstChild.textContent === text);
   q('#sheet .c[data-c="0"]').click();
   out.push(q("#card-name").textContent, q("#card").hidden);
-  chip("#alts", "Em").click();
+  [...document.querySelectorAll("#alts .alt")].find((b) => b.querySelector(".alt-name").textContent === "Em").click();
   out.push(q("#card-name").textContent, q("#use").textContent);
   q("#use").click();
   const g = q('#sheet .c[data-c="0"]');
@@ -813,7 +817,7 @@ window.addEventListener("load", () => {
   q("#t-up").click();
   q("#t-up").click();
   out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent, q("#key-full").textContent);
-  chip("#modes", "Minor").click();
+  (() => { const m = document.querySelector("#mode-pick"); m.value = "aeolian"; m.dispatchEvent(new Event("change", {bubbles: true})); })();
   out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent);
   q("#reset-all").click();
   out.push(g.textContent, q('#sheet .c[data-c="1"]').textContent);
@@ -864,7 +868,7 @@ def test_the_address_keeps_where_the_song_is_played(tmp_path):
       q("#t-up").click();
       q("#t-up").click();
       const up = location.hash;
-      [...document.querySelectorAll("#modes .chip")].find((b) => b.firstChild.textContent === "Minor").click();
+      (() => { const m = document.querySelector("#mode-pick"); m.value = "aeolian"; m.dispatchEvent(new Event("change", {bubbles: true})); })();
       const minor = location.hash;
       q("#reset-all").click();
       out = [before, up, minor, location.hash];
@@ -972,7 +976,7 @@ def test_a_chosen_chord_is_kept_as_itself_not_as_its_place_in_a_list(tmp_path):
       const shown = [0, 1, 2].map((i) => sheet(i).textContent);
       const changed = [0, 1, 2].map((i) => sheet(i).classList.contains("changed"));
       sheet(3).click();  // C: play its first alternative everywhere
-      [...document.querySelectorAll("#alts .chip")][1].click();
+      [...document.querySelectorAll("#alts .alt")][1].click();
       q("#use").click();
       const kept = JSON.parse(localStorage.getItem("caracole-viewer:" + location.pathname));
       out = [shown, changed, kept.alt.ionian["3"]];
@@ -1094,8 +1098,8 @@ def test_a_chord_caracole_cant_read_is_left_as_written(tmp_path):
 def test_the_address_keeps_a_chords_chosen_position(tmp_path):
     # at=<chord>.<position>, read back on a reload; the strip draws that chord's shape.
     body = """
-      q("#next").click();
-      q("#next").click();
+      q('#alts .alt[aria-pressed="true"]').click();
+      q('#alts .alt[aria-pressed="true"]').click();
       out = [location.hash, q("#card-name").textContent];
     """
     hash_, name = run_in_page(build_viewer(UG_CHO), tmp_path, body, "#chord=3")
@@ -1103,15 +1107,15 @@ def test_the_address_keeps_a_chords_chosen_position(tmp_path):
     strip = """
       if (q("#strip").hidden) q("#strip-toggle").click();
       out = [location.hash, q("#card-name").textContent, q("#strip").children[3].querySelector("svg").outerHTML,
-             q("#diagram .count").textContent];
+             q("#alts .count").textContent];
     """
     again = run_in_page(build_viewer(UG_CHO), tmp_path, strip, "#chord=3&at=3.2")
     usual = run_in_page(build_viewer(UG_CHO), tmp_path, strip, "#chord=3")
     assert again[:2] == ["#chord=3&at=3.2", "C"] and again[3].startswith("3 of ")
     assert usual[3].startswith("1 of ") and again[2] != usual[2]  # the strip draws the chosen shape
     first = run_in_page(build_viewer(UG_CHO), tmp_path, """
-      q("#next").click();
-      q("#prev").click();
+      const n = Number(q("#alts .count").textContent.split(" of ")[1]);
+      for (let k = 0; k < n; k++) q('#alts .alt[aria-pressed="true"]').click();  // round to its first shape
       out = location.hash;
     """, "#chord=3")
     assert first == "#chord=3"  # position 0 is the usual one: left out
@@ -1127,7 +1131,7 @@ def test_the_address_keeps_a_chords_chosen_position(tmp_path):
 def test_the_address_keeps_a_swap(tmp_path):
     body = """
       q('#sheet .c[data-c="0"]').click();
-      [...document.querySelectorAll("#alts .chip")].find((b) => b.textContent.startsWith("Gmaj7")).click();
+      [...document.querySelectorAll("#alts .alt")].find((b) => b.querySelector(".alt-name").textContent === "Gmaj7").click();
       q("#use").click();
       out = [location.hash, q('#sheet .c[data-c="0"]').textContent];
     """

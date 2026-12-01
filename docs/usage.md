@@ -1393,7 +1393,7 @@ in overrides.toml, keeping your comments, and says so:
 
 See `[version]` in [overrides.toml](#overridestoml-your-decisions).
 
-In the sheet viewer, **Export PDF** under ⋯ does the export. On [`caracole serve`](#caracole-serve)
+In the sheet viewer, **Export PDF** in the settings' head (under ⋯) does the export. On [`caracole serve`](#caracole-serve)
 it downloads the PDF and writes nothing into the library. If you changed the key, mode, capo, a
 chord or a shape, it asks first, and **Make mine** queues this command. Opened from a file, the
 viewer shows the command to run instead.
@@ -2253,7 +2253,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 
 ×, Escape or the browser's Back closes the panel on top.
 
-**Hide controls**, in the settings, or a double tap beside the song gives the song the whole
+**Hide controls**, in the settings' head, or a double tap beside the song gives the song the whole
 screen. Tap the handle at the foot to get the controls back. A phone on its side does this by
 itself.
 
@@ -2264,14 +2264,17 @@ them like any page. Focused controls still answer Space, Enter and Escape.
 
 Tap a chord to hear it and open its card. The card has:
 
-- Its shapes: any the sheet gives ("As the tab plays it"), then up to four from chords-db. Swipe
-  or use ‹ › for the next.
-- Its notes with their intervals (C7: C R, E 3, G 5, Bb ♭7) and a scale to solo over it (Dm7 in C:
-  D Dorian).
-- **Instead, in the key**: chords to play in its place, such as a seventh on the same root or a
-  chord that shares most of its notes (Am or Em for C). Tap one to see its shapes, then play it
-  for every such chord in the song. Changed chords are underlined.
-- **Circle & keyboard**: its notes on a circle of the twelve notes, or on a keyboard.
+- One row of small diagrams: the chord as written first, then the chords to play in its place in
+  the key, such as a seventh on the same root or a chord that shares most of its notes (Am or Em
+  for C). The one shown is ringed. Tap another to see and hear it, then play it for every such
+  chord in the song with the button under the row. Changed chords are underlined.
+- Tap the one shown again for its next shape: any the sheet gives ("As the tab plays it"), then up
+  to four from chords-db. Under it, "2 of 4" says which. The arrow keys move along the row.
+- One line of its notes (C7: C · E · G · Bb, their intervals in the tooltip) and, in bold, a scale
+  to solo over it (Dm7 in C: D Dorian, its notes in the tooltip).
+- **Circle & keyboard**, an icon by ×: its notes on a circle of the twelve notes, or on a keyboard.
+
+On a piano, a harmonica or a wind instrument, each diagram is that instrument's own picture.
 
 A sheet gives a shape in the tab's chord legend (`Cadd9 (x32033)`) or in a ChordPro `{define}`.
 It counts only for the chord as written. Once you transpose or move the capo, you get
@@ -2284,20 +2287,30 @@ set to silent may stay silent.
 
 #### The settings
 
-| Setting | What it does |
-|---|---|
-| **Transpose** | Shows the key you play in (you transpose with − and + on the bar). ↺ Reset goes back to the song's `[transpose]`. |
-| **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
-| **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
-| **Mode** | Another mode on the same tonic, such as C major or C Dorian for C minor. Each chord moves to the same degree of the new scale, so Ab becomes Am. |
-| **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off. |
-| **Instrument** | How chords are drawn and heard (below). |
-| **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
-| **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
-| **Guitar Pro tab ↗** | Only on a page whose list of versions has no Guitar Pro group (an auto sheet kept beside a human one): one row for each of the song's Guitar Pro files. With `caracole serve` the file opens in the browser; from the folder it downloads. |
-| **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
-| **Export PDF** | With `caracole serve`, downloads a PDF of the song as you play it now, on the instrument shown. **Make mine** also saves that as the song's own version (`[version]`), where the page then starts. From the folder you get the [`caracole render --version`](#one-step-at-a-time) command to copy. |
-| **Reset all** | Puts the key, the mode, the capo and the swapped chords back where the page starts. It also shows the necks, hides the pinyin and returns to Simplified. It leaves the instrument and the screen minutes. |
+The settings' head has **Hide controls** (four corners) and, on a sheet, **Export PDF** (an arrow
+into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections.
+
+| Section | Setting | What it does |
+|---|---|---|
+| Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
+| Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
+| Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
+| Show | **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off; its tooltip names them (home, away, pull). |
+| Show | **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
+| Show | **Guitar Pro tab ↗** | Only on a page whose list of versions has no Guitar Pro group (an auto sheet kept beside a human one): one row for each of the song's Guitar Pro files. With `caracole serve` the file opens in the browser; from the folder it downloads. |
+| Show | **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
+| Sound | **Instrument** | How chords are drawn and heard (below), and the strum's loudness. |
+| Screen | **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
+
+**Export PDF**, with `caracole serve`, downloads a PDF of the song as you play it now, on the
+instrument shown. **Make mine** also saves that as the song's own version (`[version]`), where the
+page then starts. From the folder it unfolds the [`caracole render --version`](#one-step-at-a-time)
+command to copy.
+
+**Reset all**, at the foot, puts the key, the mode, the capo and the swapped chords back where the
+page starts (the key to the song's `[transpose]`). It also shows the necks, hides the pinyin and
+returns to Simplified. It leaves the instrument and the screen minutes. To go back to the key as
+written, tap the key on the bar and pick its first key.
 
 **Numerals** say what each chord is in the key: in C major, C F G Am are I IV V vi. Their colour
 is the chord's role: home (I, iii, vi) green, moving away (IV, ii) blue, pulling home (V, vii°)

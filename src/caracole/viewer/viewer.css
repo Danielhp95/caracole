@@ -702,18 +702,30 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .ui-head h2:focus { outline: none; }  /* where focus lands as it opens; not a control */
 .x { flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none;
   color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
-/* The settings (#panel): grouped by space, a rule between the groups. Its head is "Settings" and, under it, what is
-   set ("D Dorian · capo 2 · Guitar"), the key and mode in bold, wrapping rather than widening the panel. */
-#panel .ui-head { align-items: flex-start; padding-bottom: 2px; }
-.ui-title { flex: 1 1 auto; min-width: 0; padding-top: 8px; }
-#panel .ui-head h2 { display: block; min-height: 0; font-size: 1.1rem; }
-.sum { margin: 2px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
-.sum b { color: var(--text); font-weight: 650; }
-/* Transpose and Capo side by side, each labelled over its stepper; Transpose alone, on an instrument with no capo,
-   takes the whole width. A Reset by the label while the value differs, in a line as tall with it as without, so the
-   steppers never move; the stepper's edge then in the accent. */
-.pair { display: flex; gap: 12px; margin: 6px 0 12px; }
-.num { flex: 1 1 0; min-width: 0; }
+/* The settings (#panel): four sections under small headings (Key, Show, Sound, Screen: the owner's pick of
+   2026-12-01). Its head is "Settings", then its actions as icons, Hide controls and on a sheet Export PDF, then ×. */
+#panel .ui-head { padding-bottom: 2px; }
+#panel .ui-head h2 { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; }
+.head-acts { flex: none; display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.head-acts .x { margin-left: 0; }
+.head-icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+.head-icon[hidden] { display: none; }
+.head-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
+  stroke-linejoin: round; }
+.head-icon[aria-expanded="true"] { color: var(--accent); }
+/* A section: its heading small and muted, as the Sites table's; the sections apart by space, no rule. */
+.set { margin-bottom: 8px; }
+.set-head { margin: 10px 0 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; }
+#set-key .set-head { margin-top: 4px; }
+/* Capo, labelled over its stepper, a Reset by the label while the value differs, in a line as tall with it as
+   without, so the stepper never moves; the stepper's edge then in the accent. */
+.num { min-width: 0; margin-bottom: 12px; }
+#capo-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+#capo-row .num-top { justify-content: flex-start; gap: 10px; margin-bottom: 0; color: var(--text); font-size: .92rem;
+  font-weight: 400; }
+#capo-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
 .num-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px;
   margin-bottom: 5px; color: var(--muted); font-size: .84rem; font-weight: 600; }
 .undo { display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; border-radius: 6px;
@@ -729,16 +741,6 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 #panel .stepper button:focus-visible { outline-offset: -3px; }
 #panel .stepper output { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0;
   padding: 0 2px; border-inline: 1px solid var(--border); text-align: center; line-height: 1.2; font-weight: 700; }
-/* Transpose's, a read-out alone (the bar's − and + transpose): as tall as the Capo's stepper beside it, no rules. */
-#panel #t-row .stepper output { min-height: 36px; border-inline: 0; }
-/* Transpose's value as the bar's key says it: the key, and under it what changed ("capo 2 · +1", "key"). */
-#panel .stepper output .k, #panel .stepper output .d { display: block; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; }
-/* The word wraps where one line has no room ("capo 2 ·" over "+1" on a 360 px phone), close enough that the three
-   lines keep within the stepper's height; never clipped (its words are short: none is cut). */
-#panel .stepper output .d { overflow: visible; color: var(--muted); font-size: .72rem; font-weight: 400;
-  line-height: 1.05; white-space: normal; }
-#panel .stepper output .d:empty { display: none; }
 /* The easier capos and an instrument's easy keys, under them: a small label, then the pills. */
 .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 12px; }
 .opts-lab { color: var(--muted); font-size: .8rem; font-weight: 600; }
@@ -765,10 +767,13 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .keys12 > button[aria-pressed="true"] { border: 2px solid var(--accent); }
 @media (hover: hover) { .keys12 > button:not([aria-pressed="true"]):hover { background: var(--raised); } }
 @media (pointer: coarse) { .keys12 > button { height: 48px; } }
-.modes { margin-bottom: 12px; }
-.modeline { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
-.modeline .lab { min-width: 0; font-size: .84rem; }
-.what { color: var(--muted); font-size: .8rem; text-align: end; }
+/* Mode: its label, and at its right a menu of the modes (the platform's own, its arrow drawn, as the instrument's). */
+.modes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.modes .lab { min-width: 0; font-size: .92rem; font-weight: 400; color: var(--text); }
+.pick { position: relative; flex: 0 1 auto; min-width: 0; }
+.pick::after, .inst-pick::after { content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px;
+  margin-top: -5px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+  pointer-events: none; }
 /* A rule between the groups, across the whole panel (--pad: the panel's own padding at the side). */
 #panel { --pad: 16px; }
 .ruled { margin-inline: calc(-1 * var(--pad)); padding: 10px var(--pad) 0; border-top: 1px solid var(--border); }
@@ -793,10 +798,6 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   background: radial-gradient(circle at 12px 50%, var(--knob) 8.5px, transparent 9px) var(--border-strong); }
 .switch[aria-pressed="true"]::after { background-color: var(--accent);
   background-image: radial-gradient(circle at 30px 50%, #fff 8.5px, transparent 9px); }
-.switch .roles { flex: 1 1 auto; display: flex; gap: 8px; margin-left: 8px; font-size: .74rem; font-weight: 700; }
-.roles .r-h { color: var(--home); }
-.roles .r-a { color: var(--away); }
-.roles .r-p { color: var(--pull); }
 #pinyin-row .hint { margin: -6px 0 4px; }
 /* The Chinese characters, Simplified or Traditional, as the chord names are chosen, above Pinyin: each segment named
    in English, then in its own characters, muted. */
@@ -808,9 +809,7 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .duo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   margin: 4px 0 2px; }
 .inst-pick { position: relative; flex: 0 1 auto; min-width: 0; }
-.inst-pick::after { content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px; margin-top: -5px;
-  border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); pointer-events: none; }
-#insts { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
+#insts, #mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
   border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
   font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
 .icons { flex: none; }
@@ -821,15 +820,13 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 /* Keep the screen on, after a rule: its words, and at its right the minutes in a stepper, as wide whatever it says
    ("Off", "10 min" … "60 min"), under the words at the right where a phone has no room for both on one line (a
    320 px one); an end greyed where the minutes stop (aria-disabled, the focus kept, as Aa's). */
-#awake-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px;
+#awake-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
   padding-bottom: 10px; font-size: .92rem; }
 #awake-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
 #awake-row output { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #panel .stepper button[aria-disabled="true"] { opacity: .35; cursor: default; }
-/* After a rule, the places to go, a full-width row each: its words, and at its right what it holds or where it goes,
-   then › (something here: the Harmony panel, Export PDF's page or, from a file, its command, unfolded) or ↗ (away
-   from the page: a Guitar Pro file). Its hover reaches a little past the panel's text on either side. */
-.places { margin-top: 10px; padding-top: 4px; padding-bottom: 4px; }
+/* A Guitar Pro file, in Show: a full-width row each, its words, and at its right where it goes, then ↗ (away from
+   the page). Its hover reaches a little past the panel's text on either side. */
 .goto { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% + 16px);
   min-height: 44px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--text);
   font: inherit; font-size: .92rem; text-align: start; text-decoration: none; cursor: pointer; }
@@ -838,7 +835,7 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   font-size: .85rem; text-align: end; }
 .goto svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9;
   stroke-linecap: round; stroke-linejoin: round; }
-.goto[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* Export PDF's command, from a file, unfolded under the head. */
 .export-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 8px; }
 .export-file .hint { margin: 0; }
 /* Reset all, after the last rule: quiet, centred. */
@@ -849,18 +846,17 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   #panel .stepper button:not([aria-disabled="true"]):hover, .undo:hover { background: var(--raised); }
   #panel .chip:not([aria-pressed="true"]):hover { background: var(--raised); }
   .seg > button:not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover { color: var(--text); }
-  .goto:hover, .quiet:hover, .tip-btn:hover { background: var(--raised); }
+  .goto:hover, .quiet:hover, .tip-btn:hover, .head-icon:hover { background: var(--raised); }
 }
 /* A finger's target, 44 px either way, wherever a pointer is coarse: the steppers taller, a Reset's target reaching
    over the line round it, the line no taller. */
 @media (pointer: coarse) {
   #panel .stepper button { height: 44px; }
-  #panel #t-row .stepper output { min-height: 44px; }
   .tip-btn { min-height: 44px; min-width: 44px; }
   .undo { min-height: 44px; margin: -10px -2px; padding: 0 6px; }
   #panel .chip { min-width: 44px; min-height: 44px; }
   .seg > button { min-height: 44px; }
-  #insts { height: 44px; }
+  #insts, #mode-pick { height: 44px; }
   .quiet { min-height: 44px; }
   .icons > button { width: 44px; }
 }
@@ -909,50 +905,46 @@ a.ver-main .ver-name { color: var(--accent); }
 .ver > .vcmd { padding: 0 8px 8px; }
 .vrow:empty { display: none; }
 .vcmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; padding-bottom: 4px; }
-/* The card: the shape at the left, ‹ and › under it; at the right the chords to play instead, in a row
-   that scrolls sideways on a phone, so the card keeps its height from chord to chord. */
-.card { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr auto;
-  grid-template-areas: "head head" "shape title" "shape alts" "shape use" "shape note" "info info"; column-gap: 14px;
-  height: 268px; }
-/* Under it, the chord's notes with their intervals, and the scale for a solo: a line each, cut rather than
-   wrapped, so the card keeps its height. */
-.card .info { grid-area: info; margin-top: 6px; font-size: .85rem; }
-.info p { height: 1.45em; margin: 2px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.info .lab2 { display: inline-block; min-width: 3.4em; color: var(--muted); font-size: .78rem; font-weight: 600; }
-.info .tn { margin-right: .7em; font-weight: 650; }
-.info .tn small { margin-left: .2em; color: var(--muted); font-size: .78rem; font-weight: 500; }
-.info .sn { font-weight: 650; }
-.info .sx { margin-left: .5em; color: var(--muted); }
+/* The card (the owner's pick of 2026-12-01, 6 G): its head; one row of small diagrams, the chord as written first,
+   then the chords to play instead, wrapping, nothing off the edge; the shape's note; Play … for every …, its line kept
+   so the card holds still as it comes and goes; and one line of the chord's notes and its solo scale. */
+.card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "head" "alts" "note" "use" "info"; height: 320px; }
+.card .notes { grid-area: info; height: 1.45em; margin: 6px 0 0; overflow: hidden; color: var(--muted);
+  font-size: .85rem; white-space: nowrap; text-overflow: ellipsis; }
+.card .notes .tn { color: var(--text); font-weight: 600; }
+.card .notes .sn { color: var(--text); font-weight: 650; }
 .card:not([hidden]) { display: grid; }
 .card .ui-head { grid-area: head; }
-/* Circle & keyboard, at the head's end before ×: the chord's notes in a numeral's tooltip (viewer.js). */
-.card-tip { flex: none; margin-left: auto; }
-.card-tip:not([hidden]) + .x { margin-left: 0; }
-.shape { grid-area: shape; display: grid; grid-template: "d d" auto "p n" auto / 44px 44px; justify-content: center;
-  align-content: start; gap: 0 8px; }
-.shape .diagram { grid-area: d; }
-#prev { grid-area: p; }
-#next { grid-area: n; }
-/* A chord's shape note, over a hidden copy of the note its other shapes have (viewer.js): one
-   height for both, so the card never moves from shape to shape, where its height is its own too. */
+/* Circle & keyboard, an icon at the head's end before × (viewer.js shows it where the tooltip has notes to draw). */
+.card .head-icon[hidden] { display: none; }
+/* A chord's shape note, over a hidden copy of the note its other shapes have (viewer.js): one height for both. */
 #shape-note:not(:empty) { display: grid; }
 #shape-note > span { grid-area: 1 / 1; }
 #shape-note .room { visibility: hidden; }
+/* The row: a button a chord, its diagram over its name, the one shown ringed in the accent with its "2 of 4"; the
+   chord as written in bold. A finger's 44 px at least. */
+.alt-row { grid-area: alts; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin: 4px -4px 0;
+  padding: 0 4px; overflow-y: auto; }  /* on a phone the card holds its height: a long row scrolls in it */
+.alt { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 44px; min-height: 44px;
+  padding: 3px 4px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.alt[aria-pressed="true"] { outline: 1.5px solid var(--accent); outline-offset: -1px; }
+.alt[aria-pressed="true"]:focus-visible { outline-width: 3px; }
+.alt-name { font-size: .72rem; font-weight: 500; line-height: 1.2; }
+.alt.written .alt-name { font-weight: 700; }
+.alt .count { color: var(--muted); font-size: .66rem; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .alt:hover { background: var(--raised); } }
 .round { border-radius: 50%; padding: 0; font-size: 1.3rem; }
 .round:disabled { opacity: .35; cursor: default; }
-.diagram { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; min-height: 112px;
+.diagram { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px;
   color: var(--muted); font-size: .8rem; text-align: center; }
-.diagram svg { width: 96px; height: auto; }
-.count { margin-top: 2px; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.diagram.bare { display: none; }  /* no shape and no picture: its name alone */
+.diagram svg { width: 48px; height: auto; }
 .sub { margin: 2px 0 8px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .07em;
   text-transform: uppercase; }
-.card .sub { grid-area: title; }
-/* Room round the row for a chip's focus ring, which the row's edge would cut. */
-.card #alts { grid-area: alts; flex-wrap: nowrap; margin: -6px -16px 0 -6px; padding: 6px 16px 6px 6px; overflow-x: auto;
-  scrollbar-width: none; }
-.card #alts .chip { flex: none; }
-.card .actions { grid-area: use; }
-.card .hint { grid-area: note; margin-top: 8px; text-align: start; }
+.card .actions { grid-area: use; min-height: 44px; margin-top: 6px; }
+.card .hint { grid-area: note; margin-top: 4px; text-align: start; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; }
 /* Export PDF's question (viewer.js): a modal dialog in the middle of the screen, the song dimmed under it, a card like
@@ -985,10 +977,7 @@ a.ver-main .ver-name { color: var(--accent); }
 .kb-black { fill: var(--kb-black); stroke: var(--kb-black); stroke-width: .6; }
 .kb-white.kb-on, .kb-black.kb-on { fill: var(--accent); stroke: var(--kb-black); }
 .kb-white.kb-bass, .kb-black.kb-bass { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
-.diagram[data-kind="keys"] { width: 176px; }
-.diagram[data-kind="keys"] svg { width: 176px; }
-.card[data-kind="keys"] .shape { grid-template-columns: 84px 84px; }
-.card[data-kind="keys"] .shape .round { justify-self: center; width: 44px; }
+.diagram[data-kind="keys"], .diagram[data-kind="keys"] svg { width: 88px; }
 .strip svg.kb { width: 132px; }
 .inst-panel:empty { display: none; }
 .inst-panel > .hint { margin: 0; }
@@ -1011,12 +1000,10 @@ a.ver-main .ver-name { color: var(--accent); }
 .wd-tone { display: flex; flex-direction: column; align-items: center; color: var(--text); font-size: .8rem;
   font-weight: 650; }
 .wd-names { font-size: .78rem; font-weight: 600; color: var(--muted); }
-.diagram[data-kind="harmonica"], .diagram[data-kind="wind"] { width: 176px; }
+.diagram[data-kind="harmonica"], .diagram[data-kind="wind"] { width: 120px; }
 .diagram svg.hp { width: 100%; }
-.diagram svg.wd { width: 26px; }  /* six notes (a 13th) in a row, in the card's 176 px */
-.diagram .wd-tones { gap: 4px; }
-.card[data-kind="harmonica"] .shape, .card[data-kind="wind"] .shape { grid-template-columns: 84px 84px; }
-.card[data-kind="harmonica"] .shape .round, .card[data-kind="wind"] .shape .round { justify-self: center; width: 44px; }
+.diagram svg.wd { width: 18px; }  /* six notes (a 13th) in a row, in the diagram's 120 px */
+.diagram .wd-tones { gap: 2px; }
 .strip svg.hp { width: 76px; }
 .inst-panel .wd-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .inst-panel .wd-part { flex-basis: 100%; }
@@ -1075,14 +1062,8 @@ a.ver-main .ver-name { color: var(--accent); }
   .sheet-ui.card { position: absolute; top: var(--pop-top, 0px); right: auto; bottom: auto; left: var(--pop-left, 0px);
     width: 340px; height: auto; max-width: none; max-height: none; margin: 0; padding-bottom: 14px; overflow: visible;
     border-bottom: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
-  .card #alts { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
   .sheet-ui.card[data-kind="keys"], .sheet-ui.card[data-kind="harmonica"], .sheet-ui.card[data-kind="wind"] {
     width: 470px; }
-  .card[data-kind="harmonica"] .shape, .card[data-kind="wind"] .shape { grid-template-columns: 106px 106px; }
-  .diagram[data-kind="harmonica"], .diagram[data-kind="wind"] { width: 220px; }
-  .diagram svg.wd { width: 32px; }
-  .card[data-kind="keys"] .shape { grid-template-columns: 106px 106px; }
-  .diagram[data-kind="keys"], .diagram[data-kind="keys"] svg { width: 220px; }
   /* The list is a .panel too (its head's room): its rail's edges, padding and shadow are the card's here. */
   #version-list { position: absolute; top: var(--pop-top, 0px); left: var(--pop-left, 0px); right: auto; bottom: auto;
     width: min(380px, calc(100vw - 32px), var(--pop-room, 380px));
@@ -1150,17 +1131,23 @@ a.ver-main .ver-name { color: var(--accent); }
 @media (hover: hover) { .nk-hide:hover { background: var(--raised); color: var(--text); } }
 .nk { padding: calc(12px * var(--nk)) 0 calc(10px * var(--nk)); }
 .nk + .nk { border-top: 1px solid var(--border); }
-.nk-name { margin: 0 0 calc(6px * var(--nk)); font-weight: 700; }
+/* A chord's head: its name, and beside it its shapes' frets, one muted line (the owner's pick of 2026-12-01). */
+.nk-chord { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(10px * var(--nk));
+  margin-bottom: calc(2px * var(--nk)); }
+.nk-name { margin: 0; font-weight: 700; }
 .nk .neck { cursor: pointer; }  /* a dot clicked plays its shape */
 .nk-none { margin: 0; color: var(--muted); font-size: .82em; }
-/* The legend: each position's colour and where it sits, a button to play it; the one played is outlined. */
-.nk-legend { display: flex; flex-wrap: wrap; gap: calc(2px * var(--nk)) calc(4px * var(--nk)); margin-top: calc(6px * var(--nk)); }
-.nk-legend button { display: inline-flex; align-items: center; gap: calc(6px * var(--nk)); min-width: calc(44px * var(--nk));
-  min-height: calc(44px * var(--nk)); padding: 0 calc(8px * var(--nk)); border: 1px solid transparent; border-radius: 10px;
-  background: none; color: var(--text); font: inherit; font-size: .8em; cursor: pointer;
+/* The line: each position's fret, a button to play it, a dot between them; muted, the one played in the text's colour.
+   A finger's 44 px tall, as wide on a touch screen. */
+.nk-legend { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+.nk-legend button { display: inline-grid; place-items: center; min-width: calc(24px * var(--nk));
+  min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); border: 0; border-radius: 8px;
+  background: none; color: var(--muted); font: inherit; font-size: .8em; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
-.nk-legend button[aria-checked="true"] { border-color: var(--text); font-weight: 650; }
-@media (hover: hover) { .nk-legend button:hover { background: var(--raised); } }
+.nk-legend button[aria-checked="true"] { color: var(--text); font-weight: 650; }
+.nk-legend .nk-sep { color: var(--faint); font-size: .8em; white-space: pre; }
+@media (hover: hover) { .nk-legend button:hover { background: var(--raised); color: var(--text); } }
+@media (pointer: coarse) { .nk-legend button { min-width: 44px; } }
 .sw { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .necks .sw { width: calc(10px * var(--nk)); height: calc(10px * var(--nk)); }
 /* The key's neck: its scale's notes, the tonic larger in the accent's colour, open strings as rings. In the
@@ -1316,5 +1303,3 @@ a.ver-main .ver-name { color: var(--accent); }
 .hx.tone.draw .hx-note { stroke: var(--away); }
 .hx.tone.blow .hx-name { fill: var(--accent); }
 .hx.tone.draw .hx-name { fill: var(--away); }
-/* A chord's diagram on its card is a button while it can be heard (viewer.js heardBy, strum.js). */
-.diagram[role="button"] { cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }

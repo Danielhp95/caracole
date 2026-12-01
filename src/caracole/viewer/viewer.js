@@ -267,7 +267,7 @@
     if (kinds) kinds.links();  // each link to another version, with the text size and the screen's choices now
   };
 
-  // Export PDF of this version, named at its right ("D Dorian, capo 2"): served, a link to the PDF itself for this very
+  // Export PDF of this version, its words in its title ("Export PDF: D Dorian, capo 2"): served, a link to the PDF itself for this very
   // address (caracole serve's /export.pdf, which answers it as a download: the sandbox allows downloads, and the page
   // stays where it is); from a file, a row that unfolds the command that makes it, with Copy.
   const exportLink = () => {
@@ -277,7 +277,7 @@
     // A Chinese sheet's export is in the characters its Chinese is shown in (render.py: trad=1, its label says so)
     const traditional = Boolean(data.hanzi) && state.trad;
     const words = versionWords().filter(Boolean).concat(traditional ? ["Traditional"] : []).join(", ");
-    for (const v of $("export-row").querySelectorAll(".export-v")) v.textContent = words;
+    for (const v of [link, $("export-fold")]) if (v) v.title = "Export PDF: " + words;
     const version = new URLSearchParams(location.hash.slice(1));
     if (!traditional) version.delete("trad");
     // What an export is asked for is the page's to say, never the address's: Make mine alone adds mine=1.
@@ -931,20 +931,8 @@
     const to = at >= 0 ? box.children[Math.min(at, box.children.length - 1)] : null;
     if (to) to.focus({ preventScroll: true });
   };
-  // The head of the settings, under "Settings": what is set, the key and mode in bold, then the capo and the
-  // instrument ("D Dorian · capo 2 · Guitar").
-  const drawHead = () => {
-    const [words, capo] = versionWords();
-    const line = $("panel-sum");
-    line.textContent = "";
-    line.appendChild(document.createElement("b")).textContent = words;
-    for (const part of [capo, String(inst().name || inst().id)]) {
-      if (part) line.appendChild(document.createTextNode(" · " + part));
-    }
-  };
-  // A Reset by its label while its value differs from where the page starts it, its stepper's edge in the accent;
-  // pressed, it hides, and the focus goes to its stepper rather than out of the settings (Transpose's has no button,
-  // the bar's − and + being the one way to transpose: the settings' title then).
+  // A Reset by its label while its value differs from where the page starts it (Capo's), its stepper's edge in the
+  // accent; pressed, it hides, and the focus goes to its stepper rather than out of the settings.
   const showReset = (reset, shown) => {
     const stepper = reset.closest(".num").querySelector(".stepper");
     const had = !shown && document.activeElement === reset;
@@ -1085,13 +1073,8 @@
     fitKey();
     $("key-full").textContent = keyLabel(true);
     sayKey(keyLabel(true));
-    drawHead();
     drawFacts();
 
-    // The settings' Transpose says it as the bar does: the key over its words; with no key, how far the chords moved.
-    $("shift").querySelector(".k").textContent = key ? main : signed(moved());
-    $("shift").querySelector(".d").textContent = key ? words.join(" · ") : "";
-    showReset($("reset-t"), state.t !== (Number(data.transpose) || 0));  // the PDF's transposition, else none
     $("capo-at").textContent = String(capoNow());
     showReset($("reset-capo"), capoNow() !== sheetCapo);
     const hints = capoHints();
@@ -1101,28 +1084,30 @@
       render();
     }, shapesKey + " shapes")));
 
-    // A pill a mode, the one played pressed, the song's own marked (orig: a thicker edge, viewer.css), and named so
-    // for a screen reader; over them, what the mode played sounds like.
+    // Mode, a menu of the modes, the one played chosen, the song's own said so in it; what the mode played sounds
+    // like its title and description (the owner's pick of 2026-12-01: a menu, not seven pills).
     $("mode-row").hidden = !key;
-    refill($("modes"), key ? data.modes.map((mode) => {
-      const pill = button((MODES[mode] || [mode])[0], modeNow() === mode, () => {
-        state.mode = mode === key.mode ? null : mode;
-        render();
-      });
-      if (mode === key.mode) {
-        pill.classList.add("orig");
-        const own = pill.appendChild(document.createElement("span"));
-        own.className = "vh";
-        own.textContent = ", the song's own";
+    const modePick = $("mode-pick");
+    if (key) {
+      const shownModes = Array.from(modePick.options).map((o) => o.value + "|" + o.textContent).join(",");
+      const wanted = data.modes.map((mode) => mode + "|" + (MODES[mode] || [mode])[0]
+        + (mode === key.mode ? " · the song's own" : "")).join(",");
+      if (shownModes !== wanted) {
+        modePick.textContent = "";
+        for (const mode of data.modes) {
+          const option = modePick.appendChild(document.createElement("option"));
+          option.value = mode;
+          option.textContent = (MODES[mode] || [mode])[0] + (mode === key.mode ? " · the song's own" : "");
+        }
       }
-      return pill;
-    }) : []);
-    if (key) $("mode-hint").textContent = (MODES[modeNow()] || ["", ""])[1];
+      modePick.value = modeNow();
+      const sounds = (MODES[modeNow()] || ["", ""])[1];
+      $("mode-hint").textContent = sounds;
+      modePick.title = sounds;
+    }
 
     drawNames();
     drawInstruments();
-    // The places to go, after their rule, only where there is one (a songbook's song with no key has none).
-    $("places").hidden = !Array.prototype.some.call($("places").children, (row) => !row.hidden);
     $("sound-row").hidden = !sound || count === 0;
     if (sound) sound.setVolume(VOLUMES[state.vol][1]);
     refill($("volumes"), sound ? VOLUMES.map(([name], v) => {
@@ -1136,6 +1121,13 @@
       level.appendChild(speaker(v));
       return level;
     }) : []);
+    // A section of the settings none of whose rows shows (Key on a piano with no key; Sound with neither a choice of
+    // instrument nor a strum) hides with its heading.
+    for (const set of $("panel").querySelectorAll(".set")) {
+      set.hidden = !Array.prototype.some.call(set.children, (row) => !row.classList.contains("set-head")
+        && !row.hidden && !row.classList.contains("vh") && row.id !== "names-hint"
+        && (row.id !== "inst-line" || !$("inst-row").hidden || !$("sound-row").hidden));
+    }
     drawSpeed();
     drawStrip();
     drawWords();  // the words in the characters chosen, with their readings: the Harmony tab names its sections so
@@ -1753,6 +1745,11 @@
     if (shown.el && again) return (shown.el = again);
     return chordEls.find((c) => c.dataset.c === shown.i) || $("sheet");
   };
+  // The card (the owner's pick of 2026-12-01, 6 G): one row of small diagrams, the chord as written first (ringed
+  // while it is the one shown), then each chord to play instead, each drawn on the instrument played (its first shape,
+  // the one shown its shape now; an instrument's own picture where its script draws one; else its name alone), its
+  // name under it. The one shown is #diagram's, with "2 of 4" under its name where it has more shapes. A tap on another uses
+  // it, a tap on the one shown its next shape, round to the first; each sounds it. The arrows go along the row.
   const drawCard = () => {
     const i = shown.i;
     const list = alts(i);
@@ -1762,32 +1759,73 @@
     const found = numbered() ? reading(i, chordEls.indexOf(shown.el), shown.pick) : null;
     $("card-name").textContent = found ? name + " · " + found.text : name;
     $("card-tip").hidden = !tipDraws(i, chordEls.indexOf(shown.el));
-    const shapes = shapesOf(rep, shift());
-    const box = $("diagram");
-    box.textContent = "";
-    card.dataset.kind = box.dataset.kind = inst().kind;  // a keyboard is wider than a box (viewer.css)
+    card.dataset.kind = inst().kind;  // a keyboard is wider than a box (viewer.css)
     shown.position = null;
-    const drawing = rep ? drawnBy(i, rep, false) : null;  // an instrument its script draws
-    if (drawing) {
-      box.appendChild(drawing);
-      shown.position = notesBy(i, rep);  // a list of notes: struck together
-    } else if (shapes.list.length) {
-      shown.at = Math.min(shown.at, shapes.list.length - 1);
-      shown.position = shapes.list[shown.at];
-      box.appendChild(diagram(shapes.list[shown.at], name, false, shapes.list));
-      const c = document.createElement("span");
-      c.className = "count";
-      c.textContent = shapes.list.length > 1 ? shown.at + 1 + " of " + shapes.list.length : "";
-      box.appendChild(c);
-    } else {
-      box.textContent = rep ? "No shape for this chord." : "We can't read this chord.";
-    }
-    heardBy(box, name);
-    $("prev").disabled = shown.at <= 0;
-    $("next").disabled = shown.at >= shapes.list.length - 1;
+    const row = $("alts");
+    const had = Array.prototype.indexOf.call(row.children, document.activeElement);
+    row.textContent = "";
+    [-1].concat(list.map((_, j) => j)).forEach((j) => {
+      const chord = j >= 0 ? list[j] : base(i);
+      const named = label(i, chord);
+      const on = j === shown.pick;
+      const b = row.appendChild(document.createElement("button"));
+      b.type = "button";
+      b.className = "alt" + (j < 0 ? " written" : "");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      const pic = b.appendChild(document.createElement("span"));
+      pic.className = "diagram";
+      pic.dataset.kind = inst().kind;
+      const drawing = chord ? drawnBy(i, chord, false) : null;  // an instrument its script draws
+      const shapes = chord ? shapesOf(chord, shift()) : { list: [], mine: 0 };
+      let count = 0;
+      if (drawing) {
+        pic.appendChild(drawing);
+        if (on) shown.position = notesBy(i, chord);  // a list of notes: struck together
+      } else if (shapes.list.length) {
+        const at = on ? Math.min(shown.at, shapes.list.length - 1) : 0;
+        if (on) {
+          shown.at = at;
+          shown.position = shapes.list[at];
+        }
+        pic.appendChild(diagram(shapes.list[at], named, false, shapes.list));
+        count = shapes.list.length;
+      } else {
+        pic.classList.add("bare");
+      }
+      b.appendChild(document.createElement("span")).className = "alt-name";
+      b.lastChild.textContent = named;
+      let words = named;
+      if (on) {
+        pic.id = "diagram";
+        if (count > 1) {
+          const c = b.appendChild(document.createElement("small"));  // under its name
+          c.className = "count";
+          c.textContent = shown.at + 1 + " of " + count;
+          words += ", shape " + (shown.at + 1) + " of " + count;
+        }
+      }
+      b.setAttribute("aria-label", words);
+      b.title = on ? (count > 1 ? "Its next shape" : named) : "Use " + named;
+      b.addEventListener("click", () => {
+        if (j === shown.pick) {
+          if (count > 1) {
+            shown.at = (shown.at + 1) % count;
+            drawCard();
+            keepAt();
+          }
+        } else {
+          pick(j);
+        }
+        hear();
+      });
+    });
+    const to = had >= 0 ? row.querySelector('[aria-pressed="true"]') : null;
+    if (to) to.focus({ preventScroll: true });
     const capoNote = capoNow() ? " Capo on fret " + capoNow() + "." : saysNoCapo() ? " No capo." : "";
     // The shape's note, and a hidden copy of the note on the chord's other shapes (viewer.css): from the
-    // tab's shapes to chords-db's, the card keeps its height, and ‹ › stay under the thumb.
+    // tab's shapes to chords-db's, the card keeps its height.
+    const shapes = rep ? shapesOf(rep, shift()) : { list: [], mine: 0, note: "" };  // its note, though it has none
     const tabs = shown.at < shapes.mine;
     const said = (mine) => ((mine ? "As the tab plays it." : shapes.each ? shapes.each[shown.at] || "" : shapes.note)
       + capoNote).trim();
@@ -1799,20 +1837,19 @@
       span.textContent = text;
       if (room) span.className = "room";
     };
-    line(said(tabs));
-    if (shapes.mine && shapes.mine < shapes.list.length) line(said(!tabs), true);
+    if (!rep) line("We can't read this chord.");
+    else {
+      line(said(tabs) || (shown.position ? "" : "No shape for this chord."));
+      if (shapes.mine && shapes.mine < shapes.list.length) line(said(!tabs), true);
+    }
     drawNotes(i, rep);
 
-    const altBox = $("alts");
-    $("alts-title").hidden = !list.length;
-    refill(altBox, list.length ? [button(label(i, base(i)), shown.pick < 0, () => pick(-1), "as written")]
-      .concat(list.map((alt, j) => button(label(i, alt), shown.pick === j, () => pick(j)))) : []);
     const use = $("use");
     const using = document.activeElement === use;
     use.hidden = shown.pick === choice(i);
     // Played for every one, it hides: the focus goes to the chord now played.
     if (using && use.hidden) {
-      const played = altBox.querySelector('[aria-pressed="true"]');
+      const played = row.querySelector('[aria-pressed="true"]');
       if (played) played.focus({ preventScroll: true });
     }
     const was = label(i, base(i));
@@ -1820,27 +1857,39 @@
     place();
     dock();
   };
-  // The card's chord: its notes, each with its interval, and the scale for a solo over it, by page.py's tables
-  // (the chord's name, and the scale's, on the transposition shown).
-  const lead = (box, text) => {
-    const words = box.appendChild(document.createElement("span"));
-    words.className = "lab2";
-    words.textContent = text;
-  };
+  // The arrows go along the row, the focus with them (the row one Tab stop, on the one shown); Enter and Space press.
+  $("alts").addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = Array.from($("alts").children);
+    const at = all.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    e.stopPropagation();  // in a songbook the arrows go from song to song (book.js), but not from here
+    const to = all[(at + step + all.length) % all.length];
+    for (const b of all) b.tabIndex = b === to ? 0 : -1;
+    to.focus({ preventScroll: true });
+  });
+  // The card's chord, one line: its notes ("D · F · A · C", their intervals in their title), then the scale for a solo
+  // over it in bold (its notes in its title), by page.py's tables (the chord's name, and the scale's, on the
+  // transposition shown).
   function drawNotes(i, rep) {
     const tones = $("card-tones"), scale = $("card-scale");
     tones.textContent = "";
     scale.textContent = "";
+    tones.removeAttribute("title");
+    scale.removeAttribute("title");
     const found = rep && data.tones ? data.tones[nameOf(rep, shift())] : null;
     if (found) {
       const [notes, steps] = found.split("|").map((text) => text.split(" "));
-      lead(tones, "Notes");
       notes.forEach((note, n) => {
-        const pair = tones.appendChild(document.createElement("span"));
-        pair.className = "tn";
-        pair.appendChild(document.createTextNode(note));
-        pair.appendChild(document.createElement("small")).textContent = steps[n] || "";
+        if (n) tones.appendChild(document.createTextNode(" · "));
+        const tone = tones.appendChild(document.createElement("span"));
+        tone.className = "tn";
+        tone.textContent = note;
+        tone.title = steps[n] || "";
       });
+      tones.title = steps.join(" · ");
     }
     const index = !rep || !key ? null
       : shown.pick >= 0 ? ((table("altSolo") || [])[i] || [])[shown.pick] : (table("solo") || [])[i];
@@ -1848,36 +1897,20 @@
       : data.scales[names(shift())[mod12(rep[0] + shift())] + " " + data.scaleWords[index]];
     if (named) {
       const [name, notes] = named.split("|");
-      lead(scale, "Solo");
-      scale.appendChild(document.createElement("span")).textContent = name;
-      scale.lastChild.className = "sn";
-      scale.appendChild(document.createElement("span")).textContent = notes;
-      scale.lastChild.className = "sx";
+      if (found) scale.appendChild(document.createTextNode(" · "));
+      const sn = scale.appendChild(document.createElement("b"));
+      sn.className = "sn";
+      sn.textContent = name;
+      scale.title = name + ": " + notes;
     }
   }
-  // --- hearing it (strum.js): a tap on a chord, or on its card's diagram, strums the shape the card shows,
-  // at the capo; nothing sounds otherwise. The diagram is a button only while it has a shape to play.
+  // --- hearing it (strum.js): a tap on a chord, or on a diagram of its card's row, strums the shape the card shows
+  // then, at the capo; nothing sounds otherwise.
   const sound = window.caracoleSound && window.caracoleSound.available ? window.caracoleSound : null;
   const hearable = () => Boolean(sound) && state.vol > 0 && Boolean(shown.position);
   const hear = () => {
     if (hearable()) sound.strum(shown.position, { capo: capoNow(), tuning: inst().tuning, voice: inst().voice });
   };
-  function heardBy(box, name) {
-    if (hearable()) {
-      box.setAttribute("role", "button");
-      box.tabIndex = 0;
-      box.setAttribute("aria-label", "Hear " + name);
-    } else {
-      for (const attr of ["role", "tabindex", "aria-label"]) box.removeAttribute(attr);
-    }
-  }
-  $("diagram").addEventListener("click", hear);
-  $("diagram").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      hear();
-    }
-  });
   const pick = (j) => {
     shown.pick = j;
     shown.at = 0;
@@ -1899,16 +1932,6 @@
     drawNecks();
     save();
   };
-  $("prev").addEventListener("click", () => { shown.at = Math.max(0, shown.at - 1); drawCard(); keepAt(); });
-  $("next").addEventListener("click", () => { shown.at += 1; drawCard(); keepAt(); });
-  let touchX = null;
-  $("diagram").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-  $("diagram").addEventListener("touchend", (e) => {
-    if (touchX === null) return;
-    const dx = e.changedTouches[0].clientX - touchX;
-    touchX = null;
-    if (Math.abs(dx) > 36) (dx < 0 ? $("next") : $("prev")).click();
-  });
 
   // --- the settings and a chord's card: beside the song, never over it ------------------------------
   // Neither is modal: nothing dims the song and the page stays within reach, so you see the chords
@@ -2765,7 +2788,11 @@
     state.t = clampT(t);
     render();
   };
-  $("reset-t").addEventListener("click", () => step(data.transpose));
+  $("mode-pick").addEventListener("change", () => {
+    const mode = $("mode-pick").value;
+    state.mode = key && mode === key.mode ? null : mode;
+    render();
+  });
   const moveCapo = (fret) => {
     state.capo = Math.max(0, Math.min(CAPO_MAX, fret));
     render();

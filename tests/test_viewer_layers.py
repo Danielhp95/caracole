@@ -235,7 +235,7 @@ OPENER = {
     "necks sheet": "document.activeElement === document.getElementById('necks-open')",
     "versions": "document.activeElement === document.getElementById('ver-now')",
 }
-SHIFT = "document.querySelector('#shift .d').textContent"  # the settings' word: "capo 2 · +1"
+SHIFT = "document.querySelector('#key-now .d').textContent"  # the bar's word: "capo 2 · +1"
 SHEET = "/Artist/Title/sheet.html"  # where caracole serve serves a song's sheet
 
 

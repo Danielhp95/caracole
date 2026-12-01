@@ -212,12 +212,12 @@ object SheetPage {
         }
     }
 
-    /** _with_guitar: [controls] with the Guitar Pro row after Hide controls, when the song has Guitar Pro files. */
+    /** _with_guitar: [controls] with the Guitar Pro row after All chord shapes, when the song has Guitar Pro files. */
     private fun withGuitar(controls: String, guitar: Boolean): String {
         if (!guitar) return controls
-        val at = controls.indexOf(PageConstants.FULL_ROW)
+        val at = controls.indexOf(PageConstants.GUITAR_AFTER)
         if (at < 0) return controls
-        val end = at + PageConstants.FULL_ROW.length
+        val end = at + PageConstants.GUITAR_AFTER.length
         return controls.substring(0, end) + PageConstants.GUITAR_ROW + controls.substring(end)
     }
 

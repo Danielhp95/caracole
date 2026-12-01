@@ -32,7 +32,7 @@ class SheetPageTest {
     }
 
     @Test fun theControlsHoldTheFullScreenRowOnceForTheGuitarProRowToFollow() {
-        assertEquals(1, SheetPage.CONTROLS.split(PageConstants.FULL_ROW).size - 1)
+        assertEquals(1, SheetPage.CONTROLS.split(PageConstants.GUITAR_AFTER).size - 1)
         assertTrue("<div id=\"harmony-row\"" !in SheetPage.CONTROLS)  // Harmony is the overlay's third tab
         assertEquals("../../index.html", SheetPage.LIBRARY_PAGE)
     }

@@ -1001,26 +1001,30 @@ def _words(text: str) -> list[str]:
 # the rail of necks; full screen's handle (``_HANDLE``, after the pill: a thin bar at the window's foot, "Show
 # controls") brings them back.
 #
-# The settings, top to bottom, grouped by space rather than headings: "Settings" and a line of what is set (the key
-# and mode played, the capo, the instrument: viewer.js); Transpose (the key played, read out: the bar's − and + are the
-# one way to transpose) and Capo (a stepper) side by side, each labelled, with a Reset by its label while its value
-# differs; the easier capos and an instrument's easy keys; Mode,
-# what the mode played sounds like, and a pill a mode, the song's own marked; after a rule, the chord names (Chords,
-# + Numerals, Numerals), why there are no numerals for a song with no key, and a switch for each thing on or off (a
-# toggle button, pressed while it is on): Role colours, All chord shapes (the strip of the song's chord shapes, its
-# one switch), and on a sheet with Chinese its characters, Simplified or Traditional (a segmented control, each named
-# in its own characters too), then Pinyin; the instrument, a menu, and the strum's loudness, four speakers, on
-# one line, and the instrument's own rows (instruments.js) under it; after a rule, Keep the screen on, the minutes the
-# screen stays on after the last touch in a stepper at its right ("Off", "10 min" … "60 min": screen.js keeps them for
-# every page, viewer.js draws them); after a rule, the places to go, a row each (›
-# opens something here, ↗ leaves the page): Hide controls (``_FULL_ROW``, full screen), the song's Guitar Pro files
-# (``_GUITAR_ROW``, only where the version list has no Guitar Pro group: ``lists_guitar``) and Export PDF (``_EXPORT_ROW``, a sheet's alone); and after another, Reset all, quiet. Harmony is
-# no place here: it is the overlay's third tab, which viewer.js draws (``harmonyPane``).
-# Each kind of control has one look: a stepper for a number, a segmented control for one of a few, pills for one of
-# many, a switch for on or off, a row with › or ↗ for a place to go.
+# The settings, top to bottom (the owner's pick of 2026-12-01, option A): the head, "Settings", then Hide controls
+# (``_FULL_OPEN``, full screen), on a sheet Export PDF (``_EXPORT_ROW``: served a link to the PDF, from a file a button
+# that unfolds the command under the head, ``_EXPORT_FILE``; the version's words in its title) and ×, each an icon
+# named and titled; four sections, each under a small heading: Key (Capo, a stepper with a Reset by its label while
+# its value differs; the easier capos and an instrument's easy keys; Mode, a menu of the modes, the song's own said
+# in it, what the mode played sounds like its title and description), Show (the chord names, Chords, + Numerals,
+# Numerals, why there are no numerals for a song with no key, and a switch for each thing on or off, a toggle button
+# pressed while it is on: Role colours, its legend in its title and description, All chord shapes, the strip's one
+# switch, the song's Guitar Pro files where the version list has no Guitar Pro group, ``_GUITAR_ROW`` after
+# ``_GUITAR_AFTER``, and on a sheet with Chinese its characters, Simplified or Traditional, each named in its own
+# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line, the
+# instrument's own rows, instruments.js, under it), Screen (Keep the screen on, the minutes the screen stays on after
+# the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
+# draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
+# key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
+# is no place here: it is the overlay's third tab, which viewer.js draws (``harmonyPane``).
+# Each kind of control has one look: a stepper for a number, a segmented control for one of a few, pills or a menu
+# for one of many, a switch for on or off, an icon in the head for an action, a row with ↗ for a file to open.
 #
-# A chord's card heads with the chord, Circle & keyboard (the chord's notes in a numeral's tooltip, which the card
-# closes for; viewer.js shows it where the tooltip has notes to draw) and ×.
+# A chord's card heads with the chord, Circle & keyboard (an icon: the chord's notes in a numeral's tooltip, which the
+# card closes for; viewer.js shows it where the tooltip has notes to draw) and ×; then one row of small diagrams (the
+# owner's pick of 2026-12-01, 6 G), the chord as written first, then every chord to play instead, a tap on one using
+# it, on the one shown its next shape; the shape's note; Play … for every …; and one line of the chord's notes and the
+# scale for a solo over it.
 #
 # A numeral's tooltip, top to bottom: the chord as the sheet names it, its numeral and its role in words; the
 # numeral's line and the key it is read in; the chord's notes (viewer.js draws them: a twelve-note circle beside
@@ -1028,24 +1032,30 @@ def _words(text: str) -> list[str]:
 # view, its two dots beside it marking the one shown, and ▶ Hear it after them, on the same row.
 _UNDO = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>'
          '<path d="M3 3v5h5"/></svg>')  # ↺, a Reset's: an arc and its arrowhead
-_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'  # ›, a place here
 # Scrolling by itself, the bar's (and the harmonica page's, harptab_page._BAR): an arrow down to a line, stroked.
 _SCROLL_ICON = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3.5 13.5h9" '
                 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
                 '</svg>')
-# Hide controls: full screen, the controls hidden for reading (viewer.js), the first of the places to go.
-_FULL_ROW = ('<div id="full-row"><button type="button" class="goto" id="full-open"><span class="goto-lab">Hide controls'
-             '</span><span class="goto-v">full screen' + _GO + '</span></button></div>\n')
+# Hide controls: full screen, the controls hidden for reading (viewer.js), an icon in the settings' head: four corners
+# going out.
+_FULL_OPEN = ('<button type="button" class="head-icon" id="full-open" aria-label="Hide controls" title="Hide controls">'
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>'
+              '</button>')
+# Where the Guitar Pro row goes, in Show: after All chord shapes, the strip's switch.
+_GUITAR_AFTER = ('<button type="button" class="switch" id="strip-toggle" aria-pressed="false" aria-controls="strip">'
+                 'All chord shapes</button>\n')
 # Full screen's handle at the window's foot, hidden until it is on: a tap on it brings the controls back.
 _HANDLE = '<button type="button" class="handle" id="handle" hidden aria-label="Show controls"></button>\n'
-# Export PDF of this version, in words at its right: served, a link to the PDF itself, caracole serve's download
-# (viewer.js); from a file, a row that unfolds the command that makes it, with Copy.
-_EXPORT_ROW = ("""<div id="export-row"><a class="goto" id="export"><span class="goto-lab">Export PDF</span>"""
-               """<span class="goto-v"><span class="export-v"></span>""" + _GO + """</span></a>
-<button type="button" class="goto" id="export-fold" hidden aria-expanded="false" aria-controls="export-file"><span class="goto-lab">Export PDF</span><span class="goto-v"><span class="export-v"></span>""" + _GO + """</span></button>
-<div class="export-file" id="export-file" hidden><p class="hint" id="export-hint"></p>
-<code class="cmd" id="export-cmd" hidden></code><button type="button" class="chip" id="export-copy" hidden>Copy</button></div></div>
-""")
+# Export PDF of this version, an icon in the settings' head after Hide controls, the version in words in its title
+# (viewer.js): served, a link to the PDF itself, caracole serve's download; from a file, a button that unfolds the
+# command that makes it, with Copy, under the head (``_EXPORT_FILE``). An arrow down into a tray.
+_EXPORT_ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>')
+_EXPORT_ROW = ('<a class="head-icon" id="export" aria-label="Export PDF" title="Export PDF">' + _EXPORT_ICON + '</a>'
+               '<button type="button" class="head-icon" id="export-fold" hidden aria-expanded="false" '
+               'aria-controls="export-file" aria-label="Export PDF" title="Export PDF">' + _EXPORT_ICON + '</button>')
+_EXPORT_FILE = """<div class="export-file" id="export-file" hidden><p class="hint" id="export-hint"></p>
+<code class="cmd" id="export-cmd" hidden></code><button type="button" class="chip" id="export-copy" hidden>Copy</button></div>
+"""
 
 
 # The key list, which the bar's key opens: the twelve keys in the song's mode, the key as written first (on an
@@ -1097,55 +1107,47 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 </div>
 """ + _HANDLE + """<p class="vh" id="scroll-status" role="status"></p>
 <p class="vh" id="key-status" role="status"></p>
-<section class="sheet-ui panel" id="panel" hidden role="dialog" aria-labelledby="panel-title" aria-describedby="panel-sum">
-<header class="ui-head"><div class="ui-title"><h2 id="panel-title" tabindex="-1">Settings</h2>
-<p class="sum" id="panel-sum"></p></div>
-<button type="button" class="x" data-close aria-label="Close">×</button></header>
-<div class="pair">
-<div class="num" id="t-row"><div class="num-top"><span id="t-lab">Transpose</span>
-<button type="button" class="undo" id="reset-t" hidden aria-label="Reset transpose">""" + _UNDO + """Reset</button></div>
-<span class="stepper" role="group" aria-labelledby="t-lab"><output id="shift"><span class="k">0</span><span class="d"></span></output></span></div>
+<section class="sheet-ui panel" id="panel" hidden role="dialog" aria-labelledby="panel-title">
+<header class="ui-head"><h2 id="panel-title" tabindex="-1">Settings</h2>
+<span class="head-acts">""" + _FULL_OPEN + """<button type="button" class="x" data-close aria-label="Close">×</button></span></header>
+<div class="set" id="set-key" role="group" aria-labelledby="set-key-head"><h3 class="set-head" id="set-key-head">Key</h3>
 <div class="num" id="capo-row"><div class="num-top"><span id="capo-lab">Capo</span>
 <button type="button" class="undo" id="reset-capo" hidden aria-label="Reset capo">""" + _UNDO + """Reset</button></div>
 <span class="stepper" role="group" aria-labelledby="capo-lab"><button type="button" id="capo-down" aria-label="Capo down a fret">−</button>
 <output id="capo-at">0</output><button type="button" id="capo-up" aria-label="Capo up a fret">+</button></span></div>
-</div>
 <div class="opts" id="capo-opts" hidden><span class="opts-lab">Easier shapes</span><span class="chips" id="capo"></span></div>
 <div class="opts" id="easy-row" hidden><span class="opts-lab">Easy keys</span><span class="chips" id="easy"></span>
 <p class="hint" id="easy-hint"></p></div>
-<div class="modes" id="mode-row" hidden><p class="modeline"><span class="lab">Mode</span><span class="what" id="mode-hint"></span></p>
-<span class="chips" id="modes"></span></div>
-<div class="chords ruled" id="names-row"><div class="seg" id="names" role="group" aria-label="Chord names"></div>
+<div class="modes" id="mode-row" hidden><label class="lab" id="mode-lab" for="mode-pick">Mode</label>
+<span class="pick"><select id="mode-pick" aria-describedby="mode-hint"></select></span><span class="vh" id="mode-hint"></span></div></div>
+<div class="set chords" id="names-row" role="group" aria-labelledby="set-show-head"><h3 class="set-head" id="set-show-head">Show</h3>
+<div class="seg" id="names" role="group" aria-label="Chord names"></div>
 <p class="hint" id="names-hint"></p>
-<button type="button" class="switch" id="roles" aria-pressed="true">Role colours<span class="roles" aria-hidden="true"><span class="r-h">home</span> <span class="r-a">away</span> <span class="r-p">pull</span></span></button>
-<button type="button" class="switch" id="strip-toggle" aria-pressed="false" aria-controls="strip">All chord shapes</button>
-<div id="hanzi-row" hidden><div class="seg" id="hanzi" role="group" aria-label="Chinese characters"><button type="button" id="hanzi-s" aria-pressed="true" aria-controls="sheet"><span>Simplified <span class="zh" lang="zh-Hans">简体</span></span></button>
+<button type="button" class="switch" id="roles" aria-pressed="true" aria-describedby="roles-said" title="Role colours: home, away and pull, each in its colour">Role colours</button>
+<span class="vh" id="roles-said">Home, away and pull, each in its colour.</span>
+""" + _GUITAR_AFTER + """<div id="hanzi-row" hidden><div class="seg" id="hanzi" role="group" aria-label="Chinese characters"><button type="button" id="hanzi-s" aria-pressed="true" aria-controls="sheet"><span>Simplified <span class="zh" lang="zh-Hans">简体</span></span></button>
 <button type="button" id="hanzi-t" aria-pressed="false" aria-controls="sheet"><span>Traditional <span class="zh" lang="zh-Hant">繁體</span></span></button></div></div>
 <div id="pinyin-row" hidden><button type="button" class="switch" id="pinyin-chip" aria-pressed="false" aria-controls="sheet" aria-describedby="pinyin-hint">Pinyin</button>
-<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div>
+<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div></div>
+<div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" id="set-sound-head">Sound</h3>
 <div class="duo" id="inst-line"><span class="inst-pick" id="inst-row" hidden><select id="insts" aria-label="Instrument"></select></span>
 <span id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
 <span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div>
 <div class="inst-panel" id="inst-panel" hidden></div></div>
-<div class="awake ruled" id="awake-row"><span id="awake-lab">Keep the screen on</span>
+<div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" id="set-screen-head">Screen</h3>
+<div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
-<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div>
-<div class="places ruled" id="places">
-""" + _FULL_ROW + """</div>
+<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div></div>
 <div class="panel-end ruled"><button type="button" class="quiet" id="reset-all">Reset all</button></div>
 </section>
 """ + _KEY_LIST + """<section class="sheet-ui card" id="card" hidden role="dialog" aria-labelledby="card-name">
 <header class="ui-head"><h2 id="card-name" tabindex="-1"></h2>
-<button type="button" class="tip-btn card-tip" id="card-tip" hidden>Circle &amp; keyboard</button>
-<button type="button" class="x" data-close aria-label="Close">×</button></header>
-<div class="shape"><button type="button" class="round" id="prev" aria-label="Previous shape">‹</button>
-<div class="diagram" id="diagram"></div>
-<button type="button" class="round" id="next" aria-label="Next shape">›</button></div>
-<p class="hint center" id="shape-note"></p>
-<h3 class="sub" id="alts-title">Alternatives</h3>
-<div class="chips" id="alts"></div>
+<span class="head-acts"><button type="button" class="head-icon card-tip" id="card-tip" hidden aria-label="Circle &amp; keyboard" title="Circle &amp; keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v3M20.5 12h-3M12 20.5v-3M3.5 12h3"/></svg></button>
+<button type="button" class="x" data-close aria-label="Close">×</button></span></header>
+<div class="alt-row" id="alts" role="group" aria-label="Chords to play"></div>
+<p class="hint" id="shape-note"></p>
 <div class="actions"><button type="button" class="btn primary" id="use" hidden></button></div>
-<div class="info"><p class="tones" id="card-tones"></p><p class="solo" id="card-scale"></p></div>
+<p class="notes" id="card-notes"><span id="card-tones"></span><span id="card-scale"></span></p>
 </section>
 <div class="tip" id="tip" role="tooltip" hidden>
 <div class="tip-head"><span class="tip-chord" id="tip-chord"></span><span class="tip-nm" id="tip-nm"></span><span class="tip-role" id="tip-role"></span></div>
@@ -1180,7 +1182,6 @@ _VERSION_LIST = """<section class="sheet-ui panel vlist" id="version-list" hidde
 # A sheet viewer's Guitar Pro files, in its settings, for a song that has some: the script fills in a row for each
 # (viewer.js: caracole serve's Guitar Pro page, served; the file itself, from a file).
 _GUITAR_ROW = '<div id="guitar-row" hidden><div id="guitar-links"></div></div>\n'
-_PLACES_END = '</div>\n<div class="panel-end ruled">'  # where the places to go end, before Reset all
 
 
 def lists_guitar(kinds: Mapping[str, Any] | None) -> bool:
@@ -1193,8 +1194,8 @@ def lists_guitar(kinds: Mapping[str, Any] | None) -> bool:
 
 
 def _with_guitar(controls: str, guitar: bool) -> str:
-    """``controls`` with the Guitar Pro row after Hide controls, when the song has Guitar Pro files."""
-    return controls.replace(_FULL_ROW, _FULL_ROW + _GUITAR_ROW, 1) if guitar else controls
+    """``controls`` with the Guitar Pro row after All chord shapes, when the song has Guitar Pro files."""
+    return controls.replace(_GUITAR_AFTER, _GUITAR_AFTER + _GUITAR_ROW, 1) if guitar else controls
 
 
 # Export PDF's question, served, pressed on a version other than the song's own (viewer.js fills it in and opens it): a
@@ -1214,6 +1215,8 @@ _EXPORT_ASK = """<dialog class="ask" id="export-ask" aria-labelledby="ask-title"
 """
 
 
-# The sheet viewer's controls: the shared ones, the export row, the last place to go, and its question. The songbook
-# has none: no song owns it.
-_SHEET_CONTROLS = _CONTROLS.replace(_PLACES_END, _EXPORT_ROW + _PLACES_END, 1) + _EXPORT_ASK
+# The sheet viewer's controls: the shared ones, Export PDF in the settings' head after Hide controls (its command's
+# box under the head), and its question. The songbook has none: no song owns it.
+_SHEET_CONTROLS = (_CONTROLS.replace(_FULL_OPEN, _FULL_OPEN + _EXPORT_ROW, 1)
+                   .replace('</span></header>\n<div class="set" id="set-key"',
+                            '</span></header>\n' + _EXPORT_FILE + '<div class="set" id="set-key"', 1)) + _EXPORT_ASK

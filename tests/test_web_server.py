@@ -393,8 +393,8 @@ def test_a_served_viewer_keeps_its_settings_in_its_address(cfg, conn, tmp_path):
             tab.click("#t-up")  # + in the bar, twice
             tab.click("#t-up")
             tab.click("#more")
-            tab.eval("[...document.querySelectorAll('#modes .chip')].find((b) => "
-                     "b.firstChild.textContent === 'Minor').click()")
+            tab.eval("(() => { const m = document.getElementById('mode-pick'); m.value = 'aeolian'; "
+                     "m.dispatchEvent(new Event('change', {bubbles: true})); })()")
             assert tab.eval("location.hash") == "#t=2&mode=aeolian"
             # Replaced, not an entry per tap: the one entry more is the settings' own (a layer, which Back closes).
             assert tab.eval("history.length") == entries + 1

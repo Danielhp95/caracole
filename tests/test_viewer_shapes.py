@@ -109,7 +109,7 @@ CARD = """(() => ({
   dots: document.querySelectorAll("#diagram .dg-dot").length,
   fingers: document.querySelectorAll("#diagram .dg-finger").length,
   note: document.getElementById("shape-note").innerText,
-  count: document.querySelector("#diagram .count").textContent,
+  count: document.querySelector("#alts .count").textContent,
 }))()"""
 
 
@@ -144,7 +144,7 @@ def test_the_card_shows_the_tabs_shape_first_then_chords_dbs(tmp_path):
     with Chromium(tmp_path / "profile") as browser:
         tab = opened(browser, build_viewer(LEGEND), tmp_path, f"#chord={CADD9}")
         first = tab.eval(CARD)
-        tab.click("#next")
+        tab.click("#alts .alt[aria-pressed='true']")  # the shape shown, tapped: its next
         second = tab.eval(CARD)
     assert first == {"name": "Cadd9", "dots": 4, "fingers": 0, "note": TABS, "count": "1 of 5"}
     assert second == {"name": "Cadd9", "dots": 3, "fingers": 3, "note": CAPO, "count": "2 of 5"}  # chords-db's x32030
@@ -159,7 +159,7 @@ def test_a_chord_the_tab_gave_no_shape_for_shows_chords_dbs(tmp_path):
 
 
 # Where the card and its parts are on the screen: top and height.
-CARD_PLACE = """(() => Object.fromEntries(["card", "card-name", "prev", "diagram", "next"].map((id) => {
+CARD_PLACE = """(() => Object.fromEntries(["card", "card-name", "alts", "diagram"].map((id) => {
   const r = document.getElementById(id).getBoundingClientRect();
   return [id, [Math.round(r.top), Math.round(r.height)]];
 })))()"""
@@ -168,14 +168,14 @@ CARD_PLACE = """(() => Object.fromEntries(["card", "card-name", "prev", "diagram
 @in_chromium
 @pytest.mark.parametrize("size", ["390,844", "1280,800"], ids=["phone", "desktop"])
 def test_stepping_from_the_tabs_shape_to_chords_dbs_never_moves_the_card(tmp_path, size):
-    # The card stands on the foot of the screen: a note on the tab's shape alone would move it, and ‹ ›
-    # from under the thumb, between two taps.
+    # The card stands on the foot of the screen: a note on the tab's shape alone would move it, and the diagram
+    # from under the thumb, between two taps (each tap on it its next shape, round to the first).
     with Chromium(tmp_path / "profile", size=size) as browser:
         tab = opened(browser, build_viewer(LEGEND), tmp_path, f"#chord={CADD9}")
         places, notes = [tab.eval(CARD_PLACE)], [tab.eval(CARD)["note"]]
-        for button in ("#next", "#next", "#prev", "#prev"):
-            tab.click(button)
+        for _ in range(5):
+            tab.click("#alts .alt[aria-pressed='true']")
             places.append(tab.eval(CARD_PLACE))
             notes.append(tab.eval(CARD)["note"])
-    assert notes == [TABS, CAPO, CAPO, CAPO, TABS]
+    assert notes == [TABS, CAPO, CAPO, CAPO, CAPO, TABS]
     assert all(place == places[0] for place in places), places

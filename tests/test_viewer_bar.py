@@ -140,12 +140,13 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
     # The neck opens the overlay's sheet, a dialog, below 1200 px (the script shows it there)
     assert re.search(r'id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks"'
                      r' aria-expanded="false"', controls)
-    # The settings keep the rest: the transposition's read-out and its reset, the capo, the mode, the shapes, and
-    # Reset everything; the text size, the scrolling and transposing (− and +) are the bar's: one way each.
+    # The settings keep the rest: the capo, the mode, the shapes, and Reset everything; the text size, the scrolling
+    # and transposing (− and +, the key list) are the bar's: one way each.
     panel = html[html.index('id="panel"'):html.index('id="card"')]
-    for wanted in ('id="shift"', 'id="reset-t"', 'id="capo-row"', 'id="mode-row"', 'id="strip-toggle"', 'id="reset-all"'):
+    for wanted in ('id="capo-row"', 'id="mode-row"', 'id="strip-toggle"', 'id="reset-all"'):
         assert wanted in panel, wanted
-    for gone in ('id="up"', 'id="down"', 'id="smaller"', 'id="scroll"', 'id="scroll-row"', 'id="speed"'):
+    for gone in ('id="up"', 'id="down"', 'id="smaller"', 'id="scroll"', 'id="scroll-row"', 'id="speed"', 'id="shift"',
+                 'id="reset-t"'):
         assert gone not in panel, gone
     # One control each: the strip's in the settings, the rail's the bar's button (and its own Hide).
     assert 'id="strip-toggle"' in panel and 'id="necks-chip"' not in html and 'id="necks-row"' not in html
@@ -247,13 +248,14 @@ def test_minus_and_plus_are_said_to_a_screen_reader_and_nothing_else_is(tmp_path
         b.click("#more")
         assert b.wait("!document.querySelector('#panel').hidden")
         b.click("#t-up")
-        settings = [b.js(STATUS), b.js("document.querySelector('#shift').textContent")]
+        settings = [b.js(STATUS), b.js("document.querySelector('#key-now .k').textContent + "
+                                       "document.querySelector('#key-now .d').textContent")]
     assert loaded == "" and sized == ""
     assert up == ["Ab shapes (+1) · capo 2 · sounds Bb"] * 2
     assert down == ["G shapes · capo 2 · sounds A"] * 2
     assert chosen == ["", "Ab shapes (+1) · capo 2 · sounds Bb", "key-now"]  # its name says it as it takes the focus
     assert again == ["G shapes · capo 2 · sounds A"] * 2
-    assert settings == ["", "Abcapo 2 · +1"]  # the settings' Transpose says it
+    assert settings == ["", "Abcapo 2 · +1"]  # the bar's key says it, the settings open beside it
 
 
 @in_chromium

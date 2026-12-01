@@ -405,7 +405,7 @@ def test_a_songs_made_up_flat_five_chord_is_written_as_its_viewer_writes_it(tmp_
       const g = () => q('#sheet .c[data-c="1"]').textContent;
       const before = g();
       q("#more").click();
-      chip("#modes", "Phrygian").click();
+      (() => { const m = document.querySelector("#mode-pick"); m.value = "phrygian"; m.dispatchEvent(new Event("change", {bubbles: true})); })();
       const shown = g();
       q('#sheet .c[data-c="1"]').click();  // its chord box
       out = [before, shown, q("#card-name").textContent];
@@ -685,4 +685,4 @@ def test_the_page_fits_a_phone(tmp_path):
 def test_the_songbook_has_no_export_button_only_the_sheet_viewer_does():
     assert 'id="export' not in page()
     from caracole.viewer.page import _SHEET_CONTROLS
-    assert 'id="export-row"' in _SHEET_CONTROLS
+    assert 'id="export-fold"' in _SHEET_CONTROLS and 'id="export-file"' in _SHEET_CONTROLS
