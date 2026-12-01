@@ -152,8 +152,15 @@ for (const fold of document.querySelectorAll("details")) fold.open = true;
 """
 
 
+# A site's mark at a song card's foot (card.js sitesOf, a tap tip): 44 px tall and as wide as the mark, the owner's one
+# row of marks beside the foot's three icons (the card pass of 2026-12-01): never a short target by width.
+SITE_MARKS = ".foot-sites .tap-tip-btn"
+
+
 def small_targets(exempt: str = "", least: int = 44) -> str:
-    """An expression: the controls shown that are less than ``least`` px either way (``exempt`` left out)."""
+    """An expression: the controls shown that are less than ``least`` px either way (``exempt`` and ``SITE_MARKS``
+    left out)."""
+    exempt = ", ".join(part for part in (exempt, SITE_MARKS) if part)
     return _SMALL.replace("__NAME__", _NAME) + f"({json.dumps(exempt)}, {least})"
 
 

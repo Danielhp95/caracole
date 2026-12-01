@@ -2038,15 +2038,17 @@ under the line.
 
 From top to bottom, a card has:
 
-1. Chips: the key (`Am`; hover it for where it came from), your transposition, the state of the
-   lyrics when it needs one (`lyrics pending`) and the day the song was added (`22 Oct`, with the
-   year when it isn't this one).
+1. The title line ends with the key (`Am`): hover or tap it for where it came from. Under the tiles,
+   chips: your transposition, the state of the lyrics when it needs one (`lyrics pending`) and the
+   day the song was added (`22 Oct`, with the year when it isn't this one; hover or tap it for the
+   whole date).
 2. What needs you: a review's candidates, or where the song stands when caracole takes its audio
    from YouTube.
 3. A tile for each thing to play from, and one for the lyrics.
-4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook…** and **⋯**,
-   which holds info.json and, served, **Remove**, and, for a LaCuerda sheet the sheet tile doesn't
-   list, **Use LaCuerda's sheet**. At its end, the marks of the sites that have the song.
+4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook…** and, served,
+   **Remove** (the red bin). At its end, a mark for each site: in colour where the site has the song,
+   grey where caracole asked and it had nothing, faint where caracole hasn't asked yet; hover or tap
+   a mark for which.
 5. Files: the song's other files.
 6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
@@ -2967,14 +2969,13 @@ row of it has its own Fetch again.
 
 #### Fetch again, and Use LaCuerda's sheet
 
-In a song's card, **Fetch again** looks the song up anew (one `caracole get`). **Use LaCuerda's
-sheet** (behind the foot's ⋯), when LaCuerda has one, looks it up keeping a LaCuerda sheet, as
-`caracole get --lacuerda` does: the one you picked (`[lacuerda]`), else the best LaCuerda sheet
-caracole saw and didn't keep, else the one the search finds. A LaCuerda sheet caracole saw is
-already a row of the sheet tile's list with its own **Use this one**, so the card's foot offers
-it only for a sheet that list doesn't have, and never while a UG version you chose (`[pin]`) is in
-use: the list's **Back to our pick** comes first. It goes once the kept sheet is LaCuerda's. Ignored
-songs have neither, and the file on disk never does.
+In a song's card, **Fetch again** looks the song up anew (one `caracole get`). A LaCuerda sheet the
+sheet tile's list doesn't have yet (the one you picked, `[lacuerda]`, or one the search found) is a
+row of that list, "LaCuerda · your pick" or "LaCuerda · found by your search", with its own **Use
+this one**, which looks the song up keeping that sheet, as `caracole get --lacuerda` does. A song
+with no sheet yet gets a tile of its own for it, "LaCuerda's sheet". There is no such row while a UG
+version you chose (`[pin]`) is in use, nor once the kept sheet is LaCuerda's. Ignored songs have
+neither, and the file on disk never does.
 
 #### Request a song
 

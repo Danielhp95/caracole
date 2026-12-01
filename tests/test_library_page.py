@@ -1503,8 +1503,8 @@ def test_the_served_page_offers_a_remove_on_every_line(conn, cfg, tmp_path):
     forms = re.findall(r'<form[^>]*action="/remove"[^>]*>(.*?)</form>', shown, re.S)
     assert sorted(re.search(r'name="song" value="(\d+)"', f).group(1) for f in forms) == sorted(
         str(s.id) for s in (wanted, found, ignored))
-    assert all('name="csrf" value="tok"' in f and ">Remove</button>" in f for f in forms)
-    assert 'aria-label="Remove Creep by Radiohead from your logbook"' in shown
+    assert all('name="csrf" value="tok"' in f and 'title="Remove' in f for f in forms)  # an icon, named and titled
+    assert 'aria-label="Remove Creep…"' in shown
     going = line_with_card(dom, "Wonderwall")
     assert "Removing…" in going and "/remove" not in going
     assert "/fetch" not in going  # a fetch now would run before the removal and fetch for nothing
@@ -1542,15 +1542,29 @@ def test_a_found_songs_menu_looks_it_up_again_served_and_never_on_the_file(conn,
                                cards.card_of(dom, title), re.S)
              for title in ("Como Camarón", "Creep", "Flaca", "Hijo de la Luna", "Wonderwall")}
     camaron = forms["Como Camarón"]
-    # Fetch again an icon in the foot (named and titled), Use LaCuerda's sheet words behind its ⋯.
-    named = lambda f: "Fetch again" if 'title="Fetch again"' in f else re.search(r">([^<]+)</button>", f).group(1)  # noqa: E731
-    assert [named(f) for f in camaron] == ["Fetch again", "Use LaCuerda's sheet"]
+    # Fetch again an icon in the foot (named and titled); Use LaCuerda's sheet a row of the sheet's drawer, made as
+    # the drawer opens (the card pass of 2026-12-01), below.
+    assert len(camaron) == 1 and 'title="Fetch again"' in camaron[0]
     assert all('name="csrf" value="tok"' in f and f'name="song" value="{found.id}"' in f for f in camaron)
     assert 'name="lacuerda"' not in camaron[0]
-    assert 'name="lacuerda" value="https://acordes.lacuerda.net/estopa/como_camaron"' in camaron[1]
     assert 'aria-label="Fetch Como Camarón by Estopa again"' in camaron[0]
     assert len(forms["Creep"]) == 1 and "Fetch again" in forms["Creep"][0]  # LaCuerda has none of it that we know
-    assert [named(f) for f in forms["Flaca"]] == ["Use LaCuerda's sheet"]
+    assert forms["Flaca"] == []  # a wanted song: its LaCuerda sheet a tile of its own, its drawer's row
+    assert '<div class="tile tile-lacuerda">' in cards.card_of(dom, "Flaca"), cards.card_of(dom, "Flaca")
+    from test_library_card import KIT
+
+    drawn = with_script(build_library_page(conn, cfg, picks, NOW, controls=controls), "(() => {\n" + KIT + """
+const rowOf = (title, kind) => { const card = openCard(title);
+  cardOf(card).querySelector(".tile-" + kind + " > button.tile-more").click();
+  const row = cardOf(card).querySelector(".vrow.lc-extra");
+  return row && { ver: text(row.querySelector(".ver")), form: row.querySelector("form").outerHTML }; };
+note("rows", { camaron: rowOf("Como Camarón", "sheet"), flaca: rowOf("Flaca", "lacuerda") });
+})();""")
+    rows = attribute_of(dump_dom(write_library_page(cfg.library_dir, drawn), tmp_path), "data-rows")
+    assert rows["camaron"]["ver"] == "LaCuerda · your pick", rows
+    assert 'name="lacuerda" value="https://acordes.lacuerda.net/estopa/como_camaron"' in rows["camaron"]["form"]
+    assert f'name="song" value="{found.id}"' in rows["camaron"]["form"]
+    assert 'name="lacuerda" value="https://acordes.lacuerda.net/andres_calamaro/flaca"' in rows["flaca"]["form"]
     assert forms["Hijo de la Luna"] == [] and forms["Wonderwall"] == []
     # The page on disk has no server to look anything up.
     on_file = listing(dump_opened(write_library_page(cfg.library_dir, build_library_page(conn, cfg, picks, NOW)),
@@ -2096,7 +2110,7 @@ MARKS = """
 (() => {
   // The marks of where things came from: a card's sites' marks are its own (song_sites.py), and so are a line's
   // buttons' (test_library_plays.py), each tested on their own.
-  const marks = Array.from(document.querySelectorAll("#list .source:not(.line-sites > *):not(.play .source)")).map((m) => ({
+  const marks = Array.from(document.querySelectorAll("#list .source:not(.line-sites *):not(.play .source)")).map((m) => ({
     source: m.dataset.source, tag: m.tagName.toLowerCase(), text: m.textContent,
     name: m.getAttribute("alt") || m.getAttribute("aria-label"), role: m.getAttribute("role"),
     loaded: m.tagName === "IMG" ? m.complete && m.naturalWidth > 0 : null,
@@ -2326,7 +2340,7 @@ def test_a_line_opens_each_thing_from_its_button_and_its_files_wait_under_its_ch
                                                "Radiohead/Creep/tab.txt"]
     assert link_texts(top) == [], top
     # Every file of its folder under its chevron, closed (its card not made until it opens): its card's tiles open
-    # them and their drawers download them, info.json at its foot. No Guitar Pro version of UG's: caracole picks none
+    # them and their drawers download them (info.json no more). No Guitar Pro version of UG's: caracole picks none
     # there.
     assert re.search(r'<button class="line-more"[^>]*aria-expanded="false"', top)
     assert re.fullmatch(r'<div class="line-panel song-card" id="line-more-\d+" hidden(="")?></div>',
@@ -2338,7 +2352,7 @@ for (const more of card.querySelectorAll("button.tile-more")) { more.click(); lo
 note("hrefs", [...seen]);""", "hrefs", size=cards.IN_PLACE)
     reached = {unquote(h).rsplit("/", 1)[1] for h in hrefs if h.startswith("Radiohead/Creep/")}
     assert reached == {"sheet.html", "sheet.pdf", "sheet.txt", "sheet.cho", "lyrics.txt", "lyrics.lrc", "guitar-1.gp5",
-                       "tab.txt", "info.json"}, reached
+                       "tab.txt"}, reached  # no info.json: the card pass of 2026-12-01
     assert re.findall(r'<span class="tile-name"[^>]*>([^<]*)</span>', menu) == [
         "Chord sheet", "Guitar Pro", "Guitar tab", "Lyrics"]
     assert '<p class="subhead">Files</p>' not in menu  # nothing left over
@@ -2684,7 +2698,7 @@ def test_on_a_phone_files_open_with_a_tap_the_title_opens_the_card_and_tab_goes_
           c.querySelector('button.tile-more[aria-expanded="true"]').click();
           return [seen.size, heights]; }})()""")
         files, heights = reach
-        assert files == 9 and min(heights) >= 44, (files, heights)
+        assert files == 8 and min(heights) >= 44, (files, heights)  # no info.json (the card pass of 2026-12-01)
         # While the card is open its tiles are the way to the files: the line's buttons keep their room, unseen and
         # no Tab stop. A tap on the title folds the card as its blank space does; then, from the line, Tab goes to its
         # first button, its sheet's (the title is no stop of its own), and the sheet's button opens the viewer.
@@ -2783,7 +2797,7 @@ COMPACT = """
     return node ? Math.round(node.getBoundingClientRect().height) : null;
   };
   return { line: tall("#list .line-action .btn"), more: tall("#list .line-more"), artist: tall("#list button.artist"),
-           file: tall("#list .line-panel .btn.small:not(.icon):not(.foot-more-btn)"), letter: tall("#jump button") };
+           file: tall("#list .line-panel .btn.small:not(.icon)"), letter: tall("#jump button") };
 })()
 """
 
@@ -2885,9 +2899,9 @@ def test_a_line_shows_its_title_a_button_for_what_it_holds_its_key_and_main_acti
     assert 'class="badge' not in top and "line-sites" not in top
     assert "Key G major (from the tab)" in top
     assert re.search(r'<div class="line-action"></div>', creep), creep  # no Open: its button opens it
-    # Which sites have it (song_sites.py), in its card: their marks beside its foot, no heading.
+    # Which sites have it (song_sites.py), in its card: every site's mark at its foot's end, no heading, no ⋯.
     sites = re.search(r'<span class="foot-sites line-sites">(.*?)</span></div>', cards.card_of(opened, "Creep"))
-    assert '<div class="foot-menu">' in cards.card_of(opened, "Creep")  # every site's state behind its ⋯
+    assert "foot-more" not in cards.card_of(opened, "Creep")
     assert sites and 'data-source="ug" data-state="have"' in sites.group(1), cards.card_of(opened, "Creep")
     # The rest waits behind a small button, closed: its card, empty and hidden, is made as it opens.
     more = re.search(r'<button class="line-more"[^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"', creep)
@@ -2971,8 +2985,9 @@ def test_an_auto_sheet_from_youtube_audio_shows_where_it_came_from(conn, cfg, tm
     assert re.search(r'<a class="play play-sheet auto" ', top), top
     assert re.findall(r'class="source[^"]*"[^>]*data-source="([^"]*)"', top) == ["youtube"], top
     assert 'class="badge' not in top
-    sites = re.search(r'<span class="line-sites">(.*?)</span></div>', cards.card_of(dom, "Creep"))
-    assert sites and 'title="YouTube: has it" data-source="youtube" data-state="have"' in sites.group(1), line
+    sites = re.search(r'<span class="foot-sites line-sites">(.*?)</span></div>', cards.card_of(dom, "Creep"))
+    assert sites and 'data-source="youtube" data-state="have"' in sites.group(1), line
+    assert "YouTube: has it" in sites.group(1), line  # its words: its name, its hover's and its tap's
     # The video waits behind the line's chevron, with the rest of what a card said; its text says it came from there.
     note = re.search(r'<p class="youtube">(.*?)</p>', cards.card_of(dom, "Creep"), re.S)
     assert note and note.group(1).startswith("Auto sheet from YouTube audio · <a"), line
@@ -3165,8 +3180,9 @@ LINE_PARTS = "(() => {" + cards.KIT + """
         glyph: a.querySelector("svg.glyph") ? a.querySelector("svg.glyph").getAttribute("class") : null })) : null,
       marks: outside(l, ".source").filter((m) => !m.closest(".line-sites") && !m.closest(".play"))
         .map((m) => m.dataset.source),
-      sites: Array.from(card ? card.querySelectorAll(".card-sites .line-sites .source") : []).map((m) => [m.dataset.source, m.dataset.state,
-        m.title, m.getAttribute(m.localName === "img" ? "alt" : "aria-label")]),
+      sites: Array.from(card ? card.querySelectorAll(".foot-sites .source") : []).map((m) => [m.dataset.source, m.dataset.state,
+        m.closest(".site-tip").querySelector(".info-tip-text").textContent,
+        m.closest("button").querySelector(".visually-hidden").textContent]),
       key: shown ? shown.textContent : null,
       more: more ? { glyph: chevron ? chevron.getAttribute("class") : null,
         hidden: chevron ? chevron.getAttribute("aria-hidden") : null, title: more.title,
@@ -3428,20 +3444,16 @@ MARKS_DRAWN = "(() => {" + cards.KIT + """
   const mark = (m) => ({ source: m.dataset.source, box: drawn(m), cut: cutBy(m),
     icon: m.localName === "img" ? content(m) : null });
   // A song of yours' sites' marks are its card's: each card opened. A site's song's are on its line, beside its parts.
-  // Every site's state is behind the card's ⋯ (the foot shows those that have it): each ⋯ opened.
-  for (const line of document.querySelectorAll("#list .line:not(.hit)")) if (line.querySelector(".line-more")) {
-    const more = openCardOf(line).querySelector("details.foot-more");
-    if (more) more.open = true;
-  }
+  for (const line of document.querySelectorAll("#list .line:not(.hit)")) if (line.querySelector(".line-more")) openCardOf(line);
   const parts = ".line-title, .line-by, .line-status, .line-key, .line-action, .line-more";
   const lines = Array.from(document.querySelectorAll("#list .line")).map((l) => {
     const card = cardOf(l);
-    const cell = (card && card.querySelector(".foot-menu .card-sites > .line-sites")) ||
+    const cell = (card && card.querySelector(".foot > .foot-sites")) ||
       l.querySelector(":scope > .line-meta .line-sources");
-    const around = cell && cell.closest(".card-sites") ? [cell.closest(".card-sites").querySelector(".card-label")]
+    const around = cell && cell.closest(".foot") ? Array.from(cell.closest(".foot").children).filter((c) => c !== cell)
       : Array.from(l.querySelectorAll(parts));
     return { title: l.querySelector("h3").textContent, line: box(l), cell: cell ? box(cell) : null,
-      marks: cell ? Array.from(cell.children).map(mark) : [],
+      marks: cell ? Array.from(cell.querySelectorAll(".source")).map(mark) : [],
       parts: around.filter((p) => p.checkVisibility() && box(p)[1] > box(p)[0])
         .map((p) => ({ part: p.className, box: box(p) })) };
   });
@@ -4087,7 +4099,8 @@ LINE_CLICKS = "(() => {" + cards.KIT + """
     notes.countdown = { text: line.textContent, focus: document.activeElement.textContent,
                         waits: sodaCard.querySelector("form.remove button").disabled };
     document.activeElement.click();  // Undo
-    notes.undone = { text: soda.querySelector(".progress").textContent, focus: document.activeElement.textContent,
+    notes.undone = { text: soda.querySelector(".progress").textContent,
+                     focus: document.activeElement.getAttribute("aria-label") || document.activeElement.textContent,
                      sends: !sodaCard.querySelector("form.remove button").disabled };
     document.querySelector(".new-book").click();
     const boxes = Array.from(document.querySelectorAll("#list article.line .pick")).filter((p) => p.checkVisibility());
@@ -4161,7 +4174,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     assert clicks["pick"] == {"panel": True, "open": True, "expanded": "true", "focus": "radiohead/creep"}, clicks
     assert clicks["countdown"]["text"].startswith("Removing in 5 s") and clicks["countdown"]["focus"] == "Undo", clicks
     assert clicks["countdown"]["waits"] is True
-    assert clicks["undone"] == {"text": "Not removed", "focus": "⋯", "sends": True}, clicks  # back on what leads to Remove
+    assert clicks["undone"] == {"text": "Not removed", "focus": "Remove De Música Ligera…", "sends": True}, clicks  # back on Remove
     assert clicks["select"] == {"boxes": 5, "lines": 5, "size": [44, 44]}, clicks
     assert clicks["book"] == {"selecting": True, "count": "1 selected", "picked": True}, clicks
 
@@ -4256,7 +4269,10 @@ def test_lines_meet_touch_and_contrast(conn, cfg, tmp_path, size):
     # Every line's "⋯" open, so what each holds is measured too. The search field is the bar's, which another
     # change redraws.
     # An artist's name on its band is the one control that may be 24 px, not 44.
-    script = (UNFOLD + noting("data-short", small_targets(ARTIST_NAMES)) + noting("data-floor", small_targets("", least=24))
+    # A site's mark at a card's foot is 44 px tall and as wide as the mark (the owner's one row of marks, the card pass
+    # of 2026-12-01).
+    script = (UNFOLD + noting("data-short", small_targets(ARTIST_NAMES))
+              + noting("data-floor", small_targets("", least=24))
               + noting("data-weak", weak_edges("#q")))
     html = with_script(every_control(conn, cfg), script)
     dom = dump_dom(write_library_page(cfg.library_dir, html), tmp_path, size=size, touch=True)

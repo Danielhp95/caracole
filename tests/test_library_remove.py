@@ -76,21 +76,13 @@ def tap_at(page, point) -> None:
 
 
 def remove_by_touch(page, item: str) -> str:
-    """Remove, by touch: the line's name tapped (its card opens under it), its "⋯", then Remove; the card's id."""
+    """Remove, by touch: the line's name tapped (its card opens under it), then its foot's Remove; the card's id."""
     tap(page, cards.name_of(item))
     card = cards.card_js(item)
     assert page.wait(f"{card} !== null && {card}.checkVisibility()")
     card_id = page.js(f"{card}.id")
-    tap(page, f"#{card_id} .foot-more > summary")
-    assert page.wait(f"document.querySelector('#{card_id} .foot-more').open")
     tap(page, f"#{card_id} form.remove button")
     return card_id
-
-
-def menu_settled(card_id: str) -> str:
-    """The card's ⋯ menu closed and its history entry taken back (card.js caracoleMenus), as after a choice in it."""
-    return (f"!document.querySelector('#{card_id} .foot-more[open]') && "
-            "typeof (history.state && history.state.caracoleMenu) !== 'number'")
 
 
 def library(conn):
@@ -230,7 +222,6 @@ def test_undo_by_touch_keeps_the_song_on_the_phone(serve, cfg, conn, tmp_path, p
         page.open(url)
         card_id = remove_by_touch(page, item)
         assert page.wait(f"{line} !== null && !!{line}.querySelector('button.undo')")
-        assert page.wait(menu_settled(card_id))  # the menu Remove was in has closed, its entry taken back
         tap(page, f"{item} .progress button.undo")
         assert page.wait(f"{line}.textContent === 'Not removed'"), page.js(f"{line}.textContent")
         kept = page.js(f"document.querySelector('{item}') !== null && "

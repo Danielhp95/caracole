@@ -67,7 +67,7 @@ const noteCard = (title) => {
     .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
     c.tagName.toLowerCase());
   // The foot's controls by name: an icon's its tooltip, a menu's item its words.
-  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button, .foot a"))
+  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button:not(.tap-tip-btn), .foot a"))
     .map((n) => (n.classList.contains("icon") ? n.title : text(n))) };
 };
 // The song's card opened, and its tile of ``kind``'s drawer (a press of its chevron, unless that drawer shows); the
@@ -539,39 +539,6 @@ def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
 
 # --- the foot -------------------------------------------------------------------------------------------------
 
-REMOVE = """
-const card = noteCard("Hotel California");
-const more = cardOf(lineOf("Hotel California")).querySelector(".foot > details.foot-more");
-const go = more.querySelector("form.remove button");
-const closed = { open: more.open, shown: go.checkVisibility(), said: more.querySelector("summary").getAttribute("aria-label") };
-more.open = true;
-const opened = go.checkVisibility();
-const style = getComputedStyle(go);
-const failed = getComputedStyle(document.documentElement).getPropertyValue("--failed").trim();
-const probe = document.createElement("span");
-probe.style.color = failed;
-document.body.appendChild(probe);
-note("remove", { foot: card.foot, said: go.getAttribute("aria-label"), color: style.color,
-  failed: getComputedStyle(probe).color, background: style.backgroundColor, border: style.borderTopColor,
-  last: cardOf(lineOf("Hotel California")).querySelector(".foot > .foot-sites").previousElementSibling.className,
-  closed, opened,
-  menu: more.querySelector(".foot-menu").lastElementChild.className });
-"""
-
-
-def test_remove_says_remove_and_is_red_and_last(conn, cfg, tmp_path):
-    put(cfg, hotel(conn, cfg), "info.json")
-    remove = attribute_of(run(conn, cfg, tmp_path, REMOVE, controls=SERVED), "data-remove")
-    assert remove["foot"] == ["Fetch again", "Add to a songbook…", "info.json", "Remove"]
-    assert remove["last"].split()[0] == "foot-more" and remove["menu"].split()[0] == "remove"  # last, behind ⋯
-    assert remove["closed"] == {"open": False, "shown": False, "said": "More: Hotel California"}
-    assert remove["opened"] is True  # ⋯ opens info.json and Remove
-    assert remove["said"] == "Remove Hotel California by Eagles from your logbook"
-    # Red from the start, its words and edge, yet outlined: never filled, never the main thing to do.
-    assert remove["color"] == remove["failed"] and remove["background"] == "rgba(0, 0, 0, 0)"
-    assert remove["border"] != remove["color"]
-
-
 def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(conn, cfg, tmp_path):
     hotel(conn, cfg)
     script = ('drawerOf("Hotel California", "sheet");\nnote("card", noteCard("Hotel California"));\n'
@@ -619,7 +586,7 @@ note("rows", Array.from(panel.querySelectorAll(".tiles > .tile")).map((t) => ({
   mids: [t.querySelector(".tile-open"), t.querySelector(".tile-source"), t.querySelector(".tile-more")]
     .filter(Boolean).map(mid),
   mark: !!t.querySelector(".tile-source [data-source]"),
-  visible: Array.from(panel.querySelectorAll(".foot button, .foot a, .foot summary")).filter((n) => n.checkVisibility())
+  visible: Array.from(panel.querySelectorAll(".foot button:not(.tap-tip-btn), .foot a, .foot summary")).filter((n) => n.checkVisibility())
     .map((n) => (n.classList.contains("icon") ? n.title : text(n))) })));
 """
 
@@ -629,15 +596,15 @@ note("rows", Array.from(panel.querySelectorAll(".tiles > .tile")).map((t) => ({
 def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, cfg, tmp_path, size, touch):
     # What you play from, a row each at every width: its name and version, the marks of where it came from, its
     # chevron at the end; 56 to 64 px tall on a touch screen, 48 px at most with a mouse, whether the card is under its
-    # line (a phone, a laptop under 1200 px) or in the pane beside the list (1280). Under the card's foot only Fetch
-    # again, Add to a songbook and ⋯ show (its LaCuerda sheet is its drawer's Use this one).
+    # line (a phone, a laptop under 1200 px) or in the pane beside the list (1280). Under the card's foot Fetch again,
+    # Add to a songbook and Remove show (no ⋯: the card pass of 2026-12-01), then the sites' marks.
     hotel(conn, cfg)
     rows = attribute_of(run(conn, cfg, tmp_path, TILE_ROWS, controls=SERVED, size=size, touch=touch), "data-rows")
     assert rows and all(max(r["mids"]) - min(r["mids"]) <= 16 for r in rows), rows  # one row
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
     [sheet] = [r for r in rows if r["name"] == "Chord sheet"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
-    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "⋯"], rows[0]["visible"]
+    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], rows[0]["visible"]
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as
@@ -841,7 +808,7 @@ def test_the_card_meets_touch_targets_with_a_drawer_open(conn, cfg, tmp_path, si
     # A site's mark at the foot is 44 px tall and as wide as the mark and its gap: the owner's one row of marks beside
     # the foot's three icons (the card pass of 2026-12-01).
     script = 'openCard("Hotel California");\ndrawerOf("Hotel California", "sheet");\n' + noting(
-        "data-short", small_targets(ARTIST_NAMES + ", .foot-sites .tap-tip-btn"))
+        "data-short", small_targets(ARTIST_NAMES))
     dom = run(conn, cfg, tmp_path, script, size=size, controls=SERVED, touch=True)
     assert noted(dom, "data-short") == []
 
@@ -1153,288 +1120,6 @@ def test_the_card_is_calm(conn, cfg, tmp_path, touch):
 
 # --- the ⋯ menu and Back --------------------------------------------------------------------------------------
 
-MORE = "document.querySelector('{card} details.foot-more')"  # the card wherever it is: cards.open_card's selector
-OURS = "Boolean(history.state && history.state.caracoleMenu)"
-
-
-@contextmanager
-def more_menu(conn, cfg, versions_served, tmp_path, *, touch=True, width=None):
-    """The page in a Browser (a phone's, touch, or a laptop's; ``width`` another, a tablet's 1280 on touch), Hotel
-    California's card open, then its ⋯; yields the browser, the menu's expression, and history's length and address
-    before the ⋯. The card is found through tests/helpers/cards.py: under its line on the phone, in #card-pane from
-    1200 px. The menu is open once its ``toggle`` reached the page's listeners (a test's own, added after card.js's,
-    has heard it)."""
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    with Browser(tmp_path / "chrome", width=width or (390 if touch else 1280), height=844, mobile=touch,
-                 args=() if touch else FINE_POINTER) as b:
-        b.open(base)
-        cards.install(b)
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        before = (b.js("history.length"), b.js("location.href"))
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        yield b, menu, before
-
-
-def test_on_a_touch_screen_back_closes_the_more_menu_and_nothing_else(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, href)):
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-        assert b.js(f"{menu}.closest('article').querySelector('.line-more').getAttribute('aria-expanded')") == "true"
-        assert b.js("location.href") == href and b.js(OURS) is False
-
-
-def test_on_a_tablet_back_closes_the_more_menu_in_the_pane_and_the_card_stays(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path, width=1280) as (b, menu, (length, href)):
-        line_more = f"document.querySelector(`.line-more[aria-controls='${{{menu}.closest('.song-card').id}}']`)"
-        assert b.js(f"!!{menu}.closest('#card-pane')") is True  # the pane's card, on a touch screen
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-        assert b.js(f"!!{menu}.closest('#card-pane')") is True
-        assert b.js(f"{line_more}.getAttribute('aria-expanded')") == "true"
-        assert b.js("location.href") == href and b.js(OURS) is False
-
-
-def test_closing_the_more_menu_with_escape_takes_its_history_entry_back(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.press("Escape")
-        assert b.wait(f"!{menu}.open && !{OURS}")
-
-
-def test_an_entry_pushed_as_the_menu_closes_stays_and_the_menus_is_skipped(conn, cfg, versions_served, tmp_path):
-    # A tap elsewhere closes the menu, and another part of the page pushes an entry of its own (lane 1's search would).
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.js("document.addEventListener('click', () => history.pushState({ other: 1 }, ''), { once: true });"
-             "document.body.click()")
-        assert b.wait(f"!{menu}.open && history.state && history.state.other === 1")
-        b.js("history.back()")  # one press: the other's entry, and the menu's behind it, skipped
-        assert b.wait(f"!(history.state && history.state.other) && !{OURS}")
-        assert b.js(f"{menu}.open") is False
-
-
-def test_a_menu_opened_as_another_closes_takes_its_entry(conn, cfg, versions_served, tmp_path):
-    # Two cards open on a phone, one's ⋯ open: a tap on the other's ⋯ closes the first and opens the second in the
-    # first's step, so one Back closes it and leaves no step of the first's behind.
-    base, _, _ = versions_served
-    song, other = hotel(conn, cfg), add_song(conn, "Radiohead", "Creep")
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(base)
-        first = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        second = cards.open_card(b, f'article.line[data-id="{other.id}"]')
-        one, two = MORE.format(card=first), MORE.format(card=second)
-        length = b.js("history.length")
-        b.click(first + " details.foot-more > summary")
-        assert b.wait(f"{one}.open && {OURS}")
-        b.js(f"{two}.addEventListener('toggle', () => {{ window.secondToggled = true; }}, {{ once: true }})")
-        b.click(second + " details.foot-more > summary")
-        assert b.wait(f"!{one}.open && {two}.open && window.secondToggled === true")
-        assert b.js("history.length") == length + 1 and b.js(OURS) is True
-        b.js("history.back()")
-        assert b.wait(f"!{two}.open && !{OURS}")
-        assert b.js("history.state") is None and b.js(f"{one}.open") is False
-
-
-def test_a_menu_whose_card_is_drawn_again_takes_its_entry_back(conn, cfg, versions_served, tmp_path):
-    # Its song's request over while its ⋯ is open (Fetch again sent with no press, which would close the menu): the
-    # card is drawn again, its menu closed, and no step of the menu's is left for Back to take.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, href)):
-        b.js(f"window.oldMenu = {menu}; [...{menu}.closest('.foot').querySelectorAll('form')]"
-             ".find((f) => f.querySelector('button[title=\"Fetch again\"]')).requestSubmit()")
-        assert b.wait("!window.oldMenu.isConnected", timeout=20)
-        assert b.wait(f"!{OURS}") and b.js("history.state") is None and b.js("location.href") == href
-        assert b.js("document.querySelectorAll('details.foot-more[open]').length") == 0
-
-
-def test_after_a_reload_a_new_menus_entry_is_never_taken_for_the_one_left_under_it(conn, cfg, versions_served,
-                                                                                  tmp_path):
-    # Reloaded with its ⋯ open, the page is on the menu's entry; a menu opened then pushes one of its own, which Back
-    # takes as it would any.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, _, _):
-        b.js("window.before = true; location.reload()")
-        assert b.wait("window.before === undefined && document.readyState === 'complete'")
-        assert b.js(OURS) is True  # the entry the reload left
-        card = cards.open_card(b, "article.line")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        b.js("history.back()")
-        assert b.wait(f"!{menu}.open")
-
-
-def test_with_a_mouse_the_more_menu_pushes_nothing(conn, cfg, versions_served, tmp_path):
-    with more_menu(conn, cfg, versions_served, tmp_path, touch=False) as (b, _, (length, _)):  # its card in the pane
-        assert b.js("history.length") == length and b.js(OURS) is False
-
-
-@contextmanager
-def searched_menu(conn, cfg, versions_served, tmp_path):
-    """A phone's page searching "hotel" (search mode, its one step), Hotel California's card open from the results,
-    then its ⋯; yields the browser, the menu's expression and the page's address (before its fragment).
-    ``window.stay`` is set, so that a test tells the page staying from another document."""
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(base)
-        cards.install(b)
-        into_sites(b, "hotel", answered=False)  # search mode: one step, { search: 1 }; the sites' results
-        assert b.wait("document.body.classList.contains('search-mode') && history.state && history.state.search === 1")
-        found = "document.getElementById('found')"  # the sites' answer drawn, so that nothing moves under the tap
-        assert b.wait(f"{found}.dataset.query === 'hotel' && {found}.getAttribute('aria-busy') !== 'true'")
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        b.js("window.stay = 1")
-        yield b, menu, base
-
-
-# Out of search on the page it was on: search's steps and the menu's taken back, none more, no menu left open (its
-# card may be drawn again out of search).
-LEFT_SEARCH = ("window.stay === 1 && !document.body.classList.contains('search-mode') && history.state === null && "
-               "document.querySelectorAll('details.foot-more[open]').length === 0")
-
-
-def test_in_search_mode_the_menus_entry_is_one_step_more_and_the_arrow_leaves_search(conn, cfg, versions_served,
-                                                                                    tmp_path):
-    # "Where the lanes meet" 1 and 2: pushed in search mode, the entry counts one step more than the one under it.
-    with searched_menu(conn, cfg, versions_served, tmp_path) as (b, _, base):
-        assert b.js(f"{OURS} && history.state.search === 2") is True
-        b.click("#leave")  # ← takes back both steps: search left, nothing of the menu's left behind
-        assert b.wait(LEFT_SEARCH)
-        assert b.js("location.origin + location.pathname") == base
-
-
-def test_the_arrow_pressed_as_the_menu_closes_takes_back_its_steps_and_no_more(conn, cfg, versions_served, tmp_path):
-    # The ← heard after the menu's closing (its toggle first, as on a slow phone): the ← takes the menu's step back
-    # with search's, and the menu takes back nothing more, so the page stays.
-    with searched_menu(conn, cfg, versions_served, tmp_path) as (b, menu, base):
-        b.js(f"{menu}.addEventListener('toggle', () => document.getElementById('leave').click(), {{ once: true }});"
-             f"{menu}.open = false")
-        assert b.wait(LEFT_SEARCH)
-        assert b.js("location.origin + location.pathname") == base
-
-
-@pytest.mark.parametrize("cache", [True, False], ids=["bfcache", "reloaded"])
-def test_a_link_tapped_while_the_menu_is_open_opens_its_page_and_back_passes_over_its_entry(conn, cfg, versions_served,
-                                                                                         tmp_path, cache):
-    # The Chord sheet's tile tapped with ⋯ open: the press closes the menu and opens the sheet, the menu's step left
-    # where it is, marked closed. Back from the sheet lands on it in a document shown again, with the back-forward
-    # cache or loaded anew (this browser, driven over DevTools, loads it anew: the second case is the one run, the
-    # first by hand), and steps back over it: one Back, the card's page as it was.
-    base, _, _ = versions_served
-    song = hotel(conn, cfg)
-    args = () if cache else ("--disable-back-forward-cache",)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True, args=args) as b:
-        b.open(base)
-        cards.install(b)
-        card = cards.open_card(b, f'article.line[data-id="{song.id}"]')
-        href = b.js("location.href")
-        index = b.js("navigation.currentEntry.index")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true")
-        card = "#" + b.js(f"{menu}.closest('.song-card').id")
-        sheet = b.js(f"document.querySelector('{card} .tile-sheet a.tile-open').href")
-        b.js("window.marker = 1")
-        b.click(card + " .tile-sheet a.tile-open")
-        assert b.wait(f"location.href === {json.dumps(sheet)} && document.readyState === 'complete'")
-        b.js("history.back()")
-        assert b.wait(f"location.href === {json.dumps(href)} && document.readyState === 'complete' && "
-                      f"navigation.currentEntry.index === {index} && !{OURS}")
-        time.sleep(0.5)  # and it stays there
-        assert b.js(f"navigation.currentEntry.index === {index} && !{OURS}") is True
-
-
-def test_a_page_shown_again_after_the_back_forward_cache_closes_a_leaving_menu_the_ordinary_way(
-        conn, cfg, versions_served, tmp_path):
-    # A menu open when the page is cached and shown again: Escape takes its entry back as on any other page.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (length, _)):
-        b.js("dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));"
-             "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
-        b.press("Escape")
-        assert b.wait(f"!{menu}.open && history.state === null && history.length === {length + 1}")
-        assert b.js(OURS) is False
-
-
-def test_a_download_chosen_in_the_menu_takes_its_step_back(conn, cfg, versions_served, tmp_path):
-    # Served, info.json downloads: the page stays, and so the menu takes its step back as when it closes otherwise.
-    put(cfg, hotel(conn, cfg), "info.json")
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, (_, href)):
-        saved = tmp_path / "saved"
-        saved.mkdir()
-        b._send("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(saved))
-        b.js("window.stay = 1")
-        b.click("#" + b.js(f"{menu}.closest('.song-card').id") + " .foot-menu a.info-file")
-        assert b.wait(f"!{menu}.open && history.state === null && window.stay === 1")
-        assert b.js("location.href") == href
-        deadline = time.time() + 10
-        while time.time() < deadline and not [f for f in saved.iterdir() if not f.name.endswith(".crdownload")]:
-            time.sleep(0.1)
-        assert [f.name for f in saved.iterdir() if not f.name.endswith(".crdownload")], "the file was saved"
-
-
-@pytest.mark.parametrize("cache", [True, False], ids=["bfcache", "reloaded"])
-def test_on_the_file_page_the_menus_info_json_opens(conn, cfg, tmp_path, cache):
-    # A page opened as a file downloads nothing: its info.json opens, and the menu's step is left for it, never
-    # taken back (a history.back() issued as the link is followed would cancel it). Back from it, cached or loaded
-    # anew, steps over the menu's step.
-    put(cfg, hotel(conn, cfg), "info.json")
-    path = write_library_page(cfg.library_dir, page(conn, cfg))
-    args = () if cache else ("--disable-back-forward-cache",)
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True, args=args) as b:
-        b.open(path.as_uri())
-        card = cards.open_card(b, "#list article.line")
-        index = b.js("navigation.currentEntry.index")
-        menu = MORE.format(card=card)
-        b.js(f"{menu}.addEventListener('toggle', () => {{ window.menuToggled = true; }}, {{ once: true }})")
-        b.click(card + " details.foot-more > summary")
-        assert b.wait(f"{menu}.open && window.menuToggled === true && {OURS}")
-        info = b.js(f"document.querySelector('{card} .foot-menu a.info-file').href")
-        b.click(card + " .foot-menu a.info-file")
-        assert b.wait(f"location.href === {json.dumps(info)} && document.readyState === 'complete'")
-        time.sleep(0.6)  # a late cancelling step back would have undone it by now
-        assert b.js("location.href") == info and b.js("navigation.currentEntry.index") == index + 2
-        b.js("history.back()")
-        assert b.wait(f"location.href.startsWith({json.dumps(path.as_uri())}) && document.readyState === 'complete'")
-        assert b.wait(f"navigation.currentEntry.index === {index} && !{OURS}")  # the menu's step passed over
-
-
-def test_forward_passes_over_a_closed_menus_entry_too(conn, cfg, versions_served, tmp_path):
-    # Behind an entry another part of the page pushed as the menu closed: Back passes over the menu's entry, and so
-    # does Forward, the way the browser went.
-    with more_menu(conn, cfg, versions_served, tmp_path) as (b, menu, _):
-        b.js("document.addEventListener('click', () => history.pushState({ other: 1 }, ''), { once: true });"
-             "document.body.click()")
-        assert b.wait(f"!{menu}.open && history.state && history.state.other === 1")
-        b.js("history.back()")
-        assert b.wait(f"!(history.state && history.state.other) && !{OURS}")
-        b.js("history.forward()")
-        assert b.wait("Boolean(history.state && history.state.other === 1)")
-
-
-def test_where_history_refuses_a_push_the_more_menu_still_opens_and_closes(conn, cfg, tmp_path):
-    # The file page (⋯ holds info.json there), on a browser that refuses pushState for a file: no error.
-    put(cfg, hotel(conn, cfg), "info.json")
-    path = write_library_page(cfg.library_dir, page(conn, cfg))
-    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
-        b.open(path.as_uri())
-        b.js("history.pushState = () => { throw new DOMException('refused', 'SecurityError'); };"
-             "window.errors = 0; addEventListener('error', () => { window.errors += 1; })")
-        b.click(cards.name_of("#list .line"))
-        b.click("#list .line details.foot-more > summary")
-        assert b.wait("document.querySelector('#list details.foot-more').open")
-        b.press("Escape")
-        assert b.wait("!document.querySelector('#list details.foot-more').open") and b.js("window.errors") == 0
-
-
 # --- the streamlined card (the owner's pick 3.a of 2026-12-01) -----------------------------------------------
 
 FACTS = """
@@ -1494,32 +1179,39 @@ FOOT = """
 const card = cardOf(openCard("Hotel California"));
 const foot = card.querySelector(".foot");
 const box = (n) => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+const failed = getComputedStyle(document.documentElement).getPropertyValue("--failed").trim();
+const probe = document.body.appendChild(document.createElement("span"));
+probe.style.color = failed;
+const remove = foot.querySelector("form.remove button");
 note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" ")[0]),
-  icons: Array.from(foot.querySelectorAll(":scope > .again form > button, :scope > button, :scope > details > summary"))
+  icons: Array.from(foot.querySelectorAll(":scope > .again form > button, :scope > button, :scope > form > button"))
     .map((b) => ({ words: text(b), name: b.getAttribute("aria-label"), title: b.title, box: box(b) })),
-  marks: Array.from(foot.querySelectorAll(".foot-sites [data-source]")).map((m) => [m.dataset.source, m.dataset.state]),
-  label: card.querySelector(":scope > .card-sites") !== null,
-  every: Array.from(foot.querySelectorAll(".foot-menu .card-sites [data-source]")).map((m) => m.dataset.state),
-  everyLabel: text(foot.querySelector(".foot-menu .card-sites .card-label")),
-  menu: Array.from(foot.querySelectorAll(".foot-menu > *")).map((n) => n.className.split(" ")[0]) });
+  marks: Array.from(foot.querySelectorAll(".foot-sites .site-tip")).map((t) => [t.querySelector("[data-source]")
+    .dataset.source, t.querySelector("[data-source]").dataset.state, text(t.querySelector(".info-tip-text"))]),
+  more: card.querySelector("details.foot-more, .foot-menu, .card-sites, .info-file") !== null,
+  red: getComputedStyle(remove).color === getComputedStyle(probe).color,
+  trash: remove.querySelector("svg.glyph-trash") !== null, filled: getComputedStyle(remove).backgroundColor });
 """
 
 
 @pytest.mark.parametrize(("size", "touch"), [("390,844", True), ("1280,900", False)])
-def test_the_foot_is_icons_and_the_sites_that_have_it(conn, cfg, tmp_path, size, touch):
-    hotel(conn, cfg)
+def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg, tmp_path, size, touch):
+    # The owner's card pass (option B): no ⋯; Remove a red trash bin beside Add to a songbook; info.json gone; every
+    # site's mark at the far end, its state its tooltip's and a tap's words.
+    put(cfg, hotel(conn, cfg), "info.json")
     foot = attribute_of(run(conn, cfg, tmp_path, FOOT, controls=SERVED, size=size, touch=touch), "data-foot")
-    assert foot["items"][:3] == ["actions", "btn", "foot-more"], foot
+    assert foot["items"] == ["actions", "btn", "remove", "foot-sites"], foot
     names = [(i["words"], i["name"], i["title"]) for i in foot["icons"]]
     assert names == [("", "Fetch Hotel California by Eagles again", "Fetch again"),
                      ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook…"),
-                     ("⋯", "More: Hotel California", "More: Hotel California")], names
+                     ("", "Remove Hotel California…", "Remove Hotel California…")], names
     assert all(w >= 44 and h >= 44 for w, h in (i["box"] for i in foot["icons"])), foot  # at every pointer
-    # Which sites have it: their marks alone, beside the foot, no heading; none of a site that hasn't it. Every site's
-    # state, "On the sites", behind ⋯ (the rest of what the card said stays in it).
-    assert foot["label"] is False and foot["items"][-1] == "foot-sites", foot
-    assert foot["marks"] and all(state == "have" for _, state in foot["marks"]), foot
-    assert foot["everyLabel"] == "On the sites" and len(foot["every"]) >= len(foot["marks"]), foot
+    assert foot["more"] is False, foot  # no ⋯, no menu, no info.json
+    assert foot["red"] and foot["trash"] and foot["filled"] == "rgba(0, 0, 0, 0)", foot  # red, never filled at rest
+    states = {source: state for source, state, _ in foot["marks"]}
+    assert set(states.values()) >= {"have"} and len(states) >= 5, foot  # every site, not only those that have it
+    assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "MuseScore",
+                                       "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
 
 
 NARROW_LINE = """

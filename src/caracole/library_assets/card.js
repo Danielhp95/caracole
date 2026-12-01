@@ -5,142 +5,11 @@
 // its foot. Drawn from the song's data alone, with createElement, createElementNS and textContent: a button opens a
 // file of the library's, and opening a drawer asks nothing of anyone. ``icons``: the data's sources (icons.py);
 // ``rows``: caracoleRows', whose marks, glyphs and links it shares.
-//
-// ``caracoleMenus``, card.js's one listener of the browser's history: on a touch screen a card's ⋯ menu opened is a
-// step of its own, { caracoleMenu: n } (n a serial; while searching, one more of search's steps than the entry under
-// it, ``search`` the count under it + 1, never a copy of that entry's), at the address as it is, so that Back closes
-// the menu and leaves its card open. Closed otherwise (a choice in it, Escape, a press elsewhere, its card drawn
-// again), its entry is taken back, once the press's own handlers ran: one of the page's that pushed an entry of its
-// own keeps it. A press that leaves the page (a link opened in this window, a download but on a page opened as a
-// file) or goes back through the history (search's ←, whose steps count the menu's) is left to do it: the entry
-// stays, marked { caracoleMenu: "closed" }, never taken back then, which would cancel the one or add a step to the
-// other. Back and Forward pass over a closed menu's entry, the way the browser went; so does Back from the page a
-// link opened, which lands on it in a document shown again (``pageshow``, with the back-forward cache or without;
-// Forward onto one from another page spends a step, its direction not being told). A menu opened as another closes
-// takes that one's entry. A reload with a menu open leaves its entry the page's (one Back spent on it). With a mouse a
-// menu is no step, and a browser that refuses the step opens and closes it all the same.
-const caracoleMenus = (() => {
-  "use strict";
-  const MENU = "caracoleMenu";
-  const CLOSED = "closed";
-  // The serial of the last menu's entry, counted from the page's load time, so that an entry a reload left in the
-  // history (the page reloaded with a menu open) is never taken for a new one's.
-  let menus = Date.now();
-  let shown = null;  // { more, n }: the menu open whose entry is the history's
-  let closing = 0;  // the serial of a menu closed whose entry is still to be taken back
-  let press = null;  // the last press while a menu is open or closing
-  let leaving = false;  // the page began to leave meanwhile (the Navigation API's word for it, or pagehide)
-  const nav = typeof window.navigation === "object" && window.navigation ? window.navigation : null;
-  let from = -1;  // the history's index the last change came from, where the Navigation API tells it
-  const ours = (n) => Boolean(history.state && history.state[MENU] === n);
-  // A press that leaves the page or steps back through the history, its handlers run: a link opened in this window
-  // (a download stays, but on a page opened as a file, which downloads nothing and opens it), or search's ←, while
-  // the entry it goes back from is search's (its steps then count the menu's).
-  const leaves = (e) => {
-    const at = e && e.target instanceof Element ? e.target : null;
-    if (!at || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return false;
-    if (at.closest("#leave")) return Number(history.state && history.state.search) > 0;
-    const a = at.closest("a[href]");
-    if (!a || (a.target && a.target !== "_self")) return false;
-    return !a.hasAttribute("download") || location.protocol === "file:";
-  };
-  addEventListener("click", (e) => { if (shown || closing) press = e; }, true);
-  const left = () => { if (shown || closing) leaving = true; };
-  addEventListener("pagehide", left);
-  if (nav && typeof nav.addEventListener === "function") {
-    nav.addEventListener("navigate", (e) => {  // a download's name may be "": a string all the same
-      if (typeof e.downloadRequest !== "string" && e.navigationType !== "replace") left();
-    });
-    nav.addEventListener("currententrychange", (e) => { from = e.from && e.from.index >= 0 ? e.from.index : -1; });
-  }
-  // A menu open whose card is drawn again (its request over) goes with the card it was in: its entry too, as when it
-  // closes. Watched while it is open; a card moved (from its line to the pane) is back in the page by then.
-  const gone = typeof MutationObserver === "function"
-    ? new MutationObserver(() => { if (shown && !shown.more.isConnected) closed(shown.more); }) : null;
-  // The page shown again, from the back-forward cache or loaded (Back from the page a link opened crosses documents,
-  // where no popstate tells): its leaving is over, and when it lands on a closed menu's entry it steps back over it.
-  // Forward onto such an entry from another page lands on it (one step spent), the direction not being told then.
-  addEventListener("pageshow", (e) => {
-    if (e.persisted) leaving = false;
-    const entry = history.state && history.state[MENU];
-    if (shown || !entry) return;
-    // The page came back to its entry (cached, so its timers, a closing menu's among them, were frozen; or loaded anew):
-    // a menu's entry that nothing here shows open is stepped over.
-    const back = e.persisted || performance.getEntriesByType("navigation").some((n) => n.type === "back_forward");
-    if (entry === CLOSED || back) history.back();
-  });
-  const show = (more, n) => {
-    shown = { more, n };
-    press = null;
-    leaving = false;
-    if (gone) gone.observe(document.body, { childList: true, subtree: true });
-  };
-  const hide = () => {
-    shown = null;
-    if (gone) gone.disconnect();
-  };
-  addEventListener("popstate", () => {
-    if (shown && !ours(shown.n)) {  // Back, or the ← of search, took its entry: it closes
-      const was = shown.more;
-      hide();
-      was.open = false;
-    }
-    if (shown || !(history.state && history.state[MENU])) return;
-    // A closed menu's entry, or one a reload left: passed over, Forward's way where the Navigation API says so.
-    const at = nav && nav.currentEntry ? nav.currentEntry.index : -1;
-    if (at >= 0 && from >= 0 && from < at) history.forward();
-    else history.back();
-  });
-  const opened = (more) => {
-    if (!matchMedia("(pointer: coarse)").matches) return;
-    if (closing && ours(closing)) {  // the entry of a menu that closed as this one opened: this one's now
-      show(more, closing);
-      closing = 0;
-      return;
-    }
-    const n = menus + 1;
-    const entry = { [MENU]: n };
-    if (document.body.classList.contains("search-mode")) {
-      entry.search = (Number(history.state && history.state.search) || 0) + 1;
-    }
-    try {
-      history.pushState(entry, "");
-      menus = n;
-      show(more, n);
-    } catch (err) {
-      // A browser that refuses the step: the menu opens all the same, with none.
-    }
-  };
-  const closed = (more) => {
-    if (!shown || shown.more !== more) return;
-    const n = shown.n;
-    hide();
-    closing = n;
-    setTimeout(() => {  // after the press's own handlers: one that pushed an entry of its own keeps it
-      if (closing !== n) return;  // another menu took it
-      closing = 0;
-      const by = press;
-      press = null;
-      if (!ours(n)) return;  // the history is elsewhere: Back's, or another entry of the page's
-      if (leaving || leaves(by)) {  // the press goes on: the entry stays, closed, for Back and Forward to pass over
-        try {
-          history.replaceState(Object.assign({}, history.state, { [MENU]: CLOSED }), "");
-        } catch (err) {
-          // Left as it is: Back passes over it all the same.
-        }
-      } else {
-        history.back();
-      }
-    }, 0);
-  };
-  return { opened, closed };
-})();
-
 const caracoleCard = (icons, rows) => {
   "use strict";
   const own = Object.prototype.hasOwnProperty;
   const ICONS = icons && typeof icons === "object" ? icons : {};
-  const { glyph, sourceMark, siteMarks, safeHref, link, many } = rows;
+  const { glyph, sourceMark, siteMarks, safeHref, link, many, tapTip } = rows;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -323,20 +192,29 @@ const caracoleCard = (icons, rows) => {
   // (a [pin]) outranks a LaCuerda pick: while one does, its part says so and keeps none; what takes the pin out is the
   // UG part's Back to our pick, right above it, which its note points to (one button in the drawer), or its own when
   // the drawer has no UG part.
-  const lacuerdaDrawer = (s, part, acts) => {
+  // ``extra``: a LaCuerda sheet it doesn't list ({ href, from }: your [lacuerda] pick not fetched yet, or one the bar's
+  // search found), a row of its own first, "LaCuerda · your pick", with its Use this one (the card pass of 2026-12-01:
+  // the foot's Use LaCuerda's sheet, here beside the sheets it would stand with).
+  const lacuerdaDrawer = (s, part, acts, extra) => {
     const met = listOf(s.lacuerdaVersions).filter((x) => x && typeof x === "object");
     const title = String(s.title);
     const pinned = Boolean(s.versions && s.versions.pinned) && Boolean(acts.useLaCuerda);
-    const extra = [];
+    const notes = [];
     if (pinned && ugListed(s.versions)) {
-      extra.push(el("p", "pin-note", "Your UG choice is in use: Back to our pick, above, first."));
+      notes.push(el("p", "pin-note", "Your UG choice is in use: Back to our pick, above, first."));
     } else if (pinned) {
-      extra.push(el("p", "pin-note", "Your UG choice is in use. Back to our pick first."));
-      if (acts.clear) extra.push(acts.clear());
+      notes.push(el("p", "pin-note", "Your UG choice is in use. Back to our pick first."));
+      if (acts.clear) notes.push(acts.clear());
     }
     part.appendChild(drawerHead("lacuerda", "LaCuerda · chord sheets", many(met.length, "version") + " seen",
-      extra));
+      notes));
     const ol = el("ol", "vrows");
+    if (extra) {
+      const use = acts.useLaCuerda ? acts.useLaCuerda(extra, "sheet") : null;
+      ol.appendChild(versionRow({ ver: "LaCuerda · " + extra.from, note: [], cls: "lc-extra",
+        actions: [use, openLink(extra.href, "LaCuerda's sheet of " + title + " on LaCuerda, new tab", { external: true })]
+          .filter(Boolean) }));
+    }
     met.forEach((x, n) => {
       const ver = "Version " + (n + 1);
       const actions = [];
@@ -473,6 +351,9 @@ const caracoleCard = (icons, rows) => {
       return f;
     };
     const made = [];
+    // A LaCuerda sheet the drawer doesn't list, to keep (``o.lacuerdaExtra``: { href, from }), a row of the sheet's
+    // drawer, else of a tile of its own.
+    const extra = o.lacuerdaExtra && typeof o.lacuerdaExtra.href === "string" ? o.lacuerdaExtra : null;
 
     // The chord sheet: the human one, else the auto one; its versions from each source.
     const primary = files.find((f) => f.primary) || null;
@@ -494,10 +375,10 @@ const caracoleCard = (icons, rows) => {
           fixed: Number(v.total) <= 1 && !(Number(v.rest) > 0), fill: (part) => ugDrawer(s, part, acts) });
       }
       const met = listOf(s.lacuerdaVersions);
-      if (met.length) {
-        chips.push({ source: "lacuerda", count: met.length, unit: "version",
-          fixed: met.length === 1 && Boolean(met[0] && met[0].sheet),
-          fill: (part) => lacuerdaDrawer(s, part, acts) });
+      if (met.length || extra) {
+        chips.push({ source: "lacuerda", count: met.length + (extra ? 1 : 0), unit: "version",
+          fixed: !extra && met.length === 1 && Boolean(met[0] && met[0].sheet),
+          fill: (part) => lacuerdaDrawer(s, part, acts, extra) });
       }
       if (auto) {
         chips.push({ source: "auto", count: 1, unit: "version", fixed: false, fill: (part) => autoDrawer(s, part) });
@@ -518,6 +399,16 @@ const caracoleCard = (icons, rows) => {
       made.push({ kind: "sheet", glyph: ukulele ? "ukulele" : "sheet", name, auto: autoOnly,
         open: { href: primary.href }, said: "Open the " + name.toLowerCase() + " of " + title, from, version,
         chips, downloads, sources: distinct(sources), count: listed + (inUse ? 0 : 1),
+        unit: "version" });
+    }
+
+    // No sheet for the LaCuerda sheet's row to live in (a wanted song): a tile of its own, so that it has one way, never
+    // none.
+    if (extra && !made.length) {
+      made.push({ kind: "lacuerda", glyph: "sheet", name: "LaCuerda's sheet",
+        open: { href: extra.href, external: true }, said: "Open LaCuerda's sheet of " + title + ", new tab",
+        from: "LaCuerda · " + extra.from, chips: [{ source: "lacuerda", count: 1, unit: "version", fixed: false,
+          fill: (part) => lacuerdaDrawer(s, part, acts, extra) }], downloads: [], sources: ["lacuerda"], count: 1,
         unit: "version" });
     }
 
@@ -766,19 +657,23 @@ const caracoleCard = (icons, rows) => {
     return box;
   };
 
-  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks): ``have``, the marks of those that have it
-  // alone, small, beside the foot, no heading (the owner's pick 3.a of 2026-12-01); ``every``, the rest of what it
-  // said, behind the foot's ⋯: "On the sites", each site's mark in its colours where it has it, grey where it had
-  // nothing, fainter on a dashed edge where it wasn't asked yet. Each named and titled by its words ("UG: has it").
-  // None: null.
+  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), at the foot's far end, no heading (the
+  // owner's card pass of 2026-12-01): every site's mark, in its colours where it has it, grey where it had nothing,
+  // fainter on a dashed edge where it wasn't asked yet; each a tap tip (rows.js tapTip) whose words are its own ("UG:
+  // has it"), named so, its hover's and a tap's. None: null.
   const sitesOf = (sites) => {
-    const all = siteMarks(sites);
-    if (!all.childNodes.length) return null;
-    const every = el("div", "card-sites");
-    every.append(el("p", "card-label", "On the sites"), all);
-    const have = siteMarks(listOf(sites).filter((x) => x && x.state === "have"));
-    have.className = "foot-sites line-sites";
-    return { have: have.childNodes.length ? have : null, every };
+    const marks = siteMarks(sites);
+    if (!marks.childNodes.length) return null;
+    const box = el("span", "foot-sites line-sites");
+    for (const mark of Array.from(marks.childNodes)) {
+      const said = mark.title;
+      mark.removeAttribute("title");
+      mark.removeAttribute(mark.localName === "img" ? "role" : "aria-label");
+      if (mark.localName === "img") mark.setAttribute("alt", "");
+      else mark.removeAttribute("role");
+      box.appendChild(tapTip(mark, said, "site-tip"));
+    }
+    return box;
   };
 
   // The song's progressions (``items``: { text, said, go }): chips that find your songs that play each.
@@ -835,61 +730,16 @@ const caracoleCard = (icons, rows) => {
     }
     return box;
   };
-  // The card's foot: what changes the song, as icons (``actions``, Fetch again; then ``book``, Add to a songbook…), and
-  // a "⋯" that opens ``menu`` (Use LaCuerda's sheet), ``sites``' every site, ``info``, info.json, a quiet download, and
-  // ``remove``, Remove, alone: none is what you came to do; then, at its far end, ``sites``' marks of those that have
-  // it.
-  // Escape, or a press anywhere else, closes it; on a touch screen it is a step of the browser's history, so Back
-  // does too (caracoleMenus).
+  // The card's foot (the owner's card pass of 2026-12-01, option B: no ⋯): what changes the song, as icons
+  // (``actions``, Fetch again; ``book``, Add to a songbook…; ``remove``, Remove, a red trash bin), then, at its far
+  // end, ``sites``, every site's mark.
   const foot = (s, parts) => {
     const p = parts || {};
     const box = el("div", "foot");
     for (const node of listOf(p.actions)) if (node) box.appendChild(node);
     if (p.book) box.appendChild(p.book);
-    const behind = [];
-    if (p.menu) behind.push(p.menu);
-    if (p.sites && p.sites.every) behind.push(p.sites.every);
-    if (p.info && p.info.href) {
-      const info = downloadLink(p.info, "info.json", String(s.title) + "'s entry, info.json");
-      info.replaceChild(glyph("info"), info.firstChild);
-      info.classList.add("info-file");
-      behind.push(info);
-    }
-    if (p.remove) behind.push(p.remove);
-    if (behind.length) {
-      const more = el("details", "foot-more");
-      const summary = el("summary", "btn small foot-more-btn");
-      const said = "More: " + String(s.title);
-      summary.setAttribute("aria-label", said);
-      summary.title = said;
-      const dots = el("span", null, "⋯");
-      dots.setAttribute("aria-hidden", "true");
-      summary.appendChild(dots);
-      const menu = el("div", "foot-menu");
-      for (const node of behind) menu.appendChild(node);
-      more.append(summary, menu);
-      more.addEventListener("toggle", () => {
-        if (!more.open) {
-          caracoleMenus.closed(more);
-          return;
-        }
-        caracoleMenus.opened(more);
-        const away = (e) => { if (!more.contains(e.target)) more.open = false; };
-        document.addEventListener("click", away, true);
-        more.addEventListener("toggle", () => document.removeEventListener("click", away, true), { once: true });
-      });
-      menu.addEventListener("click", (e) => {  // what it was opened for is chosen: it goes
-        if (e.target.closest("button, a")) more.open = false;
-      });
-      more.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || !more.open) return;
-        e.stopPropagation();
-        more.open = false;
-        summary.focus();
-      });
-      box.appendChild(more);
-    }
-    if (p.sites && p.sites.have) box.appendChild(p.sites.have);
+    if (p.remove) box.appendChild(p.remove);
+    if (p.sites) box.appendChild(p.sites);
     return box.childNodes.length ? box : null;
   };
   // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use this one (lacuerdaDrawer):

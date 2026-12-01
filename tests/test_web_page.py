@@ -1025,9 +1025,8 @@ def test_the_page_moves_nothing_as_it_loads_even_on_a_slow_machine(serve, cfg, c
 
 
 def press_remove(page, item):
-    """Remove, from the "⋯" at the card's foot that holds it: the menu opened, then the button pressed."""
+    """Remove, the red trash bin at the card's foot, pressed."""
     card = cards.open_card(page, item)
-    page.js(f"document.querySelector('{card} .foot-more').open = true")
     page.click(f"{card} form.remove button")
 
 # The library in numbers, as the masthead, the Filter panel's Status and the count over the list say it.
@@ -1317,7 +1316,7 @@ def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path, siz
         card = cards.open_card(page, item)
         after = page.js(f"""(() => {{ const go = document.querySelector('{card} form.remove button');
             return {{ line: {line}.textContent, enabled: !go.disabled,
-                      focus: document.activeElement === document.querySelector('{card} .foot-more > summary'),  // back on the "⋯" that leads to Remove
+                      focus: document.activeElement === go,  // back on Remove
                       gone: document.querySelectorAll('.gone').length }}; }})()""")
     assert after == {"line": "Not removed", "enabled": True, "focus": True, "gone": 0}, after
     assert not any(b"confirm=1" in body for _, target, body in runner.posted), runner.posted
@@ -1383,7 +1382,6 @@ def test_a_song_asked_for_on_the_page_then_removed_there_is_drawn_as_gone(serve,
         assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Ready'", timeout=20)
         page.click(cards.name_of("#requested article"))
         card = cards.open_card(page, "#requested article")
-        page.js(f"document.querySelector('{card} .foot-more').open = true")
         page.click(f"{card} form.remove button")
         assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Removed'", timeout=20)
         left = page.js(f"{line}.querySelectorAll('a, button, form').length")

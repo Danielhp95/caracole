@@ -1302,7 +1302,7 @@
   // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
   // (its line says how that goes, and the line is drawn again once it is over).
   // Fetch again is an icon in the foot (the owner's pick 3.a of 2026-12-01: its name and tooltip its words); Use
-  // LaCuerda's sheet, words, goes behind the foot's ⋯ (``menu``).
+  // LaCuerda's sheet a row of the sheet tile's drawer (``lacuerda``: { href, from }, the card pass of 2026-12-01).
   const againActions = (s) => {
     if (s.status === "ignored") return null;
     const names = String(s.title) + " by " + String(s.artist);
@@ -1314,10 +1314,9 @@
     }
     // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the drawer's Back to our pick the way.
     const lacuerda = s.versions && s.versions.pinned ? "" : lacuerdaOf(s);
-    const menu = lacuerda && !card.lacuerdaInDrawer(s, lacuerda)
-      ? lookupForm(s, "Use LaCuerda's sheet", "Fetch " + names + " again, keeping LaCuerda's sheet",
-        "Fetches the song and keeps this LaCuerda sheet", lacuerda, "refresh") : null;
-    return { again: box.childNodes.length ? box : null, menu };
+    const extra = lacuerda && !card.lacuerdaInDrawer(s, lacuerda)
+      ? { href: lacuerda, from: s.lacuerdaSheet === lacuerda ? "your pick" : "found by your search" } : null;
+    return { again: box.childNodes.length ? box : null, lacuerda: extra };
   };
   // A wanted song caracole fetch would refuse until its match is settled: a button that says so, and does nothing.
   const reviewFirst = (cls) => {
@@ -1395,11 +1394,12 @@
       e.preventDefault();
       startRemoval(s, itemOf(form));
     });
-    const go = el("button", "btn small remove", "Remove");
-    go.prepend(glyph("trash"));
+    // A red trash bin in the card's foot, beside Add to a songbook (the owner's card pass of 2026-12-01).
+    const go = el("button", "btn small icon remove");
+    go.appendChild(glyph("trash"));
     go.type = "submit";
-    go.setAttribute("aria-label", "Remove " + String(s.title) + " by " + String(s.artist) + " from your logbook");
-    go.title = "Deletes our files for it; we won't bring it back. Undo within " + REMOVE_WAIT + " seconds.";
+    go.setAttribute("aria-label", "Remove " + String(s.title) + "…");
+    go.title = "Remove " + String(s.title) + "…";
     form.appendChild(go);
     return form;
   };
@@ -1463,11 +1463,9 @@
       showLine(p, view);
     }
     for (const b of r.held) b.disabled = false;
-    // Remove is behind the card's "⋯": the button when its menu is open, else the "⋯" that leads to it.
+    // Remove, in the card's foot, takes the focus back.
     const go = focusBack && from ? inItem(from, "form.remove button") : null;
-    const menu = focusBack && from ? inItem(from, ".foot-more > summary") : null;
     if (go && go.checkVisibility()) go.focus();
-    else if (menu) menu.focus();
   };
   const undoRemoval = (id) => stopRemoval(id, { line: { tone: "kept", text: "Not removed" } }, true);
   const startRemoval = (s, item) => {
@@ -1510,13 +1508,9 @@
     r.timer = setTimeout(tick, REMOVE_SECOND);
   };
   // The seconds are over, Undo gone: the removal, sent with the line's key (an id the library gave another song
-  // since removes nothing). Its card closes (its ⋯ menu with it, its entry taken back as card.js does; from 1200 px the
-  // pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing…" then Removed (the
+  // since removes nothing). Its card closes (from 1200 px the pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing…" then Removed (the
   // owner's ruling of 2026-11-26).
   const closeForGood = (item) => {
-    for (const part of partsOf(item)) {
-      for (const menu of part.querySelectorAll("details.foot-more[open]")) menu.open = false;
-    }
     if (item === selected) {
       unselect();
       return;
@@ -2285,7 +2279,10 @@
     // What you play from it first, what a card is opened for, and every file a tile shows: the rest, any, a group of
     // their own.
     const claimed = new Set();
-    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed });
+    const asked = server ? jobOfSong(id) : null;
+    const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
+    const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed,
+      lacuerdaExtra: again && again.lacuerda });
     if (shown) more.push(shown);
     const facts = factsOf(s);
     if (facts) more.push(facts);
@@ -2321,13 +2318,10 @@
       look.appendChild(lookLink(s, "btn small"));
       more.push(look);
     }
-    const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;
-    const asked = server ? jobOfSong(id) : null;
-    const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
-    const foot = card.foot(s, { actions: [again && again.again], menu: again && again.menu,
-      book: byIndex.has(id) ? bookButton(s) : null, info,
+    const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;  // no link of the card's
+    const foot = card.foot(s, { actions: [again && again.again], book: byIndex.has(id) ? bookButton(s) : null,
       remove: server && !removing.has(id) ? removeForm(s) : null,  // removing: its action says so
-      sites: card.sites(listOf(s.sites)) });  // which sites have it, beside the foot
+      sites: card.sites(listOf(s.sites)) });  // every site's mark, at the foot's far end
     if (foot) more.push(foot);
     // Lyrics of its own under another name, folded right under the foot: a row of its own, so the foot stays one.
     const lyricsElse = server && s.lyrics !== "missing" ? lyricsPanel(s, false) : null;
@@ -5581,7 +5575,7 @@
         placedAt.delete(item);  // its row has the action's room now
         placePlaysSoon();
       }
-      for (const which of [".actions.again", ".foot-menu form.again"]) {  // Fetch again; ⋯'s Use LaCuerda's sheet
+      for (const which of [".actions.again", ".vrow.lc-extra form.again"]) {  // Fetch again; the drawer's LaCuerda row's
         const again = inItem(item, which);
         if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
           if (again.contains(document.activeElement)) focusOn(p);

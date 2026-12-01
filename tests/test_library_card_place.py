@@ -160,7 +160,7 @@ const partsOf = (title) => {
     parts: Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
       .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
       c.tagName.toLowerCase()),
-    foot: foot ? Array.from(foot.querySelectorAll("button, a, summary")).filter((c) => !c.closest(".foot-menu")).map((c) => (c.classList.contains("icon") ? c.title : text(c))) : [],
+    foot: foot ? Array.from(foot.querySelectorAll("button.icon, summary")).map((c) => (c.classList.contains("icon") ? c.title : text(c))) : [],
     menu: foot ? Array.from(foot.querySelectorAll(".foot-menu button, .foot-menu a")).map(text) : [],
     head: head && { text: text(head.querySelector(".card-name")), id: head.querySelector(".card-name").id,
       hidden: head.getAttribute("aria-hidden"), tab: head.querySelector(".card-close").getAttribute("tabindex"),
@@ -191,8 +191,8 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
     assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions"], found
-    assert found["foot"] == ["Fetch again", "Add to a songbook…", "⋯"], found
-    assert found["menu"][-1] == "Remove", found
+    assert found["foot"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], found
+    assert found["menu"] == [], found  # no ⋯ (the card pass of 2026-12-01)
     head = found["head"]
     assert head["text"] == "Hotel California · Eagles" and head["tag"] == "h2", head
     assert head["id"] == f"card-name-{song.id}" and head["inner"] == "card-head-in", head
@@ -1115,7 +1115,6 @@ def test_remove_from_the_pane_counts_down_on_the_line_and_undo_keeps_it(serve, c
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner, timers=SLOW_UNDO)
     try:
-        b.js("document.querySelector('#card-pane .foot-more').open = true")
         b.click("#card-pane form.remove button")
         progress = json.dumps(_line(creep) + " .progress")
         assert b.wait(f"(() => {{ const p = document.querySelector({progress}); return Boolean(p && "
@@ -1135,7 +1134,6 @@ def test_a_song_removed_from_the_pane_empties_it(serve, cfg, conn, tmp_path):  #
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("document.querySelector('#card-pane .foot-more').open = true")
         b.click("#card-pane form.remove button")
         b.js(f"window.song = document.querySelector({json.dumps(_line(creep))})")  # the line's node, once gone
         assert b.wait("window.song.querySelector('.progress') && window.song.querySelector('.progress').textContent "

@@ -17,25 +17,13 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
 - **The page's history**, every script of the library page's
   (docs/superpowers/plans/2026-11-17-library-page-redesign.md, "Where the lanes meet" 1):
   - every `history.replaceState` passes `history.state`, never `null`;
-  - a script that pushes an entry pushes an object with a marker of its own (tabs.js `tab`, search's `search`,
-    card.js's `caracoleMenu`), and any entry pushed while `body.search-mode` is on also carries `search:
+  - a script that pushes an entry pushes an object with a marker of its own (tabs.js `tab`, search's `search`),
+    and any entry pushed while `body.search-mode` is on also carries `search:
     (Number(history.state && history.state.search) || 0) + 1`, never `search` spread from `history.state`;
   - a `popstate` handler acts on its own marker alone, and a `pushState` that throws falls back quietly (the change
     made in place, with no step).
-  - A card's ⋯ menu (card.js `caracoleMenus`, its one `popstate` listener): on a touch screen (`(pointer: coarse)`)
-    opening it pushes `{ caracoleMenu: n }` (n a serial), with `search` one more than the entry under it in search
-    mode, at the same address, so Back (or the ← of search) closes it and leaves the card open; closed otherwise
-    (a choice in it, Escape, a press elsewhere, its card drawn again), it takes its entry back once the press's own
-    handlers ran, so an entry another script pushed meanwhile stays; never `history.back()` for a press that leaves
-    the page or steps back (a same-window link but a download, a download too on a page opened as a file, search's
-    `#leave` while the entry is search's; the Navigation API's `navigate` and `pagehide` besides), whose entry stays,
-    replaced as `{ …its fields, caracoleMenu: "closed" }`; Back passes over a closed menu's entry, and Forward too
-    where `navigation.currentEntry.index` says the way; Back from the page a link opened lands on it in a document shown
-    again, which steps back over it on `pageshow` (`history.back()` for a closed entry, or any menu's entry of a page
-    loaded as `back_forward` or shown again from the back-forward cache, where `leaving` is reset and a closing menu's frozen
-    timer may still be pending; Forward onto
-    one from another page spends a step: the direction isn't told); a reload with a menu open leaves its entry the page's (one
-    Back spent); a mouse pushes nothing; no other script copies `caracoleMenu` into its entries (test_library_card.py).
+  - A card has no ⋯ menu since the owner's card pass of 2026-12-01 (docs/superpowers/specs/2026-12-01-card-pass.md),
+    and with it went card.js's `caracoleMenus` and its history entries.
 - **Your songs first, the sites when asked** (the owner's choice of 2026-11-30, docs/superpowers/specs/
   2026-11-30-library-search-tiles-pull-sync-design.md): the served bar lists your songs that match as you type and
   sends nothing, not even `/api/search` (library.js `goesToSites`); the sites' results (`state.all`, `#all=1`) come by
@@ -247,9 +235,11 @@ It is rows.js's, shared by both pages:
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
-- A song of yours under its ⋯ (Fetch again; Use LaCuerda's sheet, `lacuerdaSheet` or the search's LaCuerda row of it,
-  only where its sheet tile's drawer has no Use this one for that page: card.js `lacuerdaInDrawer`, one way each)
-  posts `/lookup` exactly as the lookup page's rows of it do (test_web_page_again.py).
+- A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use this one (a row of its sheet tile's
+  drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
+  search's LaCuerda row of it, only where that drawer lists no Use this one for that page: card.js
+  `lacuerdaInDrawer`, one way each; a wanted song with no sheet tile a tile of its own, "LaCuerda's sheet") post
+  `/lookup` exactly as the lookup page's rows of it do (test_web_page_again.py).
 - A hit's name on the lookup page presses its Fetch (or Add again), disabled while that button is (rows.js
   `nameDoes`): never in place of a title that opens a sheet, and only a click or a key on it. On the library page a
   line's name, a site's song's too, is its row's, which opens what the line holds and never asks a site (below), so
@@ -496,7 +486,7 @@ It is rows.js's, shared by both pages:
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
-  kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the foot's ⋯'s Use LaCuerda's sheet only where the
+  kept (test_library_plays.py `test_an_open_cards_line_hides_…`); the drawer's LaCuerda row (`lacuerdaExtra`) only where the
   drawer has no Use this one for it (card.js `lacuerdaInDrawer`), and never under a UG `[pin]` (the drawer's Back to our
   pick first); the toolbar's Clear (`#clear-filters`) hidden while
   the filters hide every song and the list's Show all is the way (library.js render); no "‹ Your songs only" (Escape
@@ -531,15 +521,17 @@ It is rows.js's, shared by both pages:
   - made the first time it opens, from the song and its request as they are then (library.js `cardFor`, rows.js
     `resultRow`'s `more` a function): until then its panel, `.line-panel.song-card`, is empty and hidden, the
     chevron's `aria-controls` naming it (test_library_card_place.py);
-  - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name` and
-    `.card-close`, `aria-hidden` and tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts
-    (chips, `div.facts` > `span.chip`: the key "Am", its words and source its title and a screen reader's, the
-    transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, rows.js
-    `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a of 2026-12-01), what needs you, the foot
-    (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a songbook…, ⋯ holding Use LaCuerda's
-    sheet where the drawer can't, info.json and Remove; at its end `.foot-sites`, the marks of the sites that have the
-    song alone, no heading: card.js `sitesOf`), Lyrics under another name… (served), the Files group, Elsewhere,
-    Progressions (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
+  - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name`, the
+    key at the line's right end, `.card-key`, a rows.js `tapTip` "Bm" in the accent whose words, "Key B minor (from
+    the tab)", are its name, its hover's popover and a tap's, and `.card-close`; `aria-hidden` and the key and close
+    tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts (chips, `div.facts`: the
+    transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
+    tapTip's, rows.js `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
+    2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
+    songbook…, Remove a red trash bin "Remove <title>…"; no ⋯ and no info.json; at its end `.foot-sites`, every site's
+    mark in its state's look, each a tapTip of its words, 44 px tall and as wide as the mark: card.js `sitesOf`),
+    Lyrics under another name… (served), the Files group (never info.json), Elsewhere, Progressions
+    (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,
     which a ResizeObserver writes; the panel a flex column, so it sticks the whole card): shown (`head-away` on the
@@ -579,8 +571,7 @@ It is rows.js's, shared by both pages:
     else `selected` for a node in the pane), `partsOf(item)` (the line, and its card when it is outside it) and
     `inItem(item, selector)`, which the forms posted in place, a removal's held buttons and focus, `paint`, the picker
     and Recently opened go through;
-  - the pane's own rules, library.css's `#card-pane …` (its card's padding and gap, its head, `.foot-menu` opening
-    downward, the steps), the one way lane 1 names a card's part; what is inside the tiles is laid out by the card's
+  - the pane's own rules, library.css's `#card-pane …` (its card's padding and gap, its head, the steps), the one way lane 1 names a card's part; what is inside the tiles is laid out by the card's
     width, never the window's (card.css: `.tiles` a container, `container: tiles / inline-size`, its `@container
     tiles` rules: a version's four columns from a card 560 px wide, stacked below), so the card reads the same in the
     pane's 400–480 px as under its line (test_library_card.py);
