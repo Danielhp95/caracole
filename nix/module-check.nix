@@ -434,6 +434,10 @@ let
     "caracole.service runs `caracole --config <generated caracole.toml> run`" =
       runSc.ExecStart == "${lib.getExe stub} --config ${configFile} run";
     "caracole.service is a oneshot" = runSc.Type == "oneshot";
+    # SIGTERM stops a caracole command as Ctrl-C does (cli.py stop_as_ctrl_c), exit 130: a stop or a shutdown
+    # mid-run is no failure (no caracole-notify-failure), for every unit that runs caracole.
+    "a stopped caracole command (exit 130) fails no unit" =
+      lib.all (sc: (sc.SuccessExitStatus or null) == "130") [ runSc autochordsSc webSc publishSc ];
     "caracole.service lets the run tell systemd its status line, and nothing else may" = runSc.NotifyAccess == "main";
     "caracole.service runs as caracole, with a group-writable umask" = sameUser runSc;
     "by default, the library, music, state and cache are in /var/lib/caracole, and the generated settings name them" =

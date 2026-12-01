@@ -36,6 +36,9 @@ The package, the module and their checks.
     nix/module.nix alone, without the flake, doesn't switch `autochords.package`.
     `whisperModel` and `separatorModel` are `CARACOLE_WHISPER_MODEL` and `CARACOLE_DEMUCS_MODEL`.
   - And `/etc/caracole/service`, the service's marker, service.py's.
+  - Every unit that runs caracole (run, autochords, publish, web; deploy.md's Ubuntu units too) has
+    `SuccessExitStatus = "130"`: SIGTERM stops a command as Ctrl-C does (cli.py `stop_as_ctrl_c`), its cleanup run,
+    so a stop or a shutdown mid-run fails no unit and starts no caracole-notify-failure (module-check.nix pins it).
   - caracole.service has `NotifyAccess = "main"` (deploy.md's Ubuntu unit too): the run tells systemd its status line
     (progress.py `systemd_status`), the wrappers exec'ing, so caracole is the main process.
   - `publish` (off): `caracole-publish.service` and its weekly timer run `caracole index publish` offline into
