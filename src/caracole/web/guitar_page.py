@@ -13,13 +13,18 @@ track (a modal ``<dialog>`` at the bottom: a tick to show it, several at once, i
 mute it at once; the score is drawn once, when the sheet closes by Done, a tap outside, Escape or Back). Then the score, in the page's light or dark colours. Every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing
-runs), its stylesheet (base.css, then guitar.css) and its script (guitar.js), and loads one thing: alphaTab's
-bundle, from caracole serve (``alphatab.ASSETS``), checked by its hash. Its policy (``policy``) is that and nothing
-else: the bundle and the page's script by their hashes, its stylesheet, the empty one that keeps alphaTab from
+runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js), and loads one thing:
+alphaTab's bundle, from caracole serve (``alphatab.ASSETS``), checked by its hash. Its policy (``policy``) is that
+and nothing else: the bundle and the page's two scripts by their hashes, its stylesheet, the empty one that keeps alphaTab from
 adding its shared rules (``SHARED_STUB``) and the one alphaTab adds for its font, by theirs; fonts from ``data:``
 URIs alone (the music font is one), a worker from a ``blob:`` alone (alphaTab's synthesizer, guitar.js), an image
 from a ``data:`` URI alone (the page's icon, page_icon.py); no connection, no form, no base. It is served in a sandbox (``sandbox allow-scripts``): an origin of its own, with
 no cookie and no way to ask caracole serve for anything but the bundle, which caracole serve answers to any origin.
+
+A text tab caracole keeps (``tab.txt``, ``gametab-N.txt``: ``build_page(kind="text")``) has the same page and
+scripts: its bytes are marked ``data-kind="text"``, and guitar.js reads them with textab.js into alphaTex, which
+alphaTab draws and plays, the tab as written beneath (guitar.js). Its link is "Text", the file itself, which opens
+in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
 """
 
 from __future__ import annotations
@@ -56,25 +61,39 @@ def script() -> str:
     return (HERE / "guitar.js").read_text(encoding="utf-8")
 
 
+@lru_cache(maxsize=1)
+def textab() -> str:
+    """textab.js, the converter that reads a text tab into alphaTex in the page (``window.caracoleTextab``)."""
+    return (HERE / "textab.js").read_text(encoding="utf-8")
+
+
 def policy(at: AlphaTab) -> str:
     """The page's Content-Security-Policy, without the sandbox and ``frame-ancestors``, which the route adds."""
     return (
-        f"default-src 'none'; script-src {at.script_source} {sha256_source(script())}; "
+        f"default-src 'none'; script-src {at.script_source} {sha256_source(textab())} {sha256_source(script())}; "
         f"style-src {sha256_source(style())} {sha256_source(SHARED_STUB)} {at.font_face}; "
         "img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'"
     )
 
 
 def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, data: bytes, at: AlphaTab,
-               sheet: str | None = None, library_name: LibraryName | None = None) -> str:
+               sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp") -> str:
     """The page for the Guitar Pro file at ``path`` (its library path, ``label`` naming it: "Guitar Pro 1"), of the
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
-    viewer, when it has one; ``library_name``, the library the server shows (library_name.py)."""
+    viewer, when it has one; ``library_name``, the library the server shows (library_name.py). ``kind`` "text": a
+    text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js; its link "Text",
+    which opens the text, and its own words where JavaScript is off)."""
+    text = kind == "text"
     href = "/" + quote(path)
     links = [f'<a class="navlink" href="/#song={song_id}">‹ Song</a>']
     if sheet:
         links.append(f'<a class="navlink" href="/{escape(quote(sheet))}">Sheet</a>')
-    links.append(f'<a class="navlink" href="{escape(href)}" download>Download</a>')
+    if text:
+        links.append(f'<a class="navlink" href="{escape(href)}">Text</a>')
+    else:
+        links.append(f'<a class="navlink" href="{escape(href)}" download>Download</a>')
+    noscript = ("Turn on JavaScript to hear the tab, or open it as text." if text else
+                "Turn on JavaScript to see and hear the tab, or download the file.")
     name = path.rsplit("/", 1)[-1]
     sub_line = (f'<span class="by">{escape(artist)}</span> · ' if artist else "") + (
         f'<span class="file" title="{escape(name, quote=True)}">{escape(label)}</span>')
@@ -92,11 +111,12 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         _BAR,
         '<p class="gp-status" id="gp-status" role="status">Loading alphaTab…</p>\n',
         '<div class="score" id="score"></div>\n',
-        '<noscript><p class="gp-status">Turn on JavaScript to see and hear the tab, or download the file.</p></noscript>\n',
+        f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',
         "</div>\n",
-        f'<script type="application/octet-stream" id="gp">{base64.b64encode(data).decode("ascii")}</script>\n',
+        f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}>'
+        f'{base64.b64encode(data).decode("ascii")}</script>\n',
         f'<script src="{escape(at.href)}" integrity="{escape(at.integrity)}" crossorigin="anonymous"></script>\n',
-        f"<script>{script()}</script>\n</body>\n</html>\n",
+        f"<script>{textab()}</script>\n<script>{script()}</script>\n</body>\n</html>\n",
     ))
 
 

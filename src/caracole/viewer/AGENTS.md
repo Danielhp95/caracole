@@ -57,7 +57,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - The list is a group a kind (`#kind-groups`, `section.kind-group[data-kind]`, `h3.kind-head`): Chords first
     (`#ver-acts`, `#ver-items`: every version UG has, or the chord sheet alone), then each other kind in the card's
     order, a row each named as the card names it, a tap from the list: a harmonica tab's page with `carry`, a Guitar
-    Pro file caracole serve draws its `/guitar?file=` page (served alone), any other file the file itself; this page's
+    Pro file caracole serve draws its `/guitar?file=` page (served alone), a text tab and a game music tab their
+    `/guitar?file=` page too (served alone; a server with no alphaTab sends it on to the text), any other file the
+    file itself; this page's
     own row ticked, `aria-current`, no link. The settings keep their Guitar Pro row beside the list's group.
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
     `GLYPH_OF`, card.js's glyph of each kind, which

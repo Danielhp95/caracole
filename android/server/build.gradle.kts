@@ -25,10 +25,11 @@ val copyLibraryAssets by tasks.registering(Sync::class) {
     }
     into(generatedAssets.map { it.dir("caracole/library_assets") })
 }
-// The Guitar Pro page's script and stylesheet (web/guitar_page.py's), as caracole serve inlines them.
+// The Guitar Pro page's scripts and stylesheet (web/guitar_page.py's: textab.js, the text tab's converter, and
+// guitar.js), as caracole serve inlines them.
 val copyGuitarAssets by tasks.registering(Sync::class) {
     from("../../src/caracole/web") {
-        include("guitar.js", "guitar.css")
+        include("guitar.js", "guitar.css", "textab.js")
     }
     into(generatedAssets.map { it.dir("caracole/web") })
 }

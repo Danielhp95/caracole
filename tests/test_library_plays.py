@@ -454,3 +454,32 @@ def test_the_buttons_end_beside_the_key_whatever_the_title(conn, cfg, tmp_path, 
         assert 0 <= line["key"][0] - last <= 16.5, (title, last, line["key"])
         # The title keeps the room on its left: its end is before the first button.
         assert line["h3"][1] <= min(p["box"][0] for p in line["plays"]) + 0.5, (title, line)
+
+
+def resting_grounds(conn, cfg):
+    """Hollow Knight - Resting Grounds: two game music tabs of gametabs.net."""
+    song = add_song(conn, "Hollow Knight", "Resting Grounds")
+    for n in (1, 2):
+        v = upsert_version(conn, provider="gametabs", tab_id=f"tabs/hk/rg-{n}", song_id=song.id, slot="guitar",
+                           kind="gametab", rating=5.0, votes=10, version=1, label=None,
+                           url=f"https://gametabs.net/tabs/hk/rg-{n}", raw={}, now="2026-10-28T03:30:00Z")
+        keep_file(conn, cfg.library_dir, song=song, version_id=v, name=f"gametab-{n}.txt",
+                  data=f"e|--{n}--|".encode(), rank=n)
+    update_song(conn, song.id, status="found")
+    return song
+
+
+def test_served_with_alphatab_a_text_tab_and_a_game_music_tab_open_in_the_player(conn, cfg, tmp_path):
+    hotel_california(conn, cfg)
+    resting_grounds(conn, cfg)
+    unserved = plays(conn, cfg, tmp_path, "Hotel California")[2]
+    tab = plays(conn, cfg, tmp_path, "Hotel California", controls=SERVED)[2]
+    assert (tab["kind"], tab["href"], tab["download"]) == (
+        "tab", "guitar?file=Eagles%2FHotel%20California%2Ftab.txt", None)
+    assert tab["said"] == unserved["said"]  # the words it has, unchanged
+    # Served without alphaTab, and from the file: the text, as before.
+    assert plays(conn, cfg, tmp_path, "Hotel California", controls=WebControls(csrf="tok"))[2]["href"] == \
+        HOTEL + "tab.txt"
+    assert unserved["href"] == HOTEL + "tab.txt"
+    [game] = plays(conn, cfg, tmp_path, "Resting Grounds", controls=SERVED)
+    assert game["href"] == "guitar?file=Hollow%20Knight%2FResting%20Grounds%2Fgametab-1.txt"

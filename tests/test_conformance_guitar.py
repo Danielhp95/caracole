@@ -17,11 +17,12 @@ the bundle they make. A record a line:
 - ``{"fn": "caracole.web.alphatab.load", "case": "nix/alphatab.nix", "files": {name: sha256}, "licenses": {name:
   sha256}, "out": {...}}``: alphaTab 1.8.4's own bundle, the same members less the body, and the licences beside the
   files (``licenses/``), which the APK carries beside the bundle;
-- ``{"fn": "caracole.web.guitar_page.style" | ".script", "out": {"sha256_source", "length"}}`` and
+- ``{"fn": "caracole.web.guitar_page.style" | ".script" | ".textab", "out": {"sha256_source", "length"}}`` and
   ``{"fn": "caracole.web.guitar_page.policy", "out": text}`` (the stand-ins' bundle);
 - ``{"fn": "caracole.web.guitar_page.build_page", "kw": {title, artist, song_id, path, label, data, sheet,
-  library_name}, "out": {"sha256", "length"}}``: the page of the stand-ins' bundle, ``data`` a fixture reference or
-  ``{"base64": …}``, ``library_name`` ``[name, badge]`` or null; one of them ``"page"`` whole too;
+  library_name, kind}, "out": {"sha256", "length"}}``: the page of the stand-ins' bundle, ``data`` a fixture
+  reference or ``{"base64": …}``, ``library_name`` ``[name, badge]`` or null, ``kind`` "gp" or "text" (a text tab's
+  page); one Guitar Pro page and one text tab's ``"page"`` whole too;
 - ``{"fn": "library", "records": [...], "outside": [...], "make": [...], "library_name": [name, badge]}``: the library
   every record after it reads (``helpers.corpus.dump_fixture``, its database and files), then what the replay makes
   after loading it: ``outside``, files out of the library (``{"path", "base64"}``), and ``make``, ``{"zeros": path,
@@ -30,10 +31,12 @@ the bundle they make. A record a line:
   (the phone's badge);
 - ``{"fn": "caracole.inbox.guitar_files", "kw": {song_id?, path?}, "out": [[song_id, name, path, number,
   in_browser], ...]}``;
+- ``{"fn": "caracole.inbox.text_tab_files", "kw": {song_id?, path?}, "out": [[song_id, name, path, number, label],
+  ...]}`` (``number`` null for ``tab.txt``);
 - ``{"fn": "GET", "target", "alphatab": true | false, "out": {"status", "headers", "sha256", "length", "title"?,
   "message"?}}``: caracole serve's answer to a GET of ``target`` (``WebApp.handle``, its headers whole, its body by
   digest), with the stand-ins' bundle or with none, and a refusal's title and message
-  (``guitar_routes.guitar`` and ``asset``'s ``Refused``).
+  (``guitar_routes.guitar`` and ``asset``'s ``Refused``); without alphaTab a text tab's is a 303 to its text.
 
 Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_guitar.py``.
 """
@@ -52,6 +55,7 @@ from urllib.parse import quote, urlencode
 import pytest
 from helpers.corpus import FIXTURES, VECTORS, check, dump_fixture, fixture_ref, jsonl
 from helpers.guitar import SYNTHETIC, alphatab_dir, keep_guitar
+from helpers.textab import FIXTURES as TEXTAB
 
 from caracole import db
 from caracole.inline import sha256_source
@@ -74,6 +78,7 @@ STANDINS = {
 NAME = LibraryName("Music", "Phone")  # the library's name on the phone, after a sync gave it
 STAMP = "2026-10-01T00:00:00Z"
 SYNTHETIC_BYTES = SYNTHETIC.read_bytes()
+TAB_BYTES = (TEXTAB / "ug-bars.txt").read_bytes()
 
 
 def b64(data: bytes) -> str:
@@ -151,12 +156,15 @@ def page_records(at: alphatab.AlphaTab) -> list[dict[str, Any]]:
          "out": {"sha256_source": sha256_source(guitar_page.style()), "length": len(guitar_page.style())}},
         {"fn": "caracole.web.guitar_page.script",
          "out": {"sha256_source": sha256_source(guitar_page.script()), "length": len(guitar_page.script())}},
+        {"fn": "caracole.web.guitar_page.textab",
+         "out": {"sha256_source": sha256_source(guitar_page.textab()), "length": len(guitar_page.textab())}},
         {"fn": "caracole.web.guitar_page.policy", "out": guitar_page.policy(at)},
     ]
     synthetic = fixture_ref(SYNTHETIC)
     small = {"base64": b64(b"FICHIER GUITAR PRO v5.00\x00\xff")}
+    tab = {"base64": b64(TAB_BYTES)}
     cases = [
-        # (title, artist, song_id, path, label, data, sheet, library_name)
+        # (title, artist, song_id, path, label, data, sheet, library_name[, kind])
         ("Synthetic Étude", "caracole tests", 1, "caracole tests/Synthetic Étude/guitar-1.gp", "Guitar Pro 1",
          synthetic, None, None),
         ("De Música Ligera", "Soda Stereo", 7, "Soda Stereo/De Música Ligera/guitar-2.gp5", "Guitar Pro 2",
@@ -169,19 +177,26 @@ def page_records(at: alphatab.AlphaTab) -> list[dict[str, Any]]:
          {"base64": ""}, "宋冬野/安和桥 🎸/sheet.html", LibraryName("Music", None)),
         ("Tu calorro", "Estopa", 2, "Estopa/Tu calorro/guitar-1.gp5", "Guitar Pro 1", small,
          "Estopa/Tu calorro/sheet.html", LibraryName("Dani's songs", "Phone")),
+        ("Synthetic Étude", "caracole tests", 1, "caracole tests/Synthetic Étude/tab.txt", "Guitar tab", tab, None,
+         NAME, "text"),
+        ('<b>"Game" & \'tune\'</b>', "caracole tests", 4, "caracole tests/<b>Game</b>/gametab-2.txt",
+         "Game music tab 2", tab, "caracole tests/<b>Game</b>/sheet.html", None, "text"),
+        ("Empty", "", 5, "a/b/gametab-1.txt", "Game music tab 1", {"base64": ""}, None, LibraryName("", "Phone"),
+         "text"),
     ]
-    for n, (title, artist, song_id, path, label, data, sheet, name) in enumerate(cases):
+    for n, (title, artist, song_id, path, label, data, sheet, name, *rest) in enumerate(cases):
+        kind = rest[0] if rest else "gp"
         raw = SYNTHETIC_BYTES if "fixture" in data else base64.b64decode(data["base64"])
         page = guitar_page.build_page(title=title, artist=artist, song_id=song_id, path=path, label=label, data=raw,
-                                      at=at, sheet=sheet, library_name=name)
+                                      at=at, sheet=sheet, library_name=name, kind=kind)
         encoded = page.encode("utf-8")
         record: dict[str, Any] = {
             "fn": "caracole.web.guitar_page.build_page",
             "kw": {"title": title, "artist": artist, "song_id": song_id, "path": path, "label": label, "data": data,
-                   "sheet": sheet, "library_name": None if name is None else [name.name, name.badge]},
+                   "sheet": sheet, "library_name": None if name is None else [name.name, name.badge], "kind": kind},
             "out": {"sha256": sha(encoded), "length": len(encoded)},
         }
-        if n == 2:
+        if n in (2, 6):
             record["page"] = page
         out.append(record)
     return out
@@ -228,6 +243,9 @@ def build_library(cfg, conn) -> dict[str, Any]:
 
     study = add_song(conn, "caracole tests", "Synthetic Étude")
     paths["plain"] = keep(study, "guitar-1.gp", SYNTHETIC_BYTES, "1")
+    paths["text tab"] = keep(study, "tab.txt", TAB_BYTES, "31", kind="tabs")
+    paths["game music tab"] = keep(study, "gametab-1.txt", TAB_BYTES + b"1\n", "32", kind="gametab")
+    paths["game music tab ten"] = keep(study, "gametab-10.txt", TAB_BYTES + b"10\n", "33", kind="gametab")
 
     soda = add_song(conn, "Soda Stereo", "De Música Ligera")
     paths["with a sheet"] = keep(soda, "guitar-2.gp5", SYNTHETIC_BYTES + b"\x02", "2")
@@ -239,10 +257,15 @@ def build_library(cfg, conn) -> dict[str, Any]:
     paths["not guitar pro"] = keep(soda, "guitar-5.txt", b"a text", "15", kind="guitar-pro")
     paths["capital G"] = keep(soda, "Guitar-6.gp5", SYNTHETIC_BYTES + b"\x06", "16", kind="guitar-pro")
     paths["arabic digit"] = keep(soda, "guitar-٧.gp4", SYNTHETIC_BYTES + b"\x07", "17", kind="guitar-pro")
+    paths["a tab of another kind"] = keep(soda, "tab.txt", TAB_BYTES + b"c\n", "34", kind="chords")
+    paths["a game tab of no such name"] = keep(soda, "gametab-x.txt", TAB_BYTES + b"x\n", "35", kind="gametab")
+    paths["a capital T"] = keep(soda, "Tab.txt", TAB_BYTES + b"T\n", "36", kind="tabs")
     folder = song_dir(cfg.library_dir, soda)
     (folder / "sheet.html").write_text("<!doctype html><title>a stand-in viewer</title>\n", encoding="utf-8")
     (folder / "guitar-8.gp5").write_bytes(SYNTHETIC_BYTES + b"\x08")  # put there by hand: no record
     paths["by hand"] = (folder / "guitar-8.gp5").relative_to(cfg.library_dir).as_posix()
+    (folder / "gametab-3.txt").write_bytes(TAB_BYTES + b"3\n")  # put there by hand: no record
+    paths["a game tab by hand"] = (folder / "gametab-3.txt").relative_to(cfg.library_dir).as_posix()
 
     nandu = add_song(conn, "Ñandú & <Co>", "Canción #1?")
     paths["markup in its names"] = keep(nandu, "guitar-1.gpx", SYNTHETIC_BYTES + b"\x11", "21")
@@ -268,23 +291,36 @@ def build_library(cfg, conn) -> dict[str, Any]:
     paths["a link in its place"] = keep(linked, "guitar-1.gp", SYNTHETIC_BYTES + b"\x17", "27")
     moved = add_song(conn, "caracole tests", "A Folder That Is A Link")
     paths["a folder that is a link"] = keep(moved, "guitar-1.gp", SYNTHETIC_BYTES + b"\x18", "28")
+    text_big = add_song(conn, "caracole tests", "Text Too Large")
+    paths["text too large"] = keep(text_big, "tab.txt", TAB_BYTES + b"big\n", "41", kind="tabs")
+    text_limit = add_song(conn, "caracole tests", "Text At The Limit")
+    paths["text at the limit"] = keep(text_limit, "gametab-1.txt", TAB_BYTES + b"limit\n", "42", kind="gametab")
+    text_gone = add_song(conn, "caracole tests", "Text Gone")
+    paths["text gone"] = keep(text_gone, "tab.txt", TAB_BYTES + b"gone\n", "43", kind="tabs")
+    text_linked = add_song(conn, "caracole tests", "A Link In A Tab's Place")
+    paths["a link in a tab's place"] = keep(text_linked, "tab.txt", TAB_BYTES + b"link\n", "44", kind="tabs")
 
     # The times SQLite's clock and the songs' writers stamped, fixed: the vector is the same on every run.
     conn.execute("UPDATE files SET created_at = ?", (STAMP,))
     conn.execute("UPDATE songs SET created_at = ?, updated_at = ?", (STAMP, STAMP))
     records = dump_fixture(conn, cfg.library_dir)
     # The files the replay makes itself: a file past 8 MiB, one past 64 MiB, a file gone, and links.
-    made_by_replay = {paths[k] for k in ("too large", "past the limit", "gone", "a link in its place")}
+    made_by_replay = {paths[k] for k in ("too large", "past the limit", "gone", "a link in its place", "text too large",
+                                         "text at the limit", "text gone", "a link in a tab's place")}
     moved_folder = song_dir(cfg.library_dir, moved).relative_to(cfg.library_dir).as_posix()
     records = [r for r in records
                if not ("file" in r and (r["file"] in made_by_replay or r["file"].startswith(moved_folder + "/")))]
     outside = [{"path": "elsewhere.gp", "base64": b64(SYNTHETIC_BYTES)},
-               {"path": "moved/guitar-1.gp", "base64": b64(SYNTHETIC_BYTES + b"\x18")}]
+               {"path": "moved/guitar-1.gp", "base64": b64(SYNTHETIC_BYTES + b"\x18")},
+               {"path": "elsewhere.txt", "base64": b64(TAB_BYTES)}]
     make: list[dict[str, Any]] = [
         {"zeros": paths["too large"], "size": guitar_routes.MAX_FILE + 1},
         {"zeros": paths["past the limit"], "size": 64 * 1024 * 1024 + 1},
         {"link": paths["a link in its place"], "to": "elsewhere.gp"},
         {"link": moved_folder, "to": "moved"},
+        {"zeros": paths["text too large"], "size": guitar_routes.MAX_TEXT + 1},
+        {"zeros": paths["text at the limit"], "size": guitar_routes.MAX_TEXT},
+        {"link": paths["a link in a tab's place"], "to": "elsewhere.txt"},
     ]
     out_dir = cfg.library_dir.parent / "outside"
     for o in outside:
@@ -304,6 +340,7 @@ def build_library(cfg, conn) -> dict[str, Any]:
                 target.unlink()
             target.symlink_to(out_dir / m["to"])
     (cfg.library_dir / paths["gone"]).unlink()
+    (cfg.library_dir / paths["text gone"]).unlink()
     return {"record": {"fn": "library", "records": records, "outside": outside, "make": make,
                        "library_name": [NAME.name, NAME.badge]}, "paths": paths}
 
@@ -321,6 +358,22 @@ def guitar_files_records(conn, paths: dict[str, str]) -> list[dict[str, Any]]:
         found = guitar_files(conn, **kw)
         out.append({"fn": "caracole.inbox.guitar_files", "kw": kw,
                     "out": [[f.song_id, f.name, f.path, f.number, f.in_browser] for f in found]})
+    return out
+
+
+def text_tab_files_records(conn, paths: dict[str, str]) -> list[dict[str, Any]]:
+    from caracole.inbox import text_tab_files
+
+    song_ids = [row[0] for row in conn.execute("SELECT id FROM songs ORDER BY id")]
+    asks: list[dict[str, Any]] = [{}]
+    asks += [{"song_id": i} for i in song_ids] + [{"song_id": 999}]
+    asks += [{"path": p} for p in sorted(paths.values())] + [{"path": "nowhere/tab.txt"}]
+    asks += [{"song_id": song_ids[0], "path": paths["text tab"]}, {"song_id": song_ids[1], "path": paths["text tab"]}]
+    out = []
+    for kw in asks:
+        found = text_tab_files(conn, **kw)
+        out.append({"fn": "caracole.inbox.text_tab_files", "kw": kw,
+                    "out": [[f.song_id, f.name, f.path, f.number, f.label] for f in found]})
     return out
 
 
@@ -403,7 +456,9 @@ def route_records(cfg, paths: dict[str, str], tmp: Path) -> list[dict[str, Any]]
         targets = route_targets(paths, at)
         if not with_alphatab:  # a page, a refusal before alphaTab is asked for, the bundle and another name there
             targets = [guitar_target(paths["plain"]), guitar_target(paths["power tab"]), guitar_target(paths["gone"]),
-                       guitar_target(paths["by hand"]), "/guitar?file=", "/assets/alphatab/" + at.name,
+                       guitar_target(paths["by hand"]), guitar_target(paths["text tab"]),
+                       guitar_target(paths["game music tab"]), guitar_target(paths["text gone"]),
+                       guitar_target(paths["a tab of another kind"]), "/guitar?file=", "/assets/alphatab/" + at.name,
                        "/assets/alphatab/alphaTab.min.js", "/assets/alphatab/"]
         for target in targets:
             response = app.handle(Request("GET", target, {"host": "localhost", "sec-fetch-site": "same-origin"}))
@@ -429,6 +484,7 @@ def records(tmp: Path) -> list[dict[str, Any]]:
         library = build_library(cfg, conn)
         out.append(library["record"])
         out += guitar_files_records(conn, library["paths"])
+        out += text_tab_files_records(conn, library["paths"])
         out += route_records(cfg, library["paths"], tmp)
     return out
 
@@ -450,14 +506,32 @@ def test_the_cases_meet_what_they_name(made):
         by_status.setdefault(out["status"], set()).add(out.get("title", ""))
     # A page, the bundle, and every refusal the routes make: Power Tab, past 8 MiB, not a file caracole keeps.
     assert by_status[200] == {""}
-    assert {"Not a Guitar Pro file", "A Power Tab file", "Not in the book", "Not found"} <= by_status[404]
+    assert {"Not a tab file", "A Power Tab file", "Not in the book", "Not found"} <= by_status[404]
     assert by_status[413] == {"Too large"} and by_status[400] == {"Not an address"}
-    assert by_status[503] == {"No alphaTab here"}
+    assert by_status[503] == {"No alphaTab here"} and by_status[303] == {""}
     pages = [out for (target, _), out in routes.items() if out["status"] == 200 and target.startswith("/guitar")]
     assert len(pages) >= 6
     bundle = [out for (target, _), out in routes.items() if out["status"] == 200 and target.startswith("/assets/")]
     assert bundle and all(["Access-Control-Allow-Origin", "*"] in out["headers"] for out in bundle)
-    assert len(library["make"]) == 4
+    assert len(library["make"]) == 7
+    every_tab = [r for r in made if r["fn"] == "caracole.inbox.text_tab_files" and not r["kw"]][0]["out"]
+    tab, game = (row[2] for row in every_tab[:2])  # the first song's tab.txt and gametab-1.txt
+    for asked in (tab, game):
+        assert routes[(guitar_target(asked), True)]["status"] == 200
+        moved = routes[(guitar_target(asked), False)]
+        assert moved["status"] == 303 and ["Location", "/" + quote(asked)] in moved["headers"]
+    named = {out["message"] for (target, _), out in routes.items() if out.get("title") == "Not in the book"}
+    assert "That tab is gone from the book. Tonight's run fetches it again." in named
+    sizes = {target: out["status"] for (target, alpha), out in routes.items() if alpha}
+    assert sorted(s for t, s in sizes.items() if "%2FText+" in t) == [200, 404, 413]
+    refused = [out for (target, alpha), out in routes.items()
+               if alpha and any(n in target for n in ("gametab-x.txt", "Tab.txt", "gametab-3.txt"))]
+    assert len(refused) == 3 and all(out["title"] == "Not a tab file" for out in refused)
+    assert [row[1] for row in every_tab if row[0] == every_tab[0][0]] == ["tab.txt", "gametab-1.txt",
+                                                                           "gametab-10.txt"]
+    assert not {"Tab.txt", "gametab-x.txt", "gametab-3.txt"} & {row[1] for row in every_tab}
+    first_gp = next(r for r in made if r["fn"] == "caracole.inbox.guitar_files" and not r["kw"])["out"][0][2]
+    assert routes[(guitar_target(first_gp), False)]["status"] == 503  # a Guitar Pro file without alphaTab
     found = {tuple(r["kw"].items()): r["out"] for r in made if r["fn"] == "caracole.inbox.guitar_files"}
     every = found[()]
     names = [row[1] for row in every]
@@ -467,7 +541,8 @@ def test_the_cases_meet_what_they_name(made):
     real = next(r for r in made if r.get("case") == "nix/alphatab.nix")
     assert set(real["files"]) == set(alphatab.FILES) and real["licenses"]
     whole = [r for r in made if "page" in r]
-    assert len(whole) == 1 and hashlib.sha256(whole[0]["page"].encode()).hexdigest() == whole[0]["out"]["sha256"]
+    assert len(whole) == 2 and all(hashlib.sha256(w["page"].encode()).hexdigest() == w["out"]["sha256"] for w in whole)
+    assert [w["kw"]["kind"] for w in whole] == ["gp", "text"] and 'data-kind="text"' in whole[1]["page"]
 
 
 def test_the_vectors_are_the_same_on_another_run(made, tmp_path_factory):

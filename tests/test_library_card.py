@@ -465,6 +465,44 @@ def test_a_text_tab_alone_is_a_guitar_tab_tile(conn, cfg, tmp_path):
     assert [d["text"] for d in drawer["files"]] == ["Text"] and drawer["parts"] == []
 
 
+def test_served_a_text_tab_s_tile_opens_the_player_and_its_drawer_keeps_the_text(conn, cfg, tmp_path):
+    creep = add_song(conn, "Radiohead", "Creep")
+    tab = upsert_version(conn, provider="ug", tab_id="9", song_id=creep.id, slot="guitar", kind="tabs", rating=4.5,
+                         votes=3, version=1, label=None, url="https://tabs.ultimate-guitar.com/tab/9", raw={}, now="x")
+    keep_file(conn, cfg.library_dir, song=creep, version_id=tab, name="tab.txt", data=b"e|--0--|", rank=1)
+    put(cfg, creep, "sheet.pdf")
+    update_song(conn, creep.id, status="found")
+    dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Creep"));\ndrawerOf("Creep", "tab");\n'
+                                   'note("drawer", noteDrawer("Creep"));', controls=SERVED)
+    guitar = attribute_of(dom, "data-card")["tiles"][1]
+    assert (guitar["name"], guitar["href"]) == ("Guitar tab", "guitar?file=Radiohead%2FCreep%2Ftab.txt")
+    assert guitar["said"] == "Open the guitar tab of Creep"
+    drawer = attribute_of(dom, "data-drawer")
+    assert [(f["text"], f["href"]) for f in drawer["files"]] == [("Text", "Radiohead/Creep/tab.txt")]
+
+
+def test_served_each_game_music_tab_of_the_drawer_opens_the_player(conn, cfg, tmp_path):
+    song = add_song(conn, "Hollow Knight", "Resting Grounds")
+    for n in (1, 2):
+        v = upsert_version(conn, provider="gametabs", tab_id=f"tabs/hk/rg-{n}", song_id=song.id, slot="guitar",
+                           kind="gametab", rating=5.0, votes=10, version=1, label=None,
+                           url=f"https://gametabs.net/tabs/hk/rg-{n}", raw={}, now="2026-10-28T03:30:00Z")
+        keep_file(conn, cfg.library_dir, song=song, version_id=v, name=f"gametab-{n}.txt",
+                  data=f"e|--{n}--|".encode(), rank=n)
+    update_song(conn, song.id, status="found")
+    dom = run(conn, cfg, tmp_path, 'note("card", noteCard("Resting Grounds"));\n'
+                                   'drawerOf("Resting Grounds", "gametab");\n'
+                                   'note("drawer", noteDrawer("Resting Grounds", "gametabs"));', controls=SERVED)
+    [game] = [t for t in attribute_of(dom, "data-card")["tiles"] if t["name"] == "Game music tab"]
+    folder = "Hollow%20Knight%2FResting%20Grounds%2F"
+    assert game["href"] == "guitar?file=" + folder + "gametab-1.txt"
+    drawer = attribute_of(dom, "data-drawer")
+    assert [r["open"] for r in drawer["rows"]] == ["guitar?file=" + folder + "gametab-1.txt",
+                                                   "guitar?file=" + folder + "gametab-2.txt"]
+    assert [(f["text"], f["href"]) for f in drawer["files"]] == [
+        ("Text", "Hollow%20Knight/Resting%20Grounds/gametab-1.txt")]
+
+
 def test_a_score_you_filed_is_a_tile(conn, cfg, tmp_path):
     song = add_song(conn, "Eagles", "Desperado")
     put(cfg, song, "sheet.pdf", "score-1.pdf", "score-1.mxl", "score-2.pdf")

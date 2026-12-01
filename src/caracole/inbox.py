@@ -57,6 +57,8 @@ HARMONICA_PAGE = re.compile(r"harmonica-(\d+)\.html")  # its page, written besid
 HARMONICA_KIND = "harmonica"  # its version's kind
 GAMETAB_FILE = re.compile(r"gametab-(\d+)\.txt")  # a text tab of game music caracole kept (gametabs_fetch.py)
 GAMETAB_KIND = "gametab"  # its version's kind
+TEXT_TAB = "tab.txt"  # Ultimate Guitar's text tab caracole kept (ug/fetch.py)
+TEXT_TAB_KIND = "tabs"  # its version's kind: ug.fetch.TAB_KINDS, which this module can't import
 _SCORE_FILE = re.compile(r"score-(\d+)(\.[A-Za-z0-9]+)")
 _KEPT_GUITAR = re.compile(r"guitar-(\d+)(\.[A-Za-z0-9]+)")
 MATCH_CUTOFF = 90  # music.Names.score is exact from 82 up (test_inbox.py)
@@ -105,6 +107,45 @@ def guitar_files(conn: sqlite3.Connection, song_id: int | None = None, *,
         if m and m.group(2).lower() in GP_EXTENSIONS:
             found.append(GuitarFile(row_song, name, at, int(m.group(1))))
     return sorted(found, key=lambda f: (f.song_id, f.number, f.name))
+
+
+@dataclass(frozen=True)
+class TextTabFile:
+    """A text guitar tab caracole keeps for a song, recorded in ``files``: Ultimate Guitar's ``tab.txt`` (``number``
+    None) or gametabs.net's ``gametab-N.txt``. ``path``: where it is, relative to the library."""
+
+    song_id: int
+    name: str
+    path: str
+    number: int | None
+
+    @property
+    def label(self) -> str:
+        """What caracole serve's Guitar Pro page calls it: "Guitar tab", "Game music tab 2"."""
+        return "Guitar tab" if self.number is None else f"Game music tab {self.number}"
+
+
+def text_tab_files(conn: sqlite3.Connection, song_id: int | None = None, *,
+                   path: str | None = None) -> list[TextTabFile]:
+    """The text guitar tabs caracole keeps, which caracole serve's Guitar Pro page plays (textab.js): ``tab.txt``
+    recorded for a version of kind ``TEXT_TAB_KIND``, ``gametab-N.txt`` for one of kind ``GAMETAB_KIND``; of the
+    song ``song_id`` or every song's, or the one at ``path``; by song, ``tab.txt`` first, then N."""
+    sql = ("SELECT f.song_id, f.name, f.path, v.kind FROM files f JOIN versions v ON v.id = f.version_id "
+           "WHERE v.kind IN (?, ?)")
+    args: list[object] = [TEXT_TAB_KIND, GAMETAB_KIND]
+    if song_id is not None:
+        sql += " AND f.song_id = ?"
+        args.append(song_id)
+    if path is not None:
+        sql += " AND f.path = ?"
+        args.append(path)
+    found = []
+    for row_song, name, at, kind in conn.execute(sql, args):
+        if kind == TEXT_TAB_KIND and name == TEXT_TAB:
+            found.append(TextTabFile(row_song, name, at, None))
+        elif kind == GAMETAB_KIND and (m := GAMETAB_FILE.fullmatch(name)):
+            found.append(TextTabFile(row_song, name, at, int(m.group(1))))
+    return sorted(found, key=lambda f: (f.song_id, f.number is not None, f.number or 0, f.name))
 
 
 @dataclass(frozen=True)

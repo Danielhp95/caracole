@@ -10,6 +10,7 @@ them all); no real song's tab is a fixture in this public repository."""
 
 import base64
 import hashlib
+import json
 import threading
 import time
 from dataclasses import replace
@@ -18,7 +19,8 @@ from urllib.parse import quote, urlencode
 import pytest
 from helpers import cards
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
-from helpers.guitar import SYNTHETIC, SYNTHETIC_TEX, alphatab_dir, export_alphatex, keep_guitar
+from helpers.guitar import SYNTHETIC, SYNTHETIC_TEX, alphatab_dir, export_alphatex, keep_guitar, keep_text_tab
+from helpers.textab import fixture
 
 from caracole.web import alphatab
 from caracole.web.app import WebApp
@@ -43,6 +45,18 @@ def serving(cfg, conn, data):
     cfg = replace(cfg, alphatab_dir=alphatab_dir())
     song = add_song(conn, "caracole tests", "Synthetic Study")
     path = keep_guitar(conn, cfg, song, data)
+    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
+    server = make_server(app, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}/"
+    return server, base, base + "guitar?" + urlencode({"file": path})
+
+
+def serving_text(cfg, conn, data, name="tab.txt", title="Synthetic Study"):
+    """As ``serving``, the song's text tab ``name`` holding ``data``."""
+    cfg = replace(cfg, alphatab_dir=alphatab_dir())
+    song = add_song(conn, "caracole tests", title)
+    path = keep_text_tab(conn, cfg, song, data, name=name)
     app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
     server = make_server(app, "127.0.0.1", 0)
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
@@ -962,3 +976,172 @@ def test_the_fixture_is_what_alphatab_makes_of_its_alphatex(tmp_path):
         assert export_alphatex(page, SYNTHETIC_TEX.read_text(encoding="utf-8")) == SYNTHETIC.read_bytes()
     finally:
         page.close()
+
+
+# --- a text tab ------------------------------------------------------------------------------------------------------
+
+WRITTEN = "document.getElementById('as-written')"
+
+
+def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneath(cfg, conn, tmp_path):
+    data = fixture("gt-rhythm.txt").encode() + b"caf\xe9 </script><b>x</b>\n"  # a Latin-1 byte, markup
+    server, base, url = serving_text(cfg, conn, data, name="gametab-1.txt")
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30), page.js("document.getElementById('gp-status').textContent")
+        assert json.loads(page.js("document.documentElement.dataset.textab")) == {
+            "beats": 26, "blocks": 2, "timed": 2, "skipped": 0}
+        assert page.js("window.caracoleGuitar.score.tracks.map((t) => t.name)") == ["Guitar"]
+        assert page.js("window.caracoleGuitar.score.title") == "Synthetic Study"
+        assert page.js("window.caracoleGuitar.score.masterBars.length") == 3
+        assert page.js("document.getElementById('tracks').hidden") is True  # one track: no buttons
+        assert page.js(f"{WRITTEN}.open") is False
+        assert page.js(f"{WRITTEN}.querySelector('summary').textContent") == "The tab as written"
+        assert page.js(f"{WRITTEN}.querySelector('pre').textContent") == data.decode("utf-8", errors="replace")
+        assert page.js(f"{WRITTEN}.querySelector('pre').children.length") == 0  # text, never markup
+        assert page.js(f"{WRITTEN}.previousElementSibling.id") == "score"
+        assert page.js("document.getElementById('gp-note')") is None  # timed: no even-eighths line
+        assert page.js("document.querySelector('.top-sub .file').textContent") == "Game music tab 1"
+        assert page.js("window.caracoleViolations") == []
+        asked = [u for u in requests(page) if not u.startswith("data:")]
+        assert asked[:2] == [url, base.rstrip("/") + alphatab.load(alphatab_dir()).href]
+        assert all(u.startswith("blob:null/") for u in asked[2:])
+        assert page.wait("document.documentElement.dataset.player === 'ready'", 30)
+        page.click("#play")
+        assert page.wait("document.documentElement.dataset.player === 'playing'", 30)
+        page.click("#stop")
+        assert page.wait("document.documentElement.dataset.player !== 'playing'", 30)
+        # The tempo and the view switch are the Guitar Pro page's own: a view's change draws it again.
+        page.click(".view label:nth-of-type(1)")
+        assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_tab_with_no_rhythm_line_says_even_eighths(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.getElementById('gp-note').textContent") == "Even eighths: this tab gives no rhythm."
+        assert page.js("document.getElementById('gp-note').previousElementSibling.id") == "gp-bar"
+        assert page.js("document.querySelector('.top-sub .file').textContent") == "Guitar tab"
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_file_with_nothing_readable_shows_it_as_written_and_no_score(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, fixture("nothing.txt").encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait("document.documentElement.dataset.player === 'none'", 30)
+        assert page.js("document.getElementById('gp-status').textContent") == \
+            "No tab in this file the player can read: it is below, as written."
+        assert page.js(f"{WRITTEN}.open") is True and page.js("document.querySelector('#score canvas')") is None
+        assert page.js("document.getElementById('play').disabled") is True
+        assert page.js("window.caracoleGuitar === undefined") is True
+        assert page.js("document.getElementById('gp-note')") is None and page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+# The converter stood in for by one that reads garbage: what alphaTab refuses though notes were read.
+REFUSED = """Object.defineProperty(window, "caracoleTextab", { configurable: false, set() {}, get() {
+  return { convert: () => ({ tex: "garbage ( ) here", beats: 3, blocks: 1, timed: 0, skipped: 0 }) }; } });"""
+
+
+def test_a_tab_alphatab_refuses_says_so_and_shows_it_as_written(cfg, conn, tmp_path):  # Review Focus 5
+    server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
+    try:
+        page = Browser(tmp_path / "chrome")
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    try:
+        page.send("Page.addScriptToEvaluateOnNewDocument", source=REFUSED)
+        page.open(url)
+        assert page.wait("document.documentElement.dataset.player === 'none'", 30)
+        assert page.js("document.getElementById('gp-status').textContent") == \
+            "Couldn't read this tab: it is below, as written."
+        assert page.js("document.getElementById('gp-status').classList.contains('failed')") is True
+        assert page.js(f"{WRITTEN}.open") is True and page.js("document.getElementById('play').disabled") is True
+        assert page.js("document.querySelector('#score canvas')") is None
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_text_tab_s_text_link_opens_the_text(cfg, conn, tmp_path):
+    data = fixture("ug-bars.txt").encode()
+    server, _, url = serving_text(cfg, conn, data)
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js("[...document.querySelectorAll('a.navlink')].find((a) => a.textContent === 'Text').click()")
+        assert page.wait("document.contentType === 'text/plain'", 30)
+        assert page.js("document.body.textContent") == data.decode()
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_phone_shows_a_text_tab_with_no_sideways_scroll(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, fixture("gt-tie.txt").encode())
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.click("#as-written summary")
+        assert page.wait(f"{WRITTEN}.open")
+        assert page.js("document.documentElement.scrollWidth <= innerWidth") is True
+        pre = f"{WRITTEN}.querySelector('pre')"
+        assert page.js(f"{pre}.scrollWidth > {pre}.clientWidth") is True  # the tab scrolls inside itself
+        assert page.js(f"getComputedStyle({pre}).overflowX") == "auto"
+        assert page.js(f"{WRITTEN}.querySelector('summary').getBoundingClientRect().height") >= 44
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+BROKEN = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n\n"
+
+
+@pytest.mark.parametrize("left, said", [
+    (1, "1 part of the tab is left out: it is below, as written."),
+    (2, "2 parts of the tab are left out: they are below, as written.")])
+def test_what_the_page_leaves_out_is_said_and_the_tab_as_written_opens(cfg, conn, tmp_path, left, said):
+    server, _, url = serving_text(cfg, conn, (BROKEN * left + fixture("ug-bars.txt")).encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert json.loads(page.js("document.documentElement.dataset.textab"))["skipped"] == left
+        assert page.js("document.getElementById('gp-left').textContent") == said
+        assert page.js("document.getElementById('gp-note').nextElementSibling.id") == "gp-left"
+        assert page.js(f"{WRITTEN}.open") is True
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_tab_timed_in_part_says_even_eighths_where_it_gives_no_rhythm(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, (fixture("gt-ten.txt") + "\n" + fixture("ug-bars.txt")).encode())
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.getElementById('gp-note').textContent") == \
+            "Even eighths where this tab gives no rhythm."
+        assert page.js("document.getElementById('gp-left')") is None and page.js(f"{WRITTEN}.open") is False
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()

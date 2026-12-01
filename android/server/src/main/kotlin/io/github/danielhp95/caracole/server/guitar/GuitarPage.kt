@@ -23,9 +23,13 @@ class AlphaTab(val name: String, val body: ByteArray, val integrity: String, val
  * At its top the song's title and artist, the file it shows, and links: back to the song in the library
  * (`/#song=<id>`), its sheet viewer when it has one, and the file itself as a download; under them the bar of
  * controls, then the score. The page holds the file's bytes (base64, in a `<script type="application/octet-stream">`
- * block, which nothing runs), its stylesheet (base.css, then guitar.css) and its script (guitar.js), both copied from
- * caracole's own files at build time, and loads one thing: alphaTab's bundle, by its hash. Its policy ([policy]) is
- * that and nothing else. The files a song keeps are :core's GuitarFiles.of (inbox.guitar_files).
+ * block, which nothing runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js),
+ * all copied from caracole's own files at build time, and loads one thing: alphaTab's bundle, by its hash. Its policy
+ * ([policy]) is that and nothing else. The files a song keeps are :core's GuitarFiles.of (inbox.guitar_files).
+ *
+ * A text tab (`tab.txt`, `gametab-N.txt`: :core's TextTabFiles.of) has the same page, `kind` "text": its bytes marked
+ * `data-kind="text"`, which guitar.js converts with textab.js in the WebView (no Kotlin converter), its link "Text",
+ * the file itself, and its own words where JavaScript is off.
  */
 object GuitarPage {
     /** guitar_page.SHARED_STUB: the stylesheet named alphaTabStyle, whose being there keeps alphaTab from adding its
@@ -36,6 +40,7 @@ object GuitarPage {
         caracoleResource("caracole/library_assets/base.css") + readText(caracoleResource("caracole/web/guitar.css"))
     }
     private val scriptText: String by lazy { readText(caracoleResource("caracole/web/guitar.js")) }
+    private val textabText: String by lazy { readText(caracoleResource("caracole/web/textab.js")) }
 
     /** guitar_page.style: BASE_STYLE, then guitar.css. */
     fun style(): String = styleText
@@ -43,24 +48,33 @@ object GuitarPage {
     /** guitar_page.script: guitar.js. */
     fun script(): String = scriptText
 
+    /** guitar_page.textab: textab.js, the converter that reads a text tab into alphaTex in the page. */
+    fun textab(): String = textabText
+
     /** guitar_page.policy: the page's Content-Security-Policy, without the sandbox and `frame-ancestors`, which the
      * route adds. */
     fun policy(at: AlphaTab): String =
-        "default-src 'none'; script-src ${at.scriptSource} ${Inline.sha256Source(script())}; " +
+        "default-src 'none'; script-src ${at.scriptSource} ${Inline.sha256Source(textab())} " +
+            "${Inline.sha256Source(script())}; " +
             "style-src ${Inline.sha256Source(style())} ${Inline.sha256Source(SHARED_STUB)} ${at.fontFace}; " +
             "img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'"
 
     /**
      * guitar_page.build_page: the page for the Guitar Pro file at [path] (its library path, [label] naming it:
      * "Guitar Pro 1"), of the song [songId] ([title] by [artist]), its bytes [data]; [sheet], the library path of the
-     * song's sheet viewer, when it has one; [libraryName], the library the server shows.
+     * song's sheet viewer, when it has one; [libraryName], the library the server shows. [kind] "text": a text tab's
+     * page (`data-kind="text"` on its bytes, its "Text" link, its own `<noscript>` words).
      */
     fun build(title: String, artist: String, songId: Long, path: String, label: String, data: ByteArray, at: AlphaTab,
-              sheet: String? = null, libraryName: LibraryName? = null): String {
+              sheet: String? = null, libraryName: LibraryName? = null, kind: String = "gp"): String {
+        val text = kind == "text"
         val href = "/" + PyUrl.quote(path)
         val links = StringBuilder("<a class=\"navlink\" href=\"/#song=$songId\">‹ Song</a>")
         if (!sheet.isNullOrEmpty()) links.append("<a class=\"navlink\" href=\"/${esc(PyUrl.quote(sheet))}\">Sheet</a>")
-        links.append("<a class=\"navlink\" href=\"${esc(href)}\" download>Download</a>")
+        if (text) links.append("<a class=\"navlink\" href=\"${esc(href)}\">Text</a>")
+        else links.append("<a class=\"navlink\" href=\"${esc(href)}\" download>Download</a>")
+        val noscript = if (text) "Turn on JavaScript to hear the tab, or open it as text."
+                       else "Turn on JavaScript to see and hear the tab, or download the file."
         val name = path.substringAfterLast('/')
         val subLine = (if (artist.isNotEmpty()) "<span class=\"by\">${esc(artist)}</span> · " else "") +
             "<span class=\"file\" title=\"${esc(name)}\">${esc(label)}</span>"
@@ -77,11 +91,12 @@ object GuitarPage {
             BAR +
             "<p class=\"gp-status\" id=\"gp-status\" role=\"status\">Loading alphaTab…</p>\n" +
             "<div class=\"score\" id=\"score\"></div>\n" +
-            "<noscript><p class=\"gp-status\">Turn on JavaScript to see and hear the tab, or download the file.</p></noscript>\n" +
+            "<noscript><p class=\"gp-status\">$noscript</p></noscript>\n" +
             "</div>\n" +
-            "<script type=\"application/octet-stream\" id=\"gp\">${Base64.getEncoder().encodeToString(data)}</script>\n" +
+            "<script type=\"application/octet-stream\" id=\"gp\"${if (text) " data-kind=\"text\"" else ""}>" +
+            "${Base64.getEncoder().encodeToString(data)}</script>\n" +
             "<script src=\"${esc(at.href)}\" integrity=\"${esc(at.integrity)}\" crossorigin=\"anonymous\"></script>\n" +
-            "<script>${script()}</script>\n</body>\n</html>\n"
+            "<script>${textab()}</script>\n<script>${script()}</script>\n</body>\n</html>\n"
     }
 
     /**

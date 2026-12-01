@@ -548,6 +548,8 @@ It is rows.js's, shared by both pages:
     mouse; on a touch screen under 400 px no open arrow, a download's glyph kept, and the sheet's version without "in
     use", a mouse keeping both at any width, the pane's at 1200 px too; its rating, `.tile-rated`, whole or not at
     all), its chevron opening its drawer under it, touching it (its downloads, then a part a source of its versions),
-    which reads the page's data alone, never a request;
+    which reads the page's data alone, never a request; the Guitar tab's and Game music tab's (and each of the
+    drawer's game music tabs) open `guitar?file=<its path>` where `o.guitar` (served with alphaTab; card.js `player`,
+    from the file's own href: the cards' data unchanged), else the text, which stays a download in the drawer;
   - its UG versions not kept are counted (`versions.rest`, `sheet_versions.may_keep`), and Fetch them keeps them,
     `caracole versions --keep-more`, within a lookup's budget (test_library_card.py).

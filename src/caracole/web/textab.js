@@ -1,0 +1,418 @@
+// A text guitar tab read into alphaTex, for the Guitar Pro page (guitar_page.py, guitar.js), which alphaTab then
+// draws and plays: window.caracoleTextab.convert(text, title) -> { tex, beats, blocks, timed, skipped }. It reads
+// the text alone: no DOM, no alphaTab, nothing stored. What it can't read it leaves out, never guesses; the page
+// shows the tab as written beneath (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
+//
+// Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under
+// the staff, never a string), then an optional string name ([A-Ga-g][#b]?, or a string number 1-8 followed by a
+// space or |) and an optional opening |, || or :, then a body of the tab's alphabet alone: - digits | x X h p b r s
+// / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no run of three letters. Its
+// body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
+// after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin
+// 1, 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate
+// lines in a row whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a
+// staff-like line it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines:
+// its strings below would shift.
+//
+// Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
+// common, the larger), named by the first block of that size when every line has a note's name (each the octave
+// nearest standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e
+// is the bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read
+// by position; one of more lines, or whose names aren't the tuning's, is left out.
+//
+// Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a
+// muted note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last
+// of its span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide, b a bend (a whole tone), ~ v vibrato;
+// anything else is passed over. L carries the note before it on its string on (a tie), left out with none before.
+//
+// Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A block with no bar
+// line between its notes is cut into bars of eight beats. Each bar's time signature is its notes' length (x/4, x/8,
+// … the first that holds it whole), written where it changes, so a bar plays as long as its notes; a bar past
+// alphaTab's numerator of 32 is cut where it would be.
+//
+// Rhythm. A line of W H Q E S T, . and spaces right above a block (lines of | digits - and spaces, a triplet's
+// brackets, may sit between) times it: each letter is its beat's when it stands at the beat's column or up to two
+// columns before it (the nearest), "." after it dotted; a letter over no fret is a rest. Any other beat, and every
+// beat of a block with no such line, is an eighth. No tempo but 90.
+//
+// Sections. A line "[name]" (40 characters at most) names the next block read, unless a block is left out first.
+// Names and the title lose ", \ and control characters.
+//
+// Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line;
+// skipped, groups of candidate lines left out. beats 0: nothing readable, and tex "".
+(() => {
+  "use strict";
+  const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
+  const STANDARD = [64, 59, 55, 50, 45, 40, 35, 30];  // E4 B3 G3 D3 A2 E2, then B1 F#1
+  const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+  const LINE = /^(?:([A-Ga-g][#b]?)|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
+  const ALPHABET = /^[-0-9|xXhpbrs/\\~v()<>.*Lgt ]+$/;
+  const REPEAT = /^\s*\[?\s*(?:[xX]\s*(\d{1,2})|(\d{1,2})\s*[xX])\s*\]?\s*$/;
+  // A repeat written after a line with no closing bar, after a space: " x2", " [x2]", " x 4", " (x4)".
+  const TRAILING = /\s+([[(]?\s*(?:[xX]\s*\d{1,2}|\d{1,2}\s*[xX])\s*[\])]?)\s*$/;
+  // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
+  const STAFFLIKE = /^(?:[A-Ga-g][#b]?|[1-8])\|.*-/;
+  const RHYTHM = /^[WHQEST. ]+$/;
+  const BRACKET = /^[|0-9 -]*[|0-9-][|0-9 -]*$/;
+  const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
+  const MARKS = { h: "h", p: "h", "/": "sl", "\\": "sl", s: "sl", b: "b (0 4)", "~": "v", v: "v" };
+  const MOST_BEATS = 32;  // alphaTab 1.8.4 reads a time signature's numerator up to 32
+  const MAX_FRET = 24;
+
+  const clean = (text) => String(text).replace(/["\\\u0000-\u001f\u007f-\u009f]/g, "").trim();
+
+  // A candidate staff line: its name, where its body starts, the body up to its end, and the repeat after it.
+  // ``label``: the length of a string's number written with no bar after it ("1-----"), read as a label.
+  const staffLine = (text, label = 0) => {
+    if (!text || /^\s/.test(text)) return null;
+    const m = label ? [text, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
+    if (!m) return null;
+    const lead = (m[1] || m[2] || "").length + (m[3] || "").length;
+    let body = m[4];
+    let staff = body.replace(/\s+$/, "");
+    let tail = "";
+    const last = body.lastIndexOf("|");
+    if (last >= 0 && body.slice(0, last).trim() !== "") {
+      staff = body.slice(0, last + 1);
+      tail = body.slice(last + 1);
+    } else {
+      const trailing = TRAILING.exec(staff);
+      if (trailing) {
+        tail = trailing[1];
+        staff = staff.slice(0, trailing.index);
+      }
+    }
+    if (!staff || !ALPHABET.test(staff) || !staff.includes("-")) return null;
+    if (!/[0-9]/.test(staff) && !staff.includes("----")) return null;
+    if (/[A-Za-z]{3,}/.test(staff)) return null;
+    const repeat = REPEAT.exec(tail);
+    return {
+      name: m[1] || null,
+      start: lead,
+      staff,
+      end: lead + staff.length,
+      repeat: repeat ? Number(repeat[1] || repeat[2]) : 0,
+    };
+  };
+
+  // Lines numbered 1, 2, 3… with no bar after the number: read again, each number a label.
+  const numbered = (texts) => {
+    if (!texts.every((text, i) => text.startsWith(String(i + 1)) && !/^[0-9]/.test(text.slice(String(i + 1).length)))) {
+      return null;
+    }
+    const read = texts.map((text, i) => staffLine(text, String(i + 1).length));
+    return read.every(Boolean) ? read : null;
+  };
+
+  const pitchOf = (name) => {
+    const letter = PITCH[name[0].toLowerCase()];
+    const accidental = name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0;
+    return (letter + accidental + 12) % 12;
+  };
+  const nearest = (pc, ref) => {
+    let best = null;
+    for (let midi = pc; midi < 128; midi += 12) {
+      if (best === null || Math.abs(midi - ref) < Math.abs(best - ref)) best = midi;
+    }
+    return best;
+  };
+  // The tuning of a block's lines, as MIDI notes, top string first.
+  const tuningOf = (lines) => {
+    const n = lines.length;
+    if (!lines.every((line) => line.name)) return STANDARD.slice(0, n);
+    const pcs = lines.map((line) => pitchOf(line.name));
+    let best = null;
+    for (let offset = 0; offset + n <= Math.max(6, n); offset += 1) {
+      const ref = STANDARD.slice(offset, offset + n);
+      const notes = pcs.map((pc, i) => nearest(pc, ref[i]));
+      const cost = notes.reduce((sum, note, i) => sum + Math.abs(note - ref[i]), 0);
+      if (best === null || cost < best.cost) best = { cost, notes };
+    }
+    return best.notes;
+  };
+  const noteName = (midi) => SPELLING[midi % 12] + (Math.floor(midi / 12) - 1);
+
+  // The notes, ties and bar lines of a block's lines.
+  const eventsOf = (lines) => {
+    const events = [];
+    const bars = new Map();
+    lines.forEach((line, index) => {
+      const string = index + 1;
+      const { staff, start } = line;
+      let last = null;
+      let attach = false;
+      let j = 0;
+      while (j < staff.length) {
+        const ch = staff[j];
+        const col = start + j;
+        if (ch >= "0" && ch <= "9") {
+          let k = j;
+          while (k < staff.length && staff[k] >= "0" && staff[k] <= "9") k += 1;
+          const run = staff.slice(j, k);
+          const value = Number(run);
+          if (run.length === 2 && run[0] !== "0" && value >= 10 && value <= MAX_FRET) {
+            last = { string, fret: value, from: col, to: col + 1, marks: [] };
+            events.push(last);
+          } else {
+            for (let i = 0; i < run.length; i += 1) {
+              last = { string, fret: Number(run[i]), from: col + i, to: col + i, marks: [] };
+              events.push(last);
+            }
+          }
+          attach = true;
+          j = k;
+          continue;
+        }
+        if (ch === "x" || ch === "X") {
+          last = { string, dead: true, from: col, to: col, marks: [] };
+          events.push(last);
+          attach = true;
+        } else if (ch === "L") {
+          events.push({ string, tie: true, from: col, to: col, marks: [] });
+          last = null;
+          attach = false;
+        } else if (Object.prototype.hasOwnProperty.call(MARKS, ch)) {
+          if (attach && last && !last.marks.includes(MARKS[ch])) last.marks.push(MARKS[ch]);
+        } else if (ch === "-" || ch === "|" || ch === " ") {
+          attach = false;
+        }
+        if (ch === "|") bars.set(col, (bars.get(col) || 0) + 1);
+        j += 1;
+      }
+    });
+    // Bar lines: the columns half the lines have a | at, side by side ones as one.
+    const cols = [...bars.entries()].filter(([, count]) => count * 2 >= lines.length).map(([col]) => col)
+      .sort((a, b) => a - b);
+    const barLines = [];
+    for (const col of cols) {
+      if (barLines.length && barLines[barLines.length - 1] === col - 1) barLines[barLines.length - 1] = col;
+      else barLines.push(col);
+    }
+    return { events, barLines };
+  };
+
+  // Frets whose columns overlap, one beat; ordered by column.
+  const beatsOf = (events) => {
+    const sorted = events.slice().sort((a, b) => a.from - b.from || a.string - b.string);
+    const beats = [];
+    for (const event of sorted) {
+      const beat = beats[beats.length - 1];
+      if (beat && event.from <= beat.col) {
+        beat.notes.push(event);
+        beat.col = Math.max(beat.col, event.to);
+      } else {
+        beats.push({ notes: [event], col: event.to, dur: 8, dotted: false });
+      }
+    }
+    beats.forEach((beat) => beat.notes.sort((a, b) => a.string - b.string));
+    return beats;
+  };
+
+  // A rhythm line's letters given to the beats: each letter to the nearest beat at its column or up to two after
+  // it, a beat one letter at most; a letter left is a rest.
+  const timeBeats = (rhythm, beats) => {
+    const letters = [];
+    for (let i = 0; i < rhythm.length; i += 1) {
+      const dur = DURATIONS[rhythm[i]];
+      if (dur) letters.push({ col: i, dur, dotted: rhythm[i + 1] === "." });
+    }
+    const pairs = [];
+    letters.forEach((letter, l) => beats.forEach((beat, b) => {
+      const distance = beat.col - letter.col;
+      if (distance >= 0 && distance <= 2) pairs.push({ l, b, distance });
+    }));
+    pairs.sort((x, y) => x.distance - y.distance || letters[x.l].col - letters[y.l].col);
+    const taken = new Set();
+    const given = new Set();
+    for (const { l, b } of pairs) {
+      if (taken.has(l) || given.has(b)) continue;
+      taken.add(l);
+      given.add(b);
+      beats[b].dur = letters[l].dur;
+      beats[b].dotted = letters[l].dotted;
+    }
+    return letters.filter((_, l) => !taken.has(l)).map((letter) => ({ rest: true, ...letter }));
+  };
+
+  const noteText = (note) => (note.tie ? "-" : note.dead ? "x" : String(note.fret)) + "." + note.string;
+  const beatText = (beat) => {
+    if (beat.notes.length === 1) {
+      const note = beat.notes[0];
+      const effects = note.marks.concat(beat.dotted ? ["d"] : []);
+      return noteText(note) + (effects.length ? "{" + effects.join(" ") + "}" : "");
+    }
+    const inner = beat.notes.map((note) => noteText(note) + (note.marks.length ? "{" + note.marks.join(" ") + "}" : ""));
+    return "(" + inner.join(" ") + ")" + (beat.dotted ? "{d}" : "");
+  };
+  // A bar's items as alphaTex: the duration at its start and wherever it changes; a dotted rest as two rests.
+  const barText = (items) => {
+    const out = [];
+    let now = 0;
+    const at = (dur) => {
+      if (dur !== now) out.push(":" + dur);
+      now = dur;
+    };
+    for (const item of items) {
+      if (item.rest) {
+        at(item.dur);
+        out.push("r");
+        if (item.dotted && item.dur < 32) {
+          at(item.dur * 2);
+          out.push("r");
+        }
+      } else {
+        at(item.dur);
+        out.push(beatText(item));
+      }
+    }
+    return out.join(" ");
+  };
+
+  // An item's length in 64ths, and a bar's time signature from its length: the smallest of x/4, x/8 … x/64 that
+  // holds it whole, or null past alphaTab's numerator.
+  const lengthOf = (item) => (64 / item.dur) * (item.dotted ? 1.5 : 1);
+  const signature = (length) => {
+    for (const den of [4, 8, 16, 32, 64]) {
+      const num = (length * den) / 64;
+      if (Number.isInteger(num)) return num <= MOST_BEATS ? [num, den] : null;
+    }
+    return null;
+  };
+  // A bar cut where it would be longer than a time signature alphaTab reads.
+  const fitted = (bar) => {
+    const out = [];
+    let piece = [];
+    let length = 0;
+    for (const item of bar) {
+      if (piece.length && !signature(length + lengthOf(item))) {
+        out.push(piece);
+        piece = [];
+        length = 0;
+      }
+      piece.push(item);
+      length += lengthOf(item);
+    }
+    if (piece.length) out.push(piece);
+    return out;
+  };
+
+  const convert = (text, title = "") => {
+    const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
+    const staves = lines.map((line) => staffLine(line));
+    const out = { beats: 0, blocks: 0, timed: 0, skipped: 0 };
+    // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
+    // lines, spoils it: read, its strings below would shift.
+    const groups = [];
+    for (let i = 0; i < lines.length;) {
+      const spoiledAbove = !staves[i] && STAFFLIKE.test(lines[i]) && staves[i + 1];
+      if (!staves[i] && !spoiledAbove) {
+        i += 1;
+        continue;
+      }
+      let j = spoiledAbove ? i + 1 : i;
+      let spoiled = Boolean(spoiledAbove);
+      for (;;) {
+        while (j < lines.length && staves[j]) j += 1;
+        if (j + 1 < lines.length && STAFFLIKE.test(lines[j]) && staves[j + 1]) {
+          spoiled = true;
+          j += 1;
+          continue;
+        }
+        break;
+      }
+      const at = spoiledAbove ? i + 1 : i;
+      let group = staves.slice(at, j);
+      const again = !spoiled && group.every((line) => !line.name) ? numbered(lines.slice(at, j)) : null;
+      if (again) group = again;
+      const ends = group.filter(Boolean).map((line) => line.end);
+      const unlike = Math.max(...ends) - Math.min(...ends) > 0.25 * Math.max(...ends);
+      const whole = !spoiled && group.length >= 4 && group.length <= 8 && !unlike;
+      groups.push({ from: i, to: j, at, lines: group, whole });
+      i = j;
+    }
+    // The tab's tuning: its commonest block's size (of two as common, the larger), named by the first of that size.
+    const sizes = new Map();
+    for (const g of groups) if (g.whole) sizes.set(g.lines.length, (sizes.get(g.lines.length) || 0) + 1);
+    let size = 0;
+    for (const [n, count] of sizes) if (!size || count > sizes.get(size) || (count === sizes.get(size) && n > size)) size = n;
+    const tuning = size ? tuningOf(groups.find((g) => g.whole && g.lines.length === size).lines) : null;
+    const named = (g) => g.lines.every((line, k) => !line.name || pitchOf(line.name) === tuning[k] % 12);
+
+    let section = null;
+    let signed = "4/4";
+    const seen = new Set();  // the strings a note was read on, for a tie
+    const bars = [];
+    let next = 0;
+    for (let i = 0; i < lines.length;) {
+      const g = groups[next] && groups[next].from === i ? groups[next] : null;
+      if (!g) {
+        const label = SECTION.exec(lines[i]);
+        if (label && !REPEAT.test(label[1])) section = clean(label[1]) || null;
+        i += 1;
+        continue;
+      }
+      next += 1;
+      i = g.to;
+      if (!g.whole || g.lines.length > tuning.length || !named(g)) {
+        out.skipped += 1;
+        if (g.lines.length >= 4 || g.from !== g.at) section = null;  // a block left out: its name with it
+        continue;
+      }
+      const group = g.lines;
+      out.blocks += 1;
+      // The rhythm line above it, past a triplet's brackets.
+      let k = g.at - 1;
+      while (k >= 0 && lines[k].trim() && BRACKET.test(lines[k])) k -= 1;
+      const rhythm = k >= 0 && RHYTHM.test(lines[k]) && /[WHQEST]/.test(lines[k]) ? lines[k] : null;
+      const { events, barLines } = eventsOf(group);
+      events.sort((a, b) => a.from - b.from);
+      const kept = events.filter((event) => {
+        if (event.tie) return seen.has(event.string);
+        seen.add(event.string);
+        return true;
+      });
+      const beats = beatsOf(kept);
+      let items = beats.slice();
+      if (rhythm) {
+        out.timed += 1;
+        items = items.concat(timeBeats(rhythm, beats)).sort((a, b) => a.col - b.col);
+      }
+      out.beats += kept.filter((event) => !event.tie).length;
+      // Bars: by the bar lines, or by eight when none stands between two of its items; each no longer than a time
+      // signature alphaTab reads.
+      const index = (item) => barLines.filter((col) => col < item.col).length;
+      let cut = [];
+      const inner = items.length > 1 && barLines.some((col) => col > items[0].col && col < items[items.length - 1].col);
+      if (inner) {
+        for (const item of items) {
+          const n = index(item);
+          (cut[n] = cut[n] || []).push(item);
+        }
+        cut = cut.filter((bar) => bar && bar.length);
+      } else {
+        for (let n = 0; n < items.length; n += 8) cut.push(items.slice(n, n + 8));
+      }
+      cut = cut.flatMap(fitted);
+      const repeat = group.map((line) => line.repeat).find((count) => count >= 2) || 0;
+      cut.forEach((bar, n) => {
+        let head = "";
+        if (n === 0 && section) head += '\\section "' + section + '" ';
+        const [num, den] = signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
+        if (num + "/" + den !== signed) head += "\\ts " + num + " " + den + " ";
+        signed = num + "/" + den;
+        if (n === 0 && repeat) head += "\\ro ";
+        if (n === cut.length - 1 && repeat) head += "\\rc " + repeat + " ";
+        bars.push(head + barText(bar) + " |\n");
+      });
+      if (cut.length) section = null;
+    }
+    if (out.beats === 0) return { tex: "", ...out };
+    const name = clean(title);
+    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo 90\n.\n" +
+      '\\track "Guitar"\n\\staff {tabs}\n\\tuning ' + tuning.map(noteName).join(" ") + "\n";
+    return { tex: head + bars.join(""), ...out };
+  };
+
+  window.caracoleTextab = Object.freeze({ convert });
+})();

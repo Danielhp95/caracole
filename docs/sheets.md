@@ -51,3 +51,6 @@ More: [the harmonica tab page](usage.md#the-harmonica-tab-page).
   score, and plays.
 - You can set the tempo (50 to 125 %) and show or mute each track.
 - Opened from the folder, the file downloads instead. Power Tab files always download.
+- A text guitar tab (Ultimate Guitar's or gametabs.net's) opens on the same page with
+  `caracole serve` or the app. Its notes are read from the text and played, in even eighths unless
+  the tab writes its rhythm. The tab as written is one tap away beneath.

@@ -122,3 +122,12 @@
    has one, empty, so they are here, allowed with the rest of this stylesheet. */
 .at-surface * { cursor: default; vertical-align: top; overflow: visible; }
 .at-surface-svg text { dominant-baseline: alphabetic; white-space: pre; }
+/* A text tab (guitar.js): the line that says it gives no rhythm, and the tab as written under the score, folded, its
+   lines kept as written and scrolling inside it, never the page. */
+.gp-note { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
+.gp-written { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-m); }
+.gp-written summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 600;
+  cursor: pointer; }
+.gp-written summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.gp-written pre { max-width: 100%; margin: 0; padding: 10px 14px 14px; overflow-x: auto; white-space: pre;
+  border-top: 1px solid var(--border); font: .85rem/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

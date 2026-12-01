@@ -1565,10 +1565,15 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     computer's pages copied), is a 303 to the file, which the app hands to another app as before (the mirror reached
     through `PhoneParts.cards`, PhoneParts naming none);
   - a file past 8 MiB is refused before it is read, never held whole to be refused.
+- A text tab: :core's `TextTabFiles.of` is inbox.text_tab_files (`tab.txt`, `gametab-N.txt`, its `label`), which
+  GuitarRoutes tries after GuitarFiles (512 KiB, `MAX_TEXT`; its gone words; without a bundle a 303 to the text);
+  `GuitarPage.build(kind = "text")` and `textab()`, server/build.gradle.kts copying textab.js beside guitar.js. The
+  converter runs in the WebView alone: no Kotlin port, no vectors of its own.
 - Tests: server.guitar's GuitarPageTest (the vector, the APK's bundle as named, the mirror's 303); the app's
   AlphaTabAssetsTest (the build's resource is the port's bundle of the same files); androidTest's GuitarPageTest (the
   APK's bytes Python's, the licences, and the page in the WebView: drawn, the font's stylesheet allowed by its hash, the
-  synthesizer ready, Play and Stop, Download handed off).
+  synthesizer ready, Play and Stop, Download handed off; a game music tab converted, drawn and played, the tab as
+  written beneath).
 
 ### A song shared to the app
 

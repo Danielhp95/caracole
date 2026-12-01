@@ -522,6 +522,17 @@ const caracoleCard = (icons, rows) => {
     const tab = named("tab.txt");
     const browser = (f) => (o.guitar && typeof f.guitarPage === "string" && f.guitarPage ? { href: f.guitarPage }
       : null);
+    // A text tab, served where caracole serve has alphaTab (o.guitar): its Guitar Pro page, which converts and plays
+    // it (guitar?file=<its library path>, from its own href); else, and from the file, the text itself.
+    const player = (f) => {
+      const href = typeof f.href === "string" ? f.href : "";
+      if (!o.guitar || !href || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/|[?#]/.test(href)) return null;
+      try {
+        return { href: "guitar?file=" + encodeURIComponent(decodeURIComponent(href)) };
+      } catch (e) {
+        return null;
+      }
+    };
     if (guitar.length) {
       guitar.forEach(claim);
       const first = guitar[0];
@@ -539,7 +550,7 @@ const caracoleCard = (icons, rows) => {
     }
     if (tab) {
       claim(tab);
-      made.push({ kind: "tab", glyph: "guitar", name: "Guitar tab", open: { href: tab.href },
+      made.push({ kind: "tab", glyph: "guitar", name: "Guitar tab", open: player(tab) || { href: tab.href },
         said: "Open the guitar tab of " + title, from: tab.source ? nameOf(tab.source) : "a text tab",
         chips: tab.source ? [{ source: tab.source, count: 1, fixed: true }] : [],
         downloads: [downloadLink(tab, "Text", "Download the guitar tab of " + title)], count: 1, unit: "tab" });
@@ -560,16 +571,17 @@ const caracoleCard = (icons, rows) => {
       made.push(t);
     }
 
-    // Text tabs of game music from gametabs.net, opened as text, as Ultimate Guitar's tab.txt is.
+    // Text tabs of game music from gametabs.net, opened as Ultimate Guitar's tab.txt is: served with alphaTab, each on
+    // its Guitar Pro page, which plays it; else as text.
     const games = files.filter((f) => GAMETAB.test(f.name));
     if (games.length) {
       games.forEach(claim);
       const first = games[0];
       const t = { kind: "gametab", glyph: "guitar", name: "Game music tab", plural: "game music tabs", unit: "tab",
-        open: { href: first.href }, said: "Open the game music tab of " + title,
+        open: player(first) || { href: first.href }, said: "Open the game music tab of " + title,
         from: plainLabel(first).replace(/^Game music tab/, "Tab"),
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],
-        opener: (f) => ({ href: f.href }), count: games.length };
+        opener: (f) => player(f) || { href: f.href }, count: games.length };
       t.chips = bySource(games).map((g) => ({ source: g.source, count: g.files.length, unit: "tab",
         fixed: g.files.length === 1, fill: (part) => filesDrawer(s, part, t, g) }));
       made.push(t);

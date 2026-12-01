@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.testing.replays
 
 import io.github.danielhp95.caracole.core.inbox.GuitarFiles
+import io.github.danielhp95.caracole.core.inbox.TextTabFiles
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Fixtures
@@ -43,8 +44,9 @@ import java.util.Base64
  * - alphatab.bundle, font_face and load: AlphaTabBundle's, over the stand-ins' bytes; alphaTab 1.8.4's own bundle over
  *   `CARACOLE_ALPHATAB_DIR`'s files when the environment names them (the JVM's tests, in `nix develop ./android`), their
  *   SHA-256 Python's first: on the device the APK's bundle is GuitarPageTest's to check;
- * - guitar_page's style, script, policy and build_page: GuitarPage's, the page by its digest (one whole);
- * - inbox.guitar_files: GuitarFiles.of over the vector's library;
+ * - guitar_page's style, script, textab, policy and build_page (a Guitar Pro file's page or a text tab's, its `kind`):
+ *   GuitarPage's, the page by its digest (two whole);
+ * - inbox.guitar_files and text_tab_files: GuitarFiles.of and TextTabFiles.of over the vector's library;
  * - each GET: the phone's App with GuitarRoutes alone (the stand-ins' bundle, or none), over that library, its status,
  *   headers in order and body's digest caracole serve's, and a refusal's message its data's.
  */
@@ -61,6 +63,7 @@ object GuitarReplay : AreaReplay {
         var library: JsonObject? = null
         val routes = ArrayList<JsonObject>()
         val found = ArrayList<JsonObject>()
+        val tabs = ArrayList<JsonObject>()
         for (r in lines) {
             val fn = r.getValue("fn").jsonPrimitive.content
             when (fn) {
@@ -75,6 +78,7 @@ object GuitarReplay : AreaReplay {
                 "caracole.web.alphatab.load" -> load(misses, r)?.let { standins = it }
                 "caracole.web.guitar_page.style" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.style()) }
                 "caracole.web.guitar_page.script" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.script()) }
+                "caracole.web.guitar_page.textab" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.textab()) }
                 "caracole.web.guitar_page.policy" -> {
                     val at = standins ?: return misses.check(false) { "$fn: no stand-ins' bundle before it" }
                     misses.expect(fn, "", r["out"]) { GuitarPage.policy(at) }
@@ -85,6 +89,7 @@ object GuitarReplay : AreaReplay {
                 }
                 "library" -> library = r
                 "caracole.inbox.guitar_files" -> found += r
+                "caracole.inbox.text_tab_files" -> tabs += r
                 "GET" -> routes += r
                 else -> misses.check(false) { "$VECTOR: a record of $fn, which the replay doesn't know" }
             }
@@ -93,6 +98,7 @@ object GuitarReplay : AreaReplay {
         val at = standins ?: return misses.check(false) { "$VECTOR has no stand-ins' bundle" }
         inLibrary(lib) { test, scopeOf ->
             for (r in found) guitarFiles(misses, test, r)
+            for (r in tabs) textTabFiles(misses, test, r)
             val name = lib.getValue("library_name").jsonArray.let { LibraryName(it[0].jsonPrimitive.content, it[1].jsonPrimitive.contentOrNull) }
             for (withBundle in listOf(true, false)) {
                 val asked = routes.filter { it.getValue("alphatab").jsonPrimitive.boolean == withBundle }
@@ -170,6 +176,7 @@ object GuitarReplay : AreaReplay {
             title = text("title"), artist = text("artist"), songId = kw.getValue("song_id").jsonPrimitive.long,
             path = text("path"), label = text("label"), data = data, at = at,
             sheet = (kw["sheet"] as? JsonPrimitive)?.contentOrNull, libraryName = name,
+            kind = kw.getValue("kind").jsonPrimitive.content,
         )
         val bytes = page.toByteArray(Charsets.UTF_8)
         val case = "build_page(${text("path")})"
@@ -252,6 +259,18 @@ object GuitarReplay : AreaReplay {
             JsonArray(test.database.read { db -> GuitarFiles.of(db, songId, path) }.map { f ->
                 JsonArray(listOf(JsonPrimitive(f.songId), JsonPrimitive(f.name), JsonPrimitive(f.path),
                                  JsonPrimitive(f.wholeNumber), JsonPrimitive(f.inBrowser)))
+            })
+        }
+    }
+
+    private fun textTabFiles(misses: Misses, test: Library, r: JsonObject) {
+        val kw = r.getValue("kw").jsonObject
+        val songId = kw["song_id"]?.jsonPrimitive?.longOrNull
+        val path = kw["path"]?.jsonPrimitive?.content
+        misses.expect("text_tab_files", kw, r["out"]) {
+            JsonArray(test.database.read { db -> TextTabFiles.of(db, songId, path) }.map { f ->
+                JsonArray(listOf(JsonPrimitive(f.songId), JsonPrimitive(f.name), JsonPrimitive(f.path),
+                                 f.number?.let { JsonPrimitive(it) } ?: JsonNull, JsonPrimitive(f.label)))
             })
         }
     }

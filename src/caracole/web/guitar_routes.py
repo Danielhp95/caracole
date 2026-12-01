@@ -1,7 +1,8 @@
-"""caracole serve's Guitar Pro page: a song's Guitar Pro file drawn and played in the browser, with alphaTab.
+"""caracole serve's Guitar Pro page: a song's Guitar Pro file, or its text guitar tab, drawn and played in the
+browser, with alphaTab.
 
-    GET  /guitar?file=    the page of a Guitar Pro file caracole keeps (``file``: its path in the library), with
-                          the file's bytes inline (guitar_page.py)
+    GET  /guitar?file=    the page of a Guitar Pro file or a text tab caracole keeps (``file``: its path in the
+                          library), with the file's bytes inline (guitar_page.py)
     GET  /assets/alphatab[/<name>]  alphaTab's bundle (alphatab.py), which that page loads: to any origin,
                           kept for good
 
@@ -9,20 +10,28 @@
 ``guitar-N.<ext>`` in the files table, filed from the inbox or downloaded from gtptabs.com) in a format alphaTab
 reads (``inbox.BROWSER_EXTENSIONS``): any other path, a Power Tab file, a file gone from the library, a link in its
 place or a folder of the path that is one (``files.read_library_file`` opens every part of the path without
-following a link) is Refused (404). The page is made for each request, and nothing is written into the library. It
-is served in a sandbox with its own policy (``guitar_page.policy``), which the route sets as its header.
+following a link) is Refused (404). A file past 8 MiB (``MAX_FILE``) is too large (413).
+
+``/guitar`` shows a text guitar tab caracole recorded too (``inbox.text_tab_files``: Ultimate Guitar's ``tab.txt`` of
+a version of kind ``tabs``, gametabs.net's ``gametab-N.txt`` of kind ``gametab``), labelled "Guitar tab" or "Game
+music tab N", which the page converts in the browser (textab.js): the same checks, a cap of 512 KiB (``MAX_TEXT``),
+and its own words when it is gone ("That tab is gone from the book. Tonight's run fetches it again."). Any path that is
+neither is "Not a tab file". The page is made for each request, and nothing is written into the library. It is served
+in a sandbox with its own policy (``guitar_page.policy``), which the route sets as its header.
 
 The page loads the bundle by its address under ``/assets/alphatab/``, which names its hash, so the bundle is sent
 with ``Cache-Control: immutable``; any other name there is 404. The page's sandbox gives it an origin of its own, so
 the bundle is asked for by another origin: it is the same for anyone (alphaTab, its font and its SoundFont, all
-published), so it is answered to any origin (``Access-Control-Allow-Origin: *``). Without alphaTab (``CARACOLE_ALPHATAB_DIR`` unset), ``/guitar`` says so (503),
-the library page offers Guitar Pro files as downloads alone, and ``/assets/alphatab/`` answers 404.
+published), so it is answered to any origin (``Access-Control-Allow-Origin: *``). Without alphaTab
+(``CARACOLE_ALPHATAB_DIR`` unset), ``/guitar`` of a text tab caracole keeps sends the browser to the text itself (303),
+and of any other path says so (503); the library page offers Guitar Pro files as downloads alone, and
+``/assets/alphatab/`` answers 404.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from caracole.web.app import FRAMES, Response, Route, WebApp, address, html_response
 from caracole.web.pages import Refused
@@ -33,6 +42,7 @@ if TYPE_CHECKING:
 ASSETS = "/assets/alphatab/"
 MAX_PATH = 1200  # characters: two names of 120 bytes and a file name, percent-encoded at worst
 MAX_FILE = 8 * 1024 * 1024  # bytes: a Guitar Pro file is tens of kilobytes; the page holds it in base64
+MAX_TEXT = 512 * 1024  # bytes: a text tab is a few kilobytes, 51 KB the largest the owner's library holds
 ONE_YEAR = 365 * 24 * 3600
 
 ROUTES = (
@@ -40,7 +50,7 @@ ROUTES = (
     Route("GET", ASSETS, lambda app, asked: asset(app, address(asked)[len(ASSETS):]), under=True),
 )
 
-NOT_KEPT = Refused(404, "Not a Guitar Pro file", "Not a Guitar Pro file in the book.")
+NOT_KEPT = Refused(404, "Not a tab file", "Not a Guitar Pro file or a guitar tab in the book.")
 POWER_TAB = Refused(404, "A Power Tab file", "alphaTab can't read Power Tab files. Download it from its song's ⋯ "
                                              "in the book.")
 NO_ALPHATAB = Refused(503, "No alphaTab here", "No alphaTab on this server (CARACOLE_ALPHATAB_DIR isn't set), so no "
@@ -59,12 +69,12 @@ def alphatab(app: WebApp) -> AlphaTab:
 
 
 def guitar(app: WebApp, target: str) -> Response:
-    """``GET /guitar?file=…``: the page of a song's Guitar Pro file."""
-    from caracole.inbox import guitar_files
+    """``GET /guitar?file=…``: the page of a song's Guitar Pro file or text tab."""
+    from caracole.inbox import guitar_files, text_tab_files
     from caracole.library_page import sheet_href
     from caracole.songs import get_song
     from caracole.web import guitar_page
-    from caracole.web.app import no_such_song
+    from caracole.web.app import no_such_song, redirect
     from caracole.web.files import NotServed, read_library_file
 
     try:
@@ -75,29 +85,40 @@ def guitar(app: WebApp, target: str) -> Response:
     if len(asked) != 1 or not asked[0] or len(asked[0]) > MAX_PATH or any(ord(c) < 32 for c in asked[0]):
         raise NOT_KEPT
     path = asked[0]
-    at = alphatab(app)
+    try:
+        at = alphatab(app)
+    except Refused:
+        with app.db() as conn:
+            if text_tab_files(conn, path=path):  # the text itself, as the library page's link was before
+                return redirect("/" + quote(path))
+        raise
     with app.db() as conn:
         kept = guitar_files(conn, path=path)
-        if not kept:
+        tabs = [] if kept else text_tab_files(conn, path=path)
+        if not kept and not tabs:
             raise NOT_KEPT
-        file = kept[0]
-        if not file.in_browser:
+        if kept and not kept[0].in_browser:
             raise POWER_TAB
+        song_id = kept[0].song_id if kept else tabs[0].song_id
         with no_such_song():
-            song = get_song(conn, file.song_id)
+            song = get_song(conn, song_id)
     try:
         data, _kind, _download = read_library_file(app.cfg.library_dir, path,
                                                    hidden=(app.cfg.state_dir, app.cfg.cache_dir))
     except NotServed:
+        if tabs:
+            raise Refused(404, "Not in the book", "That tab is gone from the book. Tonight's run fetches it "
+                                                  "again.") from None
         raise Refused(404, "Not in the book", "That Guitar Pro file is gone from the book. Tonight's run fetches it "
                                               "again, or files it from the inbox.") from None
-    if len(data) > MAX_FILE:
+    if len(data) > (MAX_TEXT if tabs else MAX_FILE):
         raise Refused(413, "Too large", "Too large to show here. Download it.")
     sheet = sheet_href(app.cfg.library_dir, song)
     viewer = _viewer_path(sheet)
+    label = tabs[0].label if tabs else f"Guitar Pro {kept[0].number}"
     html = guitar_page.build_page(title=song.title, artist=", ".join(song.artists or [song.artist]), song_id=song.id,
-                                  path=path, label=f"Guitar Pro {file.number}", data=data, at=at, sheet=viewer,
-                                  library_name=app.library_name)
+                                  path=path, label=label, data=data, at=at, sheet=viewer,
+                                  library_name=app.library_name, kind="text" if tabs else "gp")
     # A sandbox, an origin of its own; downloads, for its Download link (the file is sent as an attachment).
     csp = f"sandbox allow-scripts allow-downloads; {guitar_page.policy(at)}; {FRAMES}"
     return html_response(200, html, csp=csp)
