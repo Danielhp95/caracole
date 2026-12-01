@@ -279,3 +279,6 @@ details.lyrics-search .btn[aria-disabled="true"] { opacity: .55; cursor: progres
     line-height: 14px; }
   .play .marks > img.source { width: var(--mark-size); padding: calc(1 * var(--sp)); }
 }
+/* One way to each thing (the owner's ask of 2026-12-01): an opened card's tiles open what its line's buttons do, so
+   while it is open, under its line or in the laptop's pane, the line keeps their room but not them. */
+.line:not(.hit):has(> .line-more[aria-expanded="true"]) > .line-title > .line-plays { visibility: hidden; }

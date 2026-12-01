@@ -2683,14 +2683,16 @@ def test_on_a_phone_files_open_with_a_tap_the_title_opens_the_card_and_tab_goes_
           return [seen.size, heights]; }})()""")
         files, heights = reach
         assert files == 9 and min(heights) >= 44, (files, heights)
-        # From the line, Tab goes to its first button, its sheet's: the title is no stop of its own, and a tap on it
-        # folds the card as its blank space does; the sheet's button opens the viewer.
+        # While the card is open its tiles are the way to the files: the line's buttons keep their room, unseen and
+        # no Tab stop. A tap on the title folds the card as its blank space does; then, from the line, Tab goes to its
+        # first button, its sheet's (the title is no stop of its own), and the sheet's button opens the viewer.
+        assert not phone.js(f"{q}.querySelector('.line-plays a').checkVisibility({{visibilityProperty: true}})")
+        phone.click(line + " .line-title h3")
+        assert phone.wait(f"{card}.hidden")
         phone.js(f"{q}.focus()")
         phone.press("Tab")
         assert phone.js("document.activeElement.getAttribute('aria-label')") == (
             "Open the chord sheet of Creep, from UG")
-        phone.click(line + " .line-title h3")
-        assert phone.wait(f"{card}.hidden")
         phone.click(line + " .line-plays a")
         assert phone.wait("location.pathname.endsWith('/Radiohead/Creep/sheet.html')")
 

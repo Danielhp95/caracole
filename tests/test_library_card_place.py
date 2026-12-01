@@ -331,10 +331,11 @@ def test_a_long_cards_head_sticks_under_the_bar_and_closes_it(conn, cfg, tmp_pat
         b.close()
 
 
-def test_at_320_px_no_head_lies_over_the_lines_buttons_still_showing(conn, cfg, tmp_path):
-    # At 320 px Hotel California's buttons stand in rows beside its title: its row's upper half under the bar,
-    # those buttons still show under it, and no head lies over them; a tap there is the button's. Once the card's top
-    # is under the bar too, the head shows.
+def test_at_320_px_no_head_lies_over_the_lines_rows_still_showing(conn, cfg, tmp_path):
+    # At 320 px Hotel California's buttons stand in rows beside its title: its row's upper half under the bar, the
+    # rest of its row still shows under it, and no head lies over it. Its card open, the buttons keep their room but
+    # not their look (the card's tiles are the way to the files: one way each). Once the card's top is under the bar
+    # too, the head shows.
     url, song = _long_card(conn, cfg)
     b = _phone(tmp_path, url, song, size={"width": 320, "height": 640, "mobile": True})
     try:
@@ -342,11 +343,9 @@ def test_at_320_px_no_head_lies_over_the_lines_buttons_still_showing(conn, cfg, 
         b.js("rowAt(() => bar().bottom)")  # its first row of buttons under the bar, its second showing
         play = ("[...line.querySelectorAll('.line-plays > .play')].find((p) => "
                 "p.getBoundingClientRect().top > bar().bottom + 2)")
-        assert b.js(f"Boolean({play})"), b.js("geometry()")  # a button of the line's still on the screen
+        assert b.js(f"Boolean({play})"), b.js("geometry()")  # a row of the line's still on the screen
         assert b.js("settled()") and b.js(SHOWN) is False, b.js("geometry()")
-        assert b.js(f"(() => {{ const p = {play}; const r = p.getBoundingClientRect(); "
-                    "const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); "
-                    "return Boolean(at && at.closest('.play') === p); })()"), b.js("geometry()")
+        assert b.js(f"{play}.checkVisibility({{visibilityProperty: true}})") is False  # its room kept, unseen
         b.js("topAt(() => bar().bottom - 10)")
         assert b.wait(SHOWN), b.js("geometry()")
     finally:

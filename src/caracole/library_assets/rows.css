@@ -147,6 +147,8 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
   background: transparent; color: var(--text); font-size: .85rem; font-weight: 650; white-space: nowrap; }
 .line-action .btn.primary { color: var(--accent); }
 .line-action .btn.line-pick { color: var(--review); }
+/* Its card open, the picker is right there: the line's Pick the match keeps its room, not its button (one way each). */
+.line:has(> .line-more[aria-expanded="true"]) .line-action .line-pick { visibility: hidden; }
 .line-action .btn:hover { border-color: var(--border); background: var(--raised); }
 .line-action .btn:disabled { border-color: var(--border); background: transparent; color: var(--muted); }
 /* Fetch now, Get it: the download glyph alone (rows.js fetchIcon), as wide as a play button. */

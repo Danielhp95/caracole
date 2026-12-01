@@ -483,3 +483,49 @@ def test_served_with_alphatab_a_text_tab_and_a_game_music_tab_open_in_the_player
     assert unserved["href"] == HOTEL + "tab.txt"
     [game] = plays(conn, cfg, tmp_path, "Resting Grounds", controls=SERVED)
     assert game["href"] == "guitar?file=Hollow%20Knight%2FResting%20Grounds%2Fgametab-1.txt"
+
+
+# --- one way to each thing: the card's tiles, never the line's buttons beside them -----------------------------
+
+# The line's play buttons and its Pick the match, shown or not (a box drawn and not visibility: hidden), and the
+# height of the line's own row, with its card closed, opened (in place, or in the pane from 1200 px) and closed again.
+OPEN_HIDES = r"""
+const shownNow = (el) => (el ? el.checkVisibility({ visibilityProperty: true }) : null);
+const rowOf = (line) => {  // the line's own rows: what its children but its card take, top to bottom
+  const boxes = Array.from(line.querySelectorAll(":scope > .line-title > *, :scope > .line-key, :scope > .line-action, :scope > .line-by"))
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+  return Math.max(...boxes.map((r) => r.bottom)) - Math.min(...boxes.map((r) => r.top));
+};
+const seenOf = (line, part) => [shownNow(line.querySelector(part)), rowOf(line)];
+const toggle = (line) => line.querySelector(".line-title h3").click();
+const watch = (title, part) => {
+  const line = lineOf(title);
+  const closed = seenOf(line, part);
+  toggle(line);
+  const opened = seenOf(line, part);
+  toggle(line);
+  return { closed, opened, again: seenOf(line, part) };
+};
+"""
+
+
+@pytest.mark.parametrize("size", ["390,844", "1280,900"])
+def test_an_open_cards_line_hides_its_play_buttons_and_pick_and_keeps_its_height(conn, cfg, tmp_path, size):
+    # The owner's ask of 2026-12-01: never two ways to one thing side by side. The card's tiles open what the line's
+    # buttons do, and its picker is what the line's Pick the match opens: while the card is open (under its line, or
+    # in the laptop's pane beside the line selected), the line shows neither, its row no shorter (the long list's
+    # estimates); closed, it shows them again.
+    from test_library_page import served_states
+
+    hotel_california(conn, cfg)
+    controls, _ = served_states(conn, cfg)
+    script = OPEN_HIDES + """
+    note("seen", { plays: watch("Hotel California", ".line-title .line-plays"),
+      pick: watch("Crep", ".line-action .line-pick") });
+    """
+    seen = attribute_of(run(conn, cfg, tmp_path, script, controls=controls, size=size), "data-seen")
+    for part in ("plays", "pick"):
+        closed, opened, again = (seen[part][k] for k in ("closed", "opened", "again"))
+        assert closed[0] is True and again[0] is True, (part, seen)
+        assert opened[0] is False, (part, seen)  # hidden while the card shows
+        assert abs(opened[1] - closed[1]) < 0.5 and abs(again[1] - closed[1]) < 0.5, (part, seen)
