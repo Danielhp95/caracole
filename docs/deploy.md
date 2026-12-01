@@ -566,6 +566,8 @@ OnFailure=caracole-notify-failure@%n.service
 [Service]
 Type=oneshot
 ExecStart=/opt/caracole/bin/caracole run
+# A stop (SIGTERM) ends caracole as Ctrl-C does, with exit 130: no failure.
+SuccessExitStatus=130
 NotifyAccess=main
 TimeoutStartSec=3h
 MemoryDenyWriteExecute=yes
@@ -594,6 +596,8 @@ StartLimitBurst=30
 [Service]
 Type=exec
 ExecStart=/opt/caracole/bin/caracole serve --address 127.0.0.1 --port 8737
+# A stop (SIGTERM) ends caracole as Ctrl-C does, with exit 130: no failure.
+SuccessExitStatus=130
 Restart=on-failure
 RestartSec=10s
 RestartMode=direct
@@ -782,6 +786,8 @@ OnFailure=caracole-notify-failure@%n.service
 [Service]
 Type=oneshot
 ExecStart=/opt/caracole/bin/caracole autochords
+# A stop (SIGTERM) ends caracole as Ctrl-C does, with exit 130: no failure.
+SuccessExitStatus=130
 TimeoutStartSec=6h
 CPUSchedulingPolicy=batch
 IOSchedulingClass=idle

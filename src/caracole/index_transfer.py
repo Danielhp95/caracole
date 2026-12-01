@@ -808,9 +808,12 @@ def _meta(path: Path) -> dict[str, str]:
 
 def _merged_sites(path: Path, meta: dict[str, str], sites: Iterable[str] | None) -> tuple[str, ...]:
     try:
-        held = [s for s in json.loads(meta.get("sites", "[]")) if s in SITES]
-    except ValueError:
-        held = []
+        listed = json.loads(meta.get("sites", "[]"))
+    except (ValueError, RecursionError):
+        listed = None
+    if not isinstance(listed, list) or not all(isinstance(s, str) for s in listed):
+        raise TransferError(f"{path}'s sites aren't a list of names: it is no index export of caracole's")
+    held = [s for s in listed if s in SITES]
     names = chosen(sites, chosen(held) if held else ())
     for name in names:
         if name not in held:

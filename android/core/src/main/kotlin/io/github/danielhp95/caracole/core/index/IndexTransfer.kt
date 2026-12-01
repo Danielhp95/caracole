@@ -115,7 +115,7 @@ object IndexTransfer {
         try {
             tablesAlone(db, export)
             val meta = meta(db, export)
-            val listed = listed(meta)
+            val listed = listed(export, meta)
             val names = mergedSites(export, listed, sites)
             progress?.invoke(MergeProgress("", MergeProgress.PLANNING, 0, names.size.toLong()))
             Merge.checkColumns(db, export, names)
@@ -311,12 +311,19 @@ object IndexTransfer {
     private fun noExport(export: File, e: Exception) =
         TransferError("$export is no index export of caracole's (${e.message}): `caracole index export` makes one")
 
-    /** The names META's `sites` lists (a JSON array of texts), every one, in its order; none where it can't be read. */
-    private fun listed(meta: Map<String, String?>): List<String> = try {
-        (Canonical.parse(meta["sites"] ?: "[]") as? JsonArray).orEmpty()
-            .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-    } catch (_: CanonicalError) {
-        emptyList()
+    /** The names META's `sites` lists (a JSON array of texts), every one, in its order; TransferError, in
+     * index_transfer._merged_sites' words, where it is no list of texts. */
+    private fun listed(export: File, meta: Map<String, String?>): List<String> {
+        val read = try {
+            Canonical.parse(meta["sites"] ?: "[]")
+        } catch (_: CanonicalError) {
+            null
+        }
+        val names = (read as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+        if (names == null || null in names) {
+            throw TransferError("$export's sites aren't a list of names: it is no index export of caracole's")
+        }
+        return names.map { it!! }
     }
 
     /** _merged_sites: the sites the file holds (META's `sites`, as [listed] reads them), and of them those asked for. */

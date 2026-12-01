@@ -227,6 +227,9 @@ object Take {
             SongbookStore.put(db, name, null)
             return true
         }
+        SongTake.text(SongTake.need(doc, "name")).let { name ->
+            if (SongbookStore.nameKey(name) != key) throw UnitError("its name, ${PyRepr.str(name)}, is another songbook's")
+        }
         val songs = SongTake.need(doc, "songs") as? JsonArray ?: throw UnitError("its songs can't be read")
         val entries = songs.map { entry ->
             val pair = entry as? JsonArray

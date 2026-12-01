@@ -292,8 +292,8 @@ class SyncsTest {
 
     @Test
     fun `the screen's line names the stage the sync is at, and what it says`() = runBlocking {
-        // The library screen's bar under the sync button: "Syncing with the computer · Copying the computer's pages ·
-        // 120 of 640 pages", as the stage goes (SyncState.Running's doing), then what it came to.
+        // The stage the sync is at and what it says (SyncState.Running's doing: "Copying the computer's pages · 120 of
+        // 640 pages"), then what it came to. The library screen shows only the latter (SyncLine, since 2026-12-01).
         val queue = JobQueue(scope)
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val side = Syncs.Unattended(
@@ -335,5 +335,15 @@ class SyncsTest {
                              phone = { busy }) { n, songs -> notified.add(n to songs) })
         assertEquals(SyncState.Idle, Caracole.status.value)
         assertEquals(emptyList(), notified)
+    }
+
+    @Test
+    fun `a pull while a sync runs leaves its running status, never Idle under the spinner`() = runBlocking {
+        val running = SyncState.Running("Copying the computer's pages · 120 of 640 pages")
+        Caracole.status.value = running
+        val busy = Syncs.Unattended(alone = { null }, await = { error("awaited") })
+        assertNull(Syncs.run(settings("http://192.168.1.20:8737"), probe = false, http = Http(), ask = {},
+                             phone = { busy }) { n, songs -> notified.add(n to songs) })
+        assertEquals(running, Caracole.status.value)
     }
 }

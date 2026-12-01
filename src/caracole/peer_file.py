@@ -650,9 +650,10 @@ def _index_file(path: Path, name: str) -> SyncFile:
     if meta.get("format") != str(index_transfer.FORMAT):
         raise FileError(OTHER_FORMAT.format(format=meta.get("format")))
     try:
-        sites = [s for s in json.loads(meta.get("sites", "[]")) if isinstance(s, str)]
-    except ValueError:
-        sites = []
+        listed = json.loads(meta.get("sites", "[]"))
+    except (ValueError, RecursionError):
+        listed = []
+    sites = [s for s in listed if isinstance(s, str)] if isinstance(listed, list) else []
     schema = int(meta["schema"]) if str(meta.get("schema", "")).isdigit() else meta.get("schema")
     manifest = {"format": FORMAT, "caracole": meta.get("caracole"), "schema": schema, "name": name,
                 "made": meta.get("exported_at"), "parts": ["indexes"], "indexes": sites}

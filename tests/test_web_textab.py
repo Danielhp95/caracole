@@ -3,6 +3,7 @@ tests/fixtures/textab (the shapes of real ones) read into alphaTex, and what alp
 (helpers/textab.py): its staff blocks, strings and tuning, frets, chords, marks, bars, repeats, sections, rhythm
 lines, rests and ties; and what it never reads as notes."""
 
+import json
 import re
 
 import pytest
@@ -291,3 +292,178 @@ def test_a_section_whose_block_is_left_out_names_no_later_block(page):
     broken = "e|--3--|\nB|--1--|\nG|--?--|\nD|-----|\nA|-----|\nE|-----|\n"
     out, s = read(page, "[Verse]\n" + broken + "\n" + block("--3--"), text=True)
     assert (out["blocks"], out["skipped"]) == (1, 1) and s["sections"] == {}
+
+
+# --- what a page full of spaces or odd rests does -------------------------------------------------------------------
+
+LONG_SPACES = [
+    "e|--3--|" + " " * 20000 + "x2\n" + "".join(f"{n}|-----|\n" for n in "BGDAE"),
+    "e|--3--" + " " * 20000 + "x\n" + "".join(f"{n}|-----\n" for n in "BGDAE"),
+    "e|--3--|" + " " * 20000 + "q\n" + "".join(f"{n}|-----|\n" for n in "BGDAE"),
+    " " * 20000 + "\n" + "-" * 20000 + " " * 20000 + "|x\n",
+    "  Q" + " " * 20000 + "Q.\n  |" + " " * 20000 + "3\n" + block("0-1-"),
+]
+
+
+@pytest.mark.parametrize("text", LONG_SPACES, ids=range(len(LONG_SPACES)))
+def test_a_line_of_twenty_thousand_spaces_converts_at_once(page, text):
+    convert(page, "")
+    took = page.js(f"(() => {{ const t = performance.now(); window.caracoleTextab.convert({json.dumps(text)}, ''); "
+                   "return performance.now() - t; })()", said="timed convert")
+    assert took < 100, took
+
+
+def test_a_dotted_32nd_rest_fills_its_bar(page):
+    out, s = read(page, "  E Q T.\n" + block("0-1---------"), text=True)
+    assert "r" in out["tex"] and all(s["fits"]), (out["tex"], s["bars"])
+
+
+# --- rhythm: one bar, letters in order, triplets, grace notes -------------------------------------------------------
+
+def test_a_timed_block_with_no_inner_bar_line_is_one_bar(page):
+    out, s = read(page, "  " + "E " * 11 + "\n" + block("0-1-2-3-4-0-1-2-3-4-0-"), text=True)
+    assert out["beats"] == 11 and len(s["bars"]) == 1 and s["ts"] == [[11, 8]] and all(s["fits"])
+
+
+def test_letters_one_column_after_their_frets_are_paired_in_order(page):
+    _, s = read(page, "   Q Q Q Q\n" + block("0-1-2-3--"), text=True)
+    assert s["bars"] == ["0.1:4 1.1:4 2.1:4 3.1:4"]
+
+
+def test_a_triplet_bracket_makes_its_letters_a_triplet(page):
+    out, s = read(page, "  E  E  E  Q  Q  Q\n  |--3--|\n" + block("0--1--2--3--0--1--"), text=True)
+    assert out["tex"].count("{tu 3}") == 3 and "\\ts" not in out["tex"]
+    assert s["ts"] == [[4, 4]] and all(s["fits"]) and len(s["bars"]) == 1
+
+
+def test_a_triplet_bracket_above_the_rhythm_line_counts_too(page):
+    out, s = read(page, "  |--3--|\n  E  E  E  Q  Q  Q\n" + block("0--1--2--3--0--1--"), text=True)
+    assert out["tex"].count("{tu 3}") == 3 and all(s["fits"])
+
+
+def test_a_bar_with_part_of_a_triplet_drops_it(page):
+    out, s = read(page, "  E  E  E  Q  Q  Q\n  |-3-|\n" + block("0--1--2--3--0--1--"), text=True)
+    assert "{tu" not in out["tex"] and all(s["fits"])
+
+
+def test_a_grace_note_takes_no_letter_and_no_length(page):
+    out, s = read(page, "  Q   Q\n" + block("3--2g4--"), text=True)
+    assert "2.1{gr} :4 4.1" in out["tex"] and all(s["fits"]) and out["beats"] == 3
+    # First in its bar there is no beat before it to take its time from: played on the beat.
+    out, s = read(page, "    Q\n" + block("--2g4--"), text=True)
+    assert "2.1{gr ob} :4 4.1" in out["tex"] and all(s["fits"]) and out["beats"] == 2
+    _, s = read(page, block("--2g--"), text=True)
+    assert s["bars"] == ["2.1:8"]
+
+
+# --- repeat dots, the tab's tempo -----------------------------------------------------------------------------------
+
+def test_repeat_dots_open_and_close_their_bars(page):
+    text = "".join(f"{n}||*--{'1' if n == 'e' else '-'}--|--{'2' if n == 'e' else '-'}--*||\n" for n in "eBGDAE")
+    out, s = read(page, text, text=True)
+    assert "\\ro " in out["tex"] and "\\rc 2 " in out["tex"]
+    assert s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2} and len(s["bars"]) == 2
+
+
+def test_repeat_dots_of_a_block_with_no_inner_bar_are_its_first_and_last_bar(page):
+    text = "".join(f"{n}|*-{'1-2-3-4-5-1-2-3-4-' if n == 'e' else '-' * 18}*|\n" for n in "eBGDAE")
+    _, s = read(page, text, text=True)
+    assert s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2}
+
+
+def test_a_star_inside_a_bar_is_no_repeat(page):
+    _, s = read(page, block("--1-*-2--"), text=True)
+    assert s["repeat_start"] == [] and s["repeat_count"] == {} and s["bars"] == ["1.1:8 2.1:8"]
+
+
+@pytest.mark.parametrize("line, tempo", [("BPM- 127", 127), ("Tempo: 72", 72), ("tempo = 180", 180),
+                                         ("play it at a slow tempo 60 or so", 90), ("BPM: 301", 90), ("bpm 29", 90)])
+def test_a_tempo_line_before_the_first_block_is_the_tempo(page, line, tempo):
+    out, s = read(page, line + "\n\n" + block("--1--"), text=True)
+    assert s["tempo"] == tempo and f"\\tempo {tempo}\n" in out["tex"]
+
+
+def test_a_tempo_line_after_the_first_block_is_not_read(page):
+    _, s = read(page, block("--1--") + "\nBPM 140\n" + block("--2--"), text=True)
+    assert s["tempo"] == 90
+
+
+# --- bends to a fret, slides with one end, ghost notes, palm mute ---------------------------------------------------
+
+def test_a_bend_with_its_target_is_one_note(page):
+    out, s = read(page, block("-17b19r17-14-"), text=True)
+    assert out["beats"] == 2 and s["bars"] == ["17.1b:8 14.1:8"] and "17.1{b (0 4 0)}" in out["tex"]
+    out, _ = read(page, block("-7b8-"), text=True)
+    assert out["beats"] == 1 and "7.1{b (0 2)}" in out["tex"]
+    out, s = read(page, block("-7b12-"), text=True)  # five frets up is no bend's target: its fret is a note
+    assert out["beats"] == 2 and "7.1{b (0 4)}" in out["tex"] and frets(s) == ["7.1b", "12.1"]
+
+
+@pytest.mark.parametrize("body, tex", [("--3/--1--", "3.1{sou}"), ("--3\\--1--", "3.1{sod}"),
+                                       ("--/5--", "5.1{sib}"), ("--\\5--", "5.1{sia}"), ("--3/5--", "3.1{sl}"),
+                                       ("--3s5--", "3.1{sl}")])
+def test_a_slide_with_one_end_slides_out_or_in(page, body, tex):
+    out, _ = read(page, block(body), text=True)
+    assert tex in out["tex"], out["tex"]
+
+
+def test_a_fret_in_brackets_is_a_ghost_note_and_a_run_in_brackets_is_frets(page):
+    out, s = read(page, block("--(7)--(353)--"), text=True)
+    assert "7.1{g}" in out["tex"] and out["beats"] == 4 and "3.1{g}" not in out["tex"]
+
+
+@pytest.mark.parametrize("where", ["above", "below"])
+def test_a_palm_mute_line_mutes_the_notes_under_its_spans(page, where):
+    pm = "  pm.... \n"
+    lines = block("0-1-2-3-4-")
+    out, _ = read(page, pm + lines if where == "above" else lines + pm, text=True)
+    assert out["tex"].count("pm") == 3 and "0.1{pm}" in out["tex"] and "3.1{pm}" not in out["tex"]
+
+
+def test_a_line_of_words_starting_pm_mutes_nothing(page):
+    out, _ = read(page, "pm the next day\n" + block("0-1-2-"), text=True)
+    assert "pm" not in out["tex"]
+
+
+# --- plain labels ---------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("label, name", [("Guitar 2:", "Guitar 2"), ("(Chorus)", "Chorus"), ("Intro:", "Intro"),
+                                         ("Riff 1", "Riff 1"), ("part 3", "part 3")])
+def test_a_plain_label_above_a_block_names_it(page, label, name):
+    _, s = read(page, label + "\n\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": name}
+
+
+def test_a_labels_repeat_is_the_blocks(page):
+    _, s = read(page, "Riff 1 x2\n" + block("--1--|--2--"), text=True)
+    assert s["sections"] == {"0": "Riff 1"} and s["repeat_start"] == [0] and s["repeat_count"] == {"1": 2}
+
+
+@pytest.mark.parametrize("line", ['"Oh my love:"', "(x4)", "A line that someone sings, far over forty letters:",
+                                  "Chorus:\n\n\n"])
+def test_a_quoted_long_far_or_repeat_line_is_no_label(page, line):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {}
+
+
+def test_a_bracketed_section_and_a_plain_label_over_one_block_are_joined(page):
+    _, s = read(page, "[Intro]\n\nGuitar 1:\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": "Intro · Guitar 1"}
+
+
+def test_a_labels_repeat_of_one_is_no_repeat(page):
+    out, s = read(page, "Part 2 x1\n" + block("--1--|--2--"), text=True)
+    assert "\\ro" not in out["tex"] and "\\rc" not in out["tex"] and s["sections"] == {"0": "Part 2"}
+
+
+@pytest.mark.parametrize("line", ["Repeat that, then play:", "(Same as the beginning, continues x2)",
+                                  "Then play this part slowly here:"])
+def test_a_label_of_prose_names_nothing(page, line):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {}
+
+
+@pytest.mark.parametrize("line, name", [("Guitar Solo:", "Guitar Solo"), ("(Guitar 2)", "Guitar 2")])
+def test_short_labels_still_name_their_block(page, line, name):
+    _, s = read(page, line + "\n" + block("--1--"), text=True)
+    assert s["sections"] == {"0": name}

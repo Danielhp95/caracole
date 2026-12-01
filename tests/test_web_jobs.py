@@ -3,6 +3,7 @@
 import collections
 import json
 import subprocess
+import os
 import sys
 import threading
 import time
@@ -1476,3 +1477,74 @@ def test_the_runner_keeps_a_process_a_command_and_ends_them_all(tmp_path):
     for thread in threads:
         thread.join(5)
     assert codes == {1: -15, 2: -15}
+
+
+SLEEPER = '''import os, signal, subprocess
+
+
+def register(app):
+    @app.command()
+    def sleeper(pidfile: str):
+        """A command with a child in a session of its own, which it stops as it is stopped (youtube.py's _stop)."""
+        child = subprocess.Popen(["sleep", "300"], start_new_session=True, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+        try:
+            with open(pidfile, "w") as f:
+                f.write(str(child.pid))
+            child.wait()
+        except BaseException:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            raise
+'''
+
+
+@pytest.mark.slow
+def test_a_commands_own_session_child_goes_when_the_runner_terminates_it(tmp_path, monkeypatch):
+    """serve's runner ends a command by SIGTERM (``terminate``): the command stops as Ctrl-C stops it, its cleanup
+    run, so a yt-dlp or demucs it started in a session of its own goes with it, never left running."""
+    import threading
+    import time
+
+    src = Path(__file__).resolve().parents[1] / "src"
+    helpers = tmp_path / "helpers"
+    helpers.mkdir()
+    (helpers / "sleeper_cmd.py").write_text(SLEEPER, encoding="utf-8")
+    shim = tmp_path / "python"
+    shim.write_text(f"#!{sys.executable}\nimport sys\nsys.path.insert(0, {str(helpers)!r})\n"
+                    "from caracole import cli\ncli.app = cli.build_app(['sleeper_cmd'])\n"
+                    "args = sys.argv[1:]\nsys.argv = ['caracole', *args[args.index('caracole') + 1:]]\ncli.main()\n",
+                    encoding="utf-8")
+    shim.chmod(0o755)
+    monkeypatch.setenv("PYTHONPATH", subprocess_pythonpath(src))
+    runner = CaracoleRunner(None, python=str(shim), home=True)
+    pidfile = tmp_path / "child.pid"
+    lines: list[str] = []
+    thread = threading.Thread(target=runner, args=(["sleeper", str(pidfile)], lines.append), daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 30
+    while not (pidfile.exists() and pidfile.read_text()) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    pid = int(pidfile.read_text())
+    runner.terminate()
+    thread.join(30)
+    assert not thread.is_alive(), lines
+
+    def alive() -> bool:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        try:  # a zombie no one reaps is gone too
+            return "State:\tZ" not in Path(f"/proc/{pid}/status").read_text()
+        except OSError:
+            return False
+
+    deadline = time.monotonic() + 10
+    while alive() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    try:
+        assert not alive(), lines
+    finally:
+        if alive():
+            os.kill(pid, 9)

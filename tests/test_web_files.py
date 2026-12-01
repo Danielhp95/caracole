@@ -215,3 +215,14 @@ def test_a_page_that_cant_be_read_is_not_served(library, monkeypatch):
     monkeypatch.setattr(files.os, "fstat", fails)
     with pytest.raises(NotServed):
         read_written_page(library, VIEWER, wrote())
+
+
+@pytest.mark.parametrize("name", ["sheet.txt", "sheet.pdf"])
+def test_a_folder_named_like_a_served_file_is_not_served_and_leaves_no_descriptor_open(library, name):
+    (library / "Soda Stereo" / "Folder" / name).mkdir(parents=True)
+    before = len(os.listdir("/proc/self/fd"))
+    with pytest.raises(NotServed):
+        read_library_file(library, f"Soda Stereo/Folder/{name}")
+    with pytest.raises(NotServed):
+        read_written_page(library, f"Soda Stereo/Folder/{name}", lambda parts: [("0" * 64, 0)])
+    assert len(os.listdir("/proc/self/fd")) == before

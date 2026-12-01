@@ -321,6 +321,42 @@ def _co_artists(lib: Library) -> None:
     update_song(lib.conn, surprises.id, artists=["Thom Yorke", "radiohead"])
 
 
+def _altered(path: str, value: Any) -> Callable[[dict], dict]:
+    """The document with the member at ``path`` (``/``-separated, a number an index) set to ``value``."""
+    def alter(doc: dict) -> dict:
+        *parents, last = path.split("/")
+        at: Any = doc
+        for part in parents:
+            at = at[int(part)] if part.isdigit() else at[part]
+        at[int(last) if last.isdigit() else last] = value
+        return doc
+    return alter
+
+
+def _named(name: str) -> Callable[[dict], dict]:
+    return _altered("name", name)
+
+
+def _shapes(t: Library) -> None:
+    """Songs whose documents the take reads beyond their values (each altered in its case), and one taken."""
+    for title in ("Creep", "Karma Police", "No Surprises", "Airbag", "Lucky", "Let Down", "Nude", "Reckoner"):
+        t.song("Radiohead", title)
+    t.song("Oasis", "Wonderwall")
+
+
+RADIOHEAD = {title: f"song/radiohead/{title.lower().replace(' ', '-')}"
+             for title in ("Creep", "Karma Police", "No Surprises", "Airbag", "Lucky", "Let Down", "Nude", "Reckoner")}
+SHAPES = {
+    RADIOHEAD["Creep"]: _altered("versions/0/raw", "5"),
+    RADIOHEAD["Karma Police"]: _altered("versions/0/rating", "high"),
+    RADIOHEAD["No Surprises"]: _altered("song/match_candidates", '{"a": 1}'),
+    RADIOHEAD["Airbag"]: _altered("versions/0/tab_id", 1.5),
+    RADIOHEAD["Lucky"]: _altered("names/zzz", {"deep": 1}),
+    RADIOHEAD["Let Down"]: _altered("names/duration_ms", 2 ** 70),
+    RADIOHEAD["Nude"]: _altered("kv", {"sheet_versions:yours:|7": "[1]"}),
+}
+
+
 class Take(NamedTuple):
     """A take's case: the §5.6 rule it shows (``TAKE_RULES``) and how; this side's library before and the other's;
     the units taken; the documents changed on their way; the units whose digest here, or there, the comparison had
@@ -422,6 +458,15 @@ TAKES: dict[str, Take] = {
         lambda h: None,
         lambda t: (t.song("Radiohead", "Creep"), t.song("Radiohead", "Karma Police"), t.removed("Oasis", "Wonderwall")),
         [CREEP, KARMA, WONDERWALL], {CREEP: _no_kept_rank, WONDERWALL: _no_removed_at}),
+    "shapes_unreadable": Take(
+        R[12], "documents whose shapes this library can't read (a raw record that isn't an object, a rating that "
+        "isn't a number, candidates that aren't objects, a tab that isn't text, names beyond a song's, a duration "
+        "past 64 bits, a record of another song's): each left, the last taken",
+        lambda h: None, _shapes, [*RADIOHEAD.values(), "song/oasis/wonderwall"], SHAPES),
+    "songbook_named_elsewhere": Take(
+        R[12], "a songbook unit whose document's name is another songbook's: left, that songbook as it was",
+        lambda h: h.songbook("Other Book", ["A - B"]), lambda t: t.songbook("Campfire", ["Radiohead - Creep"]),
+        ["songbook/campfire"], {"songbook/campfire": _named("Other Book")}),
     "file_dropped": Take(
         R[13], "a file kept here that the peer's song keeps no longer: deleted, its row with it",
         lambda h: h.song("Radiohead", "Creep", files={"guitar-1.gp5": b"FICHIER GUITAR PRO v5.00"}),

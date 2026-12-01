@@ -697,3 +697,12 @@ def test_an_index_export_whose_meta_is_a_view_is_refused_before_it_is_read(tmp_p
     with pytest.raises(peer_file.FileError) as refused:
         peer_file.read_file(path)
     assert str(refused.value) == peer_file.NOT_A_FILE
+
+
+def test_an_index_export_whose_sites_arent_a_list_names_none_and_never_crashes(desk, tmp_path):
+    path = index_transfer.export(desk.conn, tmp_path / "odd.sqlite", now=datetime(2026, 11, 2, tzinfo=UTC)).path
+    file = sqlite3.connect(path)
+    file.execute(f"UPDATE {index_transfer.META} SET value = '5' WHERE key = 'sites'")
+    file.commit()
+    file.close()
+    assert peer_file.read_file(path).manifest["indexes"] == []

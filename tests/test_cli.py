@@ -173,3 +173,13 @@ def test_every_help_keeps_its_square_brackets():
     lost = [where for where, text in helps(typer.main.get_command(cli.build_app()), "caracole")
             if render(text).plain != text.replace("\\[", "[")]
     assert lost == []
+
+
+def test_main_hears_sigterm_as_ctrl_c_while_it_runs_and_leaves_no_handler_behind(monkeypatch):
+    import signal
+
+    heard = []
+    monkeypatch.setattr(cli, "app", lambda: heard.append(signal.getsignal(signal.SIGTERM)))
+    before = signal.getsignal(signal.SIGTERM)
+    cli.main()
+    assert heard == [cli._stopped] and signal.getsignal(signal.SIGTERM) is before

@@ -3437,3 +3437,8 @@ def test_an_artist_whose_songs_came_from_a_search_alone_still_offers_to_read_the
     assert (page["read"], page["listed"], [h["title"] for h in page["songs"]]) == (False, 241, ["Y Nos Dieron Las Diez"])
     [song] = as_json(get(app, "/api/search?q=y%20nos%20dieron%20las%20diez"))["lacuerda"]
     assert (song["artist"], song["sheet"]) == ("Joaquín Sabina", LC + "joaquin_sabina/y_nos_dieron_las_diez.shtml")
+
+
+def test_a_harmonica_page_of_thousands_of_digits_is_404_never_500(app):
+    response = get(app, "/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/harmonica-" + "9" * 5000 + ".html")
+    assert response.status == 404

@@ -1222,7 +1222,8 @@ picks one).
   a child process, since the lock is re-entrant within a process and its threads would share it: one at a time in the
   queue, and up to `LANE` lookups beside it, which take turns with the lock (web/jobs.py; `CaracoleRunner` keeps a
   process a running command, and `JobQueue.stop` ends them all, each request `INTERRUPTED`, a command asked after it
-  starting none).
+  starting none; a command hears that SIGTERM as Ctrl-C, cli.py `stop_as_ctrl_c`, so its cleanup stops the yt-dlp
+  or demucs-rs it started).
 - A removal too, `caracole remove --yes`, once the line's five seconds with Undo are over (the library page's script;
   without it, a page of its own), having asked what goes (`removal.plan_removal`, which only reads, and
   `removal.brief`); its job's song key is `remove:<key>` (`jobs.REMOVING`), so it never joins the song's add or fetch.

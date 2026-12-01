@@ -634,7 +634,8 @@ def harmonica_page_number(name: str) -> int | None:
     from caracole.inbox import HARMONICA_PAGE
 
     found = HARMONICA_PAGE.fullmatch(name)
-    return int(found.group(1)) if found else None
+    # A number no page is ever written under (thousands of digits) is no page's, never int()'s ValueError.
+    return int(found.group(1)) if found and len(found.group(1)) <= 9 else None
 
 
 def version_page_tab(name: str) -> str | None:

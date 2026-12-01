@@ -739,7 +739,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   again. `read_have`'s count (`HAVE_SITEMAPS`) never refuses a body the route's 1 MiB lets through (a sitemap named
   in 6 bytes at the least), so its 413 is the one size refusal.
 - **Merge**: such a file into the database under the lock:
-  - refused whole (`TransferError`, status 2) for another schema or other columns, its words naming a copy caracole
+  - refused whole (`TransferError`, status 2) for another schema or other columns, or META `sites` that aren't a
+    list of names (the phone's merge alike; `POST /peer/index` then 400, the file unstaged), its words naming a copy caracole
     keeps (a sync's download, a staged export or import) as the file it is, never by its path, wherever they reach the
     Journal or the Sync sheet (`refusal_words`: "The other side's index export", "The file", "The index export");
   - else per site what the file read more recently:
@@ -861,6 +862,12 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - A song through its wanted.txt line and `sync_wanted` (the one way a song is added), then its record's
     `SONG_COLUMNS`, versions, kept files checked by SHA-256 (`song_file`), `CARRIED_KV`, lyrics files and
     `overrides.put_song_entries`.
+  - A document whose digest checks out but whose shapes this library can't read is left, whole, in the same words on
+    both sides (`_check_storable`, `_names_of`; SongTake.kt): a raw record that isn't a JSON object, match candidates
+    that aren't a list of objects, a tab id that isn't text, a rating, votes or coverage that isn't a number, names
+    beyond a song's or a duration past 64 bits, a carried record under another song's id (its key past the id
+    neither empty nor `:…`); a songbook unit whose document's name keys to another songbook. An `ArithmeticError`
+    leaves its unit too, never the take (take.jsonl's `shapes_unreadable`, `songbook_named_elsewhere`).
   - A song gone there is removed as `caracole remove` does.
   - A tombstone there whose song the owner settled here (given in a sync, kept at an import) is part of that answer
     (`answered_by_its_song`, on `decide`'s lists): neither taken nor left; in a sync the song given clears the other

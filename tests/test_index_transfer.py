@@ -1262,3 +1262,13 @@ def test_a_public_export_merges_as_any_export(home, conn, tmp_path):
     seed_lacuerda(home, [("a/x", "a/")])
     out = transfer.export(home, tmp_path / "p.sqlite", now=NOW, omit=transfer.PUBLIC_OMIT)
     assert merge(conn, out.path, state=tmp_path / "state").sites
+
+
+@pytest.mark.parametrize("sites", ["5", "null", '[["ug"]]', '"ug"', "{not json"])
+def test_meta_sites_that_arent_a_list_of_names_are_refused_never_a_crash(home, conn, tmp_path, sites):
+    path = _altered(_pages_export(home, tmp_path), f"UPDATE {transfer.META} SET value = ? WHERE key = 'sites'",
+                    params=(sites,))
+    with pytest.raises(transfer.TransferError, match="sites aren't a list of names"):
+        transfer.check_pages(conn, path)
+    with pytest.raises(transfer.TransferError, match="sites aren't a list of names"):
+        merge(conn, path, state=tmp_path / "state")

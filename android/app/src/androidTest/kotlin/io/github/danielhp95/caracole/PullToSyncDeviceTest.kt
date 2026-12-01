@@ -102,4 +102,37 @@ class PullToSyncDeviceTest {
             assertEquals(before + 1, syncs())
         }
     }
+
+    /** A drag down on what takes its own touches (a songbook song's grip, `touch-action: none`) is the page's, and a
+     * pull on any tab but the Library syncs nothing (the bug hunt of 2026-12-01: a grip's drag started a sync). */
+    @Test
+    fun aGripsDragAndAPullOnAnotherTabQueueNoSync() {
+        Settings(context).server = server!!
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitUntil("the library page") { evaluate(scenario, "document.readyState === 'complete' && " +
+                "!!document.getElementById('q')") == true }
+            evaluate(scenario, "window.scrollTo(0, 0)")
+            val before = syncs()
+            // A grip at the page's top, as songbooks.js draws one: the finger's drag is its.
+            evaluate(scenario, "(() => { const d = document.createElement('div'); d.id = 'grip-test'; " +
+                "d.style.position = 'fixed'; d.style.top = '0'; d.style.left = '0'; d.style.right = '0'; " +
+                "d.style.height = '70%'; d.style.zIndex = '99'; d.style.touchAction = 'none'; " +
+                "document.body.appendChild(d); return true; })()")
+            pull(scenario)
+            Thread.sleep(2_000)
+            assertEquals(before, syncs())
+            evaluate(scenario, "document.getElementById('grip-test').remove()")
+            // The Songbooks tab: no pull there at all.
+            evaluate(scenario, "document.getElementById('tab-songbooks').click()")
+            waitUntil("the songbooks tab in the address") {
+                var url: String? = null
+                scenario.onActivity { url = it.findViewById<WebView>(R.id.web).url }
+                url.orEmpty().contains("tab=songbooks")
+            }
+            evaluate(scenario, "window.scrollTo(0, 0)")
+            pull(scenario)
+            Thread.sleep(2_000)
+            assertEquals(before, syncs())
+        }
+    }
 }

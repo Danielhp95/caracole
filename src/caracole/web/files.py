@@ -63,10 +63,8 @@ def read_library_file(library_dir: Path, path: str, *, hidden: Iterable[Path] = 
     suffix = PurePosixPath(parts[-1]).suffix.lower()
     if suffix not in TYPES:
         raise NotServed(path)
-    fd = _open(library_dir, parts)
-    with open(fd, "rb") as f:
-        info = os.fstat(f.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
+    with open(_regular(_open(library_dir, parts), path), "rb") as f:
+        if os.fstat(f.fileno()).st_size > MAX_BYTES:
             raise NotServed(path)
         return f.read(), TYPES[suffix], suffix in DOWNLOADS
 
@@ -90,7 +88,7 @@ def read_written_page(library_dir: Path, path: str, written: Written, *, hidden:
     if not records:
         raise NotServed(path)
     try:
-        with open(_open(library_dir, parts), "rb") as f:
+        with open(_regular(_open(library_dir, parts), path), "rb") as f:
             info = os.fstat(f.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
                 raise NotServed(path)
@@ -125,6 +123,19 @@ def _parts(library_dir: Path, path: str, hidden: Iterable[Path]) -> list[str]:
     if _is_hidden(library_dir, parts, hidden):
         raise NotServed(path)
     return parts
+
+
+def _regular(fd: int, path: str) -> int:
+    """``fd`` when it is a regular file's; else it is closed and the path NotServed (a folder named like a file
+    would raise IsADirectoryError as ``open`` took it, the descriptor left open)."""
+    try:
+        regular = stat.S_ISREG(os.fstat(fd).st_mode)
+    except OSError:
+        regular = False
+    if not regular:
+        os.close(fd)
+        raise NotServed(path)
+    return fd
 
 
 def _open(library_dir: Path, parts: list[str]) -> int:

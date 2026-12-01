@@ -697,6 +697,8 @@ in
           Type = "oneshot";
           # --config is a root option of the CLI, so it precedes the subcommand.
           ExecStart = "${lib.getExe runPackage} --config ${configFile} run";
+          # SIGTERM stops caracole as Ctrl-C does (exit 130, its cleanup run): a stop is no failure.
+          SuccessExitStatus = "130";
           # The run tells systemd where it is (sd_notify's STATUS=, progress.py), so `systemctl status caracole`
           # says "Status: [6/20] lyrics · LRCLIB · 37 of up to 200 requests"; the wrapper execs, so the main
           # process is caracole's own.
@@ -740,6 +742,8 @@ in
           ReadWritePaths = writable ++ [ cfg.publish.folder ];
           Type = "oneshot";
           ExecStart = "${lib.getExe cfg.package} --config ${configFile} index publish ${cfg.publish.folder}";
+          # SIGTERM stops caracole as Ctrl-C does (exit 130, its cleanup run): a stop is no failure.
+          SuccessExitStatus = "130";
           PrivateNetwork = true;
           TimeoutStartSec = "1h";
         };
@@ -780,6 +784,8 @@ in
         // {
           Type = "oneshot";
           ExecStart = "${lib.getExe cfg.autochords.package} --config ${configFile} autochords";
+          # SIGTERM stops caracole as Ctrl-C does (exit 130, its cleanup run): a stop is no failure.
+          SuccessExitStatus = "130";
           # The model files ship with the package: no network at all.
           PrivateNetwork = true;
           # PyTorch's CPU kernels generate code at run time.
@@ -821,6 +827,8 @@ in
         // {
           Type = "exec";
           ExecStart = "${lib.getExe runPackage} --config ${configFile} serve ${webArgs}";
+          # SIGTERM stops caracole as Ctrl-C does (exit 130, its cleanup run): a stop is no failure.
+          SuccessExitStatus = "130";
           # A tailnet address may not exist yet at boot: try again until it does.
           Restart = "on-failure";
           RestartSec = "10s";
