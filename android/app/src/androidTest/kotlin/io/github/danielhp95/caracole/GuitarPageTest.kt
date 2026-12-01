@@ -41,7 +41,7 @@ import java.util.Base64
  * (GuitarRoutes) in the library screen's WebView: sandboxed, an opaque origin, its bundle answered from the APK by
  * AlphaTabAssets (the page's request carries no launch cookie) and checked by its integrity, alphaTab drawing the
  * score with the font its policy allows by hash and its synthesizer's worker ready; Play plays and Stop stops; its
- * Download hands the file to another app; and the library page says the phone shows Guitar Pro files
+ * ⋯'s Download hands the file to another app; and the library page says the phone shows Guitar Pro files
  * (`server.guitar`). A text tab kept there opens on the same page, converted by textab.js in the WebView and played,
  * the tab as written under it.
  */
@@ -147,7 +147,8 @@ class GuitarPageTest {
             try {
                 intending(anyOf(hasAction(Intent.ACTION_VIEW), hasAction(Intent.ACTION_CHOOSER)))
                     .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
-                tap(main, "a.navlink[download]")
+                tap(main, "#gp-more > summary")  // the file is in the header's ⋯
+                tap(main, "#gp-file[download]")
                 val sent = handedOff()
                 val bytes = context.contentResolver.openInputStream(sent.data!!)!!.use { it.readBytes() }
                 assertEquals("the file's bytes", hex(sha256(data)), hex(sha256(bytes)))
@@ -190,7 +191,7 @@ class GuitarPageTest {
                 written: !!document.getElementById('as-written'),
                 open: document.getElementById('as-written').open,
                 text: document.querySelector('#as-written pre').textContent,
-                label: document.querySelector('.top-sub .file').textContent})""") as String)
+                label: document.querySelector('.gp-sub .file').textContent})""") as String)
             record("text tab", drawn)
             assertEquals("the page is sandboxed, an opaque origin", "null", drawn.getString("origin"))
             assertFalse(drawn.toString(), drawn.getBoolean("failed"))

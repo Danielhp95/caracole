@@ -382,9 +382,16 @@ def test_play_starts_on_a_click_and_stop_stops(served, tmp_path):
         page.click("#play")
         assert page.wait("document.documentElement.dataset.player === 'playing'", 15)
         assert page.wait("window.caracoleGuitar.timePosition > 0", 15)
-        assert page.js("document.getElementById('play').textContent") == "Pause"
+        # Play is an icon, named and titled for what a press does: Pause while it plays.
+        assert page.js("document.getElementById('play').getAttribute('aria-label')") == "Pause"
+        assert page.js("document.getElementById('play').title") == "Pause"
+        assert accessible_names(page, "#play") == ["Pause"]
+        assert page.js("getComputedStyle(document.querySelector('#play .i-pause')).display") != "none"
+        assert page.js("getComputedStyle(document.querySelector('#play .i-play')).display") == "none"
         page.click("#stop")
         assert page.wait("document.documentElement.dataset.player === 'paused'", 15)
+        assert page.js("document.getElementById('play').getAttribute('aria-label')") == "Play"
+        assert page.js("getComputedStyle(document.querySelector('#play .i-play')).display") != "none"
         assert page.js("window.caracoleViolations") == []
         # The tempo: 50 to 125 %, alphaTab's playbackSpeed.
         page.js("(() => { const t = document.getElementById('tempo'); t.value = '75';"
@@ -441,20 +448,22 @@ def test_a_phone_gets_the_tab_alone_with_no_sideways_scroll(served, tmp_path):
         assert page.js("window.caracoleGuitar.settings.display.scale") == 0.8
         assert page.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
         # Every control a thumb's target (the chips are hidden: the tracks' button stands for them).
-        small = page.js("[...document.querySelectorAll('#gp-bar button, #gp-bar .view label,"
-                        " #gp-bar input[type=range], .links a')].filter((e) => !e.closest('#tracks'))"
+        small = page.js("[...document.querySelectorAll('#gp-bar button, #gp-pill button,"
+                        " #gp-pill input[type=range], .gp-head a, .gp-head summary')]"
+                        ".filter((e) => !e.closest('#tracks'))"
                         ".map((e) => e.getBoundingClientRect())"
                         ".filter((r) => r.height < 44 || r.width < 44).length")
         assert small == 0
-        # The bar is compact: Play, Stop, the tempo and the switch on one row, the tracks' button on one more.
+        # The bar under the header is the tracks' button alone; the player is one row, at the foot.
         bar = page.js("document.getElementById('gp-bar').getBoundingClientRect().height")
-        assert bar <= 0.15 * 844, bar
+        assert bar <= 0.08 * 844, bar
         assert page.js("document.documentElement.dataset.track") == "1"
         assert page.js("scrollY") == 0
-        middles = page.js("[...document.querySelectorAll('#gp-bar .gp-play > *')]"
+        middles = page.js("[...document.querySelectorAll('#gp-pill > *')]"
                           ".map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
-        assert len(middles) == 4 and max(middles) - min(middles) < 4, middles
-        # Score and tab, when asked for.
+        assert len(middles) == 3 and max(middles) - min(middles) < 4, middles
+        # Score and tab, when asked for: in ⋯.
+        page.click("#gp-more > summary")
         page.click(".view label:nth-of-type(2)")
         assert page.wait("window.caracoleGuitar.settings.display.staveProfile === alphaTab.StaveProfile.Default")
         assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
@@ -1001,7 +1010,7 @@ def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneat
         assert page.js(f"{WRITTEN}.querySelector('pre').children.length") == 0  # text, never markup
         assert page.js(f"{WRITTEN}.previousElementSibling.id") == "score"
         assert page.js("document.getElementById('gp-note')") is None  # timed: no even-eighths line
-        assert page.js("document.querySelector('.top-sub .file').textContent") == "Game music tab 1"
+        assert page.js("document.querySelector('.gp-sub .file').textContent") == "Game music tab 1"
         assert page.js("window.caracoleViolations") == []
         asked = [u for u in requests(page) if not u.startswith("data:")]
         assert asked[:2] == [url, base.rstrip("/") + alphatab.load(alphatab_dir()).href]
@@ -1012,6 +1021,7 @@ def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneat
         page.click("#stop")
         assert page.wait("document.documentElement.dataset.player !== 'playing'", 30)
         # The tempo and the view switch are the Guitar Pro page's own: a view's change draws it again.
+        page.click("#gp-more > summary")
         page.click(".view label:nth-of-type(1)")
         assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
     finally:
@@ -1025,9 +1035,11 @@ def test_a_tab_with_no_rhythm_line_says_even_eighths(cfg, conn, tmp_path):
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
-        assert page.js("document.getElementById('gp-note').textContent") == "Even eighths: this tab gives no rhythm."
-        assert page.js("document.getElementById('gp-note').previousElementSibling.id") == "gp-bar"
-        assert page.js("document.querySelector('.top-sub .file').textContent") == "Guitar tab"
+        # An ⓘ at the end of the file's line, its words in the accessibility tree.
+        assert page.js("document.querySelector('#gp-note .gp-tip-text').textContent") == \
+            "Even eighths: this tab gives no rhythm."
+        assert page.js("document.getElementById('gp-note').closest('.gp-sub') !== null") is True
+        assert page.js("document.querySelector('.gp-sub .file').textContent") == "Guitar tab"
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
@@ -1084,7 +1096,8 @@ def test_a_text_tab_s_text_link_opens_the_text(cfg, conn, tmp_path):
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
-        page.js("[...document.querySelectorAll('a.navlink')].find((a) => a.textContent === 'Text').click()")
+        page.click("#gp-more > summary")
+        page.click("#gp-file")
         assert page.wait("document.contentType === 'text/plain'", 30)
         assert page.js("document.body.textContent") == data.decode()
     finally:
@@ -1124,7 +1137,7 @@ def test_what_the_page_leaves_out_is_said_and_the_tab_as_written_opens(cfg, conn
         assert page.wait(RENDERED, 30)
         assert json.loads(page.js("document.documentElement.dataset.textab"))["skipped"] == left
         assert page.js("document.getElementById('gp-left').textContent") == said
-        assert page.js("document.getElementById('gp-note').nextElementSibling.id") == "gp-left"
+        assert page.js("document.getElementById('gp-left').previousElementSibling.id") == "gp-bar"
         assert page.js(f"{WRITTEN}.open") is True
         assert page.js("window.caracoleViolations") == []
     finally:
@@ -1138,9 +1151,114 @@ def test_a_tab_timed_in_part_says_even_eighths_where_it_gives_no_rhythm(cfg, con
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
-        assert page.js("document.getElementById('gp-note').textContent") == \
+        assert page.js("document.querySelector('#gp-note .gp-tip-text').textContent") == \
             "Even eighths where this tab gives no rhythm."
         assert page.js("document.getElementById('gp-left')") is None and page.js(f"{WRITTEN}.open") is False
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+# Every icon-only control of the page: its box, its name for a screen reader and its tooltip.
+ICONS = """[...document.querySelectorAll('#play, #stop, .gp-back, .gp-sheet, #gp-more > summary')].map((e) => {
+  const r = e.getBoundingClientRect();
+  return [e.id || e.className, Math.round(r.width), Math.round(r.height), e.getAttribute('aria-label') || '',
+    e.title || ''];
+})"""
+
+
+@pytest.mark.parametrize("size, dark", [((390, 844, True), False), ((1280, 800, False), True)])
+def test_the_player_floats_at_the_foot_and_hides_none_of_the_score(served, tmp_path, size, dark):
+    width, height, mobile = size
+    _, url = served
+    page = opened(tmp_path, url, width=width, height=height, mobile=mobile)
+    try:
+        if dark:
+            page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
+        assert page.wait(RENDERED, 30)
+        assert page.js("getComputedStyle(document.getElementById('gp-pill')).position") == "fixed"
+        pill = page.js("(() => { const r = document.getElementById('gp-pill').getBoundingClientRect();"
+                       " return [r.top, r.bottom, r.left, r.right]; })()")
+        assert height - 24 <= pill[1] <= height and pill[2] >= 0 and pill[3] <= width, pill
+        for name, w, h, label, title in page.js(ICONS):
+            assert w >= 44 and h >= 44, (name, w, h)
+            assert label and title, name
+        # The pill's Play in the page's accent, light or dark.
+        accent = page.js("(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)';"
+                         " document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+        assert page.js("getComputedStyle(document.getElementById('play')).backgroundColor") == accent
+        # Scrolled to the end, the score's last line is above the pill.
+        page.js("scrollTo(0, document.documentElement.scrollHeight)")
+        time.sleep(0.3)
+        bottom = page.js("document.getElementById('score').getBoundingClientRect().bottom")
+        top = page.js("document.getElementById('gp-pill').getBoundingClientRect().top")
+        assert bottom <= top, (bottom, top)
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+def test_the_menu_holds_the_file_and_the_view_and_closes_as_a_menu_does(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.getElementById('gp-more').open") is False
+        page.click("#gp-more > summary")
+        assert page.js("document.getElementById('gp-more').open") is True
+        assert page.js("document.getElementById('gp-file').textContent") == "Download"
+        page.press("Escape")
+        assert page.js("document.getElementById('gp-more').open") is False
+        assert page.js("document.activeElement === document.querySelector('#gp-more > summary')") is True
+        page.click("#gp-more > summary")
+        page.click("#score")
+        assert page.js("document.getElementById('gp-more').open") is False
+        page.click("#gp-more > summary")
+        page.click(".view label:nth-of-type(1)")
+        assert page.wait("window.caracoleGuitar.settings.display.staveProfile === alphaTab.StaveProfile.Tab")
+        assert page.js("document.getElementById('gp-more').open") is False
+    finally:
+        page.close()
+
+
+def test_the_tab_s_note_is_an_info_button(cfg, conn, tmp_path):
+    server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
+    page = opened(tmp_path, url, width=390, height=844, mobile=True)
+    try:
+        assert page.wait(RENDERED, 30)
+        button = "document.querySelector('#gp-note .gp-tip-btn')"
+        words = "document.querySelector('#gp-note .gp-tip-text')"
+        said = "Even eighths: this tab gives no rhythm."
+        assert page.js(f"{button}.getAttribute('aria-label')") == "About this tab"
+        # Its tooltip is its own popover (a title would show the words twice); the words describe the button.
+        assert page.js(f"{button}.title") == ""
+        assert page.js(f"document.getElementById({button}.getAttribute('aria-describedby')).textContent") == said
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        box = page.js(f"(() => {{ const r = {button}.getBoundingClientRect(); return [r.width, r.height]; }})()")
+        assert box[0] >= 44 and box[1] >= 44, box
+        # Closed, the words are clipped but heard; tapped, they show; a second tap, Escape or a tap elsewhere close.
+        assert page.js(f"{words}.getBoundingClientRect().width") <= 1
+        assert accessible_names(page, "#gp-note .gp-tip-btn") == ["About this tab"]
+        # Hovered, the words show; the pointer gone, they are clipped again.
+        x, y = page.js(f"(() => {{ const r = {button}.getBoundingClientRect(); return [r.x + r.width / 2,"
+                       " r.y + r.height / 2]; })()")
+        page.send("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+        assert page.wait(f"{words}.getBoundingClientRect().width > 100", 5)
+        page.send("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=800)
+        assert page.wait(f"{words}.getBoundingClientRect().width <= 1", 5)
+        page.click("#gp-note .gp-tip-btn")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "true"
+        assert page.js(f"{words}.getBoundingClientRect().width") > 100
+        page.click("#gp-note .gp-tip-btn")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        page.click("#gp-note .gp-tip-btn")
+        page.press("Escape")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        page.click("#gp-note .gp-tip-btn")
+        page.click("#score")
+        assert page.js(f"{button}.getAttribute('aria-expanded')") == "false"
+        assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
         server.shutdown()

@@ -1,46 +1,109 @@
-/* caracole serve's Guitar Pro page (guitar_page.py), after base.css: the song's name (top.py's line) and its links, the bar of
-   controls, which stays at the top (playback on one row, the tracks on the next; on a phone, the button that opens the sheet of them), and the score alphaTab draws. */
-.gp-bar { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; margin: 8px -16px 0; padding: 8px 16px;
-  border-bottom: 1px solid var(--border); background: var(--bg); }
-.gp-play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
-.gp-bar .btn { min-width: 44px; min-height: 44px; }
-.gp-bar .btn.primary { min-width: 6.5rem; }
-.tempo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-size: .9rem;
-  font-weight: 600; }
-.tempo input { width: 7.5rem; height: 44px; margin: 0; accent-color: var(--accent); }
-.tempo output { min-width: 3.2em; color: var(--text); font-variant-numeric: tabular-nums; }
-.view { display: inline-flex; margin: 0; padding: 0; border: 1px solid var(--control-edge); border-radius: var(--radius-m);
-  overflow: hidden; }
-.view label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px;
-  min-height: 44px; padding: 0 12px;
-  font-size: .9rem; font-weight: 550; cursor: pointer; }
-.view label + label { border-left: 1px solid var(--control-edge); }
+/* caracole serve's Guitar Pro page (guitar_page.py), after base.css, laid out as the sheet viewer is: a header of
+   icons (‹ back to the song, the title and the artist's line, the sheet and ⋯ at its right), the tracks as chips
+   under it (on a phone, the button that opens the sheet of them), the score alphaTab draws, and the player floating
+   at the foot as the viewer's pill. Every icon a 44 px target, named and titled; the page's tokens, light and dark. */
+.gp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px;
+  padding: 6px 0 4px; }
+.gp-back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+  margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; }
+.gp-back:hover { color: var(--text); }
+.gp-titles { min-width: 0; padding-top: 6px; }
+.gp-head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.gp-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; margin: 2px 0 0; color: var(--muted);
+  overflow-wrap: anywhere; }
+.gp-acts { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
+/* An icon button: round, the text's colour, no words (its name and its tooltip are its aria-label and title). */
+.gp-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--text); font: inherit; cursor: pointer; list-style: none;
+  -webkit-tap-highlight-color: transparent; }
+.gp-icon::-webkit-details-marker { display: none; }
+.gp-icon:hover:not(:disabled) { background: var(--raised); }
+.gp-icon:focus-visible, .gp-back:focus-visible, .gp-go:focus-visible { outline: 3px solid var(--focus);
+  outline-offset: -3px; }
+.gp-icon:disabled { color: var(--muted); cursor: default; }
+.gp-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.gp-sheet svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+  stroke-linejoin: round; }
+/* ⋯'s menu: a popover under it, at its right; the file, then the view. */
+.gp-more { position: relative; }
+.gp-menu { position: absolute; z-index: 9; top: calc(100% + 4px); right: 0; display: grid; gap: 4px;
+  min-width: 13rem; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
+  background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
+.gp-menu-item { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-m);
+  color: var(--text); font-weight: 600; text-decoration: none; }
+.gp-menu-item:hover { background: var(--raised); }
+.gp-menu-item:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.gp-menu-head { padding: 6px 12px 2px; color: var(--muted); font-size: .78rem; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; }
+.view { display: grid; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--border); }
+.view label { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px;
+  border-radius: var(--radius-m); font-size: .92rem; font-weight: 550; cursor: pointer; }
+.view label:hover { background: var(--raised); }
 .view input { position: absolute; opacity: 0; pointer-events: none; }
-.view input:checked + span { font-weight: 700; }
-.view label:has(input:checked) { background: var(--accent); color: var(--on-accent); }
+.view label:has(input:checked) { color: var(--accent); font-weight: 700; }
+.view label:has(input:checked)::after { content: "✓"; margin-left: auto; padding-left: 12px; }
 .view:disabled { opacity: .55; }
 .view:disabled label { cursor: default; }
 .view label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
-.view .short { display: none; }
-/* The tracks: wrapped on a wide screen; on a phone, one button that opens a sheet of them (below). Each is a chip of
+/* An ⓘ (guitar.js infoTip): the glyph in a 44 px target; its words clipped until it is hovered or tapped open
+   (Enter or Space from the keyboard), then a popover under the file's line, within its width. */
+.gp-sub { position: relative; }
+.gp-tip { display: inline-flex; }
+.gp-tip-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px -10px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.gp-tip-btn:hover, .gp-tip-btn[aria-expanded="true"] { color: var(--accent); }
+.gp-tip-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -8px; }
+.gp-tip-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gp-tip-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+.gp-tip:has(.gp-tip-btn:hover, .gp-tip-btn[aria-expanded="true"]) .gp-tip-text {
+  z-index: 9; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(24rem, 100%);
+  height: auto; margin: 0; padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal;
+  box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--radius-m);
+  background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); font-size: .88rem;
+  line-height: 1.35; }
+/* Under the header, the tracks (not kept at the top: the player is at the foot). */
+.gp-bar { display: grid; gap: 8px; margin: 4px 0 0; }
+.gp-bar:has(> .gp-tracks[hidden]:only-child) { display: none; }
+/* The player, floating at the foot as the viewer's pill: Play in the accent, Stop, the tempo and its %. */
+.page.gp { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.gp-pill { position: fixed; z-index: 8; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px);
+  box-sizing: border-box; padding: 3px 12px 3px 3px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text); box-shadow: 0 2px 12px rgb(0 0 0 / .14);
+  font-variant-numeric: tabular-nums; }
+.gp-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.gp-go:disabled { opacity: .55; cursor: default; }
+.gp-go > svg { grid-area: 1 / 1; width: 16px; height: 16px; fill: currentColor; }
+.gp-go .i-pause, .gp-go.playing .i-play { display: none; }
+.gp-go.playing .i-pause { display: block; }
+.gp-pill .gp-icon { flex: none; }
+.gp-pill .gp-icon svg { width: 16px; height: 16px; }
+.tempo { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
+.tempo input { width: 9rem; min-width: 44px; height: 44px; margin: 0; accent-color: var(--accent); }
+.tempo output { min-width: 3.2em; color: var(--text); font-size: .9rem; font-weight: 600; }
+/* The tracks: chips wrapped on a wide screen; on a phone, one button that opens a sheet of them (below). Each is a chip of
    two buttons, the speaker that mutes it and its name, which shows it (pressed: shown), and which a long press selects
    no text of. */
 .gp-tracks { display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
 .track { display: inline-flex; flex: none; align-items: stretch; border: 1px solid var(--control-edge);
-  border-radius: var(--radius-m); background: var(--surface); -webkit-user-select: none; user-select: none;
+  border-radius: var(--radius-pill); background: var(--surface); -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none; }
 .track button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; border: 0; background: none;
   color: var(--text); font: inherit; cursor: pointer; }
 .track button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .track .mute { justify-content: center; width: 44px; padding: 0; border-right: 1px solid var(--border-strong);
-  border-radius: var(--radius-m) 0 0 var(--radius-m); color: var(--muted); }
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill); color: var(--muted); }
 .track .mute:hover { color: var(--text); }
 .track .mute svg, .tracks-list .mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; }
 .track .mute .cone, .tracks-list .mute .cone { fill: currentColor; }
 .track .mute .cross, .tracks-list .mute .cross { display: none; }
 .track .show { flex-direction: column; align-items: flex-start; justify-content: center; max-width: 13rem;
-  padding: 2px 12px; border-radius: 0 var(--radius-m) var(--radius-m) 0; font-size: .88rem; font-weight: 600; line-height: 1.2;
+  padding: 2px 16px 2px 10px; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; font-size: .88rem; font-weight: 600; line-height: 1.2;
   text-align: left; }
 .track .show .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track .show .kind { color: var(--muted); font-size: .74rem; font-weight: 500; white-space: nowrap; }
@@ -55,7 +118,7 @@
 /* The phone's button and sheet, which a wide screen has none of (the phone block below shows the button). The sheet is
    a modal dialog fixed to the bottom, at most 70 % of the screen, its list scrolling inside it, sliding up as it opens
    (a moment, and none for a reader who asks for less motion). */
-.gp-bar .tracks-open { display: none; justify-content: space-between; gap: 12px; width: 100%; padding: 0 14px;
+.gp-bar .tracks-open { display: none; border-radius: var(--radius-pill); justify-content: space-between; gap: 12px; width: 100%; padding: 0 14px;
   text-align: left; font-weight: 600; }
 .tracks-open .now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tracks-open .count { flex: none; color: var(--muted); font-size: .88rem; font-weight: 500; white-space: nowrap; }
@@ -98,25 +161,14 @@
 .at-cursor-beat { width: 3px; background: var(--accent); }
 .at-selection div { background: color-mix(in srgb, var(--focus) 18%, transparent); }
 .at-highlight * { fill: var(--accent); stroke: var(--accent); }
-/* A phone: playback on one row (Play, Stop, the tempo without its word, Tab or Score), the tracks' button under it. */
+/* A phone: the chips give way to the tracks' button; the tempo's slider takes what the pill leaves. */
 @media (max-width: 599px) {
-  .gp-bar { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
-  .gp-play { flex-wrap: nowrap; gap: 6px; }
-  .gp-play > .btn { flex: none; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
-  .gp-bar .btn.primary { min-width: 4.4rem; }
-  .tempo { flex: 1 1 auto; min-width: 0; gap: 4px; }
-  .tempo .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tempo input { flex: 1 1 auto; width: auto; min-width: 44px; }
+  .gp-head h1 { font-size: 1.35rem; }
+  .gp-pill { left: 12px; right: 12px; transform: none; }
+  .tempo input { flex: 1 1 auto; width: auto; }
   .tempo output { min-width: 2.7em; font-size: .85rem; }
-  .view { flex: none; }
-  .view label { padding: 0 9px; }
-  .view .long { display: none; }
-  .view .short { display: inline; }
   .gp-tracks { display: none; }
   .gp-bar .tracks-open { display: flex; }
-}
-@media (min-width: 720px) {
-  .gp-bar { margin: 8px -24px 0; padding: 8px 24px; }
 }
 /* alphaTab's shared rules, which it adds itself unless a page has a stylesheet named alphaTabStyle: this page
    has one, empty, so they are here, allowed with the rest of this stylesheet. */

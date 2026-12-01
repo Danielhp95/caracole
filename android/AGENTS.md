@@ -1538,7 +1538,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 ### Guitar Pro on the phone
 
 - server.guitar's `AlphaTabBundle` is web/alphatab.py (`bundle`, `fontFace`, `load`), `GuitarPage` web/guitar_page.py
-  (`style`, `script`, `policy`, `build`, top.py's header) and routes/GuitarRoutes.kt web/guitar_routes.py: `GET
+  (`style`, `script`, `policy`, `build`: the header, the ⋯ menu and the floating player as its) and routes/GuitarRoutes.kt web/guitar_routes.py: `GET
   /guitar?file=` and `GET /assets/alphatab/<name>`, caracole serve's answers (its `parse_qs`, strict and four fields at
   most; a file the phone's `files` records alone; Power Tab; past 8 MiB; a link at any step; the sheet viewer its
   folder holds), held by vectors/web/guitar.jsonl (tests/test_conformance_guitar.py, `GuitarReplay`, area `guitar`).

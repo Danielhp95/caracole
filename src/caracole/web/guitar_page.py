@@ -1,16 +1,19 @@
 """The Guitar Pro page caracole serve writes for a song's Guitar Pro file (guitar_routes.py): the file drawn and
 played in the browser by alphaTab (alphatab.py).
 
-At its top, the song's title and artist, the file it shows, and links: back to the song in the library
-(``/#song=<id>``), its sheet viewer when it has one, and the file itself as a download. Under them a bar that
-stays at the top while the score scrolls: on one row Play (Pause while it plays) and Stop, the tempo (50 to 125 %,
-alphaTab's ``playbackSpeed``) and Tab only or Score and tab ("Tab" and "Score" on a phone; tab only from the start on
-a screen under 600 px wide, where the tab is drawn at 0.8 of its size: three or four bars a line on a phone); under
+At its top, a header as the sheet viewer's: a ‹ back to the song in the library (``/#song=<id>``), the song's title,
+its artist and the file it shows; at its right the sheet viewer as an icon (when the song has one) and ⋯, a menu of
+the file itself (a download; a text tab's "Text") and the view, Tab only or Score and tab (tab only from the start on
+a screen under 600 px wide, where the tab is drawn at 0.8 of its size: three or four bars a line on a phone). Under
 it the score's tracks, laid out (guitar.js: the one it opens on, and how to show several; none for a score of one
 track): on a wide screen a chip each, a button that shows the track, pressed while it is shown, with a speaker on it
-that mutes it, wrapping; on a screen under 600 px one button naming the track shown, which opens a sheet of every
-track (a modal ``<dialog>`` at the bottom: a tick to show it, several at once, its name and kind, and its speaker to
-mute it at once; the score is drawn once, when the sheet closes by Done, a tap outside, Escape or Back). Then the score, in the page's light or dark colours. Every target is 44 px each way at the least.
+that mutes it, and its instrument ("6 strings"), wrapping; on a screen under 600 px one button naming the track shown,
+which opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at once, its name
+and kind, and its speaker to mute it at once; the score is drawn once, when the sheet closes by Done, a tap outside,
+Escape or Back). Then the score, in the page's light or dark colours, and the player floating at the foot as the
+viewer's pill: Play (Pause while it plays: the viewer's own icons, named and titled so), Stop (back to the start) and
+the tempo (50 to 125 %, alphaTab's ``playbackSpeed``). No control has words of its own but the menu's; every icon is
+named and titled, and every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing
 runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js), and loads one thing:
@@ -23,8 +26,8 @@ no cookie and no way to ask caracole serve for anything but the bundle, which ca
 
 A text tab caracole keeps (``tab.txt``, ``gametab-N.txt``: ``build_page(kind="text")``) has the same page and
 scripts: its bytes are marked ``data-kind="text"``, and guitar.js reads them with textab.js into alphaTex, which
-alphaTab draws and plays, the tab as written beneath (guitar.js). Its link is "Text", the file itself, which opens
-in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
+alphaTab draws and plays, the tab as written beneath (guitar.js). Its menu's link is "Text", the file itself, which
+opens in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
 """
 
 from __future__ import annotations
@@ -39,7 +42,6 @@ from urllib.parse import quote
 from caracole.inline import sha256_source
 from caracole.library_assets import BASE_STYLE
 from caracole.page_icon import LINK as PAGE_ICON
-from caracole.web.top import top
 from caracole.web.alphatab import AlphaTab
 
 if TYPE_CHECKING:
@@ -80,18 +82,17 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
                sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp") -> str:
     """The page for the Guitar Pro file at ``path`` (its library path, ``label`` naming it: "Guitar Pro 1"), of the
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
-    viewer, when it has one; ``library_name``, the library the server shows (library_name.py). ``kind`` "text": a
-    text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js; its link "Text",
-    which opens the text, and its own words where JavaScript is off)."""
+    viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title.
+    ``kind`` "text": a text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js;
+    its menu's link "Text", which opens the text, and its own words where JavaScript is off)."""
     text = kind == "text"
     href = "/" + quote(path)
-    links = [f'<a class="navlink" href="/#song={song_id}">‹ Song</a>']
+    acts = ""
     if sheet:
-        links.append(f'<a class="navlink" href="/{escape(quote(sheet))}">Sheet</a>')
-    if text:
-        links.append(f'<a class="navlink" href="{escape(href)}">Text</a>')
-    else:
-        links.append(f'<a class="navlink" href="{escape(href)}" download>Download</a>')
+        acts += (f'<a class="gp-icon gp-sheet" href="/{escape(quote(sheet))}" aria-label="Sheet" title="Sheet">'
+                 f"{SHEET_GLYPH}</a>\n")
+    file_link = (f'<a class="gp-menu-item" id="gp-file" href="{escape(href)}">Text</a>' if text else
+                 f'<a class="gp-menu-item" id="gp-file" href="{escape(href)}" download>Download</a>')
     noscript = ("Turn on JavaScript to hear the tab, or open it as text." if text else
                 "Turn on JavaScript to see and hear the tab, or download the file.")
     name = path.rsplit("/", 1)[-1]
@@ -107,11 +108,19 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         f"<style>{style()}</style>\n",
         f'<style id="alphaTabStyle">{SHARED_STUB}</style>\n',
         '</head>\n<body>\n<div class="page gp">\n',
-        top(title, "".join(links), label="This song", sub=sub_line, library_name=library_name),
+        '<header class="gp-head">\n',
+        f'<a class="gp-back" href="/#song={song_id}" aria-label="Back to the song" title="Back to the song">‹</a>\n',
+        f'<div class="gp-titles"><h1>{escape(title)}</h1>\n<p class="gp-sub">{sub_line}</p></div>\n',
+        '<nav class="gp-acts" aria-label="This song">\n',
+        acts,
+        '<details class="gp-more" id="gp-more"><summary class="gp-icon" aria-label="More" title="More">'
+        f'{DOTS_GLYPH}</summary>\n<div class="gp-menu">\n{file_link}\n{_VIEW}</div></details>\n',
+        "</nav>\n</header>\n",
         _BAR,
         '<p class="gp-status" id="gp-status" role="status">Loading alphaTab…</p>\n',
         '<div class="score" id="score"></div>\n',
         f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',
+        _PILL,
         "</div>\n",
         f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}>'
         f'{base64.b64encode(data).decode("ascii")}</script>\n',
@@ -120,16 +129,32 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
     ))
 
 
+# The header's icons, each drawn in the text's colour (guitar.css .gp-icon svg): the sheet, a page with its corner
+# folded and a note on it (the library's sheet glyph, rows.js); ⋯, three dots.
+SHEET_GLYPH = ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16'
+               'a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5"/><path d="M8.7 17a1.8 1.8 0 1 0 '
+               '3.6 0a1.8 1.8 0 1 0-3.6 0"/><path d="M12.3 17v-6.2l2.7.9"/></svg>')
+DOTS_GLYPH = ('<svg class="dots" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="3" cy="8" r="1.5"/>'
+              '<circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>')
+
+# Tab only or Score and tab, in ⋯ (the one place it is).
+_VIEW = """<fieldset class="view" id="view"><legend class="gp-menu-head">Show</legend>
+<label><input type="radio" name="view" value="tab"><span>Tab only</span></label>
+<label><input type="radio" name="view" value="score"><span>Score and tab</span></label></fieldset>
+"""
+
+# Under the header, the score's tracks (guitar.js fills it, or on a phone the button that opens their sheet).
 _BAR = """<div class="gp-bar" id="gp-bar">
-<div class="gp-play" role="toolbar" aria-label="Playback">
-<button type="button" class="btn primary" id="play" aria-pressed="false" disabled>Play</button>
-<button type="button" class="btn" id="stop" disabled>Stop</button>
-<label class="tempo" for="tempo"><span class="word">Tempo</span> <input type="range" id="tempo" min="50" max="125" step="5" value="100">
-<output id="tempo-now" for="tempo">100%</output></label>
-<fieldset class="view" id="view"><legend class="visually-hidden">Show</legend>
-<label><input type="radio" name="view" value="tab"><span>Tab<span class="long"> only</span></span></label>
-<label><input type="radio" name="view" value="score"><span><span class="long">Score and tab</span><span class="short">Score</span></span></label></fieldset>
-</div>
 <div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
+</div>
+"""
+
+# The player, floating at the foot as the sheet viewer's pill: Play (Pause while it plays) with the viewer's own
+# icons, Stop (back to the start), the tempo.
+_PILL = """<div class="gp-pill" id="gp-pill" role="toolbar" aria-label="Playback">
+<button type="button" class="gp-go" id="play" aria-label="Play" title="Play" disabled><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
+<button type="button" class="gp-icon" id="stop" aria-label="Stop" title="Stop: back to the start" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
+<label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
+<output id="tempo-now" for="tempo">100%</output></label>
 </div>
 """

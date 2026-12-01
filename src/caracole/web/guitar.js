@@ -14,8 +14,12 @@
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
 // in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
-// when the converter left parts of it out, which a line under the bar counts (#gp-left). A tab with blocks with no
-// rhythm line says so under the bar (#gp-note: even eighths, there or where it gives none).
+// when the converter left parts of it out, which a line under the tracks counts (#gp-left). A tab with blocks with no
+// rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
+//
+// The header's ⋯ (#gp-more) holds the file (Download, a text tab's Text) and the view (Tab only, Score and tab); it
+// closes on a choice, a press outside it, or Escape inside it (its summary given the focus). The player floats at
+// the foot (#gp-pill): Play, an icon named and titled Pause while it plays, Stop (back to the start) and the tempo.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -24,6 +28,66 @@
   const say = (text, failed) => {
     status.textContent = text;
     status.classList.toggle("failed", Boolean(failed));
+  };
+  // ⋯: a press outside it or a choice in it closes it, and Escape inside it, which gives its summary the focus back.
+  const more = $("gp-more");
+  const menuAway = (e) => { if (!more.contains(e.target)) more.open = false; };
+  more.addEventListener("toggle", () => {
+    if (more.open) document.addEventListener("click", menuAway, true);
+    else document.removeEventListener("click", menuAway, true);
+  });
+  more.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !more.open) return;
+    e.stopPropagation();
+    more.open = false;
+    more.querySelector("summary").focus();
+  });
+  $("gp-file").addEventListener("click", () => { more.open = false; });
+  // An ⓘ (``id``): a button named ``name`` whose hover, focus or tap shows ``words`` in a popover beside it; the
+  // words are in the page all along, clipped while it is closed, so a screen reader hears them as the button's
+  // description. A second tap, a press elsewhere or Escape on it closes it.
+  const SVG = "http://www.w3.org/2000/svg";
+  const infoTip = (id, words, name) => {
+    const box = document.createElement("span");
+    box.id = id;
+    box.className = "gp-tip";
+    const button = box.appendChild(document.createElement("button"));
+    button.type = "button";
+    button.className = "gp-tip-btn";
+    button.setAttribute("aria-label", name);
+    button.setAttribute("aria-expanded", "false");
+    const glyph = button.appendChild(document.createElementNS(SVG, "svg"));
+    glyph.setAttribute("viewBox", "0 0 24 24");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.setAttribute("focusable", "false");
+    for (const d of ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 11v5.5", "M12 7.5v.01"]) {
+      glyph.appendChild(document.createElementNS(SVG, "path")).setAttribute("d", d);
+    }
+    const text = box.appendChild(document.createElement("span"));
+    text.className = "gp-tip-text";
+    text.id = id + "-words";
+    text.setAttribute("role", "note");
+    text.textContent = words;
+    button.setAttribute("aria-describedby", text.id);
+    const away = (e) => { if (!box.contains(e.target)) shut(); };
+    const shut = () => {
+      button.setAttribute("aria-expanded", "false");
+      document.removeEventListener("click", away, true);
+    };
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-expanded") === "true") {
+        shut();
+        return;
+      }
+      button.setAttribute("aria-expanded", "true");
+      document.addEventListener("click", away, true);
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || button.getAttribute("aria-expanded") !== "true") return;
+      e.stopPropagation();
+      shut();
+    });
+    return box;
   };
   const bytesOf = (text) => {
     const raw = atob(text);
@@ -185,7 +249,7 @@
   let read = null;
   if (isText) {
     try {
-      const heading = document.querySelector("header.top h1");
+      const heading = document.querySelector("header.gp-head h1");
       read = window.caracoleTextab.convert(text, heading ? heading.textContent : "");
     } catch (e) {
       failed(e);
@@ -206,26 +270,22 @@
     return;
   }
   if (read) {
-    // Under the bar: where the rhythm is even eighths, and how many parts of the tab were left out (the tab as
-    // written then open).
-    const lines = [];
+    // Where the rhythm is even eighths, an ⓘ at the end of the file's line (how the player reads it); how many
+    // parts of the tab were left out, in words under the tracks (something is missing: the tab as written then
+    // open).
     if (read.timed < read.blocks) {
-      lines.push(["gp-note", read.timed ? "Even eighths where this tab gives no rhythm."
-        : "Even eighths: this tab gives no rhythm."]);
+      const sub = document.querySelector(".gp-sub");
+      sub.append(" ", infoTip("gp-note", read.timed ? "Even eighths where this tab gives no rhythm."
+        : "Even eighths: this tab gives no rhythm.", "About this tab"));
     }
     if (read.skipped) {
-      lines.push(["gp-left", read.skipped === 1 ? "1 part of the tab is left out: it is below, as written."
-        : read.skipped + " parts of the tab are left out: they are below, as written."]);
-      written.open = true;
-    }
-    let after = $("gp-bar");
-    for (const [id, words] of lines) {
       const note = document.createElement("p");
-      note.id = id;
+      note.id = "gp-left";
       note.className = "gp-note";
-      note.textContent = words;
-      after.after(note);
-      after = note;
+      note.textContent = read.skipped === 1 ? "1 part of the tab is left out: it is below, as written."
+        : read.skipped + " parts of the tab are left out: they are below, as written.";
+      $("gp-bar").after(note);
+      written.open = true;
     }
   }
   shown = [Math.max(0, opening(score.tracks))];
@@ -274,7 +334,6 @@
     return strings ? strings + " strings" : "no tab";
   };
   const says = (name, kind) => kind === "drums" && /drum|perc/i.test(name);
-  const SVG = "http://www.w3.org/2000/svg";
   const speaker = () => {
     const svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -564,15 +623,17 @@
   api.playerStateChanged.on((e) => {
     const playing = e.state === lib.synth.PlayerState.Playing;
     if (ready && (playing || root.dataset.player !== "ready")) root.dataset.player = playing ? "playing" : "paused";
-    play.textContent = playing ? "Pause" : "Play";
-    play.setAttribute("aria-pressed", String(playing));
+    // Play is an icon: what a press does is its name and its tooltip, the viewer's ▶ or ❚❚ its picture.
+    play.classList.toggle("playing", playing);
+    play.setAttribute("aria-label", playing ? "Pause" : "Play");
+    play.title = playing ? "Pause" : "Play";
   });
   play.addEventListener("click", () => {
-    // Playing, the page follows the cursor, each line it reaches under the bar of controls.
+    // Playing, the page follows the cursor, each line it reaches near the window's top (the player is at its foot).
     const player = api.settings.player;
     if (player.scrollMode === lib.ScrollMode.Off) {
       player.scrollMode = lib.ScrollMode.Continuous;
-      player.scrollOffsetY = -($("gp-bar").offsetHeight + 12);
+      player.scrollOffsetY = -12;
       api.updateSettings();
     }
     api.playPause();
@@ -587,7 +648,13 @@
     tempoNow.textContent = percent + "%";
     api.playbackSpeed = percent / 100;
   });
-  for (const view of views) view.addEventListener("change", () => { say("Drawing the tab…"); redraw(); });
+  for (const view of views) {
+    view.addEventListener("change", () => {
+      more.open = false;
+      say("Drawing the tab…");
+      redraw();
+    });
+  }
   dark.addEventListener("change", redraw);
   narrow.addEventListener("change", () => { titles(); redraw(); });
 
