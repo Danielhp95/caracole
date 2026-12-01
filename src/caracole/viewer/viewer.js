@@ -943,13 +943,14 @@
     }
   };
   // A Reset by its label while its value differs from where the page starts it, its stepper's edge in the accent;
-  // pressed, it hides, and the focus goes to its stepper rather than out of the settings.
+  // pressed, it hides, and the focus goes to its stepper rather than out of the settings (Transpose's has no button,
+  // the bar's − and + being the one way to transpose: the settings' title then).
   const showReset = (reset, shown) => {
     const stepper = reset.closest(".num").querySelector(".stepper");
     const had = !shown && document.activeElement === reset;
     reset.hidden = !shown;
     stepper.classList.toggle("changed", shown);
-    if (had) stepper.querySelector("button").focus({ preventScroll: true });
+    if (had) (stepper.querySelector("button") || $("panel-title")).focus({ preventScroll: true });
   };
 
   // A chord's chosen position holds while the chord is the same: once its name or its number of
@@ -2764,8 +2765,6 @@
     state.t = clampT(t);
     render();
   };
-  $("down").addEventListener("click", () => step(state.t - 1));
-  $("up").addEventListener("click", () => step(state.t + 1));
   $("reset-t").addEventListener("click", () => step(data.transpose));
   const moveCapo = (fret) => {
     state.capo = Math.max(0, Math.min(CAPO_MAX, fret));

@@ -365,8 +365,8 @@ def test_a_served_viewer_works_in_its_sandbox(cfg, conn, tmp_path):
             assert tab.eval(chord) == "G"
             tab.click("#more")  # ⋯ in the bar
             assert tab.eval("document.querySelector('#panel').hidden") is False  # opens the settings
-            tab.click("#up")  # Transpose: up a semitone, twice
-            tab.click("#up")
+            tab.click("#t-up")  # Transpose: up a semitone, twice
+            tab.click("#t-up")
             assert tab.eval(chord) == "A"
             assert tab.eval("document.querySelector('#key-full').textContent") == "Key A · +2"
     finally:
@@ -503,7 +503,7 @@ def test_the_served_viewer_downloads_its_pdf_and_asks_before_making_a_version_yo
             tab.click("#export")  # the song's own: at once
             assert downloaded(saved, 1) == ["Soda Stereo - De Música Ligera (G Major, capo 0).pdf"]
             assert tab.eval("window.before === true && !document.getElementById('export-ask').open")
-            tab.eval("document.getElementById('up').click()")  # a semitone up: another version
+            tab.eval("document.getElementById('t-up').click()")  # a semitone up: another version
             tab.click("#export")
             tab.wait_for("document.getElementById('export-ask').open")
             assert tab.eval("document.getElementById('ask-version').textContent") == "Ab Major"

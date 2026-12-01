@@ -110,7 +110,7 @@ def test_on_a_phone_the_settings_dock_above_the_bar_and_the_song_stays_in_view(t
         opened = look(b)
         # A chord above the settings is in view and within reach, and changes as you transpose.
         chord(b, "G", above=opened["panel"]["top"])
-        b.click("#up")
+        b.click("#t-up")
         moved = b.js("window.picked.textContent")
         drag(b, 260, start=360)  # the song, not the settings, under the finger
         rest(b)
@@ -144,9 +144,10 @@ def test_from_900_px_wide_the_settings_are_a_rail_beside_the_song(tmp_path, widt
         before = look(b)
         b.click("#more")
         opened = look(b)
-        b.click("#up")
+        b.click("#t-up")  # the bar's +: the settings' Transpose only reads it out
         moved = b.js("document.querySelector('#sheet .c').textContent")
-        b.press("Escape")  # from +, in the rail
+        b.js("document.getElementById('panel-title').focus()")
+        b.press("Escape")  # from the rail
         closed = look(b)
     rail = opened["panel"]
     assert rail["top"] == 0 and rail["bottom"] == 800 and rail["right"] == opened["client"]
@@ -183,7 +184,7 @@ HEAD = """[document.getElementById('panel-title').textContent, document.getEleme
 RESETS = """(() => { const q = (s) => document.querySelector(s);
   const shown = (el) => !el.hidden && el.getClientRects().length > 0;
   return {t: shown(q('#reset-t')), capo: shown(q('#reset-capo')),
-          tMarked: q('#up').closest('.stepper').classList.contains('changed'),
+          tMarked: q('#shift').closest('.stepper').classList.contains('changed'),
           capoMarked: q('#capo-up').closest('.stepper').classList.contains('changed')}; })()"""
 # The settings' Transpose: the key, over the word the bar's key says under it ("capo 2 · +1", "key").
 SHIFT = "document.querySelector('#shift .d').textContent"
@@ -230,7 +231,7 @@ def test_a_reset_shows_only_while_a_value_differs(tmp_path):
         b.press("Enter")
         back = [b.js(RESETS), b.js("document.getElementById('capo-at').textContent"),
                 b.js("document.activeElement.closest('.stepper') === document.getElementById('capo-up').parentElement")]
-        b.click("#up")
+        b.click("#t-up")
         up = b.js(RESETS)
     assert sheet == {"t": False, "capo": False, "tMarked": False, "capoMarked": False}
     assert capo == {"t": False, "capo": True, "tMarked": False, "capoMarked": True}
@@ -246,13 +247,16 @@ def test_transpose_reset_goes_back_to_the_pdfs_transposition(tmp_path):
     with viewer(tmp_path, page.as_uri()) as b:
         b.click("#more")
         pdf = [b.js(SHIFT), b.js(RESETS)["t"]]
-        b.click("#down")
-        b.click("#down")
+        b.click("#t-down")
+        b.click("#t-down")
         zero = [b.js(SHIFT), b.js(RESETS)["t"]]  # the sheet as written, which the PDF isn't
-        b.click("#reset-t")
+        b.js("document.getElementById('reset-t').focus()")
+        b.press("Enter")
         back = [b.js(SHIFT), b.js(RESETS)["t"]]
-    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them
+        focus = b.js("document.activeElement.id")
+    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them; transposed by the bar's − alone
     assert pdf == ["capo 2 · +2", False] and zero == ["capo 2", True] and back == ["capo 2 · +2", False]
+    assert focus == "panel-title"  # the Reset gone, the focus kept in the settings (Transpose has no stepper button)
 
 
 # The settings' Transpose on a phone: each of its lines [its text, whole: no wider than its box (to the fraction of a
@@ -292,10 +296,10 @@ def test_the_settings_say_the_transposition_as_the_bar_does(tmp_path):
     assert moved == ["Dm", "+2"] and capo == ["Cm", "capo 2"] and bar == capo
     assert keyless == ["+2", ""]  # no key to name: how far the chords moved alone
     assert keyless_off == [["+1", ""], "no capo · +1"]  # its capo off: the chords a fret up, as the bar says
-    # On a 360 px phone, the count with a capo is whole, on two lines where one has no room ("capo 2 ·" over "+1"),
-    # its stepper no taller than the Capo's; on a 390 px one, on one line.
-    for fragment, said, width, rows in (("#t=1", ["Ab", "capo 2 · +1"], 360, 2),
-                                        ("#capo=0", ["A", "no capo · +2"], 360, 2),
+    # On a 360 px phone, the count with a capo is whole, on one line now that no − and + share its row, its read-out
+    # as tall as the Capo's stepper; on a 390 px one, on one line.
+    for fragment, said, width, rows in (("#t=1", ["Ab", "capo 2 · +1"], 360, 1),
+                                        ("#capo=0", ["A", "no capo · +2"], 360, 1),
                                         ("#t=1", ["Ab", "capo 2 · +1"], 390, 1)):
         with viewer(tmp_path, written(tmp_path, UG_CHO, name=f"Narrow{fragment[1:4]}{width}") + fragment, width=width,
                     height=740) as b:
@@ -307,8 +311,8 @@ def test_the_settings_say_the_transposition_as_the_bar_does(tmp_path):
 @in_chromium
 def test_transpose_and_capo_share_a_line_at_390px(tmp_path):
     seen = """(() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
-      return {rows: [r('#t-row').top, r('#capo-row').top], steppers: [r('#down').top, r('#capo-down').top],
-              between: r('#up').right <= r('#capo-down').left, page: document.documentElement.scrollWidth}; })()"""
+      return {rows: [r('#t-row').top, r('#capo-row').top], steppers: [r('#shift').top, r('#capo-down').top],
+              between: r('#shift').right <= r('#capo-down').left, page: document.documentElement.scrollWidth}; })()"""
     with viewer(tmp_path) as b:
         b.click("#more")
         b.click("#capo-up")  # its Reset shown: nothing moves

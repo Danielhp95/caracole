@@ -792,8 +792,8 @@ window.addEventListener("load", () => {
   out.push(g.textContent, g.classList.contains("changed"));
   q("#card .x").click();
   q("#more").click();
-  q("#up").click();
-  q("#up").click();
+  q("#t-up").click();
+  q("#t-up").click();
   out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent, q("#key-full").textContent);
   chip("#modes", "Minor").click();
   out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent);
@@ -843,8 +843,8 @@ def test_the_address_keeps_where_the_song_is_played(tmp_path):
     hashes = run_in_page(build_viewer(UG_CHO), tmp_path, """
       const before = location.hash;
       q("#more").click();
-      q("#up").click();
-      q("#up").click();
+      q("#t-up").click();
+      q("#t-up").click();
       const up = location.hash;
       [...document.querySelectorAll("#modes .chip")].find((b) => b.firstChild.textContent === "Minor").click();
       const minor = location.hash;
@@ -878,7 +878,7 @@ def test_the_viewer_starts_in_the_songs_version(tmp_path):
     # and Reset everything goes back to the song's version.
     hashes = run_in_page(html, tmp_path, """
       const first = location.hash;
-      q("#up").click();
+      q("#t-up").click();
       const up = location.hash;
       q("#reset-all").click();
       out = [first, up, location.hash, q('#sheet .c[data-c="0"]').textContent];
@@ -1045,7 +1045,7 @@ def test_a_chord_never_reaches_past_its_line_or_widens_the_page(tmp_path):
 def test_a_capo_stays_on_its_fret_when_the_song_is_transposed(tmp_path):
     # As on a guitar: a semitone up with the capo where it is, and every shape goes up a semitone.
     out = run_in_page(build_viewer(UG_CHO), tmp_path, """
-      q("#up").click();
+      q("#t-up").click();
       out = [q('#sheet .c[data-c="0"]').textContent, q("#key-full").textContent, location.hash];
     """, "#t=3&capo=3")  # A shapes with the capo on fret 3, sounding C
     assert out == ["Bb", "Bb shapes (+3) · capo 3 · sounds Db", "#t=4&capo=3"]  # the chords three up from G
@@ -1099,7 +1099,7 @@ def test_the_address_keeps_a_chords_chosen_position(tmp_path):
     assert first == "#chord=3"  # position 0 is the usual one: left out
     moved = run_in_page(build_viewer(UG_CHO), tmp_path, """
       q("#more").click();
-      q("#up").click();
+      q("#t-up").click();
       out = location.hash;
     """, "#at=3.2")
     assert moved == "#t=1"  # a chord with another name starts at its first shape again

@@ -138,7 +138,7 @@ def test_the_facts_follow_the_capo_and_the_transposition(tmp_path):
         b.click("#capo-down")
         b.click("#capo-down")
         off = [b.js(ROWS), b.js(SAYS)]
-        b.click("#up")
+        b.click("#t-up")
         moved = [b.js(ROWS), b.js(SAYS)]
         bold = b.js("document.querySelector('#facts [data-fact=key] dd b').textContent")
     assert first == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "G shapes · sounds A · key from the tab"]]

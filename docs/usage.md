@@ -2269,7 +2269,7 @@ set to silent may stay silent.
 
 | Setting | What it does |
 |---|---|
-| **Transpose** | The same as − and +. ↺ Reset goes back to the song's `[transpose]`. |
+| **Transpose** | Shows the key you play in (you transpose with − and + on the bar). ↺ Reset goes back to the song's `[transpose]`. |
 | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
 | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
 | **Mode** | Another mode on the same tonic, such as C major or C Dorian for C minor. Each chord moves to the same degree of the new scale, so Ab becomes Am. |

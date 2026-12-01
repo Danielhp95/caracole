@@ -999,8 +999,9 @@ def _words(text: str) -> list[str]:
 # controls") brings them back.
 #
 # The settings, top to bottom, grouped by space rather than headings: "Settings" and a line of what is set (the key
-# and mode played, the capo, the instrument: viewer.js); Transpose and Capo side by side, each labelled over its
-# stepper, with a Reset by its label while its value differs; the easier capos and an instrument's easy keys; Mode,
+# and mode played, the capo, the instrument: viewer.js); Transpose (the key played, read out: the bar's − and + are the
+# one way to transpose) and Capo (a stepper) side by side, each labelled, with a Reset by its label while its value
+# differs; the easier capos and an instrument's easy keys; Mode,
 # what the mode played sounds like, and a pill a mode, the song's own marked; after a rule, the chord names (Chords,
 # + Numerals, Numerals), why there are no numerals for a song with no key, and a switch for each thing on or off (a
 # toggle button, pressed while it is on): Role colours, All chord shapes (the strip of the song's chord shapes, its
@@ -1100,8 +1101,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="pair">
 <div class="num" id="t-row"><div class="num-top"><span id="t-lab">Transpose</span>
 <button type="button" class="undo" id="reset-t" hidden aria-label="Reset transpose">""" + _UNDO + """Reset</button></div>
-<span class="stepper" role="group" aria-labelledby="t-lab"><button type="button" id="down" aria-label="Down a semitone">−</button>
-<output id="shift"><span class="k">0</span><span class="d"></span></output><button type="button" id="up" aria-label="Up a semitone">+</button></span></div>
+<span class="stepper" role="group" aria-labelledby="t-lab"><output id="shift"><span class="k">0</span><span class="d"></span></output></span></div>
 <div class="num" id="capo-row"><div class="num-top"><span id="capo-lab">Capo</span>
 <button type="button" class="undo" id="reset-capo" hidden aria-label="Reset capo">""" + _UNDO + """Reset</button></div>
 <span class="stepper" role="group" aria-labelledby="capo-lab"><button type="button" id="capo-down" aria-label="Capo down a fret">−</button>

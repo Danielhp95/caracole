@@ -729,6 +729,8 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 #panel .stepper button:focus-visible { outline-offset: -3px; }
 #panel .stepper output { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0;
   padding: 0 2px; border-inline: 1px solid var(--border); text-align: center; line-height: 1.2; font-weight: 700; }
+/* Transpose's, a read-out alone (the bar's − and + transpose): as tall as the Capo's stepper beside it, no rules. */
+#panel #t-row .stepper output { min-height: 36px; border-inline: 0; }
 /* Transpose's value as the bar's key says it: the key, and under it what changed ("capo 2 · +1", "key"). */
 #panel .stepper output .k, #panel .stepper output .d { display: block; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
@@ -853,6 +855,7 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
    over the line round it, the line no taller. */
 @media (pointer: coarse) {
   #panel .stepper button { height: 44px; }
+  #panel #t-row .stepper output { min-height: 44px; }
   .tip-btn { min-height: 44px; min-width: 44px; }
   .undo { min-height: 44px; margin: -10px -2px; padding: 0 6px; }
   #panel .chip { min-width: 44px; min-height: 44px; }

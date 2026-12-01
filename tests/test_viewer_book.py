@@ -534,7 +534,7 @@ def test_the_song_the_page_reopens_is_in_its_address_so_a_reload_keeps_it(tmp_pa
     with book_page(tmp_path, "#song-3") as b:
         again(b, "location.hash = ''")  # song 3; then the page with no address
         reopened = b.js(f"[{SHOWN}.join(','), location.hash]")  # song 3 again, named in the address
-        b.js("document.getElementById('up').click()")  # up a semitone, and reload
+        b.js("document.getElementById('t-up').click()")  # up a semitone, and reload
         changed = b.js("location.hash")
         again(b, "location.reload()")
         reloaded = b.js(f"[{SHOWN}.join(','), {KEY_SAID}]")

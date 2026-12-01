@@ -135,7 +135,7 @@ def test_back_closes_a_songs_layer_and_stays_on_the_song(tmp_path, where):
             b.js("window.marker = 1")
             b.click("#more")
             assert b.wait("!document.getElementById('panel').hidden")
-            b.click("#up")
+            b.click("#t-up")
             assert b.wait("location.hash.includes('t=1')")
             back(b)
             assert b.wait("document.getElementById('panel').hidden")

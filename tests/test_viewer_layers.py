@@ -331,7 +331,7 @@ def test_a_change_made_with_a_layer_open_stays_after_back(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, LONG), **PHONE) as b:
         open_layer(b, "settings", PHONE)
         assert until(b, (2, 3)) == (2, 3)
-        b.click("#up")
+        b.click("#t-up")
         assert b.js("[location.hash, history.state.caracoleLayer]") == ["#t=1", 1]  # the layer's entry keeps its mark
         back(b)
         assert b.wait(HIDDEN["settings"])
@@ -349,7 +349,7 @@ def test_a_change_made_with_a_layer_open_stays_once_it_closes_and_after_a_reload
             open_viewer(tmp_path, site + SHEET, **PHONE) as b:
         open_layer(b, "settings", PHONE)
         assert until(b, (2, 3)) == (2, 3)
-        b.click("#up")
+        b.click("#t-up")
         if how == "Escape":
             b.press("Escape")
         else:
