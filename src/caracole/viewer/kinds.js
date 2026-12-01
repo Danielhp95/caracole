@@ -289,12 +289,17 @@
       : sheetPath ? sheetPath.split("/").slice(0, -1).join("/") : null;
     // Where another kind's row goes: a harmonica tab's page, in this tab, with the reader's choices for the screen;
     // served, a Guitar Pro file caracole serve draws, its Guitar Pro page (/guitar?file=…, "in the browser", as the
-    // settings' row); any other file the file itself, a Guitar Pro or Power Tab file and a score but a PDF saved under
-    // the song's name (``download``), a text tab, a game music tab and a score's PDF opened.
+    // settings' row), and a text tab or a game music tab its Guitar Pro page too, which converts and plays it (a server
+    // with no alphaTab sends it on to the text, so its row says nothing more); any other file the file itself, a Guitar
+    // Pro or Power Tab file and a score but a PDF saved under the song's name (``download``), a text tab, a game music
+    // tab and a score's PDF opened.
     const itemTo = (kind, item) => {
       if (kind === "harmonica" && typeof item.page === "string" && item.page) return item.page;
       if (kind === "guitar" && served && item.browser === true && folder !== null) {
         return { href: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name), browser: true };
+      }
+      if ((kind === "tab" || kind === "gametab") && served && folder !== null) {
+        return { href: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name) };
       }
       const saved = (kind === "guitar" || kind === "score") && typeof item.download === "string" ? item.download : "";
       return { href: encodeURIComponent(item.name), download: saved };

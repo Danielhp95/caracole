@@ -464,6 +464,10 @@ def test_served_guitar_pro_opens_in_the_browser_and_versions_keep_through_caraco
         ["Guitar Pro 1 · gtptabs · in the browser", "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5", None, None],
         ["Power Tab 2", "guitar-2.ptb", "Artist - Title (2).ptb", None]]
     assert groups["harmonica"] == [["Harmonica tab 1 · harptabs", "harmonica-1.html", None, None]]
+    # A text tab and a game music tab open on the Guitar Pro page, which sends a server with no alphaTab to the text.
+    assert groups["tab"] == [["Guitar tab · UG", "/guitar?file=Artist%2FTitle%2Ftab.txt", None, None]]
+    assert groups["gametab"] == [["Game music tab 1 · gametabs", "/guitar?file=Artist%2FTitle%2Fgametab-1.txt",
+                                  None, None]]
     assert groups["score"][0][1:3] == ["score-1.mscz", "Artist - Title.mscz"]
     assert keep == [["Keep", "/versions?sheet=Artist%2FTitle%2Fsheet.html&tab=504&do=keep"]]
 
