@@ -77,28 +77,25 @@ const drawerOf = (title, kind) => {
   if (more.getAttribute("aria-expanded") !== "true") more.click();
   return more;
 };
-// The card's drawer: where it is, what labels it, its downloads, its parts' sources; and what the part of ``source``
-// shows (the first part's, when none is given), as each source's drawer did.
+// The card's drawer: where it is, what labels it, its downloads, the sources of its rows in their order; and the rows
+// of ``source`` (every row, when none is given): one list since the card pass of 2026-12-01.
 const noteDrawer = (title, source) => {
   const d = cardOf(lineOf(title)).querySelector(".drawer");
-  const parts = Array.from(d.querySelectorAll(":scope > .drawer-part"));
-  const p = (source ? parts.find((x) => x.dataset.source === source) : parts[0]) || null;
-  const q = (sel) => (p ? p.querySelector(sel) : null);
-  const all = (sel) => (p ? Array.from(p.querySelectorAll(sel)) : []);
+  const rows = Array.from(d.querySelectorAll(":scope > .vrows > .vrow"));
   const label = d.getAttribute("aria-labelledby");
+  const q = (sel) => d.querySelector(sel);
   return { hidden: d.hidden, id: d.id, after: d.previousElementSibling ? d.previousElementSibling.className : null,
     label: label ? text(document.getElementById(label)) : null, tile: d.dataset.tile || null,
     files: Array.from(d.querySelectorAll(":scope > .drawer-files a.dl")).map((a) => ({ text: text(a),
       said: a.getAttribute("aria-label"), href: a.getAttribute("href"), download: a.getAttribute("download") })),
-    parts: parts.map((x) => x.dataset.source),
-    what: text(q(".drawer-what")), said: text(q(".drawer-said")),
-    head: all(".drawer-head button, .drawer-head form").map(text),
-    rows: all(".vrow").map((r) => ({ cls: r.className, ver: text(r.querySelector(".ver")),
+    parts: rows.map((r) => r.dataset.source || "").filter((x, n, all) => all.indexOf(x) === n),
+    rows: rows.filter((r) => !source || r.dataset.source === source).map((r) => ({ cls: r.className,
+      ver: text(r.querySelector(".ver")), dflt: r.querySelector(".dflt") !== null,
       stars: text(r.querySelector(".stars")), note: text(r.querySelector(".note")),
-      acts: Array.from(r.querySelectorAll(".vbtns > *")).map(text),
-      open: (r.querySelector("a.go") || { getAttribute: () => null }).getAttribute("href") })),
+      acts: Array.from(r.querySelectorAll(".vbtns > *")).map((a) => text(a) || a.getAttribute("aria-label")),
+      open: (r.querySelector("a.ver") || { getAttribute: () => null }).getAttribute("href") })),
     rest: text(q(".drawer-rest .rest-said")), command: text(q(".drawer-rest code")),
-    restButtons: all(".drawer-rest button").map(text) };
+    restButtons: Array.from(d.querySelectorAll(".drawer-rest button")).map(text) };
 };
 const note = (name, value) => document.body.setAttribute("data-" + name, JSON.stringify(value));
 """
@@ -238,7 +235,7 @@ def test_a_tab_of_game_music_is_a_tile_of_its_own_opened_as_text(conn, cfg, tmp_
     assert tile["sources"] == ["gametabs"]
     drawer = attribute_of(dom, "data-drawer")
     assert [f["text"] for f in drawer["files"]] == ["Text"]
-    assert (drawer["parts"], drawer["said"]) == (["gametabs"], "2 tabs")
+    assert drawer["parts"] == ["gametabs"] and [r["ver"] for r in drawer["rows"]] == ["Tab 1", "Tab 2"]
 
 
 def test_the_sheet_tile_downloads_pdf_text_chordpro_and_each_export(conn, cfg, tmp_path):
@@ -279,9 +276,9 @@ def test_a_tiles_chevron_opens_its_drawer_and_another_closes_it(conn, cfg, tmp_p
     assert first["sheet"] == "true" and first["controls"] == first["drawer"]["id"] and not first["drawer"]["hidden"]
     assert (first["drawer"]["label"], first["drawer"]["tile"]) == ("Chords", "sheet")  # named by its tile
     assert first["drawer"]["after"] == first["open"][0] and first["open"][0].startswith("tile tile-sheet")
-    assert first["drawer"]["what"] == "UG · chord sheets"
+    assert first["drawer"]["parts"][0] == "ug"  # one list, its rows' marks first (no heading)
     assert second["sheet"] == "false" and second["guitar"] == "true" and second["open"] == 1
-    assert (second["drawer"]["label"], second["drawer"]["what"]) == ("Guitar Pro", "gtptabs · Guitar Pro files")
+    assert (second["drawer"]["label"], second["drawer"]["parts"]) == ("Guitar Pro", ["gtptabs", "inbox"])
     assert second["drawer"]["after"].startswith("tile tile-guitar")
     assert chevrons["closed"] is True and chevrons["guitar"] == "false" and chevrons["drawers"] == 1
     assert chevrons["open"] == 0
@@ -309,9 +306,9 @@ def test_a_ug_version_is_named_by_what_differs(conn, cfg, tmp_path):
     conn.execute("UPDATE versions SET label = 'acoustic' WHERE song_id = ? AND tab_id = '46191'", (song.id,))
     script = 'drawerOf("Hotel California", "sheet");\nnote("drawer", noteDrawer("Hotel California", "ug"));'
     rows = attribute_of(run(conn, cfg, tmp_path, script), "data-drawer")["rows"]
-    assert [(r["ver"], r["note"]) for r in rows] == [("Ver 3", "All the lyrics · our pick"),
-                                                     ("Ver 4", "Acoustic · 80% of the lyrics"),
-                                                     ("Ver 5", "50% of the lyrics")]
+    assert [(r["ver"], r["note"], r["dflt"]) for r in rows] == [("Ver 3", "All the lyrics", True),
+                                                                ("Ver 4", "Acoustic · 80% lyrics", False),
+                                                                ("Ver 5", "50% lyrics", False)]
 
 
 def test_the_ug_drawer_lists_the_kept_versions_and_counts_the_rest(conn, cfg, tmp_path):
@@ -321,18 +318,17 @@ def test_the_ug_drawer_lists_the_kept_versions_and_counts_the_rest(conn, cfg, tm
     drawer = attribute_of(run(conn, cfg, tmp_path, 'drawerOf("Hotel California", "sheet");\n'
                                                    'note("drawer", noteDrawer("Hotel California", "ug"));'),
                           "data-drawer")
-    assert drawer["said"] == "13 on UG · 3 in your logbook"
     rows = drawer["rows"]
     assert [(r["ver"], r["stars"]) for r in rows] == [
-        ("Ver 3", "★ 4.86 (408)"), ("Ver 4", "★ 4.75 (850)"), ("Ver 5", "★ 4.70 (800)")], rows
-    assert [r["note"] for r in rows] == ["All the lyrics · our pick", "80% of the lyrics",
-                                         "50% of the lyrics"]
-    assert [r["acts"] for r in rows] == [["In use", "Open"], ["Open"], ["Open"]]  # the file chooses nothing
+        ("Ver 3", "★ 4.86 · 408"), ("Ver 4", "★ 4.75 · 850"), ("Ver 5", "★ 4.70 · 800")], rows
+    assert [r["note"] for r in rows] == ["All the lyrics", "80% lyrics", "50% lyrics"]
+    assert [r["dflt"] for r in rows] == [True, False, False]  # caracole's own pick: default
+    assert [r["acts"] for r in rows] == [["In use"], [], []]  # ✓ on the one in use; the file chooses nothing
     assert [r["open"] for r in rows] == [HOTEL + "sheet.html", HOTEL + "version-46191.html",
                                          HOTEL + "version-46192.txt"]
     assert "cur" in rows[0]["cls"].split()
     # The rest are counted, not listed; from the file, the command that fetches them.
-    assert drawer["rest"] == "10 more on UG, not kept" and drawer["restButtons"] == []
+    assert drawer["rest"] == "+10 on UG" and drawer["restButtons"] == []
     assert drawer["command"] == "caracole versions --keep-more 'Eagles - Hotel California'"
     words, params = parsed(drawer["command"])
     assert words == ("versions",) and params["keep_more"] is True and list(params["song"]) == ["Eagles - Hotel California"]
@@ -343,23 +339,20 @@ def test_the_lacuerda_and_auto_drawers_list_theirs(conn, cfg, tmp_path):
     script = ('drawerOf("Hotel California", "sheet");\n'
               'note("drawers", [noteDrawer("Hotel California", "lacuerda"), noteDrawer("Hotel California", "auto")]);')
     lc, auto = attribute_of(run(conn, cfg, tmp_path, script), "data-drawers")
-    assert lc["said"] == "2 versions seen"
     assert [(r["ver"], r["note"], r["acts"], r["open"]) for r in lc["rows"]] == [
-        ("Version 1", "90% of the lyrics", ["Its page ↗"], LACUERDA[0]),
-        ("Version 2", "60% of the lyrics", ["Its page ↗"], LACUERDA[1])]  # the sheet is UG's: In use on none
-    assert auto["what"] == "Auto sheet · from the recording"
+        ("Ver 1", "90% lyrics", [], LACUERDA[0]),
+        ("Ver 2", "60% lyrics", [], LACUERDA[1])]  # the sheet is UG's: ✓ on none; from the file, no Use
     [row] = auto["rows"]
-    assert row["open"] == HOTEL + "sheet%20%28auto%29.html" and row["note"] == "PDF · Text · ChordPro"
+    assert row["open"] == HOTEL + "sheet%20%28auto%29.html" and row["ver"] == "Auto chords" and row["acts"] == []
 
 
 def test_a_files_part_lists_that_sources_files(conn, cfg, tmp_path):
     hotel(conn, cfg)
     script = 'drawerOf("Hotel California", "guitar");\nnote("drawer", noteDrawer("Hotel California", "inbox"));'
     drawer = attribute_of(run(conn, cfg, tmp_path, script, controls=SERVED), "data-drawer")
-    assert (drawer["what"], drawer["said"]) == ("your inbox · Guitar Pro files", "1 file")
     [row] = drawer["rows"]
-    assert row["ver"] == "Guitar Pro 2" and row["acts"] == ["Open", "Download"]
-    assert row["open"].startswith("guitar?file=")
+    assert row["ver"] == "guitar-2.gp5" and row["acts"] == ["Download Guitar Pro 2 of Hotel California"]
+    assert row["open"].startswith("guitar?file=")  # the row opens it, its ⬇ downloads it
 
 
 def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, cfg, tmp_path):
@@ -377,7 +370,7 @@ def test_escape_closes_the_drawer_and_gives_the_focus_back_to_its_chevron(conn, 
         browser.js('openCard("Hotel California")')
         browser.click(".tile-sheet > button.tile-more")
         assert browser.wait("!document.querySelector('.drawer').hidden")
-        browser.js("document.querySelector('.drawer a.go').focus()")
+        browser.js("document.querySelector('.drawer a.ver').focus()")
         browser.press("Escape")
         assert browser.wait("document.querySelector('.drawer').hidden")
         assert browser.js("document.activeElement.matches('.tile-sheet > button.tile-more')") is True
@@ -522,7 +515,8 @@ def test_a_score_you_filed_is_a_tile(conn, cfg, tmp_path):
     drawer = attribute_of(dom, "data-drawer")
     assert [d["text"] for d in drawer["files"]] == ["MusicXML", "PDF", "PDF"]
     # Put there by hand, from no site: no mark on the tile, and one part of their own, a row a file.
-    assert score["sources"] == [] and drawer["parts"] == [""] and len(drawer["rows"]) == 3
+    # Its formats are downloads alone, no rows (the card pass of 2026-12-01): no mark on the tile, from no site.
+    assert score["sources"] == [] and drawer["parts"] == [] and drawer["rows"] == []
 
 
 def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
@@ -534,9 +528,10 @@ def test_an_auto_sheet_alone_is_its_own_tile_in_its_colour(conn, cfg, tmp_path):
     [tile] = attribute_of(dom, "data-card")["tiles"]
     assert tile["name"] == "Auto chords" and tile["from"] is None  # its mark says it (the card pass of 2026-12-01)
     assert "auto" in tile["cls"].split() and "primary" not in tile["cls"].split()
-    assert tile["sources"] == ["auto"] and tile["more"] == "Auto chords: its downloads"
+    assert tile["sources"] == ["auto"] and tile["more"] == "Auto chords: its versions and downloads"
     drawer = attribute_of(dom, "data-drawer")
-    assert [d["text"] for d in drawer["files"]] == ["PDF", "Text"] and drawer["parts"] == []
+    assert [d["text"] for d in drawer["files"]] == ["PDF", "Text"] and drawer["parts"] == ["auto"]
+    assert [(r["ver"], r["acts"]) for r in drawer["rows"]] == [("Auto chords", [])]  # the recording it came from
 
 
 # --- the foot -------------------------------------------------------------------------------------------------
@@ -550,7 +545,7 @@ def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(co
     card, drawer = attribute_of(dom, "data-card"), attribute_of(dom, "data-drawer")
     assert card["foot"] == ["Add to a songbook…"]  # no Fetch again, no Remove
     assert attribute_of(dom, "data-forms") == 0
-    assert all("Use this one" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
+    assert all("Use" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
     assert drawer["command"].startswith("caracole versions --keep-more ")
 
 
@@ -710,25 +705,24 @@ openCard("Hotel California");
 drawerOf("Hotel California", "sheet");
 const d = cardOf(lineOf("Hotel California")).querySelector(".drawer");
 const box = (n) => { const b = n.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };
-note("room", { close: box(d.querySelector(".drawer-close")),
-  files: Array.from(d.querySelectorAll(".drawer-files > *")).map(box), drawer: box(d) });
+note("room", { close: box(d.querySelector(".drawer-close")), list: box(d.querySelector(".vrows")),
+  files: Array.from(d.querySelectorAll(".drawer-files > *")).map(box), drawer: box(d),
+  first: box(d.querySelector(".vrows > .vrow .vbtns")) });
 """
 
 
 @pytest.mark.parametrize(("size", "touch"), [("390,844", True), ("1280,900", False)])
 def test_a_drawers_downloads_leave_room_for_its_close_and_wrap_under_it(conn, cfg, tmp_path, size, touch):
-    # The ✕ at the drawer's top right is in the way of its downloads' first row alone: they never lie under it, and on
-    # a phone's touch screen the sheet's Download, PDF, Text, ChordPro and its export take two rows, not three.
+    # The ✕ at the drawer's top right: no download lies under it, nor the first row's action; the downloads come
+    # last, under the list (the card pass of 2026-12-01).
     hotel(conn, cfg)
     room = attribute_of(run(conn, cfg, tmp_path, CLOSE_ROOM, controls=SERVED, size=size, touch=touch), "data-room")
     cl, cr, ct, cb = room["close"]
     assert not [f for f in room["files"] if f[0] < cr and f[1] > cl and f[2] < cb and f[3] > ct], room
     assert all(f[1] <= room["drawer"][1] for f in room["files"]), room  # inside it
-    mids = sorted((f[2] + f[3]) / 2 for f in room["files"])
-    rows = [m for n, m in enumerate(mids) if n == 0 or m - mids[n - 1] > 8]  # each row's first middle
-    if touch:
-        assert len(rows) == 2, room
-        assert abs(rows[0] - (ct + cb) / 2) <= 2, room  # the first row level with the ✕
+    assert all(f[2] >= room["list"][3] - 0.5 for f in room["files"]), room  # last
+    f = room["first"]
+    assert not (f[0] < cr and f[1] > cl and f[2] < cb and f[3] > ct), room
 
 
 # --- the card at the pane's width: as it reads in place ------------------------------------------------------
@@ -738,9 +732,9 @@ const line = openCard("Hotel California");  // from 1200 px its card goes into l
 const card = cardOf(line), pane = document.getElementById("card-pane");
 drawerOf("Hotel California", "sheet");
 const box = (n) => n.getBoundingClientRect();
-const row = card.querySelector('.drawer-part[data-source="ug"] .vrow');
+const row = card.querySelector('.drawer .vrow[data-source="ug"]');
 note("pane", { inPane: pane.contains(card), width: pane.clientWidth, outer: pane.offsetWidth, wide: pane.scrollWidth,
-  stacked: box(row.querySelector(".vbtns")).top >= box(row.querySelector(".ver")).bottom - 0.5,
+  inline: box(row.querySelector(".vbtns")).top < box(row.querySelector(".ver")).bottom,
   buttons: Array.from(card.querySelectorAll(".vrow .vbtns > *")).map((b) => Math.round(box(b).height)),
   rows: Array.from(card.querySelectorAll(".tile")).map((t) => Math.round(box(t).height)) });
 """
@@ -749,13 +743,13 @@ note("pane", { inPane: pane.contains(card), width: pane.clientWidth, outer: pane
 @pytest.mark.parametrize("controls", [SERVED, None], ids=["served", "file"])
 @pytest.mark.parametrize("size", ["1200,900", "1280,900", "1440,900"])
 def test_the_card_fits_the_laptops_pane_on_a_wide_screen(conn, cfg, tmp_path, size, controls):
-    # In the pane a card is as narrow as a phone's: its version rows stacked (their words, then their buttons, each
-    # on one line), its tiles a row each, nothing wider than the pane, whatever the window.
+    # In the pane a card is as narrow as a phone's: a version's row its mark, its words and its one action side by
+    # side (the card pass of 2026-12-01), its tiles a row each, nothing wider than the pane, whatever the window.
     hotel(conn, cfg)
     pane = attribute_of(run(conn, cfg, tmp_path, PANE, controls=controls, size=size), "data-pane")
     assert pane["inPane"] and 400 <= pane["outer"] <= 480 and pane["wide"] <= pane["width"], pane
-    assert pane["stacked"] is True and all(h <= 48 for h in pane["rows"]), pane
-    assert pane["buttons"] and all(h <= 32 for h in pane["buttons"]), pane  # "Use this one" never wraps
+    assert pane["inline"] is True and all(h <= 48 for h in pane["rows"]), pane
+    assert pane["buttons"] and all(h <= 32 for h in pane["buttons"]), pane  # "Use" never wraps
 
 
 WIDE_ROWS = """
@@ -823,7 +817,7 @@ const behind = (n) => { for (let at = n; at; at = at.parentElement) { const c = 
 const ratio = (n) => { const [hi, lo] = [lum(rgb(getComputedStyle(n).color)), lum(behind(n))].sort((a, b) => b - a);
   return Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100; };
 const reads = {};
-for (const sel of [".tile-name", ".tile-from", ".drawer-files .lead", ".drawer .dl", ".drawer-said", ".vrow .ver",
+for (const sel of [".tile-name", ".tile-from", ".drawer .dl", ".dflt", ".vrow .ver",
   ".vrow .stars", ".vrow .note", ".inuse", ".drawer-rest", ".card-label", ".facts", ".btn.remove", ".tile-ico",
   ".line-plays .play", ".line-plays .play .n"]) {
   const n = (sel.startsWith(".line-plays") ? lineOf("Hotel California") : cardOf(lineOf("Hotel California"))).querySelector(sel);
@@ -962,7 +956,8 @@ def versions_served(cfg):
     queue.stop()
 
 
-UG, LC = '.drawer-part[data-source="ug"]', '.drawer-part[data-source="lacuerda"]'  # the sheet drawer's parts
+# The sheet drawer's rows of each source (one list since the card pass of 2026-12-01), and UG's rest under them.
+UG, LC, REST = '.drawer .vrow[data-source="ug"]', '.drawer .vrow[data-source="lacuerda"]', ".drawer .drawer-rest"
 
 
 def drawer_of(browser, song):
@@ -989,10 +984,10 @@ def test_use_this_one_posts_choose_with_the_tab(conn, cfg, versions_served, brow
     song = hotel(conn, cfg)
     browser.open(base)
     item = drawer_of(browser, song)
-    assert browser.js(f"[...document.querySelectorAll('{card(browser, item)} {UG} .vrow')].map((r) => "
+    assert browser.js(f"[...document.querySelectorAll('{card(browser, item)} {UG}')].map((r) => "
                       "[...r.querySelectorAll('.vbtns button, .vbtns .inuse')].map((b) => b.textContent))") == [
-        ["In use"], ["Use this one"], ["Use this one"]]
-    press(browser, item, "Use this one", UG)
+        ["In use"], ["Use"], ["Use"]]
+    press(browser, item, "Use", UG)
     assert posts.next(0) == ("/versions/choose", {"csrf": "tok", "song": str(song.id), "identity": song.key, "tab": "46191"})
     # Its request shows on the song's line, as a lookup's does.
     assert browser.wait(f"!!document.querySelector('{item} .progress')?.textContent")
@@ -1011,12 +1006,12 @@ def test_fetch_them_posts_keep_more_and_says_fetch_n_more(conn, cfg, versions_se
     update_song(conn, few.id, status="found")
     browser.open(base)
     item = drawer_of(browser, song)
-    rest = f"document.querySelector('{card(browser, item)} {UG} .drawer-rest')"
-    assert browser.js(f"{rest}.querySelector('.rest-said').textContent") == "10 more on UG, not kept"
+    rest = f"document.querySelector('{card(browser, item)} {REST}')"
+    assert browser.js(f"{rest}.querySelector('.rest-said').textContent") == "+10 on UG"
     assert browser.js(f"{rest}.querySelector('button').getAttribute('aria-label')") == (
         "Fetch 6 more versions of Hotel California from UG")
     other = drawer_of(browser, few)
-    assert browser.js(f"[...document.querySelectorAll('{card(browser, other)} {UG} .drawer-rest button')]"
+    assert browser.js(f"[...document.querySelectorAll('{card(browser, other)} {REST} button')]"
                       ".map((b) => b.textContent)") == ["Fetch them"]
     press(browser, item, "Fetch 6 more")
     assert posts.next(0) == ("/versions/keep-more", {"csrf": "tok", "song": str(song.id), "identity": song.key})
@@ -1035,39 +1030,51 @@ def test_after_keep_more_the_drawer_counts_again_from_the_jobs_view(conn, cfg, v
     assert browser.js(f"document.querySelector('{card(browser, item)} .drawer').hidden") is True  # closed, as it was drawn again
     browser.click(card(browser, item) + " .tile-sheet > button.tile-more")
     assert browser.wait(f"!document.querySelector('{card(browser, item)} .drawer').hidden")
-    assert browser.js(f"document.querySelector('{card(browser, item)} {UG} .drawer-said').textContent") == (
-        "13 on UG · 5 in your logbook")
-    assert browser.js(f"document.querySelector('{card(browser, item)} {UG} .drawer-rest .rest-said').textContent") == (
-        "8 more on UG, not kept")
-    assert browser.js(f"document.querySelectorAll('{card(browser, item)} {UG} .vrow').length") == 5
+    assert browser.js(f"document.querySelector('{card(browser, item)} {REST} .rest-said').textContent") == "+8 on UG"
+    assert browser.js(f"document.querySelectorAll('{card(browser, item)} {UG}').length") == 5
 
 
-def test_back_to_caracoles_pick_only_when_pinned(conn, cfg, versions_served, browser):
-    from caracole.overrides import add_pin
+PINNED = """
+// A song whose sheet is a UG version you chose (a [pin]: Ver 4, chosen), caracole's own pick (rank 1: Ver 3) another.
+const kit = caracoleRows({}), card = caracoleCard({}, kit);
+const made = (label) => { const b = document.createElement("button"); b.textContent = label; b.dataset.made = label;
+  return b; };
+const s = { id: 1, title: "Song", artist: "Band", instruments: [], files: [{ name: "sheet.txt", href: "a/sheet.txt",
+  primary: true }], source: "ug", versions: { pinned: true, total: 2, rest: 0, list: [
+    { number: 3, rank: 1, chosen: false, rating: 4.8, votes: 900, href: "a/version-3.html" },
+    { number: 4, rank: 2, chosen: true, rating: 4.7, votes: 90, href: "a/sheet.html" }] } };
+const tiles = card.tiles(s, { acts: { clear: () => made("clear"), choose: () => made("choose") } });
+document.body.appendChild(tiles);
+tiles.querySelector(".tile-sheet > button.tile-more").click();
+note("pinned", Array.from(tiles.querySelectorAll(".drawer .vrow")).map((r) => ({ ver: r.querySelector(".ver").textContent,
+  dflt: r.querySelector(".dflt") ? r.querySelector(".dflt").title : null,
+  acts: Array.from(r.querySelectorAll(".vbtns > *")).map((b) => b.dataset.made || b.textContent) })));
+note("words", tiles.querySelector(".drawer").textContent);
+"""
 
+
+def test_the_default_rows_use_takes_your_choice_out_and_nothing_says_back_to_our_pick(conn, cfg, tmp_path):
+    # No Back to our pick anywhere (the card pass of 2026-12-01): caracole's own pick is the row marked default, and
+    # while you chose another (a [pin]) its Use takes your choice out (acts.clear, /versions/clear), never pins it.
+    dom = run(conn, cfg, tmp_path, PINNED)
+    assert attribute_of(dom, "data-pinned") == [
+        {"ver": "Ver 3", "dflt": "caracole's pick: the best rated version with the most of the lyrics", "acts": ["clear"]},
+        {"ver": "Ver 4", "dflt": None, "acts": ["In use"]}]
+    assert "Back" not in attribute_of(dom, "data-words") and "our pick" not in attribute_of(dom, "data-words")
+
+
+def test_lacuerda_use_posts_the_lookup_with_its_page(conn, cfg, versions_served, browser):
     base, posts, _ = versions_served
     song = hotel(conn, cfg)
     browser.open(base)
     item = drawer_of(browser, song)
-    assert browser.js(f"document.querySelector('{card(browser, item)} .drawer').textContent").count("Back") == 0
-    add_pin(cfg.overrides_file, song.display, ["https://tabs.ultimate-guitar.com/tab/eagles/hotel-california-chords-46191"])
-    browser.open(base)
-    item = drawer_of(browser, song)
-    press(browser, item, "Back to our pick", UG + " .drawer-head")
-    assert posts.next(0) == ("/versions/clear", {"csrf": "tok", "song": str(song.id), "identity": song.key})
-
-
-def test_lacuerda_use_this_one_posts_the_lookup_with_its_page(conn, cfg, versions_served, browser):
-    base, posts, _ = versions_served
-    song = hotel(conn, cfg)
-    browser.open(base)
-    item = drawer_of(browser, song)
-    press(browser, item, "Use this one", LC)
+    press(browser, item, "Use", LC)
     assert posts.next(0) == ("/lookup", {"csrf": "tok", "song": str(song.id), "identity": song.key, "lacuerda": LACUERDA[0]})
 
 
-def test_lacuerda_use_this_one_waits_for_a_pin_to_go(conn, cfg, versions_served, browser):
-    # A UG version chosen (a [pin]) outranks a LaCuerda pick: its Use this one would do nothing until the pin goes.
+def test_while_a_ug_version_is_chosen_lacuerdas_rows_have_no_use(conn, cfg, versions_served, browser):
+    # A UG version chosen (a [pin]) outranks a LaCuerda pick: its Use would do nothing until the pin goes, which the
+    # default row's Use does; no note and no Back to our pick.
     from caracole.overrides import add_pin
 
     base, posts, _ = versions_served
@@ -1076,15 +1083,10 @@ def test_lacuerda_use_this_one_waits_for_a_pin_to_go(conn, cfg, versions_served,
     browser.open(base)
     item = drawer_of(browser, song)
     buttons = f"[...document.querySelectorAll('{card(browser, item)} {LC} button')].map((b) => b.textContent)"
-    assert "Use this one" not in browser.js(buttons)
-    # Its note says where the one Back to our pick is: the UG part's, above it, never a second button of its own.
-    assert "Back to our pick" not in browser.js(buttons)
-    assert browser.js(f"document.querySelector('{card(browser, item)} {LC} .pin-note').textContent") == (
-        "Your UG choice is in use: Back to our pick, above, first.")
+    assert browser.js(buttons) == []
+    assert browser.js(f"document.querySelector('{card(browser, item)} .drawer .pin-note')") is None
     every = f"[...document.querySelectorAll('{card(browser, item)} .drawer button')].map((b) => b.textContent)"
-    assert browser.js(every).count("Back to our pick") == 1
-    press(browser, item, "Back to our pick", UG)
-    assert posts.next(0) == ("/versions/clear", {"csrf": "tok", "song": str(song.id), "identity": song.key})
+    assert "Back to our pick" not in browser.js(every)
 
 
 # --- a calm card ------------------------------------------------------------------------------------------------
@@ -1101,7 +1103,7 @@ const probe = (v) => { const s = document.createElement("span"); s.style.color =
 const tile = card.querySelector(".tile.open"), drawer = card.querySelector(".drawer");
 note("calm", { tile: [getComputedStyle(tile).borderTopStyle, getComputedStyle(tile).borderBottomStyle],
   drawer: getComputedStyle(drawer).borderLeftColor, border: probe("var(--border)"), accent: probe("var(--accent)"),
-  weights: [".tile-name", ".drawer-what"].map((s) => getComputedStyle(card.querySelector(s)).fontWeight),
+  weights: [".tile-name", ".drawer .vrow .ver"].map((s) => getComputedStyle(card.querySelector(s)).fontWeight),
   radii: [...new Set(parts.map((n) => getComputedStyle(n).borderTopLeftRadius))].sort() });
 """
 

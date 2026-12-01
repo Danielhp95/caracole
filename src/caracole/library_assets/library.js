@@ -1298,7 +1298,7 @@
     return /^https:[/][/]/i.test(url) ? url : "";
   };
   // Under a song's chevron, served: Fetch again, for a song with its sheet (a wanted one has Fetch now), and Use
-  // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use this one
+  // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use
   // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
   // (its line says how that goes, and the line is drawn again once it is over).
   // Fetch again is an icon in the foot (the owner's pick 3.a of 2026-12-01: its name and tooltip its words); Use
@@ -1312,7 +1312,7 @@
       form.querySelector("button").classList.add("icon");
       box.appendChild(form);
     }
-    // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the drawer's Back to our pick the way.
+    // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the default row's Use the way.
     const lacuerda = s.versions && s.versions.pinned ? "" : lacuerdaOf(s);
     const extra = lacuerda && !card.lacuerdaInDrawer(s, lacuerda)
       ? { href: lacuerda, from: s.lacuerdaSheet === lacuerda ? "your pick" : "found by your search" } : null;
@@ -2232,10 +2232,10 @@
     return form;
   };
   // What a card's drawers do with a song's versions (card.js ``acts``), each made when its drawer opens. Served,
-  // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use this one
-  // (``caracole versions --choose``, a [pin]), Back to our pick (``--clear``), Fetch them (``--keep-more``,
-  // "Fetch 6 more" when more are left than one lookup keeps), and LaCuerda's Use this one, the lookup that keeps
-  // that LaCuerda sheet. From the file, which can ask nothing, the command that fetches the versions not kept.
+  // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use
+  // (``caracole versions --choose``, a [pin]), the default row's Use while you chose another (``--clear``), Fetch
+  // them (``--keep-more``, "Fetch 6 more" when more are left than one lookup keeps), and a LaCuerda row's Use, the
+  // lookup that keeps that LaCuerda sheet. From the file, which can ask nothing, the command that fetches the versions not kept.
   const drawerActs = (s) => {
     if (!server) return { keepMoreCommand: "caracole versions --keep-more " + shellNames(String(s.display)) };
     const id = Number(s.id);
@@ -2246,12 +2246,13 @@
       return s.status !== "ignored" && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked));
     };
     return {
-      choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use this one", "Use " + ver + " of " + names,
+      choose: (v, ver) => (free() ? versionsForm(s, "/versions/choose", "Use", "Use " + ver + " of " + names,
         "Makes it the sheet the title opens: a [pin] in overrides.toml",
         { tab: String(v.tab) }) : null),
-      clear: () => (free() ? versionsForm(s, "/versions/clear", "Back to our pick",
-        "Back to our pick for " + names,
-        "Takes your choice out of [pin]. We pick the sheet again.") : null),
+      // The default row's Use while you chose another: your choice taken out of [pin] (no Back to our pick: the card
+      // pass of 2026-12-01), never a pin of the default.
+      clear: () => (free() ? versionsForm(s, "/versions/clear", "Use", "Use caracole's pick for " + names,
+        "Takes your choice out of [pin]: caracole picks the sheet again") : null),
       keepMore: (rest, n) => {
         if (!free() || !(n > 0)) return null;
         const some = n < rest;
@@ -2260,7 +2261,7 @@
           title + " from UG",
           "Keeps them beside the sheet, 1 request each");
       },
-      useLaCuerda: (x, ver) => (free() ? lookupForm(s, "Use this one", "Use LaCuerda's " + ver + " of " + names,
+      useLaCuerda: (x, ver) => (free() ? lookupForm(s, "Use", "Use LaCuerda's " + ver + " of " + names,
         "Fetches the song and keeps this LaCuerda sheet", String(x.href)) : null),
     };
   };

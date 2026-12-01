@@ -44,17 +44,6 @@ const caracoleCard = (icons, rows) => {
     return node;
   };
   const percent = (share) => Math.round(Number(share) * 100) + "%";
-  // How much of the song's lyrics a sheet has, as caracole scored it (coverage.py): every line, or its share; ""
-  // for one never scored. Enough to count as whole (``complete``, rank.py's threshold): in the found colour.
-  const lyricsShare = (complete, coverage) => {
-    if (typeof coverage !== "number") return "";
-    const said = coverage >= 0.995 ? "All the lyrics" : percent(coverage) + " of the lyrics";
-    return complete === true ? el("b", null, said) : said;
-  };
-  // A version's rating with its votes, as the sheet's versions list writes it: "★ 4.85 (12,629)", "New" for none.
-  const rated = (v) => typeof v.rating === "number" && isFinite(v.rating) && Number(v.votes) > 0
-    ? "★ " + v.rating.toFixed(2) + " (" + Number(v.votes).toLocaleString("en") + ")" : "New";
-
   // A tile's rating: one decimal, no votes ("★ 4.8"); none for a version with no votes (its drawer says New).
   const starsOf = (v) => (typeof v.rating === "number" && isFinite(v.rating) && Number(v.votes) > 0
     ? "★ " + v.rating.toFixed(1) : "");
@@ -87,50 +76,53 @@ const caracoleCard = (icons, rows) => {
     return groups;
   };
 
-  // --- a tile's drawer: a part a source of its versions --------------------------------------------------------
-  // A part's head (the source's mark, what it lists, what it counts, and its ``extra``: Back to our pick, the pin's
-  // note), then a row a version: a { ver, stars, note, actions, cls } versionRow draws, each of ``note`` and
-  // ``actions`` a Node or a text.
-  const drawerHead = (source, what, said, extra) => {
-    const head = el("div", "drawer-head");
-    const mark = sourceMark(source);
-    if (mark) head.appendChild(mark);
-    head.appendChild(el("h4", "drawer-what", what));
-    if (said) head.appendChild(el("span", "drawer-said", said));
-    for (const node of listOf(extra)) if (node) head.appendChild(node);
-    return head;
-  };
+  // --- a tile's drawer: one list (the owner's card pass of 2026-12-01) -------------------------------------------
+  // A row a version or a file, its site's mark first, its name a link that opens it (the whole row its target: a
+  // LaCuerda row its page, in a new tab, ↗ in its tooltip), what you'd choose it by, and one short action: Use, or ✓
+  // on the one in use (a file's ⬇, a recording's ▶). ``r``: { source, ver, href, how, said, stars, note, dflt,
+  // actions, cls }; ``note`` and ``actions`` Nodes or texts; ``dflt``, caracole's own pick ("default").
+  const DEFAULT_SAID = "caracole's pick: the best rated version with the most of the lyrics";
   const versionRow = (r) => {
     const row = el("li", "vrow" + (r.cls ? " " + r.cls : ""));
-    row.appendChild(el("span", "ver", r.ver));
-    const stars = el("span", "stars");
-    const cut = String(r.stars || "").indexOf(" (");
-    if (r.stars === "New") stars.appendChild(el("span", "new", "New"));
-    else if (!r.stars) { /* a file with no rating: an empty cell */ }
-    else if (cut < 0) stars.appendChild(el("b", null, r.stars));
-    else {
-      stars.appendChild(el("b", null, r.stars.slice(0, cut)));
-      stars.appendChild(document.createTextNode(r.stars.slice(cut)));
+    if (r.source) row.dataset.source = r.source;
+    const mark = el("span", "vmark");
+    const m = r.source ? sourceMark(r.source) : null;
+    if (m) mark.appendChild(m);
+    row.appendChild(mark);
+    const main = row.appendChild(el("span", "vmain"));
+    if (r.href) {
+      const ver = anchor(r.href, "ver", r.how || {});
+      ver.textContent = r.ver;
+      if (r.said) ver.setAttribute("aria-label", r.said);
+      ver.title = (r.said || r.ver) + (r.how && r.how.external ? " ↗" : "");
+      main.appendChild(ver);
+    } else {
+      main.appendChild(el("span", "ver", r.ver));
     }
-    row.appendChild(stars);
-    const note = el("span", "note");
+    if (r.dflt) {
+      const d = main.appendChild(el("span", "dflt", "default"));
+      d.title = DEFAULT_SAID;
+    }
+    const stars = main.appendChild(el("span", "stars"));
+    if (r.stars === "New") stars.appendChild(el("span", "new", "New"));
+    else if (r.stars) stars.appendChild(el("b", null, r.stars));
+    const note = main.appendChild(el("span", "note"));
     listOf(r.note).filter(Boolean).forEach((part, n) => {
-      if (n) note.appendChild(document.createTextNode(" · "));
+      if (n || stars.textContent) note.appendChild(document.createTextNode(n ? " · " : ""));
       note.appendChild(part instanceof Node ? part : document.createTextNode(String(part)));
     });
-    if (note.textContent) note.title = note.textContent;
-    row.appendChild(note);
     const acts = el("span", "vbtns");
     for (const node of listOf(r.actions)) if (node) acts.appendChild(node);
     row.appendChild(acts);
     return row;
   };
-  const inUse = () => withGlyph(el("span", "inuse"), "check", "In use");
-  const openLink = (href, said, how) => {
-    const a = anchor(href, "btn small go", how);
-    a.textContent = how && how.external ? "Its page ↗" : "Open";
-    a.setAttribute("aria-label", said);
-    return a;
+  // ✓ on the one in use, its words a screen reader's.
+  const inUse = () => {
+    const box = el("span", "inuse");
+    box.appendChild(glyph("check"));
+    box.appendChild(el("span", "visually-hidden", "In use"));
+    box.title = "In use";
+    return box;
   };
   const downloadLink = (f, label, said) => {
     const a = anchor(f.href, "dl", { download: typeof f.download === "string" ? f.download : "" });
@@ -139,43 +131,60 @@ const caracoleCard = (icons, rows) => {
     a.title = said;
     return a;
   };
+  // A file's own ⬇ in its row, its words its name and its tooltip.
+  const downloadIcon = (f, said) => {
+    const a = anchor(f.href, "dl dl-icon", { download: typeof f.download === "string" ? f.download : "" });
+    a.appendChild(glyph("download"));
+    a.setAttribute("aria-label", said);
+    a.title = said;
+    return a;
+  };
+  // A version's rating as a row says it: "★ 4.85 · 12.6k" (votes shortened), "New" for none.
+  const votes = (n) => (n < 1000 ? String(n) : (Math.round(n / 100) / 10).toString().replace(/[.]0$/, "") + "k");
+  const rowStars = (v) => (typeof v.rating === "number" && isFinite(v.rating) && Number(v.votes) > 0
+    ? "★ " + v.rating.toFixed(2) + " · " + votes(Number(v.votes)) : "New");
+  // How much of the song's lyrics a sheet has, as a row says it: "All the lyrics", "87% lyrics"; "" never scored.
+  const rowShare = (complete, coverage) => {
+    if (typeof coverage !== "number") return "";
+    const said = coverage >= 0.995 ? "All the lyrics" : percent(coverage) + " lyrics";
+    return complete === true ? el("b", null, said) : said;
+  };
 
-  // Whether the sheet's drawer has a part of Ultimate Guitar's versions (``versions``, the data's): UG has some, or
+  // Whether the sheet's drawer has rows of Ultimate Guitar's versions (``versions``, the data's): UG has some, or
   // caracole keeps some.
   const ugListed = (v) => Boolean(v && typeof v === "object" && (Number(v.total) > 0 || listOf(v.list).length));
-  // Ultimate Guitar's versions of the sheet (the data's ``versions``): the kept ones in rank order, the one in use,
-  // and the rest counted, with what fetches them (``acts``).
-  const ugDrawer = (s, part, acts) => {
+  // Ultimate Guitar's versions of the sheet (the data's ``versions``), in rank order: ✓ on the one in use, Use on the
+  // others (``acts.choose``, a [pin]); caracole's own pick (rank 1) marked default, whose Use, while you chose another,
+  // takes your choice out (``acts.clear``: no Back to our pick, the card pass of 2026-12-01); then the rest counted,
+  // with what fetches them (``acts.keepMore``, or the file's command).
+  const ugRows = (s, ol, acts) => {
     const v = s.versions;
     const list = listOf(v.list).filter((x) => x && typeof x === "object");
     const title = String(s.title);
-    const ukulele = listOf(s.instruments).indexOf("ukulele") >= 0;
-    const extra = [];
-    if (v.pinned && acts.clear) extra.push(acts.clear());
-    part.appendChild(drawerHead("ug", "UG · " + (ukulele ? "ukulele chords" : "chord sheets"),
-      Number(v.total || 0).toLocaleString("en") + " on UG · " + list.length + " in your logbook", extra));
-    const ol = el("ol", "vrows");
+    const first = list.reduce((best, x) => (best === null || Number(x.rank) < Number(best.rank) ? x : best), null);
     for (const x of list) {
       const ver = "Ver " + (Number(x.number) || "?");
-      const share = lyricsShare(x.complete, x.coverage);
+      const dflt = x === first;
       const note = [];
       if (x.gone) note.push("gone from UG");
-      if (typeof x.label === "string" && x.label) note.push(x.label.charAt(0).toUpperCase() + x.label.slice(1));
+      // What differs ("Acoustic"), never the type a tile says already ("Chords").
+      if (typeof x.label === "string" && x.label && !/^(chords|ukulele chords)$/i.test(x.label)) {
+        note.push(x.label.charAt(0).toUpperCase() + x.label.slice(1));
+      }
+      const share = rowShare(x.complete, x.coverage);
       if (share) note.push(share);
       if (x.note) note.push(String(x.note));
-      if (x.chosen) note.push(v.pinned ? "your choice" : "our pick");
       const actions = [];
       if (x.chosen) actions.push(inUse());
+      else if (dflt && v.pinned && acts.clear) actions.push(acts.clear());
       else if (!x.gone && acts.choose) actions.push(acts.choose(x, ver));
-      actions.push(openLink(x.href, "Open " + ver + " of " + title));
-      ol.appendChild(versionRow({ ver, stars: rated(x), note, actions,
-        cls: (x.chosen ? "cur" : "") + (x.gone ? " gone" : "") }));
+      ol.appendChild(versionRow({ source: "ug", ver, href: x.href, said: "Open " + ver + " of " + title,
+        stars: rowStars(x), note, dflt, actions, cls: (x.chosen ? "cur" : "") + (x.gone ? " gone" : "") }));
     }
-    part.appendChild(ol);
     const rest = Number(v.rest) || 0;
     if (rest > 0) {
-      const more = el("div", "drawer-rest");
-      more.appendChild(el("span", "rest-said", rest + " more on UG, not kept"));
+      const more = el("li", "drawer-rest");
+      more.appendChild(el("span", "rest-said", "+" + rest + " on UG"));
       const fetch = acts.keepMore ? acts.keepMore(rest, Number(v.keepMore) || 0) : null;
       if (fetch) {
         more.appendChild(fetch);
@@ -184,75 +193,76 @@ const caracoleCard = (icons, rows) => {
         said.appendChild(el("code", null, acts.keepMoreCommand));
         more.appendChild(said);
       }
-      part.appendChild(more);
+      ol.appendChild(more);
     }
   };
-  // The LaCuerda sheets caracole met for the song (``lacuerdaVersions``), best first: each its page on LaCuerda, its
-  // share of the lyrics, and In use for the sheet, else what keeps it (``acts.useLaCuerda``). A UG version you chose
-  // (a [pin]) outranks a LaCuerda pick: while one does, its part says so and keeps none; what takes the pin out is the
-  // UG part's Back to our pick, right above it, which its note points to (one button in the drawer), or its own when
-  // the drawer has no UG part.
+  // The LaCuerda sheets caracole met for the song (``lacuerdaVersions``), best first: each a row that opens its page on
+  // LaCuerda, its share of the lyrics, ✓ for the sheet, else Use (``acts.useLaCuerda``). A UG version you chose (a
+  // [pin]) outranks them: while one does, none has a Use (the default row's Use takes the choice out first).
   // ``extra``: a LaCuerda sheet it doesn't list ({ href, from }: your [lacuerda] pick not fetched yet, or one the bar's
-  // search found), a row of its own first, "LaCuerda · your pick", with its Use this one (the card pass of 2026-12-01:
-  // the foot's Use LaCuerda's sheet, here beside the sheets it would stand with).
-  const lacuerdaDrawer = (s, part, acts, extra) => {
+  // search found), a row of its own first, "LaCuerda · your pick", with its Use (the card pass of 2026-12-01: the
+  // foot's Use LaCuerda's sheet, here beside the sheets it would stand with).
+  const lacuerdaRows = (s, ol, acts, extra) => {
     const met = listOf(s.lacuerdaVersions).filter((x) => x && typeof x === "object");
     const title = String(s.title);
-    const pinned = Boolean(s.versions && s.versions.pinned) && Boolean(acts.useLaCuerda);
-    const notes = [];
-    if (pinned && ugListed(s.versions)) {
-      notes.push(el("p", "pin-note", "Your UG choice is in use: Back to our pick, above, first."));
-    } else if (pinned) {
-      notes.push(el("p", "pin-note", "Your UG choice is in use. Back to our pick first."));
-      if (acts.clear) notes.push(acts.clear());
-    }
-    part.appendChild(drawerHead("lacuerda", "LaCuerda · chord sheets", many(met.length, "version") + " seen",
-      notes));
-    const ol = el("ol", "vrows");
+    const pinned = Boolean(s.versions && s.versions.pinned);
+    const external = { external: true };
     if (extra) {
-      const use = acts.useLaCuerda ? acts.useLaCuerda(extra, "sheet") : null;
-      ol.appendChild(versionRow({ ver: "LaCuerda · " + extra.from, note: [], cls: "lc-extra",
-        actions: [use, openLink(extra.href, "LaCuerda's sheet of " + title + " on LaCuerda, new tab", { external: true })]
-          .filter(Boolean) }));
+      const use = acts.useLaCuerda && !pinned ? acts.useLaCuerda(extra, "sheet") : null;
+      ol.appendChild(versionRow({ source: "lacuerda", ver: "LaCuerda · " + extra.from, href: extra.href, how: external,
+        said: "LaCuerda's sheet of " + title + " on LaCuerda, new tab", cls: "lc-extra", actions: [use] }));
     }
     met.forEach((x, n) => {
-      const ver = "Version " + (n + 1);
+      const ver = met.length > 1 ? "Ver " + (n + 1) : "LaCuerda";
       const actions = [];
       if (x.sheet) actions.push(inUse());
-      else if (acts.useLaCuerda && !pinned) actions.push(acts.useLaCuerda(x, ver));
-      actions.push(openLink(x.href, ver + " of " + title + " on LaCuerda, new tab", { external: true }));
-      ol.appendChild(versionRow({ ver, note: [lyricsShare(null, x.coverage) || "not scored"], actions,
-        cls: x.sheet ? "cur" : "" }));
+      else if (acts.useLaCuerda && !pinned) actions.push(acts.useLaCuerda(x, ver === "LaCuerda" ? "sheet" : ver));
+      ol.appendChild(versionRow({ source: "lacuerda", ver, href: x.href, how: external,
+        said: (ver === "LaCuerda" ? "LaCuerda's sheet" : ver) + " of " + title + " on LaCuerda, new tab",
+        note: [rowShare(null, x.coverage) || "not scored"], actions, cls: x.sheet ? "cur" : "" }));
     });
-    part.appendChild(ol);
   };
-  // The auto sheet beside a human one (``autoSheet``): its viewer, and its files.
-  const autoDrawer = (s, part) => {
-    const a = s.autoSheet;
+  // The auto chords beside a human sheet, or alone (``autoSheet``; the sheet's own for an auto sheet alone): a row
+  // that opens them, its mark the audio's (YT for YouTube's, ♪ for your own), its name and length where the card says
+  // them (``autoAudio``: a video's title and "video ↗", a file's name, its ▶ where that file is on this device, else
+  // "not on this device"). No Use: caracole has no way yet to make the auto chords the sheet in use.
+  const autoRows = (s, ol, href, acts) => {
+    const a = s.autoAudio && typeof s.autoAudio === "object" ? s.autoAudio : null;
     const title = String(s.title);
-    part.appendChild(drawerHead("auto", "Auto sheet · from the recording", "made by us from the audio"));
-    const ol = el("ol", "vrows");
-    const downloads = listOf(a.files).filter((f) => f && f.href)
-      .map((f) => downloadLink(f, String(f.label), "Download the auto sheet's " + String(f.label) + " of " + title));
-    ol.appendChild(versionRow({ ver: "Auto sheet", note: downloads.length ? downloads : [],
-      actions: [openLink(a.href, "Open the auto sheet of " + title)] }));
-    part.appendChild(ol);
+    const youtube = (a && a.kind === "youtube") || s.source === "youtube";
+    const note = [];
+    const actions = [];
+    if (a && Number(a.seconds) > 0) {
+      const sec = Math.round(Number(a.seconds));
+      note.push(Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"));
+    }
+    if (a && youtube && typeof a.href === "string" && /^https:[/][/]/.test(a.href)) {
+      const video = anchor(a.href, "video", { external: true });
+      video.textContent = "video ↗";
+      video.title = "The video on YouTube, new tab";
+      note.push(video);
+    } else if (a && !youtube && a.here !== true) {
+      note.push("not on this device");
+    } else if (a && !youtube && acts.play) {
+      actions.push(acts.play(s, a));
+    }
+    ol.appendChild(versionRow({ source: youtube ? "youtube" : "auto", ver: a && a.name ? String(a.name) : "Auto chords",
+      href, said: "Open the auto chords of " + title, note, actions, cls: "auto-row" + (a && !youtube && a.here !== true
+        ? " absent" : "") }));
   };
-  // One source's files of a tile (``group``): a row each, its label, Open where the page shows it, and Download.
-  const filesDrawer = (s, part, t, group) => {
+  // One source's files of a tile (``group``): a row each, its name (a Guitar Pro file's, else "Tab 1"), opening it
+  // where the page shows it, and its own ⬇.
+  const fileRows = (s, ol, t, group) => {
     const title = String(s.title);
-    part.appendChild(drawerHead(group.source, nameOf(group.source) + " · " + t.plural,
-      many(group.files.length, t.unit)));
-    const ol = el("ol", "vrows");
     for (const f of group.files) {
       const label = plainLabel(f);
-      const actions = [];
       const opens = t.opener ? t.opener(f) : null;
-      if (opens) actions.push(openLink(opens.href, "Open " + label + " of " + title, opens));
-      actions.push(downloadLink(f, "Download", "Download " + label + " of " + title));
-      ol.appendChild(versionRow({ ver: label, note: [String(f.name)], actions }));
+      const ver = t.kind === "guitar" ? String(f.name) : label.replace(/^(Harmonica tab|Game music tab|Score)\s*/, "Tab ");
+      ol.appendChild(versionRow({ source: group.source, ver: t.kind === "score" ? label : ver,
+        href: opens ? opens.href : f.href, how: opens || { download: typeof f.download === "string" ? f.download : "" },
+        said: (opens ? "Open " : "Download ") + label + " of " + title,
+        actions: [downloadIcon(f, "Download " + label + " of " + title)] }));
     }
-    part.appendChild(ol);
   };
 
   // --- the tiles ----------------------------------------------------------------------------------------------
@@ -342,8 +352,9 @@ const caracoleCard = (icons, rows) => {
   // of its drawer);
   // ``downloads``, its formats' links; ``sources``, where its versions came from, the one in use first; ``count``, how
   // many versions of it the card lists (in its drawer, or as files), in ``unit``s. ``opts``: ``guitar``, caracole
-  // serve shows Guitar Pro files (alphaTab); ``acts``, what a drawer's versions do (Use this one, Fetch them, Back to
-  // our pick, LaCuerda's Use this one: each makes its control; or, from the file, ``keepMoreCommand``, the command
+  // serve shows Guitar Pro files (alphaTab); ``acts``, what a drawer's versions do (Use, Fetch them, the default row's
+  // Use that clears a pin, LaCuerda's Use, a recording's ▶: each makes its control; or, from the file,
+  // ``keepMoreCommand``, the command
   // that fetches them). ``claimed``, given, gets every file a tile shows.
   const things = (s, opts) => {
     const o = opts || {};
@@ -375,16 +386,22 @@ const caracoleCard = (icons, rows) => {
       const chips = [];
       if (ugListed(v)) {
         chips.push({ source: "ug", count: Number(v.total) || listOf(v.list).length, unit: "version",
-          fixed: Number(v.total) <= 1 && !(Number(v.rest) > 0), fill: (part) => ugDrawer(s, part, acts) });
+          fixed: Number(v.total) <= 1 && !(Number(v.rest) > 0), fill: (ol) => ugRows(s, ol, acts) });
       }
       const met = listOf(s.lacuerdaVersions);
       if (met.length || extra) {
         chips.push({ source: "lacuerda", count: met.length + (extra ? 1 : 0), unit: "version",
           fixed: !extra && met.length === 1 && Boolean(met[0] && met[0].sheet),
-          fill: (part) => lacuerdaDrawer(s, part, acts, extra) });
+          fill: (ol) => lacuerdaRows(s, ol, acts, extra) });
       }
       if (auto) {
-        chips.push({ source: "auto", count: 1, unit: "version", fixed: false, fill: (part) => autoDrawer(s, part) });
+        chips.push({ source: s.autoAudio && s.autoAudio.kind === "youtube" ? "youtube" : "auto", count: 1, unit: "version",
+          fixed: false,
+          fill: (ol) => autoRows(s, ol, auto.href, acts) });
+      }
+      if (autoOnly) {  // its drawer's one row: the recording it was made from (autoRows)
+        chips.push({ source: String(s.source || "auto"), count: 1, fixed: false,
+          fill: (ol) => autoRows(s, ol, primary.href, acts) });
       }
       if (!chips.length && s.source) chips.push({ source: String(s.source), count: 1, fixed: true });
       const downloads = (autoOnly ? AUTO_FILES : SHEET_FILES).map(([n, label]) => [named(n), label])
@@ -412,7 +429,7 @@ const caracoleCard = (icons, rows) => {
       made.push({ kind: "lacuerda", glyph: "sheet", name: "LaCuerda's sheet",
         open: { href: extra.href, external: true }, said: "Open LaCuerda's sheet of " + title + ", new tab",
         from: "LaCuerda · " + extra.from, chips: [{ source: "lacuerda", count: 1, unit: "version", fixed: false,
-          fill: (part) => lacuerdaDrawer(s, part, acts, extra) }], downloads: [], sources: ["lacuerda"], count: 1,
+          fill: (ol) => lacuerdaRows(s, ol, acts, extra) }], downloads: [], sources: ["lacuerda"], count: 1,
         unit: "version" });
     }
 
@@ -444,7 +461,7 @@ const caracoleCard = (icons, rows) => {
         downloads: [downloadLink(first, ext, "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => browser(f), count: guitar.length };
       t.chips = bySource(guitar).map((g) => ({ source: g.source, count: g.files.length, unit: "file",
-        fixed: g.files.length === 1, fill: (part) => filesDrawer(s, part, t, g) }));
+        fixed: g.files.length === 1, fill: (ol) => fileRows(s, ol, t, g) }));
       made.push(t);
     }
     if (tab) {
@@ -466,7 +483,7 @@ const caracoleCard = (icons, rows) => {
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => ({ href: harpPage(f) || f.href }), count: harp.length };
       t.chips = bySource(harp).map((g) => ({ source: g.source, count: g.files.length, unit: "tab",
-        fixed: g.files.length === 1, fill: (part) => filesDrawer(s, part, t, g) }));
+        fixed: g.files.length === 1, fill: (ol) => fileRows(s, ol, t, g) }));
       made.push(t);
     }
 
@@ -482,7 +499,7 @@ const caracoleCard = (icons, rows) => {
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],
         opener: (f) => player(f) || { href: f.href }, count: games.length };
       t.chips = bySource(games).map((g) => ({ source: g.source, count: g.files.length, unit: "tab",
-        fixed: g.files.length === 1, fill: (part) => filesDrawer(s, part, t, g) }));
+        fixed: g.files.length === 1, fill: (ol) => fileRows(s, ol, t, g) }));
       made.push(t);
     }
 
@@ -520,8 +537,9 @@ const caracoleCard = (icons, rows) => {
         said: (pdf ? "Open the score of " : "Download the score of ") + title, from: formats.join(" · "),
         downloads: scores.map((f) => downloadLink(f, format(f), "Download " + plainLabel(f) + " of " + title)),
         opener: (f) => (/[.]pdf$/i.test(f.name) ? { href: f.href } : null), count: scores.length };
+      // Its formats are downloads alone (the drawer's chips), no rows: a score is read as its PDF.
       t.chips = bySource(scores).map((g) => ({ source: g.source, count: g.files.length, unit: "file",
-        fixed: g.files.length === 1, fill: (part) => filesDrawer(s, part, t, g) }));
+        fixed: g.files.length === 1 }));
       made.push(t);
     }
 
@@ -568,18 +586,15 @@ const caracoleCard = (icons, rows) => {
       shut.appendChild(glyph("close"));
       shut.addEventListener("click", () => close(true));
       drawer.replaceChildren(shut);
+      // One list, every source's rows in it (the card pass of 2026-12-01), then the downloads, last, chips of ⬇.
+      const ol = el("ol", "vrows");
+      for (const c of partsOf(t)) c.fill(ol);
+      if (ol.childNodes.length) drawer.appendChild(ol);
       const downloads = listOf(t.downloads);
       if (downloads.length) {
         const files = el("div", "drawer-files");
-        files.appendChild(el("span", "lead", "Download"));
         for (const d of downloads) files.appendChild(d);
         drawer.appendChild(files);
-      }
-      for (const c of partsOf(t)) {
-        const part = el("section", "drawer-part");
-        part.dataset.source = typeof c.source === "string" ? c.source : "";
-        c.fill(part);
-        drawer.appendChild(part);
       }
       const name = tile.querySelector(".tile-name");
       if (name) drawer.setAttribute("aria-labelledby", name.id);
@@ -749,7 +764,7 @@ const caracoleCard = (icons, rows) => {
     if (p.sites) box.appendChild(p.sites);
     return box.childNodes.length ? box : null;
   };
-  // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use this one (lacuerdaDrawer):
+  // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use (lacuerdaRows):
   // a sheet tile, no UG [pin] over it, and that page among the LaCuerda sheets caracole met, not the one kept. Where it
   // does, the drawer is the one way to keep it (the owner's ask of 2026-12-01: never two side by side).
   const lacuerdaInDrawer = (s, url) => {

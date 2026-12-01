@@ -2621,10 +2621,9 @@ def test_a_lines_menu_lists_its_kept_versions_each_opening_its_page_and_the_titl
         "G Dorian, capo 0": {"pdf": "sheet (G Dorian, capo 0).pdf", "query": "t=0&mode=dorian"}})
     drawer = card_notes(conn, cfg, tmp_path,
                         'drawerOf("Wonderwall", "sheet");\nnote("drawer", noteDrawer("Wonderwall", "ug"));', "drawer")
-    assert drawer["said"] == "4 on UG · 3 in your logbook"
     assert [(r["ver"], r["stars"], r["acts"]) for r in drawer["rows"]] == [
-        ("Ver 3", "★ 4.86 (408)", ["In use", "Open"]), ("Ver 1", "★ 4.85 (12,629)", ["Open"]),
-        ("Ver 2", "★ 4.70 (3,000)", ["Open"])], drawer
+        ("Ver 3", "★ 4.86 · 408", ["In use"]), ("Ver 1", "★ 4.85 · 12.6k", []),
+        ("Ver 2", "★ 4.70 · 3k", [])], drawer  # each row opens its version: no Open (the card pass of 2026-12-01)
     assert [r["open"] for r in drawer["rows"]] == ["Oasis/Wonderwall/sheet.html", "Oasis/Wonderwall/version-39144.html",
                                                    "Oasis/Wonderwall/version-27596.txt"]
     # The line's sheet button still opens the one, sheet.html, counting the three, and the export is the sheet's.
@@ -2657,8 +2656,8 @@ note("one", { from: card.tiles[0].from, ug: noteDrawer("De Música Ligera", "ug"
   lc: noteDrawer("De Música Ligera", "lacuerda") });"""
     one = card_notes(conn, cfg, tmp_path, script, "one")
     assert one["from"] is None  # its mark says LaCuerda (the card pass of 2026-12-01)
-    assert [(r["ver"], r["acts"]) for r in one["ug"]["rows"]] == [("Ver 2", ["Open"])]
-    assert [(r["ver"], r["acts"]) for r in one["lc"]["rows"]] == [("Version 1", ["In use", "Its page ↗"])]
+    assert [(r["ver"], r["acts"]) for r in one["ug"]["rows"]] == [("Ver 2", [])]
+    assert [(r["ver"], r["acts"]) for r in one["lc"]["rows"]] == [("LaCuerda", ["In use"])]
 
 
 @in_chromium
@@ -2691,7 +2690,7 @@ def test_on_a_phone_files_open_with_a_tap_the_title_opens_the_card_and_tab_goes_
         # turn), each a thumb's target, as each tile's chevron is.
         reach = phone.js(f"""(() => {{ const c = {card}, seen = new Set(), heights = [];
           const look = () => {{ for (const a of c.querySelectorAll('a')) {{ seen.add(a.href);
-            heights.push(a.getBoundingClientRect().height); }} }};
+            heights.push((a.matches('.drawer a.ver') ? a.closest('.vrow') : a).getBoundingClientRect().height); }} }};  // a row's name: its row
           look();
           for (const more of c.querySelectorAll('button.tile-more')) {{
             heights.push(more.getBoundingClientRect().height); more.click(); look(); }}

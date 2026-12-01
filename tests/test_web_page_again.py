@@ -314,7 +314,7 @@ def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, li
     panel = cards.card_js(line(song))
     browser.js(f"(() => {{ const more = {panel}.querySelector('.tile-sheet > button.tile-more');"
                " if (more.getAttribute('aria-expanded') !== 'true') more.click(); })()")  # opened, if extra_use didn't
-    use = (f"[...{panel}.querySelectorAll('.drawer button')].find((b) => b.textContent === 'Use this one' "
+    use = (f"[...{panel}.querySelectorAll('.drawer button')].find((b) => b.textContent === 'Use' "
            "&& /LaCuerda/.test(b.getAttribute('aria-label') || '')) || null")
     assert browser.wait(f"({use}) !== null"), browser.js(f"{panel}.querySelector('.drawer').textContent")
     browser.js(f"({use}).dataset.pressMe = '1'")
@@ -324,9 +324,9 @@ def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, li
                                        "lacuerda": [LC + "estopa/como_camaron"]}
 
 
-def test_with_a_ug_pin_the_foot_offers_no_lacuerda_sheet_the_drawer_says_back_to_our_pick(cfg, live, browser):
-    # A UG version you chose (a [pin]) outranks a LaCuerda sheet: the foot's Use LaCuerda's sheet would keep nothing.
-    # The one way is the drawer's: its note and Back to our pick, then its Use this one.
+def test_with_a_ug_pin_no_lacuerda_sheet_is_offered_and_nothing_says_back_to_our_pick(cfg, live, browser):
+    # A UG version you chose (a [pin]) outranks a LaCuerda sheet: a LaCuerda Use would keep nothing. The way is the
+    # default row's Use, which takes the pin out (the card pass of 2026-12-01), then a LaCuerda row's.
     from caracole.overrides import add_pin
 
     base, posted = live
@@ -349,6 +349,9 @@ def test_with_a_ug_pin_the_foot_offers_no_lacuerda_sheet_the_drawer_says_back_to
     panel = cards.card_js(line(song))
     browser.js(f"(() => {{ const more = {panel}.querySelector('.tile-sheet > button.tile-more');"
                " if (more.getAttribute('aria-expanded') !== 'true') more.click(); })()")  # opened, if extra_use didn't
-    back = f"[...{panel}.querySelectorAll('.drawer button')].find((b) => b.textContent === 'Back to our pick') || null"
-    assert browser.wait(f"({back}) !== null"), browser.js(f"{panel}.querySelector('.drawer').textContent")
+    # No Back to our pick (the card pass of 2026-12-01): no LaCuerda row has a Use while the pin holds, and the default
+    # row is the way back.
+    assert browser.wait(f"{panel}.querySelector('.drawer .vrow[data-source=\"lacuerda\"]') !== null")
+    assert "Back" not in browser.js(f"{panel}.querySelector('.drawer').textContent")
+    assert browser.js(f"[...{panel}.querySelectorAll('.drawer .vrow[data-source=\"lacuerda\"] button')].length") == 0
     assert posted == []
