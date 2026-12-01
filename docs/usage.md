@@ -3194,7 +3194,8 @@ what goes, with Remove it and Keep.
 #### How it goes, on the page
 
 A request leaves you where you are. The song's line says how it goes. A song new to the library
-gets a "Just requested" line under the search box. You see "Queued…" (or "Queued · 2 requests
+gets a "Just requested" line under the search box. From two requests, a list in the corner
+("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued…" (or "Queued · 2 requests
 ahead…"), then what runs: "Adding to the book…" for a request without Fetch, or a lookup's stage
 ("Finding the song…", "Fetching from UG…", "Making the PDF…", "Fetching lyrics…"). "Waiting for
 the book…" means a nightly run holds the lock until its next pause.

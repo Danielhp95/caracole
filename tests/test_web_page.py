@@ -429,6 +429,62 @@ def test_several_requests_show_as_one_short_list(serve, cfg, conn, tmp_path):
     assert 'aria-expanded="false"' in tray.group(1) and re.search(r'<ol[^>]*id="tray-list"[^>]*hidden', dom)
 
 
+# Two songs requested by name, the second once the first's line is under the search box; then, once the tray shows,
+# what shows of the two lists of requests.
+TWO_REQUESTED = "(() => {\n" + WATCH + """
+const ask = (artist, title) => {
+  const form = document.querySelector("form.request-form");
+  form.elements.namedItem("artist").value = artist;
+  form.elements.namedItem("title").value = title;
+  form.querySelector('button[type="submit"]').click();
+};
+ask("Radiohead", "Creep");
+const second = () => (/Creep/.test(document.getElementById("requested").textContent)
+  && !document.querySelector('form.request-form button[type="submit"]').disabled ? ask("Muse", "Hysteria")
+  : setTimeout(second, 20));
+second();
+const both = () => {
+  const tray = document.getElementById("tray");
+  if (tray.hidden || document.querySelectorAll("#requested article").length < 2) return setTimeout(both, 50);
+  const requested = document.getElementById("requested");
+  document.body.setAttribute("data-lists", JSON.stringify({
+    tray: tray.checkVisibility(), requested: requested.checkVisibility(),
+    lines: requested.querySelectorAll("article").length,
+    journal: Array.from(document.querySelectorAll("a[href='#tab=requests']")).filter((a) => a.checkVisibility())
+      .map((a) => a.textContent) }));
+};
+both();
+""" + "})();\n"
+
+
+class Held(FakeCaracole):
+    """FakeCaracole whose lookups wait for ``hold`` (set by the test once it has seen what it needs)."""
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.hold = threading.Event()
+
+    def __call__(self, args, emit):
+        if args[0] == "get":
+            self.hold.wait(30)
+        return super().__call__(args, emit)
+
+
+def test_two_requests_show_in_the_tray_alone_never_also_under_just_requested(serve, cfg, conn, tmp_path):
+    # One way to each thing (the owner's ask of 2026-12-01): "Just requested" lists your requests while there is one,
+    # the tray from two (its Journal link with it); never both at once.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = Held(cfg)  # both requests still on their way: each its line under the search box
+    url = serve(runner, TWO_REQUESTED)
+    try:
+        lists = attribute(dump_dom(url, tmp_path), "data-lists")
+    finally:
+        runner.hold.set()
+    assert lists["tray"] is True and lists["lines"] == 2, lists  # the lines are there, for the page's own work
+    assert lists["requested"] is False, lists
+    assert lists["journal"] == ["Journal"], lists
+
+
 OPENS_THE_TRAY = """
 const opened = () => {
   const tray = document.getElementById("tray");
