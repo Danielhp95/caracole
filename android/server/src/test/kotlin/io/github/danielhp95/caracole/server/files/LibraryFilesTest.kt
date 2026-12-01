@@ -261,6 +261,19 @@ class LibraryFilesTest {
         }
     }
 
+    /** A folder named like a served file, and a harmonica page of thousands of digits: 404, as caracole serve
+     * answers them (web/files.py's `_regular`, app.py's `harmonica_page_number`), never a 500. */
+    @Test fun aFolderNamedLikeAFileAndAHugeHarmonicaPageAre404() {
+        TestApp(tmp.root).use { test ->
+            val id = song(test.database, "Soda Stereo", "De Música Ligera", key)
+            keep(test, id, "Soda Stereo/De Música Ligera/sheet.txt", "sheet")
+            File(test.libraryDir, "Soda Stereo/De Música Ligera/sheet.txt").delete()
+            File(test.libraryDir, "Soda Stereo/De Música Ligera/sheet.txt").mkdirs()
+            assertEquals(404, test.get("/Soda Stereo/De Música Ligera/sheet.txt").status)
+            assertEquals(404, test.get("/Soda Stereo/De Música Ligera/harmonica-${"9".repeat(5000)}.html").status)
+        }
+    }
+
     @Test fun aRoutesPathIsNeverAFile() {
         val routes = object : RouteModule {
             override val routes = listOf(
