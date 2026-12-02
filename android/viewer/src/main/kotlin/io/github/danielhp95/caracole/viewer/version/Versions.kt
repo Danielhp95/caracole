@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.viewer.handpan.Handpan
 import io.github.danielhp95.caracole.viewer.shapes.Instrument
 import io.github.danielhp95.caracole.viewer.shapes.Instruments
 import io.github.danielhp95.caracole.viewer.shapes.Voicings
@@ -91,6 +92,7 @@ object Versions {
     fun playedWords(v: Version): String {
         val inst = playedOn(v)
         val words = instrumentWords(inst)
+        if (inst.kind == "pan") return "$words ${Handpan.name(inst.layout)}"  // "handpan D Kurd 10"
         val chosen = Instruments.variantOf(inst, v.variant) ?: return words
         return "$words ${chosen.name}"
     }

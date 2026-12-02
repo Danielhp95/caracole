@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.viewer.pages.internal
 
 import io.github.danielhp95.caracole.viewer.chinese.Hanzi
 import io.github.danielhp95.caracole.viewer.chinese.ViewerPinyin
+import io.github.danielhp95.caracole.viewer.handpan.Handpan
 import io.github.danielhp95.caracole.viewer.harmony.HarmonyTables
 import io.github.danielhp95.caracole.viewer.harp.Harp
 import io.github.danielhp95.caracole.viewer.shapes.Instruments
@@ -95,6 +96,7 @@ internal object PageData {
         data["winds"] = JsonObject(LinkedHashMap<String, JsonElement>(Winds.fingeringData()).also {
             it["harps"] = Harp.layouts()
             it["variants"] = Instruments.variantsData()
+            it["pans"] = Handpan.staticData()
         })
         data["library"] = JsonPrimitive(PageConstants.LIBRARY_PAGE)
         val readings = ViewerPinyin.readings(SheetView.drawnLines(sheet))

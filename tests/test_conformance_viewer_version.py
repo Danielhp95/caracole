@@ -305,7 +305,8 @@ HAND_LABELS = (
     ("t=2", [0, "ionian"], 3), ("inst=piano", G, 2), ("capo=4", G, 2), ("capo=4&inst=harmonica", G, 2),
     ("inst=ukulele", G, 2), ("inst=ukulele-low-g", G, 2), ("capo=0&inst=baritone", G, 2), ("inst=flute", G, 2),
     ("inst=piano", None, 3), ("t=-3&capo=0&inst=recorder", None, 3), ("inst=whistle&var=c", G, 0),
-    ("inst=whistle", G, 0), ("inst=low-whistle&var=g", None, 0),
+    ("inst=whistle", G, 0), ("inst=low-whistle&var=g", None, 0), ("inst=handpan", [2, "aeolian"], 0),
+    ("inst=handpan&var=d-kurd-10", G, 2),
 )
 LABEL_QUERIES = (
     "", "t=3", "t=-3&capo=0", "mode=dorian", "t=-3&mode=mixolydian&capo=3", "t=3&mode=phrygian&capo=0", "t=11",
@@ -351,7 +352,8 @@ SETTING_PROBLEMS = (
     ["é​", None, None, None],
     [None, None, None, "whistle", "c"], [None, None, None, None, "c"], [None, None, None, "flute", "c"],
     [None, None, None, "whistle", "zz"], [None, None, None, "whistle", 1], [None, None, None, "low-whistle", "a"],
-    [None, None, None, "banjo", "c"], ["G", None, 0, "low-whistle", "g"],
+    [None, None, None, "banjo", "c"], ["G", None, 0, "low-whistle", "g"], [None, None, None, "handpan"],
+    [None, None, None, "handpan", "d-kurd-10"],
 )
 
 

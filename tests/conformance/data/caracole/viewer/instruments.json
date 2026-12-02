@@ -290,6 +290,23 @@
     }
    ],
    "variant": "d"
+  },
+  {
+   "id": "handpan",
+   "name": "Handpan",
+   "kind": "pan",
+   "tuning": [],
+   "capo": false,
+   "shapes": "",
+   "easy": "d-kurd",
+   "voice": "handpan",
+   "sounds": 0,
+   "offset": 0,
+   "about": "Handpan in D Kurd 10, seen from above as it sits on your lap: the ding in the centre, A3 nearest you, Bb3 lower left, A4 farthest, C5 just right of it; the higher the note, the smaller its field.",
+   "tab": "",
+   "layout": "d-kurd-10",
+   "variants": [],
+   "variant": ""
   }
  ],
  "EASY": {
@@ -325,6 +342,14 @@
    [
     2,
     9
+   ]
+  ],
+  "d-kurd": [
+   [
+    5
+   ],
+   [
+    2
    ]
   ]
  },

@@ -256,7 +256,7 @@ object Take {
     private val MODES = listOf("ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian")
     private const val CAPO_MAX = 11
     private val INSTRUMENTS = listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute",
-                                     "recorder", "whistle", "low-whistle")
+                                     "recorder", "whistle", "low-whistle", "handpan")
 
     /** Each instrument's variants' ids, for the instruments that have any (instruments.py's `variants`), in the
      * menu's order. */

@@ -100,3 +100,10 @@ def test_each_instrument_lists_its_variants_and_a_song_says_the_one_it_plays(lib
     assert soda["at"]["variant"] == "d"  # none named: the default's
     plain = songbooks_data(conn, cfg, Overrides())["books"][0]["set"][1]
     assert plain["at"] is None or "variant" not in plain["at"]
+
+
+
+def test_the_handpans_row_offers_no_variant(library):
+    conn, cfg = library
+    assert {r[0]: r for r in songbooks_data(conn, cfg, Overrides())["instruments"]}["handpan"] == [
+        "handpan", "Handpan", False]

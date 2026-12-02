@@ -27,14 +27,14 @@ class InstrumentsTest {
     @Test fun theInstrumentsTheViewerOffersInItsMenusOrder() {
         val all = Instruments.INSTRUMENTS.values.toList()
         assertEquals(listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute", "recorder",
-                            "whistle", "low-whistle"), all.map { it.id })
+                            "whistle", "low-whistle", "handpan"), all.map { it.id })
         assertEquals(listOf(40, 45, 50, 55, 59, 64), Instruments.GUITAR.tuning)
         assertEquals(listOf(67, 60, 64, 69), Instruments.UKULELE.tuning)
         assertEquals(listOf(55, 60, 64, 69), Instruments.UKULELE_LOW_G.tuning)
         assertEquals(listOf(50, 55, 59, 64), Instruments.BARITONE.tuning)
         assertEquals(List(4) { true } + List(all.size - 4) { false }, all.map { it.capo })
         assertEquals(List(7) { 0 } + 12 + List(all.size - 8) { 0 }, all.map { it.sounds })
-        assertEquals(listOf("reed", "flute", "recorder", "whistle", "low-whistle"), all.drop(5).map { it.voice })
+        assertEquals(listOf("reed", "flute", "recorder", "whistle", "low-whistle", "handpan"), all.drop(5).map { it.voice })
         assertEquals("ukulele:", Instruments.BARITONE.shapes)
         assertEquals(5, Instruments.BARITONE.offset)
     }

@@ -91,7 +91,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from caracole.viewer import harmony, harp, instruments, page, voicings, winds
+from caracole.viewer import handpan, harmony, harp, instruments, page, voicings, winds
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
 from helpers import viewer_corpus
 from helpers.corpus import check, jsonl
@@ -186,7 +186,12 @@ def winds_constants() -> dict:
     }
 
 
-DATA = {"instruments": instruments_constants, "harp": harp_constants, "winds": winds_constants}
+def handpan_constants() -> dict:
+    return {"PANS": handpan.static_data()}
+
+
+DATA = {"instruments": instruments_constants, "harp": harp_constants, "winds": winds_constants,
+        "handpan": handpan_constants}
 
 
 @functools.cache
@@ -813,3 +818,10 @@ def winds_records() -> list[dict]:
 
 def test_winds_vectors_are_winds_pys_answers():
     check(viewer_corpus.VIEWER_VECTORS / "winds.jsonl", jsonl(winds_records(), corpus="viewer/winds", made_by=MADE_BY))
+
+
+
+def test_handpan_vectors_are_handpan_pys_answers():
+    check(viewer_corpus.VIEWER_VECTORS / "handpan.jsonl",
+          jsonl([{"fn": "caracole.viewer.handpan.static_data", "args": [], "out": kept(handpan.static_data())}],
+                corpus="viewer/handpan", made_by=MADE_BY))

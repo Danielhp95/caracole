@@ -52,7 +52,8 @@ written ``\\u003c``:
   above the key the sheet sounds in (its key, the capo added), and the flute's and the
   recorder's (winds.py ``tables``: ``windForms``, ``windChords``, ``windAlts``, each chord's notes), for winds.js;
   ``winds``, the same on every page: the fingerings (winds.py ``fingering_data``), each harp's notes (``harps``,
-  harp.py ``layouts``) and each instrument's variants (``variants``, instruments.py ``variants_data``);
+  harp.py ``layouts``), each instrument's variants (``variants``, instruments.py ``variants_data``) and each pan
+  (``pans``, handpan.py ``static_data``: its name, its ding and its fields, a row each, note, angle, distance);
 - ``shapes``: the fingerings the sheet gives its chords (its chord legend, its ``{define}``),
   first, before chords-db's (``voicings.sheet_shapes``: ``{"mine": how many are the sheet's,
   "list": positions}``), by the chord as shown: the script shows them for that very chord
@@ -128,7 +129,7 @@ from caracole.download_names import download_name
 from caracole.inline import json_block, sha256_source
 from caracole.normalize import clean_title, has_han
 from caracole.page_icon import LINK as PAGE_ICON
-from caracole.viewer import hanzi, harmony_tables, harp, instruments, pinyin, winds
+from caracole.viewer import handpan, hanzi, harmony_tables, harp, instruments, pinyin, winds
 from caracole.viewer.sheet import (
     BEATS,
     Bars,
@@ -199,6 +200,7 @@ BUILD_FILES = (
     HERE / "strum.js",  # hearing a chord: the synthesis, its own script before viewer.js
     HERE / "instruments.js",  # a chord's box and keyboard, and the instruments a script registers, before viewer.js
     HERE / "harp.py", HERE / "winds.py", HERE / "winds.js",  # the harmonica, the flute and the recorder
+    HERE / "handpan.py",  # the handpan's pans
     HERE / "overlay.js",  # the rail on a wide screen, Guitar and Harmonica, on a sheet and a harmonica tab's page
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
@@ -604,7 +606,8 @@ def _data(sheet: Sheet, chords: list[Chord | None], key: Key | None, origin: str
     data.update(harmony_tables.tables(chords, key, _places(sheet), mapped_by_mode, alts_by_mode))
     data.update(harp.tables(key, mapped_by_mode, alts_by_mode))
     data.update(winds.tables(chords, key, mapped_by_mode, alts_by_mode))
-    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts(), "variants": instruments.variants_data()}
+    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts(), "variants": instruments.variants_data(),
+                     "pans": handpan.static_data()}
     data["library"] = LIBRARY_PAGE
     if (readings := pinyin.readings(_drawn_lines(sheet))) is not None:
         data["pinyin"] = readings

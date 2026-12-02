@@ -1,5 +1,5 @@
 """The instruments the sheet viewer draws a sheet's chords for: guitar, ukulele (high G, low G, baritone), piano,
-harmonica, flute, recorder, tin whistle and low whistle.
+harmonica, flute, recorder, tin whistle, low whistle and handpan.
 
 The instrument is one setting of the viewer, the player's rather than a song's (viewer.js ``state.inst``, kept once
 for every page as the rail of necks is, and in the address as ``inst=``). Switching it never moves the song: a
@@ -15,7 +15,8 @@ with no capo (``capo`` False: the piano) plays the chords as they sound, the cap
   first, a ukulele's 4th string first: G4, an octave above its C4 string, re-entrant); "keys", a keyboard strip
   (instruments.js ``keyboard``); any other kind is drawn by a script that registers it (instruments.js
   ``register``), and the viewer offers it only then: "harmonica" and "wind" (the flute, the recorder, the
-  whistles) by winds.js, from harp.py's and winds.py's tables;
+  whistles) by winds.js, from harp.py's and winds.py's tables, and "pan" (the handpan) by handpan.js, from
+  handpan.py's;
 - ``capo``: whether it takes a capo;
 - ``shapes``: where the page's ``voicings`` file its chord shapes: "" for the guitar's own keys (voicings.py),
   else the prefix of its table's keys ("ukulele:", "piano:"); ``offset``: its shapes for a root are its table's
@@ -23,12 +24,13 @@ with no capo (``capo`` False: the piano) plays the chords as they sound, the cap
 - ``easy``: the name of its table of easy keys (``EASY``), whose chords sit well under the fingers, which the
   viewer's Easy keys row offers before the capo; None for none;
 - ``voice``: the sound strum.js makes for it ("guitar", "ukulele", "piano", "reed", "flute", "recorder",
-  "whistle", "low-whistle");
+  "whistle", "low-whistle", "handpan");
 - ``sounds``: how many semitones its notes sound above where its music is written (0: at concert pitch);
 - ``about``: a line on it, the title of the settings' Instrument menu;
 - ``tab``: its name in short, on the rail's first tab, its necks or its own drawing ("Baritone"), where its own is
   too long for the rail at its narrowest; "" for its ``name``;
-- ``layout``: the entry of its family's table it plays ("flute", "recorder": winds.py's fingerings), "" for none;
+- ``layout``: the entry of its family's table it plays ("flute", "recorder", "whistle": winds.py's fingerings;
+  "d-kurd-10": handpan.py's ``PANS``), "" for none;
 - ``variants``: the ways it comes that the player picks among (a whistle's keys), each a ``Variant``: ``id`` its
   name in the address (``var=``) and in the page's data, ``label`` its chip, ``name`` the words after the
   instrument's name ("in C": "Tin whistle in C"), ``bottom`` a whistle's lowest note as it sounds; () for none;
@@ -130,8 +132,14 @@ LOW_WHISTLE = Instrument("low-whistle", "Low whistle", "wind", capo=False, voice
                                    Variant("eb", "Eb", "in Eb", 63), Variant("e", "E", "in E", 64),
                                    Variant("f", "F", "in F", 65), Variant("g", "G", "in G", 67)))
 
+# The handpan: its one pan, D Kurd 10 (the owner's decision of 2026-12-01), handpan.py's PANS entry its layout names.
+HANDPAN = Instrument("handpan", "Handpan", "pan", capo=False, voice="handpan", easy="d-kurd", layout="d-kurd-10",
+                     about="Handpan in D Kurd 10, seen from above as it sits on your lap: the ding in the centre, A3 "
+                           "nearest you, Bb3 lower left, A4 farthest, C5 just right of it; the higher the note, the "
+                           "smaller its field.")
+
 INSTRUMENTS: tuple[Instrument, ...] = (GUITAR, UKULELE, UKULELE_LOW_G, BARITONE, PIANO, HARMONICA, FLUTE, RECORDER,
-                                       WHISTLE, LOW_WHISTLE)
+                                       WHISTLE, LOW_WHISTLE, HANDPAN)
 _BY_ID = {i.id: i for i in INSTRUMENTS}
 
 
@@ -149,7 +157,11 @@ def variant_of(inst: Instrument, id: str | None) -> Variant | None:
 
 def named(inst: Instrument, id: str | None = None) -> str:
     """The instrument's name, with the name of its variant ``id`` (``variant_of``) where it has any: "Tin whistle
-    in C"."""
+    in C"; a pan's with its pan's, whatever ``id`` asks: "Handpan D Kurd 10"."""
+    if inst.kind == "pan":
+        from caracole.viewer.handpan import PANS
+
+        return f"{inst.name} {PANS[inst.layout].name}"
     v = variant_of(inst, id)
     return inst.name if v is None else f"{inst.name} {v.name}"
 
@@ -169,6 +181,7 @@ EASY: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = {
     "ukulele": ((0, 5, 7, 10), (9, 2)),
     "baritone": ((7, 0, 2, 5), (4, 9)),
     "whistle": ((0, 5), (2, 9)),
+    "d-kurd": ((5,), (2,)),  # the D Kurd: F major and D minor, whole on the pan (its other modes by their notes)
 }
 
 

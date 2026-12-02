@@ -181,7 +181,7 @@ def register(app: typer.Typer) -> None:
                 instrument: str | None = typer.Option(
                     None, "--instrument",
                     help="The instrument it is played on: guitar, ukulele, ukulele-low-g, baritone, piano, harmonica, "
-                         "flute, recorder, whistle or low-whistle. Its PDF draws that instrument's chords, and its "
+                         "flute, recorder, whistle, low-whistle or handpan. Its PDF draws that instrument's chords, and its "
                          "phone page opens there."),
                 variant: str | None = typer.Option(
                     None, "--variant",

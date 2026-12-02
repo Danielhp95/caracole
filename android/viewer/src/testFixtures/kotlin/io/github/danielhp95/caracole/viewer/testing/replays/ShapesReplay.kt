@@ -52,6 +52,7 @@ object ShapesReplay : AreaReplay {
         harpChoices()
         harpTables()
         winds()
+        handpan()
     }
 
     /** The parts of the data Kotlin also states: the guitar's tuning, the skeleton's constant. */
@@ -329,6 +330,14 @@ object ShapesReplay : AreaReplay {
                 val (found, root) = item.jsonArray
                 JsonPrimitive(Harp.entryText(found as? JsonArray, root.content())) to out.jsonArray[i]
             }
+            else -> misses.check(false) { "an unknown record: ${record.fn}" }
+        }
+    }
+
+    fun handpan() = replay("viewer/handpan.jsonl", 1) { record, misses ->
+        when (record.fn) {
+            "caracole.viewer.handpan.static_data" -> keptIs(misses, "handpan.static_data()", record.out!!,
+                                                            io.github.danielhp95.caracole.viewer.handpan.Handpan.staticData())
             else -> misses.check(false) { "an unknown record: ${record.fn}" }
         }
     }

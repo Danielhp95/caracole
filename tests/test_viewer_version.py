@@ -663,3 +663,16 @@ def test_my_version_keeps_no_variant():
     entry = version_entry(Version(inst="whistle", variant="c"), "{key: G}\n[G]la [C]la [D]la\n", key=G, capo_sheet=0)
     assert "inst=whistle" in entry and "var" not in entry
     assert key_version("key=G&inst=whistle&var=c").inst == "whistle"
+
+
+
+def test_a_version_on_the_handpan_always_names_d_kurd_10_and_takes_no_variant():
+    from caracole.viewer.instruments import HANDPAN
+
+    assert version_label(Version(inst="handpan"), Key(2, "aeolian"), 0) == "D Minor, handpan D Kurd 10"
+    assert instrument_words(HANDPAN) == "handpan"
+    v = version_from_query("inst=handpan&var=d-kurd-10")
+    assert (v.inst, v.variant) == ("handpan", None) and version_query(v) == "inst=handpan"
+    assert setting_problem(instrument="handpan") is None
+    assert setting_problem(instrument="handpan", variant="d-kurd-10") == \
+        "variant goes with an instrument that has variants (whistle, low-whistle), got instrument 'handpan'"

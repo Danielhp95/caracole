@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.viewer.shapes
 
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.viewer.ViewerData
+import io.github.danielhp95.caracole.viewer.handpan.Handpan
 import io.github.danielhp95.caracole.viewer.theory.Chord
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
@@ -89,6 +90,7 @@ object Instruments {
 
     /** The instrument's name, with the name of its variant [id] where it has any: "Tin whistle in C". */
     fun named(inst: Instrument, id: String? = null): String {
+        if (inst.kind == "pan") return "${inst.name} ${Handpan.name(inst.layout)}"  // its one pan, whatever id asks
         val v = variantOf(inst, id) ?: return inst.name
         return "${inst.name} ${v.name}"
     }

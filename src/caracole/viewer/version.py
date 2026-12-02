@@ -140,9 +140,14 @@ def _variant_of(inst: str | None, name: str | None) -> str | None:
 
 def played_words(v: Version) -> str:
     """The instrument the version is played on, as its name says it: ``instrument_words``, then, where it has
-    variants, the variant's name ("tin whistle in D" for none named: its default)."""
+    variants, the variant's name ("tin whistle in D" for none named: its default); a pan's name for a handpan
+    ("handpan D Kurd 10")."""
     inst = played_on(v)
     words = instrument_words(inst)
+    if inst.kind == "pan":
+        from caracole.viewer.handpan import PANS
+
+        return f"{words} {PANS[inst.layout].name}"
     chosen = variant_of(inst, v.variant)
     return words if chosen is None else f"{words} {chosen.name}"
 

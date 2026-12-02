@@ -15,6 +15,7 @@ from caracole.viewer.instruments import (
     BARITONE,
     FLUTE,
     GUITAR,
+    HANDPAN,
     INSTRUMENTS,
     PIANO,
     RECORDER,
@@ -53,7 +54,8 @@ def test_the_instruments_the_viewer_offers_in_its_menus_order():
         ("guitar", "Guitar", "strings"), ("ukulele", "Ukulele", "strings"),
         ("ukulele-low-g", "Ukulele, low G", "strings"), ("baritone", "Baritone ukulele", "strings"),
         ("piano", "Piano", "keys"), ("harmonica", "Harmonica", "harmonica"), ("flute", "Flute", "wind"),
-        ("recorder", "Recorder", "wind"), ("whistle", "Tin whistle", "wind"), ("low-whistle", "Low whistle", "wind")]
+        ("recorder", "Recorder", "wind"), ("whistle", "Tin whistle", "wind"), ("low-whistle", "Low whistle", "wind"),
+        ("handpan", "Handpan", "pan")]
     assert GUITAR.tuning == (40, 45, 50, 55, 59, 64)  # E2 A2 D3 G3 B3 E4
     assert UKULELE.tuning == (67, 60, 64, 69)  # G4 C4 E4 A4: the G string high, re-entrant
     assert UKULELE_LOW_G.tuning == (55, 60, 64, 69)  # G3
@@ -61,7 +63,7 @@ def test_the_instruments_the_viewer_offers_in_its_menus_order():
     assert [i.capo for i in INSTRUMENTS] == [True] * 4 + [False] * (len(INSTRUMENTS) - 4)
     # the recorder an octave up
     assert PIANO.tuning == () and [i.sounds for i in INSTRUMENTS] == [0] * 7 + [12] + [0] * (len(INSTRUMENTS) - 8)
-    assert [i.voice for i in INSTRUMENTS[5:]] == ["reed", "flute", "recorder", "whistle", "low-whistle"]
+    assert [i.voice for i in INSTRUMENTS[5:]] == ["reed", "flute", "recorder", "whistle", "low-whistle", "handpan"]
     assert all(i.about for i in INSTRUMENTS)
 
 
@@ -285,7 +287,7 @@ def test_a_page_carries_the_instruments_and_their_shapes_for_its_chords():
         assert voicings[piano_key(chord)] == [piano_positions(instruments.on_root(chord, r)) for r in range(12)]
     assert voicings["piano:m7|"] and voicings["piano:maj7|"]  # alternatives: Am7, Cmaj7, Fmaj7
     assert data["easy"]["ukulele"]["ionian"] == easy_keys("ukulele")["ionian"]
-    assert set(data["easy"]) == {"ukulele", "baritone", "whistle"}
+    assert set(data["easy"]) == {"ukulele", "baritone", "whistle", "d-kurd"}
 
 
 def test_a_page_without_a_key_has_no_easy_keys():
@@ -354,3 +356,12 @@ def test_an_instrument_with_no_capo_plays_the_version_as_it_sounds():
     assert played_key(for_instrument(moved, PIANO), key, capo_sheet) == (Key(7, "aeolian"), 0)  # Gm
     assert for_instrument(moved, GUITAR) is moved and for_instrument(moved, UKULELE) is moved
     assert for_instrument(moved, PIANO).capo == 0 and for_instrument(moved, PIANO).t == 1
+
+
+
+def test_the_handpan_reads_one_pan_and_has_no_variants():
+    assert (HANDPAN.layout, HANDPAN.variants, HANDPAN.variant) == ("d-kurd-10", (), "")
+    entry = {e["id"]: e for e in entries(set())}["handpan"]
+    assert list(entry)[-1] == "layout" and entry["layout"] == "d-kurd-10" and "variant" not in entry
+    assert "handpan" not in variants_data()
+    assert named(HANDPAN) == named(HANDPAN, "d-kurd-9") == "Handpan D Kurd 10"
