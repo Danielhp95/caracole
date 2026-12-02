@@ -40,6 +40,16 @@ How the tests are laid out, browser tests, and the programs and models they need
   - `WebApp(timers=...)` shortens both for such a test (test_web_page.py's `QUICK`);
   - and caracole serve never sets it, so the page users get carries no timers (`WebControls.timers`).
 
+## The instruments guard
+
+- test_viewer_instruments_guard.py holds how the guitar, the ukuleles, the piano and the harmonica draw: nineteen
+  scenes (the rail's tabs, the strip, a card, the header's facts, a songbook, a harmonica tab's page, the phone's
+  sheet), each root's HTML, boxes and computed styles (helpers/viewer_guard.py) against tests/fixtures/viewer/guard/,
+  viewer.css's rules as they were, and the instruments' entries of before, each member in its place.
+- Its fixtures are written again (`CARACOLE_VIEWER_GUARD=write nix develop -c pytest -q -n 0
+  tests/test_viewer_instruments_guard.py`) only in a commit that changes no file of src/caracole/viewer/, or on
+  purpose, with the change named in the commit's message.
+
 ## Programs and models the tests need
 
 - Both shells set `CARACOLE_CJK_FONT` to the packages' font, `CARACOLE_PDF_FONTS` to their PDF fonts

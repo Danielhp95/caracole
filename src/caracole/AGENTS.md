@@ -509,8 +509,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - On another instrument, a version's text with a song config of its own, `##config: json`:
     - `instrument_config`: a ukulele's `tuning`, so its four strings take each `{define}`; the piano's keyboard,
       `KEYBOARD`, a `{define: X keys …}` of the viewer's first position, `version.define_keys`;
-    - the harmonica's harps and each chord's holes (harp.py `header_line`, `play`) or the winds' scale in place of
-      diagrams;
+    - the harmonica's harps and each chord's holes (harp.py `header_line`, `play`), the winds' scale (a whistle's
+      after the keys it plays well in, from its key: `variant`, `instruments.easy_names`), or the handpan's notes and
+      each chord's on it (handpan.py `pdf_lines`), in place of diagrams;
+    - the instrument named with its variant or its pan (`instruments.named`: "Tin whistle in C", "Handpan D Kurd
+      10");
     - the instrument and its folded capo under the title;
     - the rows of diagrams `column_height` counts read from that config.
   - One chordpro run draws one number of strings, chordpro 6.050.7's tuning being global, so a songbook draws its
@@ -581,8 +584,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
       only for a line with Chinese;
     - fewer than `MIN_LINES` (4), or than `MIN_SHARE` (half) of the sheet's lines with words, lights nothing (None);
     - a time from 0 to under `MAX_SECONDS` (a day) alone, `round(seconds * 1000)` half to even.
-- **songbook.py**: songbooks.toml: a song is a string, or a table with its own `Setting`, `instrument` among its parts
-  (`caracole songbook set --instrument`, the Songbooks tab's chip; `_run_strings`, the strings its PDF draws).
+- **songbook.py**: songbooks.toml: a song is a string, or a table with its own `Setting`, `instrument` and its
+  `variant` (a whistle's key) among its parts (`caracole songbook set --instrument`, `--variant`, the Songbooks
+  tab's chip; `_run_strings`, the strings its PDF draws); a variant its instrument lacks is refused in words, and a
+  songbook unit naming one this caracole doesn't know is left by a sync (R9).
   - `SongbookSong`, `Songbook.songs`, `.texts`.
   - `set_song_setting`, and `with_capo`, the capo a key or a mode `caracole songbook set` gives plays at now, so a
     replaced sheet keeps the key it sounds in, and `on_instrument`, the key and capo `--instrument` alone takes to

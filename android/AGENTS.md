@@ -1227,10 +1227,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   fingerings from viewer/'s own voicings.json and voicings-ukulele.json, a legend's and a `{define}`'s shapes,
   `voicingKeys`, `sheetShapes`) and `Instruments` (`INSTRUMENTS`, easy keys, each one's shapes of a chord, a page's
   `voicings` and `instruments`), `viewer.harp`'s `Harp` (the layout, the chords a harp plays, the ranking in one
-  place, the tables, `holeNote`, `holeTables`) and `viewer.winds`' `Winds`.
+  place, the tables, `holeNote`, `holeTables`), `viewer.winds`' `Winds` (the whistles' chart too, `whistleFingerings`,
+  `whistleNote`) and `viewer.handpan`'s `Handpan` (`staticData`, the page's `winds.pans`, handed on as read, every
+  number an integer; `name`). An instrument's `layout`, `variants` and `variant` (`Instruments.variantOf`, `named`,
+  `variantsData`, `easyNames`) are instruments.json's; a version's and a setting's `variant` (`Versions.playedWords`,
+  `settingProblem`), the songbooks' (`Songbooks`, `SongbookStore`, the runner's `--variant`, the routes and the
+  section) and the take's (`Take.settingProblem`'s `VARIANTS`) follow Python's.
   - Their constants exported from the modules by tests/test_conformance_viewer_shapes.py: data/caracole/viewer/
     instruments.json (voicings.py's patterns too, viewer/voicings.json being chords-db's), harp.json (harmony's
-    pentatonic boxes too) and winds.json (harmony's `_BASS_DEGREES` too: a chord's tones in harmony's order).
+    pentatonic boxes too), winds.json (harmony's `_BASS_DEGREES` too: a chord's tones in harmony's order) and
+    handpan.json (its `PANS`).
   - Every answer held by vectors/viewer/voicings, instruments, harp_* and winds (`ShapesReplay`, the `shapes` area),
     a page's objects in Python's order too (a kept answer's `sha256`).
 - Pinyin with tones, OpenCC and hanzi (chinese):

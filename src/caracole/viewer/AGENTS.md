@@ -105,12 +105,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `.nk-legend`: "tab · open · 3 · 5", muted, the one played in the text's colour; the owner's pick of 2026-12-01),
     each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
     then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
-  - three tabs on a sheet, Guitar, Harmonica and Harmony, and two on a harmonica tab's page, Harmonica first, the tab
-    shown kept for that page alone (test_viewer_overlay.py);
+  - three tabs on a sheet, the instrument played's, Harmonica and Harmony, and two on a harmonica tab's page,
+    Harmonica first, the tab shown kept for that page alone (test_viewer_overlay.py). The first is the instrument's own
+    drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `ownRail`,
+    `guitarTab`'s own form, overlay.js `draw`, the pane marked `data-inst`), named by the entry's ``tab``, else its
+    necks, or the guitar's on one with neither (the piano, the harmonica); with an own tab the rail, the sheet, Hide
+    and the bar's buttons are named for what they hold ("Flute and harps", "Hide flute and harps"), and a ``rail``
+    that throws leaves an empty pane (test_viewer_rail_instruments.py);
   - Harmony (D12 B), a sheet's with a key (viewer.js `hasHarmony`, where the settings' Harmony row was: no Harmony
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
     (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the Guitar tab where the necks are the instrument
-    played's, `necksAt().played`, else stays heading it, `#tempo-row`, `#progs`), each control with a `data-f` the
+    played's, `necksAt().played`, or the first tab is an instrument's own drawing (the guitar's neck at its capo,
+    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`), each control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
     `calc(… * var(--nk))`); leaving it (`page.left`, another tab; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while
@@ -282,6 +288,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     - and the menu offers only what the page draws, an instrument of another kind once its script registers it
       (instruments.js documents that API);
     - test_viewer_instruments.py, test_viewer_instruments_page.py, test_viewer_sound.py.
+  - **The variant**: so is the variant of an instrument that comes in several (a whistle's key: the data's
+    `winds.variants`, each entry's `variant` its default), by instrument (`state.variant`, never in a song's own
+    record): localStorage `caracole-viewer-variant` (`{"whistle": "c"}`), and `var=` in the address while it isn't
+    the default or the song's own version names one, which `carryScreen`, `screenChoices` and harptab.js take on; an
+    id the instrument lacks is its default. Its tab's chips set it (`ui.setVariant`), `view.variant` hands it to the
+    script, the easy keys count from its lowest note, Export PDF's title names it; a songbook's song on its own
+    variant starts there and the songs after it on the player's (book.js `playerVar`, `pvar=`)
+    (test_viewer_variants.py).
   - **A numeral's tooltip**: so is the view of a numeral's tooltip (the chord's notes on a twelve-note circle,
     or tiles over a keyboard: localStorage `caracole-viewer-tipview`, the circle with none):
     - it draws only what `tones` (with each note's pitch class) and `keyScale` give;
@@ -308,3 +322,30 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     - never through `navigator.permissions.query`, whose answer Android's WebView gets wrong ("denied" while it grants
       the lock); a request refused is asked again at the next touch, key or wheel, never a scroll
       (test_viewer_awake.py, its fakes helpers/viewer_pages.py's `WAKE_LOCK`, `LONG_TIMERS`, `DENIED`).
+
+## Instruments, and how to add one
+
+The instruments design (docs/superpowers/specs/2026-12-01-instruments-in-the-rail-design.md) and its plan: every
+instrument's own picture is in the rail (and the phone's sheet), never in Settings; an instrument may come in
+variants through one mechanism (the whistles' keys); the guitar, the ukuleles, the piano and the harmonica draw as
+they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
+
+- **Another instrument or variant of a family** (another ukulele tuning, an alto recorder, another whistle key,
+  another handpan scale): one row of instruments.py's `INSTRUMENTS` (its `kind`, `layout`, `variants` and
+  `variant`, `voice`, `sounds`, `tab` only where its name is too long for the rail at 1200 px, an `EASY` table if
+  useful), or a `Variant` row of one; one row of the family's table (a chart in winds.py; another pan, a `Pan` in
+  handpan.py's `PANS`, a row a field of note, angle and distance in hundredths, and the `layout` that names it);
+  its tests (the family's, test_viewer_instruments.py's list, the menus' names in the page tests, test_pdf_text.py);
+  sync-words.js's words and Take.kt's ids for a new instrument; a corpus regeneration, and no Kotlin change beyond
+  those ids: the data is read from the JSON. usage.md's instrument list.
+- **A new family** (a kalimba, a bagpipe): all of the above, plus a Python module (its tables, its static data,
+  its PDF lines), its place in page.py (`BUILD_FILES`, the static block), a script registering `diagram`, `notes`
+  and `rail` (instruments.js documents them: no `panel`, nothing draws in Settings) in page.py's, book.py's and
+  `ViewerAssets.kt`'s script lists and RenderBuild's assets, a strum.js voice, CSS under its own prefix (the winds'
+  `wd-`, the handpan's `pan-`; in the rail sizes in `calc(N * var(--nk))`, text in em, a control 44 px on a touch
+  screen; none of the classes overlay.js listens for), a Kotlin port of what the pages read with its exporter and
+  vectors, and `pdf_text._instrument_lines`'s branch.
+- The scripts compute no music theory: every note, fingering and name is the page's data, but for a variant's
+  `bottom` added to a relative table's pitch class and a pan's note lit by pitch class (ruling R5), and a pan's
+  drawing from its rows.
+- viewer.css: additions only, every rule of before kept verbatim (the guard's `test_viewer_css_keeps_every_rule_it_had`).
