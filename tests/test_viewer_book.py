@@ -237,7 +237,7 @@ def test_the_policy_allows_exactly_its_scripts_and_styles():
     scripts = re.findall(r"<script>(.*?)</script>", html, re.DOTALL)
     styles = re.findall(r"<style>(.*?)</style>", html, re.DOTALL)
     # screen.js in the head; book.js, strum.js, overlay.js, instruments.js, winds.js, layers.js, viewer.js after it
-    assert len(scripts) == 8 and len(styles) == 2
+    assert len(scripts) == 9 and len(styles) == 2
     assert csp.startswith("default-src 'none'; ") and "unsafe" not in csp
     assert all(sha(s) in csp for s in scripts + styles)
     assert "form-action 'none'" in csp and "base-uri 'none'" in csp

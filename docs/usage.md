@@ -2342,6 +2342,14 @@ address names it (`var=c`) while it isn't D. Every note is fingered on six holes
 lowest; a "+" marks an overblown note, and a note past two octaves is "out of range" (the top one
 "hard"). Easy keys count from the whistle chosen.
 
+The handpan is a D Kurd 10: the ding D3 in the centre, and A3 B♭3 C4 D4 E4 F4 G4 A4 C5 round it,
+D minor's seven notes. Its tab draws it from above as it sits on your lap, A3 nearest you, B♭3 lower
+left, A4 farthest and C5 just right of it, each field smaller as its note rises. It lights the
+key's notes and says how many of the scale the pan has ("Dm: every note on the pan", "E: 2 of 7
+on the pan · no F#, G#, B, C#, D#"), then each chord's notes in every octave, saying the ones the
+pan lacks ("no G#, B", "not on the pan"). **Easy keys** offers D minor and F major. A handpan has
+no keys to choose and nothing to tap in its tab; its card and strip show the chord's pan.
+
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
 harps that play the song, best first, each with its position. The harp played is the one tapped
 on the rail's Harmonica circle (at first the one the song's harmonica tab plays on, else the

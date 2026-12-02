@@ -457,7 +457,7 @@ def test_the_instrument_is_a_select_that_switches_the_instrument(tmp_path):
         instrument(b, "ukulele")
         uke = b.js(MENU)
     names = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
-             "Tin whistle", "Low whistle"]
+             "Tin whistle", "Low whistle", "Handpan"]
     assert guitar["tag"] == "SELECT" and [n for n, _ in guitar["options"]] == names and guitar["named"] == "Instrument"
     assert guitar["value"] == "guitar" and guitar["title"] == "Standard tuning, E A D G B E." and guitar["hash"] == ""
     assert set(guitar["strings"]) == {6}

@@ -200,7 +200,7 @@ BUILD_FILES = (
     HERE / "strum.js",  # hearing a chord: the synthesis, its own script before viewer.js
     HERE / "instruments.js",  # a chord's box and keyboard, and the instruments a script registers, before viewer.js
     HERE / "harp.py", HERE / "winds.py", HERE / "winds.js",  # the harmonica, the flute and the recorder
-    HERE / "handpan.py",  # the handpan's pans
+    HERE / "handpan.py", HERE / "handpan.js",  # the handpan: its pans, and the script that draws it
     HERE / "overlay.js",  # the rail on a wide screen, Guitar and Harmonica, on a sheet and a harmonica tab's page
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
@@ -269,6 +269,13 @@ def _winds() -> str:
     their chords' pictures, their settings row and their notes), inlined after instruments.js and before viewer.js,
     in a sheet.html and a songbook.html alike."""
     return (HERE / "winds.js").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _handpan() -> str:
+    """handpan.js: the handpan, registered with instruments.js (its rail's tab, its chords' pictures and their notes),
+    inlined after winds.js and before viewer.js, in a sheet.html and a songbook.html alike."""
+    return (HERE / "handpan.js").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -390,7 +397,7 @@ def build_viewer(
               guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional, credit=video is not None)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
-        scripts=(_sound(), _overlay(), _instruments(), _winds(), _layers(), _kinds(), script),
+        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), script),
         names=names,
         head_scripts=(_screen(),),
     )

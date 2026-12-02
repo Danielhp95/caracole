@@ -34,7 +34,7 @@ CAPO_2 = ("{title: Capo}\n{artist: Synthetic}\n{key: Em}\n{capo: 2}\n{comment: V
           "[Em]la la [C]la la [G]la la [D]la\n")
 IN_E = "{title: In E}\n{artist: Synthetic}\n{key: E}\n{comment: Verse}\n[E]la la [A]la la [B7]la la [E]la\n"
 NAMES = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
-         "Tin whistle", "Low whistle"]
+         "Tin whistle", "Low whistle", "Handpan"]
 
 # Each box of ``boxes``, read back: [frets as the position writes them, base fret].
 BOXES = """((boxes) => [...boxes].map((svg) => {
