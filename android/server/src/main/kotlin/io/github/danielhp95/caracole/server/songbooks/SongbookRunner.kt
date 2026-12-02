@@ -152,7 +152,7 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
     /** `songbook set NAME SONG [--key K] [--mode M] [--capo N] [--instrument I] [--variant V] | --clear`: where it
      * plays a song. A key or a mode with no capo keeps the capo it plays at now (SongbookEntries.withCapo); another
      * instrument at the pitch it plays at now (SongbookEntries.onInstrument); a variant alone is the song's
-     * instrument's, and another instrument with none drops the old one. */
+     * instrument's, and an instrument given without one names none (the player's own). */
     private suspend fun set(name: String, song: String, o: Map<String, String?>, context: JobContext) {
         val key = o["--key"]
         val mode = o["--mode"]
@@ -174,7 +174,7 @@ class SongbookRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
             if (!clear) {
                 // a part not given (or given empty, which Python's truth reads as none) keeps the song's setting's
                 val playedOn = instrument?.ifEmpty { null }?.let(PyText::lower) ?: old.instrument
-                val kept = if (playedOn == old.instrument) old.variant else null
+                val kept = if (instrument == null) old.variant else null  // an instrument given alone names none
                 var setting = checkSetting(key?.ifEmpty { null }?.let { PyUnicode.upper(Py.slice(it, 0, 1)) + Py.slice(it, 1, null) }
                                                ?: old.key,
                                            mode?.ifEmpty { null }?.let(PyText::lower) ?: old.mode, capo ?: old.capo,

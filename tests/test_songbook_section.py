@@ -97,7 +97,7 @@ def test_each_instrument_lists_its_variants_and_a_song_says_the_one_it_plays(lib
     [book] = songbooks_data(conn, cfg, Overrides())["books"]
     creep, _, soda = book["set"]
     assert creep["at"]["inst"] == "whistle" and creep["at"]["variant"] == "c"
-    assert soda["at"]["variant"] == "d"  # none named: the default's
+    assert soda["at"]["variant"] == ""  # none named: the player's own, the menu's Default
     plain = songbooks_data(conn, cfg, Overrides())["books"][0]["set"][1]
     assert plain["at"] is None or "variant" not in plain["at"]
 

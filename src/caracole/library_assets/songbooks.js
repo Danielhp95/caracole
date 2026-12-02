@@ -820,9 +820,11 @@
     menu("Capo", "capo", capos, String(Number(at.capo) || 0), !takesCapo(playsOn));
     const keySelect = form.querySelector("select[name=key]");
     const capoSelect = form.querySelector("select[name=capo]");
-    const playsVar = typeof at.variant === "string" ? at.variant : "";  // its variant played now (a whistle's key)
-    // An instrument that comes in several: a menu of its variants, named for it, right after the instrument's, on the
-    // one it plays (on another instrument, its default), made again as the instrument changes; none for one with none.
+    // The variant its setting names (a whistle's key), "" for none: the player's own whistle
+    const playsVar = typeof at.variant === "string" ? at.variant : "";
+    // An instrument that comes in several: a menu of its variants, named for it, right after the instrument's, Default
+    // first (none named: the player's own), on the one its setting names (on another instrument, Default), made again
+    // as the instrument changes; none for one with none.
     let variantBox = null;
     const variantMenu = (id, chosen) => {
       if (variantBox) variantBox.remove();
@@ -832,9 +834,9 @@
       variantBox = el("label", "f", String(found[1]));
       const select = el("select");
       select.name = "variant";
+      select.appendChild(new Option("Default", ""));
       for (const [value, text] of list) select.appendChild(new Option(String(text), String(value)));
-      const fallback = typeof found[4] === "string" ? found[4] : String(list[0][0]);
-      select.value = list.some((v) => String(v[0]) === chosen) ? chosen : fallback;
+      select.value = list.some((v) => String(v[0]) === chosen) ? chosen : "";
       variantBox.appendChild(select);
       const after = form.querySelector("select[name=instrument]");
       if (after) after.parentNode.after(variantBox);
@@ -880,13 +882,15 @@
       ev.preventDefault();
       const body = fields(bookName, { song: e.entry });
       for (const [k, v] of new FormData(form).entries()) body.set(k, String(v));
-      // An instrument only once it or its variant changes, and the variant with it then
+      // An instrument only once it or its variant changes, and the variant with it then, none for Default (the
+      // instrument alone names none: the player's own)
       const sameVar = !body.has("variant") || body.get("variant") === playsVar;
       if (body.get("instrument") === playsOn && sameVar) {
         body.delete("instrument");
         body.delete("variant");
-      } else if (body.has("variant") && body.get("instrument") === null) {
-        body.set("instrument", playsOn);
+      } else {
+        if (body.has("variant") && body.get("instrument") === null) body.set("instrument", playsOn);
+        if (body.get("variant") === "") body.delete("variant");
       }
       close();
       if (chip) chip.focus();

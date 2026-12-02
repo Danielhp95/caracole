@@ -2359,7 +2359,8 @@ best): each chord's card and the strip show its holes on it, "draw 2–5", "blow
 the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
 versions list. No instrument draws anything in the settings.
 
-The piano, harmonica, flute and recorder take no capo, so their chords are named as they sound.
+The piano, harmonica, flute, recorder, whistles and handpan take no capo, so their chords are named
+as they sound.
 
 **Chinese lyrics** get two more rows. **Simplified 简体 · Traditional 繁體** picks the characters
 for the whole page. Every sheet starts in Simplified, whichever it is written in. caracole
@@ -3408,7 +3409,8 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
   grip move it, sent once you stop;
 - its chip ("A Minor, piano") opens key, mode, capo and instrument. **Play here** runs
   `caracole songbook set NAME SONG --key K --mode M --capo N`, and `--instrument I` when you
-  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`. The capo is always sent, so a later sheet still sounds in that key. On an
+  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`;
+  its first, **Default**, sends none, so the song plays on the player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
   instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Its own
   version** runs `--clear`;
 - **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
@@ -3677,7 +3679,7 @@ the songbook first, so `remove` also takes out a song you removed from the libra
 | `--mode M` | `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian` or `locrian`. |
 | `--capo N` | 0 to 11. |
 | `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle`, `low-whistle` or `handpan`. |
-| `--variant V` | The instrument's key, for a whistle: `c`, `d`, `eb`, `f`, `g`, `a` or `bb`; the low whistle's `c`, `d`, `eb`, `e`, `f` or `g`. Alone, it is the song's instrument's; another `--instrument` without it drops it. |
+| `--variant V` | The instrument's key, for a whistle: `c`, `d`, `eb`, `f`, `g`, `a` or `bb`; the low whistle's `c`, `d`, `eb`, `e`, `f` or `g`. Alone, it is the song's instrument's; `--instrument` without it names none, and the song plays on the player's own whistle. |
 | `--clear` | Takes the setting off. The song is in its own version again. |
 
 The parts you give change and the others stay. The command answers with where the song plays now:

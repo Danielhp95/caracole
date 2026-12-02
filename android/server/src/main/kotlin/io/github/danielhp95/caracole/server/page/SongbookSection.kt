@@ -180,7 +180,10 @@ object SongbookSection {
             "sounds" to (key?.let { JsonPrimitive(Math.floorMod(it.tonic + capo, 12)) } ?: JsonNull),
             "inst" to JsonPrimitive(inst.id),
         )
-        Instruments.variantOf(inst, entry.version.variant)?.let { at["variant"] = JsonPrimitive(it.id) }
+        if (inst.variants.isNotEmpty()) {  // the one the setting names, "" for none: the player's own (Default)
+            val chosen = entry.version.variant?.let { Instruments.variantOf(inst, it) }
+            at["variant"] = JsonPrimitive(chosen?.id ?: "")
+        }
         return label to JsonObject(at)
     }
 

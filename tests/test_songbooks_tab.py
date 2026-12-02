@@ -510,8 +510,33 @@ def test_a_songs_chip_offers_the_variants_of_its_instrument(serve, cfg, library,
                 "s.dispatchEvent(new Event('change')); })()")
         back = page.js(f"{form}.querySelector('select[name=variant]') === null")
     assert guitar is True and back is True
-    assert menu == ["Tin whistle", ["in C", "in D", "in Eb", "in F", "in G", "in A", "in Bb"], "in D"]
+    assert menu == ["Tin whistle", ["Default", "in C", "in D", "in Eb", "in F", "in G", "in A", "in Bb"], "Default"]
     assert sent and sent[-1]["instrument"] == "whistle" and sent[-1]["variant"] == "c"
+
+
+def test_a_songs_whistle_on_default_is_sent_with_no_variant(serve, cfg, library, tmp_path):
+    # Default: the song plays the player's own whistle; it is sent as the instrument alone, and from a whistle in C
+    # it takes the C off
+    from caracole.songbook import set_song_setting, songbooks_file
+
+    set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep",
+                     Setting(instrument="whistle", variant="c"))
+    url, posted = serve(Fake(cfg))
+    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
+    form = f"document.querySelector('{creep} .set-edit')"
+    with opened(tmp_path, 390, 844) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{creep} .plays")
+        chosen = page.js(f"{form}.elements.variant.options[{form}.elements.variant.selectedIndex].textContent")
+        page.js(f"{form}.elements.variant.value = ''")
+        page.click(f"{creep} .set-edit button[type=submit]")
+        for _ in range(400):
+            if any(path == "/songbook/set" for path, _ in posted):
+                break
+            time.sleep(0.05)
+    sent = [fields for path, fields in posted if path == "/songbook/set"]
+    assert chosen == "in C"
+    assert sent and sent[-1]["instrument"] == "whistle" and "variant" not in sent[-1]
 
 
 def index(cfg, *songs):

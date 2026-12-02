@@ -186,7 +186,8 @@ def register(app: typer.Typer) -> None:
                 variant: str | None = typer.Option(
                     None, "--variant",
                     help="The instrument's variant, for one that comes in several: a whistle's key (c, d, eb, f, g, "
-                         "a, bb; the low whistle's c, d, eb, e, f, g). Another --instrument with none drops it."),
+                         "a, bb; the low whistle's c, d, eb, e, f, g). --instrument without it names none: the "
+                         "player's own."),
                 clear: bool = typer.Option(False, "--clear", help="Take its setting off: the sheet's own.")) -> None:
         """Set the key, mode, capo, instrument or variant a song is played in within a songbook (the parts you give
         change; the others stay), or --clear its setting. A key or a mode with no capo keeps the capo it plays at now; on an
@@ -207,8 +208,9 @@ def register(app: typer.Typer) -> None:
             new = None
             if not clear:
                 played_on = instrument.lower() if instrument else old.instrument
-                # a variant alone is the song's instrument's; another instrument with none drops the old one
-                kept = old.variant if played_on == old.instrument else None
+                # a variant alone is the song's instrument's; an instrument given with none names none (the player's
+                # own: the Songbooks tab's Default), the old one going
+                kept = old.variant if instrument is None else None
                 given_setting = _do(lambda: check_setting(key[:1].upper() + key[1:] if key else old.key,
                                                           mode.lower() if mode else old.mode,
                                                           old.capo if capo is None else capo,

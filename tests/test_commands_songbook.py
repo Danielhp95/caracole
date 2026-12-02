@@ -666,6 +666,12 @@ def test_set_variant_keeps_it_beside_the_instrument_and_another_instrument_drops
     assert out.exit_code == 0, out.output
     assert books(setup)[0].songs[0].setting.variant == "g"
     # another instrument drops it
+    # the instrument given again without --variant: none, the player's own whistle (the Songbooks tab's Default)
+    out = run(setup, "set", "Gig", soda, "--instrument", "whistle")
+    assert out.exit_code == 0, out.output
+    assert books(setup)[0].songs[0].setting.variant is None
+    out = run(setup, "set", "Gig", soda, "--variant", "g")
+    assert books(setup)[0].songs[0].setting.variant == "g"
     out = run(setup, "set", "Gig", soda, "--instrument", "flute")
     assert out.exit_code == 0, out.output
     assert books(setup)[0].songs[0].setting.variant is None
