@@ -7,6 +7,8 @@ import gc
 import os
 from pathlib import Path
 
+import _pytest.pathlib
+import _pytest.tmpdir
 import pytest
 
 # tmp_path goes to a tmpfs unless --basetemp or PYTEST_DEBUG_TEMPROOT says otherwise. caracole
@@ -24,6 +26,23 @@ MAX_WORKERS = 12
 # starts, and lags a minute behind, so a build that just ended would leave a suite with fewer for its whole run: on
 # two the same suite took 1,292 s.
 FEWEST_WORKERS = 8
+
+
+def _cleanup_dead_symlinks(root: Path) -> None:
+    """pytest's own, but a link gone already is no error: every pytest of this user makes its tmp_path under one root
+    (pytest-of-<user>), and two sessions that end at once both find its dead pytest-current link and unlink it
+    (test_harness.py)."""
+    for left in root.iterdir():
+        try:
+            if left.is_symlink() and not left.resolve().exists():
+                left.unlink(missing_ok=True)
+        except FileNotFoundError:
+            pass  # gone between the look and the unlink: what this cleanup wanted
+
+
+# Read by name when pytest makes the first tmp_path's root (make_numbered_dir_with_cleanup) and as a session ends.
+_pytest.pathlib.cleanup_dead_symlinks = _cleanup_dead_symlinks
+_pytest.tmpdir.cleanup_dead_symlinks = _cleanup_dead_symlinks
 
 
 @pytest.hookimpl(tryfirst=True)  # before pytest-xdist's own, which reads -n and --dist
