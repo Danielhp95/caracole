@@ -61,6 +61,8 @@
   //   blow(hz, rate, seconds, voice)
   //                                one wind's note's samples, likewise (``voice``: "reed", "flute", "recorder";
   //                                "flute" unless given)
+  //   ring(hz, rate, seconds, voice)
+  //                                one struck steel note's samples, likewise (``voice``: "handpan", its default)
   //   voices                       the voices it has, by name
   //   available                    whether this browser has Web Audio
   //
@@ -85,7 +87,9 @@
   // at ``level``. The ukulele's nylon rings shorter and duller, strummed a little slower. A harmonica's free reeds
   // are bright, every harmonic there, the odd ones stronger, its holes sounding at once; a flute is nearly pure,
   // breathy and wavering, a recorder purer still and steady, a tin whistle brighter than it and breathier, a low
-  // whistle softer, slower to speak; each playing a chord's notes one after another.
+  // whistle softer, slower to speak; each playing a chord's notes one after another. A handpan's struck steel
+  // ("ring": its ``partials`` at 1, 2 and 3 times the note, each dying away, the note in ``fall`` seconds by 60 dB)
+  // rings on, its chord's notes one after another from low to high.
   const VOICES = Object.freeze({
     guitar: Object.freeze({ kind: "pluck", blend: BLEND, ring: 1, gap: GAP, level: LEVEL }),
     ukulele: Object.freeze({ kind: "pluck", blend: 0.42, ring: 0.45, gap: 0.03, level: LEVEL }),
@@ -100,6 +104,7 @@
       vibrato: 0, partials: Object.freeze([1, 0.3, 0.14, 0.07, 0.035]) }),
     "low-whistle": Object.freeze({ kind: "blow", gap: 0.12, level: 0.26, attack: 0.08, release: 0.3, breath: 0.04,
       vibrato: 0, partials: Object.freeze([1, 0.2, 0.07, 0.03]) }),
+    handpan: Object.freeze({ kind: "ring", gap: 0.16, level: 0.3, fall: 3, partials: Object.freeze([1, 0.32, 0.16]) }),
   });
   const voiceOf = (name) => (Object.prototype.hasOwnProperty.call(VOICES, name) ? name : "guitar");
   const Context = window.AudioContext || window.webkitAudioContext || null;
@@ -233,6 +238,39 @@
     return s;
   };
 
+  // A struck steel note (a handpan's): its partials at 1, 2 and 3 times the note (``partials``' levels), each a damped
+  // resonator (two multiplications a sample, as the piano's), the fundamental falling 60 dB in the voice's ``fall``
+  // seconds and each higher one faster; struck in 2 ms, the last 150 ms faded out. Never past full scale.
+  const ring = (frequency, rate, seconds, voice) => {
+    const name = voiceOf(voice);
+    const v = VOICES[name].kind === "ring" ? VOICES[name] : VOICES.handpan;
+    const length = Math.max(1, Math.round(rate * seconds));
+    const s = new Float32Array(length);
+    v.partials.forEach((amplitude, k) => {
+      const f = (k + 1) * frequency;
+      if (f > rate * 0.45) return;
+      const w = (2 * Math.PI * f) / rate;
+      const r = Math.exp(-(Math.log(1000) / v.fall) * (1 + 0.6 * k) / rate);  // its fall a sample
+      const a = 2 * r * Math.cos(w), b = -r * r;
+      let y2 = 0, y1 = amplitude * r * Math.sin(w);
+      if (length > 1) s[1] += y1;
+      for (let i = 2; i < length; i++) {
+        const y = a * y1 + b * y2;
+        s[i] += y;
+        y2 = y1;
+        y1 = y;
+      }
+    });
+    let top = 0;
+    for (let i = 0; i < length; i++) top = Math.max(top, Math.abs(s[i]));
+    if (top > 0) for (let i = 0; i < length; i++) s[i] /= top;
+    const fadeIn = Math.min(length, Math.round(rate * 0.002));
+    for (let i = 0; i < fadeIn; i++) s[i] *= i / fadeIn;
+    const fadeOut = Math.min(length, Math.round(rate * 0.15));
+    for (let i = 0; i < fadeOut; i++) s[length - 1 - i] *= i / fadeOut;
+    return s;
+  };
+
   // A note's buffer in a voice, kept for the next strum of it (a progression strums the same notes again and again).
   const buffers = new Map();
   const bufferOf = (midi, voice) => {
@@ -244,6 +282,7 @@
       const kind = VOICES[name].kind;
       buffer.getChannelData(0).set(kind === "strike" ? strike(hz(midi), context.sampleRate, RING)
         : kind === "blow" ? blow(hz(midi), context.sampleRate, RING, name)
+          : kind === "ring" ? ring(hz(midi), context.sampleRate, RING, name)
           : pluck(hz(midi), context.sampleRate, RING, name));
       if (buffers.size >= 48) buffers.delete(buffers.keys().next().value);
       buffers.set(key, buffer);
@@ -522,7 +561,7 @@
   window.addEventListener("pagehide", hush);
 
   window.caracoleSound = Object.freeze({
-    notes, frequencies, strum, play, stop, setVolume, pluck, strike, blow, voices: Object.freeze(Object.keys(VOICES)),
+    notes, frequencies, strum, play, stop, setVolume, pluck, strike, blow, ring, voices: Object.freeze(Object.keys(VOICES)),
     available: Boolean(Context),
   });
 })();

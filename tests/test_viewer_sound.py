@@ -884,7 +884,7 @@ def test_the_notes_of_a_voicing_on_any_tuning_and_a_pianos_as_they_are(tmp_path)
         assert b.js(notes % ('["0003", "0003", 1, []]', 0, "null")) == []  # four frets: no guitar's
         assert b.js(notes % ("[48, 60, 64, 67]", 0, "null")) == [48, 60, 64, 67]
         assert b.js("window.caracoleSound.voices") == ["guitar", "ukulele", "piano", "reed", "flute", "recorder",
-                                                      "whistle", "low-whistle"]
+                                                      "whistle", "low-whistle", "handpan"]
 
 
 @in_chromium
@@ -1004,6 +1004,41 @@ def test_a_whistles_chord_sounds_note_after_note_at_its_keys_pitch(tmp_path):
     assert heard[("#inst=low-whistle", 0)] == "392.00 493.88 587.33"  # G4 B4 D5
     assert heard[("#inst=whistle", 1)] == "587.33 739.99 880.00"  # D5 F#5 A5
     assert heard[("#inst=whistle&var=g", 1)] == "1174.66 1479.98 1760.00"  # D6: the first D at or above G5
+
+
+IN_D_MINOR = "{title: T}\n{artist: A}\n{key: Dm}\n[Dm]la [Gm]la [C]la\n"
+
+
+@in_chromium
+def test_a_handpan_chord_rings_its_notes_low_to_high(tmp_path):
+    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR)) + "#inst=handpan") as b:
+        tap(b, '#sheet .c[data-c="0"]')  # Dm: D3 A3 D4 F4 A4, every octave the pan has
+        assert b.wait("document.documentElement.dataset.heard !== undefined")
+        assert look(b)["heard"] == "146.83 220.00 293.66 349.23 440.00"
+
+
+@in_chromium
+def test_a_handpan_note_is_in_tune_and_rings_on(tmp_path):
+    measure = """((hz, rate) => {
+      const s = window.caracoleSound.ring(hz, rate, 1.0, 'handpan');
+      const from = Math.round(rate * 0.2), n = Math.round(rate * 0.3);
+      const at = (lag) => { let sum = 0; for (let i = from; i < from + n; i++) sum += s[i] * s[i + lag]; return sum; };
+      const period = rate / hz;
+      let best = 0, lag = 0;
+      for (let l = Math.floor(period * 0.9); l <= Math.ceil(period * 1.1); l++) { const v = at(l); if (v > best) { best = v; lag = l; } }
+      const a = at(lag - 1), b = at(lag), c = at(lag + 1);
+      const exact = lag + (a - c) / (2 * (a - 2 * b + c));
+      const peak = (i0, i1) => { let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, Math.abs(s[i])); return m; };
+      return { cents: 1200 * Math.log2((rate / exact) / hz), early: peak(0, rate * 0.1), late: peak(rate * 0.9, rate),
+               last: Math.abs(s[s.length - 1]), length: s.length };
+    })(%s, %s)"""
+    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR))) as b:
+        for hz in (146.83, 220.0, 523.25):
+            for rate in (44100, 48000):
+                found = b.js(measure % (hz, rate))
+                assert abs(found["cents"]) < 5, (hz, rate, found)
+                assert found["length"] == rate and found["last"] < 0.02
+                assert found["late"] > found["early"] * 0.05, (hz, rate, found)  # a struck steel note rings on
 
 
 @in_chromium
