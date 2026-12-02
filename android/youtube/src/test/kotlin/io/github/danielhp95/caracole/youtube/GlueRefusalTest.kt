@@ -5,6 +5,15 @@ import io.github.danielhp95.caracole.core.youtube.YouTubeData
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +27,9 @@ import kotlin.test.assertTrue
  * templates (youtube.json's, [GlueRules]) holds it: each option the template sets with its value or a value its
  * placeholder's check passes, every other at the parser's default; under LOOPBACK, the tests' own forms too. Its
  * words never hold a value of the argv (the proxy's holds the gate's secret).
+ *
+ * Each refusal is asked of [Checks], one python3.13 for the test JVM that imports the glue and yt-dlp once and forks
+ * a child for each: as fresh as a process of its own, without paying yt-dlp's import (~0.6 s) seventy times.
  */
 class GlueRefusalTest {
     private val python = requireNotNull(System.getProperty("caracole.youtube.python"))
@@ -61,16 +73,8 @@ class GlueRefusalTest {
         GlueRules.of(mode, qjs, folders)
 
     /** refusal's answer for [argv] (null for none), checking it printed nothing else. */
-    private fun refusal(argv: List<String>, mode: HostGate.Mode, rules: String = rules(mode)): String? {
-        val said = python(
-            "import caracole_ytdlp\nwhy = caracole_ytdlp.refusal(sys.argv[3:], sys.argv[2])\n" +
-                "print('NONE' if why is None else 'WHY ' + why)",
-            listOf(rules) + argv,
-        )
-        val lines = said.trimEnd().lines()
-        assertEquals(1, lines.size, "refusal wrote more than its answer: $said")
-        return if (lines[0] == "NONE") null else lines[0].removePrefix("WHY ")
-    }
+    private fun refusal(argv: List<String>, mode: HostGate.Mode, rules: String = rules(mode)): String? =
+        Checks.refusal(python, listOf(glue) + wheels, argv, rules)
 
     private fun runs(argv: List<String>, mode: HostGate.Mode) = assertEquals(null, refusal(argv, mode), "$argv")
 
@@ -264,5 +268,77 @@ class GlueRefusalTest {
             listOf("/tmp"),
         )
         assertEquals("[('HOME', '/h'), ('TMPDIR', '/tmp')] /tmp True", said.trim())
+    }
+}
+
+/**
+ * One python3.13 that answers `caracole_ytdlp.refusal(argv, rules)` for each line asked of it, each in a child it
+ * forks after importing the glue and yt-dlp's parser: the child's state is the warmed parent's, never an earlier
+ * check's. A child writes its answer to a pipe of its own; anything else it prints, on its stdout or stderr, comes
+ * back as `said` and fails the check, as a process's own output did. A child that runs past 60 s is killed by its
+ * own alarm. The process ends with the JVM: its stdin closes, and it leaves its loop.
+ */
+private object Checks {
+    private const val SERVE = """
+import json, os, signal, sys, tempfile
+sys.path[:0] = sys.argv[1].split('\n')
+import caracole_ytdlp
+caracole_ytdlp._quietly([])
+answers = os.fdopen(os.dup(1), 'w')
+for line in sys.stdin:
+    ask = json.loads(line)
+    sys.stdout.flush(); sys.stderr.flush()
+    with tempfile.TemporaryFile() as said:
+        r, w = os.pipe()
+        pid = os.fork()
+        if pid == 0:
+            code = 1
+            try:
+                os.close(r)
+                signal.alarm(60)
+                os.dup2(said.fileno(), 1); os.dup2(said.fileno(), 2)
+                why = caracole_ytdlp.refusal(ask['argv'], ask['rules'])
+                os.write(w, json.dumps(why).encode())
+                code = 0
+            except BaseException:
+                import traceback; traceback.print_exc()
+            finally:
+                sys.stdout.flush(); sys.stderr.flush()
+                os._exit(code)
+        os.close(w)
+        with os.fdopen(r, 'rb') as got:
+            answer = got.read().decode()
+        status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        said.seek(0)
+        out = said.read().decode(errors='replace')
+    answers.write(json.dumps({'why': json.loads(answer) if answer else None, 'answered': bool(answer),
+                              'status': status, 'said': out}) + '\n')
+    answers.flush()
+"""
+
+    private var process: Process? = null
+    private var answers: java.io.BufferedReader? = null
+
+    @Synchronized
+    fun refusal(python: String, path: List<String>, argv: List<String>, rules: String): String? {
+        val process = process?.takeIf { it.isAlive }
+            ?: ProcessBuilder(python, "-I", "-B", "-c", SERVE, path.joinToString("\n"))
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+                .also { process = it; answers = it.inputStream.bufferedReader() }
+        val ask = buildJsonObject {
+            put("argv", JsonArray(argv.map(::JsonPrimitive)))
+            put("rules", JsonPrimitive(rules))
+        }
+        process.outputStream.write((ask.toString() + "\n").toByteArray())
+        process.outputStream.flush()
+        val line = answers!!.readLine()
+        assertTrue(line != null, "the glue's python3.13 ended")
+        val got = Json.parseToJsonElement(line).jsonObject
+        val said = got.getValue("said").jsonPrimitive.content
+        assertEquals(0, got.getValue("status").jsonPrimitive.int, "refusal didn't end: $said")
+        assertEquals("", said, "refusal wrote more than its answer")
+        assertTrue(got.getValue("answered").jsonPrimitive.content == "true", "refusal gave no answer")
+        val why = got.getValue("why")
+        return if (why is JsonNull) null else why.jsonPrimitive.contentOrNull
     }
 }
