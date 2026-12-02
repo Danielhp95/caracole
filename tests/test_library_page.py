@@ -3818,16 +3818,12 @@ ONE_BAR = """
     hint: [document.getElementById("bar-status").textContent, here("bar-status")], count: here("count"),
     stats: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
   }));
-  q.value = "wo"; q.dispatchEvent(new Event("input", { bubbles: true }));  // two letters: your songs alone, no site asked
-  setTimeout(() => document.body.setAttribute("data-narrowed",
-    JSON.stringify([here("count") > 0, document.querySelector("#count [aria-hidden=true]").textContent,
-      document.querySelector("#count .visually-hidden").textContent])), 1500);
 })();
 """
 
 
 @in_chromium
-def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path):
+def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path, driven):
     # The wordmark, the tabs and Requests are one line; the search and Filter, Sort and Select the next; no title, hint
     # or count at rest. The numbers say what needs attention (wanted songs) and the placeholder how many songs there are.
     from caracole.library_page import WebControls
@@ -3848,8 +3844,15 @@ def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path):
         assert bar["mark"] and 14 <= bar["mark"][0] <= 28 and bar["mark"][1] and bar["mark"][2], bar  # the logo, its black the text's
         assert bar["hint"] == ["", 0] and bar["count"] == 0, bar  # nothing to say at rest
         assert bar["stats"] == ["1 wanted"], bar
-        # said once the list is narrowed, in the box: "1 / 3", and in words for a screen reader
-        assert attribute_of(dom, "data-narrowed") == [True, "1 / 3", "1 of 3 songs"]
+        # Said once the list is narrowed, in the box: "1 / 3", and in words for a screen reader. Typed in a page that
+        # runs on the real clock: the list is drawn at the next frame, which a dump's virtual time can run past.
+        driven.open(path.as_uri())
+        driven.js("document.getElementById('q').focus()")
+        driven.type("wo")  # two letters: your songs alone, no site asked
+        assert driven.wait("document.querySelector('#count [aria-hidden=true]')?.textContent === '1 / 3'"), (
+            driven.js("document.getElementById('count').outerHTML"))
+        assert driven.js("document.querySelector('#count .visually-hidden').textContent") == "1 of 3 songs"
+        assert driven.js("document.getElementById('count').checkVisibility()") is True
 
 
 # The buttons shown beside the search: Filter and Sort (the tags aside).
