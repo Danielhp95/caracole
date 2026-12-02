@@ -521,3 +521,27 @@ def test_every_chromium_the_helpers_start_plays_no_sound():
                 for line in f.read_text(encoding="utf-8").splitlines() if '"--headless=new"' in line]
     assert launches
     assert [name for name, line in launches if '"--mute-audio"' not in line] == []
+
+
+def test_a_dead_link_another_session_unlinked_first_ends_no_session(tmp_path, monkeypatch):
+    # Every pytest of this user makes its tmp_path under one root (pytest-of-<user>): two sessions ending at once both
+    # find its dead pytest-current link, and the second's unlink found it gone, an error in a session that passed.
+    import _pytest.pathlib
+
+    root = tmp_path / "pytest-of-someone"
+    root.mkdir()
+    (root / "pytest-9").mkdir()
+    (root / "pytest-current").symlink_to(root / "pytest-8")  # dead
+    (root / "pytest-alive").symlink_to(root / "pytest-9")
+    resolve = Path.resolve
+
+    def raced(self, *args, **kwargs):
+        target = resolve(self, *args, **kwargs)
+        if self.name == "pytest-current":
+            self.unlink()  # the other session, between this one's look and its unlink
+        return target
+
+    monkeypatch.setattr(Path, "resolve", raced)
+    _pytest.pathlib.cleanup_dead_symlinks(root)
+    assert not (root / "pytest-current").is_symlink()
+    assert (root / "pytest-alive").is_symlink()

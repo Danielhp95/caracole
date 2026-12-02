@@ -743,6 +743,18 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             # words (Request by name) shows the library, searched.
             page.click("#tab-library")  # the step out of the library taken back: shown once Back is
             assert page.wait("window.caracoleTabs.current() === 'library'")
+            # The tablist's own keys: ← from the first goes round to the last, Sync; Home and End. Out of search: on a
+            # phone, search hides the tabs behind its bar (library.css), and a tab focused there loses the focus as they go.
+            page.js("document.getElementById('tab-library').focus()")
+            page.press("ArrowLeft")
+            assert page.js("[document.activeElement.id, document.querySelector('[aria-selected=true]').id]") == [
+                "tab-sync", "tab-sync"]
+            page.press("Home")  # the step out of the library taken back, the focus on its tab once Back shows it
+            assert page.wait("document.activeElement.id === 'tab-library'")
+            page.press("ArrowRight")
+            assert page.js("[document.activeElement.id, location.hash]") == ["tab-songbooks", "#tab=songbooks"]
+            page.press("Home")
+            assert page.wait("window.caracoleTabs.current() === 'library' && document.activeElement.id === 'tab-library'")
             page.js("(() => { const a = document.createElement('a'); a.id = 'to-4'; a.href = '/#tab=requests&job=4';"
                     " a.textContent = 'Details'; document.getElementById('list').prepend(a); window.here = 1; })()")
             page.click("#to-4")
@@ -756,15 +768,6 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             assert page.wait("!document.getElementById('library-view').hidden && document.getElementById('q').value"
                              " === 'Creep'")
             assert page.js("window.here") == 1 and page.js("document.getElementById('requests').hidden") is True
-            # The tablist's own keys: ← from the first goes round to the last, Sync; Home and End.
-            page.js("document.getElementById('tab-library').focus()")
-            page.press("ArrowLeft")
-            assert page.js("[document.activeElement.id, document.querySelector('[aria-selected=true]').id]") == [
-                "tab-sync", "tab-sync"]
-            page.press("Home")  # the step out of the library taken back, the focus on its tab once Back shows it
-            assert page.wait("document.activeElement.id === 'tab-library'")
-            page.press("ArrowRight")
-            assert page.js("[document.activeElement.id, location.hash]") == ["tab-songbooks", "#q=Creep&tab=songbooks"]
             # Opened at a request (job=N, where the server sends a form back), its output is open and in view. The
             # address differs from this one by its fragment alone, so the document stays, its request 3 drawn with
             # its Output already: what job=3 brings is the fresh answer's draw, which focuses it and drops job.
