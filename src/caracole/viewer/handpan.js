@@ -16,7 +16,7 @@
   //   rail(view, pane, ui)   the rail's first tab: the instrument's line, the key's pan with its scale lit and what
   //                          of it the pan has ("Dm: every note on the pan", "E: 2 of 7 on the pan · no F#, G#, B,
   //                          C#, D#"), then a pan a chord and what it lacks ("no G#, B", "not on the pan"); with no
-  //                          key, a hint. No control: nothing in it takes the focus
+  //                          key, a hint in the key's pan's place. No control: nothing in it takes the focus
   //   diagram(view, chord, bare)
   //                          the card's: the chord's pan and what it lacks; the strip's (bare): the pan alone
   //   notes(view, chord)     the pan's notes the chord lights, low to high
@@ -140,15 +140,16 @@
       const box = el("div", "inst-panel", pane);
       el("p", "wd-head", box, String(view.instrument.about || ""));
       const pan = panOf(view);
-      const key = pan ? keyOn(view, pan) : null;
-      if (!pan || !key) {
-        el("p", "hint", box, "No key, so no notes to light.");
-        return;
+      if (!pan) return;
+      const key = keyOn(view, pan);
+      if (!key) {
+        el("p", "hint", box, "No key, so no scale to light.");  // each chord's pan all the same, as written
+      } else {
+        const head = el("section", "pan-key", box);
+        el("p", "pan-fit", head, view.key + ": " + (key.lacks.length === 0 ? "every note on the pan"
+          : (key.size - key.lacks.length) + " of " + key.size + " on the pan · no " + key.lacks.join(", ")));
+        head.appendChild(draw(view, pan, key, view.key + " on the " + String(pan.name), false));
       }
-      const head = el("section", "pan-key", box);
-      el("p", "pan-fit", head, view.key + ": " + (key.lacks.length === 0 ? "every note on the pan"
-        : (key.size - key.lacks.length) + " of " + key.size + " on the pan · no " + key.lacks.join(", ")));
-      head.appendChild(draw(view, pan, key, view.key + " on the " + String(pan.name), false));
       for (const chord of view.chords) {
         const on = chordOn(view, pan, chord);
         if (!on) continue;

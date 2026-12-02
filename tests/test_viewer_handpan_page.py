@@ -21,7 +21,6 @@ from helpers.viewer_pages import viewer as open_viewer, written
 
 from test_viewer_handpan import IN_D_MINOR, PAN
 from test_viewer_instruments_page import DESKTOP, SETTINGS, TABS_FIT
-from test_viewer_variants import KEPT
 
 pytestmark = CHROMIUM_MARKS
 
@@ -36,7 +35,7 @@ CHORDS = f"""[...document.querySelectorAll('#necks .pan-chord')].map((root) => [
   root.querySelector('.pan-lacks').textContent])"""
 IN_E = "{title: In E}\n{artist: A}\n{key: E}\n[E]la [A]la [B7]la\n"
 IN_E_MINOR = "{title: In Em}\n{artist: A}\n{key: Em}\n[Em]la [C]la [D]la\n"
-NO_KEY = "{title: Riffs}\n{artist: Synthetic}\n{capo: 1}\n{comment: Verse}\n[N.C.]Made up [Xq]words\n"
+KEYLESS = "{title: Keyless}\n{artist: A}\n[Dm]la [E7]la\n"
 
 
 def on_pan(tmp_path, cho=IN_D_MINOR, **size):
@@ -139,7 +138,6 @@ def test_the_handpan_has_no_chips_and_a_var_in_its_address_names_none(tmp_path):
           document.querySelectorAll('#necks .inst-panel [data-var], #necks .inst-panel .chip').length,
           location.hash, localStorage.getItem('caracole-viewer-variant')]""")
     assert seen[0] == 10 and seen[1] == 0 and "var" not in seen[2] and seen[3] is None
-    assert KEPT  # the record the whistles keep their keys in, which the handpan never writes
 
 
 def test_easy_keys_move_a_song_in_e_minor_onto_the_pan(tmp_path):
@@ -152,12 +150,21 @@ def test_easy_keys_move_a_song_in_e_minor_onto_the_pan(tmp_path):
     assert fit == "Dm: every note on the pan"
 
 
-def test_a_sheet_with_no_key_draws_a_handpan_tab_with_no_notes_lit(tmp_path):
-    with on_pan(tmp_path, NO_KEY) as b:
+def test_a_sheet_with_no_key_draws_a_handpan_tab_with_no_scale_and_each_chords_pan(tmp_path, monkeypatch):
+    monkeypatch.setattr(page, "estimate_key", lambda chords: None)  # real chords, and no key caracole finds
+    with on_pan(tmp_path, KEYLESS) as b:
         tabs = b.js(TABS)
-        seen = b.js("""[document.querySelectorAll('#necks .pan-key').length, document.querySelectorAll('#necks .pan-chord').length,
+        seen = b.js(f"""[document.querySelectorAll('#necks .pan-key').length,
+          [...document.querySelectorAll('#necks .pan-chord')].map((root) => [root.dataset.chord, {LIT}]),
           document.querySelector('#necks .inst-panel .hint').textContent]""")
-    assert tabs == ["Handpan", "Harmonica"] and seen == [0, 0, "No key, so no notes to light."]
+    assert tabs == ["Handpan", "Harmonica"]
+    assert seen == [0, [["Dm", [50, 57, 62, 65, 69]], ["E7", [50, 62, 64]]], "No key, so no scale to light."]
+
+
+def test_export_pdfs_title_names_the_pan(tmp_path):
+    with on_pan(tmp_path) as b:
+        titles = b.js("[...document.querySelectorAll('#export, #export-fold')].map((e) => e.title)")
+    assert titles and all(t.endswith(", Handpan D Kurd 10") for t in titles), titles
 
 
 def test_no_sideways_scroll_at_390_px_on_the_handpan_sheet(tmp_path):

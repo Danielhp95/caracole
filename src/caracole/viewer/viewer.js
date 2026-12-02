@@ -249,7 +249,8 @@
       const v = kept ? variantIn(id, kept[id]) : null;
       if (v !== null) state.variant[id] = v;
     }
-    const named = variantIn(state.inst, hash.get("var"));  // as choiceOf reads a choice, by the instrument's entry
+    // as choiceOf reads a choice, by the instrument's entry: the address's var is its inst's, never another's
+    const named = hash.get("inst") === state.inst ? variantIn(state.inst, hash.get("var")) : null;
     if (named !== null && (!returning || !kept || variantIn(state.inst, kept[state.inst]) === null)) {
       state.variant[state.inst] = named;
     }
@@ -342,8 +343,11 @@
     if (!link || !cmd) return;
     // A Chinese sheet's export is in the characters its Chinese is shown in (render.py: trad=1, its label says so)
     const traditional = Boolean(data.hanzi) && state.trad;
-    const played = variantNow();  // the variant played, by its instrument's name: "Kazoo in A"
-    const words = versionWords().filter(Boolean).concat(played ? [String(inst().name) + " " + played[2]] : [])
+    // the variant played, by its instrument's name ("Kazoo in A"), or a pan's ("Handpan D Kurd 10"), as the PDF's
+    const played = variantNow(), pans = data.winds && data.winds.pans ? data.winds.pans : {};
+    const pan = inst().kind === "pan" && own.call(pans, inst().layout) ? pans[inst().layout] : null;
+    const words = versionWords().filter(Boolean)
+      .concat(played ? [String(inst().name) + " " + played[2]] : pan ? [String(inst().name) + " " + pan.name] : [])
       .concat(traditional ? ["Traditional"] : []).join(", ");
     for (const v of [link, $("export-fold")]) if (v) v.title = "Export PDF: " + words;
     const version = new URLSearchParams(location.hash.slice(1));
@@ -1511,7 +1515,13 @@
     return parts && typeof parts.rail === "function" ? parts : null;
   };
   const railUi = Object.freeze({
-    again: () => drawNecks(),  // drawn anew, the focus back on the control of the same data-f (overlay.js)
+    // drawn anew, the focus back on the control of the same data-f (overlay.js), and what else the instrument's script
+    // draws with it: the strip and an open card (a wind's note names, a recorder's fingering)
+    again: () => {
+      drawNecks();
+      drawStrip();
+      if (!card.hidden) drawCard();
+    },
     setVariant: (v) => setVariant(v),
   });
   const guitarTab = () => {
@@ -2702,7 +2712,8 @@
     const found = window.caracoleSound;
     return found && found.available !== false && typeof found.play === "function" ? found : null;
   };
-  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + harpNow() + "|" + (variantNow() || [""])[0];
+  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + (inst().kind === "harmonica" ? harpNow() : "") + "|"
+    + (variantNow() || [""])[0];
   // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it).
   const drawPlaying = () => {
     const box = document.getElementById("harmony");

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from caracole.viewer import build_viewer, harp
 from caracole.viewer.harmony import chord_tones
 from caracole.viewer.theory import Key, parse_chord
@@ -384,19 +386,49 @@ def test_a_whistles_card_and_strip_show_its_notes(tmp_path):
     assert card == whistled(74, [76, 79, 83])
 
 
-def test_a_sheet_with_no_key_draws_a_whistle_tab_with_no_scale(tmp_path):
-    from test_viewer_harmony_tab import NO_KEY
+# A sheet with real chords and no key caracole can find (its guess turned off): a key-less sheet's chords as written.
+KEYLESS = "{title: Keyless}\n{artist: Synthetic}\n{comment: Verse}\n[G]la la [C]la la [D7]la\n"
+NO_SCALE = """[document.querySelectorAll('#necks .wd-part').length,
+  [...document.querySelectorAll('#necks .wd-row')].map((r) => [r.dataset.chord, r.querySelectorAll('.wd-tone').length]),
+  document.querySelector('#necks .inst-panel').textContent.includes('fits'),
+  document.querySelector('#necks .inst-panel .hint').textContent]"""
 
-    with open_viewer(tmp_path, written(tmp_path, NO_KEY) + "#inst=whistle", **DESKTOP) as b:
+
+@pytest.mark.parametrize(("inst", "tab"), [("whistle", "Whistle"), ("flute", "Flute")])
+def test_a_sheet_with_no_key_draws_a_winds_tab_with_no_scale_and_each_chords_notes(tmp_path, monkeypatch, inst, tab):
+    from caracole.viewer import page
+
+    monkeypatch.setattr(page, "estimate_key", lambda chords: None)
+    with open_viewer(tmp_path, written(tmp_path, KEYLESS) + "#inst=" + inst, **DESKTOP) as b:
         tabs = tabs_of(b)
-        seen = b.js("""[document.querySelectorAll('#necks .wd-part').length, document.querySelectorAll('#necks .wd-row').length,
-          document.querySelector('#necks .inst-panel').textContent.includes('fits'),
-          document.querySelector('#necks .inst-panel .hint').textContent]""")
+        seen = b.js(NO_SCALE)
         b.js("document.querySelector('#necks [role=tab][data-tab=harmonica]').click()")
         assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmonica'")
         none = b.js("document.querySelector('#necks .hw-none') !== null")
-    assert tabs == ["Whistle", "Harmonica"]
-    assert seen == [0, 0, False, "No key, so no scale to finger."] and none
+    assert tabs == [tab, "Harmonica"]
+    assert seen == [0, [["G", 3], ["C", 3], ["D7", 4]], False, "No key, so no scale to finger."] and none
+
+
+# --- a chip of a wind's tab draws the page again: the strip and an open card follow it ---------------------------------
+
+
+def test_a_winds_chip_redraws_the_strip_and_an_open_card(tmp_path):
+    names = "[...document.querySelectorAll('#strip .wd-names')].map((s) => s.textContent)"
+    card = "[...document.querySelectorAll('#diagram .wd-tone')].map((t) => [t.querySelector('.wd-name').textContent, t.querySelector('svg').dataset.fingering])"
+    with open_viewer(tmp_path, written(tmp_path, SONG) + "#inst=recorder", **DESKTOP) as b:
+        strip(b)
+        b.click('#sheet .c[data-c="2"]')  # D7: D4 F#4 A4 C5
+        assert b.wait("document.getElementById('card-name').textContent === 'D7'")
+        before = [b.js(names), b.js(card)]
+        b.js("document.querySelector('#necks [data-wind-chip=\"names-solfege\"]').click()")
+        assert b.wait(f"{names}[2] !== {json.dumps(before[0][2])}")
+        solfege = [b.js(names), b.js(card)]
+        b.js("document.querySelector('#necks [data-wind-chip=\"recorder-german\"]').click()")
+        assert b.wait(f"JSON.stringify({card}) !== {json.dumps(json.dumps(solfege[1], separators=(',', ':')))}")
+        german = b.js(card)
+    assert before[0][2] == "D F# A C" and solfege[0][2] == "Re Fa# La Do"
+    assert [n for n, _ in solfege[1]] == ["Re", "Fa#", "La", "Do"]
+    assert german[1][1] == "xxxxoxxxo" and solfege[1][1][1] == "xxxxoxxoo"  # F#4, German then baroque
 
 
 def test_the_low_whistle_keeps_its_own_key(tmp_path):

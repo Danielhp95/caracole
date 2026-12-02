@@ -28,7 +28,7 @@
   //                   picture of a chord: its notes, each with its fingering; the rail's first tab (``rail``, in
   //                   the guitar's necks' place): the instrument's line, the note names (A–G, or Do–Si:
   //                   data.winds.solfege), the recorder's fingering (baroque or German), the key's scale and each
-  //                   chord's notes, fingered; with no key, a hint.
+  //                   chord's notes, fingered; with no key, a hint in the scale's place.
   //                   The recorder sounds an octave above the notes it reads (data.instruments' ``sounds``).
   //
   // The note names and the recorder's fingering are the player's, kept for every page (localStorage
@@ -323,12 +323,12 @@
       }
       const scale = scaleOf(view);
       if (!scale.length) {
-        el("p", "hint", box, "No key, so no scale to finger.");
-        return;
+        el("p", "hint", box, "No key, so no scale to finger.");  // the chords' notes all the same, as written
+      } else {
+        const part = el("div", "wd-part", box);
+        el("p", "wd-title", part, view.key + " scale");
+        part.appendChild(tones(view, scale));
       }
-      const part = el("div", "wd-part", box);
-      el("p", "wd-title", part, view.key + " scale");
-      part.appendChild(tones(view, scale));
       const rows = el("ul", "wl", box);
       for (const chord of view.chords) {
         const list = notesOf(view, chord);
