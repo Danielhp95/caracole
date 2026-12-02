@@ -484,6 +484,14 @@ TAKES: dict[str, Take] = {
         R[12], "a songbook whose song names a variant its instrument lacks here: left in words",
         lambda h: h.songbook("Campfire", ["A - B"]), lambda t: t.songbook("Campfire", ["A - B", "C - D"]),
         ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "whistle", "variant": "zz"})}),
+    "songbook_low_whistle_variant": Take(
+        R[12], "a songbook whose song names a variant the low whistle lacks (the tin whistle's A): left in words",
+        lambda h: h.songbook("Campfire", ["A - B"]), lambda t: t.songbook("Campfire", ["A - B", "C - D"]),
+        ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "low-whistle", "variant": "a"})}),
+    "songbook_low_whistle_taken": Take(
+        R[16], "a songbook whose song is on a low whistle in E: taken, its variant kept",
+        lambda h: None, lambda t: t.songbook("Campfire", ["A - B"]),
+        ["songbook/campfire"], {"songbook/campfire": _first_parts({"instrument": "low-whistle", "variant": "e"})}),
     "songbook_named_elsewhere": Take(
         R[12], "a songbook unit whose document's name is another songbook's: left, that songbook as it was",
         lambda h: h.songbook("Other Book", ["A - B"]), lambda t: t.songbook("Campfire", ["Radiohead - Creep"]),

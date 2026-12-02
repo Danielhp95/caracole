@@ -336,8 +336,9 @@ they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
   useful), or a `Variant` row of one; one row of the family's table (a chart in winds.py; another pan, a `Pan` in
   handpan.py's `PANS`, a row a field of note, angle and distance in hundredths, and the `layout` that names it);
   its tests (the family's, test_viewer_instruments.py's list, the menus' names in the page tests, test_pdf_text.py);
-  sync-words.js's words and Take.kt's ids for a new instrument; a corpus regeneration, and no Kotlin change beyond
-  those ids: the data is read from the JSON. usage.md's instrument list.
+  sync-words.js's words and Take.kt's ids for a new instrument (`INSTRUMENTS`), and for a new variant its id in
+  Take.kt's `VARIANTS` (:core reads no viewer data; the take's vectors hold both whistles' lists); a corpus
+  regeneration, and no Kotlin change beyond those: the data is read from the JSON. usage.md's instrument list.
 - **A new family** (a kalimba, a bagpipe): all of the above, plus a Python module (its tables, its static data,
   its PDF lines), its place in page.py (`BUILD_FILES`, the static block), a script registering `diagram`, `notes`
   and `rail` (instruments.js documents them: no `panel`, nothing draws in Settings) in page.py's, book.py's and
