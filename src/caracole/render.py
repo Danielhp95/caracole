@@ -1308,7 +1308,7 @@ def pdf_transpose(conn: sqlite3.Connection, overrides: Overrides, song: Song) ->
 def on_the_guitar(v: Version) -> Version:
     """The version ``v`` as the song's own PDF plays it: on the guitar, whatever instrument ``v`` is on (its viewer
     starts there; another instrument's PDF is an export's or a songbook's), without the shapes chosen on that one."""
-    return v if v.inst is None else replace(v, inst=None, at={})
+    return v if v.inst is None and v.variant is None else replace(v, inst=None, variant=None, at={})
 
 
 def _names(query: str) -> set[str]:
@@ -1322,12 +1322,13 @@ def export_version(query: str, own: Version) -> Version:
     song's own, ``own`` (``ExportSheet.own``), where the viewer starts, and one that names no ``t`` is at the own
     version's, which the viewer leaves out of its address. Its instrument is the one ``inst`` names (the guitar's
     too: ``inst=guitar``, which the viewer writes when the song's own is on another); with none named, the own
-    version's where the address names none of the version, else the guitar."""
+    version's where the address names none of the version, else the guitar; with it the variant ``var`` names of
+    it (none named: the instrument's default)."""
     names = _names(query)
     version = version_from_query(query)
     if not names & _VERSION_NAMES:
-        return own if "inst" not in names else replace(own, inst=version.inst, at={} if version.inst != own.inst
-                                                       else own.at)
+        return own if "inst" not in names else replace(own, inst=version.inst, variant=version.variant,
+                                                       at={} if version.inst != own.inst else own.at)
     return version if "t" in names else replace(version, t=own.t)
 
 
@@ -1370,7 +1371,8 @@ class ExportSheet:
         key (``version.version_entry``: ``key=Gm&mode=dorian&capo=0``), so that a sheet in another key in its place
         plays there too; for a sheet with no key, a move from it, as an address that names its ``t``
         (``export_query``), which the song's ``[transpose]`` never takes the place of. Two versions with one entry
-        play this sheet alike."""
+        play this sheet alike. No variant is kept: the instrument's alone, the player's on a page."""
+        v = replace(v, variant=None)
         found = self._read(lambda: version_entry(v, self.text, key=self.shapes, capo_sheet=self.capo))
         return export_query(v) if found is None else found
 
@@ -1850,7 +1852,7 @@ def _version_text(text: str, v: Version, shapes: Key | None, capo: int | None, *
     in_place = v.t == 0 and played_capo == (capo or 0)  # no move: the chords' shift is t less the capo's move
     return _as_latin(pdf_text(apply_version(text, v, key=shapes, capo_sheet=capo), key=played, capo=played_capo,
                               notes_capo=in_place, defined=True, fonts=fonts, instrument=played_on(v),
-                              diagrams=diagrams))
+                              variant=v.variant, diagrams=diagrams))
 
 
 def _printed(text: str, *, key: str | None, capo: int | None, key_source: str | None = None,

@@ -483,6 +483,62 @@ def test_a_settings_chip_plays_that_song_on_another_instrument(serve, cfg, libra
         assert page.js("document.documentElement.scrollWidth <= innerWidth")
 
 
+def test_a_songs_chip_offers_the_variants_of_its_instrument(serve, cfg, library, tmp_path):
+    # A whistle comes in several keys: a menu named for it, on its default, D; another key posts it with the
+    # instrument; an instrument with none has no such menu
+    url, posted = serve(Fake(cfg))
+    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
+    form = f"document.querySelector('{creep} .set-edit')"
+    with opened(tmp_path, 390, 844) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{creep} .plays")
+        guitar = page.js(f"{form}.querySelector('select[name=variant]') === null")
+        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'whistle'; "
+                "s.dispatchEvent(new Event('change')); })()")
+        menu = page.js(f"""(() => {{ const s = {form}.querySelector('select[name=variant]');
+          return [s.parentNode.firstChild.textContent, [...s.options].map((o) => o.textContent),
+                  s.options[s.selectedIndex].textContent]; }})()""")
+        page.js(f"{form}.elements.variant.value = 'c'")
+        page.click(f"{creep} .set-edit button[type=submit]")
+        for _ in range(400):  # the post, as the server receives it
+            if any(path == "/songbook/set" and fields.get("variant") == "c" for path, fields in posted):
+                break
+            time.sleep(0.05)
+        sent = [fields for path, fields in posted if path == "/songbook/set"]
+        page.click(f"{creep} .plays")
+        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'guitar'; "
+                "s.dispatchEvent(new Event('change')); })()")
+        back = page.js(f"{form}.querySelector('select[name=variant]') === null")
+    assert guitar is True and back is True
+    assert menu == ["Tin whistle", ["Default", "in C", "in D", "in Eb", "in F", "in G", "in A", "in Bb"], "Default"]
+    assert sent and sent[-1]["instrument"] == "whistle" and sent[-1]["variant"] == "c"
+
+
+def test_a_songs_whistle_on_default_is_sent_with_no_variant(serve, cfg, library, tmp_path):
+    # Default: the song plays the player's own whistle; it is sent as the instrument alone, and from a whistle in C
+    # it takes the C off
+    from caracole.songbook import set_song_setting, songbooks_file
+
+    set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep",
+                     Setting(instrument="whistle", variant="c"))
+    url, posted = serve(Fake(cfg))
+    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
+    form = f"document.querySelector('{creep} .set-edit')"
+    with opened(tmp_path, 390, 844) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{creep} .plays")
+        chosen = page.js(f"{form}.elements.variant.options[{form}.elements.variant.selectedIndex].textContent")
+        page.js(f"{form}.elements.variant.value = ''")
+        page.click(f"{creep} .set-edit button[type=submit]")
+        for _ in range(400):
+            if any(path == "/songbook/set" for path, _ in posted):
+                break
+            time.sleep(0.05)
+    sent = [fields for path, fields in posted if path == "/songbook/set"]
+    assert chosen == "in C"
+    assert sent and sent[-1]["instrument"] == "whistle" and "variant" not in sent[-1]
+
+
 def index(cfg, *songs):
     """The offline Ultimate Guitar index: each (artist key, song key) with a chords version."""
     from caracole.ug.index import mark_built, upsert_rows
@@ -638,7 +694,7 @@ def test_the_file_pages_commands_run_for_names_that_start_with_a_dash(conn, cfg,
         (("songbook", "add"), {"name": name, "songs": ("ARTIST - TITLE",)}),
         (("songbook", "move"), {"name": name, "song": song, "position": 2}),
         (("songbook", "set"), {"name": name, "song": song, "key": "G", "mode": "dorian", "capo": 0, "instrument": None,
-                                  "clear": False}),
+                                  "variant": None, "clear": False}),
         (("songbook", "remove"), {"name": name, "songs": (song,)}),
         (("songbook", "rename"), {"name": name, "new": "NEW NAME"}),
         (("songbook", "delete"), {"name": name})], commands

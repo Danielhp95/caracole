@@ -456,7 +456,7 @@ def on(inst: str | None, cho: str = UG_CHO, *, diagrams: bool = True, **v) -> st
     shapes, capo = viewer_key(cho), parse_sheet(cho).capo
     key, played_capo = played_key(version, shapes, capo)
     return pdf_text(apply_version(cho, version, key=shapes, capo_sheet=capo), key=key, capo=played_capo,
-                    defined=True, instrument=played_on(version), diagrams=diagrams)
+                    defined=True, instrument=played_on(version), variant=version.variant, diagrams=diagrams)
 
 
 def define_frets(text: str) -> dict[str, list[str]]:
@@ -560,3 +560,29 @@ def test_the_rows_of_diagrams_are_the_instruments():
     keys = [*instrument_config(PIANO), "{title: T}"]
     assert shape.keyboard_per_row == 5 and column_height([*keys, *body], shape) == page - 2 * shape.keyboard_row
     assert column_height([*keys, "{diagrams: off}", *body], shape) == page
+
+
+
+def test_a_whistles_pdf_names_its_key_and_the_keys_it_plays_well_then_the_scale():
+    lines = on("whistle", variant="c").splitlines()
+    assert "{subtitle: The Placeholders · Tin whistle in C · Key A}" in lines and "{diagrams: off}" in lines
+    assert lines[lines.index("Plays well in C, F, Dm, Am") + 1] == "A major scale: A B C# D E F# G# A"
+    assert "Plays well in D, G, Em, Bm" in on("whistle").splitlines()
+    assert "{subtitle: The Placeholders · Low whistle in D · Key A}" in on("low-whistle").splitlines()
+
+
+
+ON_THE_PAN = "{title: T}\n{artist: A}\n{key: Dm}\n[Dm]la [Gm]la [C]la [E7]la [B]la\n"
+
+
+def test_a_handpans_pdf_names_the_pans_notes_and_each_chords_on_it():
+    lines = on("handpan", ON_THE_PAN).splitlines()
+    assert "{diagrams: off}" in lines and "##config: json" not in lines
+    at = lines.index("Handpan D Kurd 10: D3 · A3 Bb3 C4 D4 E4 F4 G4 A4 C5")
+    assert lines[at + 1:at + 7] == ["Dm: D3 A3 D4 F4 A4", "Gm: D3 Bb3 D4 G4", "C: C4 E4 G4 C5",
+                                    "E7: D3 D4 E4 · no G#, B", "B: not on the pan", ""]
+    assert any(line.startswith("{subtitle: A · Handpan D Kurd 10 · ") for line in lines)
+
+
+def test_a_handpans_pdf_is_the_same_whatever_variant_is_asked():
+    assert on("handpan", ON_THE_PAN, variant="d-kurd-9") == on("handpan", ON_THE_PAN)

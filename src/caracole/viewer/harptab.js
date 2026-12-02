@@ -110,7 +110,7 @@
   };
   // The ‹ back to the chord sheet (named Chord sheet) takes the screen's choices back with it (the rail hidden, and as
   // they came in the address, a sheet's viewer's link here having taken them on: the pinyin, the Chinese characters,
-  // the instrument), so that where the browser keeps nothing (caracole serve's sandbox) they go both ways. The ‹ to the
+  // the instrument and its variant), so that where the browser keeps nothing (caracole serve's sandbox) they go both ways. The ‹ to the
   // library (named Library), for a song with no sheet, takes none.
   const screenKit = window.caracoleScreen;  // screen.js, inlined in the head: the theme, the screen on
   const sheetLink = document.querySelector("a.back[data-sheet]");
@@ -119,7 +119,7 @@
   const screenChoices = () => {
     const now = new URLSearchParams(location.hash.slice(1)), params = new URLSearchParams();
     if (!state.necks) params.set("necks", "0");
-    for (const name of ["py", "trad", "inst"]) if (now.has(name)) params.set(name, now.get(name));
+    for (const name of ["py", "trad", "inst", "var"]) if (now.has(name)) params.set(name, now.get(name));
     screenKit.carry(params);
     const fragment = params.toString();
     return fragment ? "#" + fragment : "";

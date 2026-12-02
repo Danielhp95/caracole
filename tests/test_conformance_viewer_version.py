@@ -23,8 +23,8 @@ otherwise by their **digest**, the first 16 hex digits of the SHA-256 of ``json.
 separators=(",", ":"))`` (Kotlin's ``PyJson.dumps(compact = true)`` writes the same bytes), one digest an item of the
 first argument, so a mismatch names what is at fault. A key is ``[tonic, mode]`` or null; a version is its address as
 ``version_query`` writes it (it says all a version holds, every map in order), or the row ``[t, mode, capo, at, alt,
-inst]`` with ``at`` ``[[index, shape], …]`` and ``alt`` ``[[mode, [[index, root, suffix, bass], …]], …]`` in the order
-the dicts hold them; a setting ``[key, mode, capo, instrument]`` or null; a sheet ``[cho, key, capo]``, its ``cho`` a
+inst, variant]`` with ``at`` ``[[index, shape], …]`` and ``alt`` ``[[mode, [[index, root, suffix, bass], …]], …]`` in the order
+the dicts hold them; a setting ``[key, mode, capo, instrument, variant]`` or null; a sheet ``[cho, key, capo]``, its ``cho`` a
 text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its key and capo as its viewer reads them
 (``page.viewer_key`` with the song's key and its source, ``parse_sheet(cho).capo``). Raised is ``{"error": str(e)}``.
 
@@ -38,7 +38,8 @@ text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its ke
 - ``labels_of(items)``: each ``[query, key, capo_sheet]`` → ``[played_key's key, its capo, version_label,
   played_label]``, whole; ``labels_product(queries, keys, capos)``: those answers for every key and capo of each query,
   in that order, a digest a query.
-- ``setting_problems_of(items)``: each ``[key, mode, capo, instrument]`` (any JSON value) → ``setting_problem``.
+- ``setting_problems_of(items)``: each ``[key, mode, capo, instrument, variant]`` (any JSON value) →
+  ``setting_problem``.
 - ``in_setting_of(items)``: each ``[own, setting, shapes, capo_sheet]`` → the version, whole; ``in_setting_product(owns,
   settings, keys, capos)``: every setting, key and capo of each own version, a digest an own.
 - ``key_versions_of(texts)``: each → ``{"kept": [key, mode, capo, alt, at, inst], "query": kept.query(), "label":
@@ -175,7 +176,7 @@ def key_of(row: list | None) -> Key | None:
 
 def version_row(v: Version) -> list:
     return [v.t, v.mode, v.capo, [[i, n] for i, n in v.at.items()],
-            [[mode, [[i, *swap] for i, swap in swaps.items()]] for mode, swaps in v.alt.items()], v.inst]
+            [[mode, [[i, *swap] for i, swap in swaps.items()]] for mode, swaps in v.alt.items()], v.inst, v.variant]
 
 
 def kept_row(kept: version.KeyVersion) -> list:
@@ -207,7 +208,8 @@ TEST_QUERIES = (
     "capo=", "capo=2.5", "at=1.0,2.x,03.1,4.2,4",
     "alt=dorian.1.2.m.,funky.1.2.m.,dorian.x.2.m.,dorian.2.2.m.y,dorian.3.2.%25zz.,dorian.4.2.%25E0%25A4.",
     "alt=dorian.1.2", "t=2&capo=0&at=1.1&inst=ukulele", "inst=piano", "inst=harmonica", "inst=flute", "inst=recorder",
-    "inst=guitar", "inst=banjo",
+    "inst=guitar", "inst=banjo", "inst=whistle&var=c", "inst=whistle&var=zz", "var=c", "inst=flute&var=c",
+    "inst=guitar&var=c", "inst=low-whistle&var=a", "inst=whistle&var=d", "t=2&inst=low-whistle&var=g",
 )
 # What the viewer's address may hold at the edges of what version_from_query reads.
 EDGE_QUERIES = (
@@ -302,14 +304,16 @@ HAND_LABELS = (
     ("t=2&capo=0", None, 3), ("t=-4", None, None), ("capo=0", E_MINOR, 2), ("", None, None), ("t=-4&capo=1", None, None),
     ("t=2", [0, "ionian"], 3), ("inst=piano", G, 2), ("capo=4", G, 2), ("capo=4&inst=harmonica", G, 2),
     ("inst=ukulele", G, 2), ("inst=ukulele-low-g", G, 2), ("capo=0&inst=baritone", G, 2), ("inst=flute", G, 2),
-    ("inst=piano", None, 3), ("t=-3&capo=0&inst=recorder", None, 3),
+    ("inst=piano", None, 3), ("t=-3&capo=0&inst=recorder", None, 3), ("inst=whistle&var=c", G, 0),
+    ("inst=whistle", G, 0), ("inst=low-whistle&var=g", None, 0), ("inst=handpan", [2, "aeolian"], 0),
+    ("inst=handpan&var=d-kurd-10", G, 2),
 )
 LABEL_QUERIES = (
     "", "t=3", "t=-3&capo=0", "mode=dorian", "t=-3&mode=mixolydian&capo=3", "t=3&mode=phrygian&capo=0", "t=11",
     "t=-11&capo=11", "capo=14", "mode=locrian&capo=1", "mode=aeolian", "mode=ionian", "mode=lydian&t=5",
     "t=3&inst=piano", "mode=dorian&capo=3&inst=piano", "t=-3&capo=0&inst=ukulele", "inst=harmonica", "t=2&inst=flute",
     "capo=5&inst=recorder", "t=-1&capo=2&inst=baritone", "capo=0&inst=ukulele-low-g", "t=6&mode=dorian&inst=piano",
-    "capo=99", "t=-6&capo=6",
+    "capo=99", "t=-6&capo=6", "inst=whistle&var=eb", "t=2&inst=low-whistle",
 )
 LABEL_KEYS = (None, [0, "ionian"], [9, "aeolian"], [7, "ionian"], [2, "dorian"], [4, "phrygian"], [5, "lydian"],
               [10, "mixolydian"], [11, "locrian"], [6, "ionian"], [1, "aeolian"], [3, "ionian"], [8, "aeolian"])
@@ -346,11 +350,20 @@ SETTING_PROBLEMS = (
     [None, None, None, ""], [None, None, None, 1], [None, None, None, "harmonica"], ["H", "x", 99, "banjo"],
     [None, "x", 99, "banjo"], [None, None, 99, "banjo"], ["it's", None, None, None], ['say "G"', None, None, None],
     ["é​", None, None, None],
+    [None, None, None, "whistle", "c"], [None, None, None, None, "c"], [None, None, None, "flute", "c"],
+    [None, None, None, "whistle", "zz"], [None, None, None, "whistle", 1], [None, None, None, "low-whistle", "a"],
+    [None, None, None, "banjo", "c"], ["G", None, 0, "low-whistle", "g"], [None, None, None, "handpan"],
+    [None, None, None, "handpan", "d-kurd-10"],
 )
 
 
+def _five(row: list | None) -> list | None:
+    """A setting's row with its five parts, the variant None where the row names none."""
+    return None if row is None else [*row, *[None] * (5 - len(row))]
+
+
 def setting_problems_record() -> dict:
-    items = [list(item) for item in SETTING_PROBLEMS]
+    items = [_five(list(item)) for item in SETTING_PROBLEMS]
     return {"fn": HELPER + "setting_problems_of", "args": [items],
             "out": [version.setting_problem(*item) for item in items]}
 
@@ -367,16 +380,21 @@ HAND_SETTINGS = (
     ("t=2&at=0.1", [None, None, 2, None], G, 2), ("t=2&at=0.1", [None, "dorian", None, None], G, 2),
     ("mode=dorian&capo=3", ["A", None, None, None], [9, "aeolian"], 0), ("", ["Bb", "lydian", 0, None], G, None),
     ("t=-1", ["E", None, 4, "harmonica"], G, 2), ("", [None, "funky", None, None], G, 2),
+    ("", [None, None, None, "whistle", "c"], G, 0), ("", [None, None, None, "whistle"], G, 0),
+    ("inst=whistle&var=c", [None, None, 0, None], G, 0), ("inst=whistle&var=c", [None, None, None, "low-whistle"], G, 0),
+    ("inst=whistle&var=c", ["A", None, None, None], None, None),
 )
 SETTING_OWNS = ("", "t=2", "t=-3&mode=dorian&capo=0", "capo=5&at=0.1,2.2", "t=1&at=0.1&inst=piano",
                 "mode=aeolian&alt=aeolian.0.3.m7.&at=1.1", "inst=ukulele&capo=2", "t=5&mode=lydian&inst=harmonica",
-                "capo=11", "t=-11&capo=0&inst=baritone", "mode=locrian", "t=4&capo=2&at=3.1&inst=ukulele-low-g")
+                "capo=11", "t=-11&capo=0&inst=baritone", "mode=locrian", "t=4&capo=2&at=3.1&inst=ukulele-low-g",
+                "t=1&inst=whistle&var=a")
 SETTINGS = (None, [None, None, None, None], ["G", None, None, None], ["F#", None, None, None], ["Bb", None, None, None],
             ["C", "dorian", None, None], [None, "aeolian", None, None], [None, "funky", None, None],
             [None, None, 0, None], [None, None, 7, None], [None, None, None, "guitar"], [None, None, None, "piano"],
             [None, None, None, "ukulele"], ["E", None, 3, None], ["A", "mixolydian", 2, "ukulele"],
             ["D", None, None, "piano"], ["Eb", "phrygian", 0, "harmonica"], [None, "ionian", 4, "baritone"],
-            ["B", "locrian", 11, None], ["Ab", None, None, "flute"])
+            ["B", "locrian", 11, None], ["Ab", None, None, "flute"], ["D", None, None, "whistle", "g"],
+            [None, None, None, "low-whistle", "c"])
 SETTING_KEYS = (None, [7, "ionian"], [9, "aeolian"], [2, "dorian"], [0, "ionian"], [4, "aeolian"], [10, "lydian"],
                 [11, "locrian"])
 SETTING_CAPOS = (None, 0, 2, 7)
@@ -387,12 +405,12 @@ def in_setting_answer(own: str, setting: list | None, shapes: list | None, capo:
 
 
 def setting_records() -> list[dict]:
-    items = [list(item) for item in HAND_SETTINGS]
+    items = [[own, _five(setting), shapes, capo] for own, setting, shapes, capo in HAND_SETTINGS]
     whole = {"fn": HELPER + "in_setting_of", "args": [items], "out": [in_setting_answer(*item) for item in items]}
     digests = [digest([in_setting_answer(own, s, k, c) for s in SETTINGS for k in SETTING_KEYS for c in SETTING_CAPOS])
                for own in SETTING_OWNS]
     product = {"fn": HELPER + "in_setting_product",
-               "args": [list(SETTING_OWNS), [s for s in SETTINGS], list(SETTING_KEYS), list(SETTING_CAPOS)],
+               "args": [list(SETTING_OWNS), [_five(s) for s in SETTINGS], list(SETTING_KEYS), list(SETTING_CAPOS)],
                "out": digests}
     return [setting_problems_record(), whole, product]
 

@@ -27,6 +27,18 @@ holes covered). The standard fingering comes first; a note may have others after
   the left hand's three holes, a bar, the right hand's four (a digit covered, ``h`` half, ``-`` open), then ``X`` for
   the bell closed.
 
+- The **tin whistle** and the **low whistle** (instruments.py's ``WHISTLE``, ``LOW_WHISTLE``, each in the keys its
+  variants name by their lowest note) finger alike: one chart, ``_WHISTLE_CHART``, by semitones above the whistle's
+  lowest note, 0 to 24 (``whistle_fingerings``), six holes, ``L1 L2 L3 | R1 R2 R3`` (``WHISTLE_HOLES``): a digit
+  covered, ``-`` open, ``h`` half, `` +`` overblown (``Fingering.over``, its text ending "+"). Read on 2026-12-01
+  from the Woodwind Fingering Guide's tin whistle charts (tw_bas_1, the first octave; tw_bas_2, the second, the first
+  overblown but its tonic, ``-23|123 +``, and its flat seventh, the half hole ``h--|--- +``, its only fingering;
+  tw_bas_3, whose D'' "may or may not work on all tin whistles": ``WHISTLE_HARD``), the C natural's cross fingering
+  ``-23|---`` first after Wikipedia's "Tin whistle" ("the most effective and most used cross fingering"). Left out:
+  ``-2-|---`` for C' (no source read gives it), ``-23|1--`` (conical bores), ``-2-|123``, ``-2-|12-``, ``---|123``
+  and B♭'s ``1-3|1--`` (fifes), ``123|123 +`` for D' (not in the chart). ``whistle_note`` places a pitch class at or
+  above the whistle's lowest note.
+
 **The octave a melody is played in** (``fit``): the melody as it sounds, moved by whole octaves, with as few of the
 notes the instrument then reads as can be outside its range, then outside its easy range, then moved as little as
 can be (up rather than down). A melody sung G4 to E5 stays there on a flute; a recorder reads it as written and so
@@ -52,6 +64,7 @@ scale ``scale_notes`` gives).
   fingering from C4 up (index: the note read − ``low``), the flute's as a list of its fingerings, the standard one
   first, the recorder's the one of each system, each a string of a state a key ("x", "o", "h"), in the order of
   ``keys`` (``holes``); ``solfege``, the syllable for each letter, which keeps its sharps or flats ("Sib");
+  ``whistle``, ``{"holes": WHISTLE_HOLES, "chart": [each offset's fingerings' texts], "hard": WHISTLE_HARD}``;
 - ``tables(chords, key, mapped, alts)``, for a sheet: ``windForms``, each chord's steps above its root
   (``chord_steps``), each list once, shared by the chords that have it; ``windChords[mode][i]``, chord ``i``'s (by
   its index in ``windForms``) as ``data.mapped[mode]`` has it, or null for a chord caracole can't read, and
@@ -77,6 +90,8 @@ _LETTERS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 SOLFEGE = {"C": "Do", "D": "Re", "E": "Mi", "F": "Fa", "G": "Sol", "A": "La", "B": "Si"}
 FLUTE_KEYS = ("thumb-Bb", "thumb", "L1", "L2", "L3", "G#", "R1", "R2", "R3", "Eb", "C#", "C", "trill-D", "trill-D#")
 RECORDER_HOLES = ("thumb", "L1", "L2", "L3", "R1", "R2", "R3", "R4", "bell")
+WHISTLE_HOLES = ("L1", "L2", "L3", "R1", "R2", "R3")
+WHISTLE_HARD = 24  # two octaves up: the third octave's D, which "may or may not work on all tin whistles"
 _HIGHEST_STEP = 15  # above a root in C4 to B4: B4 + 15 is D6, the recorder's highest note
 
 
@@ -106,11 +121,13 @@ class Fingering:
 
     chart: str
     states: tuple[str, ...]
+    over: bool = False
 
     @property
     def text(self) -> str:
-        """The states in one string, as the page's data carries them: "xxxxxxxxo"."""
-        return "".join(self.states)
+        """The states in one string, as the page's data carries them: "xxxxxxxxo"; "+" after them for a note
+        overblown (a whistle's second octave, ``over``)."""
+        return "".join(self.states) + ("+" if self.over else "")
 
 
 # The flute's standard fingerings, C4 to C7 (the Woodwind Fingering Guide's basic chart; then other fingerings).
@@ -190,6 +207,30 @@ _GERMAN = {
     "F5": "t 123|4---",
     "F#5": "t 123|-5-7",
 }
+# The whistles' one chart, by semitones above the lowest note (offset 0 to 24), the standard fingering first (the
+# module's docstring: the tin whistle's chart).
+_WHISTLE_FIRST: tuple[tuple[str, ...], ...] = (
+    ("123|123",),  # 0, D on a D whistle: WFG tw_bas_1
+    ("123|12h",),  # 1, D#
+    ("123|12-",),  # 2, E
+    ("123|1h-",),  # 3, F
+    ("123|1--",),  # 4, F#
+    ("123|---",),  # 5, G
+    ("12h|---",),  # 6, G#
+    ("12-|---",),  # 7, A
+    ("1h-|---",),  # 8, Bb (its other, 1-3|1--, is for six-hole fifes: left out)
+    ("1--|---",),  # 9, B
+    ("-23|---", "h--|---"),  # 10, C: the cross-fingered flat seventh first (Wikipedia, "Tin whistle"), then WFG's
+    ("---|---", "---|--3"),  # 11, C#: WFG's, then its "better balance (tin whistle)"
+)
+_WHISTLE_CHART: tuple[tuple[str, ...], ...] = (
+    *_WHISTLE_FIRST,
+    ("-23|123 +",),  # 12, D': WFG tw_bas_2 (123|123 + is not in the chart)
+    *(tuple(c + " +" for c in charts) for charts in _WHISTLE_FIRST[1:10]),  # 13 to 21: offsets 1 to 9, overblown
+    ("h--|--- +",),  # 22, C': tw_bas_2's only fingering (R7: no source read gives -2-|---)
+    ("---|--- +", "---|--3 +"),  # 23, C#'
+    ("-23|123 +",),  # 24, D'': WFG tw_bas_3, drawn "hard" (WHISTLE_HARD)
+)
 _FLUTE_EXTRAS = {"G#": "G#", "Eb": "Eb", "C#": "C#", "C": "C", "TrD": "trill-D", "TrD#": "trill-D#"}
 _FLUTE_THUMB = {"T": "thumb", "Bb": "thumb-Bb", "-": None}
 
@@ -215,6 +256,27 @@ def _recorder(chart: str) -> Fingering:
     states = ({"T": "x", "t": "h", "-": "o"}[thumb],
               *("o" if c == "-" else "h" if c == "h" else "x" for c in fingers + holes), "x" if bell else "o")
     return Fingering(chart, states)
+
+
+def _whistle(chart: str) -> Fingering:
+    holes, over = chart.removesuffix(" +"), chart.endswith(" +")
+    states = tuple("o" if c == "-" else "h" if c == "h" else "x" for c in holes.replace("|", ""))
+    return Fingering(chart, states, over)
+
+
+_WHISTLE: tuple[tuple[Fingering, ...], ...] = tuple(tuple(_whistle(c) for c in charts) for charts in _WHISTLE_CHART)
+
+
+def whistle_fingerings(offset: int) -> list[Fingering]:
+    """The fingerings of a note ``offset`` semitones above a whistle's lowest (any key: a tin whistle's or a low
+    whistle's), the standard one first; none outside 0 to 24."""
+    return list(_WHISTLE[offset]) if 0 <= offset < len(_WHISTLE) else []
+
+
+def whistle_note(bottom: int, pc: int) -> int:
+    """The lowest note at or above a whistle's lowest, ``bottom``, of pitch class ``pc``: where a chord's root or
+    the key's tonic is played on it."""
+    return bottom + (pc - bottom) % 12
 
 
 _FINGERINGS: dict[tuple[str, str], dict[int, tuple[Fingering, ...]]] = {
@@ -324,6 +386,8 @@ def _fingering_data() -> dict[str, Any]:
             system: [fingerings(RECORDER, n, system=system)[0].text for n in range(low, RECORDER.high + 1)]
             for system in RECORDER.systems}},
         "solfege": dict(SOLFEGE),
+        "whistle": {"holes": list(WHISTLE_HOLES), "chart": [[f.text for f in fs] for fs in _WHISTLE],
+                    "hard": WHISTLE_HARD},
     }
 
 

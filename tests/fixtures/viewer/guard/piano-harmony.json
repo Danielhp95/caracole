@@ -1,0 +1,2712 @@
+{
+"#necks": {
+"html": [
+"<aside class=\"necks\" id=\"necks\" aria-label=\"Chord necks\">",
+"<header class=\"nk-head\">",
+"<div class=\"nk-row\">",
+"<div class=\"seg ov-tabs\" role=\"tablist\" aria-label=\"Instruments\" data-f=\"tabs\">",
+"<button type=\"button\" id=\"necks-tab-guitar\" data-tab=\"guitar\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Guitar</button>",
+"<button type=\"button\" id=\"necks-tab-harmonica\" data-tab=\"harmonica\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmonica</button>",
+"<button type=\"button\" id=\"necks-tab-harmony\" data-tab=\"harmony\" role=\"tab\" aria-selected=\"true\" aria-controls=\"necks-pane\" tabindex=\"0\">Harmony</button>",
+"</div>",
+"<button class=\"nk-hide\" type=\"button\" aria-label=\"Hide necks\" aria-controls=\"necks\">",
+"<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">",
+"<path d=\"M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z\" fill-rule=\"evenodd\">",
+"</path>",
+"</svg>",
+"</button>",
+"</div>",
+"</header>",
+"<div class=\"ov-pane\" id=\"necks-pane\" data-tab=\"harmony\" role=\"tabpanel\" aria-labelledby=\"necks-tab-harmony\">",
+"<div id=\"harmony\" class=\"harmony\">",
+"<p class=\"hint\" id=\"harmony-key\">In the key of C (from the sheet).</p>",
+"<div class=\"row\" id=\"tempo-row\">",
+"<span class=\"lab\">Tempo</span>",
+"<span class=\"stepper\">",
+"<button type=\"button\" id=\"bpm-down\" data-f=\"bpm-down\" aria-label=\"Slower\">−</button>",
+"<output id=\"bpm\">80</output>",
+"<button type=\"button\" id=\"bpm-up\" data-f=\"bpm-up\" aria-label=\"Faster\">+</button>",
+"</span>",
+"<span class=\"hint-inline\">bpm · 1 chord a bar</span>",
+"</div>",
+"<ol class=\"progs\" id=\"progs\">",
+"<li class=\"prog\" data-n=\"0\">",
+"<button class=\"prog-go\" type=\"button\" data-f=\"prog-go:0\">",
+"<span class=\"prog-sec\">Verse</span>",
+"<span class=\"prog-nums\">",
+"<span class=\"pn\">I</span>–<span class=\"pn\">vi</span>–<span class=\"pn\">IV</span>–<span class=\"pn\">V7</span>–<span class=\"pn\">ii7</span>–<span class=\"pn\">♭VII</span>–<span class=\"pn\">I/3</span>–<span class=\"pn\">V/vi</span>",
+"</span>",
+"<span class=\"prog-about\">contains the '50s progression</span>",
+"</button>",
+"<button class=\"round prog-play\" type=\"button\" data-f=\"prog-play:0\" aria-label=\"Play Verse\">▶</button>",
+"<a class=\"link prog-songs\" href=\"../../index.html#prog=I%20V%2Fvi%20I%20vi%20IV%20V%20ii%20%E2%99%ADVII\" data-f=\"prog-songs:0\">Songs with this progression</a>",
+"<a class=\"link prog-named\" href=\"../../index.html#prog=I%20vi%20IV%20V\" data-f=\"prog-named:0:0\">Songs with the '50s progression</a>",
+"</li>",
+"</ol>",
+"<p class=\"hint\" id=\"progs-none\" hidden=\"\">No chords we can read.</p>",
+"</div>",
+"</div>",
+"</aside>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgb(236, 233, 227)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|14.72px|600|normal|21.344px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|14.72px|600|normal|21.344px|rgb(31, 30, 28)|rgb(255, 255, 255)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|block|visible",
+"Arial|13.3333px|400|normal|normal|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(100, 95, 87)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.088px|400|normal|21.8776px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.64px|600|normal|22.678px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|17.48px|400|normal|25.346px|rgb(31, 30, 28)|rgb(240, 238, 233)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|700|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.248px|700|normal|19.2096px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|19.32px|700|normal|28.014px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|19.32px|700|normal|28.014px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|23.92px|400|normal|34.684px|rgb(31, 30, 28)|rgb(240, 238, 233)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.64px|600|normal|22.678px|rgb(180, 68, 30)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.088px|400|normal|21.8776px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|none|visible"
+],
+"rows": [
+[
+0,
+0,
+345,
+800,
+0
+],
+[
+0,
+0,
+344,
+57.48,
+0
+],
+[
+18.39,
+6.89,
+316.42,
+50.59,
+1
+],
+[
+18.39,
+7.34,
+228.48,
+49.69,
+2
+],
+[
+21.39,
+10.34,
+54.91,
+43.69,
+3
+],
+[
+77.3,
+10.34,
+89.08,
+43.69,
+3
+],
+[
+167.38,
+10.34,
+76.5,
+43.69,
+4
+],
+[
+284.22,
+6.89,
+50.59,
+50.59,
+5
+],
+[
+300.31,
+22.98,
+18.39,
+18.39,
+6
+],
+[
+301.46,
+25.28,
+16.09,
+13.79,
+7
+],
+[
+18.39,
+68.98,
+307.22,
+354.36,
+8
+],
+[
+18.39,
+68.98,
+307.22,
+354.36,
+8
+],
+[
+18.39,
+68.98,
+307.22,
+21.88,
+9
+],
+[
+18.39,
+90.86,
+307.22,
+105.66,
+1
+],
+[
+18.39,
+117.31,
+105.8,
+22.67,
+10
+],
+[
+135.69,
+103.36,
+154.64,
+50.59,
+1
+],
+[
+135.69,
+103.36,
+50.59,
+50.59,
+11
+],
+[
+193.17,
+115.31,
+39.67,
+26.69,
+12
+],
+[
+239.73,
+103.36,
+50.59,
+50.59,
+11
+],
+[
+18.39,
+163.14,
+136.58,
+21.88,
+9
+],
+[
+18.39,
+196.52,
+307.22,
+226.83,
+8
+],
+[
+18.39,
+196.52,
+307.22,
+226.83,
+13
+],
+[
+18.39,
+204.41,
+247.44,
+110.86,
+1
+],
+[
+18.39,
+209,
+48.63,
+19.2,
+14
+],
+[
+18.39,
+230.5,
+247.44,
+56,
+15
+],
+[
+18.39,
+232.5,
+5.44,
+24,
+16
+],
+[
+33.48,
+232.5,
+16.83,
+24,
+16
+],
+[
+59.97,
+232.5,
+19.84,
+24,
+16
+],
+[
+89.47,
+232.5,
+25.66,
+24,
+16
+],
+[
+124.78,
+232.5,
+21.7,
+24,
+16
+],
+[
+156.14,
+232.5,
+44.58,
+24,
+16
+],
+[
+210.38,
+232.5,
+25.39,
+24,
+16
+],
+[
+18.39,
+260.5,
+37.8,
+24,
+16
+],
+[
+18.39,
+288.8,
+211.55,
+21.88,
+9
+],
+[
+275.02,
+234.53,
+50.59,
+50.59,
+17
+],
+[
+18.39,
+315.27,
+219.02,
+50.59,
+18
+],
+[
+18.39,
+365.86,
+253.08,
+50.59,
+18
+],
+[
+0,
+0,
+0,
+0,
+19
+]
+]
+},
+"#strip": {
+"html": [
+"<div class=\"strip\" id=\"strip\">",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"C\" class=\"kb bare\" viewBox=\"0 0 141 43\">",
+"<rect class=\"kb-white kb-bass\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"37.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"107.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>C</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"Am\" class=\"kb bare\" viewBox=\"0 0 141 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"41\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"43\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"45\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"47\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"42\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"44\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"27.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"46\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"97.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"</svg>Am</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"F\" class=\"kb bare\" viewBox=\"0 0 141 43\">",
+"<rect class=\"kb-white kb-bass\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"41\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"43\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"45\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"47\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"42\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"44\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"27.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"46\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"97.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"</svg>F</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"G7\" class=\"kb bare\" viewBox=\"0 0 181 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"41\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"43\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"45\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"47\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"140.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"150.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"160.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"170.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"42\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"44\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"27.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"46\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"97.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"147.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"157.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"167.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>G7</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"Dm7\" class=\"kb bare\" viewBox=\"0 0 171 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"140.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"72\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"150.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"74\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"160.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"76\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"37.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"107.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"147.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"73\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"157.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"75\">",
+"</rect>",
+"</svg>Dm7</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"Bb\" class=\"kb bare\" viewBox=\"0 0 181 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"41\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"43\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"45\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"47\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"140.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"150.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"160.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"170.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"42\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"44\">",
+"</rect>",
+"<rect class=\"kb-black kb-bass\" x=\"27.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"46\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black kb-on\" x=\"97.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"147.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"157.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"167.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>Bb</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"C/E\" class=\"kb bare\" viewBox=\"0 0 141 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"37.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"107.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>C/E</button>",
+"<button type=\"button\">",
+"<svg role=\"img\" aria-label=\"E\" class=\"kb bare\" viewBox=\"0 0 141 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"37.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"107.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black kb-on\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>E</button>",
+"</div>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|16px|400|normal|23.2px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(239, 217, 207)|rgb(180, 68, 30)|1.4px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(253, 252, 250)|rgb(43, 41, 38)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|rgb(43, 41, 38)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.12px|700|normal|19.024px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(43, 41, 38)|rgb(43, 41, 38)|0.6px|1|inline|visible"
+],
+"rows": [
+[
+0,
+0,
+860,
+87.28,
+0
+],
+[
+16,
+4,
+140,
+67.28,
+1
+],
+[
+20,
+8,
+132,
+40.25,
+2
+],
+[
+20.48,
+8.47,
+9.36,
+39.31,
+3
+],
+[
+29.84,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+39.2,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+48.56,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+57.92,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+67.28,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+76.64,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+86,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+95.36,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+104.72,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+114.08,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+123.44,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+132.8,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+142.16,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+27.03,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+36.39,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+55.11,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+64.47,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+73.83,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+92.55,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+101.91,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+120.63,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+129.99,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+139.35,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+162,
+4,
+140,
+67.28,
+1
+],
+[
+166,
+8,
+132,
+40.25,
+2
+],
+[
+166.48,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+175.84,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+185.2,
+8.47,
+9.36,
+39.31,
+3
+],
+[
+194.56,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+203.92,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+213.28,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+222.64,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+232,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+241.36,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+250.72,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+260.08,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+269.44,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+278.8,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+288.16,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+173.03,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+182.39,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+191.75,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+210.47,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+219.83,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+238.55,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+247.91,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+257.27,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+275.99,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+285.35,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+308,
+4,
+140,
+67.28,
+1
+],
+[
+312,
+8,
+132,
+40.25,
+2
+],
+[
+312.48,
+8.47,
+9.36,
+39.31,
+3
+],
+[
+321.84,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+331.2,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+340.56,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+349.92,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+359.28,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+368.64,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+378,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+387.36,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+396.72,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+406.08,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+415.44,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+424.8,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+434.16,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+319.03,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+328.39,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+337.75,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+356.47,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+365.83,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+384.55,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+393.91,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+403.27,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+421.99,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+431.35,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+454,
+4,
+140,
+67.28,
+1
+],
+[
+458,
+8,
+132,
+31.34,
+2
+],
+[
+458.4,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+465.69,
+8.36,
+7.29,
+30.61,
+3
+],
+[
+472.98,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+480.26,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+487.55,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+494.84,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+502.13,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+509.42,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+516.71,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+524,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+531.29,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+538.58,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+545.87,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+553.16,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+560.45,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+567.74,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+575.02,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+582.31,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+463.5,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+470.79,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+478.08,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+492.66,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+499.95,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+514.52,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+521.81,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+529.1,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+543.68,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+550.97,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+565.55,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+572.84,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+580.13,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+600,
+4,
+140,
+67.28,
+1
+],
+[
+604,
+8,
+132,
+33.19,
+2
+],
+[
+604.4,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+612.11,
+8.39,
+7.72,
+32.42,
+3
+],
+[
+619.83,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+627.55,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+635.27,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+642.99,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+650.7,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+658.42,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+666.14,
+8.39,
+7.72,
+32.42,
+5
+],
+[
+673.86,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+681.58,
+8.39,
+7.72,
+32.42,
+5
+],
+[
+689.3,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+697.01,
+8.39,
+7.72,
+32.42,
+5
+],
+[
+704.73,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+712.45,
+8.39,
+7.72,
+32.42,
+5
+],
+[
+720.17,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+727.89,
+8.39,
+7.72,
+32.42,
+4
+],
+[
+609.8,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+617.52,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+632.95,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+640.67,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+648.39,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+663.83,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+671.54,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+686.98,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+694.7,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+702.42,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+717.85,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+725.57,
+8.39,
+4.63,
+20.07,
+6
+],
+[
+746,
+4,
+140,
+67.28,
+1
+],
+[
+750,
+8,
+132,
+31.34,
+2
+],
+[
+750.4,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+757.69,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+764.98,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+772.26,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+779.55,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+786.84,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+794.13,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+801.42,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+808.71,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+816,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+823.29,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+830.58,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+837.87,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+845.16,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+852.45,
+8.36,
+7.29,
+30.61,
+5
+],
+[
+859.74,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+867.02,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+874.31,
+8.36,
+7.29,
+30.61,
+4
+],
+[
+755.5,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+762.79,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+770.08,
+8.36,
+4.37,
+18.95,
+3
+],
+[
+784.66,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+791.95,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+806.52,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+813.81,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+821.1,
+8.36,
+4.37,
+18.95,
+5
+],
+[
+835.68,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+842.97,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+857.55,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+864.84,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+872.13,
+8.36,
+4.37,
+18.95,
+6
+],
+[
+892,
+4,
+140,
+67.28,
+1
+],
+[
+896,
+8,
+132,
+40.25,
+2
+],
+[
+896.48,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+905.84,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+915.2,
+8.47,
+9.36,
+39.31,
+3
+],
+[
+924.56,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+933.92,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+943.28,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+952.64,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+962,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+971.36,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+980.72,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+990.08,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+999.44,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+1008.8,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1018.16,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+903.03,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+912.39,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+931.11,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+940.47,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+949.83,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+968.55,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+977.91,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+996.63,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1005.99,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1015.35,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1038,
+4,
+140,
+67.28,
+1
+],
+[
+1042,
+8,
+132,
+40.25,
+2
+],
+[
+1042.48,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1051.84,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1061.2,
+8.47,
+9.36,
+39.31,
+3
+],
+[
+1070.56,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1079.92,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1089.28,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1098.64,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1108,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1117.36,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1126.72,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+1136.08,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1145.44,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1154.8,
+8.47,
+9.36,
+39.31,
+4
+],
+[
+1164.16,
+8.47,
+9.36,
+39.31,
+5
+],
+[
+1049.03,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1058.39,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1077.11,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1086.47,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1095.83,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1114.55,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1123.91,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1142.63,
+8.47,
+5.62,
+24.34,
+6
+],
+[
+1151.99,
+8.47,
+5.62,
+24.34,
+5
+],
+[
+1161.35,
+8.47,
+5.62,
+24.34,
+6
+]
+]
+},
+"#diagram": {
+"html": [
+"<span class=\"diagram\" data-kind=\"keys\" id=\"diagram\">",
+"<svg role=\"img\" aria-label=\"G7\" class=\"kb\" viewBox=\"0 0 181 43\">",
+"<rect class=\"kb-white\" x=\"0.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"41\">",
+"</rect>",
+"<rect class=\"kb-white kb-bass\" x=\"10.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"43\" data-role=\"bass\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"20.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"45\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"30.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"47\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"40.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"48\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"50.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"50\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"60.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"52\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"70.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"53\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"80.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"55\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"90.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"57\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"100.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"59\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"110.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"60\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"120.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"62\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"130.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"64\">",
+"</rect>",
+"<rect class=\"kb-white kb-on\" x=\"140.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"65\" data-role=\"on\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"150.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"67\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"160.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"69\">",
+"</rect>",
+"<rect class=\"kb-white\" x=\"170.5\" y=\"0.5\" width=\"10\" height=\"42\" rx=\"1.2\" data-note=\"71\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"7.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"42\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"17.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"44\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"27.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"46\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"47.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"49\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"57.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"51\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"77.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"54\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"87.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"56\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"97.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"58\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"117.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"61\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"127.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"63\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"147.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"66\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"157.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"68\">",
+"</rect>",
+"<rect class=\"kb-black\" x=\"167.5\" y=\"0.5\" width=\"6\" height=\"26\" rx=\"1\" data-note=\"70\">",
+"</rect>",
+"</svg>",
+"</span>"
+],
+"styles": [
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(253, 252, 250)|rgb(43, 41, 38)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(239, 217, 207)|rgb(180, 68, 30)|1.4px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|rgb(43, 41, 38)|0.6px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|12.8px|400|normal|18.56px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(43, 41, 38)|rgb(43, 41, 38)|0.6px|1|inline|visible"
+],
+"rows": [
+[
+0,
+0,
+88,
+20.89,
+0
+],
+[
+0,
+0,
+88,
+20.89,
+1
+],
+[
+0.28,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+5.13,
+0.24,
+4.86,
+20.4,
+3
+],
+[
+9.99,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+14.85,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+19.71,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+24.57,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+29.43,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+34.28,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+39.14,
+0.24,
+4.86,
+20.4,
+4
+],
+[
+44,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+48.86,
+0.24,
+4.86,
+20.4,
+4
+],
+[
+53.72,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+58.57,
+0.24,
+4.86,
+20.4,
+4
+],
+[
+63.43,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+68.29,
+0.24,
+4.86,
+20.4,
+4
+],
+[
+73.15,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+78.01,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+82.87,
+0.24,
+4.86,
+20.4,
+2
+],
+[
+3.68,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+8.53,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+13.39,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+23.11,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+27.97,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+37.68,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+42.54,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+47.4,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+57.12,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+61.98,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+71.69,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+76.55,
+0.24,
+2.91,
+12.63,
+5
+],
+[
+81.41,
+0.24,
+2.91,
+12.63,
+5
+]
+]
+}
+}

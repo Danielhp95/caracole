@@ -248,7 +248,7 @@ object Take {
     }
 
     /** The parts of a song's setting in a songbook (songbook.check_setting's). */
-    private val SETTING_PARTS = setOf("key", "mode", "capo", "instrument")
+    private val SETTING_PARTS = setOf("key", "mode", "capo", "instrument", "variant")
 
     /** viewer/version.py's `_TONIC`, theory.MODES, CAPO_MAX and instruments.INSTRUMENTS' ids, in their order: what a
      * setting's parts may be. */
@@ -256,7 +256,12 @@ object Take {
     private val MODES = listOf("ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian")
     private const val CAPO_MAX = 11
     private val INSTRUMENTS = listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute",
-                                     "recorder")
+                                     "recorder", "whistle", "low-whistle", "handpan")
+
+    /** Each instrument's variants' ids, for the instruments that have any (instruments.py's `variants`), in the
+     * menu's order. */
+    private val VARIANTS = linkedMapOf("whistle" to listOf("c", "d", "eb", "f", "g", "a", "bb"),
+                                       "low-whistle" to listOf("c", "d", "eb", "e", "f", "g"))
 
     /** version.setting_problem: why a setting's parts (each null where it says nothing) make no setting, in Python's
      * words, or null when they make one; the songbook unit is then left, as check_setting's SongbookError leaves it. */
@@ -278,6 +283,15 @@ object Take {
         given("instrument")?.let { instrument ->
             if (text(instrument) !in INSTRUMENTS) {
                 return "instrument must be one of ${INSTRUMENTS.joinToString(", ")}, got ${repr(instrument)}"
+            }
+        }
+        given("variant")?.let { variant ->
+            val instrument = given("instrument")
+            val ids = instrument?.let(::text)?.let(VARIANTS::get)
+                ?: return "variant goes with an instrument that has variants (${VARIANTS.keys.joinToString(", ")}), " +
+                    "got instrument ${instrument?.let(::repr) ?: "None"}"
+            if (text(variant) !in ids) {
+                return "variant must be one of ${ids.joinToString(", ")} for ${text(instrument)}, got ${repr(variant)}"
             }
         }
         return null

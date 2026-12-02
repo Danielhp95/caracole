@@ -161,7 +161,8 @@ def overrides_json() -> dict[str, Any]:
 SETTINGS = ({"key": "G"}, {"mode": "dorian"}, {"key": "D", "mode": "dorian"}, {"capo": 3}, {"key": "C", "capo": 0},
             {"key": "A", "instrument": "ukulele"}, {"key": "G", "instrument": "piano"},
             {"key": "E", "mode": "aeolian", "instrument": "harmonica"}, {"key": "B", "instrument": "guitar"},
-            {"key": "F", "capo": 2, "instrument": "piano"}, {"instrument": "flute"}, {"key": "C#", "mode": "locrian"})
+            {"key": "F", "capo": 2, "instrument": "piano"}, {"instrument": "flute"}, {"key": "C#", "mode": "locrian"},
+            {"instrument": "whistle", "variant": "c"}, {"key": "G", "instrument": "low-whistle", "variant": "g"})
 PLAYED = (None, {"instrument": "piano"}, {"key": "G", "instrument": "harmonica"}, {"key": "D", "capo": 4})
 # set_song_setting's cases: (name, entry, setting or None)
 SET_BEFORE = (("Gig", (("Radiohead - Creep", {}), ("Oasis - Wonderwall", {"key": "G", "capo": 2}),
@@ -177,6 +178,9 @@ SET_CASES = (
     ("Gig", "Radiohead - Creep", {"capo": -1}), ("Gig", "Radiohead - Creep", {"instrument": "banjo"}),
     ("Gig", "Radiohead - Creep", {"instrument": "Piano"}), ("Gig", "Radiohead - Creep", {"key": "C♯"}),
     ("Gig", "Radiohead - Creep", {"key": "Db", "mode": "lydian", "capo": 5, "instrument": "recorder"}),
+    ("Gig", "Radiohead - Creep", {"instrument": "whistle", "variant": "c"}),
+    ("Gig", "Radiohead - Creep", {"instrument": "whistle", "variant": "zz"}),
+    ("Gig", "Radiohead - Creep", {"variant": "c"}),
 )
 
 

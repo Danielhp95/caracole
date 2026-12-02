@@ -52,6 +52,7 @@ object ShapesReplay : AreaReplay {
         harpChoices()
         harpTables()
         winds()
+        handpan()
     }
 
     /** The parts of the data Kotlin also states: the guitar's tuning, the skeleton's constant. */
@@ -119,7 +120,7 @@ object ShapesReplay : AreaReplay {
         }
     }
 
-    fun instruments() = replay("viewer/instruments.jsonl", 7) { record, misses ->
+    fun instruments() = replay("viewer/instruments.jsonl", 8) { record, misses ->
         val args = record.args
         val out = record.out!!
         when (record.fn) {
@@ -133,6 +134,12 @@ object ShapesReplay : AreaReplay {
                 val table = args[0].content()
                 val got = JsonArray(args[1].jsonArray.map { JsonPrimitive(Instruments.isEasy(table, key(it)!!)) })
                 misses.check(got == out) { "is_easy($table, …): $got, Python's $out" }
+            }
+            H + "easy_names_of" -> each(misses, record) { i, row ->
+                val (id, variant) = row.jsonArray
+                val inst = Instruments.instrument(id.content())
+                JsonArray(Instruments.easyNames(inst, (variant as? JsonPrimitive)?.takeIf { it.isString }?.content)
+                    .map(::JsonPrimitive)) to out.jsonArray[i]
             }
             H + "ukulele_quality_of" -> each(misses, record) { i, f ->
                 answer { Instruments.ukuleleQuality(f.content()) } to out.jsonArray[i]
@@ -327,7 +334,15 @@ object ShapesReplay : AreaReplay {
         }
     }
 
-    fun winds() = replay("viewer/winds.jsonl", 8) { record, misses ->
+    fun handpan() = replay("viewer/handpan.jsonl", 1) { record, misses ->
+        when (record.fn) {
+            "caracole.viewer.handpan.static_data" -> keptIs(misses, "handpan.static_data()", record.out!!,
+                                                            io.github.danielhp95.caracole.viewer.handpan.Handpan.staticData())
+            else -> misses.check(false) { "an unknown record: ${record.fn}" }
+        }
+    }
+
+    fun winds() = replay("viewer/winds.jsonl", 10) { record, misses ->
         val args = record.args
         val out = record.out!!
         when (record.fn) {
@@ -340,6 +355,16 @@ object ShapesReplay : AreaReplay {
                     })
                 }
                 misses.check(same(got, out)) { "fingerings(${wind.name}, …, $system): $got, Python's $out" }
+            }
+            H + "whistle_fingerings_of" -> {
+                val got = JsonArray((-2 until 28).map { offset ->
+                    JsonArray(Winds.whistleFingerings(offset).map { JsonArray(listOf(JsonPrimitive(it.chart), JsonPrimitive(it.text))) })
+                })
+                misses.check(got == out) { "whistle_fingerings: $got, Python's $out" }
+            }
+            H + "whistle_notes_of" -> each(misses, record) { i, row ->
+                val (bottom, pc) = row.jsonArray.map { it.jsonPrimitive.int }
+                JsonPrimitive(Winds.whistleNote(bottom, pc)) to out.jsonArray[i]
             }
             H + "fit_of" -> {
                 val notes = ints(args[0])

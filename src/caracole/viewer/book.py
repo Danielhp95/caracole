@@ -22,7 +22,7 @@ each step reloads the page, so the viewer starts afresh on each song.
 
 The page is self-contained and loads nothing, as a sheet.html: a Content-Security-Policy
 with the hashes of its eight scripts (the viewer's screen.js in its head; book.js, the viewer's strum.js, overlay.js,
-instruments.js, winds.js, layers.js and viewer.js after its body) and
+instruments.js, winds.js, handpan.js, layers.js and viewer.js after its body) and
 two stylesheets. A server serves it only while it is the page caracole wrote, with
 ``songbook_csp(page)``.
 """
@@ -47,6 +47,7 @@ from caracole.viewer.page import (
     _layers,
     _overlay,
     _screen,
+    _handpan,
     _winds,
     _sound,
     _footer,
@@ -153,7 +154,7 @@ def build_songbook(name: str, songs: list[BookSong], *, pdf: str | None = None, 
         + _CONTROLS
     )
     return _page(f"{name} · songbook", body, styles=(style, book_style),
-                 scripts=(book_script, _sound(), _overlay(), _instruments(), _winds(), _layers(), script),
+                 scripts=(book_script, _sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), script),
                  head_scripts=(_screen(),))
 
 

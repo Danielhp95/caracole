@@ -17,7 +17,7 @@ from caracole import peer_sync as sync
 from caracole.db import kv_get, kv_set, kv_set_json
 from caracole.library import keep_file, song_dir
 from caracole.overrides import Overrides, add_block, add_version, load_overrides
-from caracole.songbook import Songbook, SongbookSong
+from caracole.songbook import Songbook, SongbookSong, songbooks_file
 from caracole.songs import find_song, mark_removed, removed_song
 from caracole.todo import write_pages
 from caracole.versions import upsert_version
@@ -892,3 +892,49 @@ def test_a_songbook_unit_whose_name_keys_to_another_songbook_is_left(tmp_path):
                             "2026-11-15T00:00:00Z")
     assert done.taken == [] and done.left == [(unit, "its name, 'Campfire', is another songbook's")]
     assert [(b.name, [s.text for s in b.songs]) for b in here.books()] == [("Campfire", ["Oasis - Wonderwall"])]
+
+
+
+def test_a_songbooks_variant_is_part_of_its_unit_and_one_with_none_keeps_its_value(libraries):
+    plain = Songbook("Campfire", (SongbookSong("A - B", Setting(instrument="ukulele")),))
+    whistled = Songbook("Campfire", (SongbookSong("A - B", Setting(instrument="whistle", variant="c")),))
+    assert sync.songbook_value(plain) == {"name": "Campfire", "songs": [["A - B", {"instrument": "ukulele"}]]}
+    assert sync.songbook_value(whistled)["songs"][0][1] == {"instrument": "whistle", "variant": "c"}
+    here, there = libraries("here"), libraries("there")
+    there.song("Eagles", "Desperado")
+    there.songbook("Campfire", ["Eagles - Desperado"], {"Eagles - Desperado": Setting(instrument="whistle", variant="c")})
+    done = here.take(there, ["songbook/campfire"])
+    assert done.songbooks and 'variant = "c"' in songbooks_file(here.cfg.library_dir).read_text(encoding="utf-8")
+    assert here.digests()["songbook/campfire"] == there.digests()["songbook/campfire"]
+
+
+
+@pytest.mark.parametrize(("parts", "why"), [
+    ({"instrument": "ukulele", "tuning": "dgbe"}, "its entry can't be read (TypeError"),
+    ({"instrument": "theremin"}, "a setting: instrument must be one of guitar, ukulele"),
+    ({"instrument": "whistle", "variant": "zz"}, "a setting: variant must be one of c, d, eb")])
+def test_a_songbook_from_a_newer_caracole_is_left_in_words_and_nothing_of_it_is_kept(libraries, parts, why):
+    """R9: a songbook unit naming a part, an instrument or a variant this caracole doesn't know is left as it was,
+    in words, never kept with the unknown part dropped (its digest would no longer be the other side's)."""
+    from caracole.songbook import load_songbooks
+
+    here, there = libraries("here"), libraries("there")
+    here.songbook("Campfire", ["A - B"])
+    there.songbook("Campfire", ["A - B", "C - D"])
+    there.songbook("Other", ["A - B"])
+
+    def newer(doc):
+        doc["songs"][0][1] = dict(parts)
+        return doc
+
+    source = Altered(there.source(), {"songbook/campfire": newer})
+    ids = ["songbook/campfire", "songbook/other"]
+    wanted = [(u, sync.digest_of(sync.value_of_document(u, source.unit(u)))) for u in ids]
+    before = here.digests()["songbook/campfire"]
+    done = sync.apply_units(here.conn, here.cfg, source, wanted, NOW)
+    assert [u for u, _ in done.left] == ["songbook/campfire"] and done.left[0][1].startswith(why), done.left
+    assert done.taken == ["songbook/other"]
+    books = {b.name: b for b in load_songbooks(songbooks_file(here.cfg.library_dir))}
+    assert books["Campfire"].texts == ("A - B",) and books["Campfire"].songs[0].setting is None
+    assert books["Other"].texts == ("A - B",)
+    assert here.digests()["songbook/campfire"] == before

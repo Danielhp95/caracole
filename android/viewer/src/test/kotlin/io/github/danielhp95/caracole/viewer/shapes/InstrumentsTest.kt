@@ -26,17 +26,43 @@ class InstrumentsTest {
 
     @Test fun theInstrumentsTheViewerOffersInItsMenusOrder() {
         val all = Instruments.INSTRUMENTS.values.toList()
-        assertEquals(listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute", "recorder"),
-                     all.map { it.id })
+        assertEquals(listOf("guitar", "ukulele", "ukulele-low-g", "baritone", "piano", "harmonica", "flute", "recorder",
+                            "whistle", "low-whistle", "handpan"), all.map { it.id })
         assertEquals(listOf(40, 45, 50, 55, 59, 64), Instruments.GUITAR.tuning)
         assertEquals(listOf(67, 60, 64, 69), Instruments.UKULELE.tuning)
         assertEquals(listOf(55, 60, 64, 69), Instruments.UKULELE_LOW_G.tuning)
         assertEquals(listOf(50, 55, 59, 64), Instruments.BARITONE.tuning)
-        assertEquals(listOf(true, true, true, true, false, false, false, false), all.map { it.capo })
-        assertEquals(List(7) { 0 } + 12, all.map { it.sounds })
-        assertEquals(listOf("reed", "flute", "recorder"), all.drop(5).map { it.voice })
+        assertEquals(List(4) { true } + List(all.size - 4) { false }, all.map { it.capo })
+        assertEquals(List(7) { 0 } + 12 + List(all.size - 8) { 0 }, all.map { it.sounds })
+        assertEquals(listOf("reed", "flute", "recorder", "whistle", "low-whistle", "handpan"), all.drop(5).map { it.voice })
         assertEquals("ukulele:", Instruments.BARITONE.shapes)
         assertEquals(5, Instruments.BARITONE.offset)
+    }
+
+    @Test fun anInstrumentNamesItsLayoutAndItsVariants() {
+        assertEquals("flute", Instruments.FLUTE.layout)
+        assertEquals("recorder", Instruments.RECORDER.layout)
+        assertTrue(Instruments.GUITAR.variants.isEmpty())
+        assertEquals("", Instruments.GUITAR.variant)
+        assertEquals(listOf("whistle", "low-whistle"), Instruments.variantsData().keys.toList())
+        val kazoo = Instrument("kazoo", "Kazoo", "kazoo", capo = false, variant = "b",
+                               variants = listOf(Variant("a", "A", "in A", 69), Variant("b", "B", "in B", 71)))
+        assertEquals(69, Instruments.variantOf(kazoo, "a")?.bottom)
+        assertEquals("b", Instruments.variantOf(kazoo, "zz")?.id)
+        assertEquals("b", Instruments.variantOf(kazoo, null)?.id)
+        assertEquals(null, Instruments.variantOf(Instruments.GUITAR, "a"))
+        assertEquals(listOf("Kazoo in A", "Kazoo in B", "Guitar"),
+                     listOf(Instruments.named(kazoo, "a"), Instruments.named(kazoo), Instruments.named(Instruments.GUITAR)))
+        val flute = Instruments.entries(emptySet()).map { it.jsonObject }.first { it.getValue("id").jsonPrimitive.content == "flute" }
+        assertEquals("layout", flute.keys.last())
+    }
+
+    @Test fun aWhistlePlaysWellInItsOwnKey() {
+        val whistle = Instruments.INSTRUMENTS.getValue("whistle")
+        assertEquals(listOf("D", "G", "Em", "Bm"), Instruments.easyNames(whistle))
+        assertEquals(listOf("C", "F", "Dm", "Am"), Instruments.easyNames(whistle, "c"))
+        assertEquals(listOf("G", "C", "Am", "Em"), Instruments.easyNames(Instruments.INSTRUMENTS.getValue("low-whistle"), "g"))
+        assertEquals(listOf("C", "F", "G", "Bb", "Am", "Dm"), Instruments.easyNames(Instruments.UKULELE))
     }
 
     @Test fun anAddressNamesAnInstrumentOrGetsTheGuitar() {

@@ -660,6 +660,7 @@ def pieces(html: str) -> list[Any]:
     style, script = page._assets()
     assets = [("viewer.css", style), ("screen.js", page._screen()), ("strum.js", page._sound()),
               ("overlay.js", page._overlay()), ("instruments.js", page._instruments()), ("winds.js", page._winds()),
+              ("handpan.js", page._handpan()),
               ("layers.js", page._layers()), ("kinds.js", page._kinds()), ("viewer.js", script)]
     out: list[Any] = []
     at = 0

@@ -9,7 +9,9 @@ the song's folder and works offline.
 
 - Change the key with − and + in the bar, or tap the key to pick one. Capo and mode are under ⋯.
 - If the key is awkward, **Easier shapes** suggests a capo.
-- Pick your instrument under ⋯: guitar, ukulele (high G, low G, baritone), piano, harmonica, flute or recorder.
+- Pick your instrument under ⋯: guitar, ukulele (high G, low G, baritone), piano, harmonica, flute, recorder, tin
+  whistle, low whistle or handpan. The first tab of the rail (or the phone's sheet) is its own picture: the necks,
+  or a wind's fingerings, a whistle in the key you choose, the handpan's notes lit.
 - Tap a chord to hear it and see its shapes, its notes, a scale to solo over, and chords to play instead.
 - **Scroll** scrolls the song after a 3-second count. Touch the screen to pause. If the song has
   timed lyrics, the line being sung is lit.

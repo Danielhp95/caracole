@@ -1355,7 +1355,8 @@ address, such as `t=2&mode=dorian&capo=0`.
 | `mode`, `capo` | The mode and the capo. |
 | `at` | Chord shapes you chose. |
 | `alt` | "Play X for every Y". |
-| `inst` | The instrument: `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. Without it, the guitar. |
+| `inst` | The instrument: `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle`, `low-whistle` or `handpan`. Without it, the guitar. |
+| `var` | Its variant, for one that comes in several: a whistle's key (`c`, `d`, `eb`, …). Without it, the default (D). |
 
 A QUERY with none of `t`, `mode`, `capo`, `alt` or `at` is the song's own version, on that version's
 instrument.
@@ -1366,7 +1367,11 @@ ukulele).pdf`. An export with the same name replaces the last one.
 
 The PDF is drawn for its instrument. A ukulele gets four-string diagrams and the piano a keyboard
 for each chord. The harmonica gets the harps for the song and each chord's holes (`G7: draw 2–5`). A
-flute or a recorder gets the key's scale. An instrument with no capo plays the chords as they
+flute or a recorder gets the key's scale. A whistle gets the keys it plays well in, counted from its
+key, then the scale; its PDF and its export are named for its key: `sheet (G Major, tin whistle in
+C).pdf`, the D whistle's when the address names none, so two keys keep two files. The handpan's PDF
+starts with the pan's notes, then each chord's notes on it and the tones it lacks (`E7: D3 D4 E4 ·
+no G#, B`, `B: not on the pan`); it and its export always name it `Handpan D Kurd 10`. An instrument with no capo plays the chords as they
 sound, so its PDF says `Key A`, never `G shapes · capo 2`.
 
 Exports are caracole's files. Every render makes them again when the sheet or the style changes, and
@@ -2322,18 +2327,40 @@ what it means and the chord's notes on a circle or a keyboard. A sheet whose key
 tell has chord names only.
 
 **Instrument** changes how chords are drawn and heard, never the song: Guitar (the default),
-Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute or
-Recorder. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
+Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute,
+Recorder, Tin whistle, Low whistle or Handpan. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
 keys**. The piano shows a keyboard, in root position and two inversions. The flute (concert pitch)
-and the soprano recorder show each note's fingering. Their row switches the note names between
-A–G and Do–Si, and the recorder between baroque and German fingering.
+and the soprano recorder show each note's fingering. Their own tab, first in the rail (and in the
+phone's sheet) in place of the guitar's necks, has the key's scale and each chord's notes,
+fingered. It switches the note names between A–G and Do–Si, and the recorder between baroque and
+German fingering. With an instrument's own tab, the guitar's key neck heads the Harmony tab.
+
+The tin whistle and the low whistle come in several keys, a whistle being named by its lowest note:
+the tin whistle in C, D, Eb, F or G (an octave above middle C) or A or Bb (below the D whistle), the
+low whistle in C, D, Eb, E, F or G, D the default of both. Their tab's **Key** chips choose one, and
+mark "fits" on each whistle whose easy keys hold the song's (its own key and the fourth above, and
+their relative minors). The key chosen is kept for every page, for each whistle apart, and the
+address names it (`var=c`) while it isn't D. Every note is fingered on six holes from the whistle's
+lowest; a "+" marks an overblown note, and a note past two octaves is "out of range" (the top one
+"hard"). Easy keys count from the whistle chosen.
+
+The handpan is a D Kurd 10: the ding D3 in the centre, and A3 B♭3 C4 D4 E4 F4 G4 A4 C5 round it,
+D minor's seven notes. Its tab draws it from above as it sits on your lap, A3 nearest you, B♭3 lower
+left, A4 farthest and C5 just right of it, each field smaller as its note rises. It lights the
+key's notes and says how many of the scale the pan has ("Dm: every note on the pan", "E: 2 of 7
+on the pan · no F#, G#, B, C#, D#"), then each chord's notes in every octave, saying the ones the
+pan lacks ("no G#, B", "not on the pan"). **Easy keys** offers D minor and F major. A handpan has
+no keys to choose and nothing to tap in its tab; its card and strip show the chord's pan.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
-harps that play the song, best first, each with its position. The **Harp** row picks one and
-lists the holes for each chord: "draw 2–5", "blow 1–3 (as C)" where the harp has only the plain
-chord, or "not on this harp". It also links the song's harmonica tabs.
+harps that play the song, best first, each with its position. The harp played is the one tapped
+on the rail's Harmonica circle (at first the one the song's harmonica tab plays on, else the
+best): each chord's card and the strip show its holes on it, "draw 2–5", "blow 1–3 (as C)" where
+the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
+versions list. No instrument draws anything in the settings.
 
-The piano, harmonica, flute and recorder take no capo, so their chords are named as they sound.
+The piano, harmonica, flute, recorder, whistles and handpan take no capo, so their chords are named
+as they sound.
 
 **Chinese lyrics** get two more rows. **Simplified 简体 · Traditional 繁體** picks the characters
 for the whole page. Every sheet starts in Simplified, whichever it is written in. caracole
@@ -2419,7 +2446,8 @@ through a reload.
 | `at=3.2` | Chord 3 plays its third shape. |
 | `alt=ionian.0.7.maj7.` | A chord played instead of another: mode, chord, root, suffix, bass. |
 | `fs=20`, `speed=8`, `vol=1` | The text size, the scroll speed and the volume (0 is Off, 3 is Loud). |
-| `inst=ukulele` | The instrument: `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. |
+| `inst=ukulele` | The instrument: `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle`, `low-whistle` or `handpan`. |
+| `var=c` | The instrument's variant, for one that comes in several (a whistle's key), when it isn't the default. Kept for every page, by instrument. |
 | `necks=0`, `py=1`, `trad=1` | The necks hidden, the pinyin shown, Traditional characters. |
 | `theme=dark` | The theme, when it isn't Auto. |
 | `awake=15` | The minutes the screen stays on, when they aren't 10. `awake=0` is Off. |
@@ -3381,7 +3409,8 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
   grip move it, sent once you stop;
 - its chip ("A Minor, piano") opens key, mode, capo and instrument. **Play here** runs
   `caracole songbook set NAME SONG --key K --mode M --capo N`, and `--instrument I` when you
-  change instrument. The capo is always sent, so a later sheet still sounds in that key. On an
+  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`;
+  its first, **Default**, sends none, so the song plays on the player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
   instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Its own
   version** runs `--clear`;
 - **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
@@ -3649,7 +3678,8 @@ the songbook first, so `remove` also takes out a song you removed from the libra
 | `--key K` | The key the song is played in: `G`, `F#`, `Bb`. |
 | `--mode M` | `ionian`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `aeolian` or `locrian`. |
 | `--capo N` | 0 to 11. |
-| `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute` or `recorder`. |
+| `--instrument I` | `guitar`, `ukulele`, `ukulele-low-g`, `baritone`, `piano`, `harmonica`, `flute`, `recorder`, `whistle`, `low-whistle` or `handpan`. |
+| `--variant V` | The instrument's key, for a whistle: `c`, `d`, `eb`, `f`, `g`, `a` or `bb`; the low whistle's `c`, `d`, `eb`, `e`, `f` or `g`. Alone, it is the song's instrument's; `--instrument` without it names none, and the song plays on the player's own whistle. |
 | `--clear` | Takes the setting off. The song is in its own version again. |
 
 The parts you give change and the others stay. The command answers with where the song plays now:
@@ -3672,8 +3702,13 @@ songs = [
   "Oasis - Wonderwall",
   { song = "Soda Stereo - De Música Ligera", key = "G", mode = "dorian", capo = 0 },
   { song = "Eagles - Hotel California", instrument = "ukulele" },
+  { song = "The Pogues - Dirty Old Town", instrument = "whistle", variant = "c" },
 ]
 ```
+
+`variant` goes with an instrument that comes in several (a whistle's key). The song's page opens on
+that whistle, and its PDF names it ("Tin whistle in C"); without it, the whistle is the player's own
+on the page and D on paper.
 
 A value that is none of those above is an error. It names the songbook and the song, and stops the
 songbooks.
@@ -4355,6 +4390,13 @@ and exits 1:
 
 `peer sync` and `peer import` say each unit they left the same way, by its name. A conflict left
 unanswered says `changed on both sides: choose a side with --choose or --prefer`.
+
+A songbook from a newer caracole, whose song names an instrument, a variant or a part this one
+doesn't know, is left as it was, never taken with that part dropped, and the sync goes on:
+
+    Left as it was: songbook Campfire: a setting: instrument must be one of guitar, ukulele, …
+
+It is offered again at each sync until this caracole is updated.
 
 Without `--progress`, `peer sync`, `pull`, `take` and `import` also say each unit they took and
 gave, by its name: `Took Estopa - Tu Calorro`, `Took Radiohead - Creep (removed)` for a removal,

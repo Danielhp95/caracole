@@ -570,6 +570,7 @@ def test_a_setting_change_says_what_runs_then_what_it_did(setup, campfire):
     ({"song": "Radiohead - Creep", "capo": "12"}, 400, "capo must be a fret"),
     ({"song": "Radiohead - Creep", "capo": "two"}, 400, "capo must be a fret"),
     ({"song": "Pixies - Debaser", "capo": "1"}, 404, "isn't in"),
+    ({"song": "Radiohead - Creep", "instrument": "whistle", "variant": "zz"}, 400, "variant must be one of"),
     ({"song": "", "capo": "1"}, 400, "Which song"),
 ])
 def test_a_setting_that_cant_be_one_is_refused_before_anything_is_queued(app, setup, queue, campfire, fields, status,
@@ -997,3 +998,12 @@ def test_the_served_library_page_links_the_songbook_page(app, campfire):
     assert files["Phone page"] == "_songbooks/Campfire/songbook.html"
     assert get(app, "/" + files["Phone page"]).status == 200
 
+
+
+
+def test_the_setting_form_queues_the_variant(app, setup, queue, campfire):
+    post(app, "/songbook/set", {"name": "Campfire", "song": "Radiohead - Creep", "instrument": "whistle",
+                                "variant": "c"})
+    assert steps(queue) == [[("songbook", "set", "--instrument", "whistle", "--variant", "c", "--", "Campfire",
+                              "Radiohead - Creep")]]
+    assert queue.snapshot()[0].title == 'Play Radiohead - Creep on the tin whistle in C, in "Campfire"'

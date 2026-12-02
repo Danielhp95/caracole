@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.viewer.shapes
 
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.viewer.ViewerData
+import io.github.danielhp95.caracole.viewer.handpan.Handpan
 import io.github.danielhp95.caracole.viewer.theory.Chord
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
@@ -12,18 +13,23 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
+/** instruments.Variant: one way an instrument comes, which the player picks (a whistle's key), field for field. */
+data class Variant(val id: String, val label: String, val name: String, val bottom: Int? = null)
+
 /** instruments.Instrument: an instrument the viewer draws chords for, field for field (instruments.py's docstring
  * says each). */
 data class Instrument(val id: String, val name: String, val kind: String, val tuning: List<Int> = emptyList(),
                       val capo: Boolean = true, val shapes: String = "", val easy: String? = null,
                       val voice: String = "guitar", val sounds: Int = 0, val offset: Int = 0, val about: String = "",
-                      val tab: String = "")
+                      val tab: String = "", val layout: String = "", val variants: List<Variant> = emptyList(),
+                      val variant: String = "")
 
 /**
  * viewer/instruments.py: the instruments the viewer draws a sheet's chords for (guitar, the ukuleles, piano,
@@ -50,6 +56,13 @@ object Instruments {
                 easy = (o.getValue("easy") as? JsonPrimitive)?.takeIf { it.isString }?.content,
                 voice = s("voice"), sounds = o.getValue("sounds").jsonPrimitive.int,
                 offset = o.getValue("offset").jsonPrimitive.int, about = s("about"), tab = s("tab"),
+                layout = s("layout"),
+                variants = Collections.unmodifiableList(o.getValue("variants").jsonArray.map { v ->
+                    val x = v.jsonObject
+                    Variant(x.getValue("id").jsonPrimitive.content, x.getValue("label").jsonPrimitive.content,
+                            x.getValue("name").jsonPrimitive.content, x.getValue("bottom").jsonPrimitive.intOrNull)
+                }),
+                variant = s("variant"),
             )
             out[inst.id] = inst
         }
@@ -67,6 +80,30 @@ object Instruments {
 
     /** The instrument an address names (`inst=ukulele`), the guitar for none or one caracole has not. */
     fun instrument(name: String?): Instrument = INSTRUMENTS[name ?: ""] ?: GUITAR
+
+    /** The variant of [inst] that [id] names; its default for null or an id it lacks; null for an instrument with no
+     * variants. */
+    fun variantOf(inst: Instrument, id: String?): Variant? {
+        if (inst.variants.isEmpty()) return null
+        return inst.variants.firstOrNull { it.id == (id ?: "") } ?: inst.variants.firstOrNull { it.id == inst.variant }
+    }
+
+    /** The instrument's name, with the name of its variant [id] where it has any: "Tin whistle in C". */
+    fun named(inst: Instrument, id: String? = null): String {
+        if (inst.kind == "pan") return "${inst.name} ${Handpan.name(inst.layout)}"  // its one pan, whatever id asks
+        val v = variantOf(inst, id) ?: return inst.name
+        return "${inst.name} ${v.name}"
+    }
+
+    /** The page's static block's `winds.variants`: for each instrument that has any, in the menu's order, its variants,
+     * each `[id, label, name, bottom]`. */
+    fun variantsData(): JsonObject = JsonObject(INSTRUMENTS.values.filter { it.variants.isNotEmpty() }
+        .associateTo(LinkedHashMap()) { inst ->
+            inst.id to JsonArray(inst.variants.map { v ->
+                JsonArray(listOf(JsonPrimitive(v.id), JsonPrimitive(v.label), JsonPrimitive(v.name),
+                                 v.bottom?.let(::JsonPrimitive) ?: JsonNull))
+            })
+        })
 
     /** EASY: each table's tonics of its easy major keys, then of its easy minor ones. */
     val EASY: Map<String, Pair<List<Int>, List<Int>>> by lazy {
@@ -89,6 +126,16 @@ object Instruments {
         val degree = Theory.MODES.indexOf(key.mode)
         require(degree >= 0) { "'${key.mode}' is not in list" }
         return Math.floorMod(key.tonic - Theory.SCALES.getValue("ionian")[degree], 12) in majors
+    }
+
+    /** The keys that sit well on [inst] by name: its table's easy major keys, then its minor ones, counted from its
+     * variant's lowest note where it has one ([variantOf]): a D whistle's ["D", "G", "Em", "Bm"]. */
+    fun easyNames(inst: Instrument, variant: String? = null): List<String> {
+        val table = inst.easy ?: return emptyList()
+        val (majors, minors) = EASY[table] ?: throw NoSuchElementException(table)
+        val up = variantOf(inst, variant)?.bottom?.let { Math.floorMod(it, 12) } ?: 0
+        return majors.map { Theory.keyName(Key(Math.floorMod(it + up, 12), "ionian")) } +
+            minors.map { Theory.keyName(Key(Math.floorMod(it + up, 12), "aeolian")) }
     }
 
     private val easy = ConcurrentHashMap<String, JsonObject>()
@@ -224,7 +271,7 @@ object Instruments {
 
     /** The instruments as the page's data lists them (`instruments`), in the menu's order: each one's fields, a
      * fretted one's `tuning`, and for a ukulele `near`: each guitar key of [fingerings] it shows as another quality,
-     * with that quality. */
+     * with that quality; then its `layout` where it names one, and its default `variant` where it has variants. */
     fun entries(fingerings: Set<String>): JsonArray {
         val sorted = fingerings.sortedWith(Py.CODE_POINT_ORDER)
         return JsonArray(INSTRUMENTS.values.map { inst ->
@@ -245,6 +292,8 @@ object Instruments {
                 }
                 entry["near"] = JsonObject(near)
             }
+            if (inst.layout.isNotEmpty()) entry["layout"] = JsonPrimitive(inst.layout)
+            if (inst.variants.isNotEmpty()) entry["variant"] = JsonPrimitive(inst.variant)
             JsonObject(entry)
         })
     }

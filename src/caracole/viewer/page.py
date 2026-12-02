@@ -51,8 +51,9 @@ written ``\\u003c``:
   ``harpTabs``, the harps the song's harmonica tabs play on (each one's ``harp``, as harpfit.py chose it), as semitones
   above the key the sheet sounds in (its key, the capo added), and the flute's and the
   recorder's (winds.py ``tables``: ``windForms``, ``windChords``, ``windAlts``, each chord's notes), for winds.js;
-  ``winds``, the same on every page: the fingerings (winds.py ``fingering_data``) and each harp's notes (``harps``,
-  harp.py ``layouts``);
+  ``winds``, the same on every page: the fingerings (winds.py ``fingering_data``), each harp's notes (``harps``,
+  harp.py ``layouts``), each instrument's variants (``variants``, instruments.py ``variants_data``) and each pan
+  (``pans``, handpan.py ``static_data``: its name, its ding and its fields, a row each, note, angle, distance);
 - ``shapes``: the fingerings the sheet gives its chords (its chord legend, its ``{define}``),
   first, before chords-db's (``voicings.sheet_shapes``: ``{"mine": how many are the sheet's,
   "list": positions}``), by the chord as shown: the script shows them for that very chord
@@ -128,7 +129,7 @@ from caracole.download_names import download_name
 from caracole.inline import json_block, sha256_source
 from caracole.normalize import clean_title, has_han
 from caracole.page_icon import LINK as PAGE_ICON
-from caracole.viewer import hanzi, harmony_tables, harp, instruments, pinyin, winds
+from caracole.viewer import handpan, hanzi, harmony_tables, harp, instruments, pinyin, winds
 from caracole.viewer.sheet import (
     BEATS,
     Bars,
@@ -199,6 +200,7 @@ BUILD_FILES = (
     HERE / "strum.js",  # hearing a chord: the synthesis, its own script before viewer.js
     HERE / "instruments.js",  # a chord's box and keyboard, and the instruments a script registers, before viewer.js
     HERE / "harp.py", HERE / "winds.py", HERE / "winds.js",  # the harmonica, the flute and the recorder
+    HERE / "handpan.py", HERE / "handpan.js",  # the handpan: its pans, and the script that draws it
     HERE / "overlay.js",  # the rail on a wide screen, Guitar and Harmonica, on a sheet and a harmonica tab's page
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
@@ -267,6 +269,13 @@ def _winds() -> str:
     their chords' pictures, their settings row and their notes), inlined after instruments.js and before viewer.js,
     in a sheet.html and a songbook.html alike."""
     return (HERE / "winds.js").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _handpan() -> str:
+    """handpan.js: the handpan, registered with instruments.js (its rail's tab, its chords' pictures and their notes),
+    inlined after winds.js and before viewer.js, in a sheet.html and a songbook.html alike."""
+    return (HERE / "handpan.js").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -388,7 +397,7 @@ def build_viewer(
               guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional, credit=video is not None)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
-        scripts=(_sound(), _overlay(), _instruments(), _winds(), _layers(), _kinds(), script),
+        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), script),
         names=names,
         head_scripts=(_screen(),),
     )
@@ -604,7 +613,8 @@ def _data(sheet: Sheet, chords: list[Chord | None], key: Key | None, origin: str
     data.update(harmony_tables.tables(chords, key, _places(sheet), mapped_by_mode, alts_by_mode))
     data.update(harp.tables(key, mapped_by_mode, alts_by_mode))
     data.update(winds.tables(chords, key, mapped_by_mode, alts_by_mode))
-    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts()}
+    data["winds"] = {**winds.fingering_data(), "harps": harp.layouts(), "variants": instruments.variants_data(),
+                     "pans": handpan.static_data()}
     data["library"] = LIBRARY_PAGE
     if (readings := pinyin.readings(_drawn_lines(sheet))) is not None:
         data["pinyin"] = readings
@@ -1011,8 +1021,8 @@ def _words(text: str) -> list[str]:
 # pressed while it is on: Role colours, its legend in its title and description, All chord shapes, the strip's one
 # switch, the song's Guitar Pro files where the version list has no Guitar Pro group, ``_GUITAR_ROW`` after
 # ``_GUITAR_AFTER``, and on a sheet with Chinese its characters, Simplified or Traditional, each named in its own
-# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line, the
-# instrument's own rows, instruments.js, under it), Screen (Keep the screen on, the minutes the screen stays on after
+# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line: an
+# instrument's own pictures are the rail's, instruments.js), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
 # draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
@@ -1132,8 +1142,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" data-hint id="set-sound-head">Sound</h3>
 <div class="duo" id="inst-line"><span class="inst-pick" id="inst-row" hidden><select id="insts" aria-label="Instrument"></select></span>
 <span id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
-<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div>
-<div class="inst-panel" id="inst-panel" hidden></div></div>
+<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div></div>
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>

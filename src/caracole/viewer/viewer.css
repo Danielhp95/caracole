@@ -1309,3 +1309,38 @@ a.ver-main .ver-name { color: var(--accent); }
 .hx.tone.draw .hx-note { stroke: var(--away); }
 .hx.tone.blow .hx-name { fill: var(--accent); }
 .hx.tone.draw .hx-name { fill: var(--away); }
+/* A wind's block in the rail's first tab (winds.js rail), the rail's sizes: its line on the instrument, then the
+   fingerings, each chart as wide as the rail's scale says. */
+.necks .inst-panel { padding: calc(6px * var(--nk)) 0; }
+.necks .inst-panel svg.wd { width: calc(26px * var(--nk)); }
+.wd-head { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85em; }
+/* A whistle's six holes (winds.js): a "+" over an overblown note; under a note out of its chart, or at its hard top,
+   a word. */
+.wd-over { fill: var(--text); font: 700 10px system-ui, sans-serif; }
+.wd-out { color: var(--muted); font-size: .75em; font-weight: 500; }
+/* The handpan (handpan.js), seen from above: the shell in the pan's own colours, each field a note, off on the
+   page's surface, lit in the accent's soft shade, the root in the accent itself. As wide as the rail's scale says. */
+svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82; }
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) svg.pan { --shell: #34312e; --shell-edge: #6b665f; }
+}
+@media screen {
+  :root[data-theme="dark"] svg.pan { --shell: #34312e; --shell-edge: #6b665f; }
+}
+.pan-shell { fill: var(--shell); stroke: var(--shell-edge); stroke-width: 1.5; }
+.pan-note .pan-ding, .pan-note .pan-field { fill: var(--surface); stroke: var(--shell-edge); stroke-width: 1.3; }
+.pan-note[data-role="on"] .pan-ding, .pan-note[data-role="on"] .pan-field { fill: var(--accent-soft); stroke: var(--accent); }
+.pan-note[data-role="root"] .pan-ding, .pan-note[data-role="root"] .pan-field { fill: var(--accent); stroke: var(--accent); }
+.pan-name { fill: var(--text); font-family: system-ui, sans-serif; font-weight: 500; }
+.pan-note:not([data-role="off"]) .pan-name { font-weight: 700; }
+.pan-note[data-role="root"] .pan-name { fill: var(--on-accent); }
+.necks .pan-key svg.pan { width: calc(200px * var(--nk)); }
+.necks .pan-chord svg.pan { width: calc(104px * var(--nk)); }
+.pan-key, .pan-chord { flex-basis: 100%; }
+.pan-fit, .pan-title { margin: 4px 0; font-size: .9em; font-weight: 650; }
+.pan-lacks { margin: 2px 0 6px; color: var(--muted); font-size: .85em; }
+.pan-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.pan-card p { margin: 0; }
+.diagram[data-kind="pan"] { width: 150px; }
+.diagram svg.pan { width: 150px; }
+.strip svg.pan { width: 76px; }

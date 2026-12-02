@@ -24,7 +24,8 @@ object RenderBuild {
     /** viewer/'s files on the classpath, under caracole/viewer/ (src/caracole/viewer/'s `*.js`, `*.css`,
      * `voicings*.json` and `LICENSE-chords-db`). */
     val ASSETS: List<String> = listOf(
-        "LICENSE-chords-db", "book.css", "book.js", "harptab.css", "harptab.js", "instruments.js", "kinds.js",
+        "LICENSE-chords-db", "book.css", "book.js", "handpan.js", "harptab.css", "harptab.js", "instruments.js",
+        "kinds.js",
         "layers.js", "overlay.js", "screen.js", "strum.js", "viewer.css", "viewer.js", "voicings-ukulele.json",
         "voicings.json", "winds.js",
     )
@@ -45,8 +46,8 @@ object RenderBuild {
         "pinyin/chars.txt", "pinyin/hans.txt", "pinyin/phrases.txt", "pinyin/symbols.txt",
         "unicode/case.txt", "unicode/category.txt", "unicode/combining.txt", "unicode/decomposition.txt",
         "unicode/east_asian_width.txt", "unicode/flags.txt", "unicode/ignorecase.txt", "unicode/title.txt",
-        "viewer/autochords.json", "viewer/harmonica_page.json", "viewer/harmony.json", "viewer/harp.json",
-        "viewer/harptab.json",
+        "viewer/autochords.json", "viewer/handpan.json", "viewer/harmonica_page.json", "viewer/harmony.json",
+        "viewer/harp.json", "viewer/harptab.json",
         "viewer/instruments.json", "viewer/page.json", "viewer/pinyin.json", "viewer/sheet.json", "viewer/theory.json",
         "viewer/version.json", "viewer/winds.json",
     )

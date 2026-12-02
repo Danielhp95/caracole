@@ -22,6 +22,26 @@ import kotlin.test.assertTrue
 /** viewer.version answers as viewer/version.py and render.own_version do: every record of
  * vectors/viewer/version.jsonl (VersionReplay), and tests/test_viewer_version.py's cases, by hand. */
 class VersionsTest {
+    @Test fun aVersionAndASettingCarryTheVariantOfTheirInstrument() {
+        val g = Key(7, "ionian")
+        val v = Versions.fromQuery("inst=whistle&var=c")
+        assertEquals(listOf("whistle", "c"), listOf(v.inst, v.variant))
+        assertEquals("inst=whistle&var=c", Versions.query(v))
+        for (q in listOf("inst=whistle&var=zz", "var=c", "inst=flute&var=c", "inst=guitar&var=c", "inst=low-whistle&var=a")) {
+            assertNull(Versions.fromQuery(q).variant, q)
+        }
+        assertEquals("G Major, tin whistle in C", Versions.label(Version(inst = "whistle", variant = "c"), g, 0))
+        assertEquals("G Major, tin whistle in D", Versions.label(Version(inst = "whistle"), g, 0))
+        assertEquals("As written, low whistle in G", Versions.playedLabel(Version(inst = "low-whistle", variant = "g"), null, 0))
+        assertNull(Versions.settingProblem(instrument = "whistle", variant = "c"))
+        assertEquals("variant must be one of c, d, eb, f, g, a, bb for whistle, got 'zz'",
+                     Versions.settingProblem(instrument = "whistle", variant = "zz"))
+        assertEquals(Version(inst = "whistle", variant = "c"),
+                     Versions.inSetting(Version(), Setting(instrument = "whistle", variant = "c"), g, 0))
+        assertEquals(Version(inst = "low-whistle"),
+                     Versions.inSetting(Version(inst = "whistle", variant = "c"), Setting(instrument = "low-whistle"), g, 0))
+    }
+
     @Test fun everyRecordIsVersionPys() {
         val misses = Misses("version")
         VersionReplay.versions(misses)

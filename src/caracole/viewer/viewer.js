@@ -219,6 +219,70 @@
       localStorage.setItem(INSTRUMENT, state.inst);
     } catch (err) { /* private mode, or a server's sandbox: the address keeps it */ }
   };
+  // And so is the variant of each instrument that comes in several (a whistle's key: data.winds.variants, each [id,
+  // label, name, bottom]; the entry's ``variant`` its default): the player's, by instrument (state.variant, never in
+  // the song's own record's reading), kept once for every page (localStorage VARIANT, {"whistle": "c"}) and in the
+  // address (var=c, the instrument played's) while it is not the default, or always where the song's own version
+  // names one, which that song starts on as it starts on its instrument. An id the instrument lacks is none named:
+  // its default.
+  const VARIANT = "caracole-viewer-variant";
+  const VARIANTS = data.winds && data.winds.variants && typeof data.winds.variants === "object" ? data.winds.variants
+    : {};
+  const variantsOf = (id) => (own.call(VARIANTS, id) && Array.isArray(VARIANTS[id]) ? VARIANTS[id] : []);
+  const variantIn = (id, v) => (typeof v === "string" && variantsOf(id).some((x) => x[0] === v) ? v : null);
+  const defaultOf = (id) => {
+    const i = instOf(id);
+    return variantIn(id, i && i.variant) || (variantsOf(id).length ? variantsOf(id)[0][0] : null);
+  };
+  const keptVariants = () => {
+    try {
+      const kept = JSON.parse(localStorage.getItem(VARIANT) || "null");
+      return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : null;
+    } catch (err) {
+      return null;  // no storage, or a record that isn't one: none kept
+    }
+  };
+  state.variant = {};
+  {
+    const kept = keptVariants();
+    for (const id of Object.keys(VARIANTS)) {
+      const v = kept ? variantIn(id, kept[id]) : null;
+      if (v !== null) state.variant[id] = v;
+    }
+    // as choiceOf reads a choice, by the instrument's entry: the address's var is its inst's, never another's
+    const named = hash.get("inst") === state.inst ? variantIn(state.inst, hash.get("var")) : null;
+    if (named !== null && (!returning || !kept || variantIn(state.inst, kept[state.inst]) === null)) {
+      state.variant[state.inst] = named;
+    }
+  }
+  const startVar = startInst !== null ? variantIn(startInst, start.get("var")) : null;
+  if (startVar !== null && state.inst === startInst && data.start
+    && !["t", "mode", "capo", "alt", "at"].some((name) => hash.has(name))) state.variant[startInst] = startVar;
+  // The variant played, [id, label, name, bottom], or null for an instrument with none.
+  const variantNow = () => {
+    const id = inst().id;
+    const v = variantIn(id, state.variant[id]) || defaultOf(id);
+    return v === null ? null : variantsOf(id).find((x) => x[0] === v) || null;
+  };
+  // Whether the address names it: not the default, or the song's own version names one.
+  const namesVariant = () => {
+    const v = variantNow();
+    return v !== null && (v[0] !== defaultOf(inst().id) || (startVar !== null && inst().id === startInst));
+  };
+  const keepVariant = () => {
+    try {
+      const kept = keptVariants() || {};
+      kept[inst().id] = state.variant[inst().id];
+      localStorage.setItem(VARIANT, JSON.stringify(kept));
+    } catch (err) { /* private mode, or a server's sandbox: the address keeps it */ }
+  };
+  // Told to the page (a songbook keeps the player's, book.js): the instrument played and its variant, null for the
+  // default or for none.
+  const tellVariant = () => {
+    const v = variantNow();
+    document.dispatchEvent(new CustomEvent("caracole:variant", { detail: { inst: inst().id,
+      variant: v === null || v[0] === defaultOf(inst().id) ? null : v[0] } }));
+  };
   adopt(hash);
   if (sizeOf(hash.get("fs")) !== null) state.fs = sizeOf(hash.get("fs"));
   if (speedOf(hash.get("speed")) !== null) state.speed = speedOf(hash.get("speed"));
@@ -241,8 +305,10 @@
       // page made again in another own version (Make mine elsewhere, a songbook's setting) opens in that one. Away
       // from it, or on another instrument than the one it names, t always: an address naming none would start in the
       // own version (and on its instrument) again.
+      const now = variantNow();
       const chosen = !data.start || musicOf(state) !== musicOf(startVersion())
-        || (startInst !== null && state.inst !== startInst);
+        || (startInst !== null && state.inst !== startInst)
+        || (startVar !== null && state.inst === startInst && (now === null || now[0] !== startVar));
       keep("t", state.t, chosen && (Boolean(data.start) || state.t !== (Number(data.transpose) || 0)));
       keep("mode", state.mode, chosen && state.mode !== null);
       keep("capo", state.capo, chosen && state.capo !== null);
@@ -257,6 +323,7 @@
       keep("py", "1", state.py);
       keep("trad", "1", state.trad);
       keep("inst", state.inst, state.inst !== "guitar" || Boolean(startInst));
+      keep("var", now ? now[0] : "", namesVariant());
       screenKit.carry(params);  // the theme while it isn't Auto, the minutes the screen stays on while they aren't 10
       const fragment = params.toString();
       if (fragment !== location.hash.slice(1)) {
@@ -276,7 +343,12 @@
     if (!link || !cmd) return;
     // A Chinese sheet's export is in the characters its Chinese is shown in (render.py: trad=1, its label says so)
     const traditional = Boolean(data.hanzi) && state.trad;
-    const words = versionWords().filter(Boolean).concat(traditional ? ["Traditional"] : []).join(", ");
+    // the variant played, by its instrument's name ("Kazoo in A"), or a pan's ("Handpan D Kurd 10"), as the PDF's
+    const played = variantNow(), pans = data.winds && data.winds.pans ? data.winds.pans : {};
+    const pan = inst().kind === "pan" && own.call(pans, inst().layout) ? pans[inst().layout] : null;
+    const words = versionWords().filter(Boolean)
+      .concat(played ? [String(inst().name) + " " + played[2]] : pan ? [String(inst().name) + " " + pan.name] : [])
+      .concat(traditional ? ["Traditional"] : []).join(", ");
     for (const v of [link, $("export-fold")]) if (v) v.title = "Export PDF: " + words;
     const version = new URLSearchParams(location.hash.slice(1));
     if (!traditional) version.delete("trad");
@@ -778,13 +850,24 @@
     if (state.py) params.set("py", "1");
     if (state.trad) params.set("trad", "1");
     if (state.inst !== "guitar") params.set("inst", state.inst);
+    if (namesVariant()) params.set("var", variantNow()[0]);
     return screenKit.carry(params);
   }
 
   // --- the instrument: what the chords are drawn and heard for ------------------------------------------
   // The settings' Instrument menu offers each instrument of data.instruments the page draws (``drawn``); one drawn by
-  // its own script (instruments.js register) draws its chords, a line under the key line, and a row of the settings.
+  // its own script (instruments.js register) draws its chords, a line under the key line, and the rail's first tab.
   // Where the page is played, for such a script (its ``view``, documented in instruments.js).
+  // The harmonica's harp, the rail's (its circle), which the card, the strip and the sound follow: the one tapped
+  // (harpAt, semitones above the tonic as it sounds), else the one the song's harmonica tab plays on, else the first
+  // harp.py's choices pick, else the 1st position; null with no key or no harps for the mode.
+  let harpAt = null;
+  const harpNow = () => {
+    if (!key || !data.harpRing || !data.harps || !data.harps[modeNow()]) return null;
+    if (harpAt !== null) return harpAt;
+    const tabs = Array.isArray(data.harpTabs) ? data.harpTabs : [], choices = data.harps[modeNow()] || [];
+    return tabs.length ? tabs[0] : choices.length ? choices[0][1] : 0;
+  };
   const view = () => {
     const chords = [], seen = new Set(), s = shift();
     for (let i = 0; i < count; i++) {
@@ -799,7 +882,9 @@
     }
     const carry = screenChoices(new URLSearchParams()).toString();
     return Object.freeze({ data, instrument: inst(), mode: modeNow(), shift: s, key: key ? keyName(s) : "",
-      names: Object.freeze(names(s)), chords: Object.freeze(chords), carry: carry ? "#" + carry : "" });
+      names: Object.freeze(names(s)), chords: Object.freeze(chords), carry: carry ? "#" + carry : "",
+      harp: harpNow(), variant: variantNow() === null ? null : Object.freeze({ id: variantNow()[0],
+        label: variantNow()[1], name: variantNow()[2], bottom: variantNow()[3] }) });
   };
   const partsOf = () => (kit && inst().kind !== "strings" && inst().kind !== "keys" ? kit.registered(inst().id) : null);
   // A chord as its instrument's script draws it (``bare``: the strip's), or null; and the notes it sounds there.
@@ -841,8 +926,8 @@
   };
   // The Instrument menu, what it says of the one chosen (its title), and what follows the instrument in the settings:
   // Capo on one that takes a capo; Easy keys, nearest the key played first, on one that has them (instruments.py EASY:
-  // the ukulele's C, F, G, Bb, Am, Dm), each moving the song there as Transpose does; the row an instrument's script
-  // fills. The menu's options are made again only when the instruments offered change (one registered).
+  // the ukulele's C, F, G, Bb, Am, Dm), each moving the song there as Transpose does. No instrument draws in the
+  // settings: its own pictures are the rail's (instruments.js rail). The menu's options are made again only when the instruments offered change (one registered).
   function drawInstruments() {
     const offered = INSTRUMENTS.filter(drawn);
     $("inst-row").hidden = offered.length < 2;
@@ -860,7 +945,11 @@
     menu.value = inst().id;
     menu.title = String(inst().about || "");
     $("capo-row").hidden = !takesCapo();
-    const table = key && inst().easy && data.easy && data.easy[inst().easy] ? data.easy[inst().easy][modeNow()] || [] : [];
+    const listed = key && inst().easy && data.easy && data.easy[inst().easy] ? data.easy[inst().easy][modeNow()] || [] : [];
+    // A variant with a lowest note (a whistle's key) reads its table from it: each tonic that many semitones up.
+    const played = variantNow(), bottom = played && Number.isInteger(played[3]) ? played[3] : null;
+    const table = bottom === null ? listed : listed.map(([tonic]) => [mod12(tonic + bottom),
+      data.keyNames[modeNow()][mod12(tonic + bottom)]]);
     $("easy-row").hidden = table.length === 0;
     const here = key ? mod12(key.tonic + shift()) : 0;  // the tonic of the shapes played
     const moves = table.map(([tonic, name]) => [mod12(tonic - here + 6) - 6, String(name)])
@@ -869,16 +958,7 @@
       if (move) step(wrapT(state.t + move));
     }, move ? signed(move) : "now")));
     $("easy-hint").textContent = table.length ? "Keys that sit well on the " + instWords(inst())
-      + ". Each transposes the song there." : "";
-    const panelBox = $("inst-panel");
-    panelBox.textContent = "";
-    const parts = partsOf();
-    if (parts && typeof parts.panel === "function") {
-      try {
-        parts.panel(view(), panelBox);
-      } catch (err) { /* its script's fault: no row */ }
-    }
-    panelBox.hidden = panelBox.childNodes.length === 0;
+      + (played ? " " + played[2] : "") + ". Each transposes the song there." : "";
   }
   // Another instrument, from the Instrument menu: the song stays where it is played, its chords drawn and heard anew.
   const setInst = (id) => {
@@ -887,6 +967,16 @@
     keepInst();
     render();
     place();
+    tellVariant();
+  };
+  // Another variant of the instrument played, by hand (its tab's chips: the rail's ui.setVariant): kept for every
+  // page, the page drawn again.
+  const setVariant = (v) => {
+    if (variantIn(inst().id, v) === null) return;
+    state.variant[inst().id] = v;
+    keepVariant();
+    render();
+    tellVariant();
   };
   $("insts").addEventListener("change", () => setInst($("insts").value));
   // An instrument registered once the page is drawn: the row offers it, and a page on it draws it.
@@ -1357,13 +1447,15 @@
   // each chord the sheet shows, once, in the order it first comes (two chords shown by one name are one; on a sheet
   // with no Harmony tab or an instrument with no neck, the key's neck first), with every position of it along a neck
   // and a legend naming them, on the instrument played (a ukulele's four strings), or the guitar's on one with no neck
-  // (the piano, the harmonica, the winds: then at the guitar's capo). Picking one, on the neck or in the legend, makes
+  // (the piano, the harmonica: then at the guitar's capo); where the instrument played draws the tab itself
+  // (instruments.js rail: the winds), that drawing in its place (ownRail). Picking one, on the neck or in the legend, makes
   // it the shape the strip and the chord's card show, at every place of that chord, kept with the rest (state.at); one
   // of the guitar's for another instrument holds for the rail alone. Harmonica: the harps for the song as it sounds (a
   // harmonica takes no capo; a transposition moves every harp), the harp chosen (harpAt, above the tonic; until one is
   // tapped, the one the song's harmonica tab plays on, else the first harp.py's choices pick), the key on it and each
   // chord's holes, harp.py's tables looked up. Harmony, on a sheet with a key to read numerals in (hasHarmony): the
-  // key's neck (on the instrument played's necks), then each section's progression (harmonyPane, below). Hide, at the
+  // key's neck (on the instrument played's necks, or the guitar's at its capo where the first tab is an instrument's
+  // own drawing), then each section's progression (harmonyPane, below). Hide, at the
   // rail's top, and the bar's button (after the key, from 1200 px) show it or hide it (state.necks), the two always in
   // step; hidden, the song has the whole width.
   // Narrower, the phone's sheet: the bar's neck (after the key) slides the same overlay up from the bar over half the
@@ -1416,13 +1508,42 @@
   // Its progression playing (below), which drawing the overlay may stop as early as a short screen's full screen:
   // {n: the section, at: the numeral sounding, handle, sounds: soundsNow() as it started}.
   let playing = null;
+  // The rail's first tab, where the instrument played's script draws it (instruments.js ``rail``): its parts, else
+  // null, and the neck's tab as before. ``railUi`` is what that script may ask of the page.
+  const ownRail = () => {
+    const parts = partsOf();
+    return parts && typeof parts.rail === "function" ? parts : null;
+  };
+  const railUi = Object.freeze({
+    // drawn anew, the focus back on the control of the same data-f (overlay.js), and what else the instrument's script
+    // draws with it: the strip and an open card (a wind's note names, a recorder's fingering)
+    again: () => {
+      drawNecks();
+      drawStrip();
+      if (!card.hidden) drawCard();
+    },
+    setVariant: (v) => setVariant(v),
+  });
   const guitarTab = () => {
+    const parts = ownRail();
+    if (parts) {
+      const it = inst();
+      return { own: true, inst: String(it.id), name: String(it.tab || it.name || it.id), full: String(it.name || it.id),
+        draw: (pane) => {
+          try {
+            parts.rail(view(), pane, railUi);
+          } catch (err) {
+            pane.textContent = "";  // its script's fault: an empty pane, the other tabs as ever
+          }
+        } };
+    }
     const { it, played, s } = necksAt();
     const chords = shownOnce(s).map(([c, rep, name]) => {
       const shapes = shapesOf(rep, s, it);
       return { name, list: shapes.list, mine: shapes.mine, chosen: played ? state.at[c] || 0 : railAt[name] || 0 };
     });
-    // The key's neck: Harmony's where the necks are the instrument's played, else the Guitar tab's head still.
+    // The key's neck: Harmony's where the necks are the instrument's played (or the tab is an instrument's own,
+    // above), else the Guitar tab's head still.
     return { name: String(it.tab || it.name || "Guitar"), strings: (it.tuning || []).length || 6, chords,
       key: key && data.keyScale && !(hasHarmony && played) ? keySpec(s, it) : null };
   };
@@ -1435,7 +1556,6 @@
     const j = alts(i).findIndex((a) => sameRep(a, rep));
     return j >= 0 && byAlt && byAlt[mode] && byAlt[mode][i] ? byAlt[mode][i][j] : null;
   };
-  let harpAt = null;  // the harp tapped on the circle, semitones above the tonic as it sounds; null: none yet
   const harmonicaTab = () => {
     if (!key || !data.harpRing || !data.harps || !data.harps[modeNow()]) {
       return { key: null, none: "No key, so no harp to suggest.", plain: null };
@@ -1451,7 +1571,7 @@
     });
     return { key: keyName(s), tonic: mod12(key.tonic + s), names: n, harpKeys: data.harpKeys, ring: data.harpRing,
       holes: data.harpHoles, scales: data.harpScales[mode], outside: data.harpOutside[mode], choices, chords, tabs,
-      chosen: harpAt !== null ? harpAt : tabs.length ? tabs[0] : choices.length ? choices[0][1] : 0 };
+      chosen: harpNow() };
   };
   const rail = overlay && necksEl ? overlay.rail(necksEl, {
     first: "guitar",
@@ -1472,6 +1592,10 @@
     chooseHarp: (offset) => {
       harpAt = offset;
       drawNecks();
+      if (partsOf()) {  // the harmonica played: its strip and its card follow the harp
+        drawStrip();
+        if (!card.hidden) drawCard();
+      }
     },
     hide: () => {
       showNecks(false);
@@ -1489,11 +1613,15 @@
   const drawNecks = () => {
     // Full screen hides the sheet, as it does the rail: open under it, it is back with the controls.
     const can = railCan(), on = railOn(), phone = sheetCan() && sheetAt !== null && !doc.dataset.full;
+    // Named for what the rail holds: an instrument's own tab and the harps, else the necks (overlay.js names the rest).
+    const held = ownRail() ? String(inst().name || inst().id) + " and harps" : null;
     if (necksButton) {
+      necksButton.title = held || "Chord necks";
       necksButton.hidden = !can;
       necksButton.setAttribute("aria-pressed", on ? "true" : "false");
     }
     if (sheetButton) {
+      sheetButton.title = held || "Necks and harps";
       sheetButton.hidden = !sheetCan();
       sheetButton.setAttribute("aria-expanded", phone ? "true" : "false");
     }
@@ -2584,7 +2712,8 @@
     const found = window.caracoleSound;
     return found && found.available !== false && typeof found.play === "function" ? found : null;
   };
-  const soundsNow = () => musicOf(state) + "|" + state.inst;
+  const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + (inst().kind === "harmonica" ? harpNow() : "") + "|"
+    + (variantNow() || [""])[0];
   // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it).
   const drawPlaying = () => {
     const box = document.getElementById("harmony");
@@ -2647,7 +2776,7 @@
   };
   // Drawn into the overlay's pane (overlay.js) each time it draws the tab, every control with the data-f the focus
   // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n and prog-named:n:j (its
-  // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck only on the necks of the instrument played.
+  // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck where the first tab has none (below).
   const harmonyPane = (pane) => {
     // Transposed, or another capo, mode, swap, shape or instrument: what it plays is no longer the page's chords.
     if (playing && playing.sounds !== soundsNow()) stopPlaying();
@@ -2661,8 +2790,11 @@
       return node;
     };
     make(box, "p", "hint", "In " + keyWords() + ".").id = "harmony-key";
-    const necks = necksAt();  // on an instrument with no neck, the guitar's key neck heads the Guitar tab instead
-    if (data.keyScale && necks.played) box.appendChild(overlay.keyNeck(keySpec(necks.s, necks.it)));
+    // The key's neck heads Harmony where the rail's first tab has none: the necks are the instrument played's, or
+    // that tab is its own drawing (ownRail: then the guitar's, at its capo). On an instrument with no neck and no
+    // drawing of its own (the piano, the harmonica), it heads the guitar's necks on that tab instead.
+    const necks = necksAt();
+    if (data.keyScale && (necks.played || ownRail())) box.appendChild(overlay.keyNeck(keySpec(necks.s, necks.it)));
     const synth = state.vol > 0 ? synthesis() : null;  // Sound off: no ▶ that would play nothing
     const tempo = make(box, "div", "row");
     tempo.id = "tempo-row";
@@ -2830,6 +2962,7 @@
     for (const i of Object.keys(atSeen)) delete atSeen[i];  // the version's shapes are for its own chords
     Object.assign(state, ownVersion());  // the song's own version, if it has one (the one made yours here, else its)
     if (startInst) state.inst = startInst;  // and its instrument; else the instrument stays the player's
+    if (startVar !== null) state.variant[startInst] = startVar;  // and its variant; else the player's stays
     keepNecks();  // the rail of necks back, on every sheet
     keepPinyin();  // and the pinyin off
     keepHanzi();  // and the Chinese in Simplified characters

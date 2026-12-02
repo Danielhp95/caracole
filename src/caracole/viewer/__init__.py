@@ -11,14 +11,16 @@
   Chinese in Simplified and in Traditional characters, word by word (OpenCC), for its Chinese characters;
 - sung.py matches the song's timed lyrics to the sheet's lines (``sung_lines``), so the page can light the line
   being sung;
-- harp.py and winds.py hold the harmonica and the flute and recorder: harp layouts, positions, the chords a
-  harp plays and the harps for a song; fingerings and the notes a wind player reads off a sheet;
+- harp.py, winds.py and handpan.py hold the harmonica, the winds (flute, recorder, the whistles) and the handpan:
+  harp layouts, positions, the chords a harp plays and the harps for a song; fingerings and the notes a wind player
+  reads off a sheet; the D Kurd 10's notes and where its fields sit;
 - viewer.js and viewer.css are the page's script and stylesheet, inlined; strum.js, inlined before
   viewer.js, strums the shape a chord's card shows in Web Audio (``window.caracoleSound``: a chord,
   or a progression at a tempo, on the instrument chosen), only on a tap; instruments.js, inlined after
   it, draws a chord's box on any fretted instrument and a piano's keyboard, and is where another
-  instrument's script registers its drawing (``window.caracoleInstruments``); winds.js, inlined after it,
-  registers the harmonica, the flute and the recorder, drawn from harp.py's and winds.py's tables; layers.js, inlined
+  instrument's script registers its drawing (``window.caracoleInstruments``: the rail's first tab, a chord's picture,
+  its notes); winds.js, inlined after it, registers the harmonica, the flute, the recorder and the whistles, drawn
+  from harp.py's and winds.py's tables, and handpan.js, after it, the handpan, from handpan.py's; layers.js, inlined
   on every viewer page before the page's own script, keeps a page's layers in the browser's history
   (``window.caracoleLayers``: an entry a layer open, Back closing the one on top);
 - book.py builds ``songbook.html``, a songbook's songs in one page, from page.py's pieces, with

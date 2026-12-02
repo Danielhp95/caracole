@@ -454,3 +454,25 @@ def test_a_table_with_no_song_is_an_error(tmp_path):
     path = write(tmp_path, '["Gig"]\nsongs = [{ key = "G" }]\n')
     with pytest.raises(SongbookFileError, match="Artist - Title"):
         load_songbooks(path)
+
+
+# --- a song's variant of its instrument (a whistle's key) ----------------------------------------------------------
+
+
+def test_a_song_may_name_the_variant_of_its_instrument(tmp_path):
+    path = write(tmp_path, HAND_WRITTEN)
+    set_song_setting(path, "Campfire", "Soda Stereo - De Música Ligera", Setting(instrument="whistle", variant="c"))
+    text = path.read_text(encoding="utf-8")
+    assert '{song = "Soda Stereo - De Música Ligera", instrument = "whistle", variant = "c"}' in text
+    assert "# For the wedding in June" in text
+    assert load_songbooks(path)[0].songs[0].setting == Setting(instrument="whistle", variant="c")
+
+
+@pytest.mark.parametrize(("entry", "why"), [
+    ('variant = "c"', "variant goes with an instrument that has variants"),
+    ('instrument = "flute", variant = "c"', "variant goes with an instrument that has variants"),
+    ('instrument = "whistle", variant = "zz"', "variant must be one of c, d, eb, f, g, a, bb for whistle")])
+def test_a_variant_its_instrument_lacks_is_refused_in_words(tmp_path, entry, why):
+    path = write(tmp_path, f'["Campfire"]\nsongs = [{{ song = "A - B", {entry} }}]\n')
+    with pytest.raises(SongbookError, match=why):
+        load_songbooks(path)

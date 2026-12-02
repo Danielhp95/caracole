@@ -456,7 +456,8 @@ def test_the_instrument_is_a_select_that_switches_the_instrument(tmp_path):
         guitar = b.js(MENU)
         instrument(b, "ukulele")
         uke = b.js(MENU)
-    names = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder"]
+    names = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
+             "Tin whistle", "Low whistle", "Handpan"]
     assert guitar["tag"] == "SELECT" and [n for n, _ in guitar["options"]] == names and guitar["named"] == "Instrument"
     assert guitar["value"] == "guitar" and guitar["title"] == "Standard tuning, E A D G B E." and guitar["hash"] == ""
     assert set(guitar["strings"]) == {6}
@@ -483,25 +484,23 @@ def test_loudness_is_four_named_icon_buttons(tmp_path):
 
 @in_chromium
 @pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
-def test_the_instrument_and_the_strum_share_a_line_and_its_own_rows_follow_it(tmp_path, size):
+def test_the_instrument_and_the_strum_share_a_line_and_no_instrument_adds_rows(tmp_path, size):
     line = """(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect();
         return {top: b.top, bottom: b.bottom, left: b.left, right: b.right}; };
-      const panel = document.getElementById('inst-panel');
       return {menu: r('#insts'), strum: r('#volumes'), switches: r('#strip-toggle').bottom,
-              panel: panel.hidden ? null : panel.getBoundingClientRect().top,
+              panel: document.getElementById('inst-panel') === null,
               page: document.documentElement.scrollWidth}; })()"""
     with viewer(tmp_path, written(tmp_path, IN_E) + "#inst=baritone", **size) as b:
         b.click("#more")
         uke = b.js(line)
         instrument(b, "harmonica")
-        assert b.wait("!document.getElementById('inst-panel').hidden")
+        assert b.wait("document.getElementById('insts').value === 'harmonica'")
         harp = b.js(line)
     for seen in (uke, harp):
         assert abs((seen["menu"]["top"] + seen["menu"]["bottom"]) - (seen["strum"]["top"] + seen["strum"]["bottom"])) <= 2
         assert seen["menu"]["right"] <= seen["strum"]["left"] and seen["menu"]["top"] >= seen["switches"]
         assert seen["page"] <= size["width"]
-    assert uke["panel"] is None
-    assert harp["panel"] >= harp["menu"]["bottom"]  # the harmonica's own rows right under the line
+    assert uke["panel"] is True and harp["panel"] is True  # the harmonica's harp is the rail's: no row of its own
 
 
 # The Guitar Pro rows, in Show, as each says itself: its words, the words at its right, its address and its download's

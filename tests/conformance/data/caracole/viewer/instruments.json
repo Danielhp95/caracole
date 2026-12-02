@@ -38,7 +38,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Standard tuning, E A D G B E.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "ukulele",
@@ -57,7 +60,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "G C E A, high G.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "ukulele-low-g",
@@ -76,7 +82,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "G C E A, low G.",
-   "tab": "Ukulele"
+   "tab": "Ukulele",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "baritone",
@@ -95,7 +104,10 @@
    "sounds": 0,
    "offset": 5,
    "about": "D G B E, a guitar's top 4 strings: ukulele shapes, named a 4th lower.",
-   "tab": "Baritone"
+   "tab": "Baritone",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "piano",
@@ -109,7 +121,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Chords as they sound, capo folded in: root position, 2 inversions, a left-hand bass.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "harmonica",
@@ -123,7 +138,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "10-hole diatonic, Richter tuned: the harps for the song in their positions, each chord's holes on the one chosen.",
-   "tab": ""
+   "tab": "",
+   "layout": "",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "flute",
@@ -137,7 +155,10 @@
    "sounds": 0,
    "offset": 0,
    "about": "Concert flute, as the song sounds: the key's scale and each chord's notes, fingered.",
-   "tab": ""
+   "tab": "",
+   "layout": "flute",
+   "variants": [],
+   "variant": ""
   },
   {
    "id": "recorder",
@@ -151,7 +172,141 @@
    "sounds": 12,
    "offset": 0,
    "about": "Soprano recorder, baroque or German fingering. Sounds an octave above the notes it reads.",
-   "tab": ""
+   "tab": "",
+   "layout": "recorder",
+   "variants": [],
+   "variant": ""
+  },
+  {
+   "id": "whistle",
+   "name": "Tin whistle",
+   "kind": "wind",
+   "tuning": [],
+   "capo": false,
+   "shapes": "",
+   "easy": "whistle",
+   "voice": "whistle",
+   "sounds": 0,
+   "offset": 0,
+   "about": "Tin whistle, six holes, in the key you choose: its lowest note names it.",
+   "tab": "Whistle",
+   "layout": "whistle",
+   "variants": [
+    {
+     "id": "c",
+     "label": "C",
+     "name": "in C",
+     "bottom": 72
+    },
+    {
+     "id": "d",
+     "label": "D",
+     "name": "in D",
+     "bottom": 74
+    },
+    {
+     "id": "eb",
+     "label": "Eb",
+     "name": "in Eb",
+     "bottom": 75
+    },
+    {
+     "id": "f",
+     "label": "F",
+     "name": "in F",
+     "bottom": 77
+    },
+    {
+     "id": "g",
+     "label": "G",
+     "name": "in G",
+     "bottom": 79
+    },
+    {
+     "id": "a",
+     "label": "A",
+     "name": "in A",
+     "bottom": 69
+    },
+    {
+     "id": "bb",
+     "label": "Bb",
+     "name": "in Bb",
+     "bottom": 70
+    }
+   ],
+   "variant": "d"
+  },
+  {
+   "id": "low-whistle",
+   "name": "Low whistle",
+   "kind": "wind",
+   "tuning": [],
+   "capo": false,
+   "shapes": "",
+   "easy": "whistle",
+   "voice": "low-whistle",
+   "sounds": 0,
+   "offset": 0,
+   "about": "Low whistle: the tin whistle's fingerings, lower, in the key you choose.",
+   "tab": "Low wh.",
+   "layout": "whistle",
+   "variants": [
+    {
+     "id": "c",
+     "label": "C",
+     "name": "in C",
+     "bottom": 60
+    },
+    {
+     "id": "d",
+     "label": "D",
+     "name": "in D",
+     "bottom": 62
+    },
+    {
+     "id": "eb",
+     "label": "Eb",
+     "name": "in Eb",
+     "bottom": 63
+    },
+    {
+     "id": "e",
+     "label": "E",
+     "name": "in E",
+     "bottom": 64
+    },
+    {
+     "id": "f",
+     "label": "F",
+     "name": "in F",
+     "bottom": 65
+    },
+    {
+     "id": "g",
+     "label": "G",
+     "name": "in G",
+     "bottom": 67
+    }
+   ],
+   "variant": "d"
+  },
+  {
+   "id": "handpan",
+   "name": "Handpan",
+   "kind": "pan",
+   "tuning": [],
+   "capo": false,
+   "shapes": "",
+   "easy": "d-kurd",
+   "voice": "handpan",
+   "sounds": 0,
+   "offset": 0,
+   "about": "Handpan in D Kurd 10, seen from above as it sits on your lap: the ding in the centre, A3 nearest you, Bb3 lower left, A4 farthest, C5 just right of it; the higher the note, the smaller its field.",
+   "tab": "",
+   "layout": "d-kurd-10",
+   "variants": [],
+   "variant": ""
   }
  ],
  "EASY": {
@@ -177,6 +332,24 @@
    [
     4,
     9
+   ]
+  ],
+  "whistle": [
+   [
+    0,
+    5
+   ],
+   [
+    2,
+    9
+   ]
+  ],
+  "d-kurd": [
+   [
+    5
+   ],
+   [
+    2
    ]
   ]
  },

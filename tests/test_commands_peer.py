@@ -1005,3 +1005,28 @@ def test_a_pull_says_each_unit_it_took_a_removal_once_as_one(two):
     assert result.exit_code == 0, result.output
     said = [line.strip() for line in result.output.splitlines() if line.strip().startswith("Took")]
     assert said == ["Took 2 changes.", "Took Radiohead - Creep (removed)"], result.output
+
+
+
+def test_a_songbook_this_caracole_cant_read_is_left_said_and_the_sync_ends_well(two, monkeypatch):
+    """A newer caracole's songbook, whose song names an instrument this one doesn't know: left as it was, said in
+    words, and the sync ends well (R9). The other side is made newer by its songbook's value alone: this side has
+    no songbook of that name to value."""
+    from caracole import peer_sync
+
+    here, there, _, _ = two
+    make_songbook(songbooks_file(there.cfg.library_dir), "Campfire", [CREEP])
+    valued = peer_sync.songbook_value
+
+    def newer(book):
+        value = valued(book)
+        if value["name"] == "Campfire":
+            value["songs"][0][1] = {"instrument": "theremin"}
+        return value
+
+    monkeypatch.setattr(peer_sync, "songbook_value", newer)
+    result = run(here, "peer", "sync", HOST, "--yes")
+    assert result.exit_code == 0, result.output
+    assert f"{LEFT}: songbook Campfire: a setting: instrument must be one of" in result.output
+    assert not songbooks_file(here.cfg.library_dir).exists() or "Campfire" not in songbooks_file(
+        here.cfg.library_dir).read_text(encoding="utf-8")

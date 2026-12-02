@@ -54,9 +54,14 @@ a version's (``apply_version``: its chords named, and defined, as the viewer sho
   "Harmonica: C harp (2nd position) · G harp (1st)") and, under the first one's name, a line per chord with its
   holes there ("G7: draw 2–5", ``harp.play``);
 - the flute and the recorder draw none: the song starts with the key's scale ("G major scale: G A B C D E F#
-  G", ``winds.scale_notes``).
+  G", ``winds.scale_notes``); a whistle the same, after the keys it plays well in, counted from its key
+  (``variant``, the default's for None: "Plays well in C, F, Dm, Am", ``instruments.easy_names``);
+- the handpan draws none: the song starts with its pan's notes, then a line a chord, every note of the pan it
+  lights and the tones it lacks ("Handpan D Kurd 10: D3 · A3 Bb3 C4 D4 E4 F4 G4 A4 C5", "E7: D3 D4 E4 · no G#, B",
+  ``handpan.pdf_lines``), its one pan whatever variant is asked.
 
-Its subtitle names the instrument ("The Placeholders · Piano · Key A"), the harmonica's own line aside, and the
+Its subtitle names the instrument, and a whistle's key ("The Placeholders · Piano · Key A", "Tin whistle in C":
+``instruments.named``), the harmonica's own line aside, and the
 key line is the version's there: one with no capo says the key it sounds in. Without ``diagrams`` (a songbook's
 PDF draws the diagrams of one number of strings: songbook.py), a fretted instrument's shapes are a line of frets
 in place of its diagrams ("Ukulele: C 0003 · Am 2000"). ``column_height`` reads the song's config for the rows of
@@ -83,7 +88,7 @@ from caracole.autochords.merge import AUTO_MARKER
 from caracole.chordpro import directive_text
 from caracole.pdf_fonts import PdfFonts, metrics
 from caracole.progressions import key_words
-from caracole.viewer import harmony
+from caracole.viewer import harmony, instruments
 from caracole.viewer.instruments import GUITAR, Instrument
 from caracole.viewer.page import key_line_text, shapes_of
 from caracole.viewer.sheet import COMMENTS, Preamble, directive, parse_sheet, split_preamble
@@ -116,7 +121,7 @@ _NOTES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 def pdf_text(cho: str, *, key: Key | None, capo: int | None, columns: int = 2, names: str = "chords",
              notes_capo: bool = True, defined: bool = False, fonts: PdfFonts | None = None,
-             instrument: Instrument = GUITAR, diagrams: bool = True) -> str:
+             instrument: Instrument = GUITAR, variant: str | None = None, diagrams: bool = True) -> str:
     """The text of the PDF of the .cho ``cho`` (see the module's docstring). ``key`` is the key of
     its shapes and ``capo`` its capo, None for none, as the viewer reads them (``page.viewer_key``);
     ``columns`` the song's columns, one for none; ``names``, one of ``NAMES``; ``notes_capo``, whether a
@@ -124,8 +129,8 @@ def pdf_text(cho: str, *, key: Key | None, capo: int | None, columns: int = 2, n
     them or the capo (``render._version_text``); ``defined``, whether ``cho``'s ``{define}``s are the
     shapes its viewer shows, a version's (``apply_version``), each drawn as it is; ``fonts``, the PDF fonts
     it is printed in (``pdf_fonts``), None for ChordPro's built-in ones; ``instrument``, the one it is played on
-    (a version's, as ``cho`` is: the module's docstring), and ``diagrams``, whether its fretted shapes are drawn
-    (else written as frets)."""
+    (a version's, as ``cho`` is: the module's docstring), ``variant`` the variant of it played (a whistle's key: None
+    for its default), and ``diagrams``, whether its fretted shapes are drawn (else written as frets)."""
     if names not in NAMES:
         raise ValueError(f"names: {names!r} is none of {', '.join(NAMES)}")
     drawn = diagrams and instrument.kind in ("strings", "keys")
@@ -147,7 +152,7 @@ def pdf_text(cho: str, *, key: Key | None, capo: int | None, columns: int = 2, n
         body, shown, played = _numbered(body, numbered, names, shapes)
     out = instrument_config(instrument) if drawn and instrument is not GUITAR else []
     out += lines[:head]
-    named = "" if instrument is GUITAR or instrument.kind == "harmonica" else instrument.name
+    named = "" if instrument is GUITAR or instrument.kind == "harmonica" else instruments.named(instrument, variant)
     if subtitle := _subtitle(lines[:head], key, capo, pre, numbered, notes_capo=notes_capo, instrument=named):
         out.append(f"{{subtitle: {directive_text(subtitle)}}}")
     # A directive among the notes stays (a {define} the viewer can't read, say)
@@ -163,7 +168,7 @@ def pdf_text(cho: str, *, key: Key | None, capo: int | None, columns: int = 2, n
         out.append("{diagrams: off}")
     if columns > 1:
         out.append(f"{{columns: {columns}}}")
-    out += _instrument_lines(instrument, key, song_chords, shapes, drawn, its_defines)
+    out += _instrument_lines(instrument, key, song_chords, shapes, drawn, its_defines, variant)
     out += body
     if numbered is not None:
         out += _legend(played, numbered)
@@ -245,14 +250,16 @@ _FRETS = re.compile(r"base-fret (\d+) frets ((?:\S+ )+?)fingers")
 
 def _instrument_lines(instrument: Instrument, key: Key | None, chords: list[str],
                       shapes: dict[str, dict[str, Any]], drawn: bool,
-                      its_defines: dict[str, str] | None = None) -> list[str]:
+                      its_defines: dict[str, str] | None = None, variant: str | None = None) -> list[str]:
     """What the song starts with on ``instrument`` (the module's docstring): the harps and each chord's holes,
-    the key's scale, or a fretted instrument's shapes as frets where they aren't ``drawn``; each followed by an
-    empty line. ``chords`` are the song's, as it names them, ``shapes`` the ones the guitar's sheet gives them
+    the key's scale (after the keys a whistle in its key ``variant`` plays well in), or a fretted instrument's
+    shapes as frets where they aren't ``drawn``; each followed by an empty line. ``chords`` are the song's, as it names them, ``shapes`` the ones the guitar's sheet gives them
     (``_defined``), ``its_defines`` another instrument's (``_pull_defines``)."""
-    from caracole.viewer import harp, winds
+    from caracole.viewer import handpan, harp, winds
 
     readable = {name: chord for name in dict.fromkeys(chords) if (chord := parse_chord(name, strict=False))}
+    if instrument.kind == "pan":  # its one pan, whatever variant is asked
+        return handpan.pdf_lines(handpan.PANS[instrument.layout], key, readable)
     if instrument.kind == "harmonica" and key is not None:
         names = spelling(key)
         best = harp.choices(key, list(readable.values()))[0]
@@ -262,7 +269,8 @@ def _instrument_lines(instrument: Instrument, key: Key | None, chords: list[str]
     if instrument.kind == "wind" and key is not None:
         names = spelling(key)
         scale = " ".join(names[n % 12] for n in winds.scale_notes(key))
-        return [f"{key_words(key)} scale: {scale}", ""]
+        well = [f"Plays well in {', '.join(instruments.easy_names(instrument, variant))}"] if instrument.variants else []
+        return [*well, f"{key_words(key)} scale: {scale}", ""]
     if instrument.kind == "strings" and not drawn:
         written = []
         for name, chord in readable.items():

@@ -160,3 +160,16 @@ def test_a_step_to_the_next_song_with_a_layer_open_then_back_returns_to_it(tmp_p
         time.sleep(0.5)
         seen = b.js("[document.getElementById('panel').hidden, (history.state || {}).caracoleLayer || 0]")
     assert seen == [True, 0], seen
+
+
+
+def test_a_songbook_song_set_on_a_whistle_in_c_opens_on_it_and_the_next_on_the_players(tmp_path):
+    book = _songbook(tmp_path, [BookSong("One", "Synthetic", cho=SONG, id="aaaa", start="inst=whistle&var=c"),
+                                BookSong("Two", "Synthetic", cho=IN_E, id="bbbb")])
+    with open_viewer(tmp_path, book + "#song-1", **DESKTOP) as b:
+        pressed = b.js("[...document.querySelectorAll('#necks [data-wind-chip^=\"var-\"]')]"
+                       ".filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild.textContent)")
+        to_song(b, 2)
+        tabs = b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+    assert pressed == ["C"]
+    assert tabs[0] == "Guitar"

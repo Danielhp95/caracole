@@ -10,11 +10,25 @@ import re
 import pytest
 
 from caracole.inline import sha256_source
-from caracole.viewer import build_viewer, harmony, harmony_tables, harp, page, winds
+from caracole.viewer import build_viewer, handpan, harmony, harmony_tables, harp, instruments, page, winds
 from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.harmony_tables import SHIFTS, shifted
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
-from caracole.viewer.winds import FLUTE, RECORDER, chord_notes, chord_steps, fingerings, fit, scale_notes, solfege
+from caracole.viewer.instruments import LOW_WHISTLE, WHISTLE, easy_names
+from caracole.viewer.winds import (
+    FLUTE,
+    RECORDER,
+    WHISTLE_HOLES,
+    chord_notes,
+    chord_steps,
+    fingering_data,
+    fingerings,
+    fit,
+    scale_notes,
+    solfege,
+    whistle_fingerings,
+    whistle_note,
+)
 
 NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
@@ -349,7 +363,8 @@ def test_a_page_carries_the_harmonicas_and_the_winds_tables_as_python_makes_them
     alts = {mode: [[read(a) for a in options] for options in data["alts"][mode]] for mode in MODES}
     assert {k: data[k] for k in HARP_KEYS} == harp.tables(key, mapped, alts)
     assert {k: data[k] for k in WIND_KEYS} == winds.tables(chords, key, mapped, alts)
-    assert data["winds"] == {**winds.fingering_data(), "harps": harp.layouts()}  # the same on every page
+    assert data["winds"] == {**winds.fingering_data(), "harps": harp.layouts(),  # the same on every page
+                             "variants": instruments.variants_data(), "pans": handpan.static_data()}
     assert [h[:2] for h in data["harps"]["ionian"]] == [[1, 0], [2, 5]]  # G harp, then C harp
 
 
@@ -386,3 +401,56 @@ def test_the_winds_script_is_inlined_after_the_instruments_and_before_the_viewer
         assert sha256_source(script) in csp
     for word in ("innerHTML", "fetch(", "XMLHttpRequest", "import(", "eval(", "new Function", "localStorage.clear"):
         assert word not in script, word
+
+
+# --- the tin whistle and the low whistle ------------------------------------------------------------------------------
+
+
+def test_the_tin_whistles_keys_and_the_low_whistles():
+    assert [(v.id, v.label, v.name, v.bottom) for v in WHISTLE.variants] == [
+        ("c", "C", "in C", 72), ("d", "D", "in D", 74), ("eb", "Eb", "in Eb", 75), ("f", "F", "in F", 77),
+        ("g", "G", "in G", 79), ("a", "A", "in A", 69), ("bb", "Bb", "in Bb", 70)]
+    assert [(v.id, v.bottom) for v in LOW_WHISTLE.variants] == [
+        ("c", 60), ("d", 62), ("eb", 63), ("e", 64), ("f", 65), ("g", 67)]
+    assert WHISTLE.variant == LOW_WHISTLE.variant == "d"
+
+
+@pytest.mark.parametrize(("offset", "texts"), [
+    (0, ["xxxxxx"]), (1, ["xxxxxh"]), (2, ["xxxxxo"]), (3, ["xxxxho"]), (4, ["xxxxoo"]), (5, ["xxxooo"]),
+    (6, ["xxhooo"]), (7, ["xxoooo"]), (8, ["xhoooo"]), (9, ["xooooo"]), (10, ["oxxooo", "hooooo"]),
+    (11, ["oooooo", "ooooox"]), (12, ["oxxxxx+"]), (14, ["xxxxxo+"]), (20, ["xhoooo+"]), (22, ["hooooo+"]),
+    (23, ["oooooo+", "ooooox+"]), (24, ["oxxxxx+"])])
+def test_the_whistles_chart_by_semitones_above_its_lowest_note(offset, texts):
+    assert [f.text for f in whistle_fingerings(offset)] == texts
+
+
+def test_the_second_octave_is_the_first_overblown_but_its_tonic_and_its_flat_seventh():
+    for offset in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11):
+        assert whistle_fingerings(offset + 12)[0].text == whistle_fingerings(offset)[0].text + "+"
+    assert whistle_fingerings(22)[0].chart == "h--|--- +"  # the half hole, never -2-|---
+
+
+def test_a_note_below_the_lowest_or_past_two_octaves_has_no_fingering():
+    assert whistle_fingerings(-1) == whistle_fingerings(25) == []
+
+
+def test_a_note_is_placed_at_or_above_the_whistles_lowest():
+    assert (whistle_note(74, 2), whistle_note(74, 0), whistle_note(72, 0), whistle_note(62, 7)) == (74, 84, 72, 67)
+
+
+def test_a_whistle_plays_well_in_its_own_key_the_fourth_above_and_their_relative_minors():
+    assert easy_names(WHISTLE) == ["D", "G", "Em", "Bm"] and easy_names(WHISTLE, "c") == ["C", "F", "Dm", "Am"]
+    assert easy_names(LOW_WHISTLE, "g") == ["G", "C", "Am", "Em"]
+
+
+def test_the_fingering_data_carries_the_whistles_chart_once():
+    w = fingering_data()["whistle"]
+    assert w["holes"] == list(WHISTLE_HOLES) and w["hard"] == 24 and len(w["chart"]) == 25
+    assert w["chart"][10] == ["oxxooo", "hooooo"]
+    assert list(fingering_data())[-1] == "whistle"
+
+
+def test_what_the_instruments_add_to_every_page_is_small():
+    data = data_of(build_viewer(IN_G))
+    assert len(json.dumps(data["winds"], separators=(",", ":"))) < 5_000
+    assert not {"whistleFits", "panForms", "panKeys"} & set(data)

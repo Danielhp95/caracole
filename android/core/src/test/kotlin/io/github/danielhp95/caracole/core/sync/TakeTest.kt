@@ -220,10 +220,15 @@ class TakeTest {
             """{"capo": 2.0}""" to "capo must be a fret from 0 to 11, got 2.0",
             """{"capo": "2"}""" to "capo must be a fret from 0 to 11, got '2'",
             """{"key": "Bb", "capo": 12}""" to "capo must be a fret from 0 to 11, got 12",
-            """{"instrument": "banjo"}""" to "instrument must be one of guitar, ukulele, ukulele-low-g, baritone, piano, harmonica, flute, recorder, got 'banjo'",
+            """{"instrument": "banjo"}""" to "instrument must be one of guitar, ukulele, ukulele-low-g, baritone, piano, harmonica, flute, recorder, whistle, low-whistle, handpan, got 'banjo'",
+            """{"variant": "c"}""" to "variant goes with an instrument that has variants (whistle, low-whistle), got instrument None",
+            """{"instrument": "flute", "variant": "c"}""" to "variant goes with an instrument that has variants (whistle, low-whistle), got instrument 'flute'",
+            """{"instrument": "whistle", "variant": "zz"}""" to "variant must be one of c, d, eb, f, g, a, bb for whistle, got 'zz'",
+            """{"instrument": "handpan", "variant": "d-kurd-10"}""" to "variant goes with an instrument that has variants (whistle, low-whistle), got instrument 'handpan'",
         )
         for ((parts, problem) in problems) assertEquals(problem, Take.settingProblem(json(parts)), parts)
         for (parts in listOf("""{"key": "G#"}""", """{"mode": "dorian"}""", """{"instrument": "ukulele-low-g"}""",
+                             """{"instrument": "whistle", "variant": "c"}""", """{"instrument": "handpan"}""",
                              """{"capo": -0}""", """{"capo": 11, "key": null}""", "{}")) {
             assertNull(Take.settingProblem(json(parts)), parts)
         }
@@ -240,6 +245,35 @@ class TakeTest {
                             "songbook/road" to "its entry can't be read (TypeError: check_setting() got an unexpected " +
                                 "keyword argument 'tempo')"), done.left)
         phone.write { db -> assertEquals(listOf("Home"), io.github.danielhp95.caracole.core.library.SongbookStore.all(db).map { it.name }) }
+    }
+
+    @Test fun aSongbookFromANewerCaracoleIsLeftInWords() {
+        val phone = phone()
+        phone.write { db -> db.kvSet("songs:key_version", Normalize.KEY_VERSION.toString()) }
+        val stored = json("""{"name": "Campfire", "songs": [["A - B", {}]]}""")
+        val (first, firstWanted) = documents("songbook/campfire" to stored)
+        phone.write { db -> Take.applyUnits(db, phone.store, first, firstWanted, emptyMap(), NOW) }
+        val before = phone.write { db -> io.github.danielhp95.caracole.core.library.SongbookStore.all(db) }
+        for ((parts, why) in listOf(
+            """{"instrument": "ukulele", "tuning": "dgbe"}""" to "its entry can't be read (TypeError: check_setting() got an " +
+                "unexpected keyword argument 'tuning')",
+            """{"instrument": "theremin"}""" to "a setting: instrument must be one of guitar, ukulele, ukulele-low-g, " +
+                "baritone, piano, harmonica, flute, recorder, whistle, low-whistle, handpan, got 'theremin'",
+            """{"instrument": "whistle", "variant": "zz"}""" to "a setting: variant must be one of c, d, eb, f, g, a, bb " +
+                "for whistle, got 'zz'",
+        )) {
+            val (source, wanted) = documents(
+                "songbook/campfire" to json("""{"name": "Campfire", "songs": [["A - B", $parts], ["C - D", {}]]}"""),
+                "songbook/other" to json("""{"name": "Other", "songs": [["A - B", {}]]}"""),
+            )
+            val done = phone.write { db -> Take.applyUnits(db, phone.store, source, wanted, emptyMap(), NOW) }
+            assertEquals(listOf("songbook/campfire" to why), done.left, parts)
+            assertEquals(listOf("songbook/other"), done.taken, parts)
+            phone.write { db ->
+                assertEquals(before.single { it.name == "Campfire" },
+                             io.github.danielhp95.caracole.core.library.SongbookStore.all(db).single { it.name == "Campfire" })
+            }
+        }
     }
 
     private fun quoted(text: String): String = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

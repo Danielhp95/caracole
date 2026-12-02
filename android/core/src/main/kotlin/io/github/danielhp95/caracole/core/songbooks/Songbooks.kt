@@ -27,7 +27,7 @@ class SongbookError(message: String) : Exception(message)
 /** version.Setting: a songbook's setting for a song, its parts as songbook.check_setting keeps them. :core's, so the
  * songbooks and the viewer (viewer.version.Setting) share one type. */
 data class Setting(val key: String? = null, val mode: String? = null, val capo: Int? = null,
-                   val instrument: String? = null)
+                   val instrument: String? = null, val variant: String? = null)
 
 /** songbook.SongbookSong: a songbook's entry, its "Artist - Title" and the setting it carries, if any. */
 data class SongbookSong(val text: String, val setting: Setting? = null)
@@ -350,6 +350,7 @@ object Songbooks {
             s.mode?.let { parts["mode"] = JsonPrimitive(it) }
             s.capo?.let { parts["capo"] = JsonPrimitive(it) }
             s.instrument?.let { parts["instrument"] = JsonPrimitive(it) }
+            s.variant?.let { parts["variant"] = JsonPrimitive(it) }
         }
         return JsonArray(listOf(JsonPrimitive(song.text), JsonObject(parts)))
     }
@@ -358,7 +359,7 @@ object Songbooks {
         val parts = (song as JsonArray)[1] as JsonObject
         fun part(name: String) = (parts[name] as? JsonPrimitive)?.takeUnless { it is JsonNull }
         val setting = Setting(part("key")?.content, part("mode")?.content, part("capo")?.intOrNull,
-                              part("instrument")?.content)
+                              part("instrument")?.content, part("variant")?.content)
         SongbookSong(textOf(song), setting.takeUnless { it == Setting() })
     })
 }

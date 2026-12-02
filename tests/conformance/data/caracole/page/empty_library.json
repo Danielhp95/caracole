@@ -216,6 +216,79 @@
     "recorder",
     "Recorder",
     false
+   ],
+   [
+    "whistle",
+    "Tin whistle",
+    false,
+    [
+     [
+      "c",
+      "in C"
+     ],
+     [
+      "d",
+      "in D"
+     ],
+     [
+      "eb",
+      "in Eb"
+     ],
+     [
+      "f",
+      "in F"
+     ],
+     [
+      "g",
+      "in G"
+     ],
+     [
+      "a",
+      "in A"
+     ],
+     [
+      "bb",
+      "in Bb"
+     ]
+    ],
+    "d"
+   ],
+   [
+    "low-whistle",
+    "Low whistle",
+    false,
+    [
+     [
+      "c",
+      "in C"
+     ],
+     [
+      "d",
+      "in D"
+     ],
+     [
+      "eb",
+      "in Eb"
+     ],
+     [
+      "e",
+      "in E"
+     ],
+     [
+      "f",
+      "in F"
+     ],
+     [
+      "g",
+      "in G"
+     ]
+    ],
+    "d"
+   ],
+   [
+    "handpan",
+    "Handpan",
+    false
    ]
   ],
   "fileLabels": [

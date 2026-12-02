@@ -331,7 +331,7 @@ def test_on_a_phone_the_overlay_waits_for_the_bars_neck(tmp_path):
 
 
 def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back(tmp_path):
-    # In caracole serve's sandbox the address alone keeps them: the Harmonica row's link to the tab's page takes on the
+    # In caracole serve's sandbox the address alone keeps them: the versions list's Harmonica row, to the tab's page, takes on the
     # rail hidden, the pinyin, the Chinese characters and the instrument, as a version's link in the list does, and
     # its ‹ back to the chord sheet brings them back.
     from caracole.viewer import build_viewer, viewer_csp
@@ -339,7 +339,9 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
     from test_viewer_necks import served
 
     sheet = build_viewer(a_song(), key="Am", key_source="tab", harmonica=[
-        {"name": "harmonica-1.txt", "href": "harmonica-1.txt", "page": "harmonica-1.html", "harp": 2}])
+        {"name": "harmonica-1.txt", "href": "harmonica-1.txt", "page": "harmonica-1.html", "harp": 2}],
+        kinds={"sheet": "sheet", "page": "sheet.html", "groups": [{"kind": "harmonica", "items": [
+            {"name": "harmonica-1.txt", "label": "Harmonica tab 1 · harptabs", "page": "harmonica-1.html"}]}]})
     harp = build_harmonica_viewer(TAB_D, title="Synthetic Song", artist="Placeholder Band",
                                   tab_file="harmonica-1.txt", cho=a_song(), key="Am", key_source="tab",
                                   back="sheet.html")
@@ -352,8 +354,12 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
         b.click("#necks .nk-hide")
         b.js("(() => { document.getElementById('more').click(); const m = document.getElementById('insts');"
              " m.value = 'harmonica'; m.dispatchEvent(new Event('change')); })()")
-        link = b.js("document.querySelector('.wd-tabs a.link').getAttribute('href')")
-        b.js("window.before = true; document.querySelector('.wd-tabs a.link').click()")
+        b.js("document.querySelector('#panel [data-close]').click()")
+        b.click("#ver-now")
+        assert b.wait("!document.querySelector('#version-list').hidden")
+        row = "#version-list .kind-group[data-kind=harmonica] a"
+        link = b.js(f"document.querySelector('{row}').getAttribute('href')")
+        b.js(f"window.before = true; document.querySelector('{row}').click()")
         assert b.wait(ready)
         there = [b.js("location.pathname.endsWith('harmonica-1.html')"), b.js("document.getElementById('necks').hidden")]
         back = b.js("document.querySelector('a.back').getAttribute('href')")

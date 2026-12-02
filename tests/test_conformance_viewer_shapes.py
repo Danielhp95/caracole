@@ -81,6 +81,7 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 from __future__ import annotations
 
 import ast
+import dataclasses
 import functools
 import hashlib
 import itertools
@@ -90,7 +91,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from caracole.viewer import harmony, harp, instruments, page, voicings, winds
+from caracole.viewer import handpan, harmony, harp, instruments, page, voicings, winds
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
 from helpers import viewer_corpus
 from helpers.corpus import check, jsonl
@@ -120,8 +121,16 @@ def _pattern(p: re.Pattern[str]) -> str:
     return p.pattern
 
 
+def _field(value: Any) -> Any:
+    """An instrument's field as the data writes it: a tuple a list, a variant an object of its fields."""
+    if isinstance(value, tuple):
+        return [dataclasses.asdict(v) if dataclasses.is_dataclass(v) else v for v in value]
+    return value
+
+
 def instruments_constants() -> dict:
-    fields = ("id", "name", "kind", "tuning", "capo", "shapes", "easy", "voice", "sounds", "offset", "about", "tab")
+    fields = ("id", "name", "kind", "tuning", "capo", "shapes", "easy", "voice", "sounds", "offset", "about", "tab",
+              "layout", "variants", "variant")
     return {
         "voicings": {
             "TUNING": list(voicings.TUNING),
@@ -129,8 +138,7 @@ def instruments_constants() -> dict:
             "_FRET_SPAN": voicings._FRET_SPAN,
             "patterns": {name: _pattern(getattr(voicings, name)) for name in PATTERNS},
         },
-        "INSTRUMENTS": [{f: list(v) if isinstance(v := getattr(i, f), tuple) else v for f in fields}
-                        for i in instruments.INSTRUMENTS],
+        "INSTRUMENTS": [{f: _field(getattr(i, f)) for f in fields} for i in instruments.INSTRUMENTS],
         "EASY": {table: [list(majors), list(minors)] for table, (majors, minors) in instruments.EASY.items()},
         "LOW": instruments.LOW,
         "HIGH": instruments.HIGH,
@@ -163,6 +171,9 @@ def winds_constants() -> dict:
         "SOLFEGE": dict(winds.SOLFEGE),
         "FLUTE_KEYS": list(winds.FLUTE_KEYS),
         "RECORDER_HOLES": list(winds.RECORDER_HOLES),
+        "WHISTLE_HOLES": list(winds.WHISTLE_HOLES),
+        "WHISTLE_HARD": winds.WHISTLE_HARD,
+        "_WHISTLE_CHART": [list(charts) for charts in winds._WHISTLE_CHART],
         "_HIGHEST_STEP": winds._HIGHEST_STEP,
         "WINDS": {name: {f: list(v) if isinstance(v := getattr(w, f), tuple) else v for f in fields}
                   for name, w in winds.WINDS.items()},
@@ -175,7 +186,12 @@ def winds_constants() -> dict:
     }
 
 
-DATA = {"instruments": instruments_constants, "harp": harp_constants, "winds": winds_constants}
+def handpan_constants() -> dict:
+    return {"PANS": handpan.static_data()}
+
+
+DATA = {"instruments": instruments_constants, "harp": harp_constants, "winds": winds_constants,
+        "handpan": handpan_constants}
 
 
 @functools.cache
@@ -193,7 +209,9 @@ def test_the_data_reads_back_as_the_modules_hold_it():
     for name, pattern in data["voicings"]["patterns"].items():
         assert re.compile(pattern) == getattr(voicings, name)
     assert tuple(data["voicings"]["TUNING"]) == voicings.TUNING
-    assert [instruments.Instrument(**{k: tuple(v) if k == "tuning" else v for k, v in i.items()})
+    assert [instruments.Instrument(**{k: tuple(v) if k == "tuning"
+                                      else tuple(instruments.Variant(**x) for x in v) if k == "variants" else v
+                                      for k, v in i.items()})
             for i in data["INSTRUMENTS"]] == list(instruments.INSTRUMENTS)
     data = json.loads(data_text("harp"))
     assert {int(k): v for k, v in data["_ORDINALS"].items()} == harp._ORDINALS
@@ -555,6 +573,9 @@ def instruments_records() -> list[dict]:
                     "out": kept(instruments.easy_keys(table))})
         out.append({"fn": HELPER + "is_easy_of", "args": [table, [key_row(k) for k in viewer_corpus.keys()]],
                     "out": [instruments.is_easy(table, k) for k in viewer_corpus.keys()]})
+    asked = [[i.id, v] for i in instruments.INSTRUMENTS for v in (None, "zz", *(x.id for x in i.variants))]
+    out.append({"fn": HELPER + "easy_names_of", "args": [asked],
+                "out": [instruments.easy_names(instruments.instrument(i), v) for i, v in asked]})
     fingerings = sorted(set(voicings.load_voicings()) | set(QUALITIES) | {"foo", "m/3", "maj13"})
     out.append({"fn": HELPER + "ukulele_quality_of", "args": [fingerings],
                 "out": [answer(instruments.ukulele_quality, f) for f in fingerings]})
@@ -759,6 +780,10 @@ def winds_records() -> list[dict]:
             except ValueError:
                 found = {"err": "ValueError"}
             out.append({"fn": HELPER + "fingerings_of", "args": [wind.name, system], "out": found})
+    out.append({"fn": HELPER + "whistle_fingerings_of", "args": [],
+                "out": [[[f.chart, f.text] for f in winds.whistle_fingerings(offset)] for offset in range(-2, 28)]})
+    pairs = [[bottom, pc] for bottom in (60, 62, 67, 69, 70, 72, 74, 79) for pc in range(12)]
+    out.append({"fn": HELPER + "whistle_notes_of", "args": [pairs], "out": [winds.whistle_note(*p) for p in pairs]})
     melodies = [[], [60], [55, 76], [48, 64], [96, 100], [30, 110], [79, 91]]
     for _ in range(80):
         low = rng.randint(20, 100)
@@ -793,3 +818,10 @@ def winds_records() -> list[dict]:
 
 def test_winds_vectors_are_winds_pys_answers():
     check(viewer_corpus.VIEWER_VECTORS / "winds.jsonl", jsonl(winds_records(), corpus="viewer/winds", made_by=MADE_BY))
+
+
+
+def test_handpan_vectors_are_handpan_pys_answers():
+    check(viewer_corpus.VIEWER_VECTORS / "handpan.jsonl",
+          jsonl([{"fn": "caracole.viewer.handpan.static_data", "args": [], "out": kept(handpan.static_data())}],
+                corpus="viewer/handpan", made_by=MADE_BY))

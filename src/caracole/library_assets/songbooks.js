@@ -237,9 +237,14 @@
   const keys = listOf(shelf.keys);
   const modes = listOf(shelf.modes);
   const capoMax = Number(shelf.capoMax) || 11;
-  // The viewer's instruments, each [id, name, whether it takes a capo]: on one that takes none, the key is the key
-  // the song sounds in (the data's ``at.sounds``), and the capo menu is off.
+  // The viewer's instruments, each [id, name, whether it takes a capo], and for one that comes in several (a
+  // whistle) its variants, [[id, name], …], and its default's id: on one that takes none, the key is the key the song
+  // sounds in (the data's ``at.sounds``), and the capo menu is off.
   const instruments = listOf(shelf.instruments).filter((i) => Array.isArray(i) && i.length >= 3);
+  const variantsOf = (id) => {
+    const found = instruments.find((i) => String(i[0]) === id);
+    return found && Array.isArray(found[3]) ? found[3].filter((v) => Array.isArray(v) && v.length >= 2) : [];
+  };
   const takesCapo = (id) => {
     const found = instruments.find((i) => String(i[0]) === id);
     return !found || found[2] !== false;
@@ -815,6 +820,28 @@
     menu("Capo", "capo", capos, String(Number(at.capo) || 0), !takesCapo(playsOn));
     const keySelect = form.querySelector("select[name=key]");
     const capoSelect = form.querySelector("select[name=capo]");
+    // The variant its setting names (a whistle's key), "" for none: the player's own whistle
+    const playsVar = typeof at.variant === "string" ? at.variant : "";
+    // An instrument that comes in several: a menu of its variants, named for it, right after the instrument's, Default
+    // first (none named: the player's own), on the one its setting names (on another instrument, Default), made again
+    // as the instrument changes; none for one with none.
+    let variantBox = null;
+    const variantMenu = (id, chosen) => {
+      if (variantBox) variantBox.remove();
+      variantBox = null;
+      const list = variantsOf(id), found = instruments.find((i) => String(i[0]) === id);
+      if (!list.length || !found) return;
+      variantBox = el("label", "f", String(found[1]));
+      const select = el("select");
+      select.name = "variant";
+      select.appendChild(new Option("Default", ""));
+      for (const [value, text] of list) select.appendChild(new Option(String(text), String(value)));
+      select.value = list.some((v) => String(v[0]) === chosen) ? chosen : "";
+      variantBox.appendChild(select);
+      const after = form.querySelector("select[name=instrument]");
+      if (after) after.parentNode.after(variantBox);
+      else form.appendChild(variantBox);
+    };
     if (instruments.length > 1) {
       menu("Instrument", "instrument", instruments.map((i) => [String(i[0]), String(i[1])]), playsOn, false);
       // Another instrument: one with no capo plays the key the song sounds in, its capo menu off; back on one that
@@ -825,8 +852,10 @@
         if (!keyless) keySelect.value = String(keys[Number(fromShapes ? at.tonic : at.sounds)] || keySelect.value);
         capoSelect.value = fromShapes ? String(Number(at.capo) || 0) : "0";
         capoSelect.disabled = !takesCapo(chosen);
+        variantMenu(chosen, chosen === playsOn ? playsVar : "");
       });
     }
+    variantMenu(playsOn, playsVar);
     const actions = el("div", "actions");
     const go = el("button", "btn small primary", "Play here");
     go.type = "submit";
@@ -853,7 +882,16 @@
       ev.preventDefault();
       const body = fields(bookName, { song: e.entry });
       for (const [k, v] of new FormData(form).entries()) body.set(k, String(v));
-      if (body.get("instrument") === playsOn) body.delete("instrument");  // an instrument only once it changes
+      // An instrument only once it or its variant changes, and the variant with it then, none for Default (the
+      // instrument alone names none: the player's own)
+      const sameVar = !body.has("variant") || body.get("variant") === playsVar;
+      if (body.get("instrument") === playsOn && sameVar) {
+        body.delete("instrument");
+        body.delete("variant");
+      } else {
+        if (body.has("variant") && body.get("instrument") === null) body.set("instrument", playsOn);
+        if (body.get("variant") === "") body.delete("variant");
+      }
       close();
       if (chip) chip.focus();
       change("/songbook/set", body);

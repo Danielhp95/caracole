@@ -20,10 +20,12 @@ the line; it stops the songbooks and nothing else.
 
 A song may carry its own setting, an inline table in place of the string: its key (a tonic as written),
 its mode (one of ``theory.MODES``), its capo and the instrument it is played on (an id of the viewer's,
-``version.instrument_of``: "ukulele", "piano", "harmonica"...), each left out where it says nothing::
+``version.instrument_of``: "ukulele", "piano", "harmonica"...) and, for one that comes in several, its variant (a
+whistle's key: "c"), each left out where it says nothing::
 
     songs = ["Oasis - Wonderwall", { song = "Soda Stereo - De Música Ligera", key = "G", mode = "dorian", capo = 0 },
-             { song = "Eagles - Hotel California", instrument = "ukulele" }]
+             { song = "Eagles - Hotel California", instrument = "ukulele" },
+             { song = "The Pogues - Dirty Old Town", instrument = "whistle", variant = "c" }]
 
 A song with no setting stays a plain string, in the file and after any change to it. The songbook's files
 play each song in its setting (``in_setting``): its key is the key of the shapes played, as an export's name
@@ -130,7 +132,7 @@ FILE_NAME = "songbooks.toml"  # in the library
 FOLDER = "_songbooks"  # in the library: a folder per songbook
 MAX_NAME = 80  # characters
 _KEYS = ("songs",)
-_SETTING_KEYS = ("song", "key", "mode", "capo", "instrument")
+_SETTING_KEYS = ("song", "key", "mode", "capo", "instrument", "variant")
 _HEADER = (
     "Your songbooks. Each [table] is one: its header is the songbook's name, and songs",
     'its songs in order, each "Artist - Title". Edit it by hand, or with caracole songbook',
@@ -331,15 +333,15 @@ def _entry(value: Any, where: str) -> str:
     return text
 
 
-def check_setting(key: Any = None, mode: Any = None, capo: Any = None, instrument: Any = None, *,
-                  where: str = "a setting") -> Setting:
+def check_setting(key: Any = None, mode: Any = None, capo: Any = None, instrument: Any = None,
+                  variant: Any = None, *, where: str = "a setting") -> Setting:
     """The setting these parts make (``version.Setting``: how a songbook plays one song, each part None where it
     says nothing, the song's own version's); SongbookError naming ``where`` for a part that can't be one
     (``version.setting_problem``). ``caracole songbook set`` gives a key or a mode the capo it plays at
     (``with_capo``), so that a sheet in place of the song's keeps the key it sounds in."""
-    if (problem := setting_problem(key, mode, capo, instrument)) is not None:
+    if (problem := setting_problem(key, mode, capo, instrument, variant)) is not None:
         raise SongbookError(f"{where}: {problem}")
-    return Setting(key, mode, capo, instrument)
+    return Setting(key, mode, capo, instrument, variant)
 
 
 def _song_of(value: Any, where: str) -> SongbookSong:
@@ -352,7 +354,7 @@ def _song_of(value: Any, where: str) -> SongbookSong:
                                 'instrument = "ukulele" }')
         text = _entry(value.get("song"), where)
         setting = check_setting(value.get("key"), value.get("mode"), value.get("capo"), value.get("instrument"),
-                                where=f'{where}, "{text}"')
+                                value.get("variant"), where=f'{where}, "{text}"')
         return SongbookSong(text, setting or None)
     return SongbookSong(_entry(value, where))
 
@@ -364,7 +366,7 @@ def _item(song: SongbookSong):
         return song.text
     table = tomlkit.inline_table()
     table["song"] = song.text
-    for name in ("key", "mode", "capo", "instrument"):
+    for name in ("key", "mode", "capo", "instrument", "variant"):
         if (value := getattr(setting, name)) is not None:
             table[name] = value
     return table
@@ -582,7 +584,8 @@ def _move_item(songs, at: int, to: int) -> None:
 def set_song_setting(path: Path, name: str, entry: str, setting: Setting | None) -> None:
     """Give the song its setting, in place; ``None`` (or an empty one) takes it off, and the song is a plain
     string again. SongbookError if the songbook doesn't hold the song. Its place and the rest of the file stay."""
-    setting = check_setting(setting.key, setting.mode, setting.capo, setting.instrument) if setting else None
+    setting = check_setting(setting.key, setting.mode, setting.capo, setting.instrument,
+                            setting.variant) if setting else None
 
     def change(doc, _books) -> None:
         header = _header(doc, name)

@@ -27,6 +27,16 @@ class WindsTest {
         return wind.keys.zip(f.states).filter { it.second == "x" }.map { it.first }.toSet()
     }
 
+    @Test fun theWhistlesChartIsWindsPys() {
+        assertEquals(listOf("oxxooo", "hooooo"), Winds.whistleFingerings(10).map { it.text })
+        assertEquals(listOf("oxxxxx+"), Winds.whistleFingerings(24).map { it.text })
+        assertEquals("h--|--- +", Winds.whistleFingerings(22)[0].chart)
+        assertTrue(Winds.whistleFingerings(-1).isEmpty() && Winds.whistleFingerings(25).isEmpty())
+        assertEquals(listOf(74, 84, 72, 67), listOf(Winds.whistleNote(74, 2), Winds.whistleNote(74, 0),
+                                                    Winds.whistleNote(72, 0), Winds.whistleNote(62, 7)))
+        assertEquals("whistle", Winds.fingeringData().keys.last())
+    }
+
     @Test fun theFluteReadsC4ToC7AtConcertPitch() {
         val flute = Winds.FLUTE
         assertEquals(Triple(midi("C4"), midi("C7"), 0), Triple(flute.low, flute.high, flute.sounds))
@@ -100,7 +110,7 @@ class WindsTest {
         val flute = data.getValue("flute").jsonObject
         assertEquals(Winds.FLUTE.high - 60 + 1, flute.getValue("notes").jsonArray.size)
         assertEquals(listOf("holes", "baroque", "german"), data.getValue("recorder").jsonObject.keys.toList())
-        assertEquals(listOf("low", "flute", "recorder", "solfege"), data.keys.toList())
+        assertEquals(listOf("low", "flute", "recorder", "solfege", "whistle"), data.keys.toList())
     }
 
     @Test fun theTablesGiveEachChordsStepsByItsIndexAndEachFormOnce() {

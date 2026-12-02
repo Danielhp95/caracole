@@ -35,7 +35,7 @@ import java.nio.file.Files
  * record answered by :viewer's Versions and Progressions as Python answered it: VersionsTest's and ProgressionsTest's
  * record loops, run on the device by CorpusOnDeviceTest. tests/test_conformance_viewer_version.py's docstring says each
  * record's shape: a key `[tonic, mode]`, a version its address (`Versions.query`) or its row, a setting `[key, mode,
- * capo, instrument]`, a sheet `[cho, key, capo]` (its cho a text or a fixture's reference), raised `{"error": its
+ * capo, instrument, variant]`, a sheet `[cho, key, capo]` (its cho a text or a fixture's reference), raised `{"error": its
  * words}`, a batch's answers by the first 16 hex digits of the SHA-256 of their compact JSON.
  */
 object VersionReplay : AreaReplay {
@@ -86,8 +86,8 @@ object VersionReplay : AreaReplay {
                     JsonArray(keys.flatMap { k -> capos.map { c -> labelAnswer(q.jsonPrimitive.content, k, c) } })
                 }
                 "setting_problems_of" -> each(misses, fn, args[0], out) { item ->
-                    val (k, m, c, i) = item.jsonArray
-                    json(Versions.settingProblem(k, m, c, i))
+                    val (k, m, c, i, v) = item.jsonArray
+                    json(Versions.settingProblem(k, m, c, i, v))
                 }
                 "in_setting_of" -> each(misses, fn, args[0], out) { item ->
                     val (own, s, k, c) = item.jsonArray
@@ -130,8 +130,8 @@ object VersionReplay : AreaReplay {
 
     private fun setting(e: JsonElement): Setting? {
         if (e is JsonNull) return null
-        val (k, m, c, i) = e.jsonArray
-        return Setting(text(k), text(m), int(c), text(i))
+        val (k, m, c, i, v) = e.jsonArray
+        return Setting(text(k), text(m), int(c), text(i), text(v))
     }
 
     private fun keyVersionAnswer(text: String): JsonElement {
@@ -209,6 +209,7 @@ object VersionReplay : AreaReplay {
             })))
         }),
         json(v.inst),
+        json(v.variant),
     ))
 
     fun keptRow(k: KeyVersion): JsonArray = JsonArray(listOf(

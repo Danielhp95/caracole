@@ -117,15 +117,16 @@ def test_the_synthesis_is_a_script_of_its_own_inlined_and_hashed_before_the_view
     strum = (page.HERE / "strum.js").read_text(encoding="utf-8")
     instruments = (page.HERE / "instruments.js").read_text(encoding="utf-8")
     winds = (page.HERE / "winds.js").read_text(encoding="utf-8")
+    handpan = (page.HERE / "handpan.js").read_text(encoding="utf-8")
     overlay = (page.HERE / "overlay.js").read_text(encoding="utf-8")
     layers = (page.HERE / "layers.js").read_text(encoding="utf-8")
     kinds = (page.HERE / "kinds.js").read_text(encoding="utf-8")
     screen = (page.HERE / "screen.js").read_text(encoding="utf-8")
     viewer = (page.HERE / "viewer.js").read_text(encoding="utf-8")
-    assert scripts == [screen, strum, overlay, instruments, winds, layers, kinds, viewer]  # screen.js the head's
+    assert scripts == [screen, strum, overlay, instruments, winds, handpan, layers, kinds, viewer]  # screen.js the head's
     assert (f"script-src {sha256_source(screen)} {sha256_source(strum)} {sha256_source(overlay)} "
-            f"{sha256_source(instruments)} {sha256_source(winds)} {sha256_source(layers)} {sha256_source(kinds)} "
-            f"{sha256_source(viewer)};") in csp
+            f"{sha256_source(instruments)} {sha256_source(winds)} {sha256_source(handpan)} {sha256_source(layers)} "
+            f"{sha256_source(kinds)} {sha256_source(viewer)};") in csp
     assert page.HERE / "strum.js" in page.BUILD_FILES
     # It loads nothing: no worklet module, no sample, no fetch.
     for word in ("addModule", "fetch(", "XMLHttpRequest", "import(", "new Audio(", "innerHTML", "eval("):
@@ -882,7 +883,8 @@ def test_the_notes_of_a_voicing_on_any_tuning_and_a_pianos_as_they_are(tmp_path)
         assert b.js(notes % ('["1343", "1243", 5, []]', 0, "[55, 60, 64, 69]")) == [60, 67, 72, 76]  # from fret 5
         assert b.js(notes % ('["0003", "0003", 1, []]', 0, "null")) == []  # four frets: no guitar's
         assert b.js(notes % ("[48, 60, 64, 67]", 0, "null")) == [48, 60, 64, 67]
-        assert b.js("window.caracoleSound.voices") == ["guitar", "ukulele", "piano", "reed", "flute", "recorder"]
+        assert b.js("window.caracoleSound.voices") == ["guitar", "ukulele", "piano", "reed", "flute", "recorder",
+                                                      "whistle", "low-whistle", "handpan"]
 
 
 @in_chromium
@@ -983,6 +985,60 @@ def test_the_harmonica_and_the_winds_play_their_own_notes(tmp_path, inst, heard)
         tap(b, '#sheet .c[data-c="0"]')
         assert b.wait("document.documentElement.dataset.heard !== undefined")
         assert look(b)["heard"] == heard
+
+
+IN_G_WHISTLED = "{title: Whistled}\n{artist: Synthetic}\n{key: G}\n{comment: Verse}\n[G]la la [D]la la\n"
+
+
+@in_chromium
+def test_a_whistles_chord_sounds_note_after_note_at_its_keys_pitch(tmp_path):
+    url = written(tmp_path, build_viewer(IN_G_WHISTLED))
+    heard = {}
+    for address, chord in (("#inst=whistle", 0), ("#inst=low-whistle", 0), ("#inst=whistle", 1),
+                           ("#inst=whistle&var=g", 1)):
+        with opened(tmp_path, url + address) as b:
+            tap(b, f'#sheet .c[data-c="{chord}"]')
+            assert b.wait("document.documentElement.dataset.heard !== undefined")
+            heard[(address, chord)] = look(b)["heard"]
+    assert heard[("#inst=whistle", 0)] == "783.99 987.77 1174.66"  # G5 B5 D6 on the D whistle
+    assert heard[("#inst=low-whistle", 0)] == "392.00 493.88 587.33"  # G4 B4 D5
+    assert heard[("#inst=whistle", 1)] == "587.33 739.99 880.00"  # D5 F#5 A5
+    assert heard[("#inst=whistle&var=g", 1)] == "1174.66 1479.98 1760.00"  # D6: the first D at or above G5
+
+
+IN_D_MINOR = "{title: T}\n{artist: A}\n{key: Dm}\n[Dm]la [Gm]la [C]la\n"
+
+
+@in_chromium
+def test_a_handpan_chord_rings_its_notes_low_to_high(tmp_path):
+    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR)) + "#inst=handpan") as b:
+        tap(b, '#sheet .c[data-c="0"]')  # Dm: D3 A3 D4 F4 A4, every octave the pan has
+        assert b.wait("document.documentElement.dataset.heard !== undefined")
+        assert look(b)["heard"] == "146.83 220.00 293.66 349.23 440.00"
+
+
+@in_chromium
+def test_a_handpan_note_is_in_tune_and_rings_on(tmp_path):
+    measure = """((hz, rate) => {
+      const s = window.caracoleSound.ring(hz, rate, 1.0, 'handpan');
+      const from = Math.round(rate * 0.2), n = Math.round(rate * 0.3);
+      const at = (lag) => { let sum = 0; for (let i = from; i < from + n; i++) sum += s[i] * s[i + lag]; return sum; };
+      const period = rate / hz;
+      let best = 0, lag = 0;
+      for (let l = Math.floor(period * 0.9); l <= Math.ceil(period * 1.1); l++) { const v = at(l); if (v > best) { best = v; lag = l; } }
+      const a = at(lag - 1), b = at(lag), c = at(lag + 1);
+      const exact = lag + (a - c) / (2 * (a - 2 * b + c));
+      const peak = (i0, i1) => { let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, Math.abs(s[i])); return m; };
+      return { cents: 1200 * Math.log2((rate / exact) / hz), early: peak(0, rate * 0.1), late: peak(rate * 0.9, rate),
+               last: Math.abs(s[s.length - 1]), length: s.length };
+    })(%s, %s)"""
+    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR))) as b:
+        for hz in (146.83, 220.0, 523.25):
+            for rate in (44100, 48000):
+                found = b.js(measure % (hz, rate))
+                assert abs(found["cents"]) < 5, (hz, rate, found)
+                assert found["length"] == rate and found["last"] < 0.02
+                assert found["late"] > found["early"] * 0.05, (hz, rate, found)  # a struck steel note rings on
 
 
 @in_chromium

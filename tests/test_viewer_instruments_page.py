@@ -33,7 +33,8 @@ SONG_CHORDS = ["C", "Am", "F", "G7", "Dm7", "Bb", "C/E", "E"]
 CAPO_2 = ("{title: Capo}\n{artist: Synthetic}\n{key: Em}\n{capo: 2}\n{comment: Verse}\n"
           "[Em]la la [C]la la [G]la la [D]la\n")
 IN_E = "{title: In E}\n{artist: Synthetic}\n{key: E}\n{comment: Verse}\n[E]la la [A]la la [B7]la la [E]la\n"
-NAMES = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder"]
+NAMES = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
+         "Tin whistle", "Low whistle", "Handpan"]
 
 # Each box of ``boxes``, read back: [frets as the position writes them, base fret].
 BOXES = """((boxes) => [...boxes].map((svg) => {
@@ -90,7 +91,7 @@ def test_the_settings_offer_each_instrument_the_viewer_draws_the_guitar_first(tm
         uke = b.js(SETTINGS)
     assert seen["row"] and seen["chips"] == [[n, "true" if n == "Guitar" else "false"] for n in NAMES]
     assert seen["hint"] == "Standard tuning, E A D G B E." and seen["hash"] == ""
-    assert [c[1] for c in uke["chips"]] == ["false", "true"] + ["false"] * 6
+    assert [c[1] for c in uke["chips"]] == ["false", "true"] + ["false"] * (len(NAMES) - 2)
     assert uke["hint"] == "G C E A, high G." and uke["hash"] == "#inst=ukulele"
 
 
@@ -453,8 +454,6 @@ REGISTER = """window.caracoleInstruments.register('kazoo', {
   header: (view) => 'Kazoo in ' + view.key + ', ' + view.chords.length + ' chords',
   diagram: (view, chord, bare) => { const p = document.createElement('p'); p.className = 'kz' + (bare ? ' bare' : '');
     p.textContent = 'hum ' + view.names[chord.root]; return p; },
-  panel: (view, box) => { const p = box.appendChild(document.createElement('p')); p.className = 'kz-panel';
-    p.textContent = view.instrument.name + ' at ' + view.shift; },
   notes: (view, chord) => [60 + chord.root],
 })"""
 
@@ -467,7 +466,7 @@ def test_an_instrument_a_script_registers_is_offered_then_drawn_by_it(tmp_path, 
         after = b.js(SETTINGS)
         choose(b, "Kazoo")
         on = [b.js(SETTINGS), b.js("[...document.querySelectorAll('#strip .kz')].map((p) => p.textContent)"),
-              b.js("document.querySelector('#inst-panel .kz-panel').textContent"),
+              b.js("document.getElementById('inst-panel') === null"),
               b.js("document.querySelector('#facts [data-fact=inst] dt').textContent")]
         strip(b)
         bare = b.js("[...document.querySelectorAll('#strip .kz.bare')].map((p) => p.textContent)")
@@ -480,5 +479,5 @@ def test_an_instrument_a_script_registers_is_offered_then_drawn_by_it(tmp_path, 
     # Its line, under the Key line, its name the line's label.
     assert on[0]["facts"] == [["key", "F#m · from the sheet"], ["inst", "Kazoo in F#m, 4 chords"]]
     assert on[3] == "Kazoo"
-    assert on[0]["hint"] == "Hum along." and not on[0]["capo"] and on[2] == "Kazoo at 2"
+    assert on[0]["hint"] == "Hum along." and not on[0]["capo"] and on[2] is True
     assert bare == ["hum F#", "hum D", "hum A", "hum E"] and card == "hum F#" and heard

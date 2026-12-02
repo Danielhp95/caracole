@@ -188,8 +188,8 @@ def add_job(name: str, song: str) -> SongbookJob:
 
 
 def _setting_job(name: str, entry: str, form: Mapping[str, str]) -> SongbookJob:
-    """``caracole songbook set``: the song's key, mode, capo and instrument in the songbook (``key``, ``mode``,
-    ``capo``, ``instrument``, each left out where the form says nothing), or ``clear`` for its own version; Refused
+    """``caracole songbook set``: the song's key, mode, capo, instrument and variant in the songbook (``key``,
+    ``mode``, ``capo``, ``instrument``, ``variant``, each left out where the form says nothing), or ``clear`` for its own version; Refused
     for a setting that can't be one. Its options come before ``--``; its key names the songbook and the song first, as every songbook job's
     does, then the setting."""
     from caracole.songbook import SongbookError, check_setting
@@ -198,18 +198,20 @@ def _setting_job(name: str, entry: str, form: Mapping[str, str]) -> SongbookJob:
         options: tuple[str, ...] = ("--clear",)
         said, parts = "its own version", ("clear",)
     else:
-        key, mode, capo, instrument = (form.get(name, "").strip() for name in ("key", "mode", "capo", "instrument"))
-        if not (key or mode or capo or instrument):
+        key, mode, capo, instrument, variant = (form.get(name, "").strip()
+                                                for name in ("key", "mode", "capo", "instrument", "variant"))
+        if not (key or mode or capo or instrument or variant):
             raise Refused(400, "Not a setting", "Give it a key, a mode, a capo or an instrument, or play it in its own "
                                                 "version.")
         try:
             setting = check_setting(key[:1].upper() + key[1:] if key else None, mode.lower() or None,
                                     (int(capo) if capo.isascii() and capo.isdigit() and len(capo) <= 3 else capo) if capo else None,
-                                    instrument.lower() or None, where="The setting")
+                                    instrument.lower() or None, variant.lower() or None, where="The setting")
         except SongbookError as e:
             raise Refused(400, "Not a setting", str(e)) from e
         named = [(flag, value) for flag, value in (("--key", setting.key), ("--mode", setting.mode),
-                                                   ("--capo", setting.capo), ("--instrument", setting.instrument))
+                                                   ("--capo", setting.capo), ("--instrument", setting.instrument),
+                                                   ("--variant", setting.variant))
                  if value is not None]
         options = tuple(str(word) for pair in named for word in pair)
         where = " ".join(str(v) for v in (setting.key, setting.mode) if v)
@@ -217,12 +219,14 @@ def _setting_job(name: str, entry: str, form: Mapping[str, str]) -> SongbookJob:
         said = ", ".join(p for p in (where, capo_said) if p)
         said = f"in {said}" if where else f"with {said}" if said else ""  # "in G dorian, no capo"; "with capo 3"
         if setting.instrument is not None:
-            from caracole.viewer.version import instrument_of, instrument_words
+            from caracole.viewer.version import Version, played_words
 
-            on = f"on the {instrument_words(instrument_of(setting.instrument))}"
+            on = f"on the {played_words(Version(inst=setting.instrument, variant=setting.variant))}"
             said = f"{said} {on}" if said else on  # "in G, no capo on the piano"; "on the ukulele"
         parts = tuple("" if v is None else str(v) for v in (setting.key, setting.mode, setting.capo,
                                                             setting.instrument))
+        if setting.variant is not None:  # the job's key names it after the instrument, where it is given
+            parts += (setting.variant,)
     command = ("songbook", "set", *options, "--", name, entry)
     title = f'Play {entry} in its own version in "{name}"' if parts == ("clear",) else \
         f'Play {entry} {said}, in "{name}"'

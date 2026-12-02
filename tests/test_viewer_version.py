@@ -603,3 +603,76 @@ def test_my_version_keeps_its_instrument_and_the_capo_the_guitar_plays_at():
     assert version.key_version("key=G&at=G.0-2-3-2&inst=piano").at == ()
     with pytest.raises(ValueError, match="instrument must be one of"):
         version.key_version("key=G&inst=banjo")
+
+
+# --- a version's variant: the whistle's key ------------------------------------------------------------------------
+
+from caracole.viewer.instruments import WHISTLE  # noqa: E402
+from caracole.viewer.version import (  # noqa: E402
+    Setting,
+    in_setting,
+    instrument_words,
+    key_version,
+    played_label,
+    setting_problem,
+    version_entry,
+)
+
+G = Key(7, "ionian")
+
+
+def test_a_version_reads_and_writes_its_variant_after_its_instrument():
+    v = version_from_query("inst=whistle&var=c")
+    assert (v.inst, v.variant) == ("whistle", "c") and version_query(v) == "inst=whistle&var=c"
+    assert hash(v) != hash(version_from_query("inst=whistle&var=d"))
+
+
+@pytest.mark.parametrize("query", ["inst=whistle&var=zz", "var=c", "inst=flute&var=c", "inst=guitar&var=c",
+                                   "inst=low-whistle&var=a"])
+def test_an_unknown_variant_or_one_with_no_such_instrument_is_none(query):
+    assert version_from_query(query).variant is None and "var" not in version_query(version_from_query(query))
+
+
+def test_a_version_on_an_instrument_with_variants_names_the_one_it_plays():
+    assert version_label(Version(inst="whistle", variant="c"), G, 0) == "G Major, tin whistle in C"
+    assert version_label(Version(inst="whistle"), G, 0) == "G Major, tin whistle in D"  # none named: its default
+    assert version_label(version_from_query("inst=whistle&var=d"), G, 0) == "G Major, tin whistle in D"
+    assert played_label(Version(inst="low-whistle", variant="g"), None, 0) == "As written, low whistle in G"
+    assert version_label(Version(inst="flute"), G, 0) == "G Major, flute" and instrument_words(WHISTLE) == "tin whistle"
+
+
+def test_a_setting_may_name_a_variant_of_its_instrument():
+    assert setting_problem(instrument="whistle", variant="c") is None
+    assert setting_problem(variant="c").startswith("variant goes with an instrument that has variants (whistle, low-whistle")
+    assert setting_problem(instrument="flute", variant="c").endswith("got instrument 'flute'")
+    assert setting_problem(instrument="whistle", variant="zz") == \
+        "variant must be one of c, d, eb, f, g, a, bb for whistle, got 'zz'"
+    assert setting_problem(instrument="whistle", variant=1).endswith("got 1")
+    assert Setting(variant="c") and not Setting()
+
+
+def test_a_setting_plays_the_song_on_its_variant():
+    assert in_setting(Version(), Setting(instrument="whistle", variant="c"), G, 0) == Version(inst="whistle", variant="c")
+    assert in_setting(Version(), Setting(instrument="whistle"), G, 0) == Version(inst="whistle")
+    own = Version(inst="whistle", variant="c")
+    assert in_setting(own, Setting(capo=0), G, 0).variant == "c"
+    assert in_setting(own, Setting(instrument="low-whistle"), G, 0) == Version(inst="low-whistle")
+
+
+def test_my_version_keeps_no_variant():
+    entry = version_entry(Version(inst="whistle", variant="c"), "{key: G}\n[G]la [C]la [D]la\n", key=G, capo_sheet=0)
+    assert "inst=whistle" in entry and "var" not in entry
+    assert key_version("key=G&inst=whistle&var=c").inst == "whistle"
+
+
+
+def test_a_version_on_the_handpan_always_names_d_kurd_10_and_takes_no_variant():
+    from caracole.viewer.instruments import HANDPAN
+
+    assert version_label(Version(inst="handpan"), Key(2, "aeolian"), 0) == "D Minor, handpan D Kurd 10"
+    assert instrument_words(HANDPAN) == "handpan"
+    v = version_from_query("inst=handpan&var=d-kurd-10")
+    assert (v.inst, v.variant) == ("handpan", None) and version_query(v) == "inst=handpan"
+    assert setting_problem(instrument="handpan") is None
+    assert setting_problem(instrument="handpan", variant="d-kurd-10") == \
+        "variant goes with an instrument that has variants (whistle, low-whistle), got instrument 'handpan'"
