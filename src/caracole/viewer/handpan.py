@@ -19,8 +19,8 @@ side.
 **A chord on the pan** (``chord_on_pan``) is every note of the pan whose pitch class is one of the chord's tones
 (``winds.chord_steps`` on its root), in every octave, the ding too, and the tones it has no note for, by their
 steps; **a key** (``key_on_pan``) the same of its scale (``theory.SCALES``). An A♯ is the pan's B♭3: a pitch class
-names a note, never a spelling. ``static_data`` is what the page's static block carries (``winds.pans``); the
-answers are copies.
+names a note, never a spelling. ``static_data`` is what the page's static block carries (``winds.pans``), ``pdf_lines`` what a song's PDF on the
+pan starts with; the answers are copies.
 """
 
 from __future__ import annotations
@@ -28,7 +28,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from caracole.viewer.theory import SCALES, Chord, Key
+from collections.abc import Mapping
+
+from caracole.viewer import harmony
+from caracole.viewer.theory import SCALES, Chord, Key, spelling
 from caracole.viewer.winds import chord_steps
 
 
@@ -85,3 +88,28 @@ def static_data() -> dict[str, dict[str, Any]]:
     distance], …]}``, every number an integer. A fresh copy."""
     return {pan_id: {"name": pan.name, "ding": pan.ding, "fields": [list(row) for row in pan.fields]}
             for pan_id, pan in PANS.items()}
+
+
+def pdf_lines(pan: Pan, key: Key | None, readable: Mapping[str, Chord]) -> list[str]:
+    """What a song on the handpan starts with in its PDF (pdf_text.py): the pan, its ding then its fields, each note
+    named in the key's spelling with its octave ("Handpan D Kurd 10: D3 · A3 Bb3 C4 D4 E4 F4 G4 A4 C5"); a line a
+    chord of ``readable`` (each by its name as the song writes it), every note of the pan it lights, low to high, the
+    ding too, and the tones it lacks by their names in the key ("E7: D3 D4 E4 · no G#, B"; "B: not on the pan");
+    then an empty line."""
+    names = spelling(key)
+
+    def named(note: int) -> str:
+        return f"{names[note % 12]}{note // 12 - 1}"
+
+    lines = [f"Handpan {pan.name}: {named(pan.ding)} · " + " ".join(named(n) for n, _, _ in pan.fields)]
+    for name, chord in readable.items():
+        lit, lacks = chord_on_pan(pan, chord)
+        if not lit:
+            lines.append(f"{name}: not on the pan")
+            continue
+        tones = [tone for tone, _ in harmony.chord_tones(chord, key)]
+        steps = chord_steps(chord)
+        missing = [tones[k] if k < len(tones) else names[(chord.root + s) % 12]
+                   for k, s in enumerate(steps) if s in lacks]
+        lines.append(f"{name}: " + " ".join(named(n) for n in lit) + (f" · no {', '.join(missing)}" if missing else ""))
+    return [*lines, ""]

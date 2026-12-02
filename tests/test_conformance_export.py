@@ -466,6 +466,8 @@ SHEETS = (  # (song, case, query)
     (SODA, "on the baritone, a shape", "inst=baritone&at=2.1"),
     (SODA, "on a tin whistle in C", "inst=whistle&var=c"),
     (SODA, "on a tin whistle, its default", "t=1&inst=whistle"),
+    (SODA, "on the handpan", "inst=handpan"),
+    (SODA, "on the handpan, a variant it hasn't", "t=1&inst=handpan&var=d-kurd-9"),
     (BESIDE, "the human sheet", "t=1"),
     (AUTO, "an auto sheet: its own", ""),
     (AUTO, "an auto sheet: a version", "t=3&mode=mixolydian"),

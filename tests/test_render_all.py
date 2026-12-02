@@ -2907,3 +2907,35 @@ def test_make_this_my_version_keeps_no_variant(conn, cfg):
     human_sheet(conn, cfg, nokey, "[tab][ch]N.C.[/ch]\r\nla[/tab]\r\n")
     render(conn, cfg)
     assert "var" not in export_sheet(conn, cfg, nokey).entry(Version(t=1, inst="whistle", variant="c"))
+
+
+
+def test_an_export_on_the_handpan_is_always_named_handpan_d_kurd_10(conn, cfg):
+    from caracole.render import EXPORT_KV, export_version
+    from caracole.viewer.version import Version
+
+    song = add_song(conn, "Soda Stereo", "De Música Ligera")
+    human_sheet(conn, cfg, song, GM_SHEET, tonality="Gm")
+    render(conn, cfg)
+    path, run = export(conn, cfg, song, "t=0&inst=handpan")
+    assert path == pdf_of(cfg, song, "sheet (G Minor, handpan D Kurd 10).pdf")
+    again, _ = export(conn, cfg, song, "t=0&inst=handpan&var=d-kurd-9", runner=run)
+    assert again == path
+    record = kv_get_json(conn, f"{EXPORT_KV}{song.id}")
+    assert record["G Minor, handpan D Kurd 10"]["query"].endswith("inst=handpan")
+    assert [k for k in record if "handpan" in k] == ["G Minor, handpan D Kurd 10"]  # one record
+    assert export_version("inst=handpan&var=d-kurd-9", Version()) == Version(inst="handpan")
+
+
+@pytest.mark.chordpro
+@real_chordpro
+def test_chordpro_makes_a_pdf_of_a_song_on_a_whistle_and_on_the_handpan(conn, real):
+    from caracole.render import export_sheet, export_version, render_version
+
+    song = add_song(conn, "Soda Stereo", "De Música Ligera")
+    human_sheet(conn, real, song, GM_SHEET, tonality="Gm")
+    assert render_all(conn, real, Overrides()) == RenderStats(rendered=1)
+    for query in ("t=0&inst=whistle&var=c", "t=0&inst=handpan"):
+        v = export_version(query, export_sheet(conn, real, song).own(Overrides()))
+        path = render_version(conn, real, Overrides(), song, v)
+        assert path.exists() and path.read_bytes()[:4] == b"%PDF", query

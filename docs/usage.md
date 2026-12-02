@@ -1369,7 +1369,9 @@ The PDF is drawn for its instrument. A ukulele gets four-string diagrams and the
 for each chord. The harmonica gets the harps for the song and each chord's holes (`G7: draw 2–5`). A
 flute or a recorder gets the key's scale. A whistle gets the keys it plays well in, counted from its
 key, then the scale; its PDF and its export are named for its key: `sheet (G Major, tin whistle in
-C).pdf`, the D whistle's when the address names none, so two keys keep two files. An instrument with no capo plays the chords as they
+C).pdf`, the D whistle's when the address names none, so two keys keep two files. The handpan's PDF
+starts with the pan's notes, then each chord's notes on it and the tones it lacks (`E7: D3 D4 E4 ·
+no G#, B`, `B: not on the pan`); it and its export always name it `Handpan D Kurd 10`. An instrument with no capo plays the chords as they
 sound, so its PDF says `Key A`, never `G shapes · capo 2`.
 
 Exports are caracole's files. Every render makes them again when the sheet or the style changes, and

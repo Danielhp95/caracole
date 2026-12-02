@@ -55,7 +55,10 @@ a version's (``apply_version``: its chords named, and defined, as the viewer sho
   holes there ("G7: draw 2–5", ``harp.play``);
 - the flute and the recorder draw none: the song starts with the key's scale ("G major scale: G A B C D E F#
   G", ``winds.scale_notes``); a whistle the same, after the keys it plays well in, counted from its key
-  (``variant``, the default's for None: "Plays well in C, F, Dm, Am", ``instruments.easy_names``).
+  (``variant``, the default's for None: "Plays well in C, F, Dm, Am", ``instruments.easy_names``);
+- the handpan draws none: the song starts with its pan's notes, then a line a chord, every note of the pan it
+  lights and the tones it lacks ("Handpan D Kurd 10: D3 · A3 Bb3 C4 D4 E4 F4 G4 A4 C5", "E7: D3 D4 E4 · no G#, B",
+  ``handpan.pdf_lines``), its one pan whatever variant is asked.
 
 Its subtitle names the instrument, and a whistle's key ("The Placeholders · Piano · Key A", "Tin whistle in C":
 ``instruments.named``), the harmonica's own line aside, and the
@@ -252,9 +255,11 @@ def _instrument_lines(instrument: Instrument, key: Key | None, chords: list[str]
     the key's scale (after the keys a whistle in its key ``variant`` plays well in), or a fretted instrument's
     shapes as frets where they aren't ``drawn``; each followed by an empty line. ``chords`` are the song's, as it names them, ``shapes`` the ones the guitar's sheet gives them
     (``_defined``), ``its_defines`` another instrument's (``_pull_defines``)."""
-    from caracole.viewer import harp, winds
+    from caracole.viewer import handpan, harp, winds
 
     readable = {name: chord for name in dict.fromkeys(chords) if (chord := parse_chord(name, strict=False))}
+    if instrument.kind == "pan":  # its one pan, whatever variant is asked
+        return handpan.pdf_lines(handpan.PANS[instrument.layout], key, readable)
     if instrument.kind == "harmonica" and key is not None:
         names = spelling(key)
         best = harp.choices(key, list(readable.values()))[0]
