@@ -175,7 +175,8 @@ class SyncSheetTest {
         val outcome = runBlocking { Syncs.run(context, probe = false) }!!
         record("unattended", outcome.text)
         assertTrue(outcome.text, outcome.ok)
-        assertTrue(outcome.text, outcome.text.endsWith("1 changed on both sides: tap Sync to choose"))
+        assertTrue(outcome.text, outcome.text.endsWith("1 changed on both sides"))
+        assertEquals("choose", outcome.next)  // its action, Choose
         val posted = notifications.activeNotifications.single { it.id == Notifications.CONFLICTS }.notification
         val text = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         record("notification", text)
