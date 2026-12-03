@@ -29,12 +29,15 @@
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .masthead.lib .libname .scratch { font-size: .62rem; padding: 0 6px; line-height: 1.6; }
 }
-.masthead.lib .tabs { grid-area: tabs; min-width: 0; margin: 0; border-bottom: 0; }
+.masthead.lib .tabs { grid-area: tabs; min-width: 0; margin: 0; border-bottom: 0; --tabs-fade: 32px; }
 /* On a phone each tab is a thumb's (library-screens.css, 48 px) and a row too wide for the page scrolls sideways by
-   itself, never the page (tabs.js keeps the chosen tab in its view). */
+   itself, never the page. While more of it lies past its trailing edge (tabs.js `fade`: data-more="end") it ends in a
+   fade, --tabs-fade wide, and tabs.js keeps the tab in use whole and clear of it (`inView`). */
 @media (max-width: 719px) {
   .masthead.lib .tabs { gap: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
     padding-bottom: 1px; }  /* room for the chosen tab's line, which hangs 1px below the row */
+  .masthead.lib .tabs[data-more] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--tabs-fade)), transparent); }
   .masthead.lib .tabs::-webkit-scrollbar { display: none; }
   .masthead.lib .tab { padding: 0 10px; font-size: .9rem; gap: 4px; }
 }

@@ -292,7 +292,10 @@ It is rows.js's, shared by both pages:
 - The page's tabs are tabs.js's (body.html's tablist, `tab-NAME` buttons, `#tab=NAME`, `window.caracoleTabs`,
   "caracole:tab"): Library, Songbooks, Sites, then Requests, served alone, then Sync, the last, on caracole serve's
   page alone (the phone's has none); from 720 px Library and Songbooks on the left, Sites, Requests and Sync on the
-  right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
+  right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit, ending in a fade
+  (`--tabs-fade`, 32 px) while more lies past its trailing edge (`data-more="end"`, tabs.js `fade`), the tab in use
+  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`); from 720 px
+  they fit and nothing fades (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
 - **Back** returns to Library from any other tab: leaving Library is one entry of tabs.js's own, `{ tab: 1 }` (with
   `search: (Number(history.state && history.state.search) || 0) + 1` beside it while `body.search-mode` is on),
   remembered as `fromLibrary` (popstate sets it again from that marker, so Forward to the step makes Library Back
