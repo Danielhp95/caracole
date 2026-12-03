@@ -60,6 +60,7 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
         return assets.template("head.html").replace("__CSP__", csp).replace("__ICON__", shown.icon())
             .replace("__STYLE__", assets.styles).replace("__TITLE__", PyText.escape(shown.title())) +
             assets.template("body.html").replace("__MARK__", PageIcon.mark).replace("__LIBRARY__", if (controls.inApp) "" else shown.markup("p"))
+                .replace("__APPTOOLS__", if (controls.inApp) assets.template("app-tools.html") else "")
                 .replace("__TABSYNC__", "")
                 .replace("__TABREQUESTS__", requests.tab(controls.active))
                 .replace("__SYNC__", if (sync) assets.template("sync-sheet.html") else "")

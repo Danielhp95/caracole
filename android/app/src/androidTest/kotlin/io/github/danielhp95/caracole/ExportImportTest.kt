@@ -13,9 +13,7 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
-import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.Pages.waitUntil
@@ -80,7 +78,7 @@ class ExportImportTest {
         ActivityScenario.launch<MainActivity>(library()).use { main ->
             val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
             sheet.libraryLoaded()
-            settingsRow(R.id.export)
+            settingsRow(main, R.id.export)
 
             // The sheet at its export: the parts with their sizes, Site indexes unticked.
             waitUntil("the export's sizes") {
@@ -152,7 +150,7 @@ class ExportImportTest {
             val js = { script: String -> Pages.evaluate(main, script) }
             val sheet = SyncSheet(js)
             sheet.libraryLoaded()
-            settingsRow(R.id.import_file)
+            settingsRow(main, R.id.import_file)
 
             waitUntil("the sheet at its import") {
                 val s = sheet.state()
@@ -206,11 +204,10 @@ class ExportImportTest {
      * started with this one, never the launcher's. */
     private fun library(): Intent = Intent(context, MainActivity::class.java)
 
-    /** Settings, from the bar's ⋮, and its row [id] pressed (Export, Import a file): the library screen comes back with
-     * the sheet. */
-    private fun settingsRow(id: Int) {
-        onView(withId(R.id.more)).perform(click())
-        onView(withText(R.string.settings)).inRoot(isPlatformPopup()).perform(click())
+    /** Settings, from the tab row's ⋮, and its row [id] pressed (Export, Import a file): the library screen comes back
+     * with the sheet. */
+    private fun settingsRow(main: ActivityScenario<MainActivity>, id: Int) {
+        Pages.tapElement(main, "#app-more")
         onView(withId(id)).perform(scrollTo(), click())
     }
 

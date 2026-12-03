@@ -14,11 +14,9 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.Visibility
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,8 +79,8 @@ class SyncSheetTest {
             val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
             sheet.libraryLoaded()
 
-            // The bar's sync button: the sheet, which compares with the computer Settings names.
-            onView(withId(R.id.sync)).perform(click())
+            // Sync at the tab row's end: the sheet, which compares with the computer Settings names.
+            Pages.tapElement(main, "#app-sync")
             val compared = sheet.compared()
             record("compared", compared)
             assertTrue(compared.toString(), compared.getString("title").startsWith("Sync with "))
@@ -114,7 +112,7 @@ class SyncSheetTest {
             // Done; then the button again: the two agree on everything the sheet syncs.
             sheet.click("sync-go")
             waitUntil("the sheet closed") { !sheet.state().getBoolean("open") }
-            onView(withId(R.id.sync)).perform(click())
+            Pages.tapElement(main, "#app-sync")
             val again = sheet.compared()
             record("compared again", again)
             assertEquals(again.toString(), listOf(0, 0, 0), listOf(again.getInt("take"), again.getInt("give"), again.getInt("both")))
@@ -133,9 +131,8 @@ class SyncSheetTest {
             val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
             sheet.libraryLoaded()
 
-            // Settings from the bar's ⋮, its field emptied: Sync opens nothing and says why, in place.
-            onView(withId(R.id.more)).perform(click())
-            onView(withText(R.string.settings)).inRoot(isPlatformPopup()).perform(click())
+            // Settings from the tab row's ⋮, its field emptied: Sync opens nothing and says why, in place.
+            Pages.tapElement(main, "#app-more")
             onView(withId(R.id.address)).perform(scrollTo(), replaceText(""))
             onView(withId(R.id.open_sync)).perform(scrollTo(), click())
             onView(withId(R.id.sync_said)).check(matches(isDisplayed()))

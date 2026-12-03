@@ -11,12 +11,9 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.Pages.evaluate
@@ -152,12 +149,12 @@ class PhoneEndToEndTest {
             }
             assertEquals("connections the other port heard", 0, heard.get())
 
-            // A sync from the bar's sync button and its sheet (SyncSheet, sync-app's): the computer's library and
+            // A sync from the tab row's Sync and its sheet (SyncSheet, sync-app's): the computer's library and
             // indexes come to the phone, each song changed on both sides keeping the computer's.
             SyncDevice.mayNotify()
             val syncSheet = SyncSheet { script -> js(script) }
             syncSheet.libraryLoaded()
-            onView(withId(R.id.sync)).perform(click())
+            Pages.tapElement(main, "#app-sync")
             val compared = syncSheet.compared()
             record("compared", compared)
             assertTrue("the first sync takes the computer's songs: $compared", compared.getInt("take") > 0)
