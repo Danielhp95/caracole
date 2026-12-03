@@ -2253,7 +2253,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 | Control | What it does |
 |---|---|
 | **−** and **+** | Move every chord and the key a semitone. |
-| The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. Under the key, the bar says what differs from the sheet as written ("capo 2 · +1"). |
+| The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. The key, with how far you moved it ("Bb (+2)"), over its mode ("mixolydian"), or over the capo while it differs from the sheet's. |
 | **Instruments** | Opens the necks, the harps and Harmony (below). |
 | **Scroll** | Scrolls the song by itself (below). |
 | **More** (⋯) | Opens the settings. |

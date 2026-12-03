@@ -171,14 +171,14 @@ def test_a_key_chosen_moves_the_song_there_the_nearest_way_and_the_list_closes(t
         settled(b)
         chosen(b, 11)  # a semitone down, the nearest way, never eleven up
         eleven = b.js(SAID)
-    assert four == ["Em", "+4", "#t=4", "key-now"]
+    assert four == ["Em (+4)", "minor", "#t=4", "key-now"]
     assert [p for _, p in again] == ["false"] * 4 + ["true"] + ["false"] * 7
-    assert written_again[:3] == ["Cm", "key", ""]
-    assert eleven == ["Bm", "−1", "#t=-1", "key-now"]
+    assert written_again[:3] == ["Cm", "minor", ""]
+    assert eleven == ["Bm (−1)", "minor", "#t=-1", "key-now"]
     with viewer(tmp_path, written(tmp_path, UG_CHO, name="Capo")) as b:  # G shapes, capo 2
         chosen(b, 2)
         capo = b.js(SAID) + [b.js("document.querySelector('#capo-at').textContent")]
-    assert capo == ["A", "capo 2 · +2", "#t=2", "key-now", "2"]  # the capo stays where it was
+    assert capo == ["A (+2)", "major", "#t=2", "key-now", "2"]  # the capo stays where it was
 
 
 @in_chromium
@@ -193,7 +193,7 @@ def test_on_the_piano_the_list_starts_at_the_key_the_song_sounds_in(tmp_path):
         up = b.js(SAID)
     assert shown[0] == [names[(7 + 2) % 12] + " · as written", "true"]
     assert [t for t, _ in shown[1:]] == [names[(7 + 2 + k) % 12] for k in range(1, 12)]
-    assert up[:3] == [names[(7 + 3) % 12], "+1", "#inst=piano&t=1"]
+    assert up[:3] == [names[(7 + 3) % 12] + " (+1)", "major", "#inst=piano&t=1"]
 
 
 @in_chromium
@@ -269,7 +269,7 @@ def test_served_in_its_sandbox_with_no_storage_a_key_chosen_is_kept_by_the_addre
         reload(b)
         kept = b.js(SAID)
     assert storage is False
-    assert kept[:3] == ["Dm", "+2", "#t=2"]
+    assert kept[:3] == ["Dm (+2)", "minor", "#t=2"]
 
 
 @in_chromium

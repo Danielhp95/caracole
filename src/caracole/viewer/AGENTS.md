@@ -71,9 +71,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
-  alone on one that takes none), is the one count the bar's word under its key (`changes()`, `keyShort`) and the
-  header's Key say (test_viewer_bar.py, test_viewer_header.py), and the key list marks (`mod12(moved())`). The bar's
-  − and + (`#t-down`, `#t-up`) and the key list are the ways to transpose (the owner's ask of 2026-12-01: one way
+  alone on one that takes none), is the one count the bar's key and the header's Key say: the bar's key says the
+  key's short name with the move in brackets ("Bb (+2)", "Am") over the mode in a word, or over the capo's words while
+  the capo differs from the sheet's (`keyShort`; a sheet with no key, Transpose over `changes()`)
+  (test_viewer_bar.py, test_viewer_header.py), and the key list marks (`mod12(moved())`). The bar's − and +
+  (`#t-down`, `#t-up`) and the key list are the ways to transpose (the owner's ask of 2026-12-01: one way
   each); the key list's key as written and Reset all the ways back (the settings have no Transpose since the owner's
   pick of 2026-12-01, docs/superpowers/specs/2026-12-01-sites-and-sheet.md).
 - **A chord's card** (page.py `#card`, viewer.js `drawCard`; the owner's pick of 2026-12-01, 6 G): its head (the

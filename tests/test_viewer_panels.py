@@ -195,7 +195,7 @@ RESETS = """(() => { const q = (s) => document.querySelector(s);
   const shown = (el) => !el.hidden && el.getClientRects().length > 0;
   return {capo: shown(q('#reset-capo')), capoMarked: q('#capo-up').closest('.stepper').classList.contains('changed')}; })()"""
 # The bar's word under its key ("capo 2 · +1", "key").
-SHIFT = "document.querySelector('#key-now .d').textContent"
+SHIFT = "(document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', '')"  # the move the bar's key says in brackets ("+2"), "" for none
 # The settings' sections shown, each its heading and the ids of its rows shown.
 SECTIONS = """[...document.querySelectorAll('#panel .set')].filter((s) => s.getClientRects().length > 0).map((s) =>
   [s.querySelector('.set-head').textContent, [...s.children].filter((r) => !r.classList.contains('set-head')
@@ -302,8 +302,8 @@ def test_reset_all_and_the_key_list_bring_the_transposition_back(tmp_path):
         b.click("#more")
         b.click("#reset-all")
         back = b.js(SHIFT)
-    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them
-    assert pdf == "capo 2 · +2" and written_key == "capo 2" and back == "capo 2 · +2"
+    # G shapes with the sheet's capo 2: how far the PDF moved them
+    assert pdf == "+2" and written_key == "" and back == "+2"
 
 
 @in_chromium
@@ -356,7 +356,7 @@ def test_mode_is_a_menu_the_songs_own_said_in_it(tmp_path):
                                 ["locrian", "Locrian"]]
     assert major["value"] == "ionian" and major["title"] == major["said"] == "bright, settled"
     assert dorian[0]["value"] == "dorian" and dorian[0]["title"] == dorian[0]["said"] == "minor, brighter 6th"
-    assert "mode=dorian" in dorian[1] and dorian[2] == "key"  # transposes nothing: the key's word only
+    assert "mode=dorian" in dorian[1] and dorian[2] == ""  # transposes nothing: no move in brackets
     assert "mode=" not in back and not major["written"]
 
 
@@ -570,7 +570,7 @@ def test_reset_everything_is_last_and_quiet(tmp_path):
         b.click("#reset-all")
         after = [b.js(SHIFT), b.js("location.hash"), b.js(SAID)]
     assert seen == {"last": True, "centred": True, "quiet": True, "ruled": True}
-    assert after == ["key", "", "Export PDF: E Major"]
+    assert after == ["", "", "Export PDF: E Major"]
 
 
 @in_chromium

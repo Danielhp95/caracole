@@ -155,21 +155,22 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
 # --- what it says ------------------------------------------------------------------------------------
 
 
-# Under the key, what changed the chords you see from the sheet as written: the capo that plays them ("capo 2", or
-# "no capo" for a sheet's capo taken off), then how far they moved ("+2"), else "key". The word is in the accent
-# (``changed``) once you moved them or the capo; a screen reader hears the key line whole.
+# The key in short, with how far the chords you see moved from the sheet as written in brackets ("D#m (+3)"), over
+# the mode in a word ("minor"), or over the capo's words while the capo differs from the sheet's ("capo 2", "no capo").
+# The line under it is in the accent (``changed``) once you moved the chords or the capo; a screen reader hears the key
+# line whole.
 @in_chromium
 @pytest.mark.parametrize(
     ("cho", "fragment", "main", "sub", "changed", "full"),
-    [(UG_CHO, "", "G", "capo 2", False, "G shapes · capo 2 · sounds A"),
-     (WALL, "", "Em", "capo 2", False, "Em shapes · capo 2 · sounds F#m"),
-     (MINOR, "", "Cm", "key", False, "Key Cm"),
-     (MINOR, "#t=3", "D#m", "+3", True, "Key D#m · +3"),
+    [(UG_CHO, "", "G", "major", False, "G shapes · capo 2 · sounds A"),
+     (WALL, "", "Em", "minor", False, "Em shapes · capo 2 · sounds F#m"),
+     (MINOR, "", "Cm", "minor", False, "Key Cm"),
+     (MINOR, "#t=3", "D#m (+3)", "minor", True, "Key D#m · +3"),
      (MINOR, "#t=2&capo=2", "Cm", "capo 2", True, "Cm shapes · capo 2 · sounds Dm"),  # the capo plays it: no move
-     (UG_CHO, "#capo=0", "A", "no capo · +2", True, "Key A · no capo · +2"),  # the chords two frets up
-     (UG_CHO, "#mode=mixolydian&t=1", "Ab mixolydian", "capo 2 · +1", True,  # the move the shapes', not the sound's
+     (UG_CHO, "#capo=0", "A (+2)", "no capo", True, "Key A · no capo · +2"),  # the chords two frets up
+     (UG_CHO, "#mode=mixolydian&t=1", "Ab (+1)", "mixolydian", True,  # the move the shapes', not the sound's
       "Ab mixolydian shapes (+1) · capo 2 · sounds Bb mixolydian"),
-     (UG_CHO, "#inst=piano", "A", "key", False, "Key A"),  # the capo folded in: no move of yours
+     (UG_CHO, "#inst=piano", "A", "major", False, "Key A"),  # the capo folded in: no move of yours
      (NO_KEY, "", "Transpose", "capo 1", False, "Transpose · capo 1")],
     ids=["capo", "capo-on-open-shapes", "no-capo", "transposed", "capo-plays-it", "capo-off", "mode", "piano",
          "no-key"],
@@ -214,9 +215,9 @@ def test_minus_and_plus_transpose_a_semitone_at_a_time(tmp_path):
         b.click("#t-down")
         down = bar(b)
     assert (before["main"], before["chord"], before["hash"]) == ("G", "G", "")
-    assert (up["main"], up["sub"], up["chord"], up["hash"]) == ("Ab", "capo 2 · +1", "Ab", "#t=1")
+    assert (up["main"], up["sub"], up["chord"], up["hash"]) == ("Ab (+1)", "major", "Ab", "#t=1")
     assert up["full"] == "Ab shapes (+1) · capo 2 · sounds Bb"
-    assert down["hash"] == "#t=-1" and down["main"] == down["chord"] == "F#" and down["sub"] == "capo 2 · −1"
+    assert down["hash"] == "#t=-1" and down["main"] == "F# (−1)" and down["chord"] == "F#" and down["sub"] == "major"
     assert not up["panel"] and not down["panel"] and up["where"] == down["where"] == "shown"  # nothing opened
 
 
@@ -254,7 +255,7 @@ def test_minus_and_plus_are_said_to_a_screen_reader_and_nothing_else_is(tmp_path
     assert down == ["G shapes · capo 2 · sounds A"] * 2
     assert chosen == ["", "Ab shapes (+1) · capo 2 · sounds Bb", "key-now"]  # its name says it as it takes the focus
     assert again == ["G shapes · capo 2 · sounds A"] * 2
-    assert settings == ["", "Abcapo 2 · +1"]  # the bar's key says it, the settings open beside it
+    assert settings == ["", "Ab (+1)major"]  # the bar's key says it, the settings open beside it
 
 
 @in_chromium
@@ -464,7 +465,7 @@ def test_a_change_of_size_or_key_mid_song_leaves_the_bar_where_it_is(tmp_path):
         drag(b, 300)  # and your own scrolling still takes it away
         later = settled(b, "away")
     assert sized["where"] == "shown" and sized["fs"] == "26 px" and not sized_slid
-    assert after["where"] == "shown" and after["main"] == "Ab" and not after_slid and later
+    assert after["where"] == "shown" and after["main"] == "Ab (+1)" and not after_slid and later
 
 
 @in_chromium
@@ -517,13 +518,11 @@ def test_the_bar_fits_a_phone_and_a_desktop_and_the_song_ends_above_it(tmp_path)
         # After the key the neck, the overlay's sheet up or down (from 1200 px, the rail's toggle in its place)
         assert m["ids"] == ["t-down", "key-now", "t-up", "necks-open", "scroll", "more"], (width, m)
         assert m["inside"], (width, m)  # the key's lines in its box, as tall as the buttons with their words
-        # The longest key in short, whole ("Ab mixolydian" over "capo 2 · +1"), with no guitar beside the neck to take
-        # its room; narrower, as the buttons grow to 48 px, the key a little smaller (on the narrowest cut short); and where one line has no room
-        # for what changed, the capo over the transposition, each whole (as measured at each width).
-        assert m["sub"] and m["said"] == ["capo 2 · +1"], (width, m)  # one line, with Text out of the bar
+        # The key in short with its move ("Ab (+1)") over the mode in a word ("mixolydian"), each whole, at its own
+        # size from 360 px (on the narrowest a little smaller where it must be).
+        assert m["sub"] and m["said"] == ["mixolydian"], (width, m)  # the mode, the capo the sheet's
         if width >= 360:
-            assert m["main"] and ((m["size"] == 16) if width >= 440 else (14 <= m["size"] <= 16) if width == 430
-                       else (13 <= m["size"] <= 16) if width == 390 else (12 <= m["size"] < 16)), (width, m)
+            assert m["main"] and m["size"] == 16, (width, m)
         assert clear, width
 
 
@@ -633,27 +632,14 @@ def test_the_text_line_is_one_line_at_the_panels_edges(tmp_path, width, mobile):
 
 @in_chromium
 def test_the_key_under_it_is_never_cut_short_by_a_fraction_of_a_pixel(tmp_path):
-    # At 344 px "no capo · +2" is a fraction of a pixel wider than its room, which scrollWidth rounds away (it says the
-    # line fits): measured to the fraction, "no capo" over "+2", each whole, rather than "no capo · …".
-    edge = """(() => { const d = document.querySelector('#key-now .d'), kept = [...d.childNodes];
-      const cls = d.className, range = document.createRange();
-      d.classList.remove('stack');
-      d.textContent = 'no capo · +2';
-      range.selectNodeContents(d);
-      const over = range.getBoundingClientRect().width - d.getBoundingClientRect().width;
-      const rounded = d.scrollWidth <= d.clientWidth;
-      d.textContent = '';
-      d.append(...kept);
-      d.className = cls;
-      return [over, rounded]; })()"""
-    lines = """[...document.querySelectorAll('#key-now .d > span')].map((e) => { const text = document.createRange();
+    # At 344 px, the key with its move ("A (+2)") over "no capo": each measured to the fraction of a pixel, which
+    # scrollWidth rounds away, and each whole.
+    lines = """['.k', '.d'].map((s) => { const e = document.querySelector('#key-now ' + s), text = document.createRange();
       text.selectNodeContents(e);
       return [e.textContent, text.getBoundingClientRect().width <= e.getBoundingClientRect().width]; })"""
     with viewer(tmp_path, written(tmp_path, UG_CHO) + "#capo=0", width=344, height=740) as b:
-        over, rounded = b.js(edge)
         seen = b.js(lines)
-    assert 0 < over < 1 and rounded, (over, rounded)  # the edge this guards: over by a fraction scrollWidth hides
-    assert seen == [["no capo", True], ["+2", True]]
+    assert seen == [["A (+2)", True], ["no capo", True]]
 
 
 @in_chromium
@@ -664,7 +650,7 @@ def test_a_move_past_an_octave_is_said_within_one(tmp_path):
     page.write_text(build_viewer(MINOR, transpose=26), encoding="utf-8")
     with viewer(tmp_path, page.as_uri()) as b:
         seen = [bar(b)[k] for k in ("main", "sub", "full")]
-    assert seen == ["Dm", "+2", "Key Dm · +2"]
+    assert seen == ["Dm (+2)", "minor", "Key Dm · +2"]
 
 
 @in_chromium
@@ -713,7 +699,7 @@ def test_a_songbook_song_has_the_bar_and_its_next_and_previous_too(tmp_path):
         assert settled(b, "shown")
         next_song = bar(b)
     assert on_song["where"] == "shown" and on_song["main"] == "G"
-    assert transposed["main"] == "Ab" and transposed["hash"] == "#song-1=&t=1"
+    assert transposed["main"] == "Ab (+1)" and transposed["hash"] == "#song-1=&t=1"
     assert not swiped and clear
     assert next_song["main"] == "Cm" and next_song["hash"].startswith("#song-2")
 

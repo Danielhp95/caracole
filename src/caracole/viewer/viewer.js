@@ -658,13 +658,18 @@
     ? ["no capo"] : []);
   const changes = () => capoWords().concat(moved() ? [signed(moved())] : []);
   // In short, for the bar, between − and +: [the key you play, the words under it, whether you changed it]. The key of
-  // the shapes ("Transpose" for a sheet with no key), and under it what changed (changes()), else "key"
-  // (["G", ["capo 2"], false], ["A", ["no capo", "+2"], true], ["Cm", ["key"], false]); changed once you moved the
-  // chords or the capo, the words then in the accent. The key it sounds in is the key line's.
+  // the shapes in short, its name cut at its first space ("Am", "D#m"; "Ab mixolydian" is "Ab"), with how far the
+  // chords moved in brackets ("Bb (+2)"); under it the mode in a word ("minor", "mixolydian"), or the capo's words while
+  // the capo differs from the sheet's ("capo 2", "no capo"). A sheet with no key: "Transpose" over what changed
+  // (changes()). Changed once you moved the chords or the capo, the words then in the accent. The key it sounds in is
+  // the key line's.
   const keyShort = () => {
-    const words = changes();
-    return [key ? keyName(shift()) : "Transpose", words.length ? words : key ? ["key"] : [],
-      moved() !== 0 || (takesCapo() && capoNow() !== sheetCapo)];
+    const changed = moved() !== 0 || (takesCapo() && capoNow() !== sheetCapo);
+    if (!key) return ["Transpose", changes(), changed];
+    const first = keyName(shift()).split(" ")[0] + (moved() ? " (" + signed(moved()) + ")" : "");
+    const second = takesCapo() && capoNow() !== sheetCapo ? capoWords()
+      : [(MODES[modeNow()] || [modeNow()])[0].toLowerCase()];
+    return [first, second, changed];
   };
   // What is set, in words, as version.py's played_label names a version: the key of the shapes played, in the mode
   // played ("D Dorian"; on an instrument with no capo, the key the song sounds in, the capo folded in), or how far a
