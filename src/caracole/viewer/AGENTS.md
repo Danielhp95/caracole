@@ -87,7 +87,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (`keepAt`), each heard (`hear`); the arrows move the focus along the row, one Tab stop; `#shape-note`; Use (Play …
   for every …); `#card-notes`, the notes and the solo scale on one line, their intervals and the scale's notes in
   titles. On a phone the card is 320 px tall for a chord box, a long row scrolling in it; another instrument's card
-  (`card.dataset.kind` not "strings") as tall as its pictures, at most 60 % of the screen, past which it scrolls whole
+  (`card.dataset.kind` not "strings") as tall as its pictures, at most 75 % of the screen, past which it scrolls whole
   (test_viewer_panels.py, test_viewer_shapes.py, test_viewer_sound.py).
 - **The settings** (page.py `_CONTROLS`' `#panel`; test_viewer_panels.py): the head (Settings, then Hide controls,
   `_FULL_OPEN`, and on a sheet Export PDF, `_EXPORT_ROW`, icons named and titled, Export's title the version in words,

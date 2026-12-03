@@ -752,7 +752,7 @@ PICTURES = """(() => { const card = document.getElementById('card'), alts = docu
 @pytest.mark.parametrize("inst", ["guitar", "piano", "flute", "whistle", "handpan", "harmonica"])
 def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
     # The spec's 1.4: on any instrument but a fretted one the card grows to fit its pictures, the chord and all eight
-    # alternatives, never a row scrolling in it; on a phone up to 60 % of the screen, past which the card scrolls whole
+    # alternatives, never a row scrolling in it; on a phone up to 75 % of the screen, past which the card scrolls whole
     # (the plan's ruling). A guitar's keeps its 320 px on a phone, a long row scrolling in it.
     with viewer(tmp_path, written(tmp_path) + "#inst=" + inst, **size) as b:
         b.js("document.querySelector('#sheet .c[data-c=\"5\"]').click()")  # Am's shapes (Bm as it sounds)
@@ -765,8 +765,8 @@ def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
             assert seen["height"] == 320
         return
     assert seen["inside"] and not seen["rowCut"], seen
-    if seen["cardCut"]:  # taller than 60 % of a phone's screen: the card scrolls, whole
-        assert size is PHONE and seen["height"] == round(0.6 * size["height"]), seen
+    if seen["cardCut"]:  # taller than 75 % of a phone's screen: the card scrolls, whole
+        assert size is PHONE and seen["height"] == round(0.75 * size["height"]), seen
 
 
 # The card's row: each chord's button [its name, pressed, written, its picture drawn, its count, its name for a screen

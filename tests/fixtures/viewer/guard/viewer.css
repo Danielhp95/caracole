@@ -940,13 +940,13 @@ a.ver-main .ver-name { color: var(--accent); }
    then the chords to play instead, wrapping, nothing off the edge; the shape's note; Play … for every …, its line kept
    so the card holds still as it comes and goes; and one line of the chord's notes and its solo scale. It holds 320 px
    on a fretted instrument alone (data-kind "strings": chord boxes); another instrument's card is as tall as its
-   pictures, the chord and its eight alternatives whole, on a phone at most 60 % of the screen, past which it
+   pictures, the chord and its eight alternatives whole, on a phone at most 75 % of the screen, past which it
    scrolls whole. */
 .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   grid-template-areas: "head" "alts" "note" "use" "info"; height: 320px; }
 .card:not([data-kind="strings"]) { grid-template-rows: auto; height: auto; }
 @media screen and (max-width: 899.98px) {
-  .sheet-ui.card:not([data-kind="strings"]) { max-height: 60vh; max-height: 60dvh; }
+  .sheet-ui.card:not([data-kind="strings"]) { max-height: 75vh; max-height: 75dvh; }
 }
 .card .notes { grid-area: info; height: 1.45em; margin: 6px 0 0; overflow: hidden; color: var(--muted);
   font-size: .85rem; white-space: nowrap; text-overflow: ellipsis; }
