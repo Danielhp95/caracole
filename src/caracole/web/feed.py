@@ -10,11 +10,12 @@ page draws under a song's line), and those queued under them in order, each with
 **Earlier** (by when each ended, in the server's local time zone), each with its outcome (outcome.py's
 ``Outcome``: a word in its tone, a reason, its next step and the one beside it), a lookup's or a sheet from a
 YouTube video's steps as it left them, right after the reason (outcome.py's ``lists_steps``: one that started), and
-when it ended. A next step is a link (``href``) or a form the tab posts with the form token (``post`` and its
-``fields``); the ones that are the request's way on are ``primary`` (``PRIMARY``).
+when it ended ("3 Dec, 14:05", stamps.said: the pages' one form, in the server's zone). A next step is a link
+(``href``) or a form the tab posts with the form token (``post`` and its ``fields``); the ones that are the
+request's way on are ``primary`` (``PRIMARY``).
 
-Every request keeps what it ran (``output``): its title and when it was asked for (in the server's time zone,
-named), a lookup's stages, each with its state and why, and each command it ran with its state; what each
+Every request keeps what it ran (``output``): its title and when it was asked for ("3 Dec, 14:05", in the server's
+time zone), a lookup's stages, each with its state and why, and each command it ran with its state; what each
 command printed (``lines``) only for the requests the tab has opened (``opened``), so the answer the tab asks for
 every second and a half while one runs stays small. A request that stopped only because its song needs a pick
 first says so in its output ("Waits for a pick") rather than failed; its outcome's Pick opens the
@@ -30,7 +31,7 @@ from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from caracole.stamps import shown, stamp
+from caracole.stamps import said as said_at, stamp
 
 if TYPE_CHECKING:
     from caracole.web.jobs import Job, Stage, Step
@@ -74,7 +75,7 @@ def feed(jobs: list[Job], lines: Mapping[int, Line], *, outcomes: Mapping[int, O
         shown_job = (_running(job, lines.get(job.id), (facts or {}).get(job.id), now) if job.state == "running"
                      else _queued(job, [j for j in queued if j.lane == job.lane].index(job) + 1,
                                   after_lookups=lookups and not job.lane))
-        groups["Now"].append(shown_job | {"output": _output(job, opened=job.id in opened)})
+        groups["Now"].append(shown_job | {"output": _output(job, now, opened=job.id in opened)})
     today = now.astimezone().date()
     over = sorted((job for job in jobs if not job.active),
                   key=lambda job: (job.finished_at or job.queued_at, job.id), reverse=True)
@@ -88,8 +89,8 @@ def feed(jobs: list[Job], lines: Mapping[int, Line], *, outcomes: Mapping[int, O
         picking = pick is not None and _waits_for_pick(job, pick)
         chips = steps(job, (facts or {}).get(job.id)) if lists_steps(job) else None
         groups["Earlier" if day else "Today"].append(
-            _finished(job, said, ended, pick, chips, day=day) | {"output": _output(job, opened=job.id in opened,
-                                                                                   picking=picking)})
+            _finished(job, said, ended, pick, chips, now) | {"output": _output(job, now, opened=job.id in opened,
+                                                                                picking=picking)})
     return {"active": sum(job.active for job in jobs),
             "groups": [{"name": name, "requests": shown_jobs} for name, shown_jobs in groups.items() if shown_jobs]}
 
@@ -117,10 +118,10 @@ def _queued(job: Job, place: int, *, after_lookups: bool = False) -> dict[str, A
     return shown_job
 
 
-def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None, chips: list[Chip] | None, *,
-              day: bool) -> dict[str, Any]:
+def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None, chips: list[Chip] | None,
+              now: datetime) -> dict[str, Any]:
     """A finished request: its outcome in a word, the reason, its steps as it left them (``chips``: None for a request
-    whose steps aren't listed), its next steps and when it ended (with its day for one before today)."""
+    whose steps aren't listed), its next steps and when it ended ("3 Dec, 14:05", today's too)."""
     if said is None:
         shown_job = _head(job, job.state, STATE_TEXT.get(job.state, job.state))
         actions: list[dict[str, Any]] = []
@@ -137,8 +138,7 @@ def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None
             actions.append({"label": SEARCH, "href": href, "primary": False})
     if actions:
         shown_job["actions"] = actions
-    shown_job["when"] = {"stamp": stamp(ended),
-                         "text": f"{ended:%d/%m/%y}, {ended:%H:%M}" if day else f"{ended:%H:%M}"}
+    shown_job["when"] = {"stamp": stamp(ended), "text": said_at(ended, now)}
     return shown_job
 
 
@@ -160,12 +160,12 @@ def _action(a: Action | None, *, primary: bool = True) -> dict[str, Any] | None:
     return shown_action
 
 
-def _output(job: Job, *, opened: bool, picking: bool = False) -> dict[str, Any]:
+def _output(job: Job, now: datetime, *, opened: bool, picking: bool = False) -> dict[str, Any]:
     """What the request ran: its title and when it was asked for, a lookup's stages, and each command with how it
     went; with ``opened``, what each printed (``lines``, those before them counted in their first). ``picking``: it
     stopped only because the song needs a pick first (``_waits_for_pick``), so its fetch waits for one rather than
     failed."""
-    meta = f"{job.title} · asked {shown(job.queued_at, '', local=True)}"
+    meta = f"{job.title} · asked {said_at(job.queued_at, now)}"
     if job.note:
         meta += f" · {job.note}"
     if job.seconds_to_sheet is not None:

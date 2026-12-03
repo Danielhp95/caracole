@@ -6,17 +6,10 @@
     the tab's count left as ``count`` (``__N__``), which the phone fills in with how many requests wait or run, or with
     nothing for none, as ``_requests_tab`` does: exported from the two functions, never retyped
     (``test_the_tab_is_requests_tab_for_every_count``);
-  - ``zones``: what Python's ``%Z`` names each time zone's offsets (``stamps.shown(local=True)``: the C library's
-    abbreviation, read from tzdata), ``{zone: [[offset in seconds, abbreviation, since], …]}`` (``zone_labels``), for
-    every zone tzdata has and every offset it uses from ``WINDOW[0]`` to ``WINDOW[1]``, but those tzdata names by
-    their numbers (``-03``, ``+0545``: ``numeric``), which the phone writes itself; java.time and ICU name zones
-    otherwise ("GMT+01:00").
 - ``vectors/web/requests.jsonl``, a record a call:
   - ``{"fn": "tables", "out": {"STATE_TEXT", "PRIMARY", "SEARCH", "PICK_STAGE", "PICK_STEP"}}``: feed.py's words;
   - ``{"fn": "caracole.web.feed._ordinal", "args": [n], "out"}`` and ``{"fn": "caracole.web.feed._ago", "args":
     [then, now], "out"}`` (times as history.py writes them, ``isoformat``);
-  - ``{"fn": "caracole.stamps.shown", "tz", "args": [time], "kw": {"local": true}, "out"}``: a time in the server's
-    zone, named, under ``TZ=<tz>``, for zones of letters and of numbers, either side of a change of their clocks;
   - ``{"fn": "caracole.library_page._requests_tab", "active", "out"}``: the tab for a count;
   - ``{"fn": "caracole.web.feed.feed", "note", "tz", "now", "jobs", "lines", "outcomes", "steps", "picks", "opened",
     "out"}``: the Requests tab's answer (``out``: its text, as ``json_response`` writes it, so its key order too)
@@ -30,28 +23,22 @@
     ``opened``, the requests whose output comes with what each command printed.
 
 Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_requests.py`` after a
-change to feed.py, stamps.py's ``shown``, library_page.py's Requests tab, or tzdata (flake.lock's nixpkgs).
+change to feed.py, stamps.py's ``said`` (whose own records are test_conformance_dates.py's), library_page.py's
+Requests tab, or tzdata (flake.lock's nixpkgs).
 """
 
 from __future__ import annotations
 
-import functools
 import json
-import os
-import time
-import zoneinfo
-from collections.abc import Iterator
-from contextlib import contextmanager
+import re
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
-import pytest
 from helpers.corpus import DATA, VECTORS, check, jsonl
+from helpers.zones import local_zone
 
 from caracole import library_page
 from caracole.library_page import WebControls
-from caracole.stamps import shown
 from caracole.web import feed as feed_module
 from caracole.web.feed import feed
 from caracole.web.history import _record
@@ -75,98 +62,14 @@ REQUESTS_DATA = DATA / "page" / "requests.json"
 REQUESTS = VECTORS / "web" / "requests.jsonl"
 COUNT = "__N__"  # the tab's count, filled in by the phone
 WHOLE = 10**9  # a record's output: every line of it
-WINDOW = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2032, 1, 1, tzinfo=UTC))  # the zones' offsets in use
 FEED_ZONES = ("UTC", "Europe/Madrid")
-# Zones whose clocks the shown() records read: of letters, of numbers, a half hour's and a quarter's, a change of a
-# half hour (Lord Howe), one whose winter is its daylight time in tzdata (Dublin), and links to others; none whose
-# rules a recent tzdata changed (Casablanca, Edmonton), which a phone's older tzdata reads otherwise.
-SHOWN_ZONES = ("UTC", "Etc/UTC", "Europe/Madrid", "Europe/London", "Europe/Dublin", "America/New_York",
-               "America/Sao_Paulo", "America/St_Johns", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Shanghai",
-               "Australia/Lord_Howe", "Pacific/Chatham", "US/Eastern", "Europe/Kyiv")
-
-
-# --- the server's time zone -----------------------------------------------------------------------------------
-
-
-def tzdata() -> str | None:
-    """The tzdata Python's zoneinfo reads, which the C library is pointed at too (TZDIR), so ``%Z`` reads the same
-    files in a shell and in the package's sandbox, where /etc/zoneinfo isn't."""
-    return next((path for path in zoneinfo.TZPATH if Path(path, "Europe", "Madrid").is_file()), None)
-
-
-@contextmanager
-def local_zone(name: str) -> Iterator[None]:
-    """The process in time zone ``name`` (``TZ``), as caracole serve runs under it; then as it was."""
-    folder = tzdata()
-    if folder is None:
-        pytest.skip("no tzdata where zoneinfo looks")
-    saved = {key: os.environ.get(key) for key in ("TZ", "TZDIR")}
-    os.environ["TZDIR"], os.environ["TZ"] = folder, name
-    time.tzset()
-    try:
-        yield
-    finally:
-        for key, value in saved.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        time.tzset()
-
-
-def numeric(offset: int) -> str:
-    """How tzdata names an offset it has no letters for, by its number: ``-03``, ``+0545`` (minutes only when there
-    are some); the phone's rule for an offset ``zones`` doesn't name."""
-    sign = "-" if offset < 0 else "+"
-    hours, minutes = divmod(abs(offset) // 60, 60)
-    return f"{sign}{hours:02d}{minutes:02d}" if minutes else f"{sign}{hours:02d}"
-
-
-@functools.cache
-def zone_labels() -> dict[str, list[list[Any]]]:
-    """Every zone's abbreviations in ``WINDOW``, as ``%Z`` gives them: ``[[offset, label, since], …]``, the label an
-    offset in seconds east of UTC has from ``since`` (a Unix time in seconds; null: from before the window) on, until
-    a later entry of the same offset; read twice a day, which no clock's change lasts less than, and where a label of
-    an offset changes (Edmonton's -06, MDT then CST), the second it changes found by halving. An offset named by its
-    number alone is left out (``numeric``), but where it follows a label of letters. A zone of none is left out."""
-    samples = []
-    at = WINDOW[0]
-    while at < WINDOW[1]:
-        samples.append(int(at.timestamp()))
-        at += timedelta(hours=12)
-    table: dict[str, list[list[Any]]] = {}
-    for zone in sorted(zoneinfo.available_timezones()):
-        entries: list[list[Any]] = []
-        with local_zone(zone):
-            labels: dict[int, str] = {}
-            before = samples[0]
-            for stamp in samples:
-                local = time.localtime(stamp)
-                offset, label = local.tm_gmtoff, local.tm_zone
-                if offset not in labels:
-                    entries.append([offset, label, None])
-                elif labels[offset] != label:
-                    low, high = before, stamp  # the label isn't the new one at low, and is at high
-                    while high - low > 1:
-                        middle = (low + high) // 2
-                        seen = time.localtime(middle)
-                        low, high = (middle, high) if (seen.tm_gmtoff, seen.tm_zone) != (offset, label) else (
-                            low, middle)
-                    entries.append([offset, label, high])
-                labels[offset] = label
-                before = stamp
-        named = [e for n, e in enumerate(entries)
-                 if e[1] != numeric(e[0]) or any(o == e[0] for o, _, _ in entries[:n])]
-        if named:
-            table[zone] = sorted(named, key=lambda e: (e[2] is not None, e[2] or 0, e[0]))
-    return table
 
 
 def requests_json() -> str:
-    """The phone's runtime data of the tab: its markup and the zones' names."""
+    """The phone's runtime data of the tab: its markup."""
     tab = library_page._requests_tab(WebControls("", active=COUNT))  # type: ignore[arg-type]
     panel = library_page._requests_panel(WebControls(""))
-    data = {"count": COUNT, "tab": tab, "panel": panel, "zones": zone_labels()}
+    data = {"count": COUNT, "tab": tab, "panel": panel}
     return json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 
 
@@ -452,24 +355,6 @@ def ago_records() -> list[dict[str, Any]]:
              "out": feed_module._ago(now - gap, now)} for gap in gaps]
 
 
-def shown_records() -> list[dict[str, Any]]:
-    """A time in the server's zone, named, either side of a change of clocks of each zone's in 2026."""
-    times = ["2026-01-15T12:00:00+00:00", "2026-07-15T12:00:00+00:00", "2026-03-29T00:59:59+00:00",
-             "2026-03-29T01:00:00+00:00", "2026-10-25T00:59:59.999999+00:00", "2026-10-25T01:00:00+00:00",
-             "2026-03-08T06:59:59+00:00", "2026-03-08T07:00:00+00:00", "2026-11-01T05:59:59+00:00",
-             "2026-11-01T06:00:00+00:00", "2026-04-04T14:59:59+00:00", "2026-04-05T15:00:00+00:00",
-             "2026-12-31T23:59:59+00:00", "2027-01-01T00:00:00+00:00"]
-    records = []
-    for zone in SHOWN_ZONES:
-        with local_zone(zone):
-            for text in times:
-                records.append({"fn": "caracole.stamps.shown", "tz": zone, "args": [text], "kw": {"local": True},
-                                "out": shown(at(text), "", local=True)})
-            records.append({"fn": "caracole.stamps.shown", "tz": zone, "args": [None], "kw": {"local": True},
-                            "out": shown(None, "", local=True)})
-    return records
-
-
 def tab_records() -> list[dict[str, Any]]:
     return [{"fn": "caracole.library_page._requests_tab", "active": n,
              "out": library_page._requests_tab(WebControls("tok", active=n))} for n in (0, 1, 2, 9, 10, 20, 100)]
@@ -482,13 +367,13 @@ def tables_record() -> dict[str, Any]:
 
 
 def records() -> list[dict[str, Any]]:
-    return [tables_record(), *ordinal_records(), *ago_records(), *shown_records(), *tab_records(), *feed_records()]
+    return [tables_record(), *ordinal_records(), *ago_records(), *tab_records(), *feed_records()]
 
 
 # --- the files --------------------------------------------------------------------------------------------------
 
 
-def test_requests_json_is_the_tabs_markup_and_the_zones_names():
+def test_requests_json_is_the_tabs_markup():
     check(REQUESTS_DATA, requests_json())
 
 
@@ -507,37 +392,6 @@ def test_the_tab_is_requests_tab_for_every_count():
     assert data["tab"].count(data["count"]) == 1
     assert data["panel"] == library_page._requests_panel(WebControls("tok", sync="tab"))
     assert library_page._requests_tab(None) == library_page._requests_panel(None) == ""
-
-
-def label_of(table: dict[str, list[list[Any]]], zone: str, when: datetime) -> str:
-    """The phone's rule: the zone's offset then, named by the table's latest entry of that offset since then, else by
-    its number."""
-    with local_zone(zone):
-        offset = time.localtime(when.timestamp()).tm_gmtoff
-    moment = int(when.timestamp() // 1)
-    named = [label for o, label, since in table.get(zone, []) if o == offset and (since is None or since <= moment)]
-    return named[-1] if named else numeric(offset)
-
-
-def test_the_zones_and_the_numeric_rule_name_every_time_as_percent_z_does():
-    # The phone names a time's zone by the table, else by its offset's number: what %Z gives for every zone the
-    # shown() records read, at every time they read.
-    table = json.loads(requests_json())["zones"]
-    for record in shown_records():
-        if record["args"][0] is None:
-            continue
-        assert record["out"].endswith(" " + label_of(table, record["tz"], at(record["args"][0]))), record
-    for zone, entries in table.items():  # and every change of a label the table holds, either side of it
-        for _, _, since in entries:
-            if since is not None:
-                for moment in (since - 1, since):
-                    when = datetime.fromtimestamp(moment, UTC)
-                    with local_zone(zone):
-                        assert shown(when, local=True).endswith(" " + label_of(table, zone, when)), (zone, moment)
-    assert table["Europe/Madrid"] == [[3600, "CET", None], [7200, "CEST", None]]
-    assert table["UTC"] == [[0, "UTC", None]] and "America/Sao_Paulo" not in table
-    assert any(since is not None for entries in table.values() for _, _, since in entries)
-    assert numeric(-3 * 3600) == "-03" and numeric(5 * 3600 + 45 * 60) == "+0545" and numeric(0) == "+00"
 
 
 def test_the_feed_records_cover_what_the_tab_draws():
@@ -560,10 +414,11 @@ def test_the_feed_records_cover_what_the_tab_draws():
     assert any(a["primary"] for a in actions) and any(not a["primary"] for a in actions)
     assert any("post" in a for a in actions) and any("href" in a for a in actions)
     metas = [req["output"]["meta"] for req in requests]
-    assert any("CET" in m for m in metas) and any("CEST" in m for m in metas) and any("UTC" in m for m in metas)
+    said = re.compile(r"\d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d{2}:\d{2}")  # stamps.said: "3 Dec, 14:05"
+    assert all(said.fullmatch(m.split(" · asked ")[1].split(" · ")[0]) for m in metas), metas
     assert any("sheet readable after 2.2 s" in m for m in metas)  # 2.25, rounded half to even as Python's
     whens = {req["when"]["text"] for req in requests if "when" in req}
-    assert any("," in w for w in whens) and any("," not in w for w in whens)
+    assert whens and all(said.fullmatch(w) for w in whens), whens  # today's day said too
     # the evening's request that ended at 22:50 UTC is today in UTC, yesterday in Madrid
     work = [json.loads(r["out"]) for r in feeds if r["note"].startswith("a queue at work")]
     days = [{req["id"]: g["name"] for g in d["groups"] for req in g["requests"]} for d in work]

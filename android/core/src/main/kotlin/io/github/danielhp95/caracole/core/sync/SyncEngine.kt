@@ -191,7 +191,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      * a day more, for another device's clock ahead of the phone's. */
     private fun notAfter(): Long = Stamps.micros(clock().plus(java.time.Duration.ofDays(1)))
 
-    /** The zone a refusal says a day in (an older file's "on 03/11/26"): the phone's; a test's own. */
+    /** The zone a refusal says a day in (an older file's "on 3 Nov"): the phone's; a test's own. */
     internal var zone: ZoneId = ZoneId.systemDefault()
 
     /** How often give asks the computer how its request goes, and how many times at most (10 minutes). */
@@ -357,15 +357,16 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      * for 10 minutes. A [FileError] in the owner's words for a file refused (SyncFiles.read, checkImportable,
      * newerThan and checkWhole: another format, this library's own export, one with nothing left to take since the
      * last sync with its caracole, one that can't be read whole), before anything is changed; an index export compares as no difference.
+     * [now]: the time a refusal's day is said against (its year only when it isn't now's).
      */
-    fun compareFile(file: File, name: String? = null): Comparison {
+    fun compareFile(file: File, name: String? = null, now: Instant = clock()): Comparison {
         val read = SyncFiles.read(file, name)
-        val c = compareFile(read)
+        val c = compareFile(read, now)
         kept.put(c.id, c, clock())
         return c
     }
 
-    private fun compareFile(sf: SyncFile): Comparison {
+    private fun compareFile(sf: SyncFile, now: Instant = clock()): Comparison {
         val me = database.read { Compare.ownId(it) }
         SyncFiles.checkImportable(sf, me)
         SyncFiles.checkWhole(sf)
@@ -373,7 +374,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                                           sf.made, emptyMap(), null, "")
         val compared = try {
             FileSource(sf, database, store.libraryDir).use { source ->
-                database.read { db -> SyncFiles.compareFile(db, sf, source, me, zone) to source.documents() }
+                database.read { db -> SyncFiles.compareFile(db, sf, source, me, zone, now) to source.documents() }
             }
         } catch (e: PeerError) {
             throw FileError(e.message ?: "")

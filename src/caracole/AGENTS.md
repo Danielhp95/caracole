@@ -1071,8 +1071,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 
 ### stamps.py
 
-- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one (`shown`, in UTC;
-  `local=True`, the Requests tab's, in the server's zone, named).
+- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one: `shown`, in UTC, where
+  a command says it (the to-do page, a command's output, logs); `said` and `said_day`, "3 Dec, 14:05" and "3 Dec" in
+  the server's zone, the year only when it isn't now's, in a sentence a page shows (the Journal, the Sites tab, a
+  song's marks, a refusal), the pages' one form (rows.js `caracoleSaid`); the phone's `core.web.Dates` is held to
+  them by vectors/web/dates.jsonl.
 - A stored time missing or unreadable is older than any (`before`).
 - The standard library alone.
 

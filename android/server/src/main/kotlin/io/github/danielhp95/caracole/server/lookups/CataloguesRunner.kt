@@ -140,7 +140,7 @@ class CataloguesRunner(
             is Choice.Take -> choice
             is Choice.UpToDate -> {
                 parts.database.write { db -> db.kvDelete(ASKING) }
-                val day = Names.read(choice.name)?.let(::date) ?: choice.name
+                val day = Names.read(choice.name)?.let { date(it, clock()) } ?: choice.name
                 context.stage(STAGE, "done", PhoneKinds.fill(UP_TO_DATE, "date" to day))
                 return
             }
@@ -195,7 +195,7 @@ class CataloguesRunner(
             quietly { parts.database.checkpoint() }
             forget()
         }
-        context.stage(STAGE, "done", PhoneKinds.fill(kind.done, "date" to date(take.named)) +
+        context.stage(STAGE, "done", PhoneKinds.fill(kind.done, "date" to date(take.named, clock())) +
             (if (unknown.isEmpty()) "" else "." + unknown(unknown)))
     }
 

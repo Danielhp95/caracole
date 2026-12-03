@@ -130,7 +130,7 @@ class RequestsRoutesTest {
                          output.getValue("steps").jsonArray.single().jsonObject.getValue("lines").jsonArray.map {
                              it.jsonPrimitive.content
                          })
-            assertTrue(" · asked 2026-11-04 00:30 CET" in output.getValue("meta").jsonPrimitive.content,
+            assertTrue(" · asked 4 Nov, 00:30" in output.getValue("meta").jsonPrimitive.content,
                        output.getValue("meta").toString())
             assertTrue("lines" !in current[0].getValue("output").jsonObject.getValue("steps").jsonArray.single().jsonObject)
             release(queue, held)

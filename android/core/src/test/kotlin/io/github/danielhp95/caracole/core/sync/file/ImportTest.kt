@@ -20,6 +20,7 @@ import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.core.testing.replays.SyncReplay
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.mirror.ServerAddress
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
@@ -158,9 +159,9 @@ class ImportTest {
         val (state, kv) = here.state() to here.kv()
 
         val twice = assertFailsWith<FileError> { here.engine.compareFile(file) }
-        assertEquals(FileError.older("Desk", "03/11/26"), twice.message)
+        assertEquals(FileError.older("Desk", NOV_3), twice.message)
         val older = there.export(made = "2026-11-02T08:00:00Z")
-        assertEquals(FileError.older("Desk", "03/11/26"), assertFailsWith<FileError> { here.engine.compareFile(older) }.message)
+        assertEquals(FileError.older("Desk", NOV_3), assertFailsWith<FileError> { here.engine.compareFile(older) }.message)
         val own = here.export()
         assertEquals(FileError.OWN_EXPORT, assertFailsWith<FileError> { here.engine.compareFile(own) }.message)
         assertEquals(FileError.NOT_A_FILE,
@@ -183,7 +184,7 @@ class ImportTest {
         assertTrue(again.differences.any { it.proposal == Compare.THEIRS && it.id.startsWith("song/") }, "${again.differences}")
         here.apply(again, parts = listOf(Scope.LIBRARY))
         assertTrue(songs.all { it in here.state() }, "${here.state().keys}")
-        assertEquals(FileError.older("Desk", "03/11/26"),
+        assertEquals(FileError.older("Desk", NOV_3),
                      assertFailsWith<FileError> { here.engine.compareFile(file) }.message)
     }
 
@@ -235,7 +236,7 @@ class ImportTest {
                            removal to KeptEntry(null, theirs, MADE)),
                      here.database.read { Compare.keptOf(it, there.id) })
         assertTrue(song in here.state(), "the song kept here")
-        assertEquals(FileError.older("Desk", "03/11/26"), assertFailsWith<FileError> { here.engine.compareFile(file) }.message)
+        assertEquals(FileError.older("Desk", NOV_3), assertFailsWith<FileError> { here.engine.compareFile(file) }.message)
     }
 
     @Test fun aSongTakenAsTheFileRemovedItTakesItsRemovalToo() {
@@ -418,5 +419,7 @@ class ImportTest {
 
     private companion object {
         const val MADE = "2026-11-03T21:10:00Z"
+        /** The day an older file's refusal names, as the engine's clock says it (its year only when it isn't now's). */
+        val NOV_3: String = Dates.day(java.time.LocalDate.of(2026, 11, 3), Instant.now(), ZoneOffset.UTC)
     }
 }

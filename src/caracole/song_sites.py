@@ -12,8 +12,8 @@ Every site caracole asks that is on (``shown``), in one order (``ORDER``), is on
   page of its title, nothing on YouTube that fits;
 - ``unasked``: not asked yet: the nightly run gets there.
 
-Each with ``said``, its tooltip and its name for a screen reader: "harptabs.com: has it", "Ultimate Guitar: nothing for
-it (looked 2026-10-16)", "gtptabs.com: not asked yet". YouTube is a site only for a song on its route (with no human
+Each with ``said``, its tooltip and its name for a screen reader: "harptabs.com: has it", "Ultimate Guitar: not there ·
+looked 16 Oct" (the day in the server's zone, stamps.said_day), "gtptabs.com: not asked yet". YouTube is a site only for a song on its route (with no human
 sheet, where auto-chords is): ``youtube`` names those. iReal Pro's forum, asked only for a song the sheet sites left
 without a sheet, is a mark once it was asked or gave the song's chart.
 """
@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from caracole.config import Config
 from caracole.songs import Song
+from caracole.stamps import parse, said_day
 
 HAVE, NONE, UNASKED = "have", "none", "unasked"
 ORDER = ("ug", "lacuerda", "ireal", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore", "youtube")
@@ -63,11 +65,11 @@ def musescore_read(conn: sqlite3.Connection) -> bool:
 
 def song_sites(song: Song, sites: tuple[str, ...], *, origins: Mapping[str, str], checks: Mapping[str, Mapping[int, str]],
                lacuerda: bool, musescore: bool | None, musescore_read: bool,
-               youtube: str | None) -> list[dict[str, Any]]:
+               youtube: str | None, now: datetime) -> list[dict[str, Any]]:
     """The song's marks, a site each of ``sites``: ``origins``, where each of its kept files came from
     (``icons.kept_sources``); ``checks``, the misses (``checked``); ``lacuerda``, whether caracole met a sheet of it on
     LaCuerda; ``musescore``, whether MuseScore's index lists a page of its title (None when that wasn't asked);
-    ``youtube``, its state on YouTube's route, None off it."""
+    ``youtube``, its state on YouTube's route, None off it; ``now``, the page's time, whose year a day leaves out."""
     came = set(origins.values())
     marks = []
     for site in sites:
@@ -105,19 +107,17 @@ def song_sites(song: Song, sites: tuple[str, ...], *, origins: Mapping[str, str]
             state = _YOUTUBE[youtube]
         if site == "ireal" and state == UNASKED:
             continue  # asked only for a song the sheet sites left without a sheet: a mark once it was
-        marks.append({"source": site, "state": state, "said": _said(site, state, looked, song)})
+        marks.append({"source": site, "state": state, "said": _said(site, state, looked, song, now)})
     return marks
 
 
-def _day(stamp: str) -> str:
-    """A stored time's day ("2026-10-18T03:30:00Z") as the pages write one: "18/10/26"; anything else as it is."""
-    year, month, day = stamp[:4], stamp[5:7], stamp[8:10]
-    if stamp[4:5] == "-" and stamp[7:8] == "-" and (year + month + day).isdigit():
-        return f"{day}/{month}/{year[2:]}"
-    return stamp[:10]
+def _day(stamp: str, now: datetime) -> str:
+    """A stored time's day ("2026-10-18T03:30:00Z") as the pages say one, in the server's zone: "18 Oct"; anything
+    else as it is."""
+    return said_day(parse(stamp), now, stamp[:10])
 
 
-def _said(site: str, state: str, looked: str | None, song: Song) -> str:
+def _said(site: str, state: str, looked: str | None, song: Song, now: datetime) -> str:
     name = NAMES[site]
     if state == HAVE:
         if site == "lrclib" and song.lyrics_status == "instrumental":
@@ -126,9 +126,9 @@ def _said(site: str, state: str, looked: str | None, song: Song) -> str:
             return f"{name}: maybe, by its title"
         return f"{name}: has it"
     if state == NONE and site == "lrclib" and song.lyrics_status == "found":
-        return f"{name}: nothing timed" + (f" · looked {_day(looked)}" if looked else "")
+        return f"{name}: nothing timed" + (f" · looked {_day(looked, now)}" if looked else "")
     if state == NONE:
-        return f"{name}: not there" + (f" · looked {_day(looked)}" if looked else "")
+        return f"{name}: not there" + (f" · looked {_day(looked, now)}" if looked else "")
     if site == "ug" and song.match_decision == "review":
         return f"{name}: unsure which song"
     return f"{name}: not asked yet"

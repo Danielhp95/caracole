@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.server
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.Health
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.core.youtube.DayBudget
 import io.github.danielhp95.caracole.core.youtube.Outdated
 import io.github.danielhp95.caracole.core.youtube.YtDlp
@@ -20,7 +21,7 @@ import java.time.Instant
  * - "Off (the computer's settings)": `[providers.youtube] enabled = false`, taken at a sync;
  * - "Needs the chord models": the models not downloaded (AudioRunner.NOT_DOWNLOADED), else the chords' own reason or
  *   the engine's, capitalised ("Chords from audio need Android 13 or later");
- * - "Cooling down until 2026-11-28 13:00 UTC": YouTube refused caracole, asked again after that;
+ * - "Cooling down until 28 Nov, 14:00": YouTube refused caracole, asked again after that (the phone's time, core.web.Dates);
  * - "Out of date: …": the app's yt-dlp no longer reads YouTube (Outdated.state: kv `youtube-outdated` naming this
  *   version, within 7 days), its words Outcomes.outdated;
  * - "On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours": the version, and the yt-dlp runs of a rolling 24
@@ -61,7 +62,9 @@ object YouTubeRow {
     /** The state as the phone holds it at [now]: [engine] whether it has a yt-dlp, [problem] Phone.youtubeProblem(),
      * read before the database. */
     fun of(db: Db, engine: Boolean, problem: String?, version: String?, now: Instant): State {
-        val cooling = if (Health.isCooling(db, PROVIDER, now)) YtDlp.coolingUntil(db) else null
+        val cooling = if (Health.isCooling(db, PROVIDER, now)) {
+            Health.state(db, PROVIDER).cooldownUntil?.let { Dates.said(it, now) } ?: YtDlp.coolingUntil(db)
+        } else null
         return State(engine, problem, cooling, version?.takeIf { Outdated.state(db, it, now) != null }, version,
                      runsSince(db, now),
                      PhoneConfig.read(db).provider(PROVIDER).budget)

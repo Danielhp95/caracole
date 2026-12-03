@@ -1519,7 +1519,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
                 assert page.wait(f"!{SHEET}.open")
                 assert len(fake.awaited("/sync/import/drop", 3)) == 3
         # A file refused at its comparison is deleted there: the next one is sent right after.
-        older = OLDER.format(name="horde_logbook", day="03/11/26")
+        older = OLDER.format(name="horde_logbook", day="3 Nov")
         fake.refuse["/sync/import/compare"] = [(409, older)]
         page.js("location.hash = '#sheet=import'")
         at_view(page, "what")
@@ -1532,7 +1532,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
 
 @in_chromium
 def test_a_file_refused_says_its_words(served, tmp_path):
-    older = "Nothing in this file is newer than your sync with horde_logbook on 03/11/26."
+    older = "Nothing in this file is newer than your sync with horde_logbook on 3 Nov."
     fake = FakeSync()
     fake.refuse["/sync/import/compare"] = [(409, older)]
     picked = tmp_path / "horde_logbook-01-11-26.caracole"

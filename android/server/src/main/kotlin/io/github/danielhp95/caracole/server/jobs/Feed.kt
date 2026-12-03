@@ -2,17 +2,12 @@ package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.py.PyFormat
-import kotlinx.serialization.json.Json
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -28,11 +23,11 @@ import java.time.ZonedDateTime
  * Cancel (`POST /jobs/cancel`); then the finished ones, newest first under **Today** and **Earlier** (by when each
  * ended, in the phone's time zone), each with its outcome (a word in its tone, a reason, its next step and the one
  * beside it), a lookup's or a sheet from a YouTube video's steps as it left them, right after the reason
- * (Outcomes.listsSteps: one that started), and when it ended. A next step is a link (`href`) or a form the tab posts
+ * (Outcomes.listsSteps: one that started), and when it ended ("3 Dec, 14:05": core.web.Dates, stamps.said). A next step is a link (`href`) or a form the tab posts
  * with the form token (`post` and its `fields`); the ones that are the request's way on are `primary` ([PRIMARY]).
  *
- * Every request keeps what it ran (`output`): its title and when it was asked for (in the phone's zone, named as
- * Python's `%Z` names it: [ZoneNames]), a lookup's stages, each with its state and why, and each command it ran with
+ * Every request keeps what it ran (`output`): its title and when it was asked for ("3 Dec, 14:05", in the phone's
+ * zone), a lookup's stages, each with its state and why, and each command it ran with
  * its state; what each command printed (`lines`) only for the requests the tab has opened. A request that stopped only
  * because its song needs a pick first says so ("Waits for a pick") rather than failed, and a song not found in the
  * offline index gets what `caracole search` finds for it as a next step when its outcome has none that leads there.
@@ -83,7 +78,7 @@ object Feed {
     fun feed(jobs: List<Job>, lines: Map<Int, Line>, outcomes: Map<Int, Outcome> = emptyMap(),
              steps: Map<Int, List<Chip>> = emptyMap(), picks: Map<String, Pick> = emptyMap(),
              opened: Set<Int> = emptySet(), now: Instant = Instant.now(),
-             zone: ZoneId = ZoneId.systemDefault(), names: ZoneNames = ZoneNames.load()): JsonObject {
+             zone: ZoneId = ZoneId.systemDefault()): JsonObject {
         val pending = waitingPicks(jobs, picks)
         val active = jobs.filter { it.active }.sortedWith(compareBy({ it.state != Job.RUNNING }, { it.id }))
         val queued = active.filter { it.state == Job.QUEUED }
@@ -91,7 +86,7 @@ object Feed {
         for (job in active) {
             val shown = if (job.state == Job.RUNNING) running(job, lines[job.id], steps[job.id] ?: Outcomes.steps(job), now)
                         else queued(job, queued.indexOf(job) + 1)
-            groups.getValue("Now") += plus(shown, "output" to output(job, opened = job.id in opened, zone, names))
+            groups.getValue("Now") += plus(shown, "output" to output(job, opened = job.id in opened, now, zone))
         }
         val today = now.atZone(zone).toLocalDate()
         val over = jobs.filter { !it.active }.sortedWith(
@@ -104,8 +99,8 @@ object Feed {
             val said = outcomes[job.id] ?: lines[job.id]?.let { Outcomes.outcome(job, it) }
             val chips = if (Outcomes.listsSteps(job)) steps[job.id] ?: Outcomes.steps(job) else null
             groups.getValue(if (day) "Earlier" else "Today") += plus(
-                finished(job, said, ended, pick, chips, day),
-                "output" to output(job, opened = job.id in opened, zone, names, picking = picking))
+                finished(job, said, ended, pick, chips, now, zone),
+                "output" to output(job, opened = job.id in opened, now, zone, picking = picking))
         }
         return JsonObject(linkedMapOf(
             "active" to JsonPrimitive(jobs.count { it.active }),
@@ -135,9 +130,9 @@ object Feed {
     }
 
     /** A finished request: its outcome in a word, the reason, its steps as it left them ([chips]: null for a request
-     * whose steps aren't listed), its next steps and when it ended (with its day for one before today). */
+     * whose steps aren't listed), its next steps and when it ended ("3 Dec, 14:05", today's too: Dates.said). */
     private fun finished(job: Job, said: Outcome?, ended: ZonedDateTime, pick: Pick?, chips: List<Chip>?,
-                         day: Boolean): JsonObject {
+                         now: Instant, zone: ZoneId): JsonObject {
         val shown: LinkedHashMap<String, JsonElement>
         val actions = ArrayList<JsonObject>()
         if (said == null) {
@@ -157,11 +152,9 @@ object Feed {
             }
         }
         if (actions.isNotEmpty()) shown["actions"] = JsonArray(actions)
-        val clock = "${two(ended.hour)}:${two(ended.minute)}"
-        val date = "${two(ended.dayOfMonth)}/${two(ended.monthValue)}/${two(ended.year % 100)}"  // %d/%m/%y
         shown["when"] = JsonObject(linkedMapOf(
             "stamp" to JsonPrimitive(Stamps.of(ended.toInstant())),
-            "text" to JsonPrimitive(if (day) "$date, $clock" else clock),
+            "text" to JsonPrimitive(Dates.said(ended.toInstant(), now, zone)),
         ))
         return JsonObject(shown)
     }
@@ -194,8 +187,8 @@ object Feed {
 
     /** What the request ran: its title and when it was asked for, a lookup's stages, and each command with how it
      * went; [opened], what each printed. [picking]: it stopped only because the song needs a pick first. */
-    private fun output(job: Job, opened: Boolean, zone: ZoneId, names: ZoneNames, picking: Boolean = false): JsonObject {
-        val meta = StringBuilder("${job.title} · asked ${shown(job.queuedAt, zone, names)}")
+    private fun output(job: Job, opened: Boolean, now: Instant, zone: ZoneId, picking: Boolean = false): JsonObject {
+        val meta = StringBuilder("${job.title} · asked ${Dates.said(job.queuedAt, now, zone)}")
         if (job.note.isNotEmpty()) meta.append(" · ${job.note}")
         job.secondsToSheet?.let { meta.append(" · sheet readable after ${PyFormat.fixed(it, 1)} s") }
         return JsonObject(linkedMapOf(
@@ -264,14 +257,6 @@ object Feed {
 
     private fun ordinal(n: Int): String = ordinal(n.toLong())
 
-    /** stamps.shown(at, "", local=True): the time in [zone], named ("2026-11-04 00:27 CET"). */
-    fun shown(at: Instant?, zone: ZoneId, names: ZoneNames = ZoneNames.load()): String {
-        if (at == null) return ""
-        val local = at.atZone(zone)
-        return "${local.year.toString().padStart(4, '0')}-${two(local.monthValue)}-${two(local.dayOfMonth)} " +
-            "${two(local.hour)}:${two(local.minute)} ${names.label(zone, at)}"
-    }
-
     /** The newest finished request of each song that waits for a pick now, and its song's pick. */
     private fun waitingPicks(jobs: List<Job>, picks: Map<String, Pick>): Map<Int, Pick> {
         val pending = HashMap<Int, Pick>()
@@ -300,60 +285,5 @@ object Feed {
     private fun plus(shown: JsonObject, member: Pair<String, JsonElement>): JsonObject =
         JsonObject(LinkedHashMap(shown).apply { put(member.first, member.second) })
 
-    private fun two(n: Int): String = n.toString().padStart(2, '0')
 }
 
-/**
- * How Python's `%Z` names a time zone's clock (stamps.shown(local=True): the C library's abbreviation, from tzdata),
- * which java.time and ICU name otherwise ("GMT+01:00"): the table `caracole/page/requests.json`'s `zones` holds,
- * tests/test_conformance_requests.py's, every zone's labels of letters by its offset and since when, read from tzdata;
- * an offset the table doesn't name is named by its number, as tzdata names it (`-03`, `+0545`).
- */
-class ZoneNames(private val zones: Map<String, List<Entry>>) {
-    /** An offset in seconds east of UTC, its label, and since when (epoch seconds; null: always). */
-    data class Entry(val offset: Int, val label: String, val since: Long?)
-
-    /** The label of [zone]'s clock at [at]: the table's latest entry of its offset then, else its number. */
-    fun label(zone: ZoneId, at: Instant): String {
-        val offset = zone.rules.getOffset(at).totalSeconds
-        val moment = at.epochSecond
-        return zones[zone.id].orEmpty().lastOrNull { it.offset == offset && (it.since == null || it.since <= moment) }
-            ?.label ?: numeric(offset)
-    }
-
-    companion object {
-        /** Where the build puts caracole's runtime data of the Requests tab on the classpath. */
-        const val DATA = "caracole/page/requests.json"
-
-        private val loaded: ZoneNames by lazy { read(text(DATA)) }
-
-        /** The table on the classpath; IllegalStateException when it is missing. */
-        fun load(): ZoneNames = loaded
-
-        fun read(text: String): ZoneNames {
-            val zones = Json.parseToJsonElement(text).jsonObject["zones"]?.jsonObject
-                ?: throw IllegalStateException("$DATA has no zones")
-            return ZoneNames(zones.mapValues { (_, entries) ->
-                entries.jsonArray.map { entry ->
-                    val (offset, label, since) = entry.jsonArray
-                    Entry(offset.jsonPrimitive.content.toInt(), label.jsonPrimitive.content,
-                          if (since is JsonNull) null else since.jsonPrimitive.long)
-                }
-            })
-        }
-
-        /** tzdata's name of an offset it has no letters for: its sign, its hours, and its minutes when there are some. */
-        fun numeric(offset: Int): String {
-            val sign = if (offset < 0) "-" else "+"
-            val minutes = Math.abs(offset) / 60
-            val (h, m) = minutes / 60 to minutes % 60
-            return sign + h.toString().padStart(2, '0') + (if (m != 0) m.toString().padStart(2, '0') else "")
-        }
-
-        private fun text(name: String): String {
-            val stream = ZoneNames::class.java.classLoader?.getResourceAsStream(name)
-                ?: throw IllegalStateException("$name isn't on the classpath")
-            return stream.use { it.readBytes().toString(Charsets.UTF_8) }
-        }
-    }
-}

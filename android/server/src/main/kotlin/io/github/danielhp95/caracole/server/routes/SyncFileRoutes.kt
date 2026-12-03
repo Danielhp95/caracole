@@ -284,7 +284,7 @@ class SyncFileRoutes(
      */
     private fun compare(form: Map<String, String>): Response {
         val id = Py.strip(form["import"].orEmpty())
-        val c = staged(id) { file -> engine.compareFile(file, imports.openedName(id)) }
+        val c = staged(id) { file -> engine.compareFile(file, imports.openedName(id), now()) }
         return Answers.json(fileComparison(c))
     }
 

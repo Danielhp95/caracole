@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server
 
 import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.server.lookups.AudioRunner
 import io.github.danielhp95.caracole.server.lookups.YouTubeSheetRunner
 import io.github.danielhp95.caracole.server.page.LibraryPage
@@ -36,8 +37,7 @@ class YouTubeRowTest {
         assertEquals("Needs the chord models", YouTubeRow.line(on.copy(problem = AudioRunner.NOT_DOWNLOADED)))
         assertEquals("Chords from audio need Android 13 or later",
                      YouTubeRow.line(on.copy(problem = "chords from audio need Android 13 or later")))
-        assertEquals("Cooling down until 2026-11-28 13:00 UTC",
-                     YouTubeRow.line(on.copy(coolingUntil = "2026-11-28 13:00 UTC")))
+        assertEquals("Cooling down until 28 Nov, 14:00", YouTubeRow.line(on.copy(coolingUntil = "28 Nov, 14:00")))
         assertEquals("Out of date: YouTube changed what yt-dlp 2026.11.23 reads: caracole's next release brings a fix",
                      YouTubeRow.line(on.copy(outdated = "2026.11.23")))
         assertEquals("Off (the computer's settings)",
@@ -79,7 +79,7 @@ class YouTubeRowTest {
         database.read { db -> assertNull(YouTubeRow.of(db, true, null, "2026.08.19", now).outdated) }
         database.writeBlocking { db -> Health.recordBlock(db, "youtube", now.minusSeconds(3600), "blocked") }
         database.read { db ->
-            assertEquals("Cooling down until 2026-11-28 13:00 UTC",
+            assertEquals("Cooling down until ${Dates.said(Instant.parse("2026-11-28T13:00:00Z"), now)}",  // the phone's time
                          YouTubeRow.line(YouTubeRow.of(db, true, null, "2026.11.23", now)))
         }
         database.close()

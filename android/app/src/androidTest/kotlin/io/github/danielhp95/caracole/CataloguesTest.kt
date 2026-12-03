@@ -102,12 +102,12 @@ class CataloguesTest {
             waitUntil("the catalogues imported", 60_000) { kv(Catalogues.IMPORTED) == first }
             assertTrue(Caracole.phone(context).parts.database.read { TabCounts.of(it) }.values.any { it > 0 })
             // The file's own date (its name's minute), never the newest read the phone's indexes hold.
-            waitUntil("their date in Settings") { text(settings, R.id.catalogues_date).startsWith("Of 24 Nov 2026 · ") }
-            waitUntil("the job's line") { text(settings, R.id.catalogues_status) == "Catalogues of 24 Nov 2026" }
+            waitUntil("their date in Settings") { text(settings, R.id.catalogues_date).startsWith("Of 24 Nov · ") }
+            waitUntil("the job's line") { text(settings, R.id.catalogues_status) == "Catalogues of 24 Nov" }
 
             onMain { settings.findViewById<View>(R.id.catalogues_download).performClick() }
             waitUntil("a second tap: up to date") {
-                text(settings, R.id.catalogues_status) == "Up to date: the catalogues of 24 Nov 2026"
+                text(settings, R.id.catalogues_status) == "Up to date: the catalogues of 24 Nov"
             }
             onMain { settings.finish() }
         }
@@ -152,7 +152,7 @@ class CataloguesTest {
             waitUntil("the question again, after a rotation") { onMain { again.asked }.also { asked = it } != null }
             onMain { asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
             waitUntil("the go-ahead imports", 60_000) { kv(Catalogues.IMPORTED) == second }
-            waitUntil("its line") { text(again, R.id.catalogues_status) == "Catalogues of 1 Dec 2026" }
+            waitUntil("its line") { text(again, R.id.catalogues_status) == "Catalogues of 1 Dec" }
         }
     }
 

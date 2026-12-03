@@ -3260,15 +3260,18 @@ def test_a_card_marks_which_sites_have_the_song_had_nothing_or_were_not_asked(co
                          now="2026-10-17T03:30:00Z")
     keep_file(conn, cfg.library_dir, song=s, version_id=vid, name="harmonica-1.txt", data=b"4 -4 5", rank=1)
     kv_set(conn, f"gtptabs:checked:{s.id}", "2026-10-13T03:00:00Z")
-    parts = line_parts(conn, cfg, tmp_path)
+    from helpers.zones import local_zone
+
+    with local_zone("Europe/Madrid"):  # the day looked, in the serving machine's zone (stamps.said_day)
+        parts = line_parts(conn, cfg, tmp_path)
     potato = parts["Digging my potato"]
     assert potato["badges"] == [] and potato["marks"] == [], potato
     assert [p["said"] for p in potato["plays"]] == ["Open the harmonica tab of Digging my potato, from harptabs"]
     sites = {source: (state, tip) for source, state, tip, _ in potato["sites"]}
     assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore"], sites
     assert sites["harptabs"] == ("have", "harptabs: has it")
-    assert sites["ug"] == ("none", "UG: not there · looked 16/10/26")
-    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13/10/26")
+    assert sites["ug"] == ("none", "UG: not there · looked 16 Oct")
+    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13 Oct")
     assert sites["lacuerda"] == ("unasked", "LaCuerda: not asked yet")
     assert all(tip == said for _, _, tip, said in potato["sites"]), potato
 

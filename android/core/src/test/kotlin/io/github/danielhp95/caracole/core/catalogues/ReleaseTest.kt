@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URI
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.assertFailsWith
 
@@ -83,12 +84,15 @@ class ReleaseTest {
         assertNull(words(Choice.Take(listed("indexes-s17-20261124T0312Z.sqlite.gz"), Named(17, Instant.EPOCH))))
     }
 
-    @Test fun aDateIsDayMonthYearInEnglish() {
-        assertEquals("24 Nov 2026", date(Named(17, Instant.parse("2026-11-24T03:12:00Z"))))
-        assertEquals("1 Jan 2027", date(Named(17, Instant.parse("2027-01-01T00:00:00Z"))))
-        assertEquals("29 Feb 2028", date(Named(17, Instant.parse("2028-02-29T23:59:00Z"))))
+    @Test fun aDateIsDayAndMonthInEnglishItsYearWhenNotThisOnes() {
+        val now = Instant.parse("2026-12-03T12:00:00Z")
+        val utc = ZoneOffset.UTC
+        assertEquals("24 Nov", date(Named(17, Instant.parse("2026-11-24T03:12:00Z")), now, utc))
+        assertEquals("1 Jan 2027", date(Named(17, Instant.parse("2027-01-01T00:00:00Z")), now, utc))
+        assertEquals("29 Feb 2028", date(Named(17, Instant.parse("2028-02-29T23:59:00Z")), now, utc))
+        assertEquals("1 Mar 2028", date(Named(17, Instant.parse("2028-02-29T23:59:00Z")), now, ZoneId.of("Europe/Madrid")))
         assertEquals(listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
-                     (1..12).map { date(Named(1, Instant.parse("2026-%02d-15T00:00:00Z".format(it)))).split(" ")[1] })
+                     (1..12).map { date(Named(1, Instant.parse("2026-%02d-15T00:00:00Z".format(it))), now, utc).split(" ")[1] })
     }
 
     @Test fun theErrorsWords() {

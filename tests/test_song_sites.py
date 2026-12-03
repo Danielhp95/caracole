@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from helpers.zones import local_zone
 
 from caracole.db import kv_set
 from caracole.library import keep_file
@@ -47,13 +48,14 @@ def test_the_digging_my_potato_case_ug_has_none_and_harptabs_has_it(conn, cfg):
     kv_set(conn, f"gtptabs:checked:{s.id}", "2026-10-13T03:00:00Z")
     kv_set(conn, f"gametabs:checked:{s.id}", "2026-10-12T03:00:00Z")
     kv_set(conn, f"gametabs:checked:{s.id}:pick", "some-pick")  # the tab picked then: no stamp, never read as one
-    sites = sites_of(conn, cfg, s)
+    with local_zone("Europe/Madrid"):  # the day looked, in the serving machine's zone (stamps.said_day)
+        sites = sites_of(conn, cfg, s)
     assert sites["harptabs"] == ("have", "harptabs: has it")
-    assert sites["ug"] == ("none", "UG: not there · looked 16/10/26")
-    assert sites["lacuerda"] == ("none", "LaCuerda: not there · looked 14/10/26")
-    assert sites["lrclib"] == ("none", "LRCLIB: not there · looked 15/10/26")
-    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13/10/26")
-    assert sites["gametabs"] == ("none", "gametabs: not there · looked 12/10/26")
+    assert sites["ug"] == ("none", "UG: not there · looked 16 Oct")
+    assert sites["lacuerda"] == ("none", "LaCuerda: not there · looked 14 Oct")
+    assert sites["lrclib"] == ("none", "LRCLIB: not there · looked 15 Oct")
+    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13 Oct")
+    assert sites["gametabs"] == ("none", "gametabs: not there · looked 12 Oct")
 
 
 def test_ug_has_a_song_its_index_matched_even_when_its_sheet_came_from_elsewhere(conn, cfg):
@@ -117,9 +119,10 @@ def test_lyrics_from_megalobiz_leave_lrclib_with_nothing_timed(conn, cfg):
     update_song(conn, s.id, lyrics_status="found", lyrics_json=Lyrics(
         plain="x", synced="[00:01.00]x", instrumental=False, duration=None, lrclib_id=None, provider="megalobiz",
         url="https://megalobiz.com/lrc/1/x").to_json(), lyrics_at="2026-10-15T03:30:00Z")
-    sites = sites_of(conn, cfg, s)
+    with local_zone("Europe/Madrid"):
+        sites = sites_of(conn, cfg, s)
     assert "megalobiz" not in sites
-    assert sites["lrclib"] == ("none", "LRCLIB: nothing timed · looked 15/10/26")
+    assert sites["lrclib"] == ("none", "LRCLIB: nothing timed · looked 15 Oct")
 
 
 def test_irealpro_is_a_mark_once_it_was_asked_or_gave_the_songs_chart(conn, cfg):
@@ -128,9 +131,10 @@ def test_irealpro_is_a_mark_once_it_was_asked_or_gave_the_songs_chart(conn, cfg)
 
     asked = add_song(conn, "Ren", "Patience")
     kv_set(conn, f"ireal:checked:{asked.id}", "2026-11-18T03:30:00Z")
-    sites = sites_of(conn, cfg, asked)
+    with local_zone("Europe/Madrid"):
+        sites = sites_of(conn, cfg, asked)
     assert list(sites)[:3] == ["ug", "lacuerda", "ireal"]
-    assert sites["ireal"] == ("none", "iReal Pro: not there · looked 18/11/26")
+    assert sites["ireal"] == ("none", "iReal Pro: not there · looked 18 Nov")
     charted = add_song(conn, "Thad Jones", "Groove Merchant")
     kept(conn, cfg, charted, "ireal", "sheet.txt")
     assert sites_of(conn, cfg, charted)["ireal"] == ("have", "iReal Pro: has it")

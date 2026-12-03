@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.core.catalogues
 
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.mirror.Http
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -10,7 +11,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.net.URI
-import java.time.ZoneOffset
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * A file the release holds: its [name], its `.gz` size ([bytes]), the SHA-256 GitHub gives of it ([sha256], hex, ""
@@ -115,13 +117,9 @@ fun words(choice: Choice): String? = when (choice) {
     Choice.None -> NoRelease().message
 }
 
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-/** [named]'s day in UTC as "24 Nov 2026" (`d MMM yyyy`, English months from a table, never a locale's). */
-fun date(named: Named): String {
-    val day = named.at.atOffset(ZoneOffset.UTC).toLocalDate()
-    return "${day.dayOfMonth} ${MONTHS[day.monthValue - 1]} ${day.year}"
-}
+/** [named]'s day as the pages say one, "24 Nov", its year only when it isn't [now]'s, in [zone] (core.web.Dates). */
+fun date(named: Named, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+    Dates.day(named.at, now, zone)
 
 // --- reading GitHub's JSON ------------------------------------------------------------------------------------------
 

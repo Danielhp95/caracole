@@ -203,7 +203,7 @@ class CataloguesRunnerTest {
         publish(older to export(), newest to export(), newer to export(schema + 1))
         val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals("Catalogues of 24 Nov 2026", JobViews.line(job).text)
+        assertEquals("Catalogues of 24 Nov", JobViews.line(job).text)
         assertEquals(newest, phone.kv(Catalogues.IMPORTED))
         assertEquals(4L, phone.tabs())
         assertEquals(listOf(release, asset(newest)), asked())
@@ -218,7 +218,7 @@ class CataloguesRunnerTest {
         phone.parts.database.writeBlocking { it.kvSet(Catalogues.IMPORTED, newest) }
         val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals(Line("ready", "Up to date: the catalogues of 24 Nov 2026"), JobViews.line(job))
+        assertEquals(Line("ready", "Up to date: the catalogues of 24 Nov"), JobViews.line(job))
         assertEquals(listOf(release), asked())
         assertEquals(0L, phone.tabs())
     }
@@ -270,7 +270,7 @@ class CataloguesRunnerTest {
         publish(newest to export(sites = """["gtptabs", "musescore", "ireal"]"""))
         val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals("Catalogues of 24 Nov 2026. It also holds ireal's, which this version doesn't read. Update " +
+        assertEquals("Catalogues of 24 Nov. It also holds ireal's, which this version doesn't read. Update " +
                          "the app to search it.", detail(job))
         assertEquals(4L, phone.tabs())
         assertEquals(newest, phone.kv(Catalogues.IMPORTED))
@@ -373,7 +373,7 @@ class CataloguesRunnerTest {
         assertEquals(4L, phone.tabs(), "the index as it was")
         github.asked.clear()
         val again = run(phone)
-        assertEquals(Line("ready", "Up to date: the catalogues of 24 Nov 2026"), JobViews.line(again))
+        assertEquals(Line("ready", "Up to date: the catalogues of 24 Nov"), JobViews.line(again))
         assertEquals(listOf(release), asked(), "nothing downloaded")
     }
 
@@ -449,7 +449,7 @@ class CataloguesRunnerTest {
         }
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), context) }
         assertTrue(said.any { it.startsWith("running Downloading · ") && it.endsWith(" MB") }, "$said")
-        assertEquals("done Catalogues of 24 Nov 2026", said.last())
+        assertEquals("done Catalogues of 24 Nov", said.last())
         assertEquals("Downloading · 31 of 52 MB", CataloguesRunner.downloading(31_000_000, 52_000_000))
         assertEquals("Downloading · 0.4 of 1.2 GB", CataloguesRunner.downloading(400_000_000, 1_196_000_000))
     }
@@ -469,7 +469,7 @@ class CataloguesRunnerTest {
             "Tidying the database…",
         )
         assertTrue(inOrder(told.running(), steps), told.running().joinToString("\n"))
-        assertEquals("done Catalogues of 24 Nov 2026", told.said.last())
+        assertEquals("done Catalogues of 24 Nov", told.said.last())
         assertEquals(12L, phone.parts.database.read { db -> db.one("SELECT COUNT(*) FROM ug_index") { it.long(0)!! } })
     }
 

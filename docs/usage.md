@@ -4506,7 +4506,7 @@ Import refuses a file, before changing anything (exit 2), when the file:
 - is cut short or damaged ("That file can't be read whole (…): export it again.");
 - is this library's own export (`caracole backup` keeps copies to go back to);
 - holds nothing newer than your last sync with its caracole ("Nothing in this file is newer than
-  your sync with horde_logbook on 03/11/26."). Importing the same whole file twice ends this way.
+  your sync with horde_logbook on 3 Nov."). Importing the same whole file twice ends this way.
 
 Otherwise it backs the database up (`…-before-sync.sqlite`) and takes each unit as `peer pull`
 does. A conflict goes by `--choose`, else `--prefer`, else you are asked, else it is left. A song

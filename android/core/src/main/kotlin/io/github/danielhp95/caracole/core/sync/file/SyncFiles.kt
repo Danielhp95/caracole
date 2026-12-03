@@ -26,6 +26,7 @@ import io.github.danielhp95.caracole.core.sync.UnitError
 import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.sync.internal.client.Documents
 import io.github.danielhp95.caracole.core.sync.internal.client.IndexStamps
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -644,12 +645,13 @@ object SyncFiles {
     /**
      * peer_file.newer_than: the differences of [found] the file may speak of, those of a unit this side agreed on, or
      * answered, with the file's caracole before the file was made (`made`), or never; then a FileError, OLDER (its
-     * day in [zone], `dd/mm/yy`), when none of them is one this side would take (theirs, conflict), the file reads no
+     * day in [zone] as of [now], "3 Nov": core.web.Dates, stamps.said_day), when none of them is one this side would take (theirs, conflict), the file reads no
      * index more recently than this library, and its `made` is no later than the latest of those records: an import
      * of the same file again, all of it taken. So an import of some of its parts, or one that left a unit, leaves
      * the rest of the same file to take.
      */
-    fun newerThan(db: Db, file: SyncFile, found: List<Difference>, zone: ZoneId): List<Difference> {
+    fun newerThan(db: Db, file: SyncFile, found: List<Difference>, zone: ZoneId,
+                  now: Instant = Instant.now()): List<Difference> {
         val peer = file.id ?: return found
         val made = file.made?.let(::parsed) ?: return found
         val times = LinkedHashMap<String, MutableList<Long>>()
@@ -665,7 +667,7 @@ object SyncFiles {
             return kept
         }
         if ("indexes" in file.holds && indexesNewer(db, file)) return kept
-        val day = OLDER_DAY.format(Stamps.instant(latest).atZone(zone))
+        val day = Dates.day(Stamps.instant(latest), now, zone)
         throw FileError(FileError.older(file.name.ifEmpty { "its caracole" }, day))
     }
 
@@ -680,8 +682,6 @@ object SyncFiles {
             b != null && a != b && (a == null || IndexStamps.newer(b, a))
         }
     }
-
-    private val OLDER_DAY = DateTimeFormatter.ofPattern("dd/MM/yy")
 
     /**
      * peer_file.check_whole: every member of [file] read through (its CRC-32 and its size as the zip declares them),
@@ -826,10 +826,11 @@ object SyncFiles {
      * base for the file's caracole merged with the one the file keeps for this side ([own], this caracole's id), with
      * the answers both remembered, within the parts the file holds (Scope.inScope with its `holds`, so a part it
      * lacks is never read as removed); of the units this side agreed on with the file's caracole since the file was
-     * made, none ([newerThan], which refuses a file with nothing left to take, its day in [zone]). A PeerError when
+     * made, none ([newerThan], which refuses a file with nothing left to take, its day in [zone] as of [now]). A PeerError when
      * the file's documents can't be read ([source]'s). An index export: no difference.
      */
-    fun compareFile(db: Db, file: SyncFile, source: FileSource, own: String?, zone: ZoneId): FileCompared {
+    fun compareFile(db: Db, file: SyncFile, source: FileSource, own: String?, zone: ZoneId,
+                    now: Instant = Instant.now()): FileCompared {
         val mine = Units.libraryState(db)
         val state = file.state
         if (file.indexOnly || state == null) return FileCompared(emptyList(), mine, null, emptyMap(), emptyMap(), null)
@@ -843,7 +844,7 @@ object SyncFiles {
         val fileBooks = source.documents().filterKeys { it.startsWith("songbook/") }.mapValues { it.value["unit"] }
         val listed = Scope.listedOn(listOf(hereBooks, fileBooks), mine.keys + state.units.keys)
         val agreed = listOfNotNull(hereBase, fileBase).flatMap { b -> b.values.map { it.second } }
-        return FileCompared(newerThan(db, file, Scope.inScope(found, file.holds, listed, file.holds), zone), mine,
+        return FileCompared(newerThan(db, file, Scope.inScope(found, file.holds, listed, file.holds), zone, now), mine,
                             base, kept, listed, agreed.maxWithOrNull(Py.CODE_POINT_ORDER))
     }
 

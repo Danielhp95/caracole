@@ -399,7 +399,7 @@ def _compared_file(app: WebApp, folder: Path, path: Path, *, documents: bool) ->
             peer_file.check_importable(file, conn, own=own)
             if documents:
                 peer_file.check_whole(file)
-            compared = peer_file.compare_file(conn, overrides, books, file, source)
+            compared = peer_file.compare_file(conn, overrides, books, file, source, _now())
         except (peer_file.FileError, sync.PeerError) as e:
             raise _refusal_of(e) from None
         here_base = sync.base_of(conn, file.id) if file.id else None

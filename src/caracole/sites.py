@@ -25,6 +25,7 @@ from caracole import logs
 from caracole.config import NO_BUDGET, SWITCHABLE
 from caracole.db import kv_get_json, kv_set_json
 from caracole.http import ROBOTS_DISALLOW
+from caracole.stamps import said
 
 if TYPE_CHECKING:
     from caracole.config import Config
@@ -309,8 +310,8 @@ def status_of(conn: sqlite3.Connection, cfg: Config, provider: str, now: datetim
     note = keeps_blocking_words(s)
     if s.cooldown_until and now < s.cooldown_until:
         blocks = f"turned back {s.strikes} time{'s' if s.strikes != 1 else ''} in a row"
-        said = " · ".join(w for w in (f"Until {_local(s.cooldown_until)}: {blocks}", s.last_error, note) if w)
-        return Status("cooling", "Waiting out", said)
+        why = " · ".join(w for w in (f"Until {said(s.cooldown_until, now)}: {blocks}", s.last_error, note) if w)
+        return Status("cooling", "Waiting out", why)
     if s.last_error_at and (s.last_ok is None or s.last_ok < s.last_error_at):
         # nothing has worked since the last error
         return Status("errors", "Errors", " · ".join(w for w in (s.last_error, note) if w) or None)
@@ -396,19 +397,12 @@ def _robots(cfg: Config, site: Site) -> str:
     return site.robots.format(pace=waits + (", by your choice" if cfg.provider(site.key).delay[0] < asked else ""))
 
 
-def _local(dt: datetime) -> str:
-    """A time as the tab shows it: in the server's local time zone, named, the day as dd/mm/yy ("17/10/26 23:30
-    EDT")."""
-    from caracole.stamps import utc
-
-    return utc(dt).astimezone().strftime("%d/%m/%y %H:%M %Z")
-
-
-def _shown(value: Any) -> str | None:
+def _shown(value: Any, now: datetime) -> str | None:
+    """A stored time as the tab says it, "3 Dec, 14:05" in the server's zone (stamps.said); None for none."""
     from caracole.stamps import parse
 
     at = parse(value) if isinstance(value, str) else None
-    return _local(at) if at is not None else None
+    return said(at, now) if at is not None else None
 
 
 def _whole(conn: sqlite3.Connection, key: str) -> bool:
@@ -463,13 +457,13 @@ def sites_data(conn: sqlite3.Connection, cfg: Config, cards: list[dict[str, Any]
             "night": night,
             "status": {"state": status.state, "label": status.label, "detail": status.detail},
             "pace": _pace(cfg, site.key),
-            "last": _shown(last),
+            "last": _shown(last, now),
             "robots": {"text": _robots(cfg, site), "paths": [list(p) for p in site.paths], "more": more_paths(site)},
             "terms": site.terms,
         })
     return {
         "run": None if run is None else {
-            "started": _shown(run["started"]), "finished": _shown(run.get("finished")),
+            "started": _shown(run["started"], now), "finished": _shown(run.get("finished"), now),
             "requests": sum(int(n) for p, n in requests.items() if p != "youtube")},
         "totals": {"sites": len(SITES), "indexed": sum(s["indexed"]["songs"] for s in lines if s["indexed"]),
                    # MuseScore's are links to open yourself: caracole keeps nothing of theirs

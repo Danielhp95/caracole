@@ -81,7 +81,7 @@ import zipfile
 import zlib
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -686,12 +686,13 @@ def _agreed_times(conn: sqlite3.Connection, peer: str) -> dict[str, list]:
     return {u: [t for t in ts if t is not None] for u, ts in times.items()}
 
 
-def newer_than(file: SyncFile, conn: sqlite3.Connection, found: Sequence[sync.Difference]
-               ) -> list[sync.Difference]:
+def newer_than(file: SyncFile, conn: sqlite3.Connection, found: Sequence[sync.Difference],
+               now: datetime | None = None) -> list[sync.Difference]:
     """The differences of ``found`` the file may speak of: those of a unit this side agreed on, or answered, with the
     file's caracole before the file was made (``made``), or never; then FileError ``OLDER`` when none of them is one
     this side would take (``THEIRS``, ``CONFLICT``), the file reads no index more recently than this library, and
-    its ``made`` is no later than the latest of those records: an import of the same file again, all of it taken."""
+    its ``made`` is no later than the latest of those records: an import of the same file again, all of it taken. Its
+    day is said as the pages say one, in this machine's zone (stamps.said_day; ``now``, the clock's)."""
     made = stamps.parse(file.made)
     if file.id is None or made is None:
         return list(found)
@@ -702,7 +703,7 @@ def newer_than(file: SyncFile, conn: sqlite3.Connection, found: Sequence[sync.Di
         return kept
     if "indexes" in file.holds and _indexes_newer(conn, file):
         return kept
-    day = latest.astimezone().strftime("%d/%m/%y")
+    day = stamps.said_day(latest, now or datetime.now(UTC))
     raise FileError(OLDER.format(name=file.name or "its caracole", day=day))
 
 
@@ -980,13 +981,14 @@ class Compared:
         return self.base is not None
 
 
-def compare_file(conn: sqlite3.Connection, overrides, books: Sequence, file: SyncFile, source: FileSource
-                 ) -> Compared:
+def compare_file(conn: sqlite3.Connection, overrides, books: Sequence, file: SyncFile, source: FileSource,
+                 now: datetime | None = None) -> Compared:
     """This library (``overrides``, ``books``: songbook.py's) and ``file`` compared, as a sync compares two sides:
     against this side's base for the file's caracole merged with the one the file keeps for this side, with the
     answers both remembered, within the parts the file holds (see the module's docstring). PeerError when the file's
     documents can't be read. Of the units this side agreed on with the file's caracole since the file was made, none
-    (``newer_than``, which refuses a file with nothing left to take). An index export: no difference."""
+    (``newer_than``, which refuses a file with nothing left to take, its day said as of ``now``, the clock's). An
+    index export: no difference."""
     from caracole.songbook import name_key
 
     mine = sync.library_state(conn, overrides, books)
@@ -1007,7 +1009,7 @@ def compare_file(conn: sqlite3.Connection, overrides, books: Sequence, file: Syn
             listed.setdefault(song, set()).update(by)
     listed_songs = {song: sorted(by) for song, by in sorted(listed.items())}
     holds = file.holds
-    scoped = newer_than(file, conn, sync.in_scope(found, holds, listed=listed_songs, holds=holds))
+    scoped = newer_than(file, conn, sync.in_scope(found, holds, listed=listed_songs, holds=holds), now)
     return Compared(scoped, mine, base, kept, listed_songs)
 
 

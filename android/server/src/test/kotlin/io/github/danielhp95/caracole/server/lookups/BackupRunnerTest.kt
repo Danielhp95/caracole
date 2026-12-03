@@ -126,11 +126,11 @@ class BackupRunnerTest {
             db.kvSet("phone:render-build", "b")
         }
         val spec = phone.runner.restore(backup)
-        assertEquals(listOf("Restore the library of 2026-11-03 12:00", "restore:${backup.file.name}", "restore",
-                            "The library of 2026-11-03 12:00"), listOf(spec.title, spec.key, spec.kind, spec.display))
+        assertEquals(listOf("Restore the library of 3 Nov, 12:00", "restore:${backup.file.name}", "restore",
+                            "The library of 3 Nov, 12:00"), listOf(spec.title, spec.key, spec.kind, spec.display))
         val job = run(phone, spec)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals(Line("ready", "Restored the library of 2026-11-03 12:00"), JobViews.line(job))
+        assertEquals(Line("ready", "Restored the library of 3 Nov, 12:00"), JobViews.line(job))
         phone.parts.database.read { db ->
             assertEquals("Creep", Songs.byId(db, creep.id)!!.title)
             assertTrue(Health.isCooling(db, "ug", now), "the cooldown met since is kept")
@@ -209,7 +209,7 @@ class BackupRunnerTest {
         assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)
         val before = phone.parts.database.read { db -> Songs.list(db) }
         for (name in listOf("nope.sqlite", "../caracole.sqlite", "by-hand-2026-11-04T120000Z.sqlite", ".hidden")) {
-            val job = run(phone, phone.runner.restore(name, "2026-11-03 12:00"))
+            val job = run(phone, phone.runner.restore(name, "3 Nov, 12:00"))
             assertEquals(Job.FAILED, job.state, name)
             assertTrue(JobViews.line(job).text.startsWith("Not restored: "), JobViews.line(job).text)
         }
