@@ -19,9 +19,10 @@
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
 // Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
-// the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, one open
-// at a time; each closes on a choice, a press outside it, or Escape inside it (its summary given the focus). From
-// 1200 px (the viewer's wide break) the bar holds the slider and the track chips itself.
+// the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, and
+// under 1200 px Tempo a panel over the bar, one of the three open at a time; each closes on a choice, a press outside
+// it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar holds the slider
+// and the track chips itself.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -41,6 +42,7 @@
     menu.addEventListener("toggle", () => {
       if (menu.open) {
         for (const other of menus) if (other !== menu) other.open = false;
+        shutTempo(false);
         document.addEventListener("click", menuAway, true);
       } else {
         document.removeEventListener("click", menuAway, true);
@@ -54,6 +56,33 @@
     });
   }
   $("gp-file").addEventListener("click", () => { more.open = false; });
+  // Tempo, under 1200 px: its tool opens the slider in a panel over the bar (#tempo-box[data-open]), which a press
+  // outside it, Escape inside it (the focus back on the tool), a menu opening or a screen widened to 1200 px close.
+  const tempoBox = $("tempo-box");
+  const tempoOpen = $("tempo-open");
+  const tempoAway = (e) => { if (!tempoBox.contains(e.target)) shutTempo(false); };
+  const shutTempo = (refocus) => {
+    if (!tempoBox.hasAttribute("data-open")) return;
+    tempoBox.removeAttribute("data-open");
+    tempoOpen.setAttribute("aria-expanded", "false");
+    document.removeEventListener("click", tempoAway, true);
+    if (refocus) tempoOpen.focus();
+  };
+  tempoOpen.addEventListener("click", () => {
+    if (tempoBox.hasAttribute("data-open")) {
+      shutTempo(false);
+      return;
+    }
+    for (const menu of menus) menu.open = false;
+    tempoBox.setAttribute("data-open", "");
+    tempoOpen.setAttribute("aria-expanded", "true");
+    document.addEventListener("click", tempoAway, true);
+  });
+  tempoBox.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !tempoBox.hasAttribute("data-open")) return;
+    e.stopPropagation();
+    shutTempo(true);
+  });
   // An ⓘ (``id``): a button named ``name`` whose tap (Enter or Space), or a hovering pointer, shows ``words`` in a
   // popover beside it; the words are in the page all along, clipped while it is closed, so a screen reader hears them
   // as the button's description. A second tap, a press elsewhere or Escape on it closes it.
@@ -145,6 +174,7 @@
 
   const narrow = window.matchMedia("(max-width: 599px)");  // a phone: Tab only at first, drawn at 0.8
   const wide = window.matchMedia("(min-width: 1200px)");  // the chips and the slider in the bar
+  wide.addEventListener("change", () => shutTempo(false));
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
   const views = Array.from(document.querySelectorAll("input[name=view]"));
   const tabOnly = () => (views.find((v) => v.checked) || {}).value !== "score";

@@ -1258,6 +1258,84 @@ def test_view_holds_tab_only_and_score_and_tab_and_closes_as_a_menu_does(served,
         page.close()
 
 
+def test_tempo_opens_its_slider_over_the_bar_and_says_its_value(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED + " && document.documentElement.dataset.player === 'ready'", 30)
+        tool = "document.getElementById('tempo-open')"
+        panel = "document.getElementById('tempo-panel')"
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "false"
+        assert page.js(f"getComputedStyle({panel}).display") == "none"
+        page.click("#tempo-open")
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "true"
+        assert page.js(f"getComputedStyle({panel}).display") != "none"
+        # A panel over the bar, within the screen, the slider wide enough to set.
+        box = page.js(f"(() => {{ const r = {panel}.getBoundingClientRect(); return [r.bottom, r.left, r.right]; }})()")
+        assert box[0] <= page.js(f"{FOOT}.getBoundingClientRect().top") and box[1] >= 0 and box[2] <= 390, box
+        assert page.js("document.getElementById('tempo').getBoundingClientRect().width") >= 200
+        # Its value said on the tool and in its title.
+        page.js("(() => { const t = document.getElementById('tempo'); t.value = '75';"
+                " t.dispatchEvent(new Event('input')); })()")
+        assert page.js("document.getElementById('tempo-val').textContent") == "75%"
+        assert page.js(f"{tool}.title") == "Tempo: 75%"
+        assert page.js("window.caracoleGuitar.playbackSpeed") == 0.75
+        # Escape closes it, the focus back on the tool.
+        page.js("document.getElementById('tempo').focus()")
+        page.press("Escape")
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "false"
+        assert page.js(f"getComputedStyle({panel}).display") == "none"
+        assert page.js("document.activeElement.id") == "tempo-open"
+        # A press outside closes it.
+        page.click("#tempo-open")
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "true"
+        page.click("#score")
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "false"
+        # One open at a time: More opening closes it.
+        page.click("#tempo-open")
+        page.click("#gp-more > summary")
+        assert page.js(f"{tool}.getAttribute('aria-expanded')") == "false"
+        assert page.js(f"getComputedStyle({panel}).display") == "none"
+        assert page.js("document.getElementById('gp-more').open") is True
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+def test_more_holds_the_file_and_back_to_the_start(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(PLAYER.format(state="ready") + " && !document.getElementById('play').disabled", 30)
+        page.click("#play")
+        assert page.wait("window.caracoleGuitar.timePosition > 500", 15)
+        page.click("#gp-more > summary")
+        menu = "document.querySelector('#gp-more .gp-menu')"
+        assert page.js(f"{menu}.getBoundingClientRect().bottom") <= page.js(f"{FOOT}.getBoundingClientRect().top")
+        assert page.js(f"{menu}.getBoundingClientRect().left") >= 0
+        page.click("#stop")
+        assert page.wait(PLAYER.format(state="paused"), 15)
+        assert page.wait("window.caracoleGuitar.timePosition === 0", 15)
+        assert page.js("document.getElementById('gp-more').open") is False
+    finally:
+        page.close()
+
+
+def test_a_window_under_1200_px_has_the_tracks_tool_and_its_sheet(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url, width=900, height=800)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("getComputedStyle(document.getElementById('tracks')).display") == "none"
+        box = page.js("(() => { const r = document.getElementById('tracks-open').getBoundingClientRect();"
+                      " return [r.width, r.height]; })()")
+        assert box[0] >= 44 and box[1] >= 44, box
+        page.click("#tracks-open")
+        assert page.wait(f"{SHEET}.open", 5)
+    finally:
+        page.close()
+
+
 def test_the_tab_s_note_is_an_info_button(cfg, conn, tmp_path):
     # With a mouse, which hovers (a touch screen's: test_on_a_touch_screen_the_tab_s_info_closes_…).
     from helpers.browser import FINE_POINTER

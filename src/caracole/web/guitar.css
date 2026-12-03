@@ -192,6 +192,11 @@
 @media (max-width: 1199.98px) {
   .gp-tracks { display: none; }
   #tempo-box:not([data-open]) .gp-panel { display: none; }
+  /* Tempo's panel: over the bar, the slider at full width and its %. */
+  .gp-panel { position: fixed; z-index: 8; left: 12px; right: 12px; bottom: calc(var(--gp-foot) + 8px); display: flex;
+    padding: 6px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
+    background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
+  .gp-panel .tempo input { flex: 1 1 auto; width: auto; }
 }
 @media (min-width: 1200px) {
   #tempo-open, #tracks-open { display: none; }
