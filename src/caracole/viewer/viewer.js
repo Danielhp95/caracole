@@ -636,16 +636,15 @@
     return keyLine(move && byShapes ? " (" + move + ")" : "").filter((part) => part[1] || !part[3])
       .map((part) => part[0] + part[1] + part[2]).concat(move && !byShapes ? [move] : []).join(" · ");
   };
-  // The header's Key line, in keyLine's parts, with no capo in it (its Capo line says it), as page.py's facts_html
-  // writes it for the sheet as written: with no capo the key the song sounds in ("A · from the tab"); with one the key
-  // of the shapes and the key it sounds in ("G shapes · sounds A · key from the tab"); ``after``, how far the chords
-  // moved (moved(), " (+1)"), after the key with no capo ("A (+2)"), after the shapes with one ("Ab shapes (+1) ·
-  // sounds A"): the move is the chords', never the sound's.
+  // The header's Key line, in keyLine's parts, with no capo in it (its Capo line says it) nor where the key came
+  // from (the key list's #key-from says it), as page.py's facts_html writes it for the sheet as written: with no capo
+  // the key the song sounds in ("A"); with one the key of the shapes and the key it sounds in ("G shapes · sounds
+  // A"); ``after``, how far the chords moved (moved(), " (+1)"), after the key with no capo ("A (+2)"), after the
+  // shapes with one ("Ab shapes (+1) · sounds A"): the move is the chords', never the sound's.
   const keyFacts = (after) => {
     const sounds = keyName(state.t + sheetCapo);
-    if (!capoNow()) return [["", sounds, after, key.from]];
-    return [["", keyName(shift()), " shapes" + after, ""], ["sounds ", sounds, "", ""]]
-      .concat(key.from ? [["", "", "", "key " + key.from]] : []);
+    if (!capoNow()) return [["", sounds, after]];
+    return [["", keyName(shift()), " shapes" + after], ["sounds ", sounds, ""]];
   };
   // The header's Tuning line: the instrument's open strings, in the order its box draws them, each named as a sheet
   // with no key names a note (data.names[""]): the guitar's "E A D G B E", a ukulele's "G C E A"; on the guitar the
@@ -1098,12 +1097,6 @@
         if (f[0]) said.appendChild(document.createTextNode(f[0]));
         if (f[1]) said.appendChild(document.createElement("b")).textContent = f[1];
         if (f[2]) said.appendChild(document.createTextNode(f[2]));
-        if (f[3]) {
-          if (f[0] || f[1]) said.appendChild(document.createTextNode(" · "));  // "A · from the tab"
-          const from = said.appendChild(document.createElement("span"));
-          from.className = "from";
-          from.textContent = f[3];
-        }
       });
     }
     const line = headerLine();
@@ -2369,6 +2362,10 @@
       item.textContent = keyName(writtenAt() + k) + (k === 0 ? " · as written" : "");
       item.setAttribute("aria-pressed", k === at ? "true" : "false");
     }
+    // Where the sheet's key came from, under the list's head (the head's Key line keeps to the key).
+    const from = $("key-from");
+    from.textContent = key && key.from ? "The sheet's key " + keyName(0) + ", " + key.from : "";
+    from.hidden = !from.textContent;
     fitKeys();
   };
   // Each key whole in its cell: where a name is too long for four a row (a mode's, "Ab mixolydian", its two words on

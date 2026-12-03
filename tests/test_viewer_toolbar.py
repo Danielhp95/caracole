@@ -224,7 +224,8 @@ def test_on_a_songs_first_screen_a_chords_card_is_wholly_in_the_window(tmp_path)
     # room under its chord goes above it, over the toolbar's pills while it is open, never off the window's foot.
     # Stuck, the toolbar is the card's ceiling (test_a_chords_card_opens_below_the_toolbar).
     box = "document.getElementById('card').getBoundingClientRect().toJSON()"
-    with viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
+    # A window 780 px tall, so that a line of the song sits where its card has room above it only over the toolbar.
+    with viewer(tmp_path, written(tmp_path, LONG), width=1280, height=780, mobile=False) as b:
         first = b.js("""(() => { const r = document.querySelector('#sheet .c').getBoundingClientRect();
           return [r.x + r.width / 2, r.y + r.height / 2]; })()""")
         click_at(b, *first)
@@ -234,8 +235,8 @@ def test_on_a_songs_first_screen_a_chords_card_is_wholly_in_the_window(tmp_path)
         assert b.wait("document.getElementById('card').hidden")
         chord = b.js("""(() => { const all = [...document.querySelectorAll('#sheet .c')].filter((c) => {
             const r = c.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
-          const best = all.reduce((a, e) => Math.abs(e.getBoundingClientRect().top - 500)
-            < Math.abs(a.getBoundingClientRect().top - 500) ? e : a);
+          const best = all.reduce((a, e) => Math.abs(e.getBoundingClientRect().top - 470)
+            < Math.abs(a.getBoundingClientRect().top - 470) ? e : a);
           const r = best.getBoundingClientRect();
           return [r.x + r.width / 2, r.y + r.height / 2, r.top, r.bottom]; })()""")
         bar = seen(b)
@@ -246,9 +247,9 @@ def test_on_a_songs_first_screen_a_chords_card_is_wholly_in_the_window(tmp_path)
         y = b.js("scrollY")
     assert y == 0 and bar["bar"]["top"] > 0, bar  # the toolbar under the title, not stuck
     # No room under it in the window; room above it, but only over the toolbar's place
-    assert chord[3] + 8 + height > 800 - 8 and chord[2] - 8 - height >= 8, (chord, height)
+    assert chord[3] + 8 + height > 780 - 8 and chord[2] - 8 - height >= 8, (chord, height)
     assert chord[2] - 8 - height < bar["bar"]["bottom"] + 8, (chord, height, bar["bar"])
-    assert card["top"] >= 0 and card["bottom"] <= 800, (card, chord)  # wholly in the window
+    assert card["top"] >= 0 and card["bottom"] <= 780, (card, chord)  # wholly in the window
     assert card["bottom"] <= chord[2], (card, chord)  # above its chord
 
 

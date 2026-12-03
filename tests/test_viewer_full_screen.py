@@ -169,8 +169,8 @@ def test_two_clicks_far_apart_or_from_the_keyboard_are_no_double_tap(tmp_path):
         assert b.js("[caracoleLayers.DOUBLE_MS, caracoleLayers.DOUBLE_PX]") == [350, 30]
         assert b.js("caracoleLayers.MARGIN_SKIP") == (
             "a, button, input, select, textarea, summary, label, [role=button], [tabindex], .c, .s, .w, .y, .m, "
-            "pre, h1, h2, h3, .artist, .facts, .versions, .sheet-ui, .bar, .pill, .handle, .necks, .strip, .tip, "
-            "details, .notice, .credit, .foot, .pager, .barcell, .beat")
+            "pre, h1, h2, h3, .title-row, .byline, .artist, .facts, .versions, .sheet-ui, .bar, .pill, .handle, .necks, "
+            ".strip, .tip, details, .notice, .credit, .foot, .pager, .barcell, .beat")
 
 
 @in_chromium

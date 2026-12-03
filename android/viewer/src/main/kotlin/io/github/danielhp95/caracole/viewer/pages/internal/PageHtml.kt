@@ -46,6 +46,10 @@ internal object PageHtml {
         }
     }
 
+    /** byline: the head's second line, the artist ([artistLine]) and the version line side by side. */
+    fun byline(artist: String, names: Names? = null): String =
+        "<div class=\"byline\">" + artistLine(artist, names) + PageConstants.VERSIONS + "</div>\n"
+
     /** artist_line: the artist's line under a song's title, a link to the library page on their songs. */
     fun artistLine(artist: String, names: Names? = null): String {
         if (artist.isEmpty()) return ""
@@ -64,7 +68,9 @@ internal object PageHtml {
      * a songbook's song's `#facts-N` by [suffix]) of its Tuning ([tuning], the one the sheet's notes name, else
      * [GUITAR_STRINGS]), its Capo ("none", or its fret) and, where it has one, its Key (the key alone with no capo;
      * with one, the shapes' key and the one the song sounds in), each a `div.fact` of a `dt` and a `dd`; for a sheet
-     * with no [chords] (a tab alone), its Capo line alone where it names a capo, else "". */
+     * with no [chords] (a tab alone), its Capo line alone where it names a capo, else "". Where the key came from
+     * ([origin]) is the key list's to say, not the head's. */
+    @Suppress("UNUSED_PARAMETER")
     fun factsHtml(key: Key?, origin: String?, capo: Int, tuning: String?, chords: Boolean, suffix: String = ""): String {
         val rows = if (!chords) {
             if (capo != 0) mutableListOf(Triple("capo", "Capo", capo.toString())) else mutableListOf()
@@ -76,14 +82,11 @@ internal object PageHtml {
         }
         if (rows.isEmpty()) return ""
         if (chords && key != null) {
-            val source = escape(origin ?: "")
             val said = if (capo == 0) {
-                "<b>${escape(Theory.keyName(key))}</b>" +
-                    (if (source.isNotEmpty()) " · <span class=\"from\">$source</span>" else "")
+                "<b>${escape(Theory.keyName(key))}</b>"
             } else {
                 "<b>${escape(Theory.keyName(key))}</b> shapes · sounds " +
-                    "<b>${escape(Theory.keyName(Theory.sounding(key, capo)))}</b>" +
-                    (if (source.isNotEmpty()) " · <span class=\"from\">key $source</span>" else "")
+                    "<b>${escape(Theory.keyName(Theory.sounding(key, capo)))}</b>"
             }
             rows += Triple("key", "Key", said)
         }

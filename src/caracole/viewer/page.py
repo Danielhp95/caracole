@@ -63,7 +63,7 @@ written ``\\u003c``:
   (``solo``, ``altSolo``, ``scaleWords``, ``scales``), the key's scale (``keyScale``, ``pentatonic``) and
   each section's progression (``progressions``): harmony_tables.py says how;
 - ``library``: the library's index.html, relative to the page;
-- ``versions``: UG's chords versions of the song, for the version line under the artist and the list it
+- ``versions``: UG's chords versions of the song, for the version line beside the artist and the list it
   opens (``_VERSIONS``, ``_VERSION_LIST``, kinds.js), or null for none: ``sheet_versions.as_data``'s ``{"total",
   "list"}``, each entry's ``this`` saying whether it is this page's, ``sheet``, the provider of the
   sheet the title opens ("ug", "lacuerda", "auto"), and ``pinned``, whether a ``[pin]`` of yours chooses it:
@@ -296,7 +296,7 @@ def _layers() -> str:
 
 @lru_cache(maxsize=1)
 def _kinds() -> str:
-    """kinds.js: the version line under the artist, an icon for each kind the song keeps to play from, the library
+    """kinds.js: the version line beside the artist, an icon for each kind the song keeps to play from, the library
     card's glyphs, and the list it opens (``window.caracoleKinds``), inlined after layers.js and before viewer.js,
     which attaches it, in a sheet.html and a kept version's page, and before harptab.js in a harmonica tab's page
     (harptab_page.py); never in a songbook (book.py), whose songs have no versions."""
@@ -730,8 +730,8 @@ def facts_html(key: Key | None, origin: str | None, capo: int, tuning: str | Non
     Tuning: ``tuning``, the one the sheet's notes name (``sheet.split_preamble``, the PDF's rule), else the guitar's
     strings (``GUITAR_STRINGS``). Capo: "none", or its fret. Key, where the sheet has one: with no capo the key
     ("Am"), with one the key of the shapes played and the key the song sounds in, as Cifra Club's key line says it
-    ("Em shapes · sounds F#m"): "Key Em" alone would read as the song's key; each says where the key came from
-    (``origin``). A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone, where it
+    ("Em shapes · sounds F#m"): "Key Em" alone would read as the song's key. Where the key came from (``origin``) is
+    the key list's to say (``_KEY_LIST``'s ``#key-from``), not the head's, which keeps to one line. A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone, where it
     names a capo (the fret its tab is played at, "2"), else no facts: "".
     """
     if not chords:
@@ -741,12 +741,10 @@ def facts_html(key: Key | None, origin: str | None, capo: int, tuning: str | Non
     if not rows:
         return ""
     if chords and key is not None:
-        source = escape(origin or "")
         if not capo:
-            said = f"<b>{escape(key_name(key))}</b>" + (f' · <span class="from">{source}</span>' if source else "")
+            said = f"<b>{escape(key_name(key))}</b>"
         else:
-            said = (f"<b>{escape(key_name(key))}</b> shapes · sounds <b>{escape(key_name(sounding(key, capo)))}</b>"
-                    + (f' · <span class="from">key {source}</span>' if source else ""))
+            said = f"<b>{escape(key_name(key))}</b> shapes · sounds <b>{escape(key_name(sounding(key, capo)))}</b>"
         rows.append(("key", "Key", said))
     return (f'<dl class="facts" id="facts{suffix}">\n'
             + "".join(f'<div class="fact" data-fact="{fact}"><dt>{label}</dt><dd>{value}</dd></div>\n'
@@ -772,11 +770,10 @@ def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: st
           credit: bool = False) -> str:
     pdf_link = pdf_line([(pdf, "PDF", pdf_traditional)]) if pdf else ""
     return (
-        '<div class="page">\n<header class="head">\n'
+        '<div class="page">\n<header class="head">\n<div class="title-row">'
         f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n'
-        f"<h1{zh_attr(title, names)}>{escape(title)}</h1>\n"
-        + artist_line(sheet.artist, names)
-        + _VERSIONS
+        f"<h1{zh_attr(title, names)}>{escape(title)}</h1></div>\n"
+        + byline(sheet.artist, names)
         + facts_html(key, origin, sheet.capo or 0, tuning, chords=bool(sheet.chords))
         + "</header>\n"
         + _song_html(sheet, credit=credit)
@@ -794,6 +791,13 @@ def pdf_line(files: list[tuple[str, str, str | None]]) -> str:
     return "".join(f'<a class="pdf" href="{escape(quote(name))}"'
                    + (f' data-trad="{escape(quote(twin))}"' if twin else "") + f">{label}</a>\n"
                    for name, label, twin in files)
+
+
+def byline(artist: str, names: Mapping[str, Mapping[str, str]] | None = None) -> str:
+    """The head's second line, on sheet.html, a kept version's page and a harmonica tab's page: the artist
+    (``artist_line``) and the version line (``_VERSIONS``) side by side, a dot between them where both show
+    (viewer.css ``.byline``)."""
+    return '<div class="byline">' + artist_line(artist, names) + _VERSIONS + "</div>\n"
 
 
 def artist_line(artist: str, names: Mapping[str, Mapping[str, str]] | None = None) -> str:
@@ -1070,11 +1074,13 @@ _EXPORT_FILE = """<div class="export-file" id="export-file" hidden><p class="hin
 
 # The key list, which the bar's key opens: the twelve keys in the song's mode, the key as written first (on an
 # instrument with no capo, the key the song sounds in), across its row, the one played pressed; a tap on one transposes
-# the song there (viewer.js drawKeyList, chooseKey). A dialog that is not modal, as the settings are: docked on the bar
+# the song there (viewer.js drawKeyList, chooseKey). Under its head, where the key came from ("The sheet's key Am,
+# from the tab": #key-from, which the head's Key line no longer says). A dialog that is not modal, as the settings are: docked on the bar
 # on a phone, the right-hand rail in the settings' place from 900 px. The harmonica tab's page has none.
 _KEY_LIST = """<section class="sheet-ui panel keylist" id="key-list" hidden role="dialog" aria-labelledby="key-list-title">
 <header class="ui-head"><h2 id="key-list-title" tabindex="-1">Key</h2>
 <button type="button" class="x" data-close aria-label="Close">×</button></header>
+<p class="hint" id="key-from" hidden></p>
 <div class="keys12" id="key-items" role="group" aria-labelledby="key-list-title"></div>
 </section>
 """
@@ -1165,8 +1171,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <noscript><p class="noscript">Turn on JavaScript to transpose, change mode and see chord shapes.</p></noscript>
 """
 
-# A sheet viewer's version line (its data's ``versions`` and ``kinds``), under the artist, hidden until kinds.js fills
-# it in: which of the song's versions this page is, its kind first and its rating last ("Chords · Ver 3 of 13 · ★ 4.86
+# A sheet viewer's version line (its data's ``versions`` and ``kinds``), beside the artist (``byline``), hidden until
+# kinds.js fills it in: which of the song's versions this page is, its kind first and its rating last ("Chords · Ver 3 of 13 · ★ 4.86
 # (408)"), then an icon for each kind of thing the song keeps to play from, with how many of it; it opens the list, a
 # dialog that is not modal, like the settings (a sheet from the bottom on a phone, a popover under the line from 900 px
 # wide, beside the settings): a group a kind in #kind-groups, which kinds.js draws, Chords first (every version UG has,

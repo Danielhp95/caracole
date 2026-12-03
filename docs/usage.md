@@ -2231,9 +2231,9 @@ wrote.
 
 #### What the page shows
 
-Under the title, the artist's name links to the library page's search for them
-(`index.html#by=Soda%20Stereo`). Tuning, Capo and Key say how you are playing the song now. With
-a capo, Key names the shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords
+The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
+page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
+Capo and Key, on one line, say how you are playing the song now. With a capo, Key names the shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords
 it says how far ("F#m (+2)"). An auto sheet made from a YouTube video links the video.
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
@@ -2241,7 +2241,8 @@ a window 1100 px wide or more, a song that fits whole in two to five columns is 
 The browser's Print gives one column in light colours with a 15 mm margin, without the controls.
 
 The key comes from the tab, or is estimated from the chords, or for an auto sheet heard in the
-audio (see [The song's key](#the-songs-key)). The Key line says which. When a tab with a capo
+audio (see [The song's key](#the-songs-key)). The key list says which, under its head ("The sheet's
+key Am, from the tab"). When a tab with a capo
 names the key the song sounds in, the viewer takes the chords as the shapes ("C shapes · capo 6 ·
 sounds F#").
 
@@ -2414,7 +2415,7 @@ page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
-The line under the artist says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
+The line beside the artist, with no box round it, says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
 (1,204)", or "Chords · LaCuerda's sheet". Tap it for the list.
 
 **Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
@@ -3497,7 +3498,7 @@ working after an upgrade.
 A Guitar Pro file caracole keeps (`guitar-N.gp3`, `.gp4`, `.gp5`, `.gpx` or `.gp`, from `_inbox/`
 or gtptabs.com) is a row of the Guitar Pro tile's drawer in the song's card: tap it to open it in the
 browser, or its ⬇ to download it. A served sheet viewer lists it under **Guitar Pro** in its list of
-versions (the line under the artist), and a songbook's set list has a guitar after the title.
+versions (the line beside the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:

@@ -601,7 +601,7 @@
   $("bigger").addEventListener("click", () => setSize(state.fs + FS.step));
 
   // --- the version line and its list (kinds.js) -----------------------------------------------------------------
-  // The song's line under the artist and the list it opens, a layer of the stack above ("list"): a sheet from the
+  // The song's line beside the artist and the list it opens, a layer of the stack above ("list"): a sheet from the
   // bottom on a phone, docked on the bar; from 900 px a popover under the line, placed by kinds.js. Served (caracole
   // serve sent this page, as viewer.js tells), its versions are kept and chosen on the song's sheet (sheetPath, its
   // path in the library), none for a song with no sheet, and its Guitar Pro files open on caracole serve's Guitar Pro

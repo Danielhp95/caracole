@@ -25,7 +25,7 @@ end plays it hole by hole, a hole a beat, lighting each (``caracoleSound.play``)
 back to the song's viewer (named Library, to the library, for a song with none), and the tab's text is a tap away at
 the foot.
 
-Under the artist, the song's version line, as on its sheet's viewer (page.py ``_VERSIONS``, kinds.js): its kind,
+Beside the artist, the song's version line, as on its sheet's viewer (page.py ``byline``, kinds.js): its kind,
 Harmonica, and which of the song's tabs this is ("Harmonica · Tab 1 of 2"), then an icon for each kind the song keeps
 to play from; it opens the list (``_VERSION_LIST``), every one of UG's chords versions of the song, none of them this
 page, and each other kind it keeps, this tab ticked in its group.
@@ -84,7 +84,6 @@ from caracole.viewer.page import (
     _HANDLE,
     _SCROLL_ICON,
     _VERSION_LIST,
-    _VERSIONS,
     _assets,
     _kinds,
     _layers,
@@ -93,7 +92,7 @@ from caracole.viewer.page import (
     _screen,
     _sound,
     _words,
-    artist_line,
+    byline,
     is_chinese,
     names_table,
     shapes_of,
@@ -286,11 +285,10 @@ def _header(title: str, artist: str, tab: Tab, choice: harpfit.Choice, facts: Ma
     link = (f'<a class="back" href="{escape(quote(back))}" data-sheet aria-label="Chord sheet" title="Chord sheet">‹</a>\n' if back
             else f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n')
     return (
-        '<header class="head">\n'
+        '<header class="head">\n<div class="title-row">'
         + link
-        + f"<h1{zh_attr(title or 'Untitled', names)}>{escape(title or 'Untitled')}</h1>\n"
-        + artist_line(artist, names)
-        + _VERSIONS
+        + f"<h1{zh_attr(title or 'Untitled', names)}>{escape(title or 'Untitled')}</h1></div>\n"
+        + byline(artist, names)
         + (_harp_lines(choice) if tab.readable else
            '<p class="facts" id="facts">Harmonica tab, as written. We can\'t read its notation.</p>\n')
         + (_read_as(tab, facts) if tab.readable else "")

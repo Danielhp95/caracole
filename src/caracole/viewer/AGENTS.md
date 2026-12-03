@@ -42,7 +42,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 - **Versions**: kinds.js (`window.caracoleKinds`, inlined on a sheet's page after layers.js and before viewer.js, which
   attaches it with its layers and `carry`, its `vAddress`, and on a harmonica tab's page before harptab.js) draws, from a sheet viewer's data `versions`
   (sheet_versions.as_data, with each entry's `this` and the one's provider, `sheet`) and `kinds` (render.py
-  `_kinds_data`), the version line under the artist ("Chords · Ver 3 of 13 · ★ 4.86 (408)") with an icon a kind the
+  `_kinds_data`), the version line on the artist's line, no box (page.py `byline`, `.byline`: "Chords · Ver 3 of 13 ·
+  ★ 4.86 (408)") with an icon a kind the
   song keeps and how many, and the list it opens; no ‹ ›, the list opens each kept version (test_viewer_versions.py);
   the songbook has neither.
   - The list's place: on a phone a sheet from the bottom, docked on the bar as the settings are (one of `DOCKED`);
@@ -101,7 +102,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   disabled on a sheet with no key) that opens the twelve keys in the mode played, `data.keyNames`' names from the
   chords as written on this instrument (`writtenAt()`: the sheet's capo folded in on one with no capo), the first
   `.key-as` "· as written" across its row; `chooseKey(k)` transposes there the nearest way (`step`, the capo kept),
-  then closes it. A layer in `DOCKED` and `rails`; book.js's `busy()` keeps the arrows with it; the harmonica tab's
+  then closes it. Under its head `#key-from` says where the sheet's key came from ("The sheet's key Am, from the
+  tab", hidden where `key.from` is ""), which the head's Key line no longer says. A layer in `DOCKED` and `rails`; book.js's `busy()` keeps the arrows with it; the harmonica tab's
   page has none (test_viewer_key_list.py). A button being no live region, `#key-status` (page.py, beside
   `#scroll-status`, outside the bar) says the key's line as − and + move it (viewer.js `sayKey`: not on load, nor
   while the settings' outputs or the key's own name say it; test_viewer_bar.py).

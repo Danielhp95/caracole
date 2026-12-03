@@ -287,3 +287,24 @@ def test_in_a_songbook_the_arrows_stay_with_the_open_list(tmp_path):
         seen = b.js("[location.hash.split('=')[0], window.before === true, "
                     "!document.querySelector('#key-list').hidden]")
     assert seen == ["#song-1", True, True], seen
+
+
+@in_chromium
+def test_the_key_list_says_where_the_key_came_from(tmp_path):
+    am = "{title: T}\n{artist: A}\n[Am]la [F]la [C]la [G]la\n"
+    with viewer(tmp_path, written(tmp_path, am, key="Am", key_source="tab")) as b:
+        b.click("#key-now")
+        assert b.wait(OPEN)
+        said = b.js("[document.querySelector('#key-from').textContent, document.querySelector('#key-from').hidden,"
+                    " document.querySelector('#key-from').getClientRects().length > 0]")
+    assert said == ["The sheet's key Am, from the tab", False, True]
+    # A key whose source the data doesn't name (every key page.py finds has one): no line.
+    page_ = tmp_path / "Artist" / "Unsaid" / "sheet.html"
+    page_.parent.mkdir(parents=True)
+    page_.write_text(build_viewer(MINOR).replace('"from":"from the sheet"', '"from":""'), encoding="utf-8")
+    with viewer(tmp_path, page_.as_uri()) as b:
+        b.click("#key-now")
+        assert b.wait(OPEN)
+        hidden = b.js("[document.querySelector('#key-from').hidden, document.querySelector('#key-from')"
+                      ".getClientRects().length]")
+    assert hidden == [True, 0]

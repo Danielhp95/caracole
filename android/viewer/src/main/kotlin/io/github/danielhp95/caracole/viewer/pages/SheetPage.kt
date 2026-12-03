@@ -118,6 +118,9 @@ object SheetPage {
     /** artist_line: the artist's line under a song's title, a link to the library page on their songs. */
     fun artistLine(artist: String, names: Map<String, Map<String, String>>? = null): String = PageHtml.artistLine(artist, names)
 
+    /** byline: the artist and the version line on the head's second line. */
+    fun byline(artist: String, names: Map<String, Map<String, String>>? = null): String = PageHtml.byline(artist, names)
+
     /** pdf_line: the links to the files beside a page, each (name, label, its twin in Traditional characters). */
     fun pdfLine(files: List<Triple<String, String, String?>>): String = PageHtml.pdfLine(files)
 
@@ -188,11 +191,10 @@ object SheetPage {
                      credit: Boolean): String {
         val pdfLink = if (!pdf.isNullOrEmpty()) pdfLine(listOf(Triple(pdf, "PDF", pdfTraditional))) else ""
         val controls = if (export) PageConstants.SHEET_CONTROLS else PageConstants.CONTROLS
-        return "<div class=\"page\">\n<header class=\"head\">\n" +
+        return "<div class=\"page\">\n<header class=\"head\">\n<div class=\"title-row\">" +
             "<a class=\"back\" href=\"${PageConstants.LIBRARY_PAGE}\" aria-label=\"Library\" title=\"Library\">‹</a>\n" +
-            "<h1${zhAttr(title, names)}>${PyText.escape(title)}</h1>\n" +
-            artistLine(sheet.artist, names) +
-            PageConstants.VERSIONS +
+            "<h1${zhAttr(title, names)}>${PyText.escape(title)}</h1></div>\n" +
+            byline(sheet.artist, names) +
             factsHtml(key, origin, sheet.capo ?: 0, tuning, chords = sheet.chords.isNotEmpty()) +
             "</header>\n" +
             songHtml(sheet, credit = credit) +

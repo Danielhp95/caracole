@@ -139,8 +139,17 @@ a { color: inherit; }
 .page { max-width: 760px; margin: 0 auto; padding: 0 16px calc(var(--foot) + 19px + var(--pill)); }
 .page::after { content: ""; display: block; height: 50vh; }
 
-/* The title block. */
+/* The title block: ‹ beside the title (.title-row), then the artist and the version line on one line (.byline, a
+   dot between them where both show), then the facts on one line. */
 .head { padding: 6px 0 4px; }
+.title-row { display: flex; align-items: center; }
+.title-row h1 { flex: 1 1 auto; min-width: 0; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin: 2px 0 0; }
+.byline .artist, .byline .versions { margin: 0; }
+/* The version line beside the artist wherever 10em of it fits there, wrapping within itself (its parts, its icons
+   under it) rather than go under the artist; the dot as far from it as from the artist, with its 2 px. */
+.byline .versions { flex: 1 1 10em; min-width: 0; column-gap: 4px; }
+.byline .artist ~ .versions:not([hidden])::before { content: "·"; color: var(--muted); }
 .back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
   margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none;
   -webkit-tap-highlight-color: transparent; }
@@ -156,26 +165,27 @@ a { color: inherit; }
 .artist a:hover, .artist a:focus-visible { color: var(--text); text-decoration: underline; }
 .artist a:focus-visible { outline: none; }
 .artist a:focus-visible > span { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-/* The header's facts: a harmonica tab's one line (harptab_page.py, p.facts); a sheet's three, Tuning, Capo and Key
-   (page.py facts_html, dl.facts), each a label and its value, the labels muted in a column as wide as the longest,
-   a value in the text's colour, wrapping anywhere rather than widen a phone's page (a long tuning the notes name). */
+/* The header's facts: a harmonica tab's one line (harptab_page.py, p.facts); a sheet's Tuning, Capo and Key (page.py
+   facts_html, dl.facts) on one line, a dot between them, each a muted label and its value in the text's colour,
+   wrapping between them, and anywhere within a value rather than widen a phone's page (a long tuning the notes
+   name). */
 .facts { margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
 .facts:empty { display: none; }
 .facts b { color: var(--text); font-weight: 650; }
-.facts .from { font-size: .8rem; }
-dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 10px 0 0; padding-top: 8px;
+dl.facts { display: flex; flex-wrap: wrap; gap: 0; margin: 10px 0 0; padding-top: 8px;
   border-top: 1px solid var(--border); font-size: .9rem; }
-dl.facts .fact { display: contents; }
+dl.facts .fact { display: inline; }
+dl.facts dt, dl.facts dd { display: inline; }
 dl.facts dt { color: var(--muted); }
-dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
-dl.facts .from { color: var(--muted); }
-/* The version line, under the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
+dl.facts dd { margin: 0 0 0 .35em; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+dl.facts .fact + .fact::before { content: "·"; margin: 0 .45em; color: var(--muted); }
+/* The version line, beside the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
    the song keeps with how many of it, in the muted colour, the library card's glyphs; the whole a button that opens
    the list. On a narrow screen the line wraps between its parts rather than widen the page, and the icons go under
    it. */
 .versions { display: flex; align-items: center; margin: 6px 0 0; }
 .vnow { flex: 0 1 auto; min-width: 0; min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center;
-  gap: 4px 8px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  gap: 4px 8px; padding: 5px 2px; border: 0; border-radius: 12px; background: none; color: var(--text);
   font: inherit; font-size: .88rem; line-height: 1.3; text-align: start; font-variant-numeric: tabular-nums; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 #ver-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }

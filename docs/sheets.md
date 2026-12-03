@@ -29,7 +29,7 @@ More in the manual: [the sheet viewer](usage.md#the-sheet-viewer).
 ## Versions
 
 - Ultimate Guitar often has several versions of a song. caracole picks one as the sheet and keeps two more.
-- The line under the artist says which one you are reading ("Chords · Ver 7 of 13 · ★ 4.80").
+- The line beside the artist says which one you are reading ("Chords · Ver 7 of 13 · ★ 4.80").
   Tap it to see them all and open a kept one.
 - With `caracole serve` you can keep another version, or make one the sheet, from that list.
   Without it, use [`caracole versions`](usage.md#caracole-versions).

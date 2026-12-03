@@ -274,10 +274,9 @@ object HarmonicaPage {
         }
         val named = title.ifEmpty { "Untitled" }
         val readable = tab.readable
-        return "<header class=\"head\">\n" + link +
-            "<h1${SheetPage.zhAttr(named, names)}>${PyText.escape(named)}</h1>\n" +
-            SheetPage.artistLine(artist, names) +
-            PageConstants.VERSIONS +
+        return "<header class=\"head\">\n<div class=\"title-row\">" + link +
+            "<h1${SheetPage.zhAttr(named, names)}>${PyText.escape(named)}</h1></div>\n" +
+            SheetPage.byline(artist, names) +
             (if (readable) harpLines(choice) else
                 "<p class=\"facts\" id=\"facts\">Harmonica tab, as written. We can't read its notation.</p>\n") +
             (if (readable) readAs(tab.reading, facts) else "") +

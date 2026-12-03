@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from caracole.viewer import build_viewer
+from caracole.viewer import build_viewer, page
 from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.harp import header_line
 from caracole.viewer.harptab_page import build_harmonica_viewer
@@ -25,11 +25,17 @@ ROWS = "[...document.querySelectorAll('#facts .fact')].map((r) => [r.dataset.fac
 SAYS = "document.querySelector('#key-now .k').textContent"  # the bar's key, with how far the chords moved
 
 
-def test_the_title_block_opens_with_a_back_arrow_alone():
-    html = build_viewer("{title: T}\n[Am]la la\n")
-    assert '<a class="back" href="../../index.html" aria-label="Library" title="Library">‹</a>' in html
-    harp = build_harmonica_viewer("4 5 6\n", title="T", tab_file="harmonica-1.txt", back="sheet.html")
-    assert '<a class="back" href="sheet.html" data-sheet aria-label="Chord sheet" title="Chord sheet">‹</a>' in harp
+def test_the_back_arrow_and_the_title_share_a_row():
+    html = build_viewer("{title: T}\n{artist: A}\n[Am]la la\n")
+    assert ('<header class="head">\n<div class="title-row"><a class="back" href="../../index.html" aria-label="Library"'
+            ' title="Library">‹</a>\n<h1>T</h1></div>\n<div class="byline"><p class="artist">') in html
+    # the artist and the version line on one line, the byline, then the facts
+    assert '</p>\n' + page._VERSIONS + '</div>\n<dl class="facts" id="facts">' in html
+    harp = build_harmonica_viewer("4 5 6\n", title="T", artist="A", tab_file="harmonica-1.txt", back="sheet.html")
+    assert ('<header class="head">\n<div class="title-row"><a class="back" href="sheet.html" data-sheet'
+            ' aria-label="Chord sheet" title="Chord sheet">‹</a>\n<h1>T</h1></div>\n<div class="byline">'
+            '<p class="artist">') in harp
+    assert '</p>\n' + page._VERSIONS + '</div>\n' in harp
     assert ">‹ Library</a>" not in html and ">‹ Chord sheet</a>" not in harp
 
 
@@ -41,6 +47,46 @@ def test_the_back_arrow_is_48_px(tmp_path):
             box = b.js("(() => { const r = document.querySelector('.head .back').getBoundingClientRect();"
                        " return [r.width, r.height, r.left]; })()")
             assert box[0] == 48 and box[1] == 48 and box[2] >= 0, (width, box)
+
+
+# A sheet in Am, its key from the tab, with versions: the head the spec draws (1.5), three short lines.
+HEADED = ("{title: Head Song}\n{artist: The Placeholders}\n{key: Am}\n"
+          + "".join(f"{{comment: Verse {n}}}\n[Am]Words to sing [F]here and [C]there [G]again\n" for n in range(6)))
+HEAD = """(() => {
+  const box = (s) => document.querySelector(s).getBoundingClientRect();
+  const back = box('.head .back'), h1 = box('.head h1'), artist = box('.head .artist'), ver = box('#ver-now');
+  const now = getComputedStyle(document.querySelector('#ver-now')), facts = document.querySelector('#facts');
+  const fs = getComputedStyle(facts), line = document.createRange();
+  line.selectNodeContents(facts.querySelector('dt'));
+  return { back: (back.top + back.bottom) / 2, h1: [h1.top, h1.bottom],
+    artist: (artist.top + artist.bottom) / 2, ver: (ver.top + ver.bottom) / 2,
+    border: now.borderTopWidth, fill: now.backgroundColor,
+    facts: [...facts.querySelectorAll('.fact')].map((f) => [f.querySelector('dt').textContent,
+                                                            f.querySelector('dd').textContent]),
+    tall: facts.clientHeight - parseFloat(fs.paddingTop) - parseFloat(fs.paddingBottom),
+    lh: line.getBoundingClientRect().height,
+    sec: box('#sheet .sec').top, height: innerHeight };
+})()"""
+
+
+@in_chromium
+def test_the_head_is_three_short_lines(tmp_path):
+    from helpers.version_pages import KINDS, WONDERWALL, with_versions
+
+    where = tmp_path / "Artist" / "Head Song"
+    where.mkdir(parents=True)
+    (where / "sheet.html").write_text(with_versions(build_viewer(HEADED, key="Am", key_source="tab"), WONDERWALL,
+                                                    "sheet.html", KINDS), encoding="utf-8")
+    for width, height, mobile in ((390, 844, True), (1280, 800, False)):
+        with open_viewer(tmp_path, (where / "sheet.html").as_uri(), width=width, height=height, mobile=mobile) as b:
+            seen = b.js(HEAD)
+        assert seen["h1"][0] <= seen["back"] <= seen["h1"][1], (width, seen)  # ‹ beside the title
+        assert abs(seen["artist"] - seen["ver"]) <= 4, (width, seen)  # the artist and the version on one line
+        assert seen["border"] == "0px" and seen["fill"] == "rgba(0, 0, 0, 0)", (width, seen)  # no box
+        assert seen["facts"] == [["Tuning", "E A D G B E"], ["Capo", "none"], ["Key", "Am"]], (width, seen)
+        assert seen["tall"] < 1.6 * seen["lh"], (width, seen)  # one line
+        if width == 390:
+            assert seen["sec"] < 0.4 * seen["height"], seen  # the first verse higher up (46 % before)
 
 
 # --- the song's facts: Tuning, Capo and Key (page.py facts_html) ------------------------------------------------------
@@ -60,7 +106,8 @@ def test_the_facts_are_tuning_capo_and_key():
     assert facts_html(Key(9, "aeolian"), "from the tab", 0, None, chords=True) == (
         '<dl class="facts" id="facts">\n<div class="fact" data-fact="tuning"><dt>Tuning</dt><dd>E A D G B E</dd></div>\n'
         '<div class="fact" data-fact="capo"><dt>Capo</dt><dd>none</dd></div>\n<div class="fact" data-fact="key"><dt>Key'
-        '</dt><dd><b>Am</b> · <span class="from">from the tab</span></dd></div>\n</dl>\n')
+        '</dt><dd><b>Am</b></dd></div>\n</dl>\n')
+    assert 'class="from"' not in facts_html(Key(9, "aeolian"), "from the tab", 2, None, chords=True)
     # where the key came from unknown: the key alone; a value escaped
     plain = facts_html(Key(9, "aeolian"), None, 0, 'Open <G> & "low"', chords=True)
     assert '<dd>Open &lt;G&gt; &amp; &quot;low&quot;</dd>' in plain and "<dd><b>Am</b></dd>" in plain
@@ -72,7 +119,7 @@ def test_with_a_capo_the_key_says_the_shapes_and_the_sound():
     html = facts_html(Key(4, "aeolian"), "from the tab", 2, None, chords=True)
     assert '<div class="fact" data-fact="capo"><dt>Capo</dt><dd>2</dd></div>' in html
     assert ('<div class="fact" data-fact="key"><dt>Key</dt>'
-            '<dd><b>Em</b> shapes · sounds <b>F#m</b> · <span class="from">key from the tab</span></dd></div>') in html
+            '<dd><b>Em</b> shapes · sounds <b>F#m</b></dd></div>') in html
     assert "Key <b>" not in html and "capo <b>" not in html  # "Key Em" never alone; the Capo row says the capo
 
 
@@ -113,7 +160,7 @@ def test_a_songbook_song_has_the_three_lines():
     song = re.search(r'<section class="song" id="song-2".*?</header>', html, re.S).group(0)
     assert ('<dl class="facts" id="facts-2">\n<div class="fact" data-fact="tuning"><dt>Tuning</dt><dd>Drop D</dd></div>\n'
             '<div class="fact" data-fact="capo"><dt>Capo</dt><dd>none</dd></div>\n<div class="fact" data-fact="key">'
-            '<dt>Key</dt><dd><b>Dm</b> · <span class="from">from the sheet</span></dd></div>\n</dl>\n</header>') in song
+            '<dt>Key</dt><dd><b>Dm</b></dd></div>\n</dl>\n</header>') in song
     assert '<dl class="facts" id="facts-1">' in html and '<p class="facts"' not in html
 
 
@@ -141,12 +188,12 @@ def test_the_facts_follow_the_capo_and_the_transposition(tmp_path):
         b.click("#t-up")
         moved = [b.js(ROWS), b.js(SAYS)]
         bold = b.js("document.querySelector('#facts [data-fact=key] dd b').textContent")
-    assert first == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "G shapes · sounds A · key from the tab"]]
+    assert first == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "G shapes · sounds A"]]
     # No capo: the key the song sounds in, alone, and the Capo line says none; the chords you see moved two frets up
     # (A for G), which the Key line says as the bar does.
-    assert off == [[["tuning", "E A D G B E"], ["capo", "none"], ["key", "A (+2) · from the tab"]], "A (+2)"]
+    assert off == [[["tuning", "E A D G B E"], ["capo", "none"], ["key", "A (+2)"]], "A (+2)"]
     # Moved: the key it sounds in now, how far the chords moved after it.
-    assert moved == [[["tuning", "E A D G B E"], ["capo", "none"], ["key", f"{up} (+3) · from the tab"]],
+    assert moved == [[["tuning", "E A D G B E"], ["capo", "none"], ["key", f"{up} (+3)"]],
                      f"{up} (+3)"]
     assert bold == up
 
@@ -185,15 +232,15 @@ def test_another_instrument_has_its_own_strings_and_one_with_none_has_no_tuning_
         flute = b.js(ROWS)
         choose(b, "Guitar")
         guitar = b.js(ROWS)
-    key = ["key", "G shapes · sounds A · key from the tab"]
+    key = ["key", "G shapes · sounds A"]
     assert uke == [["tuning", "G C E A"], ["capo", "2"], key]  # a ukulele keeps the capo
     assert baritone == [["tuning", "D G B E"], ["capo", "2"], key]
     # The piano takes no capo and has no strings: the key the song sounds in, the capo folded in.
-    assert piano == [["key", "A · from the tab"]]
+    assert piano == [["key", "A"]]
     # The harmonica, no strings and no capo either, has its own line, under the key: the harps for the song.
-    assert harmonica[0] == [["key", "A · from the tab"], ["inst", harmonica[2]]] and harmonica[1] == "Harmonica"
+    assert harmonica[0] == [["key", "A"], ["inst", harmonica[2]]] and harmonica[1] == "Harmonica"
     assert harmonica[2].startswith("A harp (1st position) · D harp (2nd)")
-    assert flute == [["key", "A · from the tab"]]  # the winds have no line of their own
+    assert flute == [["key", "A"]]  # the winds have no line of their own
     assert guitar == [["tuning", "E A D G B E"], ["capo", "2"], key]
 
 
@@ -205,7 +252,7 @@ def test_a_tuning_the_sheet_names_stays_the_guitars_and_goes_on_a_ukulele(tmp_pa
         uke = b.js(ROWS)
         choose(b, "Guitar")
         guitar = b.js(ROWS)
-    assert first == guitar == [["tuning", "Drop D"], ["capo", "none"], ["key", "Dm · from the sheet"]]
+    assert first == guitar == [["tuning", "Drop D"], ["capo", "none"], ["key", "Dm"]]
     assert uke[0] == ["tuning", "G C E A"]  # the sheet's tuning is the guitar's
 
 
@@ -229,7 +276,7 @@ def test_a_long_name_and_a_chinese_sheet_fit_a_320_px_phone(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, LONG_ZH) + "#py=1&trad=1", width=320, height=640) as b:
         rows = b.js(ROWS)
         seen = b.js(FIT)
-    assert rows == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "C shapes · sounds D · key from the sheet"]]
+    assert rows == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "C shapes · sounds D"]]
     assert seen["scroll"] <= seen["width"] == 320, seen  # no sideways scroll
     assert seen["dds"] and all(0 <= left and right <= 320 for left, right in seen["dds"]), seen["dds"]
     assert seen["lines"] > 1  # the title wrapped
@@ -255,9 +302,9 @@ def test_a_songbook_song_draws_its_facts_too(tmp_path):
     data = json.loads(re.search(r'<script type="application/json" id="data-1">(.*?)</script>', html, re.S).group(1))
     shapes = data["keyNames"][data["key"]["mode"]][8]  # G's shapes a fret lower, as the page names them
     # Its [transpose]: two up, as the bar says it.
-    assert second == [["tuning", "E A D G B E"], ["capo", "none"], ["key", "Bm (+2) · from the tab"]]
-    assert first == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "G shapes · sounds A · key from the sheet"]]
+    assert second == [["tuning", "E A D G B E"], ["capo", "none"], ["key", "Bm (+2)"]]
+    assert first == [["tuning", "E A D G B E"], ["capo", "2"], ["key", "G shapes · sounds A"]]
     # A fret lower, the chords you see a semitone up from the sheet's G, as the bar's "capo 1 · +1": the shapes moved,
     # the song still sounds in A
     assert lower == [["tuning", "E A D G B E"], ["capo", "1"],
-                     ["key", f"{shapes} shapes (+1) · sounds A · key from the sheet"]]
+                     ["key", f"{shapes} shapes (+1) · sounds A"]]

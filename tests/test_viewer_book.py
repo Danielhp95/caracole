@@ -102,9 +102,9 @@ def test_each_song_says_what_its_capo_means_as_its_sheet_html_does():
         return dict(re.findall(r'<div class="fact" data-fact="(\w+)"><dt>\w+</dt><dd>(.*?)</dd></div>', found))
 
     assert facts(1) == {"tuning": "E A D G B E", "capo": "2",
-                        "key": '<b>G</b> shapes · sounds <b>A</b> · <span class="from">key from the sheet</span>'}
+                        "key": '<b>G</b> shapes · sounds <b>A</b>'}
     assert facts(3) == {"tuning": "E A D G B E", "capo": "none",
-                        "key": '<b>Am</b> · <span class="from">from the tab</span>'}
+                        "key": '<b>Am</b>'}
 
 
 def test_the_pager_is_above_each_sheet_and_after_it_too():
