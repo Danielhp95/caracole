@@ -2,6 +2,7 @@
  "SCRIPTS": [
   "rows.js",
   "card.js",
+  "message.js",
   "library.js",
   "select.js",
   "tabs.js",
@@ -24,7 +25,8 @@
   "songbooks.css",
   "sites.css",
   "sync.css",
-  "requests.css"
+  "requests.css",
+  "message.css"
  ],
  "TEMPLATES": [
   "head.html",

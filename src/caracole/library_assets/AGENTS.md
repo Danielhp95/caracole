@@ -279,6 +279,12 @@ It is rows.js's, shared by both pages:
   - a removal that fails puts the line back with its reason, its card closed, to open again;
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
+- **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
+  one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
+  after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
+  (`caracole:song`, library.js `openSong`; a song filed since the page loaded reloads it at `#song=<id>&open=1`); the
+  tray rises above it (`body.saying`, `--say-h`). A status region always in the page, never a `<dialog>`
+  (test_library_message.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);

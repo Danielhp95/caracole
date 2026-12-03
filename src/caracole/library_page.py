@@ -424,8 +424,8 @@ class WebControls:
     ``/jobs.json``, and of ``/requests.json`` while the Requests tab shows a request that waits or runs
     (1500), ``idle``, between two asks of ``/requests.json`` while it shows none (10000), and ``undo``, Remove's
     countdown (5000), ``gone``, how long a removed song's line says Removed before it leaves the list (2000), and
-    ``press``, how long what moves the page waits at most for a pointer still down (3000); the page users get carries
-    none. ``guitar``: whether it shows Guitar Pro files in the browser (it has alphaTab:
+    ``press``, how long what moves the page waits at most for a pointer still down (3000), and ``say``, how long a
+    message at the foot stays (6000: message.js); the page users get carries none. ``guitar``: whether it shows Guitar Pro files in the browser (it has alphaTab:
     web/alphatab.py), so a song's Guitar Pro files offer Open in the browser beside Download. ``badge``: the server's
     badge for a library that isn't the usual one (library_name.py: "Scratch library", ``caracole serve --label``),
     beside the library's name and first in the title; the file never has one. ``sync``: how it syncs with another
@@ -1293,9 +1293,10 @@ def _haystack(texts: list[str]) -> str:
 # is: its __init__.py). BASE_STYLE, PICKER_STYLE, ROWS_STYLE and ROWS_SCRIPT, the ones caracole serve's own
 # pages share, are importable from here too.
 STYLESHEETS = ("base.css", "picker.css", "library.css", "filter.css", "rows.css", "card.css", "steps.css",
-               "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css")
-SCRIPTS = ("rows.js", "card.js", "library.js", "select.js", "tabs.js", "songbooks.js", "sites.js", "sync-words.js",
-           "sync.js", "requests.js", "drawn.js")
+               "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css",
+               "message.css")
+SCRIPTS = ("rows.js", "card.js", "message.js", "library.js", "select.js", "tabs.js", "songbooks.js", "sites.js",
+           "sync-words.js", "sync.js", "requests.js", "drawn.js")
 _SCRIPT = read_asset("library.js")  # the page's own
 _PAGE_STYLE = "".join(read_asset(name) for name in STYLESHEETS)
 _PAGE_SCRIPT = "".join(read_asset(name) for name in SCRIPTS)

@@ -6154,13 +6154,41 @@
       // A malformed address: nothing to show.
     }
     if (!back) return;
+    let open = false;
+    try {
+      open = new URLSearchParams(location.hash.slice(1)).get("open") === "1";
+    } catch (err) {
+      // A malformed address: the line alone.
+    }
     const i = byIndex.get(back);
     const item = i === undefined ? null : lines.get(i);
     if (item && item.isConnected) {
       item.scrollIntoView({ block: "center" });
       item.focus({ preventScroll: true });
+      if (open) openCard(item);
     }
     save();
   }
   requestAnimationFrame(toSong);
+  // A message at the foot (message.js): its timer the page's, and its Open of a song (#song=ID, "caracole:song") that
+  // song's card: on the page, the Library shown, the line in the middle of the screen and its card opened; a song
+  // filed since the page loaded (a share the app filed meanwhile) is none of its songs, so the page loads again at
+  // #song=ID&open=1, which toSong reads as the same.
+  if (window.caracoleMessage) window.caracoleMessage.leaveAfter(paced("say", 6000));
+  const openSong = (id) => {
+    if (!byIndex.has(id)) {
+      location.replace("#song=" + id + "&open=1");
+      location.reload();
+      return;
+    }
+    if (window.caracoleTabs && window.caracoleTabs.current() !== "library") window.caracoleTabs.show("library");
+    const item = lines.get(byIndex.get(id));
+    if (!item || !item.isConnected) return;  // one the search or a filter leaves out: the Library, as it is
+    item.scrollIntoView({ block: "center" });
+    openCard(item);
+  };
+  document.addEventListener("caracole:song", (e) => {
+    const id = Number(e.detail && e.detail.id);
+    if (id > 0) openSong(id);
+  });
 })();

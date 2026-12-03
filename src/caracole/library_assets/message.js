@@ -1,0 +1,87 @@
+// A message at the foot of the page (body.html's #say, message.css; the spec's 4.6): what a share or a sync came to,
+// said for a few seconds, one piece on the phone and on the computer. window.caracoleMessage.say(text, label, href):
+// the words, and one action at most, a link to this page (#song=ID, #sheet=sync, #tab=requests&job=N) or one of the
+// phone's app's own (/app/…, which the app answers itself); any other address is no action. A second say replaces
+// the first. It leaves by itself SAY_FOR ms after it shows (leaveAfter sets it: library.js, from the page's timers),
+// the count held while a pointer is over it or the focus is in it, and at once when its action is pressed. #song=ID
+// is no link: "caracole:song" (library.js openSong) opens that song's card. The region is always in the page, a
+// status, so each message is read once; no <dialog>, which the app's pull to sync would read as a layer open.
+(() => {
+  "use strict";
+  const region = document.getElementById("say");
+  const box = document.getElementById("say-box");
+  const text = document.getElementById("say-text");
+  const go = document.getElementById("say-go");
+  if (!region || !box || !text || !go) return;
+  let sayFor = 6000;
+  let timer = 0;
+  let pointed = false;
+  let focused = false;
+  const stop = () => {
+    clearTimeout(timer);
+    timer = 0;
+  };
+  const leave = () => {
+    stop();
+    box.hidden = true;
+    text.textContent = "";
+    go.textContent = "";
+    go.hidden = true;
+    go.removeAttribute("href");
+    document.body.classList.remove("saying");
+    document.documentElement.style.removeProperty("--say-h");
+  };
+  const count = () => {
+    stop();
+    if (!box.hidden && !pointed && !focused) timer = setTimeout(leave, sayFor);
+  };
+  // An action this page or the app answers: an address of this page's (#…), or the app's (/app/…).
+  const ours = (href) => typeof href === "string" && (href.startsWith("#") || href.startsWith("/app/"));
+  const say = (words, label, href) => {
+    text.textContent = String(words == null ? "" : words);
+    const acts = Boolean(label) && ours(href);
+    go.hidden = !acts;
+    go.textContent = acts ? String(label) : "";
+    if (acts) go.setAttribute("href", href);
+    else go.removeAttribute("href");
+    box.hidden = false;
+    document.body.classList.add("saying");
+    document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");
+    count();
+  };
+  const leaveAfter = (ms) => {
+    if (ms > 0 && ms < Infinity) sayFor = ms;
+  };
+  box.addEventListener("pointerenter", () => {
+    pointed = true;
+    stop();
+  });
+  box.addEventListener("pointerleave", () => {
+    pointed = false;
+    count();
+  });
+  box.addEventListener("focusin", () => {
+    focused = true;
+    stop();
+  });
+  box.addEventListener("focusout", (e) => {
+    if (e.relatedTarget instanceof Node && box.contains(e.relatedTarget)) return;
+    focused = false;
+    count();
+  });
+  go.addEventListener("click", (e) => {
+    const href = go.getAttribute("href") || "";
+    const song = /^#song=(\d+)$/.exec(href);
+    if (song) {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent("caracole:song", { detail: { id: Number(song[1]) } }));
+    }
+    pointed = false;
+    focused = false;
+    stop();
+    // A link of the page's own (#tab=…, #sheet=…) goes on, tabs.js and sync.js answering it: its href is still there
+    // as they read it, and the message leaves once they have.
+    setTimeout(leave, 0);
+  });
+  window.caracoleMessage = Object.freeze({ say, leaveAfter });
+})();
