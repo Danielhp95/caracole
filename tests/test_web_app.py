@@ -3442,3 +3442,9 @@ def test_an_artist_whose_songs_came_from_a_search_alone_still_offers_to_read_the
 def test_a_harmonica_page_of_thousands_of_digits_is_404_never_500(app):
     response = get(app, "/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/harmonica-" + "9" * 5000 + ".html")
     assert response.status == 404
+
+
+def test_a_message_pages_way_back_is_library(app):
+    response = get(app, "/no-such-page")
+    assert response.status == 404
+    assert '<a class="btn" href="/">Library</a>' in text(response)

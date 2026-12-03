@@ -488,7 +488,7 @@
     if (removing.has(id) || busy.has(id) || (asked && isActive(asked))) return null;
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn small", "Sheet from an audio file…");
+    const go = el("button", "btn small", "Sheet from an audio file");
     go.type = "button";
     go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
       " from an audio file");
@@ -1034,7 +1034,7 @@
     if (!LYRICS_SEARCH || s.status === "ignored" || s.status === "removed" || !freeToAsk(id)) return null;
     const panel = el("details", "lyrics-search");
     const summary = el("summary", null,
-      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name…");
+      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name");
     const why = el("div", "actions");
     why.hidden = true;
     const again = el("p", "hint lyrics-note");  // the route's words for a song asked anew under the name
@@ -1398,8 +1398,8 @@
     const go = el("button", "btn small icon remove");
     go.appendChild(glyph("trash"));
     go.type = "submit";
-    go.setAttribute("aria-label", "Remove " + String(s.title) + "…");
-    go.title = "Remove " + String(s.title) + "…";
+    go.setAttribute("aria-label", "Remove " + String(s.title));
+    go.title = "Remove " + String(s.title);
     form.appendChild(go);
     return form;
   };
@@ -2215,7 +2215,7 @@
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
     }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
     go.appendChild(glyph("book"));
-    go.title = "Add to a songbook…";
+    go.title = "Add to a songbook";
     return go;
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or

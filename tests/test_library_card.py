@@ -541,7 +541,7 @@ def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(co
               'note("forms", cardOf(lineOf("Hotel California")).querySelectorAll("form").length);')
     dom = run(conn, cfg, tmp_path, script)
     card, drawer = attribute_of(dom, "data-card"), attribute_of(dom, "data-drawer")
-    assert card["foot"] == ["Add to a songbook…"]  # no Fetch again, no Remove
+    assert card["foot"] == ["Add to a songbook"]  # no Fetch again, no Remove
     assert attribute_of(dom, "data-forms") == 0
     assert all("Use" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
     assert drawer["command"].startswith("caracole versions --keep-more ")
@@ -599,7 +599,7 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
     [sheet] = [r for r in rows if r["name"] == "Chords"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
-    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], rows[0]["visible"]
+    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook", "Remove Hotel California"], rows[0]["visible"]
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as
@@ -1311,8 +1311,8 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     assert foot["items"] == ["actions", "btn", "remove", "foot-sites"], foot
     names = [(i["words"], i["name"], i["title"]) for i in foot["icons"]]
     assert names == [("", "Fetch Hotel California by Eagles again", "Fetch again"),
-                     ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook…"),
-                     ("", "Remove Hotel California…", "Remove Hotel California…")], names
+                     ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook"),
+                     ("", "Remove Hotel California", "Remove Hotel California")], names
     assert all(w >= 44 and h >= 44 for w, h in (i["box"] for i in foot["icons"])), foot  # at every pointer
     assert foot["more"] is False, foot  # no ⋯, no menu, no info.json
     assert foot["red"] and foot["trash"] and foot["filled"] == "rgba(0, 0, 0, 0)", foot  # red, never filled at rest
@@ -1452,3 +1452,31 @@ def test_the_inbox_mark_is_in():
 
     inbox = icons.SOURCES[icons.INBOX]
     assert inbox.letters == "IN" and inbox.name == "your inbox"
+
+
+# --- no button ends in "…" ------------------------------------------------------------------------------------
+
+
+def test_no_button_of_a_card_ends_in_an_ellipsis(conn, cfg, tmp_path, monkeypatch):
+    import caracole.library_page as library_page
+
+    monkeypatch.setattr(library_page, "audio_member", lambda cfg: {"ok": True, "why": None, "limit": 1 << 20,
+                                                                   "too_big": "too big"})
+    hotel(conn, cfg)
+    add_song(conn, "Muse", "Hysteria")  # no human sheet: Sheet from an audio file, and Lyrics under another name
+    script = """const labels = [];
+    for (const title of ["Hotel California", "Hysteria"]) {
+      const card = cardOf(openCard(title));
+      for (const b of card.querySelectorAll("button, summary, a.btn, [role=button]")) {
+        if (b.classList.contains("line-busy")) continue;
+        for (const said of [b.textContent.trim(), b.title || "", b.getAttribute("aria-label") || ""]) {
+          if (said.endsWith("…")) labels.push(title + ": " + said);
+        }
+      }
+      const add = card.querySelector('[title^="Add to a songbook"]');
+      labels.push("seen: " + (add ? add.title : "none"));
+    }
+    note("labels", labels);"""
+    labels = attribute_of(run(conn, cfg, tmp_path, script, controls=WebControls(csrf="tok", guitar=True,
+                                                                                 lyrics_search=True)), "data-labels")
+    assert labels == ["seen: Add to a songbook", "seen: Add to a songbook"], labels

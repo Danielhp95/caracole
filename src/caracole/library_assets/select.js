@@ -52,7 +52,7 @@
   unfold.type = "button";
   unfold.setAttribute("aria-expanded", "false");
   unfold.setAttribute("aria-controls", form.id);
-  const unfoldText = el("span", "pick-open-text", "Make songbook…");
+  const unfoldText = el("span", "pick-open-text", "Make songbook");
   unfold.appendChild(unfoldText);
   const into = el("select", "pick-into");
   into.setAttribute("aria-label", "Into which songbook");
@@ -131,7 +131,7 @@
     submit.disabled = sending || !picked.length;
     const existing = into.value;
     submit.textContent = existing ? "Add to " + existing : "Make songbook";
-    unfoldText.textContent = submit.textContent + "…";
+    unfoldText.textContent = submit.textContent;
     nameLabel.hidden = Boolean(existing);
     command.hidden = true;
   };

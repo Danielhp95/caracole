@@ -250,7 +250,8 @@ def test_the_page_loads_nothing_and_credits_the_fingerings():
     html = page()
     assert html.count(LINK) == 1  # its icon, inline: a data: URI loads nothing
     shell = re.sub(r'<script type="application/json".*?</script>', "", html.replace(LINK, ""), flags=re.DOTALL)
-    assert not re.search(r"<(link|img|iframe|object|embed)\b|\bsrc=|@import|url\(", shell, re.IGNORECASE)
+    # The folds' chevron is a mask of a data: URI (base.css, viewer.css), which loads nothing either.
+    assert not re.search(r"<(link|img|iframe|object|embed)\b|\bsrc=|@import|url\((?!\"data:image/svg\+xml,)", shell, re.IGNORECASE)
     hrefs = re.findall(r'href="([^"]*)"', shell)
     assert [h for h in hrefs if "://" in h] == ["https://github.com/tombatossals/chords-db"]
     assert "MIT License" in html and "Private page: the lyrics and chords are other people's work." in html
