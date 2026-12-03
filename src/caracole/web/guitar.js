@@ -17,9 +17,11 @@
 // when the converter left parts of it out, which a line under the tracks counts (#gp-left). A tab with blocks with no
 // rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
 //
-// The header's ⋯ (#gp-more) holds the file (Download, a text tab's Text) and the view (Tab only, Score and tab); it
-// closes on a choice, a press outside it, or Escape inside it (its summary given the focus). The player floats at
-// the foot (#gp-pill): Play, an icon named and titled Pause while it plays, Stop (back to the start) and the tempo.
+// One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
+// Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
+// the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, one open
+// at a time; each closes on a choice, a press outside it, or Escape inside it (its summary given the focus). From
+// 1200 px (the viewer's wide break) the bar holds the slider and the track chips itself.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -29,19 +31,28 @@
     status.textContent = text;
     status.classList.toggle("failed", Boolean(failed));
   };
-  // ⋯: a press outside it or a choice in it closes it, and Escape inside it, which gives its summary the focus back.
+  // View and More: a press outside one or a choice in it closes it, and Escape inside it, which gives its summary the
+  // focus back; one opening closes the other.
   const more = $("gp-more");
-  const menuAway = (e) => { if (!more.contains(e.target)) more.open = false; };
-  more.addEventListener("toggle", () => {
-    if (more.open) document.addEventListener("click", menuAway, true);
-    else document.removeEventListener("click", menuAway, true);
-  });
-  more.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !more.open) return;
-    e.stopPropagation();
-    more.open = false;
-    more.querySelector("summary").focus();
-  });
+  const viewMenu = $("gp-view");
+  const menus = [more, viewMenu];
+  for (const menu of menus) {
+    const menuAway = (e) => { if (!menu.contains(e.target)) menu.open = false; };
+    menu.addEventListener("toggle", () => {
+      if (menu.open) {
+        for (const other of menus) if (other !== menu) other.open = false;
+        document.addEventListener("click", menuAway, true);
+      } else {
+        document.removeEventListener("click", menuAway, true);
+      }
+    });
+    menu.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !menu.open) return;
+      e.stopPropagation();
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    });
+  }
   $("gp-file").addEventListener("click", () => { more.open = false; });
   // An ⓘ (``id``): a button named ``name`` whose tap (Enter or Space), or a hovering pointer, shows ``words`` in a
   // popover beside it; the words are in the page all along, clipped while it is closed, so a screen reader hears them
@@ -132,7 +143,8 @@
     (settings, name) => new Worker(workerUrl, { name }),
     () => Promise.reject(new Error("no audio worklet on this page")));
 
-  const narrow = window.matchMedia("(max-width: 599px)");
+  const narrow = window.matchMedia("(max-width: 599px)");  // a phone: Tab only at first, drawn at 0.8
+  const wide = window.matchMedia("(min-width: 1200px)");  // the chips and the slider in the bar
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
   const views = Array.from(document.querySelectorAll("input[name=view]"));
   const tabOnly = () => (views.find((v) => v.checked) || {}).value !== "score";
@@ -284,7 +296,7 @@
       note.className = "gp-note";
       note.textContent = read.skipped === 1 ? "1 part of the tab is left out: it is below, as written."
         : read.skipped + " parts of the tab are left out: they are below, as written.";
-      $("gp-bar").after(note);
+      document.querySelector("header.gp-head").after(note);
       written.open = true;
     }
   }
@@ -318,12 +330,13 @@
   // keeps which are muted itself, none at first: a track the file saves muted (its playbackInfo says so) is
   // heard, alphaTab never applying that to the synthesizer, so it is shown as heard.
   //
-  // On a phone (guitar.css, under 600 px) the chips give way to one button, #tracks-open, which opens a sheet of
-  // the tracks, a modal <dialog>: a row each with a tick (shown), its name and kind, and a speaker (muted). The
-  // ticks only choose: the tracks ticked are drawn once, when the sheet closes, since alphaTab draws the whole
-  // score again for a change of tracks, which takes a moment on a phone. The page's one track shown can't be
-  // unticked. Done, a tap outside the sheet, Escape and Android's Back close it, and so does a screen widened past
-  // 599 px (a button pressed while the screen is wide opens nothing). Both are built whatever the screen, for a score of two tracks or more, and each shows by its width.
+  // Under 1200 px (guitar.css) the chips give way to the bar's Tracks, #tracks-open, which opens a sheet of the
+  // tracks, a modal <dialog>: a row each with a tick (shown), its name and kind, and a speaker (muted). The ticks only
+  // choose: the tracks ticked are drawn once, when the sheet closes, since alphaTab draws the whole score again for a
+  // change of tracks, which takes a moment on a phone. The page's one track shown can't be unticked. Done, a tap
+  // outside the sheet, Escape and Android's Back close it, and so does a screen widened to 1200 px (Tracks pressed
+  // while the screen is wide opens nothing). Both are built whatever the screen, for a score of two tracks or more,
+  // and each shows by its width; Tracks says "Tracks" alone (the sheet's ticks say which are shown).
   const HOLD = 450;
   const bar = $("tracks");
   const trackName = (track, index) => String(track.name || "").trim() || "Track " + (index + 1);
@@ -351,7 +364,7 @@
   };
   const buttons = [];  // each track's chip
   const rows = [];  // each track's row in the sheet, index for index with buttons
-  let opener = null;  // the button that opens the sheet, once built
+  const opener = $("tracks-open");  // the bar's Tracks, which opens the sheet
   const silenced = score.tracks.map(() => false);  // each track's mute, as this page set it
   const markMuted = () => buttons.forEach(({ item, button }, index) => {
     const muted = silenced[index];
@@ -367,10 +380,6 @@
     buttons.forEach(({ show }, index) => show.setAttribute("aria-pressed", String(shown.includes(index))));
     rows.forEach(({ tick }, index) => { tick.checked = shown.includes(index); });
     markMuted();
-    if (opener) {
-      opener.querySelector(".now").textContent = trackName(score.tracks[shown[0]], shown[0]) +
-        (shown.length > 1 ? " + " + (shown.length - 1) : "");
-    }
   };
   const showTracks = (indexes) => {
     shown = indexes;
@@ -459,6 +468,7 @@
     });
   });
   bar.hidden = score.tracks.length < 2;
+  opener.hidden = bar.hidden;
 
   let sheet = null;
   let pending = null;  // the tracks ticked while the sheet is open, in the score's order; none while it is shut
@@ -485,11 +495,11 @@
     }
     opener.setAttribute("aria-expanded", "false");
     if (ticked.join() !== shown.join()) showTracks(ticked);
-    // The button is hidden once the screen is wide: the focus goes to the chip of the first track shown instead.
-    (narrow.matches ? opener : buttons[shown[0]].show).focus();
+    // Tracks is hidden once the screen is wide: the focus goes to the chip of the first track shown instead.
+    (wide.matches ? buttons[shown[0]].show : opener).focus();
   };
   const openSheet = () => {
-    if (!narrow.matches) return;  // a button left from a phone's screen: a wide one has the chips
+    if (wide.matches) return;  // a wide screen has the chips
     if (pending && !sheet.open) closeSheet();  // Escape shut it, and its close event hasn't come yet
     if (pending) return;
     if (skip) {
@@ -513,22 +523,6 @@
     tick.disabled = shut;
   });
   if (!bar.hidden) {
-    opener = document.createElement("button");
-    opener.type = "button";
-    opener.id = "tracks-open";
-    opener.className = "btn tracks-open";
-    opener.setAttribute("aria-haspopup", "dialog");
-    opener.setAttribute("aria-expanded", "false");
-    for (const [cls, text] of [["now", ""], ["count", score.tracks.length + " tracks "]]) {
-      const span = opener.appendChild(document.createElement("span"));
-      span.className = cls;
-      span.textContent = text;
-    }
-    const arrow = opener.querySelector(".count").appendChild(document.createElement("span"));
-    arrow.setAttribute("aria-hidden", "true");  // a picture of the sheet's way, never read out
-    arrow.textContent = "\u25b4";
-    bar.after(opener);
-
     sheet = document.body.appendChild(document.createElement("dialog"));
     sheet.id = "tracks-sheet";
     sheet.className = "tracks-sheet";
@@ -598,8 +592,8 @@
         closeSheet();
       }
     });
-    // A screen that widens past a phone's has the chips, no sheet: it closes, its ticks drawn.
-    narrow.addEventListener("change", () => { if (!narrow.matches) closeSheet(); });
+    // A screen that widens to 1200 px has the chips, no sheet: it closes, its ticks drawn.
+    wide.addEventListener("change", () => { if (wide.matches) closeSheet(); });
   }
   mark();
   const titles = () => buttons.forEach(({ show, label, name }) => {
@@ -623,9 +617,9 @@
   api.playerStateChanged.on((e) => {
     const playing = e.state === lib.synth.PlayerState.Playing;
     if (ready && (playing || root.dataset.player !== "ready")) root.dataset.player = playing ? "playing" : "paused";
-    // Play is an icon: what a press does is its name and its tooltip, the viewer's ▶ or ❚❚ its picture.
+    // Play's word and its tooltip say what a press does, the viewer's ▶ or ❚❚ its picture.
     play.classList.toggle("playing", playing);
-    play.setAttribute("aria-label", playing ? "Pause" : "Play");
+    play.querySelector(".gp-w").textContent = playing ? "Pause" : "Play";
     play.title = playing ? "Pause" : "Play";
   });
   play.addEventListener("click", () => {
@@ -638,7 +632,10 @@
     }
     api.playPause();
   });
-  stop.addEventListener("click", () => api.stop());
+  stop.addEventListener("click", () => {  // Back to the start, in More
+    more.open = false;
+    api.stop();
+  });
   // The page takes no key: Space is the browser's (and Vimium's), and a focused button's own press, Play's among them.
 
   const tempo = $("tempo");
@@ -646,17 +643,20 @@
   tempo.addEventListener("input", () => {
     const percent = Math.min(125, Math.max(50, Number(tempo.value) || 100));
     tempoNow.textContent = percent + "%";
+    $("tempo-val").textContent = percent + "%";
+    $("tempo-open").title = "Tempo: " + percent + "%";
     api.playbackSpeed = percent / 100;
   });
   for (const view of views) {
     view.addEventListener("change", () => {
-      more.open = false;
+      viewMenu.open = false;
       say("Drawing the tab…");
       redraw();
     });
   }
   dark.addEventListener("change", redraw);
   narrow.addEventListener("change", () => { titles(); redraw(); });
+  wide.addEventListener("change", titles);  // the chips shown or hidden: a name cut short or not
 
   api.loadSoundFont(bytesOf(at.soundFont), false);
   api.renderScore(score, shown);

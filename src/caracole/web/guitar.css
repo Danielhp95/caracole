@@ -1,7 +1,8 @@
 /* caracole serve's Guitar Pro page (guitar_page.py), after base.css, laid out as the sheet viewer is: a header of
-   icons (‹ back to the song, the title and the artist's line, the sheet and ⋯ at its right), the tracks as chips
-   under it (on a phone, the button that opens the sheet of them), the score alphaTab draws, and the player floating
-   at the foot as the viewer's pill. Every icon a 44 px target, named and titled; the page's tokens, light and dark. */
+   icons (‹ back to the song, the title and the artist's line, the sheet at its right), the score alphaTab draws, and
+   one bar at the foot in the viewer's form (viewer.css .bar): Play, Tempo, Tracks, View and More, an icon over a word
+   each. Under 1200 px Tempo and Tracks open the slider and the sheet of tracks; from 1200 px the bar holds the slider
+   and the track chips. Every target 44 px; the page's tokens, light and dark. */
 .gp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px;
   padding: 6px 0 4px; }
 .gp-back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
@@ -19,20 +20,22 @@
   -webkit-tap-highlight-color: transparent; }
 .gp-icon::-webkit-details-marker { display: none; }
 .gp-icon:hover:not(:disabled) { background: var(--raised); }
-.gp-icon:focus-visible, .gp-back:focus-visible, .gp-go:focus-visible { outline: 3px solid var(--focus);
+.gp-icon:focus-visible, .gp-back:focus-visible, .gp-tool:focus-visible { outline: 3px solid var(--focus);
   outline-offset: -3px; }
 .gp-icon:disabled { color: var(--muted); cursor: default; }
 .gp-icon svg { width: 20px; height: 20px; fill: currentColor; }
 .gp-sheet svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
   stroke-linejoin: round; }
-/* ⋯'s menu: a popover under it, at its right; the file, then the view. */
-.gp-more { position: relative; }
+/* View's and More's menus: a popover over the bar, at the tool's right (below). */
 .gp-menu { position: absolute; z-index: 9; top: calc(100% + 4px); right: 0; display: grid; gap: 4px;
   min-width: 13rem; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
   background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
 .gp-menu-item { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-m);
   color: var(--text); font-weight: 600; text-decoration: none; }
-.gp-menu-item:hover { background: var(--raised); }
+.gp-menu-item:hover:not(:disabled) { background: var(--raised); }
+.gp-menu button.gp-menu-item { width: 100%; margin: 0; border: 0; background: none; font: inherit; font-weight: 600;
+  text-align: left; cursor: pointer; }
+.gp-menu button.gp-menu-item:disabled { color: var(--muted); cursor: default; }
 .gp-menu-item:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .gp-menu-head { padding: 6px 12px 2px; color: var(--muted); font-size: .78rem; font-weight: 700;
   letter-spacing: .04em; text-transform: uppercase; }
@@ -70,29 +73,50 @@
   .gp-tip:has(.gp-tip-btn:hover) .gp-tip-text { width: max-content; height: auto; margin: 0; padding: 8px 12px;
     overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }
 }
-/* Under the header, the tracks (not kept at the top: the player is at the foot). */
-.gp-bar { display: grid; gap: 8px; margin: 4px 0 0; }
-.gp-bar:has(> .gp-tracks[hidden]:only-child) { display: none; }
-/* The player, floating at the foot as the viewer's pill: Play in the accent, Stop, the tempo and its %. */
-.page.gp { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.gp-pill { position: fixed; z-index: 8; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom));
-  transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px);
-  box-sizing: border-box; padding: 3px 12px 3px 3px; border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--surface); color: var(--text); box-shadow: 0 2px 12px rgb(0 0 0 / .14);
-  font-variant-numeric: tabular-nums; }
-.gp-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
-  border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer;
+/* The bar at the foot, as the sheet viewer's (viewer.css .bar): fixed, on a background of its own, 63 px tall with
+   its padding and its line (--gp-foot), the page leaving room for it under the score. Each tool an icon over its
+   word (.bw's), the icons in a slot as tall as Play's disc; a tool open says its word in the accent. */
+:root { --gp-foot: calc(63px + env(safe-area-inset-bottom)); }
+.page.gp { padding-bottom: calc(var(--gp-foot) + 19px); }
+.gp-foot { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
+  padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border-top: 1px solid var(--border); background: var(--surface); color: var(--text);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / .06); }
+.gp-foot-in { display: flex; align-items: center; justify-content: space-around; gap: 4px; max-width: 728px;
+  margin: 0 auto; }
+.gp-tool, .gp-pop, .gp-tempo { flex: 1 1 0; min-width: 44px; max-width: 88px; }
+.gp-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  box-sizing: border-box; height: 54px; padding: 0; border: 0; border-radius: var(--radius-l); background: none;
+  color: var(--text); font: inherit; font-weight: 650; line-height: 1; cursor: pointer; list-style: none;
   -webkit-tap-highlight-color: transparent; }
-.gp-go:disabled { opacity: .55; cursor: default; }
-.gp-go > svg { grid-area: 1 / 1; width: 16px; height: 16px; fill: currentColor; }
-.gp-go .i-pause, .gp-go.playing .i-play { display: none; }
-.gp-go.playing .i-pause { display: block; }
-.gp-pill .gp-icon { flex: none; }
-.gp-pill .gp-icon svg { width: 16px; height: 16px; }
+.gp-pop > .gp-tool, .gp-tempo > .gp-tool { max-width: none; }
+.gp-tool::-webkit-details-marker { display: none; }
+.gp-tool:disabled { cursor: default; }
+.gp-tool > :first-child { flex: none; height: 34px; }
+.gp-tool svg { width: 16px; height: 16px; fill: currentColor; }
+.gp-w { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
+.gp-tool[aria-expanded="true"] .gp-w, details[open] > summary .gp-w { color: var(--accent); }
+.gp-val { display: grid; place-items: center; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Play: the viewer's ▶ or ❚❚ in a disc of the accent. */
+.gp-disc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent);
+  color: var(--on-accent); }
+.gp-disc svg { grid-area: 1 / 1; width: 16px; height: 16px; fill: currentColor; }
+.gp-play:disabled .gp-disc { opacity: .55; }
+.gp-play .i-pause, .gp-play.playing .i-play { display: none; }
+.gp-play.playing .i-pause { display: block; }
+@media (hover: hover) {
+  .gp-tool:hover:not(:disabled) { background: var(--raised); }
+}
+@media (pointer: coarse) {
+  .gp-tool { min-height: 48px; }
+}
+/* View's and More's menus open upward, over the bar. */
+.gp-pop { position: relative; }
+.gp-pop .gp-menu { top: auto; bottom: calc(100% + 8px); right: 0; }
 .tempo { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
 .tempo input { width: 9rem; min-width: 44px; height: 44px; margin: 0; accent-color: var(--accent); }
 .tempo output { min-width: 3.2em; color: var(--text); font-size: .9rem; font-weight: 600; }
-/* The tracks: chips wrapped on a wide screen; on a phone, one button that opens a sheet of them (below). Each is a chip of
+/* The tracks: chips in the bar on a wide screen; under it, Tracks opens a sheet of them (below). Each is a chip of
    two buttons, the speaker that mutes it and its name, which shows it (pressed: shown), and which a long press selects
    no text of. */
 .gp-tracks { display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
@@ -122,13 +146,9 @@
 .track.muted .mute .cross, .tracks-list .muted .mute .cross { display: inline; }
 .track.muted .show .name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .track.muted .show:not([aria-pressed="true"]) { color: var(--muted); }
-/* The phone's button and sheet, which a wide screen has none of (the phone block below shows the button). The sheet is
-   a modal dialog fixed to the bottom, at most 70 % of the screen, its list scrolling inside it, sliding up as it opens
-   (a moment, and none for a reader who asks for less motion). */
-.gp-bar .tracks-open { display: none; border-radius: var(--radius-pill); justify-content: space-between; gap: 12px; width: 100%; padding: 0 14px;
-  text-align: left; font-weight: 600; }
-.tracks-open .now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tracks-open .count { flex: none; color: var(--muted); font-size: .88rem; font-weight: 500; white-space: nowrap; }
+/* The sheet of tracks, which a wide screen has none of: a modal dialog fixed to the bottom, at most 70 % of the
+   screen, its list scrolling inside it, sliding up as it opens (a moment, and none for a reader who asks for less
+   motion). */
 .tracks-sheet { position: fixed; inset: auto 0 0 0; box-sizing: border-box; width: 100%; max-width: none; height: auto;
   max-height: 70vh; margin: 0; padding: 0; overflow: hidden; border: 0; border-top: 1px solid var(--border-strong);
   border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--surface); color: var(--text); }
@@ -168,14 +188,19 @@
 .at-cursor-beat { width: 3px; background: var(--accent); }
 .at-selection div { background: color-mix(in srgb, var(--focus) 18%, transparent); }
 .at-highlight * { fill: var(--accent); stroke: var(--accent); }
-/* A phone: the chips give way to the tracks' button; the tempo's slider takes what the pill leaves. */
+/* Under 1200 px the chips and the slider are behind Tracks and Tempo; from 1200 px they are in the bar. */
+@media (max-width: 1199.98px) {
+  .gp-tracks { display: none; }
+  #tempo-box:not([data-open]) .gp-panel { display: none; }
+}
+@media (min-width: 1200px) {
+  #tempo-open, #tracks-open { display: none; }
+  .gp-tempo { flex: none; max-width: none; }
+  /* The chips keep to one row, scrolling sideways in their own box: the bar's height never changes. */
+  .gp-tracks { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+}
 @media (max-width: 599px) {
   .gp-head h1 { font-size: 1.35rem; }
-  .gp-pill { left: 12px; right: 12px; transform: none; }
-  .tempo input { flex: 1 1 auto; width: auto; }
-  .tempo output { min-width: 2.7em; font-size: .85rem; }
-  .gp-tracks { display: none; }
-  .gp-bar .tracks-open { display: flex; }
 }
 /* alphaTab's shared rules, which it adds itself unless a page has a stylesheet named alphaTabStyle: this page
    has one, empty, so they are here, allowed with the rest of this stylesheet. */

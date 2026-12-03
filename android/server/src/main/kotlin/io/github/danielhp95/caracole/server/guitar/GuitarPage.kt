@@ -21,15 +21,16 @@ class AlphaTab(val name: String, val body: ByteArray, val integrity: String, val
  * caracole serve's for the same song, file and bundle (vectors/web/guitar.jsonl).
  *
  * At its top a header as the sheet viewer's: a ‹ back to the song in the library (`/#song=<id>`), the title, the
- * artist and the file it shows, the sheet viewer as an icon when the song has one, and ⋯ (the file itself, as a
- * download, and the view); under it the tracks, then the score, and the player floating at the foot (Play and Pause as
- * the viewer's icons, Stop, the tempo). The page holds the file's bytes (base64, in a `<script type="application/octet-stream">`
+ * artist and the file it shows, and the sheet viewer as an icon when the song has one; then the score, and one bar at
+ * the foot in the sheet viewer's form: Play (Pause while it plays), Tempo, Tracks (the chips from 1200 px, a sheet of
+ * them below it), View (Tab only or Score and tab) and More (the file itself, as a download, and Back to the start).
+ * The page holds the file's bytes (base64, in a `<script type="application/octet-stream">`
  * block, which nothing runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js),
  * all copied from caracole's own files at build time, and loads one thing: alphaTab's bundle, by its hash. Its policy
  * ([policy]) is that and nothing else. The files a song keeps are :core's GuitarFiles.of (inbox.guitar_files).
  *
  * A text tab (`tab.txt`, `gametab-N.txt`: :core's TextTabFiles.of) has the same page, `kind` "text": its bytes marked
- * `data-kind="text"`, which guitar.js converts with textab.js in the WebView (no Kotlin converter), its menu's "Text",
+ * `data-kind="text"`, which guitar.js converts with textab.js in the WebView (no Kotlin converter), More's "Text",
  * the file itself, and its own words where JavaScript is off.
  */
 object GuitarPage {
@@ -64,7 +65,7 @@ object GuitarPage {
      * guitar_page.build_page: the page for the Guitar Pro file at [path] (its library path, [label] naming it:
      * "Guitar Pro 1"), of the song [songId] ([title] by [artist]), its bytes [data]; [sheet], the library path of the
      * song's sheet viewer, when it has one; [libraryName], the library the server shows, on the file's line with its
-     * badge. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, its ⋯'s "Text", its own `<noscript>`
+     * badge. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, More's "Text", its own `<noscript>`
      * words).
      */
     fun build(title: String, artist: String, songId: Long, path: String, label: String, data: ByteArray, at: AlphaTab,
@@ -100,14 +101,11 @@ object GuitarPage {
             "<div class=\"gp-titles\"><h1>${esc(title)}</h1>\n<p class=\"gp-sub\">$subLine</p></div>\n" +
             "<nav class=\"gp-acts\" aria-label=\"This song\">\n" +
             acts +
-            "<details class=\"gp-more\" id=\"gp-more\"><summary class=\"gp-icon\" aria-label=\"More\" title=\"More\">" +
-            "$DOTS_GLYPH</summary>\n<div class=\"gp-menu\">\n$fileLink\n$VIEW</div></details>\n" +
             "</nav>\n</header>\n" +
-            BAR +
             "<p class=\"gp-status\" id=\"gp-status\" role=\"status\">Loading alphaTab…</p>\n" +
             "<div class=\"score\" id=\"score\"></div>\n" +
             "<noscript><p class=\"gp-status\">$noscript</p></noscript>\n" +
-            PILL +
+            FOOT_HEAD + fileLink + FOOT_TAIL +
             "</div>\n" +
             "<script type=\"application/octet-stream\" id=\"gp\"${if (text) " data-kind=\"text\"" else ""}>" +
             "${Base64.getEncoder().encodeToString(data)}</script>\n" +
@@ -126,28 +124,37 @@ object GuitarPage {
         "a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z\"/><path d=\"M14 2.5v5h5\"/><path d=\"M8.7 17a1.8 1.8 0 1 0 " +
         "3.6 0a1.8 1.8 0 1 0-3.6 0\"/><path d=\"M12.3 17v-6.2l2.7.9\"/></svg>"
 
-    /** guitar_page.DOTS_GLYPH: ⋯. */
-    private const val DOTS_GLYPH = "<svg class=\"dots\" viewBox=\"0 0 16 16\" aria-hidden=\"true\" focusable=\"false\">" +
-        "<circle cx=\"3\" cy=\"8\" r=\"1.5\"/><circle cx=\"8\" cy=\"8\" r=\"1.5\"/><circle cx=\"13\" cy=\"8\" r=\"1.5\"/></svg>"
-
-    /** guitar_page._VIEW: Tab only or Score and tab, in ⋯. */
+    /** guitar_page._VIEW: Tab only or Score and tab, in View. */
     private const val VIEW = """<fieldset class="view" id="view"><legend class="gp-menu-head">Show</legend>
 <label><input type="radio" name="view" value="tab"><span>Tab only</span></label>
 <label><input type="radio" name="view" value="score"><span>Score and tab</span></label></fieldset>
 """
 
-    /** guitar_page._BAR: the row of tracks. */
-    private const val BAR = """<div class="gp-bar" id="gp-bar">
-<div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
+    /** guitar_page._FOOT_HEAD: the bar at the foot, in the sheet viewer's form: Play, Tempo (its value, and the
+     * slider), the tracks' chips and Tracks, View, and More up to the file's link, which [build] writes before
+     * [FOOT_TAIL]. */
+    private const val FOOT_HEAD = """<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">
+<div class="gp-foot-in">
+<button type="button" class="gp-tool gp-play" id="play" title="Play" disabled><span class="gp-disc"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></span><span class="gp-w">Play</span></button>
+<div class="gp-tempo" id="tempo-box">
+<button type="button" class="gp-tool" id="tempo-open" title="Tempo: 100%" aria-expanded="false" aria-controls="tempo-panel"><span class="gp-val" id="tempo-val" aria-hidden="true">100%</span><span class="gp-w">Tempo</span></button>
+<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
+<output id="tempo-now" for="tempo">100%</output></label></div>
 </div>
+<div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
+<button type="button" class="gp-tool" id="tracks-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tracks-sheet" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.25h12v1.5H2zM2 7.25h12v1.5H2zM2 11.25h12v1.5H2z"/></svg><span class="gp-w">Tracks</span></button>
+<details class="gp-pop" id="gp-view"><summary class="gp-tool"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 1.5h10A1.5 1.5 0 0 1 14.5 3v10a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 13V3A1.5 1.5 0 0 1 3 1.5zM3 3v10h10V3zM4.5 5h7v1h-7zm0 2.5h7v1h-7zm0 2.5h7v1h-7z"/></svg><span class="gp-w">View</span></summary>
+<div class="gp-menu">
+""" + VIEW + """</div></details>
+<details class="gp-pop gp-more" id="gp-more"><summary class="gp-tool"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13.5" cy="8" r="1.6"/></svg><span class="gp-w">More</span></summary>
+<div class="gp-menu">
 """
 
-    /** guitar_page._PILL: the player at the foot, Play (Pause), Stop and the tempo. */
-    private const val PILL = """<div class="gp-pill" id="gp-pill" role="toolbar" aria-label="Playback">
-<button type="button" class="gp-go" id="play" aria-label="Play" title="Play" disabled><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
-<button type="button" class="gp-icon" id="stop" aria-label="Stop" title="Stop: back to the start" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
-<label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
-<output id="tempo-now" for="tempo">100%</output></label>
+    /** guitar_page._FOOT_TAIL: More's Back to the start, and the bar's end. */
+    private const val FOOT_TAIL = """
+<button type="button" class="gp-menu-item" id="stop" disabled>Back to the start</button>
+</div></details>
+</div>
 </div>
 """
 }

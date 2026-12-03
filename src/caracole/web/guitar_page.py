@@ -2,18 +2,19 @@
 played in the browser by alphaTab (alphatab.py).
 
 At its top, a header as the sheet viewer's: a ‹ back to the song in the library (``/#song=<id>``), the song's title,
-its artist, the file it shows and the library (its badge after it, a ``--label`` server's: no logo line says it); at
-its right the sheet viewer as an icon (when the song has one) and ⋯, a menu of the file itself (a download; a text
-tab's "Text") and the view, Tab only or Score and tab (tab only from the start on a screen under 600 px wide, where the tab is drawn at 0.8 of its size: three or four bars a line on a phone). Under
-it the score's tracks, laid out (guitar.js: the one it opens on, and how to show several; none for a score of one
-track): on a wide screen a chip each, a button that shows the track, pressed while it is shown, with a speaker on it
-that mutes it, and its instrument ("6 strings"), wrapping; on a screen under 600 px one button naming the track shown,
-which opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at once, its name
-and kind, and its speaker to mute it at once; the score is drawn once, when the sheet closes by Done, a tap outside,
-Escape or Back). Then the score, in the page's light or dark colours, and the player floating at the foot as the
-viewer's pill: Play (Pause while it plays: the viewer's own icons, named and titled so), Stop (back to the start) and
-the tempo (50 to 125 %, alphaTab's ``playbackSpeed``). No control has words of its own but the menu's; every icon is
-named and titled, and every target is 44 px each way at the least.
+its artist, the file it shows and the library (its badge after it, a ``--label`` server's: no logo line says it), and
+at its right the sheet viewer as an icon (when the song has one). Then the score, in the page's light or dark colours,
+which scrolls above one bar at the foot in the sheet viewer's form (``#gp-foot``), five tools, an icon over a word
+each: Play (Pause while it plays: the viewer's own icons in the accent's disc), Tempo (its value, "100%", over its
+word: the slider, 50 to 125 %, alphaTab's ``playbackSpeed``), Tracks, View (Tab only or Score and tab: tab only from
+the start on a screen under 600 px wide, where the tab is drawn at 0.8 of its size, three or four bars a line on a
+phone) and More (the file itself, a download or a text tab's "Text", and Back to the start). The score's tracks
+(guitar.js: the one it opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a
+chip each, a button that shows the track, pressed while it is shown, with a speaker on it that mutes it, and its
+instrument ("6 strings"); from 1200 px wide (the viewer's wide break) the bar holds the chips and the slider itself,
+and below it Tracks opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at
+once, its name and kind, and its speaker to mute it at once; the score is drawn once, when the sheet closes by Done, a
+tap outside, Escape or Back). Every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing
 runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js), and loads one thing:
@@ -26,7 +27,7 @@ no cookie and no way to ask caracole serve for anything but the bundle, which ca
 
 A text tab caracole keeps (``tab.txt``, ``gametab-N.txt``: ``build_page(kind="text")``) has the same page and
 scripts: its bytes are marked ``data-kind="text"``, and guitar.js reads them with textab.js into alphaTex, which
-alphaTab draws and plays, the tab as written beneath (guitar.js). Its menu's link is "Text", the file itself, which
+alphaTab draws and plays, the tab as written beneath (guitar.js). More's link is "Text", the file itself, which
 opens in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
 """
 
@@ -84,7 +85,7 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
     viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title.
     ``kind`` "text": a text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js;
-    its menu's link "Text", which opens the text, and its own words where JavaScript is off)."""
+    More's link "Text", which opens the text, and its own words where JavaScript is off)."""
     text = kind == "text"
     href = "/" + quote(path)
     acts = ""
@@ -115,14 +116,11 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         f'<div class="gp-titles"><h1>{escape(title)}</h1>\n<p class="gp-sub">{sub_line}</p></div>\n',
         '<nav class="gp-acts" aria-label="This song">\n',
         acts,
-        '<details class="gp-more" id="gp-more"><summary class="gp-icon" aria-label="More" title="More">'
-        f'{DOTS_GLYPH}</summary>\n<div class="gp-menu">\n{file_link}\n{_VIEW}</div></details>\n',
         "</nav>\n</header>\n",
-        _BAR,
         '<p class="gp-status" id="gp-status" role="status">Loading alphaTab…</p>\n',
         '<div class="score" id="score"></div>\n',
         f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',
-        _PILL,
+        _FOOT_HEAD, file_link, _FOOT_TAIL,
         "</div>\n",
         f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}>'
         f'{base64.b64encode(data).decode("ascii")}</script>\n',
@@ -131,32 +129,43 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
     ))
 
 
-# The header's icons, each drawn in the text's colour (guitar.css .gp-icon svg): the sheet, a page with its corner
-# folded and a note on it (the library's sheet glyph, rows.js); ⋯, three dots.
+# The header's icon, drawn in the text's colour (guitar.css .gp-icon svg): the sheet, a page with its corner folded
+# and a note on it (the library's sheet glyph, rows.js).
 SHEET_GLYPH = ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16'
                'a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5"/><path d="M8.7 17a1.8 1.8 0 1 0 '
                '3.6 0a1.8 1.8 0 1 0-3.6 0"/><path d="M12.3 17v-6.2l2.7.9"/></svg>')
-DOTS_GLYPH = ('<svg class="dots" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="3" cy="8" r="1.5"/>'
-              '<circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>')
 
-# Tab only or Score and tab, in ⋯ (the one place it is).
+
+# Tab only or Score and tab, in View (the one place it is).
 _VIEW = """<fieldset class="view" id="view"><legend class="gp-menu-head">Show</legend>
 <label><input type="radio" name="view" value="tab"><span>Tab only</span></label>
 <label><input type="radio" name="view" value="score"><span>Score and tab</span></label></fieldset>
 """
 
-# Under the header, the score's tracks (guitar.js fills it, or on a phone the button that opens their sheet).
-_BAR = """<div class="gp-bar" id="gp-bar">
-<div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
+# The bar at the foot, in the sheet viewer's form (viewer.css .bar): five tools, an icon over a word each. Play
+# (Pause while it plays: the viewer's own icons in the accent's disc); Tempo, its value over its word, which opens the
+# slider (from 1200 px the slider is in the bar itself); the tracks' chips (guitar.js fills them; shown from 1200 px)
+# and Tracks, the tool that opens their sheet below it; View, Tab only or Score and tab; More, the file
+# (``file_link``, written between the two halves) and Back to the start.
+_FOOT_HEAD = """<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">
+<div class="gp-foot-in">
+<button type="button" class="gp-tool gp-play" id="play" title="Play" disabled><span class="gp-disc"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></span><span class="gp-w">Play</span></button>
+<div class="gp-tempo" id="tempo-box">
+<button type="button" class="gp-tool" id="tempo-open" title="Tempo: 100%" aria-expanded="false" aria-controls="tempo-panel"><span class="gp-val" id="tempo-val" aria-hidden="true">100%</span><span class="gp-w">Tempo</span></button>
+<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
+<output id="tempo-now" for="tempo">100%</output></label></div>
 </div>
+<div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
+<button type="button" class="gp-tool" id="tracks-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tracks-sheet" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.25h12v1.5H2zM2 7.25h12v1.5H2zM2 11.25h12v1.5H2z"/></svg><span class="gp-w">Tracks</span></button>
+<details class="gp-pop" id="gp-view"><summary class="gp-tool"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 1.5h10A1.5 1.5 0 0 1 14.5 3v10a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 13V3A1.5 1.5 0 0 1 3 1.5zM3 3v10h10V3zM4.5 5h7v1h-7zm0 2.5h7v1h-7zm0 2.5h7v1h-7z"/></svg><span class="gp-w">View</span></summary>
+<div class="gp-menu">
+""" + _VIEW + """</div></details>
+<details class="gp-pop gp-more" id="gp-more"><summary class="gp-tool"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13.5" cy="8" r="1.6"/></svg><span class="gp-w">More</span></summary>
+<div class="gp-menu">
 """
-
-# The player, floating at the foot as the sheet viewer's pill: Play (Pause while it plays) with the viewer's own
-# icons, Stop (back to the start), the tempo.
-_PILL = """<div class="gp-pill" id="gp-pill" role="toolbar" aria-label="Playback">
-<button type="button" class="gp-go" id="play" aria-label="Play" title="Play" disabled><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
-<button type="button" class="gp-icon" id="stop" aria-label="Stop" title="Stop: back to the start" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
-<label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
-<output id="tempo-now" for="tempo">100%</output></label>
+_FOOT_TAIL = """
+<button type="button" class="gp-menu-item" id="stop" disabled>Back to the start</button>
+</div></details>
+</div>
 </div>
 """

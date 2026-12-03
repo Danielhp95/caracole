@@ -2,8 +2,8 @@
 shells set) and the synthetic score (helpers/guitar.py): it opens on the guitar's track, breaks no rule of its
 policy, loads nothing but alphaTab's bundle, lays the tracks out as buttons that show them and mute them one by one
 (by mouse, keyboard or finger), draws the score's header in the page's text colour, dark or light, cuts no part of
-the score at its top or its bottom, plays on a click or Space, and fits a phone with a compact bar; the library page's link
-opens it.
+the score at its top or its bottom, plays on a click or Space, and has one bar at its foot in the sheet viewer's
+form; the library page's link opens it.
 
 The Guitar Pro 3, 5 and GPX files of real songs were checked by hand against a library of copies (alphaTab reads
 them all); no real song's tab is a fixture in this public repository."""
@@ -149,7 +149,7 @@ def test_the_tracks_are_laid_out_as_buttons_and_a_tap_shows_one(served, tmp_path
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
-        assert page.js("document.querySelector('#gp-bar select, #gp-bar details')") is None
+        assert page.js("document.querySelector('#tracks select, #tracks details')") is None
         assert page.js("document.getElementById('tracks').hidden") is False
         # Each its name and its kind: its strings, the drums (which a track named so doesn't say twice), or no tab.
         assert page.js(f"{TRACKS}.map((t) => [...t.querySelector('.show').children].map((s) => s.textContent))") == [
@@ -247,8 +247,8 @@ FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFram
 
 def test_a_long_press_shows_a_track_beside_those_shown_on_a_touch_screen(served, tmp_path):
     _, url = served
-    # A wide touch screen: a phone has the sheet instead of the chips.
-    page = opened(tmp_path, url, width=800, height=1000, mobile=True)
+    # A wide touch screen: under 1200 px the sheet stands for the chips.
+    page = opened(tmp_path, url, width=1280, height=1000, mobile=True)
     try:
         assert page.wait(RENDERED, 30)
         # Held, the bass is shown beside the guitar, at once, the finger still down; let go, nothing more.
@@ -382,15 +382,19 @@ def test_play_starts_on_a_click_and_stop_stops(served, tmp_path):
         page.click("#play")
         assert page.wait("document.documentElement.dataset.player === 'playing'", 15)
         assert page.wait("window.caracoleGuitar.timePosition > 0", 15)
-        # Play is an icon, named and titled for what a press does: Pause while it plays.
-        assert page.js("document.getElementById('play').getAttribute('aria-label')") == "Pause"
+        # Play's word and its title say what a press does: Pause while it plays.
+        assert page.js("document.querySelector('#play .gp-w').textContent") == "Pause"
         assert page.js("document.getElementById('play').title") == "Pause"
         assert accessible_names(page, "#play") == ["Pause"]
         assert page.js("getComputedStyle(document.querySelector('#play .i-pause')).display") != "none"
         assert page.js("getComputedStyle(document.querySelector('#play .i-play')).display") == "none"
+        # Back to the start is in More, which it closes.
+        page.click("#gp-more > summary")
         page.click("#stop")
         assert page.wait("document.documentElement.dataset.player === 'paused'", 15)
-        assert page.js("document.getElementById('play').getAttribute('aria-label')") == "Play"
+        assert page.js("document.getElementById('gp-more').open") is False
+        assert page.js("document.querySelector('#play .gp-w').textContent") == "Play"
+        assert accessible_names(page, "#play") == ["Play"]
         assert page.js("getComputedStyle(document.querySelector('#play .i-play')).display") != "none"
         assert page.js("window.caracoleViolations") == []
         # The tempo: 50 to 125 %, alphaTab's playbackSpeed.
@@ -447,23 +451,21 @@ def test_a_phone_gets_the_tab_alone_with_no_sideways_scroll(served, tmp_path):
         assert page.js("window.caracoleGuitar.settings.display.staveProfile") == page.js("alphaTab.StaveProfile.Tab")
         assert page.js("window.caracoleGuitar.settings.display.scale") == 0.8
         assert page.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
-        # Every control a thumb's target (the chips are hidden: the tracks' button stands for them).
-        small = page.js("[...document.querySelectorAll('#gp-bar button, #gp-pill button,"
-                        " #gp-pill input[type=range], .gp-head a, .gp-head summary')]"
-                        ".filter((e) => !e.closest('#tracks'))"
+        # Every control shown a thumb's target (the chips are hidden: Tracks stands for them).
+        small = page.js("[...document.querySelectorAll('#gp-foot button, #gp-foot summary, .gp-head a')]"
+                        ".filter((e) => e.getClientRects().length)"
                         ".map((e) => e.getBoundingClientRect())"
                         ".filter((r) => r.height < 44 || r.width < 44).length")
         assert small == 0
-        # The bar under the header is the tracks' button alone; the player is one row, at the foot.
-        bar = page.js("document.getElementById('gp-bar').getBoundingClientRect().height")
-        assert bar <= 0.08 * 844, bar
         assert page.js("document.documentElement.dataset.track") == "1"
         assert page.js("scrollY") == 0
-        middles = page.js("[...document.querySelectorAll('#gp-pill > *')]"
+        # The bar's five tools are one row, at the foot.
+        middles = page.js("[...document.querySelectorAll('#play, #tempo-open, #tracks-open, #gp-view > summary,"
+                          " #gp-more > summary')]"
                           ".map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
-        assert len(middles) == 3 and max(middles) - min(middles) < 4, middles
-        # Score and tab, when asked for: in ⋯.
-        page.click("#gp-more > summary")
+        assert len(middles) == 5 and max(middles) - min(middles) < 4, middles
+        # Score and tab, when asked for: in View.
+        page.click("#gp-view > summary")
         page.click(".view label:nth-of-type(2)")
         assert page.wait("window.caracoleGuitar.settings.display.staveProfile === alphaTab.StaveProfile.Default")
         assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
@@ -491,13 +493,12 @@ def test_a_phone_s_tracks_are_one_button_that_opens_a_sheet(served, tmp_path):
     page = opened(tmp_path, url, **PHONE)
     try:
         assert page.wait(RENDERED, 30)
-        # The chips give way to one button under Play: the track shown, and how many there are.
+        # The chips give way to the bar's Tracks.
         assert page.js("getComputedStyle(document.getElementById('tracks')).display") == "none"
         opener = "document.getElementById('tracks-open')"
         assert page.js(f"getComputedStyle({opener}).display") != "none"
         assert page.js(f"{opener}.getBoundingClientRect().height") >= 44
-        assert page.js(f"{opener}.querySelector('.now').textContent") == "Lead guitar"
-        assert page.js(f"{opener}.querySelector('.count').textContent").startswith("5 tracks")
+        assert page.js(f"{opener}.querySelector('.gp-w').textContent") == "Tracks"
         assert page.js(f"{opener}.getAttribute('aria-haspopup')") == "dialog"
         assert page.js(f"{opener}.getAttribute('aria-expanded')") == "false"
         assert page.js(f"{SHEET}.open") is False
@@ -539,7 +540,7 @@ def test_a_phone_s_tracks_are_one_button_that_opens_a_sheet(served, tmp_path):
         assert page.wait("document.documentElement.dataset.track === '1,2'", 5)
         assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
         assert page.js("window.caracoleGuitar.tracks.map((t) => t.name)") == ["Lead guitar", "Bass"]
-        assert page.js(f"{opener}.querySelector('.now').textContent") == "Lead guitar + 1"
+        assert page.js(f"{opener}.querySelector('.gp-w').textContent") == "Tracks"
         # Unticked again: only that one.
         open_sheet(page)
         assert page.js(f"{ROWS}.map((r) => r.querySelector('input').checked)") == [False, True, True, False, False]
@@ -631,7 +632,7 @@ def test_a_sheet_open_as_the_screen_widens_closes_and_keeps_its_ticks(served, tm
         open_sheet(page)
         page.click(TICK.format(n=3))
         assert page.wait(f"{ROWS}[2].querySelector('input').checked", 5)
-        page.send("Emulation.setDeviceMetricsOverride", width=800, height=1000, deviceScaleFactor=1, mobile=True)
+        page.send("Emulation.setDeviceMetricsOverride", width=1280, height=1000, deviceScaleFactor=1, mobile=True)
         assert page.wait(f"!{SHEET}.open", 5)
         assert page.wait("document.documentElement.dataset.track === '1,2'", 5)
         assert page.wait(f"!({OURS})", 5)  # the entry goes with history.back(), which is asynchronous
@@ -736,15 +737,12 @@ def test_the_button_is_hidden_and_inert_while_the_screen_is_wide(served, tmp_pat
         page.close()
 
 
-def test_the_button_is_named_by_its_words_and_the_triangle_is_decoration(served, tmp_path):
+def test_the_tracks_tool_is_named_tracks(served, tmp_path):
     _, url = served
     page = opened(tmp_path, url, **PHONE)
     try:
         assert page.wait(RENDERED, 30)
-        name, = accessible_names(page, "#tracks-open")
-        assert "Lead guitar" in name and "5 tracks" in name, name
-        assert "\u25b4" not in name, name
-        assert page.js("document.querySelector('#tracks-open [aria-hidden=true]').textContent") == "\u25b4"
+        assert accessible_names(page, "#tracks-open") == ["Tracks"]
     finally:
         page.close()
 
@@ -905,7 +903,8 @@ def test_a_score_of_one_track_has_no_button_on_a_phone(cfg, conn, tmp_path):
             assert page.wait(RENDERED, 30)
             assert page.js("window.caracoleGuitar.score.tracks.length") == 1
             assert page.js("getComputedStyle(document.getElementById('tracks')).display") == "none"
-            assert page.js("document.getElementById('tracks-open')") is None
+            assert page.js("document.getElementById('tracks-open').hidden") is True
+            assert page.js("getComputedStyle(document.getElementById('tracks-open')).display") == "none"
             assert page.js("document.querySelector('dialog')") is None
         finally:
             page.close()
@@ -1018,10 +1017,12 @@ def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneat
         assert page.wait("document.documentElement.dataset.player === 'ready'", 30)
         page.click("#play")
         assert page.wait("document.documentElement.dataset.player === 'playing'", 30)
+        page.click("#gp-more > summary")
         page.click("#stop")
         assert page.wait("document.documentElement.dataset.player !== 'playing'", 30)
+        assert page.js("document.getElementById('gp-more').open") is False
         # The tempo and the view switch are the Guitar Pro page's own: a view's change draws it again.
-        page.click("#gp-more > summary")
+        page.click("#gp-view > summary")
         page.click(".view label:nth-of-type(1)")
         assert page.wait("Number(document.documentElement.dataset.rendered) >= 2", 30)
     finally:
@@ -1137,7 +1138,7 @@ def test_what_the_page_leaves_out_is_said_and_the_tab_as_written_opens(cfg, conn
         assert page.wait(RENDERED, 30)
         assert json.loads(page.js("document.documentElement.dataset.textab"))["skipped"] == left
         assert page.js("document.getElementById('gp-left').textContent") == said
-        assert page.js("document.getElementById('gp-left').previousElementSibling.id") == "gp-bar"
+        assert page.js("document.getElementById('gp-left').previousElementSibling.className") == "gp-head"
         assert page.js(f"{WRITTEN}.open") is True
         assert page.js("window.caracoleViolations") == []
     finally:
@@ -1161,15 +1162,16 @@ def test_a_tab_timed_in_part_says_even_eighths_where_it_gives_no_rhythm(cfg, con
 
 
 # Every icon-only control of the page: its box, its name for a screen reader and its tooltip.
-ICONS = """[...document.querySelectorAll('#play, #stop, .gp-back, .gp-sheet, #gp-more > summary')].map((e) => {
+ICONS = """[...document.querySelectorAll('.gp-back, .gp-sheet')].map((e) => {
   const r = e.getBoundingClientRect();
   return [e.id || e.className, Math.round(r.width), Math.round(r.height), e.getAttribute('aria-label') || '',
     e.title || ''];
 })"""
+FOOT = "document.getElementById('gp-foot')"
 
 
 @pytest.mark.parametrize("size, dark", [((390, 844, True), False), ((1280, 800, False), True)])
-def test_the_player_floats_at_the_foot_and_hides_none_of_the_score(served, tmp_path, size, dark):
+def test_the_foot_is_the_sheets_bar(served, tmp_path, size, dark):
     width, height, mobile = size
     _, url = served
     page = opened(tmp_path, url, width=width, height=height, mobile=mobile)
@@ -1177,29 +1179,30 @@ def test_the_player_floats_at_the_foot_and_hides_none_of_the_score(served, tmp_p
         if dark:
             page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
         assert page.wait(RENDERED, 30)
-        assert page.js("getComputedStyle(document.getElementById('gp-pill')).position") == "fixed"
-        pill = page.js("(() => { const r = document.getElementById('gp-pill').getBoundingClientRect();"
-                       " return [r.top, r.bottom, r.left, r.right]; })()")
-        assert height - 24 <= pill[1] <= height and pill[2] >= 0 and pill[3] <= width, pill
+        assert page.js(f"getComputedStyle({FOOT}).position") == "fixed"
+        top, bottom, left, right = page.js(f"(() => {{ const r = {FOOT}.getBoundingClientRect();"
+                                           " return [r.top, r.bottom, r.left, r.right]; })()")
+        assert abs(bottom - height) <= 1 and left == 0 and right == width, (top, bottom, left, right)
+        assert 60 <= bottom - top <= 70, bottom - top
         for name, w, h, label, title in page.js(ICONS):
             assert w >= 44 and h >= 44, (name, w, h)
             assert label and title, name
-        # The pill's Play in the page's accent, light or dark.
+        # Play's disc in the page's accent, light or dark.
         accent = page.js("(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)';"
                          " document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
-        assert page.js("getComputedStyle(document.getElementById('play')).backgroundColor") == accent
-        # Scrolled to the end, the score's last line is above the pill.
+        assert page.js("getComputedStyle(document.querySelector('#play .gp-disc')).backgroundColor") == accent
+        # Scrolled to the end, the score's last line is above the bar.
         page.js("scrollTo(0, document.documentElement.scrollHeight)")
         time.sleep(0.3)
-        bottom = page.js("document.getElementById('score').getBoundingClientRect().bottom")
-        top = page.js("document.getElementById('gp-pill').getBoundingClientRect().top")
-        assert bottom <= top, (bottom, top)
+        score = page.js("document.getElementById('score').getBoundingClientRect().bottom")
+        assert score <= page.js(f"{FOOT}.getBoundingClientRect().top"), score
+        assert page.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
 
 
-def test_the_menu_holds_the_file_and_the_view_and_closes_as_a_menu_does(served, tmp_path):
+def test_more_holds_the_file_and_closes_as_a_menu_does(served, tmp_path):
     _, url = served
     page = opened(tmp_path, url)
     try:
@@ -1208,16 +1211,49 @@ def test_the_menu_holds_the_file_and_the_view_and_closes_as_a_menu_does(served, 
         page.click("#gp-more > summary")
         assert page.js("document.getElementById('gp-more').open") is True
         assert page.js("document.getElementById('gp-file').textContent") == "Download"
+        assert page.js("document.getElementById('stop').textContent") == "Back to the start"
+        assert page.js("document.querySelector('#gp-more .view')") is None
         page.press("Escape")
         assert page.js("document.getElementById('gp-more').open") is False
         assert page.js("document.activeElement === document.querySelector('#gp-more > summary')") is True
         page.click("#gp-more > summary")
         page.click("#score")
         assert page.js("document.getElementById('gp-more').open") is False
+        # A choice closes it: Back to the start.
+        assert page.wait("!document.getElementById('stop').disabled", 30)
         page.click("#gp-more > summary")
+        page.click("#stop")
+        assert page.js("document.getElementById('gp-more').open") is False
+    finally:
+        page.close()
+
+
+def test_view_holds_tab_only_and_score_and_tab_and_closes_as_a_menu_does(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        view = "document.getElementById('gp-view')"
+        assert page.js(f"{view}.open") is False
+        page.click("#gp-view > summary")
+        assert page.js(f"{view}.open") is True
+        assert page.js("[...document.querySelectorAll('#gp-view .view label')].map((l) => l.textContent)") == [
+            "Tab only", "Score and tab"]
+        page.press("Escape")
+        assert page.js(f"{view}.open") is False
+        assert page.js("document.activeElement === document.querySelector('#gp-view > summary')") is True
+        page.click("#gp-view > summary")
+        page.click("#score")
+        assert page.js(f"{view}.open") is False
+        # One open at a time: More opening closes View.
+        page.click("#gp-view > summary")
+        page.click("#gp-more > summary")
+        assert page.js(f"{view}.open") is False and page.js("document.getElementById('gp-more').open") is True
+        page.press("Escape")
+        page.click("#gp-view > summary")
         page.click(".view label:nth-of-type(1)")
         assert page.wait("window.caracoleGuitar.settings.display.staveProfile === alphaTab.StaveProfile.Tab")
-        assert page.js("document.getElementById('gp-more').open") is False
+        assert page.js(f"{view}.open") is False
     finally:
         page.close()
 
