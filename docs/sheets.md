@@ -11,7 +11,7 @@ the song's folder and works offline.
 - If the key is awkward, **Easier shapes** suggests a capo.
 - Pick your instrument in **Instruments**, under **Sheet for**: guitar, ukulele (high G, low G, baritone), piano,
   harmonica, flute, recorder, tin whistle, low whistle or handpan. **Showing** opens any instrument's picture without
-  changing the sheet: the necks, the harps, a wind's fingerings, a whistle in the key you choose, the handpan's notes
+  changing the sheet: the necks, the piano's keyboards under its scale, the harps, a wind's fingerings, a whistle in the key you choose, the handpan's notes
   lit.
 - Tap a chord to hear it and see its shapes, its notes, a scale to solo over, and chords to play instead.
 - **Scroll** scrolls the song after a 3-second count. Touch the screen to pause. If the song has

@@ -17,6 +17,9 @@
   //                            scale and pentatonic (steps above the tonic), pentaName ("minor pentatonic"), tuning
   //                            (each open string, low first), box (the pentatonic shown), onSwitch(which): "scale"
   //                            or "penta", pressed}
+  //   keyKeys(spec)            the key's keyboard, the piano's pane's head, a <section class="kn pn-scale">: its scale,
+  //                            or its pentatonic, as dots on the keys from C4 to B5, the tonic marked; ``spec`` as
+  //                            keyNeck's, its tuning unused
   //   rail(aside, page)        draws the overlay into ``aside`` (the page's <aside class="necks">) on each draw(), the
   //                            pane Showing names, as the rail or as the sheet (page.sheet()), its scroll kept unless
   //                            Showing changed; the page shows or hides the aside itself. Returns {draw(), empty()
@@ -217,6 +220,50 @@
           cx: f === 0 ? left - 7 : left + (f - 0.5) * cell, cy: top + (last - s) * gap, r: step === 0 ? 4.2 : 3.2,
           "data-string": s, "data-fret": f }, root);
       }
+    }
+    return group;
+  };
+  // The key's keyboard, the piano's pane's head (viewer.js): its scale, or its pentatonic, on two octaves from C4 (MIDI
+  // 60 to 83), a dot on each of its keys, as on the neck: larger and dark on a white key, smaller and light on a black
+  // one, the tonic's in the accent's colour with a thin ring. ``spec`` as keyNeck's (its tuning unused); the same
+  // switch.
+  const keyKeys = (spec) => {
+    const box = Boolean(spec.box);
+    const steps = (box ? spec.pentatonic : spec.scale) || [];
+    const group = el("section", "kn pn-scale");
+    const penta = String(spec.pentaName || "pentatonic");
+    const head = el("p", "kn-name", group, spec.name + " " + (box ? penta : "scale"));
+    const chips = el("div", "chips kn-switch", group);
+    chips.dataset.f = "kn";
+    chips.appendChild(chip("Scale", !box, () => spec.onSwitch("scale")));
+    chips.appendChild(chip(penta.charAt(0).toUpperCase() + penta.slice(1), box, () => spec.onSwitch("penta")));
+    const BLACK = [1, 3, 6, 8, 10], white = 20, height = 48, blackWidth = 12, blackHeight = 30;
+    const root = svg("svg", { class: "kb scale", viewBox: "0 0 " + (14 * white + 1) + " " + (height + 1), role: "img",
+      "aria-label": head.textContent + ", tonic " + spec.tonicName + " marked" }, group);
+    const at = {};  // each key's middle and whether it is black
+    let k = 0;
+    for (let n = 60; n <= 83; n++) {
+      if (BLACK.indexOf(n % 12) >= 0) continue;
+      svg("rect", { class: "kb-white", x: k * white + 0.5, y: 0.5, width: white, height, rx: 1.2, "data-note": n }, root);
+      at[n] = { x: k * white + 0.5 + white / 2, black: false };
+      k += 1;
+    }
+    k = 0;
+    for (let n = 60; n <= 83; n++) {
+      if (BLACK.indexOf(n % 12) < 0) {
+        k += 1;
+        continue;
+      }
+      svg("rect", { class: "kb-black", x: k * white + 0.5 - blackWidth / 2, y: 0.5, width: blackWidth,
+        height: blackHeight, rx: 1, "data-note": n }, root);
+      at[n] = { x: k * white + 0.5, black: true };
+    }
+    for (let n = 60; n <= 83; n++) {
+      const step = mod12(n - spec.tonic);
+      if (steps.indexOf(step) < 0) continue;
+      const black = at[n].black;
+      svg("circle", { class: "kk-dot" + (black ? " black" : "") + (step === 0 ? " tonic" : ""), cx: at[n].x,
+        cy: black ? 22 : 38, r: black ? 4.5 : 5.5, "data-note": n }, root);
     }
     return group;
   };
@@ -709,5 +756,5 @@
       landing: () => aside.querySelector('.ov-pick[data-f="showing"]') || aside.querySelector(".ov-handle") || null });
   };
 
-  window.caracoleOverlay = Object.freeze({ NECKS, keyNeck, rail });
+  window.caracoleOverlay = Object.freeze({ NECKS, keyNeck, keyKeys, rail });
 })();

@@ -117,7 +117,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     overlay.js's `page` is `menus()`, `setSheetFor`, `setShowing`, `instrument(id)`. An instrument's pane is its own
     drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `instrumentPane`,
     `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
-    `data-inst`), else its necks, or the guitar's on one with neither (the piano); a shape picked on necks other than
+    `data-inst`), else its necks; the piano's pane: its key's scale on a keyboard (`keyKeys`), dots as on the neck,
+    then a grid of the chords' keyboards (viewer.js `pianoPane`, each the inversion the card picked where the piano is
+    Sheet for, the grid picking nothing; test_viewer_necks.py); a shape picked on necks other than
     the played instrument's is the rail's alone (`railAt`, by instrument); the rail, the sheet and the bar's buttons
     are named Instruments, its Hide "Hide instruments", whatever it holds, and a ``rail`` that throws leaves an empty
     pane (test_viewer_rail_instruments.py);

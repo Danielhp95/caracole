@@ -1192,6 +1192,18 @@ a.ver-main .ver-name { color: var(--accent); }
 .kn-dot.tonic { fill: var(--accent); }
 .kn-dot.open { fill: none; stroke: var(--muted); stroke-width: 1.4; }
 .kn-dot.open.tonic { stroke: var(--accent); }
+/* The piano's pane (viewer.js pianoPane): the key's scale on a keyboard taller than a chord's, its notes dots as on the
+   neck, dark on the white keys and light on the black ones, the tonic in the accent's colour with a thin ring
+   (overlay.js keyKeys); then the chords, a grid of small keyboards, each with its name. */
+.pn-scale svg.kb { width: 100%; }
+.kk-dot { fill: var(--kb-black); }
+.kk-dot.black { fill: var(--kb-white); }
+.kk-dot.tonic { fill: var(--accent); stroke: var(--kb-black); stroke-width: .8; }
+.pn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(92px * var(--nk)), 1fr));
+  gap: calc(10px * var(--nk)); padding: calc(12px * var(--nk)) 0 calc(10px * var(--nk)); }
+.pn-chord { margin: 0; min-width: 0; }
+.pn-chord svg.kb { width: 100%; }
+.pn-chord figcaption { font-weight: 650; font-size: .9em; }
 .sw.p0 { background: var(--p1); }
 .sw.p1 { background: var(--p2); }
 .sw.p2 { background: var(--p3); }

@@ -163,7 +163,7 @@ def test_the_rails_harmony_tab_is_fifteen_percent_larger_than_the_phones_its_lin
 
 
 @in_chromium
-def test_the_keys_neck_heads_harmony_but_on_the_piano_where_it_heads_the_guitars_necks(tmp_path, monkeypatch):
+def test_the_keys_neck_heads_harmony_but_on_the_piano_whose_pane_heads_with_its_keyboard(tmp_path, monkeypatch):
     kazoo(monkeypatch)
     first = "(() => { const g = document.querySelector('#necks .ov-pane > .kn'); return g && g.querySelector('.kn-name').textContent; })()"
     found = {}
@@ -174,8 +174,8 @@ def test_the_keys_neck_heads_harmony_but_on_the_piano_where_it_heads_the_guitars
             found[inst] = [guitar, b.js("document.getElementById('harmony-key').textContent"),
                            b.js("document.querySelector('#harmony .kn') && document.querySelector('#harmony .kn-name').textContent")]
     assert found["guitar"] == [None, "In the key of G (from the sheet).", "G scale"]
-    # On the piano the key is A, as it sounds; the guitar's necks, at its capo, play G shapes: their key's neck heads them.
-    assert found["piano"] == ["G scale", "In the key of A (from the sheet).", None]
+    # On the piano the key is A, as it sounds: its pane is headed by A's scale on a keyboard, and Harmony has no neck.
+    assert found["piano"] == ["A scale", "In the key of A (from the sheet).", None]
     # On an instrument that draws its own tab, no neck heads it: the guitar's key neck, at its capo, heads Harmony.
     assert found["kazoo"] == [None, "In the key of A (from the sheet).", "G scale"]
 

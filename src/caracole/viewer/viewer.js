@@ -1486,8 +1486,8 @@
   // changes the sheet. An instrument's pane: each chord the sheet shows, once, in the order it first comes (two chords
   // shown by one name are one; where Harmony has no key's neck of it, the key's neck first), with every position of it
   // along a neck and a legend naming them, on that instrument where the song would be played there (a ukulele's four
-  // strings), or the guitar's on one with no neck (the piano: then at the guitar's capo); where the instrument draws
-  // its pane itself (instruments.js rail: the winds), that drawing in its place (instrumentPane). Picking one, on the
+  // strings); the piano's, its key's scale on a keyboard over a grid of the chords' keyboards (pianoPane); where the
+  // instrument draws its pane itself (instruments.js rail: the winds), that drawing in its place (instrumentPane). Picking one, on the
   // neck or in the legend, on the instrument played makes it the shape the strip and the chord's card show, at every
   // place of that chord, kept with the rest (state.at); on another's necks it holds for the rail alone (railAt).
   // Harmonica: the harps for the song as it sounds (a harmonica takes no capo; a transposition moves every harp), the
@@ -1583,8 +1583,34 @@
     },
     setVariant: (v) => setVariant(v, it),
   });
-  // The pane of the instrument ``id`` (overlay.js's page.instrument): its own drawing; else the necks of a strings
-  // instrument, where it would play the song (shiftFor); else (the piano) the guitar's at its capo.
+  // The piano's pane, drawn here: the key's scale on a keyboard (overlay.js keyKeys), where the sheet has a key, then a
+  // grid of the chords the sheet shows, each once, on a small keyboard with its name, as the piano would play the song
+  // (shiftFor): the inversion the card picked where the piano is Sheet for, else root position. The grid picks nothing.
+  const pianoPane = (it) => ({ own: true, inst: String(it.id), name: String(it.tab || it.name || it.id),
+    full: String(it.name || it.id),
+    draw: (pane) => {
+      const played = it === inst(), s = played ? shift() : shiftFor(it);
+      if (key && data.keyScale) pane.appendChild(overlay.keyKeys(keySpec(s, it)));
+      const grid = document.createElement("div");
+      grid.className = "pn-grid";
+      for (const [c, rep, name] of shownOnce(s)) {
+        const list = shapesOf(rep, s, it).list;
+        const figure = document.createElement("figure");
+        figure.className = "pn-chord";
+        figure.dataset.name = name;
+        if (list.length) {
+          const chosen = Math.min(played ? state.at[c] || 0 : 0, list.length - 1);
+          figure.appendChild(kit.keyboard(list[chosen], name, true, list));
+        }
+        const caption = document.createElement("figcaption");
+        caption.textContent = name;
+        figure.appendChild(caption);
+        grid.appendChild(figure);
+      }
+      pane.appendChild(grid);
+    } });
+  // The pane of the instrument ``id`` (overlay.js's page.instrument): its own drawing; the piano's (pianoPane); else
+  // the necks of a strings instrument, where it would play the song (shiftFor).
   const instrumentPane = (id) => {
     const it = instOf(id);
     if (!drawn(it)) return null;
@@ -1599,6 +1625,7 @@
           }
         } };
     }
+    if (it.kind === "keys") return pianoPane(it);
     const necks = necksFor(it), played = necks === inst(), s = played ? shift() : shiftFor(necks);
     const chords = shownOnce(s).map(([c, rep, name]) => {
       const shapes = shapesOf(rep, s, necks);

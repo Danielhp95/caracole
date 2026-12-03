@@ -23,7 +23,7 @@ from caracole.viewer.voicings import load_voicings
 
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, harmony_tab, key, show, viewer as open_viewer, written
+from helpers.viewer_pages import click_at, harmony_tab, key, sheet_for, show, viewer as open_viewer, written
 
 pytestmark = CHROMIUM_MARKS
 
@@ -889,6 +889,65 @@ def test_a_song_with_no_key_has_no_keys_neck(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, "{title: T}\n{comment: V}\n[N.C.]made [Xq]up\n"), **DESKTOP) as b:
         seen = b.js(KEY_NECK)
     assert seen is None
+
+
+# --- the piano's pane ---------------------------------------------------------------------------------
+
+IN_AM = ("{title: In Am}\n{artist: Synthetic}\n{key: Am}\n{comment: Verse}\n"
+         "[Am]Made up [F]words to [C]sing a[G]long\n[Dm]more made [E7]up words [Am]here\n")
+MINOR = (0, 2, 3, 5, 7, 8, 10)
+# The piano's pane: its tab and instrument, its first child's class, the scale's name, its keyboard's keys and dots
+# (note, radius, black, tonic), each chord's figure (its name, its keyboard's lit keys), and whether it overflows.
+PIANO_PANE = """(() => {
+  const pane = document.querySelector('#necks .ov-pane');
+  const scale = pane.querySelector('.pn-scale'), svg = scale && scale.querySelector('svg.kb.scale');
+  return {tab: pane.dataset.tab, inst: pane.dataset.inst || null, first: pane.firstElementChild.className,
+    name: scale ? scale.querySelector('.kn-name').textContent : null,
+    label: svg ? svg.getAttribute('aria-label') : null, box: svg ? svg.getAttribute('viewBox') : null,
+    whites: svg ? svg.querySelectorAll('rect.kb-white').length : 0,
+    blacks: svg ? svg.querySelectorAll('rect.kb-black').length : 0,
+    dots: svg ? [...svg.querySelectorAll('circle.kk-dot')].map((c) => [Number(c.dataset.note), c.getAttribute('r'),
+      c.classList.contains('black'), c.classList.contains('tonic')]) : [],
+    chords: [...pane.querySelectorAll('.pn-grid > figure.pn-chord')].map((f) => [f.dataset.name,
+      f.querySelector('figcaption').textContent, f.querySelectorAll('svg.kb [data-role]').length]),
+    wide: [pane, ...pane.querySelectorAll('.pn-scale, .pn-grid, .pn-chord')].filter((e) => e.scrollWidth > e.clientWidth)
+      .map((e) => e.className),
+    sheetChords: [...new Set([...document.querySelectorAll('#sheet .c')].sort((a, b) => a.dataset.c - b.dataset.c)
+      .map((c) => c.textContent))],
+    hashInst: new URLSearchParams(location.hash.slice(1)).get('inst')};
+})()"""
+
+
+def scale_keys(tonic: int, steps: tuple[int, ...]) -> list[list]:
+    """The keys of a scale from C4 to B5 as PIANO_PANE reads its dots."""
+    return [[n, "4.5" if n % 12 in (1, 3, 6, 8, 10) else "5.5", n % 12 in (1, 3, 6, 8, 10), (n - tonic) % 12 == 0]
+            for n in range(60, 84) if (n - tonic) % 12 in steps]
+
+
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_the_pianos_pane_is_its_scale_over_a_grid_of_keyboards(tmp_path, size):
+    with open_viewer(tmp_path, written(tmp_path, IN_AM) + "#inst=piano", **size) as b:
+        show(b, "piano")
+        scale = b.js(PIANO_PANE)
+        b.click("#necks .pn-scale .chip:nth-of-type(2)")
+        penta = b.js(PIANO_PANE)
+        sheet_for(b, "guitar")
+        show(b, "piano")
+        from_guitar = b.js(PIANO_PANE)
+    assert scale["tab"] == "piano" and scale["inst"] == "piano" and scale["hashInst"] == "piano" and scale["first"] == "kn pn-scale"
+    assert scale["name"] == "Am scale" and scale["label"] == "Am scale, tonic A marked"
+    assert scale["box"] == "0 0 281 49" and scale["whites"] == 14 and scale["blacks"] == 10
+    assert scale["dots"] == scale_keys(9, MINOR)  # every key of the scale, two octaves
+    assert [d[0] for d in scale["dots"] if d[3]] == [69, 81]
+    assert penta["name"] == "Am minor pentatonic" and penta["dots"] == scale_keys(9, (0, 3, 5, 7, 10))
+    names = ["Am", "F", "C", "G", "Dm", "E7"]
+    assert [c[0] for c in scale["chords"]] == [c[1] for c in scale["chords"]] == names == scale["sheetChords"]
+    assert all(lit >= 3 for *_, lit in scale["chords"])  # each chord's keys lit, its bass marked
+    assert scale["wide"] == [] and penta["wide"] == []
+    # The guitar's sheet, the piano shown: the same grid, the sheet the guitar's still
+    assert from_guitar["inst"] == "piano" and from_guitar["hashInst"] is None and [c[0] for c in from_guitar["chords"]] == names
+    assert from_guitar["name"] == "Am minor pentatonic" and from_guitar["wide"] == []
+    assert from_guitar["sheetChords"] == names
 
 
 # --- in a songbook --------------------------------------------------------------------------------------

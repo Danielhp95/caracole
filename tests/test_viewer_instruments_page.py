@@ -284,8 +284,8 @@ RAIL = """(() => ({ shown: !document.getElementById('necks').hidden,
   names: [...document.querySelectorAll('#necks .nk-name')].map((n) => n.textContent) }))()"""
 
 
-def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_the_guitars_on_the_piano(tmp_path):
-    # Showing opens on the instrument's necks; on one with no neck (the piano), the guitar's.
+def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_keyboards_on_the_piano(tmp_path):
+    # Showing opens on the instrument's necks; on the piano, its key's scale over a grid of the chords' keyboards.
     with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
         guitar = b.js(RAIL)
         choose(b, "Ukulele")
@@ -293,6 +293,8 @@ def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_the_guitars_on_the_
         dots = b.js("[...document.querySelectorAll('#necks .nk')][0].querySelectorAll('circle[data-p]').length")
         choose(b, "Piano")
         piano = b.js(RAIL)
+        grid = b.js("[document.querySelector('#necks .ov-pane').firstElementChild.className, "
+                    "[...document.querySelectorAll('#necks .pn-chord figcaption')].map((f) => f.textContent)]")
         padding = b.js("getComputedStyle(document.body).paddingLeft")
     assert guitar["shown"] and set(guitar["strings"]) == {6} and guitar["button"]
     assert guitar["menus"] == ["Guitar", "Guitar"]
@@ -301,9 +303,9 @@ def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_the_guitars_on_the_
     shapes = chord_shapes(UKULELE, parse_chord("C"))
     assert dots == sum(sum(1 for f in p[0] if f != "x") for p in shapes)
     assert piano["shown"] and piano["button"] and padding != "0px"
-    # the guitar's necks, headed by the guitar's key neck: the piano has none of its own for the Harmony tab
-    assert piano["menus"] == ["Piano", "Piano"] and piano["strings"] == [6] + guitar["strings"]
-    assert piano["names"] == guitar["names"]  # the guitar's chords, as its capo names them
+    # no neck: the key's scale on a keyboard, then the song's chords, each on its own
+    assert piano["menus"] == ["Piano", "Piano"] and piano["strings"] == [] and piano["names"] == []
+    assert grid == ["kn pn-scale", SONG_CHORDS]
 
 
 
