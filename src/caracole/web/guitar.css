@@ -1,8 +1,9 @@
 /* caracole serve's Guitar Pro page (guitar_page.py), after base.css, laid out as the sheet viewer is: a header of
    icons (‹ back to the song, the title and the artist's line, the sheet at its right), the score alphaTab draws, and
    one bar at the foot in the viewer's form (viewer.css .bar): Play, Tempo, Tracks, View and More, an icon over a word
-   each. Under 1200 px Tempo and Tracks open the slider and the sheet of tracks; from 1200 px the bar holds the slider
-   and the track chips. Every target 44 px; the page's tokens, light and dark. */
+   each. Under 1200 px Tempo and Tracks open the slider and the sheet of tracks; from 1200 px the bar is one row of
+   pills, as the viewer's wide toolbar, holding the slider and the track chips. The head's second line, the artist and
+   the file, keeps to one line. Every target 44 px; the page's tokens, light and dark. */
 .gp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px;
   padding: 6px 0 4px; }
 .gp-back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;

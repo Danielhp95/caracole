@@ -14,15 +14,16 @@
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
 // in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
-// when the converter left parts of it out, which a line under the tracks counts (#gp-left). A tab with blocks with no
+// when the converter left parts of it out, which a line under the header counts (#gp-left). A tab with blocks with no
 // rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
 // Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
 // the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, and
 // under 1200 px Tempo a panel over the bar, one of the three open at a time; each closes on a choice, a press outside
-// it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar holds the slider
-// and the track chips itself.
+// it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar is one row and
+// holds the slider and the track chips itself, the chips scrolling sideways in their own box. Play scrolls nothing:
+// playing, the page moves only to bring the bar played back above the foot (follow).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -313,7 +314,7 @@
   }
   if (read) {
     // Where the rhythm is even eighths, an ⓘ at the end of the file's line (how the player reads it); how many
-    // parts of the tab were left out, in words under the tracks (something is missing: the tab as written then
+    // parts of the tab were left out, in words under the header (something is missing: the tab as written then
     // open).
     if (read.timed < read.blocks) {
       const sub = document.querySelector(".gp-sub");

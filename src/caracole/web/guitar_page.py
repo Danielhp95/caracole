@@ -2,8 +2,8 @@
 played in the browser by alphaTab (alphatab.py).
 
 At its top, a header as the sheet viewer's: a ‹ back to the song in the library (``/#song=<id>``), the song's title,
-its artist, the file it shows and the library (its badge after it, a ``--label`` server's: no logo line says it), and
-at its right the sheet viewer as an icon (when the song has one). Then the score, in the page's light or dark colours,
+its artist and the file it shows on one line (the artist cut short where it is too long, never the file; no library's
+name, which the tab's title and icon say), and at its right the sheet viewer as an icon (when the song has one). Then the score, in the page's light or dark colours,
 which scrolls above one bar at the foot in the sheet viewer's form (``#gp-foot``), five tools, an icon over a word
 each: Play (Pause while it plays: the viewer's own icons in the accent's disc), Tempo (its value, "100%", over its
 word: the slider, 50 to 125 %, alphaTab's ``playbackSpeed``), Tracks, View (Tab only or Score and tab: tab only from
@@ -11,10 +11,11 @@ the start on a screen under 600 px wide, where the tab is drawn at 0.8 of its si
 phone) and More (the file itself, a download or a text tab's "Text", and Back to the start). The score's tracks
 (guitar.js: the one it opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a
 chip each, a button that shows the track, pressed while it is shown, with a speaker on it that mutes it, and its
-instrument ("6 strings"); from 1200 px wide (the viewer's wide break) the bar holds the chips and the slider itself,
-and below it Tracks opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at
+instrument ("6 strings"); from 1200 px wide (the viewer's wide break) the bar is one row holding the chips (scrolling
+sideways in their own box) and the slider itself, and below it Tracks opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at
 once, its name and kind, and its speaker to mute it at once; the score is drawn once, when the sheet closes by Done, a
-tap outside, Escape or Back). Every target is 44 px each way at the least.
+tap outside, Escape or Back). Play scrolls nothing: playing, the page moves only to bring the bar played back above
+the foot (guitar.js ``follow``). Every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing
 runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js), and loads one thing:
@@ -83,7 +84,8 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
                sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp") -> str:
     """The page for the Guitar Pro file at ``path`` (its library path, ``label`` naming it: "Guitar Pro 1"), of the
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
-    viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title.
+    viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title
+    and icon alone.
     ``kind`` "text": a text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js;
     More's link "Text", which opens the text, and its own words where JavaScript is off)."""
     text = kind == "text"

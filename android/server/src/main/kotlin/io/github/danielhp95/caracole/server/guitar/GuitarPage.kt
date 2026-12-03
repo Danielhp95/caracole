@@ -21,9 +21,10 @@ class AlphaTab(val name: String, val body: ByteArray, val integrity: String, val
  * caracole serve's for the same song, file and bundle (vectors/web/guitar.jsonl).
  *
  * At its top a header as the sheet viewer's: a ‹ back to the song in the library (`/#song=<id>`), the title, the
- * artist and the file it shows, and the sheet viewer as an icon when the song has one; then the score, and one bar at
- * the foot in the sheet viewer's form: Play (Pause while it plays), Tempo, Tracks (the chips from 1200 px, a sheet of
- * them below it), View (Tab only or Score and tab) and More (the file itself, as a download, and Back to the start).
+ * artist and the file it shows on one line (no library's name: the tab's title and icon say it), and the sheet viewer
+ * as an icon when the song has one; then the score, and one bar at the foot in the sheet viewer's form: Play (Pause
+ * while it plays), Tempo, Tracks (a sheet of them; from 1200 px the bar is one row holding the slider and the chips),
+ * View (Tab only or Score and tab) and More (the file itself, as a download, and Back to the start).
  * The page holds the file's bytes (base64, in a `<script type="application/octet-stream">`
  * block, which nothing runs), its stylesheet (base.css, then guitar.css) and its scripts (textab.js, then guitar.js),
  * all copied from caracole's own files at build time, and loads one thing: alphaTab's bundle, by its hash. Its policy
@@ -64,8 +65,8 @@ object GuitarPage {
     /**
      * guitar_page.build_page: the page for the Guitar Pro file at [path] (its library path, [label] naming it:
      * "Guitar Pro 1"), of the song [songId] ([title] by [artist]), its bytes [data]; [sheet], the library path of the
-     * song's sheet viewer, when it has one; [libraryName], the library the server shows, on the file's line with its
-     * badge. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, More's "Text", its own `<noscript>`
+     * song's sheet viewer, when it has one; [libraryName], the library the server shows, in the tab's title and icon
+     * alone. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, More's "Text", its own `<noscript>`
      * words).
      */
     fun build(title: String, artist: String, songId: Long, path: String, label: String, data: ByteArray, at: AlphaTab,

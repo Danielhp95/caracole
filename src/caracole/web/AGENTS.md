@@ -10,13 +10,19 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
-    title and the artist's line, the file's and the library's name with its badge after them (`.gp-sub`: no logo line
-    says which library), `.gp-sheet` and `#gp-more` ⋯ at its right, its menu the file, `#gp-file`, and the
-    view, `#view`: the one place for Tab only and Score and tab), the tracks laid out as chips with their instrument
-    ("6 strings"), each muted on its own with `changeTrackMute`, and the player floating at the foot (`#gp-pill`:
-    `#play`, the viewer's `i-play`/`i-pause` paths, named and titled Play or Pause; `#stop`, back to the start; the
-    tempo), the owner's pick 1.c of 2026-12-01 (docs/superpowers/specs/2026-12-01-streamlined-look.md): no words on a
-    control but the menu's, every icon named and titled, 44 px;
+    title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
+    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right,
+    in `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
+    (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md
+    section 3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc,
+    its word and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in
+    `#tempo-panel`), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
+    only or Score and tab) and `#gp-more` (the file, `#gp-file`, and `#stop`, Back to the start: alphaTab's Pause
+    stops where it is). Under 1200 px Tempo, View and More open a panel or a popover over the bar, one at a time; from
+    1200 px (the viewer's wide break) the bar is one row of pills holding the slider and the track chips (`#tracks`,
+    each muted on its own with `changeTrackMute`, one row scrolling sideways in its own box, the track shown brought
+    into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js `follow`
+    (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between its top and the foot;
   - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;
@@ -26,12 +32,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
     is gone from the book…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
     303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
-    `#gp`, its menu's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
+    `#gp`, More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
     bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
     eighths, all or where no rhythm line: an ⓘ at the end of the file's line, `infoTip`, its words its button's
-    description) and `#gp-left` (the parts `skipped`, in words under the tracks, the details then open);
+    description) and `#gp-left` (the parts `skipped`, in words under the header, the details then open);
     nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
     notes' length in 192nds (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a
     `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the commonest block size, the tempo from a "BPM"

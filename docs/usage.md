@@ -3484,15 +3484,15 @@ versions (the line under the artist), and a songbook's set list has a guitar aft
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:
-‹ back to the song, the title and artist, then the sheet viewer and **⋯** as icons; ⋯ holds
-**Download** (a text tab's **Text**) and **Tab only** or **Score and tab**. Under the header are
-the file's **tracks**, a chip each with its instrument ("6 strings"). The player floats at the
-foot: **Play** (**Pause** while it plays), **Stop** (back to the start) and the tempo (50 to
-125 %), icons with a tooltip each.
-It starts on the first guitar track with a tab. Tap a track to show it instead, or Shift-, Ctrl-
-or ⌘-tap (press and hold on a touch screen) to add or remove it alongside others. Each track's
-speaker mutes it, even while playing. On a narrow screen the tracks are one button that opens a
-list with ticks. A track with no tab (piano, drums) shows as a score. A Power Tab file (`.ptb`)
+‹ back to the song, the title, the artist and the file on one line, then the sheet viewer as an
+icon. The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider,
+50 to 125 %), **Tracks**, **View** (Tab only or Score and tab) and **More** (Download, a text tab's
+Text, and Back to the start). On a screen 1200 px wide or more the bar holds the slider and the
+track chips itself. Playing, the page moves only to bring the bar played back into view.
+It starts on the first guitar track with a tab. **Tracks** opens a list of the file's tracks with
+ticks, each with its instrument ("6 strings"); on a wide screen each is a chip in the bar: tap one
+to show it instead, or Shift-, Ctrl- or ⌘-tap (press and hold on a touch screen) to add or remove
+it alongside others. Each track's speaker mutes it, even while playing. A track with no tab (piano, drums) shows as a score. A Power Tab file (`.ptb`)
 stays a download, since alphaTab can't read it.
 
 Nothing is written into the library. The file is read when you open the page, and only a file the
@@ -3506,15 +3506,15 @@ the file as a download.
 
 A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's `gametab-N.txt`,
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
-lines into notes in the browser and alphaTab plays them on one guitar track, with the same tempo,
-view and Play and Stop. Each note is an even eighth unless the tab gives a rhythm line (the letters
+lines into notes in the browser and alphaTab plays them on one guitar track, with the same bar at
+the foot. Each note is an even eighth unless the tab gives a rhythm line (the letters
 W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
 eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
 rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score,
 **The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
-are counted under the tracks ("2 parts of the tab are left out: they are below, as written."), the text
-open. **Text**, in the page's ⋯, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
+are counted under the header ("2 parts of the tab are left out: they are below, as written."), the text
+open. **Text**, in the bar's More, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
 `/guitar` of a text tab sends the browser to the text.
 
 #### Another caracole's sync
