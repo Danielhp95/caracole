@@ -4,7 +4,7 @@
 of chord necks shown or hidden (its tests are test_viewer_necks.py's); below 1200 px, in its place, the overlay's sheet
 up or down (test_viewer_overlay_sheet.py's); the text size; scrolling by itself, an arrow lit while it is on; and the
 rest of the settings, where All chord shapes is the strip's one switch. Each after the key says its word under its icon
-(Shapes, Text, Scroll, More). It slides away as you scroll down, and comes back when you scroll up, tap
+(Instruments, Text, Scroll, More). It slides away as you scroll down, and comes back when you scroll up, tap
 the page or reach the end. From 1200 px it is a toolbar under the song's title instead (test_viewer_toolbar.py). The
 tests that scroll and tap run in a Chromium of their own on real time (helpers/browser.py's ``Browser``).
 """
@@ -36,7 +36,7 @@ LONG = "{title: Long Song}\n{artist: Synthetic}\n{key: G}\n" + "".join(
     f"[G]Synthetic line [D]number {n} [Em]made up to [C]scroll by\n" for n in range(120))
 
 # The word under each bar button that has one (the key's line is its own).
-WORDS = [("necks-toggle", "Shapes"), ("necks-open", "Shapes"), ("size", "Text"), ("scroll", "Scroll"), ("more", "More")]
+WORDS = [("necks-toggle", "Instruments"), ("necks-open", "Instruments"), ("size", "Text"), ("scroll", "Scroll"), ("more", "More")]
 
 # The bar as you see it: there or not, slid away or not, and what it says.
 BAR = """(() => {
@@ -106,7 +106,7 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
         ("smaller", "Smaller text"), ("bigger", "Bigger text"), ("scroll", "Auto-scroll")]
     for id_, word in WORDS:
         assert re.search(rf'id="{id_}"[^>]*>(?:(?!</button>).)*<span class="bw">{word}</span></button>', controls), id_
-    assert re.search(r'id="necks-toggle" hidden title="Chord necks" aria-pressed="true"', controls)
+    assert re.search(r'id="necks-toggle" hidden title="Instruments" aria-pressed="true"', controls)
     assert re.search(r'id="more" title="Settings" aria-haspopup', controls)
     # Scrolling by itself, an arrow down to a line in a disc, never ▶, pressed while it is on.
     assert page._SCROLL_ICON in controls and "M4.5 2.4v11.2" not in controls
@@ -138,7 +138,7 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
             '</span>\n') in controls
     assert re.search(r'id="more"[^>]*aria-haspopup="dialog" aria-controls="panel" aria-expanded="false"', controls)
     # The neck opens the overlay's sheet, a dialog, below 1200 px (the script shows it there)
-    assert re.search(r'id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks"'
+    assert re.search(r'id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks"'
                      r' aria-expanded="false"', controls)
     # The settings keep the rest: the capo, the mode, the shapes, and Reset everything; the text size, the scrolling
     # and transposing (− and +, the key list) are the bar's: one way each.

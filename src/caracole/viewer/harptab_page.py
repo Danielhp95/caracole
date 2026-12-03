@@ -168,7 +168,7 @@ def build_harmonica_viewer(
     style, _ = _assets()
     own_style, script = _own_assets()
     body = (
-        '<aside class="necks" id="necks" hidden aria-label="Chord necks"></aside>\n'
+        '<aside class="necks" id="necks" hidden aria-label="Instruments"></aside>\n'
         + '<div class="page">\n'
         + head
         + article
@@ -510,7 +510,7 @@ def _footer(tab_file: str, url: str | None, *, placed: bool, change: bool = Fals
 # page.py's _CONTROLS), or in its place the neck, the overlay's sheet opened or closed (below 1200 px, as the
 # viewer's); ♪, each hole's note on it in its place (pressed while it shows); Aa, the text size and the theme in a box beside it;
 # the viewer's arrow down to a line (page.py's _SCROLL_ICON), scrolling by itself, pressed while it is on. Each after
-# the harp has its word under its icon, as the viewer's: Shapes, Notes, Text, Scroll. A tab shown as written has the
+# the harp has its word under its icon, as the viewer's: Instruments, Notes, Text, Scroll. A tab shown as written has the
 # overlay's buttons, Aa and Scroll alone.
 _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-label="Controls">
 <div class="bar-in">
@@ -519,8 +519,8 @@ _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-labe
 <output class="now" id="harp-now" for="h-down h-up"><span class="k" id="harp-name"></span><span class="d" id="harp-why"></span></output>
 <button type="button" class="step" id="h-up" aria-label="Harp up a semitone">+</button>
 </span>
-<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Chord necks" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Shapes</span></button>
-<button type="button" class="tool necks-open" id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Shapes</span></button>
+<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
+<button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool notes" id="notes" aria-pressed="false"><span class="ic" aria-hidden="true">♪</span><span class="bw">Notes</span></button>
 <span class="size-box" id="size-box">
 <button type="button" class="tool" id="size" aria-label="Text size" aria-expanded="false" aria-controls="sizes"><span class="ic" aria-hidden="true">Aa</span><span class="bw">Text</span></button>

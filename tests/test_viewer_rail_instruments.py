@@ -99,7 +99,7 @@ NAMES = """[document.getElementById('necks').getAttribute('aria-label'),
   document.getElementById('necks-toggle').title, document.getElementById('necks-open').title]"""
 
 
-def test_the_rail_and_the_sheet_are_named_for_what_they_hold(tmp_path, monkeypatch):
+def test_the_rail_and_the_sheet_are_named_instruments_whatever_they_hold(tmp_path, monkeypatch):
     kazoo(monkeypatch)
     url = written(tmp_path, SONG)
     with open_viewer(tmp_path, url + "#inst=kazoo", **DESKTOP) as b:
@@ -110,9 +110,8 @@ def test_the_rail_and_the_sheet_are_named_for_what_they_hold(tmp_path, monkeypat
         b.click("#necks-open")
         assert b.wait("document.querySelector('#necks[data-sheet]') !== null")
         phone = b.js(NAMES)
-    assert own == ["Kazoo and harps", "Hide kazoo and harps", "Kazoo and harps", "Kazoo and harps"]
-    assert guitar == ["Chord necks", "Hide necks", "Chord necks", "Necks and harps"]  # as today
-    assert phone[0] == "Kazoo and harps" and phone[3] == "Kazoo and harps"
+    assert own == guitar == ["Instruments", "Hide instruments", "Instruments", "Instruments"]  # one name
+    assert phone[0] == phone[3] == "Instruments"
 
 
 def test_on_a_phone_the_sheet_opens_on_the_own_tab(tmp_path, monkeypatch):

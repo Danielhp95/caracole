@@ -1,7 +1,7 @@
 {
 "#necks": {
 "html": [
-"<aside class=\"necks top\" id=\"necks\" aria-label=\"Necks and harps\" data-sheet=\"half\" role=\"dialog\">",
+"<aside class=\"necks top\" id=\"necks\" aria-label=\"Instruments\" data-sheet=\"half\" role=\"dialog\">",
 "<header class=\"nk-head\">",
 "<button class=\"ov-handle\" type=\"button\" aria-label=\"Full screen\" aria-pressed=\"false\" aria-controls=\"necks\">",
 "<span class=\"ov-grip\" aria-hidden=\"true\">",

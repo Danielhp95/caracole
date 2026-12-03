@@ -530,6 +530,8 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .bar .necks-toggle:not([hidden]) ~ .necks-open, .bar .necks-toggle:not([hidden]) ~ .size-box,
 .bar .necks-open:not([hidden]) ~ .size-box { margin-left: 0; }
 .bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
+/* Instruments, a longer word than a 44 px box holds: the button as wide as its word, a little room each side. */
+.bar .necks-toggle, .bar .necks-open { width: auto; padding: 0 3px; }
 .bar .necks-toggle[aria-pressed="true"], .bar .necks-open[aria-expanded="true"] { background: var(--accent-soft);
   color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* A phone: the tools side by side with no gap (each 44 px, its icon in the middle) and the bar closer to

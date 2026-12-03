@@ -1651,15 +1651,13 @@
   const drawNecks = () => {
     // Full screen hides the sheet, as it does the rail: open under it, it is back with the controls.
     const can = railCan(), on = railOn(), phone = sheetCan() && sheetAt !== null && !doc.dataset.full;
-    // Named for what the rail holds: an instrument's own tab and the harps, else the necks (overlay.js names the rest).
-    const held = ownRail() ? String(inst().name || inst().id) + " and harps" : null;
     if (necksButton) {
-      necksButton.title = held || "Chord necks";
+      necksButton.title = "Instruments";  // one name, whatever the rail holds (overlay.js names the rest)
       necksButton.hidden = !can;
       necksButton.setAttribute("aria-pressed", on ? "true" : "false");
     }
     if (sheetButton) {
-      sheetButton.title = held || "Necks and harps";
+      sheetButton.title = "Instruments";
       sheetButton.hidden = !sheetCan();
       sheetButton.setAttribute("aria-expanded", phone ? "true" : "false");
     }

@@ -821,7 +821,7 @@ def _song_html(sheet: Sheet, suffix: str = "", named: str = "", *, credit: bool 
     return (
         (_NOTICE if sheet.auto else "")
         + (_CREDIT if credit else "")
-        + f'<aside class="necks" id="necks{suffix}" hidden aria-label="Chord necks"></aside>\n'
+        + f'<aside class="necks" id="necks{suffix}" hidden aria-label="Instruments"></aside>\n'
         + f'<div class="strip" id="strip{suffix}" hidden></div>\n'
         + f'<article class="sheet" id="sheet{suffix}"{lang}>\n{_sheet_html(sheet)}</article>\n'
     )
@@ -998,7 +998,7 @@ def _words(text: str) -> list[str]:
 # is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); Aa, the text size in a box
 # beside it; an arrow down to a line in a disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on
 # (counting down, scrolling or paused: viewer.js); ⋯, the rest of the settings, where All chord shapes is the strip's
-# one switch. Each of those after the key has its word under its icon (``bw``: Shapes, Text, Scroll, More), which
+# one switch. Each of those after the key has its word under its icon (``bw``: Instruments, Text, Scroll, More), which
 # its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
 # titles; Aa and Scroll keep a name that holds their word (Text size, Auto-scroll).
 # The pill steers the scroll once it starts, above the bar's place, the bar out of the way while the song moves: its
@@ -1087,8 +1087,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <button type="button" class="now" id="key-now" aria-haspopup="dialog" aria-controls="key-list" aria-expanded="false"><span class="k" aria-hidden="true"></span><span class="d" aria-hidden="true"></span><span class="vh" id="key-full"></span></button>
 <button type="button" class="step" id="t-up" aria-label="Up a semitone">+</button>
 </span>
-<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Chord necks" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Shapes</span></button>
-<button type="button" class="tool necks-open" id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Shapes</span></button>
+<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
+<button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
 <span class="size-box" id="size-box">
 <button type="button" class="tool" id="size" aria-label="Text size" aria-expanded="false" aria-controls="sizes"><span class="ic" aria-hidden="true">Aa</span><span class="bw">Text</span></button>
 <span class="sizes" id="sizes" hidden>

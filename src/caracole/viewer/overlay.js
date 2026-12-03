@@ -31,9 +31,8 @@
   //                            chosen (the one played)}], each chord shown once, in the order it first comes};
   //                            or, where the instrument played draws the tab itself (instruments.js ``rail``),
   //                            {own: true, inst (its id), name (the tab's), full (its name), draw(pane) (fills the
-  //                            tab's div.ov-pane, marked data-inst)}: the tab keeps its id, "guitar", and the rail,
-  //                            the sheet and Hide are named for what they hold ("Flute and harps", "Hide flute and
-  //                            harps")
+  //                            tab's div.ov-pane, marked data-inst)}: the tab keeps its id, "guitar"; the rail and
+  //                            the sheet are "Instruments", Hide "Hide instruments", whatever they hold
   //     harmonica()            the Harmonica tab: {key: null, none (a line: why there is no harp), plain (or null: a
   //                            harp to show the notes of, {name, tonic, names, holes})}, or the song's key as it sounds,
   //                            the harp tables (harp.py) for the mode played, the chords and the harp chosen:
@@ -55,7 +54,7 @@
   //     hide()                 the rail's Hide pressed
   //     sheet()                null for the rail; "half" or "full" for the phone's sheet, open at half the screen or
   //                            the whole of it: drawn with its handle (half to whole and back) and ✕ in place of
-  //                            Hide, and named a dialog ("Necks and harps", data-sheet: viewer.css)
+  //                            Hide, and named a dialog ("Instruments", data-sheet: viewer.css)
   //     grow()                 the sheet's handle pressed
   //     close()                the sheet's ✕ pressed
   //   The page draws the rail again after each of these (draw()). A step is a note as semitones above the tonic,
@@ -495,15 +494,12 @@
   };
 
   // --- the rail, or the phone's sheet -------------------------------------------------------------------------------
-  const SHEET = "Necks and harps";  // the sheet's name, as the bar's neck button's title says it
+  const SHEET = "Instruments";  // the sheet's name, as the bar's neck button's title says it
   const rail = (aside, page) => {
     const ui = { tab: page.first === "harmonica" ? "harmonica" : "guitar", hk: 0, draw: () => draw() };
-    const railName = aside.getAttribute("aria-label") || "Chord necks";
+    const railName = aside.getAttribute("aria-label") || "Instruments";
     const sheetNow = () => (typeof page.sheet === "function" ? page.sheet() : null);
     let slim = null, circle = null, head = null;
-    // What the rail and the sheet hold, by name, while the first tab is the instrument played's own drawing ("Flute
-    // and harps"); null while it is a neck's: the rail is "Chord necks", the sheet "Necks and harps", Hide "Hide necks".
-    let held = null;
     // The tabs, in the page's order: Guitar named for the instrument whose necks it shows, then Harmony, the page's.
     const tabsOf = (guitar) => {
       const both = [["guitar", guitar ? guitar.name || "Guitar" : null], ["harmonica", "Harmonica"]]
@@ -551,7 +547,7 @@
       } else {
         const hide = el("button", "nk-hide", row);
         hide.type = "button";
-        hide.setAttribute("aria-label", held ? "Hide " + held.charAt(0).toLowerCase() + held.slice(1) : "Hide necks");
+        hide.setAttribute("aria-label", "Hide instruments");
         hide.setAttribute("aria-controls", aside.id);
         svg("path", { d: SIDEBAR, "fill-rule": "evenodd" }, svg("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, hide));
       }
@@ -592,7 +588,6 @@
         : active && active.classList.contains("ov-change") ? "ring" : null;
       const scrolled = aside.scrollTop;
       const guitar = page.guitar();
-      held = guitar && guitar.own ? guitar.full + " and harps" : null;
       const tabs = tabsOf(guitar);
       if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
       const m = ui.tab === "harmonica" ? page.harmonica() : null;
@@ -600,7 +595,7 @@
       if (how) {
         aside.dataset.sheet = how;
         aside.setAttribute("role", "dialog");
-        aside.setAttribute("aria-label", held || SHEET);
+        aside.setAttribute("aria-label", SHEET);
       } else {
         unmark();
       }
@@ -635,7 +630,7 @@
     const unmark = () => {
       delete aside.dataset.sheet;
       aside.removeAttribute("role");
-      aside.setAttribute("aria-label", held || railName);
+      aside.setAttribute("aria-label", railName);
     };
     const empty = () => {
       slim = circle = head = null;

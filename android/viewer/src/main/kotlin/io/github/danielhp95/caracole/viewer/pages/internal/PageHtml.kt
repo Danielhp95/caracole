@@ -111,7 +111,7 @@ internal object PageHtml {
         val lang = if (Normalize.hasHan(named + sheet.title + texts(sheet).joinToString(""))) " lang=\"zh\"" else ""
         return (if (sheet.auto) PageConstants.NOTICE else "") +
             (if (credit) PageConstants.CREDIT else "") +
-            "<aside class=\"necks\" id=\"necks$suffix\" hidden aria-label=\"Chord necks\"></aside>\n" +
+            "<aside class=\"necks\" id=\"necks$suffix\" hidden aria-label=\"Instruments\"></aside>\n" +
             "<div class=\"strip\" id=\"strip$suffix\" hidden></div>\n" +
             "<article class=\"sheet\" id=\"sheet$suffix\"$lang>\n${sheetHtml(sheet)}</article>\n"
     }

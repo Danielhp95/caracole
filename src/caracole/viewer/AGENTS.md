@@ -109,9 +109,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     Harmonica first, the tab shown kept for that page alone (test_viewer_overlay.py). The first is the instrument's own
     drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `ownRail`,
     `guitarTab`'s own form, overlay.js `draw`, the pane marked `data-inst`), named by the entry's ``tab``, else its
-    necks, or the guitar's on one with neither (the piano, the harmonica); with an own tab the rail, the sheet, Hide
-    and the bar's buttons are named for what they hold ("Flute and harps", "Hide flute and harps"), and a ``rail``
-    that throws leaves an empty pane (test_viewer_rail_instruments.py);
+    necks, or the guitar's on one with neither (the piano, the harmonica); the rail, the sheet and the bar's buttons
+    are named Instruments, its Hide "Hide instruments", whatever it holds, and a ``rail`` that throws leaves an empty
+    pane (test_viewer_rail_instruments.py);
   - Harmony (D12 B), a sheet's with a key (viewer.js `hasHarmony`, where the settings' Harmony row was: no Harmony
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
     (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the Guitar tab where the necks are the instrument

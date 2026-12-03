@@ -100,10 +100,10 @@ def test_the_bars_neck_opens_the_overlay_as_a_sheet_over_half_the_screen(tmp_pat
         rest(b)
         scrolled = [b.js("scrollY"), sheet(b)]
     assert not closed["open"] and closed["button"] and closed["expanded"] == "false" and closed["controls"] == "necks"
-    assert closed["buttonWord"] == "Shapes" and closed["buttonTitle"] == "Necks and harps" and not closed["rail"]
+    assert closed["buttonWord"] == "Instruments" and closed["buttonTitle"] == "Instruments" and not closed["rail"]
     assert half["open"] and half["visible"] and half["at"] == "half" and half["expanded"] == "true"
     # A dialog, not a modal one: the song stays within reach
-    assert half["role"] == "dialog" and half["named"] == "Necks and harps" and half["modal"] is None
+    assert half["role"] == "dialog" and half["named"] == "Instruments" and half["modal"] is None
     assert half["barShown"] and half["bottom"] == half["barTop"]  # on the bar, which stays
     assert 0.45 * half["screen"] <= half["height"] <= 0.6 * half["screen"]  # about half the screen
     assert (half["left"], half["right"]) == (0, half["client"]) and not half["sideways"] and half["inside"]
@@ -387,7 +387,7 @@ def test_from_1200_px_there_is_no_sheet_and_no_neck_button(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG), width=1400, height=1000, mobile=False) as b:
         wide = sheet(b)
     assert not wide["button"] and wide["rail"] and wide["open"] and wide["at"] is None
-    assert wide["role"] is None and wide["named"] == "Chord necks" and wide["hide"] and wide["close"] is None
+    assert wide["role"] is None and wide["named"] == "Instruments" and wide["hide"] and wide["close"] is None
 
 
 def test_the_window_widened_past_1200_px_with_the_sheet_open_gives_its_place_to_the_rail(tmp_path):
@@ -405,7 +405,7 @@ def test_the_window_widened_past_1200_px_with_the_sheet_open_gives_its_place_to_
         back = sheet(b)
     assert narrow["at"] == "half" and narrow["focus"] == "Harmonica"
     # The rail, on the tab the sheet was on, the focus still on it
-    assert wide[0]["role"] is None and wide[0]["named"] == "Chord necks" and wide[0]["hide"]
+    assert wide[0]["role"] is None and wide[0]["named"] == "Instruments" and wide[0]["hide"]
     assert wide[1]["pane"] == "harmonica" and wide[0]["focus"] == "Harmonica"
     assert not back["open"] and back["expanded"] == "false" and back["button"]  # it never opens by itself
 

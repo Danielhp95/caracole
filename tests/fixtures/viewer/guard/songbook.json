@@ -1,7 +1,7 @@
 {
 "#necks": {
 "html": [
-"<aside class=\"necks\" id=\"necks\" aria-label=\"Chord necks\">",
+"<aside class=\"necks\" id=\"necks\" aria-label=\"Instruments\">",
 "<header class=\"nk-head\">",
 "<div class=\"nk-row\">",
 "<div class=\"seg ov-tabs\" role=\"tablist\" aria-label=\"Instruments\" data-f=\"tabs\">",
@@ -9,7 +9,7 @@
 "<button type=\"button\" id=\"necks-tab-harmonica\" data-tab=\"harmonica\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmonica</button>",
 "<button type=\"button\" id=\"necks-tab-harmony\" data-tab=\"harmony\" role=\"tab\" aria-selected=\"false\" aria-controls=\"necks-pane\" tabindex=\"-1\">Harmony</button>",
 "</div>",
-"<button class=\"nk-hide\" type=\"button\" aria-label=\"Hide necks\" aria-controls=\"necks\">",
+"<button class=\"nk-hide\" type=\"button\" aria-label=\"Hide instruments\" aria-controls=\"necks\">",
 "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">",
 "<path d=\"M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z\" fill-rule=\"evenodd\">",
 "</path>",

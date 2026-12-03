@@ -117,7 +117,7 @@ object HarmonicaPage {
         val article = if (readable) tabHtml(tab, data) else rawHtml(text)
         val placed = readable && tab.rows().any { it.trusted && !it.lyric.isNullOrEmpty() }
         val body = StringBuilder()
-            .append("<aside class=\"necks\" id=\"necks\" hidden aria-label=\"Chord necks\"></aside>\n")
+            .append("<aside class=\"necks\" id=\"necks\" hidden aria-label=\"Instruments\"></aside>\n")
             .append("<div class=\"page\">\n")
             .append(head)
             .append(article)

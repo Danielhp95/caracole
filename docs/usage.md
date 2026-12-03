@@ -2254,7 +2254,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 |---|---|
 | **−** and **+** | Move every chord and the key a semitone. |
 | The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. Under the key, the bar says what differs from the sheet as written ("capo 2 · +1"). |
-| **Shapes** | Opens the necks, the harps and Harmony (below). |
+| **Instruments** | Opens the necks, the harps and Harmony (below). |
 | **Text** (Aa) | The text size, and the theme: Auto (your system's), Light or Dark. |
 | **Scroll** | Scrolls the song by itself (below). |
 | **More** (⋯) | Opens the settings. |
@@ -2372,10 +2372,10 @@ Traditional).pdf` for an auto sheet, `songbook (Traditional).pdf` for a songbook
 song). The page's PDF link and Export PDF follow the characters on screen. No PDF has pinyin, but
 the browser's Print does. The `.cho` stays as written.
 
-#### Necks, harps and Harmony
+#### Instruments
 
-**Shapes** opens an overlay with up to three tabs. From 1200 px wide it is a rail left of the
-song, which Shapes shows and hides. On a smaller screen it slides up over half the screen.
+**Instruments** opens an overlay with up to three tabs. From 1200 px wide it is a rail left of the
+song, which Instruments shows and hides. On a smaller screen it slides up over half the screen.
 
 **Guitar** draws a neck for each chord of the song, with every shape of the chord in a colour of
 its own. Click a shape to play that one from then on.
@@ -2477,7 +2477,7 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 | Control | What it does |
 |---|---|
 | **−** and **+** | Change the harp a semitone. The holes stay. The sound and the notes' names change. |
-| **Shapes** | Opens the sheet viewer's overlay on its Harmonica tab. Its harp is the page's. |
+| **Instruments** | Opens the sheet viewer's overlay on its Harmonica tab. Its harp is the page's. |
 | **Notes** (♪) | Shows each hole's note on that harp ("F#6"). |
 | **Text**, **Scroll** | As in the sheet viewer. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |

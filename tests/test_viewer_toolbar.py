@@ -1,5 +1,5 @@
 """From 1200 px wide, the bar is a toolbar under the song's title (viewer.css, layers.js ``toolbar``, viewer.js,
-harptab.js): its pills in the phone's order (the key between − and +, Shapes, Text, Scroll, More), in the page's flow
+harptab.js): its pills in the phone's order (the key between − and +, Instruments, Text, Scroll, More), in the page's flow
 right after ``header.head``, so that it sticks to the window's top once the title scrolls away and never slides away;
 what is brought into view comes up below it (``scroll-padding-top``); while autoscroll counts down and runs it is
 asleep (``bar[data-asleep]``: out of sight, its room kept, so the song doesn't jump), the pill under it
@@ -303,7 +303,7 @@ def test_beside_two_rails_the_tools_are_their_icons_and_the_key_keeps_its_room(t
         assert b.wait("!document.getElementById('panel').hidden && document.getElementById('key-list').hidden")
         settings, settings_names = b.js(PILLS), tool_names(b)
         rails = b.js("[document.documentElement.dataset.necks, document.documentElement.dataset.panel]")
-    words = ["Shapes", "Text", "Auto-scroll", "More"]  # Text and Scroll by their aria-labels' words
+    words = ["Instruments", "Text", "Auto-scroll", "More"]  # Text and Scroll by their aria-labels' words
     assert rails == ["1", "open"]
     for m in (roomy, keys, settings):
         apart(m)
@@ -311,7 +311,7 @@ def test_beside_two_rails_the_tools_are_their_icons_and_the_key_keeps_its_room(t
     assert all(w > 10 for w in roomy["words"]), roomy  # one rail: every word beside its icon
     assert all(w <= 1 for w in keys["words"]) and all(w <= 1 for w in settings["words"]), (keys, settings)
     assert [n.split()[0] for n in roomy_names] == [n.split()[0] for n in settings_names], (roomy_names, settings_names)
-    assert [n.split()[0] for n in settings_names] == ["Shapes", "Text", "Auto-scroll", "More"] == words
+    assert [n.split()[0] for n in settings_names] == ["Instruments", "Text", "Auto-scroll", "More"] == words
 
 
 def test_in_full_screen_nothing_keeps_the_toolbars_room(tmp_path):

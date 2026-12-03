@@ -323,10 +323,10 @@ def test_the_bars_button_hides_the_rail_and_the_song_takes_the_whole_width(tmp_p
         b.click("#necks-toggle")
         again = [b.js(RAIL), toggles(b)]
     assert shown[0]["rail"]["width"] == 345 and shown[0]["padding"] == "345px"
-    assert shown[1]["button"] and shown[1]["pressed"] == "true" and shown[1]["named"] == "Chord necks"
-    assert shown[1]["word"] == "Shapes"  # its name, what it says under its icon
+    assert shown[1]["button"] and shown[1]["pressed"] == "true" and shown[1]["named"] == "Instruments"
+    assert shown[1]["word"] == "Instruments"  # its name, what it says under its icon
     assert shown[1]["hide"] and shown[1]["necks"] is None
-    assert shown[1]["railNamed"] == "Chord necks"  # the rail by the name its heading and its toggles give it
+    assert shown[1]["railNamed"] == "Instruments"  # the rail by the name its heading and its toggles give it
     rail, said = hidden
     assert rail["rail"] is None and rail["padding"] == "0px"  # the song has the whole width
     assert rail["bar"]["left"] == rail["sheet"]["left"] and rail["bar"]["right"] <= rail["page"]["right"]  # its column
@@ -347,7 +347,7 @@ def test_the_rails_own_hide_button_at_its_top_hides_it_and_the_bars_button_bring
         b.press("Enter")  # the focus is on the bar's button now: Enter brings the rail back
         back = [b.js(RAIL), toggles(b)]
     assert 0 <= top[0] <= 8 and top[2] <= 345 and top[3] >= 44 * 1.15 - 1 and top[4] >= 44 * 1.15 - 1
-    assert top[5] == "Hide necks"
+    assert top[5] == "Hide instruments"
     assert hidden[0]["rail"] is None and hidden[1]["pressed"] == "false" and hidden[1]["focus"] == "necks-toggle"
     assert back[0]["rail"]["width"] == 345 and back[1]["pressed"] == "true"
 
