@@ -206,8 +206,19 @@
     $("harp-name").textContent = keys[state.harp] + " harp";
     // Under the name, the position it plays the song in alone ("1st position"): why the page chose the harp is the
     // header's line ("G harp with the record"), never the bar's.
-    const where = Array.isArray(data.positions) ? data.positions[state.harp] || "" : "";
-    $("harp-why").textContent = where.split(",")[0];
+    // Its short form beside it ("4th pos.", aria-hidden), which harptab.css shows in its place on a 320 px phone,
+    // the long one then a screen reader's alone.
+    const where = (Array.isArray(data.positions) ? data.positions[state.harp] || "" : "").split(",")[0];
+    const why = $("harp-why");
+    why.textContent = "";
+    if (where.endsWith(" position")) {
+      why.appendChild(document.createElement("span")).className = "long";
+      why.lastChild.textContent = where;
+      const short = why.appendChild(document.createElement("span"));
+      short.className = "short";
+      short.setAttribute("aria-hidden", "true");
+      short.textContent = where.slice(0, -" position".length) + " pos.";
+    } else why.textContent = where;
     $("notes").setAttribute("aria-pressed", state.notes ? "true" : "false");
     fitHarp();
   };

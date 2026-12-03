@@ -474,12 +474,15 @@ def test_the_harmonica_pages_corner_buttons_reach_the_screens_edge(tmp_path):
         sizes = b.js("[...document.querySelectorAll('#bar button')].filter((e) => e.getClientRects().length)"
                      ".map((e) => [e.id, e.getBoundingClientRect().width, e.getBoundingClientRect().height])")
         beside = b.js("""(() => { const hit = (x, y) => { const e = document.elementFromPoint(x, y);
-          const t = e && e.closest('button, output'); return t ? t.id : null; };
+          const t = e && e.closest('button, .keys'); return t ? t.id : null; };
           const y = innerHeight - 30, d = document.querySelector('#h-down').getBoundingClientRect(),
             s = document.querySelector('#scroll').getBoundingClientRect();
-          return [hit(d.right + 1, y), hit(s.left - 1, y)]; })()""")
+          const u = document.querySelector('#h-up').getBoundingClientRect();
+          return [hit(d.right + 1, y), hit(s.left - 1, y), hit(d.right - 1, y), hit(u.left + 1, y)]; })()""")
     assert corners == ["h-down", "more"]
-    assert beside == ["harp-now", "notes"]  # the harp's name right of -, Notes left of Scroll
+    # right of − the harp's group, no button (its name lets a touch through to − and +, over whose sides it reaches);
+    # Notes left of Scroll; − and + whole to their inner edges, under the name
+    assert beside == ["harps", "notes", "h-down", "h-up"]
     assert all(w >= 48 and h >= 48 for _, w, h in sizes), sizes
 
 
@@ -489,11 +492,53 @@ def test_the_harp_button_says_the_harp_over_its_position(tmp_path, size):
     from test_viewer_harpfit import a_sheet, a_tab
 
     with opened(tmp_path, written(tmp_path, a_tab(), cho=a_sheet("G", key="G"), page_key="C"), **size) as b:
-        seen = b.js("""['harp-name', 'harp-why', 'facts'].map((id) => document.getElementById(id).textContent)
+        seen = b.js("""['#harp-name', '#harp-why .long', '#facts'].map((s) => document.querySelector(s).textContent)
           .concat([document.getElementById('harp-name').getBoundingClientRect().bottom
                    <= document.getElementById('harp-why').getBoundingClientRect().top + 1])""")
     assert seen[:2] == ["G harp", "1st position"], seen
     assert "with the record" in seen[2] and seen[3], seen  # the why stays in the header's line; the name over it
+
+
+# The harp's two lines as laid out: its name and whether it shows whole, the position as a screen reader hears it
+# (#harp-why's text, the short form aria-hidden) and as shown (its parts drawn: what the width shows), and whether the
+# shown text fits its box (to the fraction of a pixel, as fitHarp measures the name: scrollWidth rounds).
+HARP_LINES = """(() => {
+  const name = document.getElementById('harp-name'), why = document.getElementById('harp-why');
+  // the text of el within box's sides, box not scrolling sideways
+  const fits = (el, box = el) => { const text = document.createRange(); text.selectNodeContents(el);
+    const t = text.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return t.left >= b.left - 0.01 && t.right <= b.right + 0.01 && box.scrollWidth <= box.clientWidth; };
+  // shown: a part drawn wider than a pixel (a screen reader's alone is one pixel, clipped)
+  const parts = why.children.length ? [...why.children] : [why];
+  const shown = parts.filter((s) => s.getBoundingClientRect().width > 1);
+  const heard = [...why.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
+    .map((n) => n.textContent).join('');
+  return {name: name.textContent, nameWhole: fits(name), heard, shown: shown.map((s) => s.textContent).join(''),
+          whole: shown.length > 0 && shown.every((s) => fits(s, why))};
+})()"""
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+def test_the_harps_position_is_never_cut_short(tmp_path, width):
+    # Every harp up from the G in turn, every position from 1st to 12th: at 360 px and wider the second line whole
+    # ("12th position"); at 320 whole, or its short form ("12th pos."), never an ellipsis in the middle of a word,
+    # the long form still what a screen reader hears; the harp's name whole.
+    from test_viewer_harpfit import a_sheet, a_tab
+
+    seen = {}
+    with opened(tmp_path, written(tmp_path, a_tab(), cho=a_sheet("G", key="G"), page_key="C"), width=width,
+                height=800) as b:
+        for _ in range(12):
+            now = b.js(HARP_LINES)
+            seen[now["heard"].split()[0]] = now
+            b.click("#h-up")
+            assert b.wait(f"document.getElementById('harp-name').textContent !== {now['name']!r}")
+    assert {"1st", "4th", "10th", "12th"} <= set(seen), seen
+    for nth in ("1st", "4th", "10th", "12th"):
+        now = seen[nth]
+        assert now["heard"] == f"{nth} position" and now["whole"] and now["nameWhole"], (width, now)
+        assert now["shown"] in ({f"{nth} position"} if width >= 360 else {f"{nth} position", f"{nth} pos."}), \
+            (width, now)
 
 
 def test_more_opens_the_text_line(tmp_path):

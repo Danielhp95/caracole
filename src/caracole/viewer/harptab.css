@@ -66,6 +66,18 @@ html:not([data-ready]) .rp { display: none; }
 .bar .notes[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent); }
 .bar .keys { max-width: 260px; }
+/* The harp's two lines reach 8 px into − and + (their glyphs in the middle of 44 px leave more empty each side),
+   painted over them and letting a touch through to them, so each keeps its whole 44 px target; the position at the
+   tools' word size: "12th position" whole at 360 px. On a 320 px phone its short form ("12th pos.", harptab.js) in
+   its place, the long one a screen reader's alone. */
+#harp-now { position: relative; z-index: 1; margin: 0 -8px; pointer-events: none; }
+#harp-why { position: relative; font-size: .66rem; }
+#harp-why .short { display: none; }
+@media (max-width: 339.98px) {
+  #harp-why .short { display: inline; }
+  #harp-why .long { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+}
 /* A 320 px phone: four tools and the harp leave the harp's name 23 px, too few for "Ab harp" (the sheet's bar has a
    tool fewer). There Instruments keeps a tool's 44 px, its word a little smaller and reaching a few px past its box
    into its neighbours' empty sides (the + and Notes' word, each narrower than its 44 px), so the name keeps its room. */

@@ -174,7 +174,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     opening over it); More's box giving way to the sheet and the list at every width, the top of the sheet and the
     list docked on a phone (`topDocked`, `docked`, `dock`, `restack`), Escape closing the top one; its More, a small
     box with the Text line (no settings panel); its bar's harp says the harp over its position alone (`#harp-why`,
-    "1st position": why the harp, "with the record", is the header's), and a line's ▶ shares a `span.word` with the
+    "1st position": why the harp, "with the record", is the header's), whole from 360 px ("12th position", the
+    name's box reaching over − and +'s empty sides, a touch let through to them), below 340 px its short form
+    ("12th pos.", aria-hidden, the long one a screen reader's; test_viewer_harptab_browser.py
+    `test_the_harps_position_is_never_cut_short`), and a line's ▶ shares a `span.word` with the
     line's last column (harptab_page.py `_row_html`, HarmonicaPage.kt `rowHtml`), so it never wraps alone;
   - `history.scrollRestoration` is `manual` from a layer's entry on, so a step down leaves the song scrolled where it
     is, and `auto` again once the page is back at its own entry, for a reload;

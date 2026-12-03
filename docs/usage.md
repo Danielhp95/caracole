@@ -2495,7 +2495,7 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 
 | Control | What it does |
 |---|---|
-| **−** and **+** | Between them, the harp and the position it plays the song in ("G harp" over "1st position"). Change the harp a semitone. The holes stay. The sound and the notes' names change. |
+| **−** and **+** | Between them, the harp and the position it plays the song in ("G harp" over "1st position"; "1st pos." on the narrowest phones). Change the harp a semitone. The holes stay. The sound and the notes' names change. |
 | **Instruments** | Opens the sheet viewer's overlay showing Harmonica, its harp the page's. **Showing** has the song's sheet on the Guitar too. |
 | **Notes** (♪) | Shows each hole's note on that harp ("F#6"). |
 | **Scroll** | As in the sheet viewer. |
