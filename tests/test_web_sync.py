@@ -440,7 +440,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
                                                        "choices": choices})
     assert status == 200, answer
     queued = answer["job"]
-    assert queued["kind"] == "sync" and queued["display"] == f"Share with {there.cfg.library_name}"
+    assert queued["kind"] == "sync" and queued["display"] == f"Sync with {there.cfg.library_name}"
     assert queued["details"] == "#tab=sync" and queued["songId"] is None and queued["outcome"] is None
     assert [s["name"] for s in queued["steps"]] == [name for name, _ in PEER_SYNC_STAGES]
     (job,) = here.app.queue.snapshot()
@@ -736,7 +736,7 @@ def peer_job(kind: str, state: str, stages: dict[str, tuple[str, str]] | None = 
         made = jobs.index_merge_job(Path("/state/peer/index-0123456789abcdef.sqlite"))
         title, key, (label, args) = made["title"], made["song_key"], made["steps"][0]
     elif kind == "sync":
-        title = f"Share with {name}"
+        title = f"Sync with {name}"
         args = ("peer", "sync", "--push", "--yes", "--progress", "--compared=" + "0" * 64, "--", address)
         key, names, label = sync_routes.SYNCING + address, PEER_SYNC_STAGES, title
     elif kind == "import":  # a sync with a file (sync_file_routes.py), of kind "sync" as the page names it

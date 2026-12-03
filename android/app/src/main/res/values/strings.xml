@@ -23,7 +23,7 @@
     <string name="wifi_sync">Sync on Wi-Fi</string>
     <string name="wifi_sync_hint">Every 6 hours on Wi-Fi (an unmetered network), when the computer answers at the address: your songs, songbooks and site indexes synced both ways, and what changed on both sides left for you to choose, with a notification. When nothing answers there, it does nothing.</string>
     <string name="export">Export</string>
-    <string name="export_hint">This library in one file: to share with another caracole, or to keep</string>
+    <string name="export_hint">This library in one file: for another caracole, or to keep</string>
     <string name="import_file_row">Import a file</string>
     <string name="import_file_hint">A file another caracole exported: synced as if it were here</string>
     <string name="text_size_label">Text size</string>

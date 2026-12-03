@@ -491,7 +491,7 @@ def test_the_tab_syncs_with_a_server_and_says_when_it_last_synced_with_it(served
         assert page.js("Array.from(document.querySelectorAll('#sync-peers option')).map((o) => o.value)") == [
             ADDRESS, "http://192.168.1.20:8737"]
         assert page.js("Array.from(document.querySelectorAll('#sync .sync-panel-head')).map((h) => h.textContent)") == [
-            "Sync with a server", "Export", "Import a file"]
+            "Sync with a computer", "Export", "Import a file"]
         assert page.js("document.getElementById('sync-test')") is None
         # Another address: never synced with it; Sync says no caracole answers there.
         page.js("document.getElementById('sync-address').select()")
@@ -1537,7 +1537,7 @@ def test_a_file_refused_says_its_words(served, tmp_path):
         at_view(page, "what")
         assert page.js("[document.getElementById('sync-title').textContent, document.getElementById('sync-sub')"
                        ".textContent, document.getElementById('sync-go').textContent]") == [
-            "Import a file", "A file a phone or a server exported, synced as if its caracole were here", "Choose a file"]
+            "Import a file", "A file a phone or a computer exported, synced as if its caracole were here", "Choose a file"]
         assert page.js("document.getElementById('sync-parts').hidden") is True
         choose_file(page, picked)
         assert page.wait(f"{STATUS} === {json.dumps(older)}")

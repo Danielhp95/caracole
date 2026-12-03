@@ -179,7 +179,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
             engine.forget(made)
             throw Refused(409, "Compare again", SyncEngine.STALE)
         }
-        val shown = "Share with ${Py.slice(Py.strip(kept.peer.name).ifEmpty { kept.address }, null, 120)}"
+        val shown = "Sync with ${Py.slice(Py.strip(kept.peer.name).ifEmpty { kept.address }, null, 120)}"
         val (job, new) = queue.submitOrRefuse(syncJob(shown, kept.address) { stage ->
             engine.apply(kept, choices, prefer, parts ?: Scope.PARTS, Conflicts.ASK, stage)
         })
@@ -202,7 +202,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         val known = database.read { db -> SyncJson.peers(db) }.mapNotNull { it as? JsonObject }
             .firstOrNull { (it["address"] as? JsonPrimitive)?.contentOrNull == address }
         val named = (known?.get("name") as? JsonPrimitive)?.contentOrNull?.let(Py::strip).orEmpty()
-        val shown = "Share with ${Py.slice(named.ifEmpty { address }, null, 120)}"
+        val shown = "Sync with ${Py.slice(named.ifEmpty { address }, null, 120)}"
         val (job, new) = queue.submitOrRefuse(syncJob(shown, address) { stage ->
             val c = try {
                 engine.compare(address)

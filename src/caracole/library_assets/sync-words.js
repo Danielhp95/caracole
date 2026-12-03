@@ -167,7 +167,7 @@
       there = side("tower", "Computer", "On the computer", "the computer", "computer's");
     } else {  // another caracole serve, by its library's name
       const name = text(p.name).trim() || text(p.address).trim() || "the other caracole";
-      there = side("rack", name, "On " + name, name, name + "'s");
+      there = side("tower", name, "On " + name, name, name + "'s");
     }
     return Object.freeze({ here, there });
   };

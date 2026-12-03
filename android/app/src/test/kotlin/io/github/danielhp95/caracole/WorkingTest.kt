@@ -55,7 +55,7 @@ class WorkingTest {
     @Test
     fun `the line names the job that runs, a sync as syncing with its computer, and those after it`() {
         val sync = CompletableDeferred<Unit>()
-        val first = submit("sync", "Share with Daniel's library", sync)
+        val first = submit("sync", "Sync with Daniel's library", sync)
         running(first.id)
         assertEquals("Sharing logs with Daniel's library…", Working.lineOf(queue.snapshot()))
         val add = CompletableDeferred<Unit>()
@@ -139,7 +139,7 @@ class WorkingTest {
     @Test
     fun `a sync names its running stage and what that stage says`() {
         val gate = CompletableDeferred<Unit>()
-        val sync = saying("sync", "Share with Daniel's library", SyncEngine.STAGES, listOf(
+        val sync = saying("sync", "Sync with Daniel's library", SyncEngine.STAGES, listOf(
             Triple(SyncEngine.COMPARE, "done", "3 changes"), Triple(SyncEngine.TAKE, "done", "2 of 2 changes"),
             Triple(SyncEngine.MIRROR, "running", "120 of 640 pages")), gate)
         runningWith(sync.id, "120 of 640 pages")
@@ -329,7 +329,7 @@ class WorkingTest {
         queue.onBusy = working::busy
 
         val sync = CompletableDeferred<Unit>()
-        submit("sync", "Share with Daniel's library", sync)
+        submit("sync", "Sync with Daniel's library", sync)
         waitFor("the line") { working.line.value?.text == "Sharing logs with Daniel's library…" }
         assertEquals(1, starts.get())
         sync.complete(Unit)
@@ -345,8 +345,8 @@ class WorkingTest {
 
         // A sync asked for while it merges: no busy edge comes, and the service is started all the same.
         val after = CompletableDeferred<Unit>()
-        submit("sync", "Share with Daniel's library", after)
-        waitFor("the waiting sync's line") { working.line.value?.text == "Waiting · Share with Daniel's library" }
+        submit("sync", "Sync with Daniel's library", after)
+        waitFor("the waiting sync's line") { working.line.value?.text == "Waiting · Sync with Daniel's library" }
         assertEquals(2, starts.get())
         merge.complete(Unit)
         waitFor("the sync to run") { working.line.value?.text == "Sharing logs with Daniel's library…" }

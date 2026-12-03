@@ -497,7 +497,7 @@ def apply(app: WebApp, form: dict[str, str]) -> Response:
     if sync.compared_hash(fresh.found) != kept.hash:
         _forget(app, made)
         raise Refused(409, "Compare again", STALE)
-    shown = f"Share with {(kept.name.strip() or kept.address)[:120]}"
+    shown = f"Sync with {(kept.name.strip() or kept.address)[:120]}"
     args = ("peer", "sync", "--push", "--yes", "--progress",
             *((f"--parts={','.join(parts)}",) if parts is not None else ()), f"--compared={kept.hash}",
             *(f"--choose={side}:{unit_id}" for unit_id, side in choices.items()),

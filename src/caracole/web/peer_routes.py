@@ -195,7 +195,7 @@ def pull(app: WebApp, form: dict[str, str]) -> Response:
     steps = [(f"Taking {len(units)} {'change' if len(units) == 1 else 'changes'} from {address}",
               ("peer", "pull", *args, "--", address))]
     key = PEER_PULL + address + "\x1f" + hashlib.sha256("\n".join(args).encode()).hexdigest()
-    job, _ = app.submit(f"Share with {address}", key, steps, display=address, join=False)
+    job, _ = app.submit(f"Sync with {address}", key, steps, display=address, join=False)
     return app.queued(job)
 
 
