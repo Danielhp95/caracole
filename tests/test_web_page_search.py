@@ -649,7 +649,8 @@ def test_a_removed_song_shows_among_the_results_and_add_again_brings_it_back(cfg
     assert browser.wait(f"{answer_to('radiohead')} && !!document.querySelector('#results .removed-hit')")
     assert browser.js(LINES) == [["Radiohead", [["Creep", ""], ["Karma Police", "ug"]]]]  # its artist's group
     line = "#results .removed-hit"
-    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == "Removed 20/10/26"
+    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == (
+        "Removed 20 Oct" + ("" if datetime.now().year == 2026 else " 2026"))
     assert browser.js(f"document.querySelector('{line} .line-action button.line-fetch').getAttribute('aria-label')"
                       ) == "Add Radiohead - Creep again"  # the download glyph, named for what it does
     browser.press("Enter")  # never what Enter acts on: it moves to the first result, and asks for nothing

@@ -1229,9 +1229,8 @@ const facts = cardOf(openCard(window.TITLE)).querySelector(".facts");
 note("facts", facts && { tag: facts.tagName, chips: Array.from(facts.children).map((c) => ({
   cls: c.className, shown: text(c.querySelector("[aria-hidden=true]") || c),
   said: text(c.querySelector(".visually-hidden") || c), title: c.title })) });
-const rows = caracoleRows({});
-note("days", [rows.dayShort("2026-10-22", new Date(2026, 11, 1)), rows.dayShort("2025-10-22T10:00:00Z",
-  new Date(2026, 11, 1)), rows.dayShort("2026-01-02", new Date(2026, 0, 3)), rows.dayShort("nonsense", new Date())]);
+note("days", [caracoleDay("2026-10-22", new Date(2026, 11, 1)), caracoleDay("2025-10-22T10:00:00Z",
+  new Date(2026, 11, 1)), caracoleDay("2026-01-02", new Date(2026, 0, 3)), caracoleDay("nonsense", new Date())]);
 """
 
 
@@ -1243,11 +1242,14 @@ def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
     by = {c["cls"].split()[-1]: c for c in facts["chips"]}
     assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
     # The day added: "19 Oct" this year (the viewer's clock: its year after it), its whole date its name, its hover's
-    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would).
-    from datetime import datetime
+    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would); a stored time's day in
+    # this device's zone, the browser's as this process's (2026-10-19T00:00Z is 18 Oct west of UTC).
+    from datetime import UTC, datetime
 
-    day = "19 Oct" if datetime.now().year == 2026 else "19 Oct 2026"
-    assert (by["added"]["shown"], by["added"]["said"]) == (day, "Added 19 October 2026"), by["added"]
+    at = datetime(2026, 10, 19, tzinfo=UTC).astimezone()
+    month = at.strftime("%B")
+    day = f"{at.day} {month[:3]}" + ("" if datetime.now().year == 2026 else " 2026")
+    assert (by["added"]["shown"], by["added"]["said"]) == (day, f"Added {at.day} {month} 2026"), by["added"]
     assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
 
 
@@ -1410,7 +1412,10 @@ def test_on_a_touch_screen_a_tap_says_what_a_tooltip_would(conn, cfg, tmp_path, 
         b.press("Escape")
         assert b.js(f"{words}.getBoundingClientRect().width") <= 1
         if what == "day":
-            assert said == "Added 19 October 2026", said
+            from datetime import UTC, datetime
+
+            at = datetime(2026, 10, 19, tzinfo=UTC).astimezone()  # the day added, in this device's zone
+            assert said == f"Added {at.day} {at:%B} 2026", said
         if what == "key":
             assert said.startswith("Key B minor"), said
     finally:

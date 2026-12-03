@@ -334,7 +334,7 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayShort, dayLong,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayLong,
     shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
@@ -2202,7 +2202,7 @@
         (Math.abs(shift) === 1 ? "" : "s")));
     }
     if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
-    if (s.added) facts.appendChild(rowKit.tapTip(dayShort(s.added, new Date()), "Added " + dayLong(s.added), "chip added"));
+    if (s.added) facts.appendChild(rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "chip added"));
     const others = listOf(s.artists).slice(1).map(String);
     if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
@@ -3039,8 +3039,8 @@
     if (by.ignored) stat(by.ignored, "ignored");
     input.placeholder = server && !(narrow && narrow.matches) ? "Search songs and sites"
       : "Search " + plural(every.length, "song");
-    const when = String(data.generated || "").replace("T", " ").slice(0, 16);
-    if (when) byId("updated").textContent = "Updated by caracole " + when + " UTC. ";
+    const when = caracoleSaid(data.generated);
+    if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   const smooth = () => (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches

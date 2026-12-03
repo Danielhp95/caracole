@@ -306,7 +306,7 @@
       title.textContent = "Export this library";
       const s = sizes || {};
       sub.textContent = [String(s.name || (me && me.name) || ""), Number.isInteger(s.songs) ? W.counted(s.songs, "song")
-        : "", W.day(s.made)].filter(Boolean).join(" · ");
+        : "", caracoleDay(s.made)].filter(Boolean).join(" · ");
       partSaid("library", "Your songs, their sheets and pages" + (typeof s.library === "number" ? " · "
         + W.size(s.library) : ""));
       partSaid("songbooks", Number.isInteger(s.songbooks) ? W.counted(s.songbooks, "songbook")
@@ -327,8 +327,8 @@
       if (isFile()) {
         title.append("Sync with a file from ", el("span", "sync-name", nameOf()));
         sub.textContent = [source && source.file ? String(source.file.name || "") : "",
-                           peer.made ? "exported " + W.when(peer.made) : "",
-                           compared && compared.synced_before ? "last synced with it " + W.when(compared.synced_before)
+                           peer.made ? "exported " + caracoleSaid(peer.made) : "",
+                           compared && compared.synced_before ? "last synced with it " + caracoleSaid(compared.synced_before)
                              : ""].filter(Boolean).join(" · ");
       } else {
         title.textContent = "Sync with " + nameOf();
@@ -336,7 +336,7 @@
         const before = compared ? compared.synced_before : null;
         const known = listOf(me && me.peers).find((p) => p && p.address === where);
         const last = compared ? before : known && known.synced_at;
-        sub.textContent = [where, last ? "last synced " + W.when(last) : compared ? "never synced" : ""]
+        sub.textContent = [where, last ? "last synced " + caracoleSaid(last) : compared ? "never synced" : ""]
           .filter(Boolean).join(" · ");
       }
       const words = PART_WORDS[isFile() ? "import" : "sync"];
@@ -834,7 +834,7 @@
     const shared = listOf(outcome.taken).length > 0 || listOf(outcome.given).length > 0;
     title.replaceChildren((failed || broke) && !shared ? "Not synced with: " : "Synced with: ",
                           el("span", "sync-name", name));
-    sub.textContent = W.when(report && typeof report.at === "string" ? report.at : new Date().toISOString());
+    sub.textContent = caracoleSaid(report && typeof report.at === "string" ? report.at : new Date().toISOString());
     check.hidden = failed || Boolean(broke);
     devs.replaceChildren(...[sides.here, sides.there].map((side) => {
       const dev = el("div", "sync-dev");
@@ -941,7 +941,7 @@
         const words = [directions.size > 1 ? W.went(s.direction, sides.there.the) : "",
                        news.all && news.all + (given ? " " + places.given : ""),
                        news.tone === "down" ? "its listings no longer name them, so they would not have opened" : "",
-                       !given && s.read ? "read by " + sides.there.the + " on " + W.day(s.read) : ""]
+                       !given && s.read ? "read by " + sides.there.the + " on " + caracoleDay(s.read) : ""]
           .filter(Boolean).join(" · ");
         return row([el("span", "sync-row-name", String(s.title || s.site) + " · "), toned(news)], words);
       }).concat(indexed.map((site) => row(site, "")));
@@ -1110,7 +1110,7 @@
       const where = address.value.trim();
       const known = listOf(me && me.peers).find((p) => p && p.address === where);
       last.textContent = known && known.synced_at ? "Last synced with " + String(known.name || where) + " "
-        + W.when(known.synced_at) : where && me ? "Never synced with it" : "";
+        + caracoleSaid(known.synced_at) : where && me ? "Never synced with it" : "";
       if (start) start.disabled = !where;
     };
     const loadPanel = () => {

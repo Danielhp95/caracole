@@ -1,4 +1,25 @@
 
+// The pages' one date form, at the top level so that every later script, and a page of rows.js alone, sees it: a
+// stored time (ISO 8601, "2026-12-03T13:05:00Z") in this device's own zone, "3 Dec, 14:05" (caracoleSaid), its day
+// alone "3 Dec" (caracoleDay), with the year after the day when it isn't ``now``'s ("3 Dec 2025, 14:05"); a day alone
+// ("2026-10-22") as that day, with no zone and no time. English months, no locale API. Anything else as it is (its
+// first ten characters); none, "".
+const caracoleDay = (stamp, now = new Date()) => {
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(stamp || ""));
+  const at = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(String(stamp || ""));
+  if (!stamp || Number.isNaN(at.getTime())) return String(stamp || "").slice(0, 10);
+  const year = now instanceof Date && at.getFullYear() === now.getFullYear() ? "" : " " + at.getFullYear();
+  return at.getDate() + " " + MONTHS[at.getMonth()] + year;
+};
+const caracoleSaid = (stamp, now = new Date()) => {
+  const said = caracoleDay(stamp, now);
+  const at = new Date(String(stamp || ""));
+  if (!stamp || /^\d{4}-\d{2}-\d{2}$/.test(String(stamp)) || Number.isNaN(at.getTime())) return said;
+  const pad = (n) => String(n).padStart(2, "0");
+  return said + ", " + pad(at.getHours()) + ":" + pad(at.getMinutes());
+};
+
 // Where each thing came from, the pages' glyphs, and a list's rows and lines (``resultRow``): index.html's, and the
 // results of caracole serve's lookup page (web/lookup_page.py), which runs this script before its own.
 // ``does.searchArtist(name)``: what an artist's name on a site's row does (ugHit, siteHit), and on a site's song's line
@@ -361,26 +382,15 @@ const caracoleRows = (icons, does) => {
   // (indexLine, below), its sites' rows on it. ``get(pick, display, row, button)`` is what a Get it does: ``pick``
   // is the form POST /lookup takes (a song of yours by its id, else its artist and title; the UG song, the tab).
   const many = (n, word) => Number(n || 0).toLocaleString("en") + " " + word + (Number(n) === 1 ? "" : "s");
-  // A stored day (ISO 8601: "2026-10-18", or a time that starts with one) as the pages write it, dd/mm/yy; anything
-  // else as it is.
-  const shortDate = (stamp) => {
-    const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(stamp || ""));
-    return day ? day[3] + "/" + day[2] + "/" + day[1].slice(2) : String(stamp || "").slice(0, 10);
-  };
-  // A stored day as a chip says it: "22 Oct", with its year when that isn't ``now``'s ("22 Oct 2025"); and in full,
-  // "22 October 2026", for its tooltip. Anything else as it is.
+  // A stored day in full, "22 October 2026", for a chip's tooltip, the day its chip says (caracoleDay): a day alone as
+  // it is, a time's in this device's zone. Anything else as it is.
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December"];
   const dayOf = (stamp) => {
-    const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(stamp || ""));
-    const month = day ? Number(day[2]) - 1 : -1;
-    return day && month >= 0 && month < 12 ? { year: Number(day[1]), month, date: Number(day[3]) } : null;
-  };
-  const dayShort = (stamp, now) => {
-    const d = dayOf(stamp);
-    if (!d) return String(stamp || "").slice(0, 10);
-    const short = d.date + " " + MONTHS[d.month].slice(0, 3);
-    return now instanceof Date && d.year === now.getFullYear() ? short : short + " " + d.year;
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(stamp || ""));
+    const at = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(String(stamp || ""));
+    return stamp && !Number.isNaN(at.getTime()) ? { year: at.getFullYear(), month: at.getMonth(), date: at.getDate() }
+      : null;
   };
   const dayLong = (stamp) => {
     const d = dayOf(stamp);
@@ -879,7 +889,7 @@ const caracoleRows = (icons, does) => {
       gt ? "game tab" + ((Number(gt.uploads) || 1) > 1 ? " ×" + Number(gt.uploads) : "") : "",
       ir ? (thread ? THREAD_SAID : "iReal Pro chart" + ((Number(ir.uploads) || 1) > 1 ? " ×" + Number(ir.uploads) : ""))
         : ""];
-    const badges = gone ? [{ kind: "removed", text: "Removed " + shortDate(gone.removed_at) }]
+    const badges = gone ? [{ kind: "removed", text: "Removed " + caracoleDay(gone.removed_at) }]
       : mine ? [{ kind: "found", text: "In your library" }] : [];
     line = resultRow({ dense: true, title, artist, onSearch: searchesFor(artist),
       sources: [ug && "ug", lc && "lacuerda", ir && "ireal", gtp && "gtptabs", ht && "harptabs", gt && "gametabs"]
@@ -1544,7 +1554,7 @@ const caracoleRows = (icons, does) => {
     return line;
   };
   return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, fetchIcon, many,
-    shortDate, dayShort, dayLong, shortKey, counts, opener, instrumentBadges, ugHit, artistHit,
+    dayLong, shortKey, counts, opener, instrumentBadges, ugHit, artistHit,
     siteHit, siteArtist, siteArtistSongs, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
     songsOn, meantName, didYouMean, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
     infoTip, tapTip };

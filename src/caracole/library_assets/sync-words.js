@@ -13,9 +13,9 @@
 // blocked tab, by their values. ``changed(change, side)``: "added on the phone".
 // ``sides(device, peer)``: this device's and the other side's names, as headings, as places and in sentences, and
 // their icons. ``tabs(n, signed)``: 1,503,236 and +12,130 (a minus sign for a fall), digits grouped by hand, no locale.
-// ``sizeOf(have, size)``: "1.5 of 2.1 GB", what has come of a size, in its unit. ``day(stamp)`` and ``when(stamp)``:
-// dd/mm/yy and dd/mm/yy, HH:MM, in this device's time. ``indexNews(entry, where)``: what a sync's merge of a site's
-// index added (a report's ``indexes`` entry), "+231 new tabs" and "1,503,236 in all", "up to date", "1,503,236 tabs,
+// ``sizeOf(have, size)``: "1.5 of 2.1 GB", what has come of a size, in its unit. ``readOn(stamp, now)``: "today",
+// "yesterday", else the day (rows.js caracoleDay, the pages' one date form). ``indexNews(entry, where)``: what a
+// sync's merge of a site's index added (a report's ``indexes`` entry), "+231 new tabs" and "1,503,236 in all", "up to date", "1,503,236 tabs,
 // all new here", never its whole size as if it were new; ``newTabs(entries, places)``, the headline's "+1,434 new
 // tabs", or "+231 new here · +40 on Studio" taken and given; ``went(direction, there)``, "taken from Studio", "given to
 // Studio".
@@ -127,20 +127,12 @@
     return (h / 1e6).toFixed(1) + " of " + total;
   };
 
-  // --- dates, in this device's time -----------------------------------------------------------------------------
+  // --- dates, in this device's time (the form itself: rows.js caracoleDay, caracoleSaid) ---------------------------
   const pad = (n) => String(n).padStart(2, "0");
   const dateOf = (stamp) => {
     if (typeof stamp !== "string" || !stamp) return null;
     const at = new Date(stamp);
     return Number.isNaN(at.getTime()) ? null : at;
-  };
-  const day = (stamp) => {
-    const at = dateOf(stamp);
-    return at ? pad(at.getDate()) + "/" + pad(at.getMonth() + 1) + "/" + pad(at.getFullYear() % 100) : "";
-  };
-  const when = (stamp) => {
-    const at = dateOf(stamp);
-    return at ? day(stamp) + ", " + pad(at.getHours()) + ":" + pad(at.getMinutes()) : "";
   };
   // When a site was read, beside what waits: "today", "yesterday", else its day.
   const readOn = (stamp, now) => {
@@ -149,7 +141,7 @@
     const today = now instanceof Date ? now : new Date();
     const start = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const days = Math.round((start(today) - start(at)) / 86400000);
-    return days === 0 ? "today" : days === 1 ? "yesterday" : day(stamp);
+    return days === 0 ? "today" : days === 1 ? "yesterday" : caracoleDay(stamp, today);
   };
 
   // --- the two sides --------------------------------------------------------------------------------------------
@@ -484,7 +476,7 @@
   };
 
   window.caracoleSyncWords = Object.freeze({
-    NONE, differ, changed, sides, tabs, counted, size, sizeOf, day, when, readOn, bookChange, ownKey, autoOf, indexNews,
+    NONE, differ, changed, sides, tabs, counted, size, sizeOf, readOn, bookChange, ownKey, autoOf, indexNews,
     newTabs, went,
   });
 })();

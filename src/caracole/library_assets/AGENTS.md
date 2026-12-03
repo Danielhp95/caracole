@@ -526,7 +526,7 @@ It is rows.js's, shared by both pages:
     the tab)", are its name, its hover's popover and a tap's, and `.card-close`; `aria-hidden` and the key and close
     tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts (chips, `div.facts`: the
     transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
-    tapTip's, rows.js `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
+    tapTip's, rows.js `caracoleDay`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
     2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
     songbook…, Remove a red trash bin "Remove <title>…"; no ⋯ and no info.json; at its end `.foot-sites`, every site's
     mark in its state's look, each a tapTip of its words, 44 px tall and as wide as the mark: card.js `sitesOf`),
