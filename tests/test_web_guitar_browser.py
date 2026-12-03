@@ -876,6 +876,50 @@ def test_a_wide_screen_keeps_its_chips_and_no_sheet(served, tmp_path):
         page.close()
 
 
+def box_of(page, selector):
+    return page.js(f"(() => {{ const r = document.querySelector({selector!r}).getBoundingClientRect();"
+                   " return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, middle: (r.top + r.bottom) / 2,"
+                   " height: r.height}; })()")
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_a_wide_screen_s_bar_holds_the_slider_and_the_chips(served, tmp_path, dark):
+    _, url = served
+    page = opened(tmp_path, url, width=1280, height=800)
+    try:
+        if dark:
+            page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
+        assert page.wait(RENDERED, 30)
+        for tool in ("tempo-open", "tracks-open"):
+            assert page.js(f"getComputedStyle(document.getElementById('{tool}')).display") == "none", tool
+        for held in ("tempo", "tracks"):
+            assert page.js(f"{FOOT}.contains(document.getElementById('{held}'))") is True, held
+            assert page.js(f"document.getElementById('{held}').getBoundingClientRect().width > 0") is True, held
+        assert page.js(f"{TRACKS}.length") == 5
+        # One row: Play, the slider, the chips, View and More side by side.
+        middles = [box_of(page, s)["middle"] for s in
+                   ("#play", "#tempo", "#tracks", "#gp-view > summary", "#gp-more > summary")]
+        assert max(middles) - min(middles) <= 4, middles
+        foot = box_of(page, "#gp-foot")
+        assert foot["height"] <= 70, foot
+        tracks = box_of(page, "#tracks")
+        assert tracks["right"] <= box_of(page, "#gp-view > summary")["left"], tracks
+        # The chip shown is wholly in the chips' box.
+        chip = box_of(page, "#tracks .show[aria-pressed=true]")
+        assert tracks["left"] <= chip["left"] and chip["right"] <= tracks["right"], (tracks, chip)
+        # A chip's speaker still mutes.
+        page.js(SPY_MUTE)
+        page.click(MUTE.format(n=3))
+        assert page.wait("window.mutes.length === 1")
+        assert page.js("window.mutes") == [[[2], True]]
+        accent = page.js("(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)';"
+                         " document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+        assert page.js("getComputedStyle(document.querySelector('#play .gp-disc')).backgroundColor") == accent
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
 ONE_TRACK = """\\title "One track"
 \\tempo 96
 .

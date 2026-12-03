@@ -198,11 +198,25 @@
     background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
   .gp-panel .tempo input { flex: 1 1 auto; width: auto; }
 }
+/* From 1200 px the bar is one row, as the viewer's wide toolbar (viewer.css): Play, the slider and its %, the chips,
+   View and More, each tool a pill with its icon beside its word; 63 px tall with its line, as under it. */
 @media (min-width: 1200px) {
   #tempo-open, #tracks-open { display: none; }
-  .gp-tempo { flex: none; max-width: none; }
+  .gp-foot { padding: 9px max(16px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left)); }
+  .gp-foot-in { justify-content: flex-start; gap: 8px; max-width: none; }
+  .gp-tool, .gp-pop, .gp-tempo { flex: none; max-width: none; }
+  .gp-tool { flex-direction: row; gap: 7px; width: auto; height: 44px; min-height: 44px; padding: 0 15px 0 12px;
+    border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+  .gp-tool > :first-child { height: auto; }
+  .gp-w { font-size: .84rem; color: var(--text); }
+  .gp-play .gp-disc { width: 26px; height: 26px; }
+  .gp-disc svg { width: 15px; height: 15px; }
+  .gp-panel { display: flex; }
+  .gp-panel .tempo input { width: 9rem; }
   /* The chips keep to one row, scrolling sideways in their own box: the bar's height never changes. */
   .gp-tracks { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .track .show { max-width: 11rem; }
 }
 @media (max-width: 599px) {
   .gp-head h1 { font-size: 1.35rem; }

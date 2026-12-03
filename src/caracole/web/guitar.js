@@ -410,6 +410,16 @@
     buttons.forEach(({ show }, index) => show.setAttribute("aria-pressed", String(shown.includes(index))));
     rows.forEach(({ tick }, index) => { tick.checked = shown.includes(index); });
     markMuted();
+    reveal();
+  };
+  // On a wide screen the chips are one row in the bar, scrolling sideways: the first track shown is brought into the
+  // row's view by its own scroll alone (never scrollIntoView, which may move the page).
+  const reveal = () => {
+    if (!wide.matches || bar.hidden || !buttons[shown[0]]) return;
+    const room = bar.getBoundingClientRect();
+    const chip = buttons[shown[0]].item.getBoundingClientRect();
+    if (chip.left < room.left) bar.scrollLeft += chip.left - room.left;
+    else if (chip.right > room.right) bar.scrollLeft += Math.min(chip.right - room.right, chip.left - room.left);
   };
   const showTracks = (indexes) => {
     shown = indexes;
@@ -686,7 +696,7 @@
   }
   dark.addEventListener("change", redraw);
   narrow.addEventListener("change", () => { titles(); redraw(); });
-  wide.addEventListener("change", titles);  // the chips shown or hidden: a name cut short or not
+  wide.addEventListener("change", () => { titles(); reveal(); });  // the chips shown or hidden: a name cut short or not
 
   api.loadSoundFont(bytesOf(at.soundFont), false);
   api.renderScore(score, shown);
