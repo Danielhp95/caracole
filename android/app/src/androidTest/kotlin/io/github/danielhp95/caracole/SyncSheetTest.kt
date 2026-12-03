@@ -179,7 +179,9 @@ class SyncSheetTest {
         val posted = notifications.activeNotifications.single { it.id == Notifications.CONFLICTS }.notification
         val text = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         record("notification", text)
-        assertEquals("1 song changed on both sides: tap to choose", text)
+        assertEquals("1 song changed on both sides", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(text, song.title in text)  // the song named
+        assertEquals(listOf("Choose", "Not now"), posted.actions.orEmpty().map { it.title.toString() })
         assertEquals(Notifications.SYNCS, posted.channelId)
 
         // Its tap: the library screen, the app not on the screen, at the sheet, which compares; Sync, its card.
