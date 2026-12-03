@@ -39,11 +39,11 @@ document.addEventListener("securitypolicyviolation", (e) => window.caracoleViola
 RENDERED = "Number(document.documentElement.dataset.rendered) >= 1 && !!document.querySelector('#score canvas')"
 
 
-def serving(cfg, conn, data):
-    """caracole serve on a socket, with alphaTab and a song whose Guitar Pro file is ``data``: it, its base address and
-    the address of its Guitar Pro page (the caller shuts the server down)."""
+def serving(cfg, conn, data, artist="caracole tests"):
+    """caracole serve on a socket, with alphaTab and a song by ``artist`` whose Guitar Pro file is ``data``: it, its
+    base address and the address of its Guitar Pro page (the caller shuts the server down)."""
     cfg = replace(cfg, alphatab_dir=alphatab_dir())
-    song = add_song(conn, "caracole tests", "Synthetic Study")
+    song = add_song(conn, artist, "Synthetic Study")
     path = keep_guitar(conn, cfg, song, data)
     app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
     server = make_server(app, "127.0.0.1", 0)
@@ -784,8 +784,9 @@ MUTED = """\\title "Muted in the file"
 """
 
 
-def served_from_tex(cfg, conn, tmp_path, tex):
-    """caracole serve with the Guitar Pro file alphaTab writes of ``tex``: the server, and the page's address."""
+def served_from_tex(cfg, conn, tmp_path, tex, artist="caracole tests"):
+    """caracole serve with the Guitar Pro file alphaTab writes of ``tex``, a song by ``artist``: the server, and the
+    page's address."""
     try:
         maker = Browser(tmp_path / "maker")
     except BrowserError as e:
@@ -794,7 +795,7 @@ def served_from_tex(cfg, conn, tmp_path, tex):
         data = export_alphatex(maker, tex)
     finally:
         maker.close()
-    server, _, url = serving(cfg, conn, data)
+    server, _, url = serving(cfg, conn, data, artist=artist)
     return server, url
 
 
@@ -929,6 +930,79 @@ ONE_TRACK = """\\title "One track"
 \\instrument 27
 :4 0.1 2.1 3.1 0.1 | 3.2 1.2 0.2 1.2 |
 """
+
+
+# One guitar's 64 bars, quick: a score taller than a phone's window.
+LONG = ("\\title \"Long study\"\n\\tempo 200\n.\n\\track \"Lead guitar\"\n\\staff {score tabs}\n"
+        "\\tuning e4 b3 g3 d3 a2 e2\n\\instrument 27\n" + " | ".join([":4 0.1 2.1 3.1 0.1"] * 64) + " |\n")
+LONG_ARTIST = "The Rather Long Named Traditional Ensemble"
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_files_line_keeps_to_one_line_the_artist_cut_never_the_file(cfg, conn, tmp_path, dark):
+    server, url = served_from_tex(cfg, conn, tmp_path, ONE_TRACK, artist=LONG_ARTIST)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        if dark:
+            page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
+        assert page.wait(RENDERED, 30)
+        sub = page.js("""(() => { const s = document.querySelector('.gp-sub'); const c = getComputedStyle(s);
+          const line = c.lineHeight === 'normal' ? 1.2 * parseFloat(c.fontSize) : parseFloat(c.lineHeight);
+          const box = (q) => s.querySelector(q).getBoundingClientRect();
+          const file = s.querySelector('.file');
+          return {height: s.getBoundingClientRect().height, line, sepTop: box('.sep').top, fileTop: box('.file').top,
+            sepRight: box('.sep').right, fileLeft: box('.file').left,
+            fileCut: file.scrollWidth > file.clientWidth}; })()""")
+        assert sub["height"] < 1.6 * sub["line"], sub
+        assert sub["sepTop"] == sub["fileTop"], sub
+        assert sub["fileCut"] is False, sub
+        assert sub["sepRight"] < sub["fileLeft"], sub
+        assert page.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_play_scrolls_nothing_while_the_bar_played_is_in_view(cfg, conn, tmp_path):
+    server, url = served_from_tex(cfg, conn, tmp_path, LONG)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED + " && " + PLAYER.format(state="ready") + " && !document.getElementById('play')"
+                         ".disabled", 30)
+        assert page.js("document.documentElement.scrollHeight > innerHeight + 200") is True  # a page to scroll
+        assert page.js("scrollY") == 0
+        page.click("#play")
+        assert page.wait("window.caracoleGuitar.timePosition > 1000", 15)
+        assert page.js("scrollY") == 0
+        assert page.js("document.querySelector('.gp-head').getBoundingClientRect().top") >= 0
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_playing_brings_the_bar_played_into_view_above_the_foot(cfg, conn, tmp_path):
+    server, url = served_from_tex(cfg, conn, tmp_path, LONG)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED + " && " + PLAYER.format(state="ready") + " && !document.getElementById('play')"
+                         ".disabled", 30)
+        page.js("scrollTo(0, document.documentElement.scrollHeight)")
+        time.sleep(0.3)
+        end = page.js("scrollY")
+        assert end > 200, end
+        page.click("#play")
+        assert page.wait(f"scrollY < {end}", 15)
+        in_view = ("(() => { const c = document.querySelector('.at-cursor-bar'); if (!c) return false;"
+                   " const r = c.getBoundingClientRect();"
+                   f" return r.top >= 0 && r.bottom <= {FOOT}.getBoundingClientRect().top; }})()")
+        assert page.wait(in_view, 5), page.js("(() => { const r = document.querySelector('.at-cursor-bar')"
+                                              ".getBoundingClientRect(); return [r.top, r.bottom, scrollY]; })()")
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
 
 
 def test_a_score_of_one_track_has_no_button_on_a_phone(cfg, conn, tmp_path):

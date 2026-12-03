@@ -72,9 +72,11 @@ object GuitarPage {
               sheet: String? = null, libraryName: LibraryName? = null, kind: String = "gp"): String {
         val text = kind == "text"
         val href = "/" + PyUrl.quote(path)
+        // The head's one action, the sheet viewer as an icon, where the song has one (More is in the bar).
         val acts = if (!sheet.isNullOrEmpty()) {
-            "<a class=\"gp-icon gp-sheet\" href=\"/${esc(PyUrl.quote(sheet))}\" aria-label=\"Sheet\" title=\"Sheet\">" +
-                "$SHEET_GLYPH</a>\n"
+            "<nav class=\"gp-acts\" aria-label=\"This song\">\n" +
+                "<a class=\"gp-icon gp-sheet\" href=\"/${esc(PyUrl.quote(sheet))}\" aria-label=\"Sheet\" title=\"Sheet\">" +
+                "$SHEET_GLYPH</a>\n</nav>\n"
         } else {
             ""
         }
@@ -83,10 +85,12 @@ object GuitarPage {
         val noscript = if (text) "Turn on JavaScript to hear the tab, or open it as text."
                        else "Turn on JavaScript to see and hear the tab, or download the file."
         val name = path.substringAfterLast('/')
-        val subLine = (if (artist.isNotEmpty()) "<span class=\"by\">${esc(artist)}</span> · " else "") +
-            "<span class=\"file\" title=\"${esc(name)}\">${esc(label)}</span>" +
-            (if (libraryName != null && (libraryName.name.isNotEmpty() || !libraryName.badge.isNullOrEmpty()))
-                 " · " + libraryName.markup() else "")
+        // The artist and the file, one "·" between them (none without an artist), on one line: no library's name,
+        // which the tab's title and icon say.
+        val subLine = (if (artist.isNotEmpty())
+                           "<span class=\"by\">${esc(artist)}</span><span class=\"sep\" aria-hidden=\"true\">·</span>"
+                       else "") +
+            "<span class=\"file\" title=\"${esc(name)}\">${esc(label)}</span>"
         val tabTitle = libraryName?.title("$title · $label") ?: "$title · $label · caracole"
         return "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
@@ -99,9 +103,8 @@ object GuitarPage {
             "<header class=\"gp-head\">\n" +
             "<a class=\"gp-back\" href=\"/#song=$songId\" aria-label=\"Back to the song\" title=\"Back to the song\">‹</a>\n" +
             "<div class=\"gp-titles\"><h1>${esc(title)}</h1>\n<p class=\"gp-sub\">$subLine</p></div>\n" +
-            "<nav class=\"gp-acts\" aria-label=\"This song\">\n" +
             acts +
-            "</nav>\n</header>\n" +
+            "</header>\n" +
             "<p class=\"gp-status\" id=\"gp-status\" role=\"status\">Loading alphaTab…</p>\n" +
             "<div class=\"score\" id=\"score\"></div>\n" +
             "<noscript><p class=\"gp-status\">$noscript</p></noscript>\n" +

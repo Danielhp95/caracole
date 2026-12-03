@@ -8,7 +8,7 @@ import json
 import os
 import re
 from dataclasses import replace
-from html import unescape
+from html import escape, unescape
 from urllib.parse import quote, urlencode
 
 import pytest
@@ -421,17 +421,29 @@ def test_each_viewer_of_a_song_with_a_guitar_pro_file_names_it(conn, cfg):
     assert get_song(conn, song.id).id == song.id
 
 
-def test_the_page_says_which_library_after_the_artist_line_with_its_badge(fake_alphatab):
-    # The header is the viewer's, with no logo line: a server started with --label still says, on the file's line,
-    # which library this is, its badge after its name.
+def test_the_files_line_names_no_library_but_the_tab_title_does(fake_alphatab):
+    # The head's second line is the artist and the file alone, one "·" between them and none left hanging; a server
+    # started with --label says which library in the tab's title (and its icon), never on that line.
     from caracole.library_name import LibraryName
 
     at = alphatab.load(fake_alphatab)
+    named = LibraryName("Tabs", "Demo")
     html = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
-                                  label="Guitar Pro 1", data=b"x", at=at, library_name=LibraryName("Tabs", "Demo"))
+                                  label="Guitar Pro 1", data=b"x", at=at, library_name=named)
     sub = re.search(r'<p class="gp-sub">(.*?)</p>', html).group(1)
-    assert sub.startswith('<span class="by">Band</span> · <span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
-    assert sub.endswith(" · " + LibraryName("Tabs", "Demo").markup())
-    plain = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+    assert sub == ('<span class="by">Band</span><span class="sep" aria-hidden="true">·</span>'
+                   '<span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
+    assert "libname" not in html.split("</header>")[0].split("<body>")[1]
+    assert f"<title>{escape(named.title('Song · Guitar Pro 1'))}</title>" in html
+    # The head holds no menu (More is in the bar), and with no sheet no actions at all.
+    assert "<details" not in html.split("</header>")[0]
+    assert 'class="gp-acts"' not in html
+    with_sheet = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                        label="Guitar Pro 1", data=b"x", at=at, sheet="Band/Song/sheet.html")
+    head = with_sheet.split("</header>")[0]
+    assert '<nav class="gp-acts" aria-label="This song">' in head and 'class="gp-icon gp-sheet"' in head
+    # No artist: the file alone, no "·".
+    alone = guitar_page.build_page(title="Song", artist="", song_id=1, path="Band/Song/guitar-1.gp",
                                    label="Guitar Pro 1", data=b"x", at=at)
-    assert "libname" not in re.search(r'<p class="gp-sub">(.*?)</p>', plain).group(1)
+    assert re.search(r'<p class="gp-sub">(.*?)</p>', alone).group(1) == (
+        '<span class="file" title="guitar-1.gp">Guitar Pro 1</span>')

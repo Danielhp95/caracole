@@ -280,7 +280,7 @@
   settings.player.playerMode = lib.PlayerMode.EnabledSynthesizer;
   settings.player.outputMode = lib.PlayerOutputMode.WebAudioScriptProcessor;
   settings.player.enableCursor = true;
-  settings.player.scrollMode = lib.ScrollMode.Off;  // the page stays where it is until Play
+  settings.player.scrollMode = lib.ScrollMode.Off;  // the page moves only to follow the bar played (follow, below)
   settings.display.layoutMode = lib.LayoutMode.Page;
 
   const failed = (e) => {
@@ -662,16 +662,25 @@
     play.querySelector(".gp-w").textContent = playing ? "Pause" : "Play";
     play.title = playing ? "Pause" : "Play";
   });
-  play.addEventListener("click", () => {
-    // Playing, the page follows the cursor, each line it reaches near the window's top (the player is at its foot).
-    const player = api.settings.player;
-    if (player.scrollMode === lib.ScrollMode.Off) {
-      player.scrollMode = lib.ScrollMode.Continuous;
-      player.scrollOffsetY = -12;
-      api.updateSettings();
+  play.addEventListener("click", () => api.playPause());
+  // Playing, the page stays where it is while the bar played is in view, between the window's top and the bar at the
+  // foot; once it leaves that room, the page moves to bring it back, 12 px under the window's top. alphaTab's own
+  // scrolling is off: its Continuous mode moves at the first beat, and counts the window under the bar as in view.
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const follow = (beat) => {
+    if (root.dataset.player !== "playing" || !beat) return;
+    const lookup = api.renderer.boundsLookup;
+    const found = lookup && lookup.findBeat(beat);
+    const surface = document.querySelector("#score .at-surface");
+    if (!found || !surface) return;
+    const b = found.barBounds.masterBarBounds.visualBounds;  // in the surface's pixels
+    const top = surface.getBoundingClientRect().top + b.y;
+    const room = $("gp-foot").getBoundingClientRect().top;
+    if (top < 0 || top + b.h > room) {
+      window.scrollTo({ top: window.scrollY + top - 12, behavior: reduced.matches ? "auto" : "smooth" });
     }
-    api.playPause();
-  });
+  };
+  api.playedBeatChanged.on(follow);
   stop.addEventListener("click", () => {  // Back to the start, in More
     more.open = false;
     api.stop();

@@ -88,19 +88,21 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
     More's link "Text", which opens the text, and its own words where JavaScript is off)."""
     text = kind == "text"
     href = "/" + quote(path)
+    # The head's one action, the sheet viewer as an icon, where the song has one (More is in the bar).
     acts = ""
     if sheet:
-        acts += (f'<a class="gp-icon gp-sheet" href="/{escape(quote(sheet))}" aria-label="Sheet" title="Sheet">'
-                 f"{SHEET_GLYPH}</a>\n")
+        acts = ('<nav class="gp-acts" aria-label="This song">\n'
+                f'<a class="gp-icon gp-sheet" href="/{escape(quote(sheet))}" aria-label="Sheet" title="Sheet">'
+                f"{SHEET_GLYPH}</a>\n</nav>\n")
     file_link = (f'<a class="gp-menu-item" id="gp-file" href="{escape(href)}">Text</a>' if text else
                  f'<a class="gp-menu-item" id="gp-file" href="{escape(href)}" download>Download</a>')
     noscript = ("Turn on JavaScript to hear the tab, or open it as text." if text else
                 "Turn on JavaScript to see and hear the tab, or download the file.")
     name = path.rsplit("/", 1)[-1]
-    sub_line = (f'<span class="by">{escape(artist)}</span> · ' if artist else "") + (
-        f'<span class="file" title="{escape(name, quote=True)}">{escape(label)}</span>')
-    if library_name is not None and (library_name.name or library_name.badge):  # which library, its badge after it
-        sub_line += " · " + library_name.markup()
+    # The artist and the file, one "·" between them (none without an artist), on one line: no library's name, which
+    # the tab's title and icon say.
+    sub_line = (f'<span class="by">{escape(artist)}</span><span class="sep" aria-hidden="true">·</span>'
+                if artist else "") + f'<span class="file" title="{escape(name, quote=True)}">{escape(label)}</span>'
     return "".join((
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -114,9 +116,8 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         '<header class="gp-head">\n',
         f'<a class="gp-back" href="/#song={song_id}" aria-label="Back to the song" title="Back to the song">‹</a>\n',
         f'<div class="gp-titles"><h1>{escape(title)}</h1>\n<p class="gp-sub">{sub_line}</p></div>\n',
-        '<nav class="gp-acts" aria-label="This song">\n',
         acts,
-        "</nav>\n</header>\n",
+        "</header>\n",
         '<p class="gp-status" id="gp-status" role="status">Loading alphaTab…</p>\n',
         '<div class="score" id="score"></div>\n',
         f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',

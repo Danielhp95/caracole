@@ -11,8 +11,11 @@
 .gp-back:hover { color: var(--text); }
 .gp-titles { min-width: 0; padding-top: 6px; }
 .gp-head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.gp-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; margin: 2px 0 0; color: var(--muted);
-  overflow-wrap: anywhere; }
+/* The artist · the file, on one line: the artist cut short where the line is too long, never the file's label. */
+.gp-sub { display: flex; flex-wrap: nowrap; align-items: center; column-gap: .3em; margin: 2px 0 0; color: var(--muted);
+  white-space: nowrap; }
+.gp-sub .by { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gp-sub .sep, .gp-sub .file, .gp-tip { flex: none; }
 .gp-acts { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
 /* An icon button: round, the text's colour, no words (its name and its tooltip are its aria-label and title). */
 .gp-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
@@ -53,8 +56,6 @@
    from the keyboard), or hovered by a pointer that hovers (a finger leaves no hover: a second tap or Escape closes
    it), then a popover under the file's line, within its width. */
 .gp-sub { position: relative; }
-/* Which library, on the file's line: no rule before it, the line's size (base.css .libname is a header's). */
-.gp-sub .libname { padding-left: 0; border-left: 0; font-size: inherit; font-weight: inherit; }
 .gp-tip { display: inline-flex; }
 .gp-tip-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px -10px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
