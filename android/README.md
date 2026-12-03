@@ -810,18 +810,19 @@ background"; the app asks for the right to notify once, as the library screen op
 
 Tapping one opens the library.
 
-**Backups** are in Settings, Open the backups: each backup is a copy of the phone's library, its songs, their versions,
+**Backups** are in Settings' Your library card, **Backups**: a card for each kind (By hand, Daily, Before a sync),
+each backup a line with its date and size, and its ⋯ for Restore and Save a copy. Each backup is a copy of the phone's library, its songs, their versions,
 the songbooks, the picks and overrides made on the phone, and the files it keeps (sheets, tabs, Guitar Pro files), each
 file once however many backups hold it. The indexes aren't backed up: they come again from the computer.
 
-- **Back up now** makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
+- **Back up now**, in the By hand card, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
   one before each sync takes anything from the computer. Three of each kind are kept, the oldest going as a new one is
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
-- **Export…** saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
+- **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
   and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder. It is a copy
   kept outside the phone: the phone can't restore from an exported file yet, only from the backups it lists.
-- **Restore…** (asked first) puts the library back as that backup has it: the songs, versions, songbooks and files
+- **Restore**, under a backup's ⋯ (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone. What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it
   agreed with the computer at the last sync. So the next sync gives the restored library to the computer as the
@@ -830,8 +831,8 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   it too (one the computer changed since is a conflict, yours to choose). The phone's pages are made again after it;
   until then its pages of what the restore changed aren't served.
 - A backup that doesn't hold every file it names (one made before a sync by an older app, which kept the tables
-  alone, or one made while a file was no longer its bytes) says how many in the list ("2 of its files not kept"). It
-  restores only while the phone's files still hold those bytes, and can't be exported; otherwise its Restore says why
+  alone, or one made while a file was no longer its bytes) says how many on its line ("2 of its files not kept"). It
+  restores only while the phone's files still hold those bytes, and has no Save a copy; otherwise its Restore says why
   and changes nothing.
 
 A backup, its daily one and a restore are requests like a lookup, one at a time in the Journal ("Backed up

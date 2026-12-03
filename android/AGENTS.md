@@ -1985,8 +1985,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
   songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
-- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Export… through
-  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore… asked first; `BackupWorker`, the daily backup, a periodic
+- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): a card a kind (`BackupCards`: By
+  hand with Back up now in its head, Daily, Before a sync, a fourth for any other label), a line a backup and its ⋯
+  (`MENU_TAG`): Restore, asked first, and Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
+  a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

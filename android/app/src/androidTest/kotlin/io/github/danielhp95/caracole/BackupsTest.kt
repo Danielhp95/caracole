@@ -5,16 +5,22 @@ import android.app.AlertDialog
 import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
+import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.ListenableWorker
@@ -49,9 +55,9 @@ import java.util.zip.ZipInputStream
  *
  *     android/scripts/device-test.sh io.github.danielhp95.caracole.BackupsTest
  *
- * Back up now makes a backup by hand, a queued job, listed once it is over; its Export asks the document picker
- * (ACTION_CREATE_DOCUMENT, answered here as the picker would) and writes one zip of the copy and the kept files there;
- * its Restore, asked first, puts the library back, keeps the cooldown the phone met since and has the render job make
+ * Back up now, in the By hand card's head, makes a backup by hand, a queued job, listed once it is over; its ⋯'s Save a
+ * copy asks the document picker (ACTION_CREATE_DOCUMENT, answered here as the picker would) and writes one zip of the
+ * copy and the kept files there; its ⋯'s Restore, asked first, puts the library back, keeps the cooldown the phone met since and has the render job make
  * the phone's pages again; the daily backup is scheduled (WorkManager's unique periodic work, while the phone is idle)
  * and, run, queues a backup labelled daily and waits for it.
  */
@@ -82,9 +88,24 @@ class BackupsTest {
     private fun status(scenario: ActivityScenario<BackupsActivity>): String =
         onActivity(scenario) { it.findViewById<TextView>(R.id.backups_status).text.toString() }
 
+    /** Each backup's line, card by card (By hand, Daily, Before a sync), each newest first: its file's name. */
     private fun listed(scenario: ActivityScenario<BackupsActivity>): List<String> = onActivity(scenario) { activity ->
-        val list = activity.findViewById<LinearLayout>(R.id.backups_list)
-        (0 until list.childCount).map { list.getChildAt(it).tag as String }
+        val cards = activity.findViewById<LinearLayout>(R.id.backups_cards)
+        (0 until cards.childCount).flatMap { c ->
+            val card = cards.getChildAt(c) as ViewGroup
+            (0 until card.childCount).mapNotNull { card.getChildAt(it).tag as? String }
+        }
+    }
+
+    /** A line's ⋯ pressed, then [item] of its menu. */
+    private fun pick(scenario: ActivityScenario<BackupsActivity>, name: String, item: Int) {
+        onActivity(scenario) { it.window.decorView.findViewWithTag<ImageButton>(BackupsActivity.MENU_TAG + name).performClick() }
+        // The menu grows in with the device's animations on: pressed once it is shown whole (a press refused until then
+        // presses nothing).
+        waitUntil("the backup's menu shown", 10_000) {
+            onView(withText(item)).inRoot(isPlatformPopup()).perform(click())
+            true
+        }
     }
 
     @Test fun aBackupByHandIsListedAndExportedThroughTheDocumentPicker() {
@@ -97,8 +118,12 @@ class BackupsTest {
                 .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(out))))
             val before = Backups.list(Caracole.phone(context).parts.stateDir).map { it.file.name }
             ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
-                waitUntil("the backups listed", 30_000) { listed(scenario) == before }
-                onActivity(scenario) { it.findViewById<Button>(R.id.backup_now).performClick() }
+                waitUntil("the backups listed", 30_000) { listed(scenario).toSet() == before.toSet() }
+                onActivity(scenario) { activity ->
+                    val byHand = activity.findViewById<LinearLayout>(R.id.backups_cards).getChildAt(0) as ViewGroup
+                    assertNotNull("the By hand card holds Back up now", byHand.findViewById<Button>(R.id.backup_now))
+                    activity.findViewById<Button>(R.id.backup_now).performClick()
+                }
                 waitUntil("the backup made and listed", 60_000) { listed(scenario).size == before.size + 1 }
                 assertEquals("Backed up (by-hand)", status(scenario))
                 val name = listed(scenario).first()
@@ -106,7 +131,7 @@ class BackupsTest {
                 val backup = Backups.list(Caracole.phone(context).parts.stateDir).first()
                 assertEquals(name, backup.file.name)
 
-                onActivity(scenario) { it.window.decorView.findViewWithTag<Button>(BackupsActivity.EXPORT_TAG + name).performClick() }
+                pick(scenario, name, R.string.backup_save_copy)
                 intended(allOf(hasAction(Intent.ACTION_CREATE_DOCUMENT), hasType(BackupsActivity.ZIP),
                                hasExtra(Intent.EXTRA_TITLE, Backups.exportName(backup))))
                 waitUntil("the export written", 60_000) { status(scenario) == context.getString(R.string.backup_exported) }
@@ -151,9 +176,7 @@ class BackupsTest {
 
         ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
             waitUntil("the backup listed", 30_000) { backup.file.name in listed(scenario) }
-            onActivity(scenario) {
-                it.window.decorView.findViewWithTag<Button>(BackupsActivity.RESTORE_TAG + backup.file.name).performClick()
-            }
+            pick(scenario, backup.file.name, R.string.backup_restore)
             waitUntil("the restore asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
             onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
             val restored = "Restored the library of ${BackupRunner.date(backup.at)}"
