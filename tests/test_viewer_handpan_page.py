@@ -20,7 +20,7 @@ from helpers.browser import CHROMIUM_MARKS
 from helpers.viewer_pages import viewer as open_viewer, written
 
 from test_viewer_handpan import IN_D_MINOR, PAN
-from test_viewer_instruments_page import DESKTOP, SETTINGS, TABS_FIT
+from test_viewer_instruments_page import DESKTOP, MENUS_FIT, settings
 
 pytestmark = CHROMIUM_MARKS
 
@@ -30,7 +30,9 @@ FIELDS = """[...document.querySelectorAll('#necks .pan-key .pan-field')].map((f)
   ...['cx', 'cy', 'rx', 'ry'].map((a) => parseFloat(f.getAttribute(a)))])"""
 SHELL = "parseFloat(document.querySelector('#necks .pan-key .pan-shell').getAttribute('r'))"
 DING = "parseFloat(document.querySelector('#necks .pan-key .pan-ding').getAttribute('r'))"
-TABS = "[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)"
+# Sheet for's and Showing's words, then the last of Showing's entries.
+TABS = """[...[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
+  [...document.getElementById('necks-showing').options].pop().textContent]"""
 CHORDS = f"""[...document.querySelectorAll('#necks .pan-chord')].map((root) => [root.dataset.chord, {LIT},
   root.querySelector('.pan-lacks').textContent])"""
 IN_E = "{title: In E}\n{artist: A}\n{key: E}\n[E]la [A]la [B7]la\n"
@@ -47,20 +49,19 @@ def drawn(tmp_path) -> tuple[list, float, float]:
         return b.js(FIELDS), b.js(SHELL), b.js(DING)
 
 
-def test_the_settings_offer_the_handpan_last(tmp_path):
+def test_sheet_for_offers_the_handpan_last(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, IN_D_MINOR)) as b:
-        b.click("#more")
-        seen = b.js(SETTINGS)
+        seen = settings(b)
     assert seen["chips"][-1] == ["Handpan", "false"]
 
 
-def test_the_handpan_tab_draws_the_pan_with_the_keys_notes_lit_and_says_the_fit(tmp_path):
+def test_the_handpan_pane_draws_the_pan_with_the_keys_notes_lit_and_says_the_fit(tmp_path):
     with on_pan(tmp_path) as b:
         tabs = b.js(TABS)
         seen = b.js("""(() => { const root = document.querySelector('#necks .pan-key');
           return [root.querySelector('svg.pan').dataset.pan, [...root.querySelectorAll('.pan-note')].map((n) =>
             [n.dataset.note | 0, n.dataset.role]), root.querySelector('.pan-fit').textContent]; })()""")
-    assert tabs == ["Handpan", "Harmonica", "Harmony"] and seen[0] == "d-kurd-10"
+    assert tabs == ["Handpan", "Handpan", "Harmony"] and seen[0] == "d-kurd-10"
     assert [n for n, _ in seen[1]] == [50, 57, 58, 60, 62, 64, 65, 67, 69, 72]
     assert all(role != "off" for _, role in seen[1])
     assert [n for n, role in seen[1] if role == "root"] == [50, 62]
@@ -150,14 +151,14 @@ def test_easy_keys_move_a_song_in_e_minor_onto_the_pan(tmp_path):
     assert fit == "Dm: every note on the pan"
 
 
-def test_a_sheet_with_no_key_draws_a_handpan_tab_with_no_scale_and_each_chords_pan(tmp_path, monkeypatch):
+def test_a_sheet_with_no_key_draws_a_handpan_pane_with_no_scale_and_each_chords_pan(tmp_path, monkeypatch):
     monkeypatch.setattr(page, "estimate_key", lambda chords: None)  # real chords, and no key caracole finds
     with on_pan(tmp_path, KEYLESS) as b:
         tabs = b.js(TABS)
         seen = b.js(f"""[document.querySelectorAll('#necks .pan-key').length,
           [...document.querySelectorAll('#necks .pan-chord')].map((root) => [root.dataset.chord, {LIT}]),
           document.querySelector('#necks .inst-panel .hint').textContent]""")
-    assert tabs == ["Handpan", "Harmonica"]
+    assert tabs == ["Handpan", "Handpan", "Handpan"]  # Showing's last entry the handpan: no Harmony
     assert seen == [0, [["Dm", [50, 57, 62, 65, 69]], ["E7", [50, 62, 64]]], "No key, so no scale to light."]
 
 
@@ -175,10 +176,10 @@ def test_no_sideways_scroll_at_390_px_on_the_handpan_sheet(tmp_path):
     assert wide == 390
 
 
-def test_the_handpan_tab_fits_at_1200_px(tmp_path):
+def test_the_handpans_menus_fit_at_1200_px(tmp_path):
     with on_pan(tmp_path, width=1200, height=800, mobile=False) as b:
-        found = b.js(TABS_FIT)
-    assert found == [["Handpan", True], ["Harmonica", True], ["Harmony", True]]
+        found = b.js(MENUS_FIT)
+    assert found == [["Sheet for: Handpan ▾", True], ["Showing: Handpan ▾", True]]
 
 
 def test_a_songbook_carries_the_pans_once():

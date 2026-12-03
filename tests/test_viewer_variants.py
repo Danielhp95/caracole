@@ -225,12 +225,12 @@ def test_a_var_named_for_another_instrument_than_the_one_a_song_starts_on_is_non
     book.write_text(build_songbook("Campfire", [BookSong("One", "Synthetic", cho=SONG, id="aaaa", start="inst=whistle")]),
                     encoding="utf-8")
     with open_viewer(tmp_path, book.as_uri() + "#song-1=&inst=low-whistle&var=c", **DESKTOP) as b:
-        tabs = b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+        tabs = b.js("[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent)")
         pressed = b.js("[...document.querySelectorAll('#necks [data-wind-chip^=\"var-\"]')]"
                        ".filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild.textContent)")
         hash_ = b.js(HASH)
     from urllib.parse import parse_qs
 
     said = parse_qs(hash_.lstrip("#"), keep_blank_values=True)
-    assert tabs[0] == "Whistle" and pressed == ["D"] and "var" not in said, hash_
+    assert tabs == ["Tin whistle", "Tin whistle"] and pressed == ["D"] and "var" not in said, hash_
     assert said["player"] == ["low-whistle"] and said["pvar"] == ["c"]  # the player's own, kept for the songs after

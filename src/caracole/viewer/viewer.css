@@ -790,11 +790,11 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .keys12 > button[aria-pressed="true"] { border: 2px solid var(--accent); }
 @media (hover: hover) { .keys12 > button:not([aria-pressed="true"]):hover { background: var(--raised); } }
 @media (pointer: coarse) { .keys12 > button { height: 48px; } }
-/* Mode: its label, and at its right a menu of the modes (the platform's own, its arrow drawn, as the instrument's). */
+/* Mode: its label, and at its right a menu of the modes (the platform's own, its arrow drawn). */
 .modes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .modes .lab { min-width: 0; font-size: .92rem; font-weight: 400; color: var(--text); }
 .pick { position: relative; flex: 0 1 auto; min-width: 0; }
-.pick::after, .inst-pick::after { content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px;
+.pick::after { content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px;
   margin-top: -5px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
   pointer-events: none; }
 /* A rule between the groups, across the whole panel (--pad: the panel's own padding at the side). */
@@ -826,13 +826,11 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
    in English, then in its own characters, muted. */
 #hanzi-row .seg { margin: 6px 0 4px; }
 #hanzi .zh { margin-left: 4px; color: var(--muted); font-weight: 500; }
-/* The instrument, a menu (the platform's own, its arrow drawn), and the strum's loudness, four speakers in a
-   segmented control, on one line; on a screen too narrow for both, the speakers under the menu. An instrument's own
-   rows (instruments.js) right under the line. */
+/* The strum's loudness, four speakers in a segmented control, on a line of its own (the instrument is the rail's
+   Sheet for). */
 .duo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   margin: 4px 0 2px; }
-.inst-pick { position: relative; flex: 0 1 auto; min-width: 0; }
-#insts, #mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
+#mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
   border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
   font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
 .icons { flex: none; }
@@ -879,7 +877,7 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   .undo { min-height: 44px; margin: -10px -2px; padding: 0 6px; }
   #panel .chip { min-width: 44px; min-height: 44px; }
   .seg > button { min-height: 44px; }
-  #insts, #mode-pick { height: 44px; }
+  #mode-pick { height: 44px; }
   .quiet { min-height: 44px; }
   .icons > button { width: 44px; }
 }
@@ -1140,8 +1138,8 @@ a.ver-main .ver-name { color: var(--accent); }
     scrollbar-width: thin; }
   html[data-necks] body { padding-left: var(--necks); }
 }
-/* Its head, kept at its top as it scrolls: its tabs, Guitar, Harmonica and Harmony (overlay.js; or its one tab's
-   name), and Hide (the bar's button brings it back), far enough below the rail's top for the keyboard's ring round
+/* Its head, kept at its top as it scrolls: its two menus, Sheet for and Showing (overlay.js; or, with nothing to
+   choose, its pane's name), and Hide (the bar's button brings it back), far enough below the rail's top for the keyboard's ring round
    Hide to show whole. */
 .nk-head { position: sticky; z-index: 2; top: 0; margin: 0 calc(-16px * var(--nk));
   padding: calc(6px * var(--nk)) calc(8px * var(--nk)) 0 calc(16px * var(--nk)); background: var(--surface); }
@@ -1200,11 +1198,22 @@ a.ver-main .ver-name { color: var(--accent); }
 .sw.p3 { background: var(--p4); }
 .sw.tabs { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--text); }  /* ringed, as on the neck */
 
-/* The overlay's tabs (overlay.js): a segmented control in the rail's head, the tab shown raised; three of them
-   (Harmony too) fit beside Hide at 1200 px, its scroll bar beside them, the longest neck's name ("Baritone") too. */
-.ov-tabs { flex: 0 1 auto; min-width: 0; gap: 1px; padding: 2px; }
-.ov-tabs > button { flex: none; min-width: calc(44px * var(--nk)); min-height: calc(38px * var(--nk));
-  padding: 0 calc(5px * var(--nk)); font-size: .8em; }
+/* The overlay's two menus (overlay.js), Sheet for and Showing, as plain text on one line in the rail's head, the
+   second under the first where the pair doesn't fit ("Sheet for: Baritone ukulele" beside "Showing: Harmonica"):
+   each its phrase, the one chosen in the accent, ▾, and over the whole of it, unseen, its select, so the phrase is
+   the target; the keyboard's ring round the phrase. */
+.ov-menus { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 16px; }
+.ov-menu { position: relative; display: inline-flex; align-items: center; min-height: 44px; min-width: 0;
+  border-radius: 8px; font-size: .8em; white-space: nowrap; cursor: pointer; }
+.ov-lab { color: var(--muted); }
+.ov-val { color: var(--accent); font-weight: 650; }
+.ov-caret { color: var(--accent); font-size: .85em; }
+.ov-pick { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0;
+  font: inherit; cursor: pointer; }
+.ov-menu:has(.ov-pick:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* In the rail a little smaller than its --nk would make them, so Sheet for: Guitar and Showing: Guitar share a line
+   beside Hide at 1200 px, its scroll bar beside them. */
+@media screen and (min-width: 1200px) { .necks .ov-menu { font-size: .72em; } }
 /* The slim bar: once the circle has scrolled out of the rail, it slides in under the head, naming the harp, with
    Change harp, which goes back up to the circle. Out of the way, it is clipped, and inert. */
 .ov-clip { position: absolute; top: 100%; left: 0; right: 0; overflow: hidden; padding-bottom: 8px;
@@ -1237,7 +1246,9 @@ a.ver-main .ver-name { color: var(--accent); }
   .necks[data-sheet] .nk-head { padding-top: 22px; }
   .necks[data-sheet] .nk-row { position: relative; z-index: 1; pointer-events: none; }
   .necks[data-sheet] .nk-row > :not(.nk-title) { pointer-events: auto; }
-  .necks[data-sheet] .ov-change, .necks[data-sheet] .ov-tabs > button { min-height: 44px; }
+  .necks[data-sheet] .ov-change { min-height: 44px; }
+  .necks[data-sheet] .nk-row > .ov-menus { pointer-events: none; }  /* between the menus, the handle */
+  .necks[data-sheet] .ov-menu { pointer-events: auto; }
   .necks[data-sheet] .hw { grid-template-columns: min(172px, 54%) minmax(0, 1fr); }
 }
 /* Up to 1199 px the bar and the necks' sheet at the foot leave the settings' rail its room; from 1200 px the bar is a

@@ -1,4 +1,4 @@
-"""The sheet viewer's instrument (viewer.js ``state.inst``, instruments.js): the settings' Instrument row, the
+"""The sheet viewer's instrument (viewer.js ``state.inst``, instruments.js): the Instruments sheet's Sheet for, the
 ukuleles' four-string boxes and the piano's keyboard drawn as Python shapes them (viewer/instruments.py), the capo
 folded in on the piano, the easy keys, the rail of necks, the setting kept as the rail of necks' is, and an
 instrument another script registers.
@@ -20,7 +20,7 @@ from caracole.viewer.instruments import BARITONE, PIANO, UKULELE, UKULELE_LOW_G,
 from caracole.viewer.theory import parse_chord
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import SHEET_FOR, viewer as open_viewer, written
 from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
 
 pytestmark = CHROMIUM_MARKS
@@ -48,22 +48,57 @@ BOARDS = """((boards) => [...boards].map((svg) => {
            on: lit.filter((k) => k.dataset.role === 'on').map((k) => Number(k.dataset.note)).sort((a, b) => a - b),
            keys: svg.querySelectorAll('rect').length };
 }))"""
-# The Instrument menu's options, each with whether it is the one chosen, and its title: what it says of that one.
+# Sheet for's options (the Instruments sheet's, overlay.js), each with whether it is the one chosen; what follows the
+# instrument in the settings, the header's facts and the address.
 SETTINGS = """(() => ({
-  chips: [...document.querySelectorAll('#insts option')].map((o) => [o.textContent, o.selected ? 'true' : 'false']),
-  row: !document.getElementById('inst-row').hidden, hint: document.getElementById('insts').title,
+  chips: [...document.getElementById('necks-sheet-for').options].map((o) => [o.textContent, o.selected ? 'true' : 'false']),
   capo: !document.getElementById('capo-row').hidden, easy: !document.getElementById('easy-row').hidden,
   facts: [...document.querySelectorAll('#facts .fact')].map((r) => [r.dataset.fact, r.querySelector('dd').textContent]),
   hash: location.hash,
 }))()"""
 
 
+# Below 1200 px Sheet for is in the phone's sheet: opened for a moment where it is closed. Whether the settings were
+# open (they give way to it on a phone), or null where Sheet for shows already (the rail).
+OPEN_SHEET = """(() => { if (document.getElementById('necks-sheet-for')) return null;
+  const panel = !document.getElementById('panel').hidden;
+  document.getElementById('necks-open').click();
+  return panel; })()"""
+
+
+def _with_sheet_for(b: Browser, then):
+    was = b.js(OPEN_SHEET)
+    if was is not None:
+        assert b.wait("document.getElementById('necks-sheet-for') !== null")
+    out = then()
+    if was is not None:
+        b.js("document.querySelector('#necks .ov-close').click()")
+        # closed, and its entry off the history, the address it wrote carried down (layers.js)
+        assert b.wait("document.getElementById('necks').hidden && !(history.state && history.state.caracoleLayer)")
+    return out, was
+
+
+def settings(b: Browser) -> dict:
+    """``SETTINGS`` read, the phone's sheet opened for it and closed again, the settings back where they were open."""
+    seen, was = _with_sheet_for(b, lambda: b.js(SETTINGS))
+    if was:
+        b.js("document.getElementById('more').click()")
+        assert b.wait("!document.getElementById('panel').hidden")
+    return seen
+
+
 def choose(b: Browser, name: str) -> None:
-    """The instrument ``name`` chosen in the settings' Instrument menu, as a hand picks it."""
-    b.js(f"""(() => {{ if (document.getElementById('panel').hidden) document.getElementById('more').click();
-      const menu = document.getElementById('insts');
-      menu.value = [...menu.options].find((o) => o.textContent === {json.dumps(name)}).value;
-      menu.dispatchEvent(new Event('change', {{bubbles: true}})); }})()""")
+    """The instrument ``name`` chosen in Sheet for, as a hand picks it (the phone's sheet opened for it and closed
+    again); then the settings open, where its Capo and Easy keys follow it."""
+    def pick() -> None:
+        value = b.js(f"""[...document.getElementById('necks-sheet-for').options]
+          .find((o) => o.textContent === {json.dumps(name)}).value""")
+        b.js(f"({SHEET_FOR})({json.dumps(value)})")
+        assert b.wait(f"document.querySelector('#necks .ov-pane[data-tab={json.dumps(value)}]') !== null")
+    _with_sheet_for(b, pick)
+    if b.js("document.getElementById('panel').hidden"):
+        b.js("document.getElementById('more').click()")
+        assert b.wait("!document.getElementById('panel').hidden")
 
 
 def strip(b: Browser) -> list:
@@ -83,16 +118,15 @@ def first_shapes(inst, names, shift=0):
 # --- the setting -------------------------------------------------------------------------------------------
 
 
-def test_the_settings_offer_each_instrument_the_viewer_draws_the_guitar_first(tmp_path):
+def test_sheet_for_offers_each_instrument_the_viewer_draws_the_guitar_first(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
         b.click("#more")
-        seen = b.js(SETTINGS)
+        seen = settings(b)
         choose(b, "Ukulele")
-        uke = b.js(SETTINGS)
-    assert seen["row"] and seen["chips"] == [[n, "true" if n == "Guitar" else "false"] for n in NAMES]
-    assert seen["hint"] == "Standard tuning, E A D G B E." and seen["hash"] == ""
+        uke = settings(b)
+    assert seen["chips"] == [[n, "true" if n == "Guitar" else "false"] for n in NAMES] and seen["hash"] == ""
     assert [c[1] for c in uke["chips"]] == ["false", "true"] + ["false"] * (len(NAMES) - 2)
-    assert uke["hint"] == "G C E A, high G." and uke["hash"] == "#inst=ukulele"
+    assert uke["hash"] == "#inst=ukulele"
 
 
 @pytest.mark.parametrize("inst", [UKULELE, UKULELE_LOW_G, BARITONE], ids=lambda i: i.id)
@@ -156,17 +190,17 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_and_its_bass_mar
 
 def test_on_the_piano_the_capo_is_folded_in_and_the_guitar_gets_it_back(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, CAPO_2)) as b:
-        guitar = [b.js(SETTINGS)["facts"], chords(b), b.js("document.querySelector('#key-now').textContent")]
+        guitar = [settings(b)["facts"], chords(b), b.js("document.querySelector('#key-now').textContent")]
         b.click("#more")
         b.click("#capo-up")  # capo 3, by hand: D#m shapes
-        moved = [b.js(SETTINGS)["facts"], chords(b)]
+        moved = [settings(b)["facts"], chords(b)]
         choose(b, "Piano")
-        piano = [b.js(SETTINGS), chords(b), b.js("document.querySelector('#key-now').textContent")]
+        piano = [settings(b), chords(b), b.js("document.querySelector('#key-now').textContent")]
         b.click('#sheet .c[data-c="0"]')
         assert b.wait("!document.getElementById('card').hidden")
         card = [b.js("document.getElementById('card-name').textContent"), b.js("document.getElementById('shape-note').textContent")]
         choose(b, "Guitar")
-        back = [b.js(SETTINGS)["facts"], chords(b)]
+        back = [settings(b)["facts"], chords(b)]
     assert guitar[0] == [["tuning", "E A D G B E"], ["capo", "2"],
                          ["key", "Em shapes · sounds F#m · key from the sheet"]]
     assert guitar[1] == ["Em", "C", "G", "D"]
@@ -184,7 +218,7 @@ def test_on_the_piano_the_capo_is_folded_in_and_the_guitar_gets_it_back(tmp_path
 def test_a_ukulele_keeps_the_capo(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, CAPO_2)) as b:
         choose(b, "Ukulele")
-        seen = [b.js(SETTINGS), chords(b)]
+        seen = [settings(b), chords(b)]
     assert seen[0]["capo"] and seen[0]["facts"] == [["tuning", "G C E A"], ["capo", "2"],
                                                     ["key", "Em shapes · sounds F#m · key from the sheet"]]
     assert seen[1] == ["Em", "C", "G", "D"]
@@ -236,7 +270,7 @@ def test_an_instrument_with_no_capo_is_offered_no_capo_hint(tmp_path, name):
     in_bb = "{title: In Bb}\n{artist: Synthetic}\n{key: Bb}\n{comment: Verse}\n[Bb]la la [Eb]la la [F]la\n"
     with open_viewer(tmp_path, written(tmp_path, in_bb)) as b:
         choose(b, name)
-        seen = [b.js(SETTINGS), b.js("!document.getElementById('capo-opts').hidden"),
+        seen = [settings(b), b.js("!document.getElementById('capo-opts').hidden"),
                 b.js("[...document.querySelectorAll('#capo .chip')].map((c) => c.textContent)")]
     assert not seen[0]["capo"] and seen[1] is False and seen[2] == []
 
@@ -246,12 +280,12 @@ def test_an_instrument_with_no_capo_is_offered_no_capo_hint(tmp_path, name):
 RAIL = """(() => ({ shown: !document.getElementById('necks').hidden,
   strings: [...document.querySelectorAll('#necks svg.neck')].map((s) => s.querySelectorAll('.nk-string').length),
   button: !document.getElementById('necks-toggle').hidden,
-  tabs: [...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent),
+  menus: [...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
   names: [...document.querySelectorAll('#necks .nk-name')].map((n) => n.textContent) }))()"""
 
 
 def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_the_guitars_on_the_piano(tmp_path):
-    # Its Guitar tab is the instrument's necks, named for it; on one with no neck (the piano), the guitar's.
+    # Showing opens on the instrument's necks; on one with no neck (the piano), the guitar's.
     with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
         guitar = b.js(RAIL)
         choose(b, "Ukulele")
@@ -261,33 +295,34 @@ def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_the_guitars_on_the_
         piano = b.js(RAIL)
         padding = b.js("getComputedStyle(document.body).paddingLeft")
     assert guitar["shown"] and set(guitar["strings"]) == {6} and guitar["button"]
-    assert guitar["tabs"] == ["Guitar", "Harmonica", "Harmony"]
+    assert guitar["menus"] == ["Guitar", "Guitar"]
     assert uke["shown"] and set(uke["strings"]) == {4} and len(uke["strings"]) == 8  # a chord's each (the key's: Harmony's)
-    assert uke["tabs"] == ["Ukulele", "Harmonica", "Harmony"]
+    assert uke["menus"] == ["Ukulele", "Ukulele"]
     shapes = chord_shapes(UKULELE, parse_chord("C"))
     assert dots == sum(sum(1 for f in p[0] if f != "x") for p in shapes)
     assert piano["shown"] and piano["button"] and padding != "0px"
     # the guitar's necks, headed by the guitar's key neck: the piano has none of its own for the Harmony tab
-    assert piano["tabs"] == ["Guitar", "Harmonica", "Harmony"] and piano["strings"] == [6] + guitar["strings"]
+    assert piano["menus"] == ["Piano", "Piano"] and piano["strings"] == [6] + guitar["strings"]
     assert piano["names"] == guitar["names"]  # the guitar's chords, as its capo names them
 
 
 
-# Each of the rail's tabs, and whether it lies inside its segmented control, its edge and its track.
-TABS_FIT = """(() => { const control = document.querySelector('#necks .ov-tabs'), box = control.getBoundingClientRect();
-  return [...control.children].map((t) => { const r = t.getBoundingClientRect();
-    return [t.textContent, r.left >= box.left + 1 && r.right <= box.right - 1]; }); })()"""
+# Each of the rail's two menus, its words, and whether it lies whole inside the rail's head, beside Hide.
+MENUS_FIT = """(() => { const hide = document.querySelector('#necks .nk-hide, #necks .ov-close').getBoundingClientRect();
+  const rail = document.getElementById('necks').getBoundingClientRect();
+  return [...document.querySelectorAll('#necks .ov-menu')].map((m) => { const r = m.getBoundingClientRect();
+    return [[...m.childNodes].filter((n) => n.nodeName !== 'SELECT').map((n) => n.textContent).join('')
+      .replace(/\\s+/g, ' ').trim(), r.left >= rail.left && m.scrollWidth <= m.clientWidth + 0.5
+      && (r.bottom <= hide.top || r.top >= hide.bottom || r.right <= hide.left)]; }); })()"""
 
 
-@pytest.mark.parametrize(("name", "tab"), [("Guitar", "Guitar"), ("Ukulele", "Ukulele"), ("Ukulele, low G", "Ukulele"),
-                                         ("Baritone ukulele", "Baritone"), ("Piano", "Guitar")])
-def test_the_rails_tabs_name_the_neck_in_short_and_fit_at_1200_px(tmp_path, name, tab):
-    # At the narrowest the rail shows, a long name ("Baritone ukulele") would overflow the control: the tab names the
-    # neck in short, as the instrument's own tab name (instruments.py ``tab``).
+@pytest.mark.parametrize("name", ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano"])
+def test_the_rails_menus_name_the_instrument_whole_and_fit_at_1200_px(tmp_path, name):
+    # At the narrowest the rail shows, a long name ("Baritone ukulele") wraps its pair, each menu whole.
     with open_viewer(tmp_path, written(tmp_path, SONG), width=1200, height=800, mobile=False) as b:
         choose(b, name)
-        found = b.js(TABS_FIT)
-    assert found == [[tab, True], ["Harmonica", True], ["Harmony", True]]
+        found = b.js(MENUS_FIT)
+    assert found == [[f"Sheet for: {name} ▾", True], [f"Showing: {name} ▾", True]]
 
 
 # --- kept, carried, in the address -----------------------------------------------------------------------------
@@ -298,16 +333,16 @@ def test_the_instrument_is_kept_for_every_sheet_and_in_the_address(tmp_path):
     with open_viewer(tmp_path, url) as b:
         choose(b, "Ukulele")
         reload(b)
-        reloaded = b.js(SETTINGS)
+        reloaded = settings(b)
         reopen(b, other)
-        elsewhere = [b.js(SETTINGS), b.js("[...document.querySelectorAll('#strip svg')].length")]
+        elsewhere = [settings(b), b.js("[...document.querySelectorAll('#strip svg')].length")]
         choose(b, "Guitar")
         reopen(b, url)
-        guitar = b.js(SETTINGS)
+        guitar = settings(b)
         reopen(b, url + "#inst=piano")
-        asked = b.js(SETTINGS)
+        asked = settings(b)
         reopen(b, url + "#inst=kazoo")
-        unknown = b.js(SETTINGS)
+        unknown = settings(b)
     assert reloaded["chips"][1][1] == "true" and reloaded["hash"] == "#inst=ukulele"
     assert elsewhere[0]["chips"][1][1] == "true" and elsewhere[0]["hash"] == "#inst=ukulele"
     assert guitar["chips"][0][1] == "true" and guitar["hash"] == ""
@@ -320,7 +355,7 @@ def test_reset_everything_keeps_the_players_instrument(tmp_path):
         choose(b, "Piano")
         b.click("#t-up")
         b.click("#reset-all")
-        seen = [b.js(SETTINGS), chords(b)]
+        seen = [settings(b), chords(b)]
     assert seen[0]["chips"][4][1] == "true" and seen[0]["hash"] == "#inst=piano" and seen[1][0] == "C"
 
 
@@ -330,7 +365,7 @@ def test_served_in_its_sandbox_the_address_keeps_the_instrument(tmp_path):
         sandboxed = b.js(STORAGE)
         choose(b, "Baritone ukulele")
         reload(b)
-        seen = b.js(SETTINGS)
+        seen = settings(b)
     assert sandboxed is False
     assert seen["chips"][3][1] == "true" and seen["hash"] == "#inst=baritone"
 
@@ -346,7 +381,7 @@ def test_a_served_songbook_carries_the_instrument_from_song_to_song(tmp_path):
             open_viewer(tmp_path, site + page + "#song-1") as b:
         choose(b, "Piano")
         follow(b, "document.querySelector('#song-1 a[rel=next]').click()")
-        two = [b.js(SETTINGS), b.js(BOARDS + "(document.querySelectorAll('#strip svg'))")]
+        two = [settings(b), b.js(BOARDS + "(document.querySelectorAll('#strip svg'))")]
     assert two[0]["chips"][4][1] == "true" and two[0]["hash"] == "#song-2=&inst=piano"
     assert two[0]["facts"] == [["key", "E · from the sheet"]]
 
@@ -361,13 +396,13 @@ def test_a_songbook_song_on_its_own_instrument_opens_on_it(tmp_path):
     with open_viewer(tmp_path, path.as_uri() + "#song-1") as b:
         choose(b, "Piano")
         to_song(b, 2)
-        two = b.js(SETTINGS)
+        two = settings(b)
         easy = b.js(EASY)  # the songbook's one block of easy keys, for a song with a key
         choose(b, "Guitar")  # on this song, by hand
         reload(b)
-        again = b.js(SETTINGS)
+        again = settings(b)
         to_song(b, 1)
-        one = b.js(SETTINGS)
+        one = settings(b)
     assert two["chips"][1][1] == "true" and "inst=ukulele" in two["hash"]
     assert easy["shown"] and easy["chips"][0] == ["F", "+1", "false"]
     assert again["chips"][0][1] == "true" and "inst=guitar" in again["hash"]
@@ -385,9 +420,9 @@ def test_a_songbook_song_set_on_the_guitar_opens_on_it_whatever_the_players_inst
     with open_viewer(tmp_path, path.as_uri() + "#song-1") as b:
         choose(b, "Piano")
         to_song(b, 2)
-        two = b.js(SETTINGS)
+        two = settings(b)
         to_song(b, 3)
-        three = b.js(SETTINGS)
+        three = settings(b)
     assert two["chips"][0][1] == "true"
     assert three["chips"][4][1] == "true"  # the player's own again
 
@@ -411,17 +446,17 @@ def test_the_song_after_one_on_its_own_instrument_is_on_the_players_again(tmp_pa
         with open_viewer(tmp_path, page + "#song-1") as b:
             choose(b, "Piano")
             to_song(b, 2)
-            two = b.js(SETTINGS)
+            two = settings(b)
             to_song(b, 3)
-            three = b.js(SETTINGS)
+            three = settings(b)
             to_song(b, 1)
-            one = b.js(SETTINGS)
+            one = settings(b)
             to_song(b, 2)
             choose(b, "Baritone ukulele")  # the player's now, chosen on the song by hand
             b.click("#reset-all")  # the song's own again
-            reset = b.js(SETTINGS)
+            reset = settings(b)
             to_song(b, 3)
-            after = b.js(SETTINGS)
+            after = settings(b)
     assert two["chips"][1][1] == "true"  # its own: the ukulele
     assert three["chips"][4][1] == "true" and "inst=piano" in three["hash"]
     assert one["chips"][4][1] == "true" and "inst=piano" in one["hash"]
@@ -461,11 +496,11 @@ REGISTER = """window.caracoleInstruments.register('kazoo', {
 def test_an_instrument_a_script_registers_is_offered_then_drawn_by_it(tmp_path, monkeypatch):
     monkeypatch.setattr(instruments, "INSTRUMENTS", (*instruments.INSTRUMENTS, KAZOO))
     with open_viewer(tmp_path, written(tmp_path, CAPO_2) + "#inst=kazoo") as b:
-        before = b.js(SETTINGS)
+        before = settings(b)
         b.js(REGISTER)
-        after = b.js(SETTINGS)
+        after = settings(b)
         choose(b, "Kazoo")
-        on = [b.js(SETTINGS), b.js("[...document.querySelectorAll('#strip .kz')].map((p) => p.textContent)"),
+        on = [settings(b), b.js("[...document.querySelectorAll('#strip .kz')].map((p) => p.textContent)"),
               b.js("document.getElementById('inst-panel') === null"),
               b.js("document.querySelector('#facts [data-fact=inst] dt').textContent")]
         strip(b)
@@ -479,5 +514,5 @@ def test_an_instrument_a_script_registers_is_offered_then_drawn_by_it(tmp_path, 
     # Its line, under the Key line, its name the line's label.
     assert on[0]["facts"] == [["key", "F#m · from the sheet"], ["inst", "Kazoo in F#m, 4 chords"]]
     assert on[3] == "Kazoo"
-    assert on[0]["hint"] == "Hum along." and not on[0]["capo"] and on[2] is True
+    assert not on[0]["capo"] and on[2] is True
     assert bare == ["hum F#", "hum D", "hum A", "hum E"] and card == "hum F#" and heard

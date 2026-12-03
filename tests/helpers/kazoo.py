@@ -1,4 +1,4 @@
-"""A kazoo: a test instrument whose script draws the rail's first tab (instruments.js ``rail``), with variants if
+"""A kazoo: a test instrument whose script draws its own pane in the rail (instruments.js ``rail``), with variants if
 asked, registered as the page loads.
 
 ``kazoo(monkeypatch, *, rail=True, variants=False, throws=False)`` adds it to ``instruments.INSTRUMENTS`` and

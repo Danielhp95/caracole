@@ -10,8 +10,9 @@ the mouse and the keyboard would: the bar's, the settings', the card's and the s
 
 A finger is touch events (``Input.dispatchTouchEvent``): ``Input.synthesizeScrollGesture`` with a
 touch scrolls nothing in a headless Chromium. Back and Forward are the browser's own, through the tab's history
-(``back``, ``forward``; ``entries``, where it is in it), as its button and a phone's take them. The overlay's Harmony
-tab is a step away at any width: ``harmony_tab(b)``, or ``HARMONY_TAB`` and ``LEAVE_HARMONY`` as JavaScript. A page
+(``back``, ``forward``; ``entries``, where it is in it), as its button and a phone's take them. The Instruments
+sheet's two menus are a step away at any width: ``show(b, id)`` and ``sheet_for(b, id)``, or ``SHOW`` and
+``SHEET_FOR`` as JavaScript; its Harmony pane ``harmony_tab(b)``, or ``HARMONY_TAB`` and ``LEAVE_HARMONY``. A page
 with no storage, as caracole serve's sandbox gives it: ``viewer(..., before=[NO_STORAGE])``. A screen wake lock that
 writes down what it is asked, minutes passed in a moment and the permission denied: ``WAKE_LOCK`` (``wakeLog``,
 ``system()``), ``LONG_TIMERS`` (``skip(ms)``) and ``DENIED`` (``queried``), for ``before`` too.
@@ -94,16 +95,41 @@ DENIED = """(() => {
   } } });
 })()"""
 
-# The overlay's Harmony tab shown, at any width: from 1200 px the rail's tab; narrower, the bar's neck first, unless the
-# necks' sheet is open already. An expression, for ``b.js`` as for a tap's (test_viewer_sound.py's ``tapped``).
-HARMONY_TAB = """(() => {
+# The Instruments sheet's two menus (overlay.js), at any width: from 1200 px the rail's head; narrower, the bar's neck
+# first, unless the necks' sheet is open already. Showing (``SHOW``) opens a pane, Sheet for (``SHEET_FOR``) draws the
+# sheet for an instrument; each as a hand sets it, the select focused, its value set and a bubbling change. Functions of
+# the id, for ``b.js`` as for a tap's (test_viewer_sound.py's ``tapped``).
+_MENU = """((f) => (id) => {
   if (!matchMedia('(min-width: 1200px)').matches && !document.querySelector('#necks[data-sheet]')) {
     document.getElementById('necks-open').click();
   }
-  document.querySelector('#necks [role=tab][data-tab=harmony]').click();
-})()"""
+  const s = document.getElementById('necks-' + f);
+  s.focus({preventScroll: true});
+  s.value = id;
+  s.dispatchEvent(new Event('change', {bubbles: true}));
+})"""
+SHOW = _MENU + "('showing')"
+SHEET_FOR = _MENU + "('sheet-for')"
+# The overlay's Harmony pane shown, at any width: Showing's last entry. An expression.
+HARMONY_TAB = "(" + SHOW + ")('harmony')"
 # The Harmony tab left by the width's own way: the sheet's ✕, or the rail's Hide.
 LEAVE_HARMONY = "document.querySelector('#necks .ov-close, #necks .nk-hide').click()"
+
+
+def _menu(b: Browser, which: str, id: str) -> None:
+    b.js(f"({which})({json.dumps(id)})")
+    assert b.wait(f"document.querySelector('#necks .ov-pane[data-tab={json.dumps(id)}]') !== null"
+                  " && document.getElementById('necks').getAnimations().length === 0")
+
+
+def show(b: Browser, id: str) -> None:
+    """Showing set to ``id`` (an instrument's, or "harmony"), once its pane is drawn and the sheet, narrower, is up."""
+    _menu(b, SHOW, id)
+
+
+def sheet_for(b: Browser, id: str) -> None:
+    """Sheet for set to ``id``: the sheet drawn for that instrument, and Showing on it again."""
+    _menu(b, SHEET_FOR, id)
 
 
 def harmony_tab(b: Browser) -> None:

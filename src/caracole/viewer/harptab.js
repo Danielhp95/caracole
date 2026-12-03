@@ -16,9 +16,10 @@
   // and, where the browser keeps anything, for this page. Every element is made with createElement and textContent;
   // nothing is loaded, and nothing sounds but on a tap.
   //
-  // From 1200 px, the overlay on the left (overlay.js, inlined before this script): Harmonica first, its harp this
-  // page's both ways (a harp tapped on its circle is the one the page plays; −/+ move the circle's choice), and
-  // Guitar, the song's sheet's necks; data.overlay holds what it draws, as overlay.js's rail takes it. Whether it
+  // From 1200 px, the overlay on the left (overlay.js, inlined before this script), Showing alone at its head (its
+  // sheet is a harmonica's: nothing to choose it for): Harmonica first, its harp this page's both ways (a harp tapped on
+  // its circle is the one the page plays; −/+ move the circle's choice), and Guitar, the song's sheet's necks, the
+  // page's alone, Harmonica again at each page; data.overlay holds what it draws, as overlay.js's rail takes it. Whether it
   // shows is the screen's choice, as the sheet viewer's rail: kept for every page (overlay.js's NECKS) and in the
   // address while hidden (necks=0). Narrower, the phone's sheet, as the viewer's: the bar's neck slides the overlay up
   // from the bar over half the screen, its handle to the whole screen and back, ✕, Escape or the neck again closing it.
@@ -269,9 +270,16 @@
     }
     return Object.assign({}, h, { harpKeys: keys, chosen: mod12(state.harp - h.tonic) });
   };
+  let showing = "harmonica";  // Showing's id, the page's alone
   const rail = kit && aside && over ? kit.rail(aside, {
-    first: "harmonica",
-    guitar: guitarTab,
+    menus: () => ({ sheetFor: null, showing: { now: showing === "guitar" && guitarTab() ? "guitar" : "harmonica",
+      items: [["harmonica", "Harmonica"]].concat(guitarTab() ? [["guitar", "Guitar"]] : []) } }),
+    setSheetFor: () => {},
+    setShowing: (id) => {
+      showing = id === "guitar" ? "guitar" : "harmonica";
+      drawRail();
+    },
+    instrument: (id) => (id === "guitar" ? guitarTab() : null),
     harmonica: harmonicaTab,
     pick: (name, p) => {
       picks[name] = p;
@@ -334,7 +342,7 @@
       doc.style.removeProperty("--dock");
     }
   }
-  // Open, the focus on its tab shown; closed, back on the neck when it was in the sheet. The bar stays under it.
+  // Open, the focus on Showing; closed, back on the neck when it was in the sheet. The bar stays under it.
   const openSheet = () => {
     if (sheetAt === null) sheetAt = "half";
     pauseScroll();

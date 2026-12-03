@@ -23,7 +23,7 @@ from caracole.viewer.voicings import load_voicings
 
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, harmony_tab, key, viewer as open_viewer, written
+from helpers.viewer_pages import click_at, harmony_tab, key, show, viewer as open_viewer, written
 
 pytestmark = CHROMIUM_MARKS
 
@@ -274,8 +274,8 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
       const radio = q('.nk [role=radio]');
       return {neck: w(q('.nk svg.neck')), name: px(q('.nk-name'), 'fontSize'), legend: px(radio, 'fontSize'),
               button: radio.getBoundingClientRect().height,
-              title: px(q('.ov-tabs [role=tab]'), 'fontSize'),
-              tabHeight: q('.ov-tabs [role=tab]').getBoundingClientRect().height}; })()"""
+              title: px(q('.ov-menu'), 'fontSize'),
+              tabHeight: q('.ov-menu').getBoundingClientRect().height}; })()"""
     key_sizes = """(() => { const rail = document.getElementById('necks'), q = (s) => rail.querySelector(s);
       const px = (el, p) => parseFloat(getComputedStyle(el)[p]), w = (el) => el.getBoundingClientRect().width;
       return {key: w(q('.kn svg.neck')), keyName: px(q('.kn-name'), 'fontSize'),
@@ -294,8 +294,8 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
            "chipHeight": 44}
     for what, size in was.items():
         assert seen[what] == pytest.approx(size * 1.15, abs=1), (what, seen)
-    # The rail's own heading too: its tabs, Guitar, Harmonica and Harmony (the overlay), a finger's target and more.
-    assert seen["title"] == pytest.approx(0.8 * 16 * 1.15, abs=0.5) and seen["tabHeight"] >= 43.5, seen
+    # The rail's own heading too: its menus, Sheet for and Showing (the overlay), a finger's target and more.
+    assert seen["title"] == pytest.approx(0.72 * 16 * 1.15, abs=0.5) and seen["tabHeight"] >= 43.5, seen
 
 
 # --- showing and hiding the rail -----------------------------------------------------------------------
@@ -853,7 +853,7 @@ def test_the_harmony_tabs_first_neck_is_the_keys_scale_with_its_tonic_marked(tmp
         b.click("#necks .kn .chip:nth-of-type(2)")
         box = b.js(KEY_NECK)
         focus = b.js("document.activeElement.textContent")
-        b.click("#necks [role=tab][data-tab=guitar]")
+        show(b, "guitar")
         guitar = [b.js(KEY_NECK), b.js(RAIL)["chords"]]
     assert scale["first"] and scale["name"] == "C scale"
     assert scale["switch"] == [["Scale", "true"], ["Major pentatonic", "false"]]

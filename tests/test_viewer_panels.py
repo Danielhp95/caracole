@@ -18,9 +18,9 @@ import pytest
 from helpers import viewer_pages as pages
 from helpers.browser import Browser, in_chromium
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, drag, rest, tab, tap_at
+from helpers.viewer_pages import click_at, drag, rest, sheet_for, tab, tap_at
 
-from caracole.viewer import build_viewer
+from caracole.viewer import build_viewer, page as viewer_page
 from caracole.viewer.book import BookSong, build_songbook
 
 FIXTURES = Path(__file__).parent / "fixtures" / "chordpro"
@@ -219,9 +219,9 @@ def test_the_settings_are_text_key_show_sound_and_screen_under_their_headings(tm
         bare = b.js(SECTIONS)
     assert guitar == [["Text", ["text-line"]], ["Key", ["capo-row", "mode-row"]],
                       ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row"]],
-                      ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+                      ["Sound", ["sound-row"]], ["Screen", ["awake-row"]]]
     # No key, no capo: no Key section; the names' hint says why there are no numerals.
-    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["sound-row"]], ["Screen", ["awake-row"]]]
 
 
 @in_chromium
@@ -430,39 +430,14 @@ def test_the_names_hint_shows_only_without_a_key(tmp_path):
     assert [offered for *_, offered in unknown[1]] == [True, False, False]  # the chords alone, the others greyed
 
 
-# The instrument's menu: its tag, its options (name, value) and the one chosen, its title; and where the page is.
-MENU = """(() => { const menu = document.getElementById('insts');
-  let kept = null;
-  try { kept = localStorage.getItem('caracole-viewer-instrument'); } catch (err) { /* none */ }
-  return {tag: menu.tagName, options: [...menu.options].map((o) => [o.textContent, o.value]), value: menu.value,
-          title: menu.title, named: menu.getAttribute('aria-label'), hash: location.hash, kept,
-          strings: [...document.querySelectorAll('#strip svg')].map((s) => s.querySelectorAll('[data-string]').length)}; })()"""
 # The strum's loudness: each button's name and title, whether it is pressed, its picture and its words (none).
 VOLUME = """[...document.querySelectorAll('#volumes > button')].map((v) => [v.getAttribute('aria-label'), v.title,
   v.getAttribute('aria-pressed'), v.querySelectorAll('svg path').length, v.textContent])"""
 
 
-def instrument(b: Browser, value: str) -> None:
-    """The instrument ``value`` chosen in the settings' menu, as a hand picks it."""
-    b.js(f"(() => {{ const m = document.getElementById('insts'); m.value = {value!r}; "
-         "m.dispatchEvent(new Event('change', {bubbles: true})); })()")
-
-
-@in_chromium
-def test_the_instrument_is_a_select_that_switches_the_instrument(tmp_path):
-    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
-        b.click("#more")
-        b.js("(() => { const s = document.getElementById('strip'); if (s.hidden) document.getElementById('strip-toggle').click(); })()")  # the strip, from its one switch (shown already on a phone)
-        guitar = b.js(MENU)
-        instrument(b, "ukulele")
-        uke = b.js(MENU)
-    names = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
-             "Tin whistle", "Low whistle", "Handpan"]
-    assert guitar["tag"] == "SELECT" and [n for n, _ in guitar["options"]] == names and guitar["named"] == "Instrument"
-    assert guitar["value"] == "guitar" and guitar["title"] == "Standard tuning, E A D G B E." and guitar["hash"] == ""
-    assert set(guitar["strings"]) == {6}
-    assert uke["value"] == "ukulele" and uke["title"] == "G C E A, high G."
-    assert uke["hash"] == "#inst=ukulele" and uke["kept"] == "ukulele" and set(uke["strings"]) == {4}  # as the chips did
+def test_the_settings_have_no_instrument_menu():
+    # Sheet for, the rail's and the phone's sheet's (test_viewer_overlay.py), is where the instrument is chosen.
+    assert all(f'id="{name}"' not in viewer_page._CONTROLS for name in ("insts", "inst-row", "inst-line"))
 
 
 @in_chromium
@@ -484,22 +459,19 @@ def test_loudness_is_four_named_icon_buttons(tmp_path):
 
 @in_chromium
 @pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
-def test_the_instrument_and_the_strum_share_a_line_and_no_instrument_adds_rows(tmp_path, size):
-    line = """(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect();
-        return {top: b.top, bottom: b.bottom, left: b.left, right: b.right}; };
-      return {menu: r('#insts'), strum: r('#volumes'), switches: r('#strip-toggle').bottom,
-              panel: document.getElementById('inst-panel') === null,
-              page: document.documentElement.scrollWidth}; })()"""
+def test_no_instrument_adds_rows_to_the_settings(tmp_path, size):
+    line = """(() => ({strum: document.getElementById('volumes').getClientRects().length > 0,
+      panel: document.getElementById('inst-panel') === null, page: document.documentElement.scrollWidth}))()"""
     with viewer(tmp_path, written(tmp_path, IN_E) + "#inst=baritone", **size) as b:
         b.click("#more")
         uke = b.js(line)
-        instrument(b, "harmonica")
-        assert b.wait("document.getElementById('insts').value === 'harmonica'")
+        b.press("Escape")
+        sheet_for(b, "harmonica")
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
         harp = b.js(line)
     for seen in (uke, harp):
-        assert abs((seen["menu"]["top"] + seen["menu"]["bottom"]) - (seen["strum"]["top"] + seen["strum"]["bottom"])) <= 2
-        assert seen["menu"]["right"] <= seen["strum"]["left"] and seen["menu"]["top"] >= seen["switches"]
-        assert seen["page"] <= size["width"]
+        assert seen["strum"] and seen["page"] <= size["width"]
     assert uke["panel"] is True and harp["panel"] is True  # the harmonica's harp is the rail's: no row of its own
 
 
@@ -582,7 +554,7 @@ def test_the_songbook_has_the_same_panel_without_export(tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
     parts = """(() => { const shown = (id) => { const e = document.getElementById(id); return Boolean(e) && e.getClientRects().length > 0; };
-      return ['capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'insts', 'volumes', 'full-open',
+      return ['capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'volumes', 'full-open',
               'export', 'export-fold', 'reset-all'].filter(shown); })()"""
     with viewer(tmp_path, path.as_uri() + "#song-1") as b:
         b.click("#more")
@@ -590,7 +562,7 @@ def test_the_songbook_has_the_same_panel_without_export(tmp_path):
         to_song(b, 2)
         b.click("#more")
         second = [b.js(parts), b.js("document.querySelector('#key-now .k').textContent")]
-    every = ["capo-row", "mode-row", "names", "roles", "strip-toggle", "insts", "volumes", "full-open", "reset-all"]
+    every = ["capo-row", "mode-row", "names", "roles", "strip-toggle", "volumes", "full-open", "reset-all"]
     assert first == [every, "G"]
     assert second == [every, "E"]  # the key follows the song shown
 

@@ -16,7 +16,7 @@ import pytest
 from helpers.browser import in_chromium
 from helpers.kazoo import kazoo
 from helpers.targets import small_targets
-from helpers.viewer_pages import harmony_tab, viewer, written
+from helpers.viewer_pages import harmony_tab, show, viewer, written
 
 from caracole.viewer import build_viewer
 
@@ -46,7 +46,7 @@ HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!
     return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
   const rail = document.getElementById('necks'), kn = h.querySelector('.kn');
   return {box: box(h), rail: box(rail), sheet: rail.dataset.sheet || null,
-    tabs: [...rail.querySelectorAll('[role=tab]')].map((t) => [t.textContent, t.getAttribute('aria-selected')]),
+    showing: rail.querySelector('#necks-showing') ? rail.querySelector('#necks-showing').value : null,
     key: document.getElementById('harmony-key').textContent,
     neck: kn ? kn.querySelector('.kn-name').textContent : null,
     // the key's neck first, before the tempo and the progressions
@@ -63,7 +63,7 @@ HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!
     none: !document.getElementById('progs-none').hidden,
     focus: document.activeElement ? document.activeElement.id : '', panel: !document.getElementById('panel').hidden,
     inside: rail.scrollWidth <= rail.clientWidth, page: document.documentElement.scrollWidth}; })()"""
-TABS = "[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)"
+TABS = "[...document.getElementById('necks-showing').options].map((o) => o.textContent)"  # Showing's entries
 # A stand-in for HV3's synthesis (strum.js: window.caracoleSound), noting what it is asked to play.
 FAKE_SOUND = """window.caracoleSound = {available: true, stop() {},
   play(chords, options) { window.asked = {chords, bpm: options.bpm}; window.playing = options;
@@ -74,9 +74,8 @@ SAID = "document.querySelectorAll('#harmony .prog-play')[0].getAttribute('aria-l
 
 
 def tab(b, name: str) -> None:
-    """The overlay's tab ``name`` pressed, once it shows."""
-    b.js(f"document.querySelector('#necks [role=tab][data-tab={name}]').click()")
-    assert b.wait(f"document.querySelector('#necks .ov-pane').dataset.tab === '{name}'")
+    """Showing set to ``name``, once its pane shows."""
+    show(b, name)
 
 
 # --- the page as written --------------------------------------------------------------------------------------------
@@ -92,7 +91,7 @@ def test_the_page_has_no_harmony_panel_and_the_settings_no_harmony_row():
 
 
 @in_chromium
-def test_a_sheet_with_a_key_has_harmony_as_the_overlays_third_tab(tmp_path):
+def test_a_sheet_with_a_key_has_harmony_as_showings_last_entry(tmp_path):
     from test_viewer_harptab_browser import WIDE_SCREEN, opened, with_sheet
 
     with viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
@@ -105,8 +104,10 @@ def test_a_sheet_with_a_key_has_harmony_as_the_overlays_third_tab(tmp_path):
         no_key = b.js(TABS)
     with opened(tmp_path, with_sheet(tmp_path), **WIDE_SCREEN) as b:
         harmonica = b.js(TABS)
-    assert rail == phone == ["Guitar", "Harmonica", "Harmony"]
-    assert no_key == ["Guitar", "Harmonica"]  # no key, no numerals to read the progressions in
+    every = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
+             "Tin whistle", "Low whistle", "Handpan"]
+    assert rail == phone == every + ["Harmony"]
+    assert no_key == every  # no key, no numerals to read the progressions in
     assert harmonica == ["Harmonica", "Guitar"]  # a harmonica tab's page has none
 
 
@@ -186,8 +187,8 @@ def test_on_a_phone_the_harmony_tab_lists_each_sections_progression(tmp_path):
         seen = b.js(HARMONY)
         bar = b.js("Math.round(document.getElementById('bar').getBoundingClientRect().top)")
         targets = b.js(small_targets(".foot *"))
-    assert seen["tabs"] == [["Guitar", "false"], ["Harmonica", "false"], ["Harmony", "true"]]
-    assert seen["sheet"] == "half" and seen["focus"] == "necks-tab-harmony" and not seen["panel"]
+    assert seen["showing"] == "harmony"
+    assert seen["sheet"] == "half" and seen["focus"] == "necks-showing" and not seen["panel"]
     # The tab's box is the sheet's, on the bar, across the phone
     assert seen["rail"]["bottom"] == bar and seen["rail"]["left"] == 0 and seen["rail"]["right"] == 390
     assert seen["rail"]["left"] < seen["box"]["left"] and seen["box"]["right"] < seen["rail"]["right"]
@@ -401,20 +402,14 @@ def test_leaving_the_tab_stops_the_progression(tmp_path):
 
 @in_chromium
 @pytest.mark.parametrize("width", [1200, 1400])
-def test_three_tabs_fit_the_rails_head_beside_hide(tmp_path, width):
+def test_the_two_menus_fit_the_rails_head_beside_hide(tmp_path, width):
+    from test_viewer_instruments_page import MENUS_FIT
     from test_viewer_necks import MANY_CHO  # enough necks for the rail to scroll, its scroll bar beside them
 
-    fit = """(() => { const control = document.querySelector('#necks .ov-tabs'), box = control.getBoundingClientRect();
-      const hide = document.querySelector('#necks .nk-hide').getBoundingClientRect();
-      return {tabs: [...control.children].map((t) => { const r = t.getBoundingClientRect(), text = document.createRange();
-          text.selectNodeContents(t); const w = text.getBoundingClientRect();
-          return [t.textContent, w.left >= r.left && w.right <= r.right, r.left >= box.left && r.right <= box.right]; }),
-        beside: box.right <= hide.left,
-        scrolls: document.getElementById('necks').scrollHeight > document.getElementById('necks').clientHeight}; })()"""
+    scrolls = "document.getElementById('necks').scrollHeight > document.getElementById('necks').clientHeight"
     with viewer(tmp_path, written(tmp_path, MANY_CHO), width=width, height=800, mobile=False) as b:
-        seen = b.js(fit)
+        seen = [b.js(MENUS_FIT), b.js(scrolls)]
         harmony_tab(b)
-        on_harmony = b.js(fit)
-    for now in (seen, on_harmony):
-        assert now["tabs"] == [["Guitar", True, True], ["Harmonica", True, True], ["Harmony", True, True]], now
-        assert now["beside"] and now["scrolls"], now
+        on_harmony = [b.js(MENUS_FIT), b.js(scrolls)]
+    assert seen[0] == [["Sheet for: Guitar ▾", True], ["Showing: Guitar ▾", True]] and seen[1], seen
+    assert on_harmony[0] == [["Sheet for: Guitar ▾", True], ["Showing: Harmony ▾", True]] and on_harmony[1], on_harmony

@@ -33,7 +33,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     tab's ▶ does), never another synthesis (test_viewer_sound.py, test_viewer_harmony_tab.py).
   - It times a progression on the context's clock alone (a strum it comes to late moves the rest on, never two
     crammed together).
-  - Every stop (■, another ▶ or strum, the Harmony tab left, the page hidden or left) leaves no note to begin and no
+  - Every stop (■, another ▶ or strum, the Harmony pane left, the page hidden or left) leaves no note to begin and no
     timer of it, even when the notes cut tell they ended late.
   - A sound asked while the context wakes plays only if nothing was asked after it, and a context woken for nothing
     sleeps again.
@@ -105,24 +105,29 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `#scroll-status`, outside the bar) says the key's line as − and + move it (viewer.js `sayKey`: not on load, nor
   while the settings' outputs or the key's own name say it; test_viewer_bar.py).
 - **The rail of necks** (from 1200 px) is the overlay, overlay.js's:
-  - each chord of its Guitar tab a `.nk`: its name and beside it the line of its shapes' frets (`.nk-chord`,
+  - each chord of a neck's pane a `.nk`: its name and beside it the line of its shapes' frets (`.nk-chord`,
     `.nk-legend`: "tab · open · 3 · 5", muted, the one played in the text's colour; the owner's pick of 2026-12-01),
     each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
     then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
-  - three tabs on a sheet, the instrument played's, Harmonica and Harmony, and two on a harmonica tab's page,
-    Harmonica first, the tab shown kept for that page alone (test_viewer_overlay.py). The first is the instrument's own
-    drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `ownRail`,
-    `guitarTab`'s own form, overlay.js `draw`, the pane marked `data-inst`), named by the entry's ``tab``, else its
-    necks, or the guitar's on one with neither (the piano, the harmonica); the rail, the sheet and the bar's buttons
+  - its head two menus, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
+    `showing`, the page's alone, reset to the sheet's instrument by each page and by a new Sheet for), every
+    instrument, then Harmony; a harmonica tab's page Showing alone, Harmonica and Guitar (test_viewer_overlay.py).
+    Each a native select under its phrase ("Sheet for: Guitar ▾", `.ov-menu`, the select `#necks-sheet-for` and
+    `#necks-showing` over the whole of it), one line where the pair fits, Showing under Sheet for where it doesn't;
+    overlay.js's `page` is `menus()`, `setSheetFor`, `setShowing`, `instrument(id)`. An instrument's pane is its own
+    drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `instrumentPane`,
+    `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
+    `data-inst`), else its necks, or the guitar's on one with neither (the piano); a shape picked on necks other than
+    the played instrument's is the rail's alone (`railAt`, by instrument); the rail, the sheet and the bar's buttons
     are named Instruments, its Hide "Hide instruments", whatever it holds, and a ``rail`` that throws leaves an empty
     pane (test_viewer_rail_instruments.py);
   - Harmony (D12 B), a sheet's with a key (viewer.js `hasHarmony`, where the settings' Harmony row was: no Harmony
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
-    (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the Guitar tab where the necks are the instrument
-    played's, `necksAt().played`, or the first tab is an instrument's own drawing (the guitar's neck at its capo,
+    (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the sheet's instrument's pane where the necks are
+    the instrument played's, `necksAt().played`, or that pane is an instrument's own drawing (the guitar's neck at its capo,
     ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`), each control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
-    `calc(… * var(--nk))`); leaving it (`page.left`, another tab; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
+    `calc(… * var(--nk))`); leaving it (`setShowing`, another pane; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while
     one plays `#harmony[data-playing]` keeps a songbook's arrows (book.js `busy()`; test_viewer_harmony_tab.py,
     test_viewer_sound.py, test_viewer_songbook_browser.py);
@@ -214,7 +219,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   browser's (and Vimium's): a page turner's pedal scrolls the page as the browser does, a scroll by hand that pauses
   autoscroll (viewer.js's frame); Home and End pause it at once, their key still the browser's. Only caracole's own
   controls keep theirs: a focused chord's or hole's Space, a dialog's Escape and Tab, an open layer's or panel's
-  Escape, a widget's arrows (the rail's tabs, a segmented control, the tablist), the search box's Enter, ↓ and Escape.
+  Escape, a widget's arrows (the rail's shapes and harps, a segmented control, the tablist, a select), the search box's Enter, ↓ and Escape.
   screen.js `steer`: a pointer's press on the bar's `#scroll` or a pill button takes no focus (`pointerdown` and
   `mousedown` prevented, the click as ever), so that no button the bar hides holds the next key; `#scroll` gives the
   pill's `#go` the focus only when it had it as it was pressed (the keyboard's own press). A songbook goes from song to
@@ -295,14 +300,15 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
       came with, or the last chosen there by hand: book.js `player`), which never moves the song;
     - every instrument's shapes are instruments.py's, per root in the data's `voicings` (viewer.js looks them up);
     - one with no capo (the piano) names the chords as they sound (viewer.js `capoNow`, version.py `for_instrument`);
-    - and the menu offers only what the page draws, an instrument of another kind once its script registers it
-      (instruments.js documents that API);
+    - chosen by the rail's Sheet for, no settings menu, which offers only what the page draws, an instrument of
+      another kind once its script registers it (instruments.js documents that API); book.js hears its change as
+      the player's;
     - test_viewer_instruments.py, test_viewer_instruments_page.py, test_viewer_sound.py.
   - **The variant**: so is the variant of an instrument that comes in several (a whistle's key: the data's
     `winds.variants`, each entry's `variant` its default), by instrument (`state.variant`, never in a song's own
     record): localStorage `caracole-viewer-variant` (`{"whistle": "c"}`), and `var=` in the address while it isn't
     the default or the song's own version names one, which `carryScreen`, `screenChoices` and harptab.js take on; an
-    id the instrument lacks is its default. Its tab's chips set it (`ui.setVariant`), `view.variant` hands it to the
+    id the instrument lacks is its default. Its pane's chips set it (`ui.setVariant`), `view.variant` hands it to the
     script, the easy keys count from its lowest note, Export PDF's title names it; a songbook's song on its own
     variant starts there and the songs after it on the player's (book.js `playerVar`, `pvar=`)
     (test_viewer_variants.py).

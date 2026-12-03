@@ -25,7 +25,7 @@
   //                   scale data.winds.low + the tonic's + each of data.keyScale[mode], then 12; the notes' names are
   //                   data.tones' for the chord; each note's fingering, data.winds.flute.notes[note - low][0], or
   //                   data.winds.recorder[system][note - low] (which, by the instrument's ``layout``). Their
-  //                   picture of a chord: its notes, each with its fingering; the rail's first tab (``rail``, in
+  //                   picture of a chord: its notes, each with its fingering; its pane in the rail (``rail``, in
   //                   the guitar's necks' place): the instrument's line, the note names (A–G, or Do–Si:
   //                   data.winds.solfege), the recorder's fingering (baroque or German), the key's scale and each
   //                   chord's notes, fingered; with no key, a hint in the scale's place.
@@ -280,8 +280,8 @@
       if (bare) return el("span", "wd-names", null, list.map(([name]) => say(view, name)).join(" "));
       return tones(view, list);
     },
-    // The rail's first tab: its line, the note names (and the recorder's fingering), the key's scale and each
-    // chord's notes, fingered; with no key, a hint. A chip keeps the choice and draws the tab again (ui.again), the
+    // Its pane in the rail: its line, the note names (and the recorder's fingering), the key's scale and each
+    // chord's notes, fingered; with no key, a hint. A chip keeps the choice and draws the pane again (ui.again), the
     // focus back on the chip now pressed (its line's data-f).
     rail(view, pane, ui) {
       const box = el("div", "inst-panel", pane);

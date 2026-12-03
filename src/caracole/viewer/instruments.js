@@ -20,7 +20,7 @@
   //                                     inversion to the next
   //   register(id, parts)               draws the instrument ``id`` of the data's list, whose kind the viewer doesn't
   //                                     draw itself (a harmonica, a flute: not "strings" or "keys"); the viewer offers
-  //                                     it in its Instrument menu only once registered, and draws the page again
+  //                                     it in the rail's Sheet for and Showing only once registered, and draws the page again
   //                                     (the event "caracole:instruments" on document). ``parts``, each optional:
   //                                       header(view)  a line of text for this instrument alone, or "" for none:
   //                                                     the header's facts give it a line of its own, under the
@@ -29,15 +29,16 @@
   //                                                     a chord's picture, an Element (the card's, and the strip's,
   //                                                     ``bare``), or null for none
   //                                       rail(view, pane, ui)
-  //                                                     fills ``pane``, the rail's first tab (and the phone's
-  //                                                     sheet's), in the guitar's necks' place: the tab is named
-  //                                                     for the instrument (its entry's ``tab``), and the rail and
-  //                                                     the sheet "Instruments"; ``pane`` is emptied before
+  //                                                     fills ``pane``, the instrument's pane in the rail (and the
+  //                                                     phone's sheet), in the guitar's necks' place, while
+  //                                                     Showing names it, the sheet's instrument or another (then
+  //                                                     ``view`` is where it would play the song); the rail and
+  //                                                     the sheet are "Instruments"; ``pane`` is emptied before
   //                                                     each call, and one that throws leaves it empty. ``ui``:
-  //                                                     {again() (the tab drawn anew, the focus back on the
-  //                                                     control of the same data-f), setVariant(id) (the
-  //                                                     variant ``id`` played, kept for every page)}. An
-  //                                                     instrument with no ``rail`` keeps the guitar's necks there
+  //                                                     {again() (the pane drawn anew, the focus back on the
+  //                                                     control of the same data-f), setVariant(id) (this
+  //                                                     instrument's variant ``id``, kept for every page)}. An
+  //                                                     instrument with no ``rail`` shows the guitar's necks there
   //                                       notes(view, chord)
   //                                                     the MIDI notes a tap on the chord sounds, struck together
   //                                                     in the instrument's voice (strum.js), or null for none

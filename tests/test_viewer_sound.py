@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 from helpers import browser
 from helpers.browser import Browser, in_chromium
-from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, tap_at
+from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, SHOW, tap_at
 
 from caracole.inline import sha256_source
 from caracole.viewer import build_viewer, page, viewer_csp
@@ -144,7 +144,7 @@ def test_a_songbook_inlines_it_too():
 
 def test_the_settings_have_a_sound_row():
     html = build_viewer(SONG)
-    row = re.search(r'<span id="sound-row" hidden>.*?</span></span>', html, re.S)
+    row = re.search(r'<div class="duo" id="sound-row" hidden>.*?</div>', html, re.S)
     assert row and 'id="volumes"' in row.group(0) and 'role="group" aria-label="Strum volume"' in row.group(0)
     assert '<div class="alt-row" id="alts" role="group" aria-label="Chords to play"></div>' in html
 
@@ -626,7 +626,7 @@ def harmony_at_200_bpm(b: Browser) -> None:
 PLAY = "document.querySelectorAll('#harmony .prog-play')[%d].click()"
 CHORD = "document.querySelector('#sheet .c[data-c=\"%d\"]').click()"
 OPEN_HARMONY = HARMONY_TAB  # the overlay's Harmony tab, at any width
-TO_GUITAR = "document.querySelector('#necks [role=tab][data-tab=guitar]').click()"  # the Harmony tab left for another
+TO_GUITAR = "(" + SHOW + ")('guitar')"  # the Harmony pane left for another
 LAPTOP = {"width": 1280, "height": 800, "mobile": False}
 
 

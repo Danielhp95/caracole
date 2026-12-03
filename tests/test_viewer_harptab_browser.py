@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser
+from helpers.viewer_pages import sheet_for, show
 
 from caracole.viewer.harptab_page import build_harmonica_viewer
 from caracole.viewer.page import HERE
@@ -258,11 +259,10 @@ def test_on_a_wide_screen_the_overlay_opens_on_harmonica_on_the_pages_harp(tmp_p
         rail = b.js("[document.getElementById('necks').getBoundingClientRect().width, "
                     "document.getElementById('sheet').getBoundingClientRect().left, "
                     "document.getElementById('bar').getBoundingClientRect().left]")
-        b.click("#necks [role=tab][data-tab=guitar]")
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'guitar'")
+        show(b, "guitar")
         guitar = seen(b)
         keyneck = b.js("document.querySelector('#necks .kn-name').textContent")
-    assert first["tabs"] == [["Harmonica", "true"], ["Guitar", "false"]] and first["pane"] == "harmonica"
+    assert first["menus"] == ["Showing: Harmonica ▾"] and first["pane"] == "harmonica"
     assert first["centre"] == "Bm" and first["chosen"] == ["D harp, 4th position, aeolian"]
     assert (first["name"], first["tag"]) == ("D harp", "the tab's") and bar == "D harp"
     assert first["plays"] == "Plays A, D and Em; E as Em." and first["card"] == "Bm on a D harp4th position, aeolian"
@@ -290,7 +290,7 @@ def test_a_harp_tapped_on_the_circle_is_the_one_the_page_plays_and_its_bar_moves
     assert stepped[0]["chosen"] == ["Bb harp, 8th position"] and stepped[1] == "Bb harp" and heard
 
 
-def test_a_song_with_no_sheet_has_no_guitar_tab_and_shows_the_pages_harp(tmp_path):
+def test_a_song_with_no_sheet_has_no_guitar_to_show_and_shows_the_pages_harp(tmp_path):
     from test_viewer_harptab_page import TAB_D
     from test_viewer_overlay import seen
 
@@ -300,7 +300,7 @@ def test_a_song_with_no_sheet_has_no_guitar_tab_and_shows_the_pages_harp(tmp_pat
         b.click("#h-up")
         assert b.wait("document.querySelector('#necks .hk-name').textContent === 'Eb harp'")
         up = seen(b)
-    assert first["tabs"] == [] and title == "Harmonica" and first["pane"] == "harmonica"
+    assert first["menus"] == [] and title == "Harmonica" and first["pane"] == "harmonica"
     assert first["none"].startswith("No chord sheet, so no key") and first["centre"] is None and first["chords"] == []
     assert first["card"] == "D harp" and [n for n, _ in first["blow"]] == "D F# A D F# A D F# A D".split()
     assert {role for _, role in first["blow"] + first["draw"]} == {"plain"}
@@ -351,10 +351,8 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
             Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), **WIDE_SCREEN) as b:
         b.open(site + folder + "sheet.html#py=1&trad=1")
         assert b.wait("document.documentElement.dataset.ready === '1'")
+        sheet_for(b, "harmonica")
         b.click("#necks .nk-hide")
-        b.js("(() => { document.getElementById('more').click(); const m = document.getElementById('insts');"
-             " m.value = 'harmonica'; m.dispatchEvent(new Event('change')); })()")
-        b.js("document.querySelector('#panel [data-close]').click()")
         b.click("#ver-now")
         assert b.wait("!document.querySelector('#version-list').hidden")
         row = "#version-list .kind-group[data-kind=harmonica] a"
@@ -366,12 +364,12 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
         b.js("window.before = true; document.querySelector('a.back').click()")
         assert b.wait(ready)
         home = [b.js("location.pathname.endsWith('sheet.html')"), b.js("document.getElementById('necks').hidden"),
-                b.js("document.getElementById('insts').value"), b.js("location.hash")]
+                b.js("location.hash")]
     assert link == "harmonica-1.html#necks=0&py=1&trad=1&inst=harmonica"
     assert there == [True, True]
     assert back == "sheet.html#necks=0&py=1&trad=1&inst=harmonica"
-    assert home[:3] == [True, True, "harmonica"]
-    assert all(part in home[3] for part in ("necks=0", "py=1", "trad=1", "inst=harmonica"))
+    assert home[:2] == [True, True]
+    assert all(part in home[2] for part in ("necks=0", "py=1", "trad=1", "inst=harmonica"))
 
 
 def test_the_window_narrowed_with_the_focus_in_the_rail_puts_it_on_the_bar(tmp_path):
