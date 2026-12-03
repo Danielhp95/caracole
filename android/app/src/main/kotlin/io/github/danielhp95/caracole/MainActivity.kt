@@ -58,8 +58,10 @@ import kotlin.coroutines.resume
  * The library screen: a WebView showing the phone's own caracole, its server on `http://127.0.0.1:8738` (a debug
  * build's 8739, [Caracole.PORT]; the library page, and the mirror's pages, caracole's own, unchanged, at their paths on
  * caracole serve: [Links]), with a small bar (the page's title; the sync button, which opens the library page's sync
- * sheet; ⋮ with Library and Settings) and the unattended sync's line under it. An intent's [SHEET] (Settings' Export
- * and Import a file, the notification of a sync that left conflicts) opens the sheet at that flow ([SheetAddress]). The
+ * sheet; ⋮ with Library and Settings) and the unattended sync's line under it. An intent's [LibraryAt.EXTRA] (Settings'
+ * Export and Import a file, the notification of a sync that left conflicts) opens the library page there ([LibraryAt]).
+ * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
+ * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
  * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start with no computer set and no
  * site's index offers the site catalogues once ([offerCatalogues]), once the opening screen is gone, before Settings
@@ -98,7 +100,7 @@ class MainActivity : Activity() {
     /** The page an intent asked the screen to show (a song shared to the app: ShareLinkActivity's), until the server
      * has started. */
     private var asked: String? = null
-    /** The sync sheet's flow an intent asked for ([SHEET]), until the server has started. */
+    /** Where on the library page an intent asked to open it ([LibraryAt.EXTRA]), until the server has started. */
     private var askedSheet: String? = null
     /** What a finger going down on the page asks of it ([pullToSync]), and its answer: whether a pull may start. */
     private var pullDown: (MotionEvent) -> Unit = {}
@@ -107,6 +109,9 @@ class MainActivity : Activity() {
     private var downSeen = false
     /** The page shown as the WebView's renderer died, which the screen recreated opens again. */
     private var goneAt: String? = null
+    /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
+    private var pageReady = false
+    private var pendingMessage: PageMessage? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -153,7 +158,7 @@ class MainActivity : Activity() {
         web.webViewClient = Client()
         web.webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView, text: String?) {
-                title.text = BarTitle.of(text, view.url, getString(R.string.app_name))
+                title.text = BarTitle.of(text, view.url, origin, getString(R.string.app_name))
             }
 
             // The page's file input (the sync sheet's Choose a file): Android's picker, its answer back to the page.
@@ -208,7 +213,7 @@ class MainActivity : Activity() {
             return
         }
         val page = asked ?: if (saved == null) SharedLink.shown(intent?.getStringExtra(SharedLink.PAGE)) else null
-        val sheet = askedSheet ?: if (saved == null) intent?.getStringExtra(SHEET) else null
+        val sheet = askedSheet ?: if (saved == null) intent?.getStringExtra(LibraryAt.EXTRA) else null
         asked = null
         askedSheet = null
         if (page != null) {
@@ -311,12 +316,12 @@ class MainActivity : Activity() {
     }
 
     /** A song shared to the app while the screen was open (MainActivity is single-task): its page; or the sync sheet
-     * an intent asked for ([SHEET]); either once the server has started. */
+     * an intent asked for ([LibraryAt.EXTRA]); either once the server has started. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val page = SharedLink.shown(intent.getStringExtra(SharedLink.PAGE))
-        val sheet = intent.getStringExtra(SHEET)
+        val sheet = intent.getStringExtra(LibraryAt.EXTRA)
         when {
             page != null -> if (origin != null) showPage(page) else asked = page
             sheet != null -> if (origin != null) showSheet(sheet) else askedSheet = sheet
@@ -336,10 +341,16 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         pinch.set(settings.textZoom) // as Settings' Reset may have left it
+        PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
         // A computer set meanwhile (⋮ › Settings while the offer waited): the offer, made to a phone with none, is
         // moot, and goes, opening nothing.
         offerState.resumed(settings.server)?.let(::answered)
+    }
+
+    override fun onPause() {
+        PageMessages.taker = null
+        super.onPause()
     }
 
     override fun onStart() {
@@ -459,15 +470,15 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The library page's sync sheet at [name]'s flow ([SheetAddress]: sync, export or import; the page alone for any
-     * other word): where the phone and the computer, or a file, compare their libraries and each takes what the other
+     * The library page at [name] ([LibraryAt]: the sync sheet at sync, export or import, a tab, a song's card; the page
+     * alone for any other word): the sheet is where the phone and the computer, or a file, compare their libraries and each takes what the other
      * changed. From the library page itself a change of its address alone (sync.js hears it and opens the sheet);
      * from any other page, the library page with the sheet open.
      */
     private fun showSheet(name: String) {
         val links = links ?: return
         askToNotify()
-        web.loadUrl(SheetAddress.of(links.address(""), name))
+        web.loadUrl(LibraryAt.address(links.address(""), name))
         shown = true
     }
 
@@ -557,6 +568,11 @@ class MainActivity : Activity() {
      */
     private fun follow(url: String, download: Boolean = false, gesture: Boolean = false): Boolean {
         val links = links ?: return true
+        if (AppLinks.isApp(url, origin)) {
+            if (gesture && !download) AppLinks.of(url, origin)?.let(::act)
+            else Log.i(APP, "an app link with no tap: not answered")
+            return true
+        }
         if (!download && SharedLink.isCancel(url, origin)) {
             leaveShare()
             return true
@@ -572,6 +588,25 @@ class MainActivity : Activity() {
             is Route.Print -> { Printer.print(this, web, route.url); true }
             Route.Ignored -> true
         }
+    }
+
+    /** What a link of the page to the app asks ([AppLinks]), answered on the owner's tap. */
+    private fun act(link: AppLink) {
+        when (link) {
+            AppLink.Sync -> showSheet(SYNC)
+            is AppLink.Settings -> openSettings()  // its card: Settings in cards (Task 5.4)
+            AppLink.Catalogues -> Log.i(APP, "the site catalogues asked from the page: not yet answered")
+        }
+    }
+
+    /**
+     * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
+     * page; while the page loads, kept and said once it has finished ([Client.onPageFinished]).
+     */
+    private fun sayOnPage(message: PageMessage): Boolean {
+        if (!LibraryAt.isLibrary(web.url, origin)) return false
+        if (pageReady) web.evaluateJavascript(message.script(), null) else pendingMessage = message
+        return true
     }
 
     /**
@@ -650,9 +685,17 @@ class MainActivity : Activity() {
         // The first page drawn: the logo the app opened with goes.
         override fun onPageCommitVisible(view: WebView, url: String?) = loaded()
 
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            pageReady = false
+        }
+
         override fun onPageFinished(view: WebView, url: String?) {
             loaded()
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
+            pageReady = true
+            val pending = pendingMessage ?: return
+            pendingMessage = null
+            if (LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = backCallback()
@@ -804,9 +847,6 @@ class MainActivity : Activity() {
         WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     companion object {
-        /** The intent's extra that opens the sync sheet at a flow: "sync", "export" or "import" ([SheetAddress]). */
-        const val SHEET = "sheet"
-
         /** The sheet's network sync, the bar's button's and the notification's. */
         const val SYNC = "sync"
 
@@ -815,6 +855,8 @@ class MainActivity : Activity() {
         private const val OFFER_SETTINGS = "catalogues_offer_settings"
         /** The log's tag for the sync sheet's export, which reaches the app by one way or the other. */
         private const val TAG = "caracole-export"
+        /** The log's tag for the page's links to the app ([AppLinks]). */
+        private const val APP = "caracole-app"
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
         private const val FADE_MS = 250L

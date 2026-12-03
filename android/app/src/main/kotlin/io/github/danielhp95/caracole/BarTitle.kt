@@ -7,22 +7,14 @@ package io.github.danielhp95.caracole
  * on any other page the page's own title, as before. The page's `<title>` keeps its words: a browser tab's.
  */
 object BarTitle {
-    /** The bar's words for the page at [url] titled [page]; [fallback], the app's name. */
-    fun of(page: String?, url: String?, fallback: String): String {
+    /** The bar's words for the page at [url] titled [page], the phone's server at [origin]; [fallback], the app's name. */
+    fun of(page: String?, url: String?, origin: String?, fallback: String): String {
         val title = page?.trim().orEmpty()
         if (title.isEmpty()) return fallback
-        if (!isLibrary(url)) return title
+        if (!LibraryAt.isLibrary(url, origin)) return title
         val parts = title.split(" · ")
         val at = parts.indexOf("caracole")
         if (at < 0) return title
         return parts.drop(at + 1).joinToString(" · ").ifEmpty { fallback }
-    }
-
-    /** Whether [url] is the library page: its path `/` or `/index.html`, whatever its query or fragment. */
-    private fun isLibrary(url: String?): Boolean {
-        val address = url ?: return false
-        val start = address.indexOf("//").let { if (it < 0) -1 else address.indexOf('/', it + 2) }
-        val path = if (start < 0) "/" else address.substring(start).substringBefore('#').substringBefore('?')
-        return path == "/" || path == "/index.html"
     }
 }

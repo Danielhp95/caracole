@@ -1,0 +1,45 @@
+package io.github.danielhp95.caracole
+
+import java.net.URI
+import java.net.URISyntaxException
+
+/**
+ * Where on the library page an intent opens it ([EXTRA]): the sync sheet at a flow (`#sheet=sync`, `export`,
+ * `import`; sync.js takes the word out of the address once it is open), a tab (`#tab=sites`, the Journal's
+ * `#tab=requests`) or a song's card (`#song=12`). The app has no JavaScript bridge: its sync button, Settings' Export
+ * and Import a file, and a notification each load one of these.
+ */
+object LibraryAt {
+    /** The intent's extra naming the place: "sync", "export", "import", "sites", "journal" or "song:<id>". */
+    const val EXTRA = "at"
+
+    private val SHEETS = setOf("sync", "export", "import")
+    private val SONG = Regex("song:([0-9]+)")
+
+    /** The library page's address ([library], its own fragment dropped) at [at]; the page alone for any other word. */
+    fun address(library: String, at: String?): String {
+        val page = library.substringBefore('#')
+        val fragment = when {
+            at == null -> null
+            at in SHEETS -> "sheet=$at"
+            at == "sites" -> "tab=sites"
+            at == "journal" -> "tab=requests"
+            else -> SONG.matchEntire(at)?.let { "song=" + it.groupValues[1] }
+        }
+        return if (fragment == null) page else "$page#$fragment"
+    }
+
+    /** Whether [url] is the library page at [origin]: its path `/` or `/index.html`, whatever its query or fragment. */
+    fun isLibrary(url: String?, origin: String?): Boolean {
+        if (url == null || origin == null) return false
+        return try {
+            val u = URI(url)
+            val o = URI(origin)
+            if (u.scheme != o.scheme || u.host != o.host || u.port != o.port) return false
+            val path = u.path.orEmpty()
+            path == "" || path == "/" || path == "/index.html"
+        } catch (e: URISyntaxException) {
+            false
+        }
+    }
+}

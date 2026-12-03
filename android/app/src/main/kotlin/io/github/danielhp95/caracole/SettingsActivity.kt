@@ -40,7 +40,7 @@ import java.time.Instant
  * The settings: caracole serve's address, the storage the copy takes, Sync (the library page's sync sheet at its sync
  * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
  * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
- * page's sync sheet at that flow, MainActivity's [MainActivity.SHEET]), the text size a pinch left, with Reset, and
+ * page's sync sheet at that flow, [LibraryAt.EXTRA]), the text size a pinch left, with Reset, and
  * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
  * 2026 · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov 2026 · …"), else of
  * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
@@ -270,7 +270,7 @@ class SettingsActivity : Activity() {
      * single-task, comes to the front with it, and Settings closes. */
     private fun sheet(flow: String) {
         settings.server = address.text.toString().trim()
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.SHEET, flow))
+        startActivity(Intent(this, MainActivity::class.java).putExtra(LibraryAt.EXTRA, flow))
     }
 
     /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with

@@ -26,7 +26,7 @@ object Notifications {
     /**
      * Sync on Wi-Fi's [count] conflicts left (each a unit changed on both sides, left as it is on both), on [SYNCS]:
      * "2 songs changed on both sides: tap to choose" ([songs]: every one a song's; else "2 changes on both sides…"). Its
-     * tap opens the library page's sync sheet (MainActivity's [MainActivity.SHEET], "sync"), where the cards ask.
+     * tap opens the library page's sync sheet ([LibraryAt.EXTRA] "sync"), where the cards ask.
      * Nothing when the owner took the right to notify back.
      */
     fun conflictsLeft(context: Context, count: Int, songs: Boolean) {
@@ -36,7 +36,7 @@ object Notifications {
         val text = context.resources.getQuantityString(
             if (songs) R.plurals.conflicts_left else R.plurals.conflicts_left_changes, count, count)
         val sheet = PendingIntent.getActivity(context, CONFLICTS,
-            Intent(context, MainActivity::class.java).putExtra(MainActivity.SHEET, MainActivity.SYNC)
+            Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, MainActivity.SYNC)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, SYNCS)
