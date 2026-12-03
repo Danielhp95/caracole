@@ -486,6 +486,8 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
                           "lyricsSearch": controls.lyrics_search}
         if controls.timers is not None:
             data["server"]["timers"] = dict(controls.timers)
+        if controls.sync == "tab":  # caracole serve's Getting started; the phone's server member writes its own
+            data["server"]["start"] = start_member(conn)
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held
     data["songbooks"] = songbooks_data(conn, cfg, overrides)  # the Songbooks tab's (songbooks.js draws it)
@@ -518,6 +520,19 @@ def transcribe_member(conn: sqlite3.Connection, cfg: Config, overrides: Override
                 "hears": False}
     return {"ok": True, "why": None, **offers(conn, cfg, overrides), "time": transcribe_time(cfg),
             "hears": cfg.autochords.transcribe}
+
+
+def start_member(conn: sqlite3.Connection) -> dict[str, Any]:
+    """caracole serve's ``server.start``, the Getting started card's steps (library.js ``startCard``, the spec's 4.4):
+    Look up your first song, done once the page has a song, and Sync with your phone, done once this caracole synced
+    with any other (a kv key of ``peer_sync.BASE_KEY`` or ``peer_push.PEER_KEY``), which leads to the Sync tab. The
+    phone's (LibraryPage.kt ``withServer``) is the same shape, with the site catalogues first."""
+    from caracole.peer_push import PEER_KEY
+    from caracole.peer_sync import BASE_KEY
+
+    synced = conn.execute("SELECT 1 FROM kv WHERE substr(key, 1, ?) IN (?, ?) LIMIT 1",
+                          (len(BASE_KEY), BASE_KEY, PEER_KEY)).fetchone() is not None
+    return {"steps": ["song", "phone"], "done": {"phone": synced}, "size": None, "go": {"phone": "#tab=sync"}}
 
 
 def audio_member(cfg: Config) -> dict[str, Any]:

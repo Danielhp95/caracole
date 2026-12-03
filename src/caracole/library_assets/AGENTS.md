@@ -203,6 +203,14 @@ It is rows.js's, shared by both pages:
   and one line a song, by the two parts of the identity key (the rows' `artist_key` and `title_key`, an artist's
   `group_key`, a song's `identity` in the page's data), each line rows.js's `indexLine`.
 - A removed song's line asks for it again as the request form does.
+- **Getting started** (library.js `startCard`, the spec's 4.4): a card first in the list on a first start, from
+  `server.start` (`library_page.start_member` on caracole serve: Look up your first song, Sync with your phone, done
+  once kv holds a `sync:base:` or `sync:peer:` key; the phone's writes three, the site catalogues first), each step a
+  link where `go` names one (`#…`, or the app's `/app/…`), the song's a button to the box, its circle filled when done
+  (the data, a song on the page, a sync ended `done` here, or the app's `window.caracoleStart.done(name)`); shown where
+  the page loaded with no songs or showed it before (localStorage `caracole-start` `"shown"`), gone for good when all
+  are done or Hide is pressed (`"hidden"`, the focus on the box). "No songs yet" under it, the box saying "Search or
+  add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
 - **Bands and folding**, by what a group holds as each draw makes it (library.js `artistGroup(artist, items, counts)`):
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
     (`artist.tail`, `tailOf`'s: "+ N more", Their songs, a page's read offered);
