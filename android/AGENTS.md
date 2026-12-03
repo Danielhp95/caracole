@@ -38,19 +38,21 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
-  the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); the bar's sync
-  button, the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (four cards under the pages' head,
+  the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
+  the page under the status bar, whose area takes the page's own background, read after each load and each tap
+  (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`); the tab row's
+  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (four cards under the pages' head,
   `screen_head.xml`, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
   opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
-  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its line, Settings'
-  last outcome and the bar's, `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
+  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its words, Settings'
+  last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
-  stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), the line ending with
-  what to do, ": tap Sync to choose" for conflicts (the sheet the tap opens compares afresh and shows each) or ": the
-  Journal says why" for the rest (that sync's entry's Output lists each unit taken and given, then each unit left by
-  its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said, `Feed.SAID`; a fresh
-  comparison wouldn't);
+  stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
+  one action (`Outcome.next`): Choose for conflicts (`#sheet=sync`: the sheet compares afresh and shows each), Journal
+  for the rest and a failed job (`#tab=requests`: that sync's entry's Output lists each unit taken and given, then each
+  unit left by its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said,
+  `Feed.SAID`; a fresh comparison wouldn't), Settings for no address (`/app/settings?card=computer`);
   a stage that failed, its words); the queue's work, a
   sync among it, in a foreground service (`SyncService`).
   - Its debug build is an app of its own beside F-Droid's release (`io.github.danielhp95.caracole`, the release key):
@@ -1003,10 +1005,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   passed over). Assembly reads it for each lookup's clients and the cards, and the library's `name` for every page
   of the phone's (`AppConfig.libraryName`, ShareRoutes', GuitarRoutes' and the choices' pages: `LibraryName.phone`),
   which names it after caracole's, with the Phone badge.
-- The app's title bar says that name alone on the library page (`BarTitle.of`, MainActivity's `onReceivedTitle`: the
-  parts of the page's title after "caracole", the app's name while there are none), and any other page's own title
-  (the owner's pick 5.a of 2026-12-01; the page's `<title>` keeps its words: BarTitleTest, androidTest's
-  GuitarPageTest).
+- The app has no title bar (the spec's 5.1): the phone's page shows the library's name nowhere, and it stays in the
+  page's `<title>` (Recents, a screen reader; androidTest's GuitarPageTest).
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then
@@ -1039,7 +1039,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The song keys' rules** (peer_sync.py's): `PeerClient.state` refuses a computer whose state names other rules
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
   `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
-  (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words on the bar, never the
+  (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words at the page's foot, never the
   silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
   (`FileError.OTHER_KEYS`, SyncFileRoutes: 409). A computer or a file that names none is read as before.

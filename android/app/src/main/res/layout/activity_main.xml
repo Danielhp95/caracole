@@ -1,65 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- No title bar (the spec's 5.1): the page starts under the status bar, whose area takes the page's own colour
+     (MainActivity.fitInsets, PageTop); Sync and Settings are at the end of the library page's tab row. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
-
-    <!-- A small top bar: the page's title, the sync button (the page's sync sheet), and a menu with Library and
-         Settings. -->
-    <LinearLayout
-        android:id="@+id/bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/bar"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp">
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/app_name"
-            android:textColor="@color/on_bar"
-            android:textSize="15sp" />
-
-        <ImageButton
-            android:id="@+id/sync"
-            android:layout_width="40dp"
-            android:layout_height="36dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/sync"
-            android:src="@drawable/ic_sync"
-            android:tooltipText="@string/sync" />
-
-        <ImageButton
-            android:id="@+id/more"
-            android:layout_width="40dp"
-            android:layout_height="36dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/more"
-            android:src="@drawable/ic_more" />
-    </LinearLayout>
-
-    <!-- The unattended sync's line: "Syncing with the computer…", then what it came to or the error, briefly. -->
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/status"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:paddingStart="12dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="2dp"
-        android:textColor="@color/text"
-        android:textSize="12sp"
-        android:visibility="gone" />
 
     <FrameLayout
         android:layout_width="match_parent"

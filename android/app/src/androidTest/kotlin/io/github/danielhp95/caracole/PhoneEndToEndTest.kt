@@ -154,6 +154,8 @@ class PhoneEndToEndTest {
             SyncDevice.mayNotify()
             val syncSheet = SyncSheet { script -> js(script) }
             syncSheet.libraryLoaded()
+            // tapLink's link, laid over the whole page, taken off: the tab row's Sync is under it.
+            js("document.querySelectorAll('body > a[style*=\"2147483647\"]').forEach((a) => a.remove()); 1")
             Pages.tapElement(main, "#app-sync")
             val compared = syncSheet.compared()
             record("compared", compared)

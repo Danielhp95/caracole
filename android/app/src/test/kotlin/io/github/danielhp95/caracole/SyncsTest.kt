@@ -171,8 +171,14 @@ class SyncsTest {
         val outcome = Syncs.run(by, probe = false, http = Http(), phone = { error("asked") }) { _, _ -> error("notified") }!!
         assertFalse(outcome.ok)
         assertTrue(outcome.text.startsWith("No answer from "), outcome.text)
+        assertNull(outcome.next, "no job ran: the Journal has nothing to say of it")
         assertEquals(outcome, by.lastOutcome)
         assertEquals(SyncState.Ended(outcome), Caracole.status.value)
+        // No address at all: its action opens Settings' computer card, where it is typed.
+        val blank = Syncs.run(settings(""), probe = false, http = Http(), phone = { error("asked") }) { _, _ -> error("notified") }!!
+        assertFalse(blank.ok)
+        assertEquals(Syncs.noAddress(), blank.text)
+        assertEquals("settings", blank.next)
     }
 
     @Test
@@ -185,6 +191,7 @@ class SyncsTest {
         assertEquals(listOf("http://192.168.1.20:8737"), queued, "the address as the sync reads it")
         assertTrue(done.ok)
         assertEquals("Up to date · 1 taken, 2 given", done.text)
+        assertNull(done.next, "nothing to do")
         assertEquals(emptyList(), notified)
         assertEquals(1, cleared, "an earlier sync's notification of its conflicts taken back")
         assertEquals(done, clean.lastOutcome)
@@ -207,7 +214,8 @@ class SyncsTest {
                              phone = { phone(JsonObject(mapOf("taken" to JsonArray(emptyList()), "given" to JsonArray(emptyList()),
                                                               "left" to left))) }) { n, songs -> notified.add(n to songs) }!!
         assertTrue(done.ok)
-        assertEquals("2 changed on both sides: tap Sync to choose", done.text, "never \"Up to date\" then")
+        assertEquals("2 changed on both sides", done.text, "never \"Up to date\" then")
+        assertEquals("choose", done.next, "its action chooses")
         assertEquals(listOf(2 to true), notified)
     }
 
@@ -218,18 +226,19 @@ class SyncsTest {
         val why = "http://192.168.1.20:8737 sent score-1.pdf changed since compared. The song stays as it was here."
         val alone = outcome("""{"taken": [], "given": [], "left": [["song/bach/mass in b minor", "$why"]],
             "agreed": 9, "indexed": []}""")
-        assertEquals("1 not synced: the Journal says why", Syncs.said(alone))
+        assertEquals("1 not synced", Syncs.said(alone))
         val done = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                              cleared = { cleared++ },
                              phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [],
                                  "left": [["song/bach/mass in b minor", "$why"]], "agreed": 9}""")) }) { n, songs ->
             notified.add(n to songs)
         }!!
-        assertEquals("1 taken · 1 not synced: the Journal says why", done.text)
+        assertEquals("1 taken · 1 not synced", done.text)
+        assertEquals("journal", done.next, "its action shows why")
         assertEquals(emptyList(), notified, "no conflict to choose: no notification")
         val both = outcome("""{"taken": [], "given": [], "left": [["song/a/b", "${SyncEngine.UNSETTLED}"],
             ["song/c/d", "${SyncEngine.UNSETTLED}"], ["song/e/f", "$why"]]}""")
-        assertEquals("2 changed on both sides · 1 not synced: tap Sync to choose", Syncs.said(both))
+        assertEquals("2 changed on both sides · 1 not synced", Syncs.said(both))
     }
 
     @Test
@@ -240,7 +249,7 @@ class SyncsTest {
         assertEquals("Up to date", Syncs.said(kept))
         val more = outcome("""{"taken": ["song/c/d"], "given": [], "left": [["removed/a/b", "${Take.SONG_HERE}"],
             ["song/e/f", "changed since compared"]]}""")
-        assertEquals("1 taken · 1 not synced: the Journal says why", Syncs.said(more))
+        assertEquals("1 taken · 1 not synced", Syncs.said(more))
     }
 
     @Test
@@ -259,13 +268,13 @@ class SyncsTest {
                                  phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [], "left": []}"""),
                                                  index = "skipped" to SyncEngine.NOTHING_TO_INDEX) }) { _, _ -> }!!
         assertEquals("Up to date · 1 taken", ordinary.text)
-        // With something left to choose or to see, the line still ends with what to do.
+        // With something left to choose or to see, the action says what to do: the words end with what it did.
         val conflicts = outcome("""{"taken": [], "given": [], "left": [["song/a/b", "${SyncEngine.UNSETTLED}"],
             ["song/c/d", "${SyncEngine.UNSETTLED}"]]}""")
-        assertEquals("2 changed on both sides · ${SyncEngine.INDEXES_NEWER}: tap Sync to choose",
+        assertEquals("2 changed on both sides · ${SyncEngine.INDEXES_NEWER}",
                      Syncs.said(conflicts, SyncEngine.INDEXES_NEWER))
         val other = outcome("""{"taken": ["song/a/b"], "given": [], "left": [["song/c/d", "changed since compared"]]}""")
-        assertEquals("1 taken · 1 not synced · ${SyncEngine.INDEXES_OLDER}: the Journal says why",
+        assertEquals("1 taken · 1 not synced · ${SyncEngine.INDEXES_OLDER}",
                      Syncs.said(other, SyncEngine.INDEXES_OLDER))
     }
 
@@ -279,6 +288,7 @@ class SyncsTest {
         }!!
         assertFalse(done.ok, "the copy of the computer's pages failed")
         assertEquals("${mirror.second} failed: No answer from http://192.168.1.20:8737. (1 taken)", done.text)
+        assertEquals("journal", done.next)
     }
 
     @Test
@@ -287,6 +297,7 @@ class SyncsTest {
                                phone = { phone(null) }) { n, songs -> notified.add(n to songs) }!!
         assertFalse(failed.ok)
         assertEquals("No answer from http://192.168.1.20:8737 (refused).", failed.text)
+        assertEquals("journal", failed.next, "the sync's entry in the Journal says why")
         assertEquals(emptyList(), notified)
     }
 

@@ -47,6 +47,10 @@ class SettingsTest {
         assertEquals(null, settings.lastOutcome)
         settings.lastOutcome = Outcome(1L, true, "nothing changed")
         assertEquals(Outcome(1L, true, "nothing changed"), Settings(prefs).lastOutcome)
+        settings.lastOutcome = Outcome(2L, false, "2 changed on both sides", next = "choose")
+        assertEquals(Outcome(2L, false, "2 changed on both sides", next = "choose"), Settings(prefs).lastOutcome)
+        settings.lastOutcome = Outcome(3L, true, "Up to date")
+        assertEquals(Outcome(3L, true, "Up to date"), Settings(prefs).lastOutcome, "no next: none kept from before")
         settings.lastOutcome = null
         assertEquals(null, Settings(prefs).lastOutcome)
     }

@@ -284,5 +284,9 @@ sealed interface SyncState {
     data class Ended(val outcome: Outcome) : SyncState
 }
 
-/** How a sync ended, [at] a time: [ok], and what it did ([text]: "12 new files, 2 removed") or why it failed. */
-data class Outcome(val at: Long, val ok: Boolean, val text: String)
+/**
+ * How a sync ended, [at] a time: [ok], and what it did ([text]: "12 new files, 2 removed") or why it failed; [next],
+ * what is left to do, said as the message's one action ([SyncMessage]): `"choose"` (conflicts left), `"journal"` (a
+ * unit not synced, or a failure of its job), `"settings"` (no address), or null.
+ */
+data class Outcome(val at: Long, val ok: Boolean, val text: String, val next: String? = null)

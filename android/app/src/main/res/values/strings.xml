@@ -15,7 +15,6 @@
     <string name="export_failed">The export couldn\'t be copied for the share sheet: %1$s</string>
     <string name="export_readying">Getting the file ready to share · %1$s</string>
     <string name="library">Library</string>
-    <string name="more">More</string>
 
     <!-- Settings' four cards (the clean design's 5.2). -->
     <string name="card_computer">Computer</string>
@@ -57,7 +56,7 @@
     <string name="missing">That file isn\'t on the phone. Sync again.</string>
     <string name="not_served">The phone didn\'t serve that file (HTTP %1$d).</string>
     <string name="no_server">Couldn\'t start · %1$s</string>
-    <string name="no_cookie">Couldn\'t set the page\'s cookie. The logbook can\'t open.</string>
+    <string name="no_cookie">Couldn\'t set the page\'s cookie. The library can\'t open.</string>
     <string name="open_with">Open %1$s with</string>
     <string name="no_app">No app here opens %1$s (%2$s).</string>
     <string name="no_browser">No browser here opens %1$s.</string>

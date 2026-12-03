@@ -33,15 +33,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.TimeUnit
 
 /**
- * Sync on Wi-Fi by itself, and Settings' Test. The unattended sync ([run]) is the bar's sync without its sheet: every
+ * Sync on Wi-Fi by itself, and Settings' Test. The unattended sync ([run]) is the tab row's Sync without its sheet: every
  * 6 hours on an unmetered network ([onWifi]), once a caracole answers at the address Settings keeps (the probe: its
  * state read, nothing changed), the phone's own sync job of the three parts (SyncRoutes.alone: each one-sided change
- * taken or given, each conflict left as it is on both sides), awaited, its line what it did ([said]: never "Up to date"
+ * taken or given, each conflict left as it is on both sides), awaited, its message what it did ([said]: never "Up to date"
  * with a unit left, nor where its indexes were of another schema); then a notification only for the conflicts it
  * left ([conflictsLeft], "2 songs changed on both sides: tap to choose"), whose tap opens the sheet, and that
  * notification taken back by a sync that left none. No address, nothing answering there, or something else answering
  * (a Wi-Fi login page): it does nothing and says nothing. A caracole whose songs are keyed by other rules (OtherKeys)
- * is no silence: its refusal is the outcome, said on the bar.
+ * is no silence: its refusal is the outcome, said at the foot of the library page ([SyncMessage]).
  */
 object Syncs {
     private const val WIFI = "caracole-sync-wifi"
@@ -102,7 +102,9 @@ object Syncs {
         } catch (e: Exception) {
             // No caracole answering is silent; one whose songs are keyed by other rules answered: its refusal said.
             if (probe && (e is SyncError || (e is PeerError && e !is OtherKeys))) return null
-            return ended(settings, Outcome(System.currentTimeMillis(), false, words(e)))
+            // No address: typed in Settings' computer card. Nothing else here ran a job the Journal could tell of.
+            return ended(settings, Outcome(System.currentTimeMillis(), false, words(e),
+                                           next = if (e is SyncError.NoAddress) SETTINGS else null))
         }
         val before = status.value
         status.value = SyncState.Running(null)
@@ -133,10 +135,11 @@ object Syncs {
                 if (left > 0) notify(left, songs) else cleared()
                 val failed = done.stages.firstOrNull { it.state == Job.FAILED }
                 if (failed == null) Outcome(System.currentTimeMillis(), true,
-                                            said(done.outcome, Outcomes.indexesSkipped(done.stages)))
-                else Outcome(System.currentTimeMillis(), false, failedStage(failed.label, failed.detail, done.outcome))
+                                            said(done.outcome, Outcomes.indexesSkipped(done.stages)), next(done.outcome))
+                else Outcome(System.currentTimeMillis(), false, failedStage(failed.label, failed.detail, done.outcome),
+                             JOURNAL)
             } else {
-                Outcome(System.currentTimeMillis(), false, failure(done))
+                Outcome(System.currentTimeMillis(), false, failure(done), JOURNAL)
             }
         } catch (e: CancellationException) {
             status.value = SyncState.Idle
@@ -170,32 +173,31 @@ object Syncs {
     }
 
     /**
-     * What a sync did, in the bar's line's words: "Up to date" when nothing changed, "Up to date · 1 taken, 2 given";
-     * with conflicts left, "1 taken, 2 changed on both sides: tap Sync to choose" (true: the sheet Sync opens compares
-     * afresh and shows a card for each conflict still there); with units left for another reason (a file that won't
-     * come, a unit changed since compared, one the computer's take left), "1 taken · 1 not synced: the Journal says
-     * why" (that sync's entry in the Journal lists each unit left and its why in its Output, SyncRoutes.said; the
-     * sheet, comparing afresh, wouldn't): never
-     * "Up to date" with anything left but a removal
-     * whose song is here (Take.SONG_HERE, the sync's answer). [indexes], why
-     * the index stage took and gave none (the computer's database of another schema, Outcomes.indexesSkipped), said
-     * after the rest in place of "Up to date", and before what to do: the line ends with that.
+     * What a sync did, in the page's message's words: "Up to date" when nothing changed, "Up to date · 1 taken, 2
+     * given"; with conflicts left, "1 taken, 2 changed on both sides" (its action, Choose, opens the sheet, which
+     * compares afresh and shows a card for each conflict still there: [next]); with units left for another reason (a
+     * file that won't come, a unit changed since compared, one the computer's take left), "1 taken · 1 not synced"
+     * (its action, Journal: that sync's entry lists each unit left and its why in its Output, SyncRoutes.said; the
+     * sheet, comparing afresh, wouldn't): never "Up to date" with anything left but a removal whose song is here
+     * (Take.SONG_HERE, the sync's answer). [indexes], why the index stage took and gave none (the computer's database
+     * of another schema, Outcomes.indexesSkipped), said after the rest in place of "Up to date".
      */
     internal fun said(outcome: JsonObject?, indexes: String? = null): String {
         val what = done(outcome)
-        // What to do last, after what it did and why no index went.
-        val ask = when {
-            conflictsLeft(outcome).first > 0 -> TO_CHOOSE
-            notSynced(outcome) > 0 -> TO_SEE_WHY
-            else -> ""
-        }
         val said = listOf(what, indexes.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
         return when {
-            ask.isNotEmpty() -> "$said$ask"
-            indexes != null -> said
+            next(outcome) != null || indexes != null -> said
             what.isEmpty() -> UP_TO_DATE
             else -> "$UP_TO_DATE · $what"
         }
+    }
+
+    /** What a sync that went through leaves to do ([Outcome.next]): choose where it left changes on both sides, else
+     * see in the Journal why a unit wasn't synced, else nothing. */
+    private fun next(outcome: JsonObject?): String? = when {
+        conflictsLeft(outcome).first > 0 -> CHOOSE
+        notSynced(outcome) > 0 -> JOURNAL
+        else -> null
     }
 
     /** The units [outcome] left for another reason than a conflict unsettled: every `left` entry but those
@@ -256,8 +258,9 @@ object Syncs {
 
     private const val SONG = "song/"
     private const val UP_TO_DATE = "Up to date"
-    private const val TO_CHOOSE = ": tap Sync to choose"
-    private const val TO_SEE_WHY = ": the Journal says why"
+    private const val CHOOSE = "choose"
+    private const val JOURNAL = "journal"
+    private const val SETTINGS = "settings"
     /** How the phone's queue says what a failed job threw: its last line of output (JobQueue). */
     private const val ERROR_LINE = "error: "
 }

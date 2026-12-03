@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,8 +24,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.ImageButton
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -41,7 +40,6 @@ import io.github.danielhp95.caracole.server.Phone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -57,9 +55,10 @@ import kotlin.coroutines.resume
 /**
  * The library screen: a WebView showing the phone's own caracole, its server on `http://127.0.0.1:8738` (a debug
  * build's 8739, [Caracole.PORT]; the library page, and the mirror's pages, caracole's own, unchanged, at their paths on
- * caracole serve: [Links]), with a small bar (the page's title; the sync button, which opens the library page's sync
- * sheet; ⋮ with Library and Settings) and the unattended sync's line under it. An intent's [LibraryAt.EXTRA] (Settings'
- * Export and Import a file, the notification of a sync that left conflicts) opens the library page there ([LibraryAt]).
+ * caracole serve: [Links]), with no title bar: the page starts under the status bar, whose area takes the page's own
+ * colour ([PageTop]); Sync and Settings are the library page's, at the end of its tab row, and an unattended sync's
+ * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (Settings' Export and Import a file,
+ * the notification of a sync that left conflicts) opens the library page there ([LibraryAt]).
  * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
@@ -69,8 +68,6 @@ import kotlin.coroutines.resume
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private lateinit var status: TextView
-    private lateinit var title: TextView
     private lateinit var opening: OpeningScreen
     /** The first start's offer of the site catalogues (SiteCatalogues.firstStart): its card, and where it stands
      * ([CatalogueOffer]: shown once the opening screen is gone, Back its Not now, gone once a computer is set). */
@@ -95,7 +92,6 @@ class MainActivity : Activity() {
     private var scope: CoroutineScope = MainScope()
     /** The screen's own work, from its creation to its end: the server's start, a file handed off. */
     private val screen: CoroutineScope = MainScope()
-    private var hiding: Job? = null
     private var shown = false
     /** The page an intent asked the screen to show (a song shared to the app: ShareLinkActivity's), until the server
      * has started. */
@@ -117,11 +113,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        // Dark icons over the light theme's page until the page shown says its own colour ([pageTop]).
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
         setContentView(R.layout.activity_main)
         web = findViewById(R.id.web)
-        status = findViewById(R.id.status)
-        title = findViewById(R.id.title)
         opening = OpeningScreen(findViewById(R.id.loading))
         offer = findViewById(R.id.catalogue_offer)
         findViewById<View>(R.id.offer_download).setOnClickListener { offerState.answer(download = true)?.let(::answered) }
@@ -157,10 +152,6 @@ class MainActivity : Activity() {
         pinchToSize()
         web.webViewClient = Client()
         web.webChromeClient = object : WebChromeClient() {
-            override fun onReceivedTitle(view: WebView, text: String?) {
-                title.text = BarTitle.of(text, view.url, origin, getString(R.string.app_name))
-            }
-
             // The page's file input (the sync sheet's Choose a file): Android's picker, its answer back to the page.
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams?): Boolean = chooser.open(callback, params)
@@ -172,9 +163,7 @@ class MainActivity : Activity() {
             if (Exports.isExport(url, origin)) shareExport(url, disposition) else follow(url, download = true)
         }
 
-        findViewById<ImageButton>(R.id.sync).setOnClickListener { showSheet(SYNC) }
         pullToSync()
-        findViewById<ImageButton>(R.id.more).setOnClickListener { menu(it) }
         backCallback()
         screen.launch { start(savedInstanceState) }
     }
@@ -199,7 +188,7 @@ class MainActivity : Activity() {
         } catch (e: Throwable) {
             // Anything, an Error among them (the bundled SQLite's native library that won't load, say): said on the
             // screen, never a crash.
-            say(getString(R.string.no_server, e.message ?: e.javaClass.simpleName))
+            opening.failed(getString(R.string.no_server, e.message ?: e.javaClass.simpleName))
             return
         }
         opening.show(OpeningSteps.Step.DRAW)
@@ -209,7 +198,7 @@ class MainActivity : Activity() {
         links = Links(URI(origin)) { Caracole.isFile(this, it) }
         this.origin = origin
         if (!withCookie(origin)) {
-            say(getString(R.string.no_cookie))
+            opening.failed(getString(R.string.no_cookie))
             return
         }
         val page = asked ?: if (saved == null) SharedLink.shown(intent?.getStringExtra(SharedLink.PAGE)) else null
@@ -362,7 +351,7 @@ class MainActivity : Activity() {
     /**
      * A pull down at the library page's top, on its Library tab ([PullToSync.mayPull]), never from what takes its own
      * touches (a songbook song's grip: [PullToSync.pullableAt]), runs the quiet sync, Sync on Wi-Fi's
-     * ([Syncs.run], `probe` false: no address, or nothing answering, is said on the bar), its spinner shown while a
+     * ([Syncs.run], `probe` false: no address, or nothing answering, is said at the page's foot), its spinner shown while a
      * sync runs ([Caracole.status]); with a dialog open over the page ([PullToSync.OPEN_LAYER_JS]) it syncs nothing.
      */
     private fun pullToSync() {
@@ -498,41 +487,17 @@ class MainActivity : Activity() {
                           .putExtra(SettingsActivity.CARD, card))
     }
 
-    private fun menu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menuInflater.inflate(R.menu.main, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.library -> showLibrary()
-                R.id.settings -> openSettings()
-            }
-            true
-        }
-        popup.show()
-    }
-
     /**
-     * The unattended sync's line ([Syncs.run], [SyncLine]): nothing while it runs (a pull's spinner says it does); at its
-     * end, for a few seconds, what it came to in its own words ("Up to date: 1 taken", "2 changed on both sides: tap
-     * Sync to choose", or why it failed). A sync from the sheet says how it goes in the sheet.
+     * An unattended sync's end ([Syncs.run]), heard within [SAY_ENDED_MS] of it: what it came to, said as a message at
+     * the foot of the library page with its one action ([SyncMessage]: Choose, Journal, Settings), while the screen
+     * shows the library page; on any other page nothing (a conflict still notifies). Nothing while it runs: a pull's
+     * spinner says it does, and a sync from the sheet says how it goes in the sheet.
      */
     private fun show(state: SyncState) {
-        hiding?.cancel()
-        status.maxLines = 1  // a sync's outcome: one line, never the bar's height changing
-        val now = System.currentTimeMillis()
-        val text = SyncLine.text(state, now)
-        if (text == null) {
-            status.visibility = View.GONE
-            return
-        }
-        status.text = text
-        status.visibility = View.VISIBLE
-        val outcome = (state as SyncState.Ended).outcome
+        val outcome = (state as? SyncState.Ended)?.outcome ?: return
+        if (System.currentTimeMillis() - outcome.at > SAY_ENDED_MS) return
         if (outcome.ok && !shown) showLibrary()
-        hiding = scope.launch {
-            delay(SyncLine.SHOW_ENDED_MS - (now - outcome.at))
-            status.visibility = View.GONE
-        }
+        PageMessages.offer(SyncMessage.of(outcome))
     }
 
     /** The picker's answer, for the page's file input ([chooser]). */
@@ -548,20 +513,27 @@ class MainActivity : Activity() {
         screen.launch { Exports.share(this@MainActivity, files, url, disposition) }
     }
 
-    /** The opening screen (OpeningScreen), shown from the app's start until its first page is drawn or a message is said. */
+    /** The opening screen (OpeningScreen), shown from the app's start until its first page is drawn; what stops the
+     * app from opening is said on it instead ([OpeningScreen.failed]), and it stays. */
     private fun loaded() {
         opening.done()
     }
 
-    /** What stops the app from opening ("Couldn't start · …"), in the status bar whole, on as many lines as it takes:
-     * the bar is one line, ellipsized, for a sync's words alone, which change as it goes. */
-    private fun say(text: String) {
-        loaded()
-        hiding?.cancel()
-        status.maxLines = Int.MAX_VALUE
-        status.text = text
-        status.visibility = View.VISIBLE
+    /**
+     * The status bar's strip and icons as the page shown has its top ([PageTop]): its own background, read after each
+     * load and each tap (a sheet's theme changed there), so a sheet in its own Dark theme in a light system gets a dark
+     * strip and light icons. A page that answers no opaque colour leaves them as they were.
+     */
+    private fun pageTop() {
+        web.evaluateJavascript(PageTop.READ) { answer ->
+            val color = PageTop.of(answer) ?: return@evaluateJavascript
+            window.decorView.setBackgroundColor(color)
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = PageTop.lightIcons(color)
+        }
     }
+
+    private fun night() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /**
      * Where a link the page follows goes ([Links.route]; with [download], one the WebView's download listener heard);
@@ -693,6 +665,7 @@ class MainActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String?) {
             loaded()
+            pageTop()
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
             pageReady = true
             val pending = pendingMessage ?: return
@@ -773,7 +746,8 @@ class MainActivity : Activity() {
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pullDown(event)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pullUp()
+                MotionEvent.ACTION_UP -> { pullUp(); pageTop() }  // a tap may have changed the page's theme
+                MotionEvent.ACTION_CANCEL -> pullUp()
             }
             detector.onTouchEvent(event)
             if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
@@ -792,7 +766,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The pill near the top of the page that shows the size a pinch is at ([SizeLabel]): "135%", in the bar's colours,
+     * The pill near the top of the page that shows the size a pinch is at ([SizeLabel]): "135%", in caracole's copper,
      * not a Toast, which would queue behind the last one. A screen reader hears the size once, at the pinch's end
      * (`announceForAccessibility`: a live region would read every step).
      */
@@ -833,14 +807,13 @@ class MainActivity : Activity() {
         web.evaluateJavascript(RELAYOUT, null)
     }
 
-    /** Edge to edge: the bar under the status bar, the page above the navigation bar and the keyboard. */
+    /** Edge to edge, with no bar: the page under the status bar (the page, not the status icons, takes the top inset:
+     * the spec's 9.12), above the navigation bar and the keyboard. */
     private fun fitInsets() {
-        val bar = findViewById<View>(R.id.bar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            bar.setPadding(bar.paddingLeft, sys.top, bar.paddingRight, 0)
-            root.setPadding(sys.left, 0, sys.right, maxOf(sys.bottom, ime.bottom))
+            root.setPadding(sys.left, sys.top, sys.right, maxOf(sys.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
     }
@@ -849,7 +822,7 @@ class MainActivity : Activity() {
         WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     companion object {
-        /** The sheet's network sync, the bar's button's and the notification's. */
+        /** The sheet's network sync, the tab row's Sync's and the notification's. */
         const val SYNC = "sync"
 
         /** The saved state's: the catalogues' offer still to answer, and whether Settings opens after it. */
@@ -862,6 +835,8 @@ class MainActivity : Activity() {
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
         private const val FADE_MS = 250L
+        /** How long after its end an unattended sync's outcome is still said on the page ([show]). */
+        private const val SAY_ENDED_MS = 5_000L
         /** The opening logo's fade, and the most it stays over the screen whatever came of the first page. */
         private const val LOADING_MOST_MS = 15_000L
     }

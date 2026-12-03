@@ -31,17 +31,16 @@ class Settings(private val prefs: SharedPreferences) {
 
     /** How the last unattended sync ended (Sync on Wi-Fi by itself: [Syncs.run]). */
     var lastOutcome: Outcome?
-        get() = outcome(LAST_AT, LAST_OK, LAST_TEXT)
-        set(value) = keep(value, LAST_AT, LAST_OK, LAST_TEXT)
-
-    private fun outcome(at: String, ok: String, text: String): Outcome? =
-        if (prefs.contains(at)) Outcome(prefs.getLong(at, 0), prefs.getBoolean(ok, false), prefs.getString(text, "") ?: "")
-        else null
-
-    private fun keep(value: Outcome?, at: String, ok: String, text: String) = prefs.edit {
-        if (value == null) remove(at).remove(ok).remove(text)
-        else putLong(at, value.at).putBoolean(ok, value.ok).putString(text, value.text)
-    }
+        get() = if (prefs.contains(LAST_AT)) Outcome(prefs.getLong(LAST_AT, 0), prefs.getBoolean(LAST_OK, false),
+                                                     prefs.getString(LAST_TEXT, "") ?: "", prefs.getString(LAST_NEXT, null))
+                else null
+        set(value) = prefs.edit {
+            if (value == null) remove(LAST_AT).remove(LAST_OK).remove(LAST_TEXT).remove(LAST_NEXT)
+            else {
+                putLong(LAST_AT, value.at).putBoolean(LAST_OK, value.ok).putString(LAST_TEXT, value.text)
+                if (value.next == null) remove(LAST_NEXT) else putString(LAST_NEXT, value.next)
+            }
+        }
 
     private companion object {
         const val SERVER = "server"
@@ -50,6 +49,7 @@ class Settings(private val prefs: SharedPreferences) {
         const val LAST_AT = "last_sync_at"
         const val LAST_OK = "last_sync_ok"
         const val LAST_TEXT = "last_sync_text"
+        const val LAST_NEXT = "last_sync_next"
         const val CATALOGUES_ANSWERED = "catalogues_answered"
     }
 }

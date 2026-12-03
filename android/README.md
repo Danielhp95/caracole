@@ -60,7 +60,7 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
      - or copy the APK to the phone and open it there. Android asks you to allow installs from that app (Files,
        say) once.
 2. **Open it**: caracole, in the launcher. The first start opens Settings: type the computer's address there, tap
-   **Sync** under it or the bar's sync button ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
+   **Sync** under it or Sync at the end of the library page's tab row ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
@@ -95,7 +95,7 @@ and its icon is amber, the logo smaller over a red DEBUG mark. Its server is on 
 8738, so both can run at once.
 
 **Two libraries**: each app keeps its own. A new debug build starts empty: sync it with the computer (Settings, then
-the bar's sync button), or import a file the computer or the other app exported (Settings › Import a file). Both can
+the tab row's Sync), or import a file the computer or the other app exported (Settings › Import a file). Both can
 sync with the same computer, as two phones would.
 
 **An older checkout over a newer one**: a build's database moves forward with its schema, never back. Installing an
@@ -229,16 +229,16 @@ and the usual release, under an hour once yt-dlp has one:
 2. On the phone, open Settings (the first start opens it), at its **Computer** card. Type the address, for example
    `http://192.168.1.20:8737`. Without a scheme, `http://` is assumed. An IPv6 address goes in brackets when it
    has a port (`[fd7a:115c::1]:8737`); typed without them, the app adds them.
-3. Tap **Sync** (it opens the same sheet as the bar's sync button, which compares first and says what went wrong:
+3. Tap **Sync** (it opens the same sheet as the tab row's Sync, which compares first and says what went wrong:
    nothing answering at the address, say; with no address it says "Type the computer's address first." in place),
-   or the bar's sync button
+   or Sync at the end of the library page's tab row
    ([below](#sync-from-the-phone)).
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
 to choose ([below](#sync-from-the-phone)). First it checks that caracole answers at the address. When nothing
 answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing and says
-nothing. The library screen's bar has the sync
-button, and its menu (⋮) Library and Settings.
+nothing. The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
+Settings.
 
 The sync is two-way: what you add, remove or change on the phone goes to the computer too, and the computer's pages
 come to the phone with what it changed.
@@ -329,7 +329,8 @@ it reads that page from the phone itself, as a pasted link does, and their songs
 
 ## Sync from the phone
 
-The bar's **sync** button (two circular arrows, left of ⋮) opens the library page's sync sheet, from any page: the
+The tab row's **Sync** (two circular arrows, left of ⋮, at the end of the library page's tab row) opens the library
+page's sync sheet: the
 phone and the computer at the address in Settings compared, and each takes what the other changed, as `caracole peer
 sync` syncs two computers. It is the sheet caracole serve's Share tab opens, written once in library_assets; the
 phone's library page has no Share tab.
@@ -376,11 +377,11 @@ started again.
 **Sync on Wi-Fi** (Settings) is this sync, unattended: every 6 hours on an unmetered network, the three
 parts, every change made on one side taken or given, and each conflict left as it is on both sides, for the next
 sync you start. First it reads the computer's state at the address in Settings; when nothing answers there, or
-something else does (another network's device, a Wi-Fi login page), it does nothing and says nothing. While it runs,
-the bar's line says so and names the stage it is at ("Syncing with the computer · Updating the indexes · …"), and at
-its end what it did for a few seconds ("Up to date · 1
-taken, 2 given"; "2 changed on both sides: tap Sync to choose"; or why it failed, a stage that failed among it, such
-as the copy of the computer's pages). When it left conflicts, a notification on its own channel, Syncs, says so ("2
+something else does (another network's device, a Wi-Fi login page), it does nothing and says nothing. At its end,
+while the app shows the library page, what it did is a message at the foot of the library page for a few seconds
+("Up to date · 1 taken, 2 given"; or why it failed, a stage that failed among it, such as the copy of the computer's
+pages), with Choose where it left changes on both sides ("2 changed on both sides"), Journal where a unit wasn't
+synced, and Settings where no address is typed. When it left conflicts, a notification on its own channel, Syncs, says so ("2
 songs changed on both sides: tap to choose"), and its tap opens the sheet, whose cards ask; the next one that leaves
 none takes it back. A sync with the computer already on its way (one from the sheet) is left to finish, and this one
 does nothing.
@@ -465,7 +466,7 @@ emulator's launcher), and point it
 at a computer of its own: `nix develop -c python -m tests.helpers.e2e_library serve DIR PORT --address 127.0.0.1`
 builds a library of 20 songs in DIR with no request and serves it on the host's loopback alone (caracole serve has
 no sign-in: never on the LAN for a test), which the emulator reaches at `http://10.0.2.2:PORT`. Its
-bar's sync button then brings that computer's indexes with the rest, and Settings' Import a file a file pushed to the
+tab row's Sync then brings that computer's indexes with the rest, and Settings' Import a file a file pushed to the
 emulator's Download folder (`adb push indexes.sqlite /sdcard/Download/`). `adb shell pm clear
 io.github.danielhp95.caracole.debug` starts it over, as new. Never PORT 8737 on a machine whose caracole-web listens there.
 
@@ -478,7 +479,7 @@ the text (its buttons, its row and band as far as the screen's width lets them, 
 the chords stay over their syllables.
 LocalServerTest needs no computer: the app's server answers its page only with the launch's cookie, the WebView
 never loads another loopback port, and a first start's database is made whole. SyncSheetTest opens the sheet with
-the bar's sync button and syncs a song changed on both sides, the computer's version kept, then finds nothing that
+the tab row's Sync and syncs a song changed on both sides, the computer's version kept, then finds nothing that
 differs; and opens it from the notification of a Sync on Wi-Fi that left such a conflict. ExportImportTest exports
 from Settings to the share sheet, and imports a file through the picker. They change the computer's library (one
 song's own version), so give them a computer of their own, such as `nix develop -c python -m tests.helpers.e2e_library

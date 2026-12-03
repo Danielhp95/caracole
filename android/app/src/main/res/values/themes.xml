@@ -2,7 +2,9 @@
 <resources>
     <style name="Theme.Caracole" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/bar</item>
-        <item name="android:colorPrimaryDark">@color/bar</item>
+        <item name="android:colorPrimaryDark">@color/page</item>
+        <!-- No title bar: the status bar's area is the page's own (MainActivity, PageTop), the screens' background. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:textColorPrimary">@color/text</item>
