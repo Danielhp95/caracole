@@ -8,7 +8,7 @@ import json
 import os
 import re
 from dataclasses import replace
-from html import unescape
+from html import escape, unescape
 from urllib.parse import quote, urlencode
 
 import pytest
@@ -157,27 +157,50 @@ def test_the_page_holds_the_file_and_loads_alphatab_by_its_hash(app, conn, cfg, 
     assert (f'<a class="gp-back" href="/#song={song.id}" aria-label="Back to the song" title="Back to the song">'
             '‹</a>') in html
     assert 'aria-label="Sheet"' not in html  # the song has no sheet viewer
-    menu = html.split('<details class="gp-more" id="gp-more">', 1)[1].split("</details>", 1)[0]
-    assert '<summary class="gp-icon" aria-label="More" title="More">' in menu
-    assert f'<a class="gp-menu-item" id="gp-file" href="/{quote(path)}" download>Download</a>' in menu
-    assert '<fieldset class="view" id="view">' in menu
-    # The player floats at the foot: Play (Pause while it plays) and Stop as the viewer's icons, the tempo.
-    pill = html.split('<div class="gp-pill" id="gp-pill" role="toolbar" aria-label="Playback">', 1)[1]
-    assert ('<button type="button" class="gp-go" id="play" aria-label="Play" title="Play" disabled>'
+    # No pill floating over the score and no row of tracks under the header: one bar at the foot.
+    assert 'id="gp-pill"' not in html and 'id="gp-bar"' not in html and 'class="gp-go"' not in html
+    foot = html.split('<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">', 1)[1]
+    assert ('<button type="button" class="gp-tool gp-play" id="play" title="Play" disabled><span class="gp-disc">'
             '<svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6'
             'a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" '
             'aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" '
-            'height="12" rx="1"/></svg></button>') in pill
-    assert 'id="stop" aria-label="Stop" title="Stop: back to the start" disabled>' in pill
-    assert 'id="tempo"' in pill and 'title="Tempo"' in pill
-    assert html.index('id="gp-pill"') > html.index('id="score"')
+            'height="12" rx="1"/></svg></span><span class="gp-w">Play</span></button>') in foot
+    menu = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
+    assert f'<a class="gp-menu-item" id="gp-file" href="/{quote(path)}" download>Download</a>' in menu
+    assert 'id="tempo"' in foot and 'title="Tempo"' in foot
     # The page's own script and stylesheet, and the empty stylesheet that keeps alphaTab's shared rules out.
     assert f"<script>{guitar_page.script()}</script>" in html and f"<style>{guitar_page.style()}</style>" in html
     assert f'<style id="alphaTabStyle">{guitar_page.SHARED_STUB}</style>' in html
-    # 44 px targets: Play, Stop, the tempo, the tracks, the view switch.
-    for control in ('id="play"', 'id="stop"', 'id="tempo"', 'id="tracks"', 'name="view" value="tab"',
-                    'name="view" value="score"'):
+    # 44 px targets: Play, the tempo and its tool, the tracks and their tool, Back to the start, the view switch.
+    for control in ('id="play"', 'id="stop"', 'id="tempo"', 'id="tempo-open"', 'id="tracks"', 'id="tracks-open"',
+                    'name="view" value="tab"', 'name="view" value="score"'):
         assert control in html, control
+
+
+def test_the_foot_is_the_sheets_bar_five_tools_in_order(app, conn, cfg):
+    _, path = song_with_gp(conn, cfg)
+    html = text(get(app, guitar_url(path)))
+    assert 'id="gp-pill"' not in html and 'id="gp-bar"' not in html and 'class="gp-go"' not in html
+    start = html.index('<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">')
+    assert start > html.index('id="score"')
+    foot = html[start:html.index("</div>\n<script", start)]
+    # Play, Tempo, Tracks (the chips, and the tool that opens their sheet), View, More: in that order.
+    places = [html.index(x) for x in ('id="play"', 'id="tempo-open"', 'id="tracks"', 'id="tracks-open"',
+                                      'id="gp-view"', 'id="gp-more"')]
+    assert places == sorted(places) and places[0] > start, places
+    for word in ("Play", "Tempo", "Tracks", "View", "More"):
+        assert foot.count(f'<span class="gp-w">{word}</span>') == 1, word
+    assert '<span class="gp-val" id="tempo-val" aria-hidden="true">100%</span>' in foot
+    # More: the file, then Back to the start; the view is View's alone.
+    more = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
+    assert 'id="gp-file"' in more
+    stop = '<button type="button" class="gp-menu-item" id="stop" disabled>Back to the start</button>'
+    assert more.index('id="gp-file"') < more.index(stop)
+    view = foot.split('id="gp-view"', 1)[1].split("</details>", 1)[0]
+    assert 'fieldset class="view"' in view and 'fieldset class="view"' not in more
+    # Play is named by its word: no aria-label.
+    play = foot.split('id="play"', 1)[0].rsplit("<button", 1)[1] + foot.split('id="play"', 1)[1].split(">", 1)[0]
+    assert "aria-label" not in play
 
 
 def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(app, conn, cfg, fake_alphatab):
@@ -398,17 +421,29 @@ def test_each_viewer_of_a_song_with_a_guitar_pro_file_names_it(conn, cfg):
     assert get_song(conn, song.id).id == song.id
 
 
-def test_the_page_says_which_library_after_the_artist_line_with_its_badge(fake_alphatab):
-    # The header is the viewer's, with no logo line: a server started with --label still says, on the file's line,
-    # which library this is, its badge after its name.
+def test_the_files_line_names_no_library_but_the_tab_title_does(fake_alphatab):
+    # The head's second line is the artist and the file alone, one "·" between them and none left hanging; a server
+    # started with --label says which library in the tab's title (and its icon), never on that line.
     from caracole.library_name import LibraryName
 
     at = alphatab.load(fake_alphatab)
+    named = LibraryName("Tabs", "Demo")
     html = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
-                                  label="Guitar Pro 1", data=b"x", at=at, library_name=LibraryName("Tabs", "Demo"))
+                                  label="Guitar Pro 1", data=b"x", at=at, library_name=named)
     sub = re.search(r'<p class="gp-sub">(.*?)</p>', html).group(1)
-    assert sub.startswith('<span class="by">Band</span> · <span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
-    assert sub.endswith(" · " + LibraryName("Tabs", "Demo").markup())
-    plain = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+    assert sub == ('<span class="by">Band</span><span class="sep" aria-hidden="true">·</span>'
+                   '<span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
+    assert "libname" not in html.split("</header>")[0].split("<body>")[1]
+    assert f"<title>{escape(named.title('Song · Guitar Pro 1'))}</title>" in html
+    # The head holds no menu (More is in the bar), and with no sheet no actions at all.
+    assert "<details" not in html.split("</header>")[0]
+    assert 'class="gp-acts"' not in html
+    with_sheet = guitar_page.build_page(title="Song", artist="Band", song_id=1, path="Band/Song/guitar-1.gp",
+                                        label="Guitar Pro 1", data=b"x", at=at, sheet="Band/Song/sheet.html")
+    head = with_sheet.split("</header>")[0]
+    assert '<nav class="gp-acts" aria-label="This song">' in head and 'class="gp-icon gp-sheet"' in head
+    # No artist: the file alone, no "·".
+    alone = guitar_page.build_page(title="Song", artist="", song_id=1, path="Band/Song/guitar-1.gp",
                                    label="Guitar Pro 1", data=b"x", at=at)
-    assert "libname" not in re.search(r'<p class="gp-sub">(.*?)</p>', plain).group(1)
+    assert re.search(r'<p class="gp-sub">(.*?)</p>', alone).group(1) == (
+        '<span class="file" title="guitar-1.gp">Guitar Pro 1</span>')
