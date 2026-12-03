@@ -203,6 +203,14 @@ It is rows.js's, shared by both pages:
   and one line a song, by the two parts of the identity key (the rows' `artist_key` and `title_key`, an artist's
   `group_key`, a song's `identity` in the page's data), each line rows.js's `indexLine`.
 - A removed song's line asks for it again as the request form does.
+- **Getting started** (library.js `startCard`, the spec's 4.4): a card first in the list on a first start, from
+  `server.start` (`library_page.start_member` on caracole serve: Look up your first song, Sync with your phone, done
+  once kv holds a `sync:base:` or `sync:peer:` key; the phone's writes three, the site catalogues first), each step a
+  link where `go` names one (`#…`, or the app's `/app/…`), the song's a button to the box, its circle filled when done
+  (the data, a song on the page, a sync ended `done` here, or the app's `window.caracoleStart.done(name)`); shown where
+  the page loaded with no songs or showed it before (localStorage `caracole-start` `"shown"`), gone for good when all
+  are done or Hide is pressed (`"hidden"`, the focus on the box). "No songs yet" under it, the box saying "Search or
+  add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
 - **Bands and folding**, by what a group holds as each draw makes it (library.js `artistGroup(artist, items, counts)`):
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
     (`artist.tail`, `tailOf`'s: "+ N more", Their songs, a page's read offered);
@@ -279,6 +287,12 @@ It is rows.js's, shared by both pages:
   - a removal that fails puts the line back with its reason, its card closed, to open again;
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
+- **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
+  one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
+  after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
+  (`caracole:song`, library.js `openSong`; a song filed since the page loaded reloads it at `#song=<id>&open=1`); the
+  tray rises above it (`body.saying`, `--say-h`). A status region always in the page, never a `<dialog>`
+  (test_library_message.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);
@@ -292,12 +306,16 @@ It is rows.js's, shared by both pages:
 - The page's tabs are tabs.js's (body.html's tablist, `tab-NAME` buttons, `#tab=NAME`, `window.caracoleTabs`,
   "caracole:tab"): Library, Songbooks, Sites, then Requests, served alone, then Sync, the last, on caracole serve's
   page alone (the phone's has none); from 720 px Library and Songbooks on the left, Sites, Requests and Sync on the
-  right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
+  right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit, ending in a fade
+  (`--tabs-fade`, 32 px) while more lies past its trailing edge (`data-more="end"`, tabs.js `fade`), the tab in use
+  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`); from 720 px
+  they fit and nothing fades (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
 - **The phone's page** (`WebControls.in_app`, `ServerControls.inApp`) ends its tab row in Sync and ⋮ (app-tools.html,
   `library_page._app_tools`, `LibraryPage.served`), 44 px each, in a grid column of their own after the tabs', so the
-  row's scroll stays the tabs' alone: links to `/app/sync` and `/app/settings` ("Settings" to a screen reader), which
-  the app answers itself on a tap and the server never sees (android/AGENTS.md, `AppLinks`). The computer's page and
-  the file never have them (test_library_tabs.py `test_the_phones_page_ends_its_tab_row_in_sync_and_settings`).
+  row's scroll and its fade stay the tabs' alone: links to `/app/sync` and `/app/settings` ("Settings" to a screen
+  reader), which the app answers itself on a tap and the server never sees (android/AGENTS.md, `AppLinks`). The
+  computer's page and the file never have them (test_library_tabs.py
+  `test_the_phones_page_ends_its_tab_row_in_sync_and_settings`).
 - **Back** returns to Library from any other tab: leaving Library is one entry of tabs.js's own, `{ tab: 1 }` (with
   `search: (Number(history.state && history.state.search) || 0) + 1` beside it while `body.search-mode` is on),
   remembered as `fromLibrary` (popstate sets it again from that marker, so Forward to the step makes Library Back
@@ -349,6 +367,10 @@ It is rows.js's, shared by both pages:
   notification) is followed quietly (`caracoleLibrary.track`), never started again; the sheet opened meanwhile shows
   it. Once `POST /sync/apply` is sent its answer is followed whatever the sheet does meanwhile (`posting`: Escape, as
   Hide, only hides it).
+  Over while its sheet is closed, it is said at the foot (message.js, sync.js `showJob`): its changes left on both
+  sides (`W.bothSides`, kept.jsonl's `UNSETTLED`) with Choose, `#sheet=sync`, which compares afresh (the sync over
+  forgotten, as Done leaves it), else its line with Journal, `#tab=requests&job=<id>`; nothing while the sheet is
+  open, whose done view says it.
 - **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
   and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's
@@ -533,8 +555,11 @@ It is rows.js's, shared by both pages:
     transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
     tapTip's, rows.js `caracoleDay`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
     2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
-    songbook…, Remove a red trash bin "Remove <title>…"; no ⋯ and no info.json; at its end `.foot-sites`, every site's
-    mark in its state's look, each a tapTip of its words, 44 px tall and as wide as the mark: card.js `sitesOf`),
+    songbook…, Remove a red trash bin "Remove <title>…", touching; no ⋯ and no info.json; at its end `.foot-sites`,
+    every site's mark, 22 px (its letters 10 px), in its state's look, each a tapTip of its words, its target 22 px
+    wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
+    card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
+    at 320: card.js `sitesOf`),
     Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions
     (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);

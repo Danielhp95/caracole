@@ -59,6 +59,58 @@ def test_on_a_phone_each_tab_is_48px_tall_and_a_row_too_wide_scrolls_on_its_own(
             assert seen["row"][3] - 0.5 <= left and right <= seen["row"][4] + 0.5
 
 
+EDGE = """(() => { const row = document.querySelector('.masthead .tabs');
+  const box = row.getBoundingClientRect();
+  const tab = document.querySelector('.masthead .tabs [aria-selected=true]').getBoundingClientRect();
+  return { scroll: row.scrollWidth, client: row.clientWidth, left: row.scrollLeft, more: row.dataset.more || null,
+    mask: getComputedStyle(row).maskImage, row: [box.left, box.right], tab: [tab.left, tab.right],
+    fade: parseFloat(getComputedStyle(row).getPropertyValue('--tabs-fade')) }; })()"""
+
+
+@pytest.mark.parametrize("width", [360, 390])
+@pytest.mark.parametrize("page", ["phone", "computer"])  # four tabs (the app's, the Journal last), or five (Sync last)
+def test_a_row_too_wide_fades_at_its_end_and_keeps_the_tab_in_use_clear_of_it(conn, cfg, tmp_path, width, page):
+    controls = (WebControls(csrf="tok", active=1, sync="sheet", in_app=True) if page == "phone"
+                else WebControls(csrf="tok", active=1, sync="tab"))
+    served = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW, controls=controls))
+    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=True) as phone:
+        phone.open(served.as_uri() + "#tab=songbooks")
+        assert phone.wait(f"{CURRENT} === 'songbooks'")
+        seen = phone.js(EDGE)
+        if page == "computer" and width == 390:
+            assert seen["scroll"] > seen["client"], seen  # five never fit there
+        over = seen["scroll"] > seen["client"] + 1
+        if over and seen["left"] == 0:
+            assert seen["more"] == "end", seen
+        if seen["more"] == "end":
+            assert "linear-gradient" in seen["mask"], seen
+        else:
+            assert seen["mask"] == "none", seen
+        assert seen["fade"] == 32, seen
+        assert seen["tab"][0] >= seen["row"][0] - 0.5, seen  # the tab in use whole, and clear of the fade
+        assert seen["tab"][1] <= seen["row"][1] - seen["fade"] + 0.5, seen
+        phone.js("window.caracoleTabs.show('requests')")  # the Journal: last but one, or last on the phone's page
+        seen = phone.js(EDGE)
+        assert seen["row"][0] - 0.5 <= seen["tab"][0] and seen["tab"][1] <= seen["row"][1] + 0.5, seen
+        if page == "phone":
+            assert seen["more"] is None and seen["mask"] == "none", seen  # the row's end: nothing past it
+        phone.js("const r = document.querySelector('.masthead .tabs'); r.scrollLeft = 0;"
+                 "r.dispatchEvent(new Event('scroll'))")
+        if over:
+            assert phone.wait("document.querySelector('.masthead .tabs').dataset.more === 'end'")
+        else:
+            assert phone.js(EDGE)["more"] is None
+
+
+def test_on_a_wide_screen_the_tabs_fit_with_no_fade(conn, cfg, tmp_path):
+    served = write_library_page(cfg.library_dir, build_library_page(
+        conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", active=1, sync="tab")))
+    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(served.as_uri())
+        seen = page.js(EDGE)
+        assert seen["scroll"] <= seen["client"] and seen["more"] is None and seen["mask"] == "none", seen
+
+
 def test_the_computers_fifth_tab_says_sync(conn, cfg, tmp_path):
     served = write_library_page(cfg.library_dir, build_library_page(
         conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="tab")))

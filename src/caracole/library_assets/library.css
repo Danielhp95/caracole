@@ -29,12 +29,15 @@
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .masthead.lib .libname .scratch { font-size: .62rem; padding: 0 6px; line-height: 1.6; }
 }
-.masthead.lib .tabs { grid-area: tabs; min-width: 0; margin: 0; border-bottom: 0; }
+.masthead.lib .tabs { grid-area: tabs; min-width: 0; margin: 0; border-bottom: 0; --tabs-fade: 32px; }
 /* On a phone each tab is a thumb's (library-screens.css, 48 px) and a row too wide for the page scrolls sideways by
-   itself, never the page (tabs.js keeps the chosen tab in its view). */
+   itself, never the page. While more of it lies past its trailing edge (tabs.js `fade`: data-more="end") it ends in a
+   fade, --tabs-fade wide, and tabs.js keeps the tab in use whole and clear of it (`inView`). */
 @media (max-width: 719px) {
   .masthead.lib .tabs { gap: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
     padding-bottom: 1px; }  /* room for the chosen tab's line, which hangs 1px below the row */
+  .masthead.lib .tabs[data-more] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--tabs-fade)), transparent); }
   .masthead.lib .tabs::-webkit-scrollbar { display: none; }
   .masthead.lib .tab { padding: 0 10px; font-size: .9rem; gap: 4px; }
 }
@@ -440,6 +443,8 @@ body.with-tray .requested:not(:has(.lines > .untaken)) { margin: 0; }
 .tray { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex;
   flex-direction: column-reverse; width: max-content; max-width: calc(100vw - 32px); border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 8px 28px rgb(0 0 0 / 18%); }
+/* Over a message at the foot (message.css) while one shows: never under it. */
+body.saying .tray { bottom: calc(24px + env(safe-area-inset-bottom) + var(--say-h, 56px)); }
 .tray.open { width: min(26rem, calc(100vw - 32px)); border-radius: var(--radius-l); }
 .tray-head { display: flex; align-items: center; gap: 2px; padding: 2px 4px; }
 .tray-toggle { flex: 1; min-width: 0; min-height: calc(44 * var(--sp)); padding: 0 10px; border: 0; border-radius: var(--radius-l);
@@ -496,6 +501,24 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 .btn.quiet:hover { border-color: var(--border); color: var(--failed); }
 .empty { margin: 32px 0 8px; font-size: 1.05rem; }
 .empty-hint { margin: 0; color: var(--muted); }
+/* Getting started (library.js startCard): first in the list on a first start, a row a step, each a 48 px target with
+   its circle, filled where the step is done, beside its name over its detail. */
+.start-card { margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-l);
+  background: var(--surface); }
+.start-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.start-top h2 { margin: 0; font-size: 1.05rem; }
+.start-count { margin: 0; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.start-hide { min-height: calc(44 * var(--sp)); padding: 0 4px; border: 0; background: none; color: var(--accent);
+  font: inherit; cursor: pointer; }
+.start-steps { margin: 4px 0 0; padding: 0; list-style: none; }
+.start-go { display: grid; grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; width: 100%;
+  min-height: calc(48 * var(--sp)); padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit;
+  text-align: left; text-decoration: none; cursor: pointer; }
+.start-mark { grid-row: 1 / 3; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border-strong); }
+.start-step[data-done=true] .start-mark { border-color: var(--accent); background: var(--accent); }
+.start-name { font-weight: 600; }
+.start-detail { color: var(--muted); font-size: .9rem; }
 
 /* A card's head (cardHead): its name, artist and close button. In place it takes no room and sticks under the bar
    kept at the top the whole length of the card (its panel a flex column, rows.css), shown only while the card is on

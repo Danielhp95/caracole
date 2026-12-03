@@ -34,6 +34,30 @@
     }
   };
   const named = (params) => (names.indexOf(params.get("tab")) >= 0 ? params.get("tab") : first);
+  // A row that scrolls sideways (a phone's) ends in a fade while more of it lies past its trailing edge
+  // (data-more="end", library.css's mask), none at its end or where the tabs fit.
+  const fade = () => {
+    if (list.scrollLeft + list.clientWidth < list.scrollWidth - 1) list.dataset.more = "end";
+    else delete list.dataset.more;
+  };
+  // The tab in use whole, between the row's left and its right less the fade (the last tab: the right itself, the row's
+  // end having none), by the row's own scroll alone: scrollIntoView would move the page.
+  const inView = (tab) => {
+    if (!tab || list.scrollWidth <= list.clientWidth) return;
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    const edge = tab === tabs[tabs.length - 1]
+      ? 0 : parseFloat(getComputedStyle(list).getPropertyValue("--tabs-fade")) || 0;
+    if (box.left < row.left) list.scrollLeft += box.left - row.left;
+    else if (box.right > row.right - edge) list.scrollLeft += box.right - (row.right - edge);
+  };
+  list.addEventListener("scroll", fade, { passive: true });
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      inView(tabs.find((tab) => tab.getAttribute("aria-selected") === "true"));
+      fade();
+    }).observe(list);
+  }
   let current = "";
   let fromLibrary = false;  // the step this script took out of the library is the one before this entry
   let refocus = false;  // the library's tab takes the focus once Back shows it (its keys asked for it)
@@ -85,14 +109,8 @@
     if (!stepBack) save(from === first && to !== first && !opts.pop && !opts.load ? "push" : "replace");
     if (to === first) fromLibrary = false;  // back in the library however it came: no step of it to take back
     if (opts.focus) tabs[names.indexOf(to)].focus({ preventScroll: true });
-    // A row that scrolls sideways shows the chosen tab whole (the row alone: scrollIntoView would move the page).
-    const chosen = tabs[names.indexOf(to)];
-    if (list.scrollWidth > list.clientWidth) {
-      const row = list.getBoundingClientRect();
-      const box = chosen.getBoundingClientRect();
-      if (box.left < row.left) list.scrollLeft += box.left - row.left;
-      else if (box.right > row.right) list.scrollLeft += box.right - row.right;
-    }
+    inView(tabs[names.indexOf(to)]);
+    fade();
     document.dispatchEvent(new CustomEvent("caracole:tab", { detail: { name: to, from, words: opts.words || null } }));
   };
   // The library's tab while the step out of it is there: that step taken back, and nothing else (popstate shows it).

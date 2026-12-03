@@ -3037,12 +3037,133 @@
     };
     if (by.wanted) stat(by.wanted, "wanted");
     if (by.ignored) stat(by.ignored, "ignored");
-    input.placeholder = server && !(narrow && narrow.matches) ? "Search songs and sites"
-      : "Search " + plural(every.length, "song");
+    input.placeholder = server && !every.length ? "Search or add a song"
+      : server && !(narrow && narrow.matches) ? "Search songs and sites"
+        : "Search " + plural(every.length, "song");
     const when = caracoleSaid(data.generated);
     if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
+  // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start
+  // (caracole serve's library_page.start_member: song, phone; the phone's app writes catalogues, song, computer), each
+  // a link where ``go`` names one (this page's #…, or the app's /app/…), the song's a button to the box. A step is done
+  // as the data says, the song's once the page has a song, a sync's once one ends done here, or when the app says so
+  // (window.caracoleStart.done). It shows where the page loaded with no songs, or showed it before and it wasn't put
+  // away; Hide, or every step done, puts it away for good in this browser (localStorage caracole-start).
+  const START = {
+    catalogues: ["Download the site catalogues", "Search six sites offline"],
+    song: ["Look up your first song", "Type its name in the box above"],
+    computer: ["Sync with a computer", "Optional"],
+    phone: ["Sync with your phone", "Optional"],
+  };
+  const START_KEY = "caracole-start";
+  const start = server && server.start && typeof server.start === "object" ? server.start : null;
+  const startStored = () => {
+    try {
+      return localStorage.getItem(START_KEY);
+    } catch (err) {
+      return null;
+    }
+  };
+  const startKeep = (value) => {
+    try {
+      localStorage.setItem(START_KEY, value);
+    } catch (err) { /* no storage: it shows again at the next first start */ }
+  };
+  let startOn = Boolean(start) && startStored() !== "hidden" && (!songs.length || startStored() === "shown");
+  const startMarked = new Set();  // steps done since the page loaded: a sync ended here, or the app's word
+  const startGo = (href) => (typeof href === "string" && (/^#/.test(href) || /^\/app\//.test(href)) ? href : null);
+  const stepDone = (name) => (name === "song" ? songs.length > 0 || arrived.size > 0
+    : startMarked.has(name) || Boolean(start.done && typeof start.done === "object" && start.done[name] === true));
+  const putStartAway = (focus) => {
+    startOn = false;
+    startKeep("hidden");
+    const card = byId("start");
+    const had = Boolean(card) && card.contains(document.activeElement);
+    if (card) card.remove();
+    if (focus || had) input.focus();
+  };
+  const startCard = () => {
+    const old = byId("start");
+    if (!startOn) {
+      if (old) old.remove();
+      return;
+    }
+    const steps = listOf(start.steps).map(String).filter((name) => own.call(START, name));
+    const done = steps.filter(stepDone);
+    if (!steps.length || done.length === steps.length) {
+      putStartAway(false);
+      return;
+    }
+    startKeep("shown");
+    const card = el("section", "start-card");
+    card.id = "start";
+    card.setAttribute("aria-labelledby", "start-head");
+    const top = el("div", "start-top");
+    const head = el("h2", null, "Getting started");
+    head.id = "start-head";
+    const count = el("p", "start-count");
+    count.appendChild(el("span", null, done.length + " of " + steps.length));
+    const dot = el("span", null, " · ");
+    dot.setAttribute("aria-hidden", "true");
+    count.appendChild(dot);
+    const hide = el("button", "start-hide", "Hide");
+    hide.type = "button";
+    hide.addEventListener("click", () => putStartAway(true));
+    count.appendChild(hide);
+    top.append(head, count);
+    const rows = el("ol", "start-steps");
+    const go = start.go && typeof start.go === "object" ? start.go : {};
+    for (const name of steps) {
+      const finished = done.includes(name);
+      const row = el("li", "start-step");
+      row.dataset.step = name;
+      row.dataset.done = String(finished);
+      const href = own.call(go, name) ? startGo(go[name]) : null;
+      let to;
+      if (href) {
+        to = el("a", "start-go");
+        to.href = href;
+      } else {
+        to = el("button", "start-go");
+        to.type = "button";
+        to.addEventListener("click", () => input.focus());
+      }
+      const mark = el("span", "start-mark");
+      mark.setAttribute("aria-hidden", "true");
+      const size = name === "catalogues" && start.size ? " · " + String(start.size) : "";
+      to.append(mark, el("span", "start-name", START[name][0]), el("span", "start-detail", START[name][1] + size));
+      if (finished) to.appendChild(el("span", "visually-hidden", ", done"));
+      row.appendChild(to);
+      rows.appendChild(row);
+    }
+    card.append(top, rows);
+    const focused = old && old.contains(document.activeElement)
+      ? (document.activeElement.closest("li.start-step") || {}).dataset : null;
+    if (old) old.replaceWith(card);
+    else list.prepend(card);
+    if (focused !== null) {
+      const again = focused && focused.step ? card.querySelector('li[data-step="' + focused.step + '"] .start-go') : hide;
+      (again || hide).focus();
+    }
+  };
+  if (start) {
+    window.caracoleStart = Object.freeze({
+      done(name) {
+        startMarked.add(String(name));
+        startCard();
+      },
+    });
+    // A sync this page followed, ended done: the step that syncs is done (a song's job that brought one is drawn).
+    document.addEventListener("caracole:job", (e) => {
+      const view = e.detail;
+      if (view && view.kind === "sync" && view.state === "done") {
+        startMarked.add("phone");
+        startMarked.add("computer");
+      }
+      startCard();
+    });
+  }
   const smooth = () => (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? "auto" : "smooth");
 
@@ -3389,11 +3510,13 @@
     jump.hidden = firsts.size < 2 || shown.length < JUMP_FROM;
 
     if (!songs.length) {
-      list.appendChild(el("p", "empty", "No songs"));
-      const hint = el("p", "empty-hint", "Add a line to wanted.txt, or run ");
-      hint.appendChild(el("code", null, "caracole add ARTIST TITLE"));
-      hint.appendChild(document.createTextNode(". The next run lists it here."));
-      list.appendChild(hint);
+      list.appendChild(el("p", "empty", "No songs yet"));
+      if (!server) {  // the file: how a song comes (served, the box above adds one, and Getting started says so)
+        const hint = el("p", "empty-hint", "Add a line to wanted.txt, or run ");
+        hint.appendChild(el("code", null, "caracole add ARTIST TITLE"));
+        hint.appendChild(document.createTextNode(". The next run lists it here."));
+        list.appendChild(hint);
+      }
     } else if (!shown.length && filtered() && (loose(fits) || !state.q)) {
       // The filters hide what the search finds (or every song): say which, every one, and offer them all.
       list.appendChild(el("p", "empty", "No " + filtersSaid() + (state.q ? " match “" + state.q + "”." : ".")));
@@ -3427,6 +3550,7 @@
     // Your songs that match, served: the way on to the sites' results for the query, under them all (Enter too),
     // unless an artist's More by… is that way already.
     if (shown.length && state.q && searchesAsYouType(state.q) && !moreShown) list.appendChild(sitesLine());
+    startCard();
     shownNow = shown;
     tell();
     drawResults(query, answerInList);
@@ -6154,13 +6278,41 @@
       // A malformed address: nothing to show.
     }
     if (!back) return;
+    let open = false;
+    try {
+      open = new URLSearchParams(location.hash.slice(1)).get("open") === "1";
+    } catch (err) {
+      // A malformed address: the line alone.
+    }
     const i = byIndex.get(back);
     const item = i === undefined ? null : lines.get(i);
     if (item && item.isConnected) {
       item.scrollIntoView({ block: "center" });
       item.focus({ preventScroll: true });
+      if (open) openCard(item);
     }
     save();
   }
   requestAnimationFrame(toSong);
+  // A message at the foot (message.js): its timer the page's, and its Open of a song (#song=ID, "caracole:song") that
+  // song's card: on the page, the Library shown, the line in the middle of the screen and its card opened; a song
+  // filed since the page loaded (a share the app filed meanwhile) is none of its songs, so the page loads again at
+  // #song=ID&open=1, which toSong reads as the same.
+  if (window.caracoleMessage) window.caracoleMessage.leaveAfter(paced("say", 6000));
+  const openSong = (id) => {
+    if (!byIndex.has(id)) {
+      location.replace("#song=" + id + "&open=1");
+      location.reload();
+      return;
+    }
+    if (window.caracoleTabs && window.caracoleTabs.current() !== "library") window.caracoleTabs.show("library");
+    const item = lines.get(byIndex.get(id));
+    if (!item || !item.isConnected) return;  // one the search or a filter leaves out: the Library, as it is
+    item.scrollIntoView({ block: "center" });
+    openCard(item);
+  };
+  document.addEventListener("caracole:song", (e) => {
+    const id = Number(e.detail && e.detail.id);
+    if (id > 0) openSong(id);
+  });
 })();

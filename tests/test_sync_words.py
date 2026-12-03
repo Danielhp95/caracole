@@ -416,3 +416,17 @@ def test_two_auto_sheets_that_differ_in_maker_and_words_are_one_line_each_side(w
     assert words(f"W.differ('song', {json.dumps(here)}, {json.dumps(other)}, {json.dumps(MAKERS)})") == [
         {"what": "Its auto sheet", "here": "made on the phone from “song.mp3”, chords over LRCLIB's timed lyrics",
          "there": "made on the computer from “song.mp3”, chords over LRCLIB's timed lyrics"}]
+
+
+def test_changes_left_on_both_sides_are_counted_in_words(words):
+    # A sync that left changes on both sides says so at the foot, with Choose (sync.js showJob, the spec's 9.5): the
+    # outcome's ``left`` entries whose why is commands/peer.py's UNSETTLED, counted.
+    from caracole.commands.peer import UNSETTLED
+
+    assert words("W.UNSETTLED") == UNSETTLED
+    left = [["song/a/b", UNSETTLED], ["song/c/d", UNSETTLED], ["song/e/f", "changed here since compared"]]
+    assert words(f"W.bothSides({json.dumps({'left': left})})") == "2 songs changed on both sides"
+    assert words(f"W.bothSides({json.dumps({'left': left[:1]})})") == "1 song changed on both sides"
+    mixed = [["song/a/b", UNSETTLED], ["songbook/campfire", UNSETTLED]]
+    assert words(f"W.bothSides({json.dumps({'left': mixed})})") == "2 changed on both sides"
+    assert words("W.bothSides({})") == ""

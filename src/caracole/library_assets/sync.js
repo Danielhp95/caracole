@@ -734,7 +734,24 @@
     }
     following = null;  // over (or the server can't answer this page any more: library.js's line says so)
     ended = { job, sent };
-    if (sheet.open) drawDone();
+    if (sheet.open) {
+      drawDone();
+      return;
+    }
+    // Over while its sheet is closed (Escape, Hide): said at the foot (message.js), once. Changes it left on both
+    // sides with Choose, which opens the sheet again; else its own line, the Journal's, with Journal.
+    const foot = window.caracoleMessage;
+    if (!foot) return;
+    const both = W.bothSides(objOf(job.outcome) || {});
+    if (both) {
+      // Choose is a sync again, compared afresh, where those changes are cards to choose on: this one is over, as
+      // the sheet's Done leaves it.
+      ended = null;
+      sent = null;
+      letGo();
+      if (!posting) reset();
+      foot.say(both, "Choose", "#sheet=sync");
+    } else if (line.text) foot.say(String(line.text), "Journal", "#tab=requests&job=" + Number(job.id));
   };
   const follow = (job) => {
     following = Number(job.id);

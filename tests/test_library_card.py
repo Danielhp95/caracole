@@ -1298,11 +1298,23 @@ note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" "
   widths: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).map((b) => b.getBoundingClientRect().width),
   inside: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).every((b) =>
     b.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5),
-  sideways: document.documentElement.scrollWidth > innerWidth });
+  sideways: document.documentElement.scrollWidth > innerWidth,
+  outside: Array.from(foot.querySelectorAll("*")).filter((n) => { const b = n.getBoundingClientRect(),
+    c = card.getBoundingClientRect(); return b.width && (b.left < c.left - 0.5 || b.right > c.right + 0.5); })
+    .map((n) => n.tagName + "." + n.className),
+  centres: Array.from(foot.children).map((c) => { const r = c.getBoundingClientRect();
+    return Math.round((r.top + r.bottom) / 2); }),
+  marks22: Array.from(foot.querySelectorAll(".foot-sites .source")).map(box),
+  letters: Array.from(foot.querySelectorAll(".foot-sites span.source")).map((s) => getComputedStyle(s).fontSize),
+  lefts: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).map((b) => b.getBoundingClientRect().left),
+  tall: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).map((b) => b.getBoundingClientRect().height),
+  markTops: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn"))
+    .map((b) => Math.round(b.getBoundingClientRect().top)) });
 """
 
 
-@pytest.mark.parametrize(("size", "touch"), [("360,740", True), ("390,844", True), ("1280,900", False)])
+@pytest.mark.parametrize(("size", "touch"), [("320,640", True), ("360,740", True), ("390,844", True),
+                                             ("1280,900", False)])
 def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg, tmp_path, size, touch):
     # The owner's card pass (option B): no ⋯; Remove a red trash bin beside Add to a songbook; info.json gone; every
     # site's mark at the far end, its state its tooltip's and a tap's words.
@@ -1310,6 +1322,8 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     foot = attribute_of(run(conn, cfg, tmp_path, FOOT, controls=SERVED, size=size, touch=touch), "data-foot")
     assert foot["items"] == ["actions", "btn", "remove", "foot-sites"], foot
     names = [(i["words"], i["name"], i["title"]) for i in foot["icons"]]
+    # "Add to a songbook" and "Remove Hotel California" (stage 1's Task 1.8 takes their "…" away: asserted without it).
+    names = [tuple(words.removesuffix("…") for words in name) for name in names]
     assert names == [("", "Fetch Hotel California by Eagles again", "Fetch again"),
                      ("", "Add Hotel California by Eagles to a songbook", "Add to a songbook"),
                      ("", "Remove Hotel California", "Remove Hotel California")], names
@@ -1320,8 +1334,18 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     assert set(states.values()) >= {"have"} and len(states) >= 5, foot  # every site, not only those that have it
     assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "MuseScore",
                                        "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
-    # Each mark 24 px wide at least (WCAG 2.5.8, the review of 2026-12-01, M6), wrapping inside the card if it must.
-    assert min(foot["widths"]) >= 24 and foot["inside"] and not foot["sideways"], foot
+    # Each mark 22 px, its letters 10 px, its target 22 wide and 44 tall at a 24 px pitch (WCAG 2.5.8 by spacing): one
+    # row with the three icons from a 360 px phone, the marks a row of their own at 320, nothing shrunk.
+    lefts = foot["lefts"]
+    assert min(foot["widths"]) >= 22 and min(foot["tall"]) >= 44, foot
+    assert all(b - a >= 23.5 for a, b in zip(lefts, lefts[1:])), foot
+    assert set(map(tuple, foot["marks22"])) == {(22, 22)} and set(foot["letters"]) <= {"10px"}, foot
+    assert foot["inside"] and not foot["sideways"], foot
+    assert foot["outside"] == [], foot  # every part of the foot, the first icon's target too, inside the card's box
+    if size.startswith("320,"):
+        assert len(set(foot["markTops"])) == 1, foot  # the marks one row, under the icons where they don't fit
+    else:
+        assert max(foot["centres"]) - min(foot["centres"]) <= 1, foot  # one row
 
 
 NARROW_LINE = """

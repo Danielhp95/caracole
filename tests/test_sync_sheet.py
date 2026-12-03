@@ -1240,6 +1240,67 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         assert summary[0]["rows"][0] == ["let it be – the beatles"]
 
 
+SAID = """[document.getElementById('say-box').hidden, document.getElementById('say-text').textContent,
+  document.getElementById('say-go').hidden ? null : document.getElementById('say-go').textContent,
+  document.getElementById('say-go').getAttribute('href')]"""
+
+
+def hidden_then_over(page: Browser, fake: FakeSync) -> None:
+    """The flow of test_escape_while_the_sync_is_sent_hides_it_…, to Escape: the sync sent, the sheet hidden; then
+    its job goes on to its last view, the sheet still closed."""
+    answered = fake.hold_on("/sync/apply")
+    at_view(page, "what")
+    assert page.wait("!document.getElementById('sync-go').disabled")
+    page.click("#sync-go")
+    at_card(page)
+    page.click("#sync-same")
+    page.click("#sync-keep-here")
+    at_view(page, "going")
+    fake.awaited("/sync/apply")
+    page.press("Escape")
+    assert page.wait(f"!{SHEET}.open")
+    fake.auto = True
+    answered.set()
+
+
+@in_chromium
+def test_a_hidden_sync_that_left_changes_on_both_sides_says_so_at_the_foot_with_choose(served, tmp_path):
+    from caracole.commands.peer import UNSETTLED
+
+    fake = FakeSync()
+    fake.views[-1] = sync_view("done", {
+        "compare": ("done", "9 differences"), "take": ("done", "took 6"), "give": ("done", "gave 3"),
+        "agree": ("done", "312 units the two agree on"), "index": ("done", "2 indexes")},
+        TAKEN_GIVEN + [("song/blur/song 2", "left", UNSETTLED), ("song/pulp/disco 2000", "left", UNSETTLED)], REPORT)
+    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
+        hidden_then_over(page, fake)
+        assert page.wait("!document.getElementById('say-box').hidden", 15)
+        assert page.js(SAID) == [False, "2 songs changed on both sides", "Choose", "#sheet=sync"]
+        page.click("#say-go")
+        at_view(page, "what")
+
+
+@in_chromium
+def test_a_hidden_sync_says_its_line_at_the_foot(served, tmp_path):
+    fake = FakeSync()
+    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
+        hidden_then_over(page, fake)
+        assert page.wait("!document.getElementById('say-box').hidden", 15)
+        assert page.js(SAID) == [False, VIEWS[-1]["line"]["text"], "Journal", f"#tab=requests&job={JOB}"]
+
+
+@in_chromium
+def test_a_sync_whose_sheet_is_open_says_nothing_at_the_foot(served, tmp_path):
+    fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
+    fake.at = 1
+    url = served(fake, sync="sheet", jobs=(VIEWS[1],)) + "#sheet=sync"
+    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
+        at_view(page, "going")
+        fake.at = 3
+        at_view(page, "done", timeout=15)
+        assert not page.wait("!document.getElementById('say-box').hidden", 1)
+
+
 @in_chromium
 def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_under_it(served, tmp_path):
     # A long stage's line ends with what it is doing ("Updating the site catalogues · Ultimate Guitar · …"): the step's
