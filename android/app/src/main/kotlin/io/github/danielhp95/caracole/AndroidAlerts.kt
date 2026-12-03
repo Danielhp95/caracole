@@ -25,18 +25,20 @@ import java.util.concurrent.atomic.AtomicInteger
  * The phone's alerts as Android notifications on their own channel, [CHANNEL] (Caracole gives it to the phone, made
  * once a process at its start):
  *
- * - [blocked]: a block a lookup met, titled as the computer's ntfy alert is ("caracole: Ultimate Guitar blocked"),
- *   saying when its cooldown ends: once a cooldown, so a second block within it (the same cooldown's end) posts none,
+ * - [blocked]: a block a lookup met, titled by what happened ("Ultimate Guitar blocked caracole"), saying when its
+ *   cooldown ends ("Nothing is asked of it until 28 Nov, 13:00"), its button Open Sites: once a cooldown, so a second block within it (the same cooldown's end) posts none,
  *   even after the app starts again (the cooldown posted is kept in [PREFS]);
- * - [outdated]: the app's yt-dlp out of date (Outdated), once a version, ever: out of date set again for the same
+ * - [outdated]: the app's yt-dlp out of date (Outdated), "YouTube audio out of date", Open Settings: once a version, ever: out of date set again for the same
  *   version after its 7 days posts no second alert (the version told is kept in [PREFS]);
  * - [failed]: a job that failed while the app was in the background, none for a quiet one (an automatic job's: the
- *   phone's afterJob asks none), by its line, as the Requests tab says it. In the
+ *   phone's afterJob asks none), titled by its line ("Not imported: GitHub answered 503"), its text the job's
+ *   name, its button Open the Journal. In the
  *   background means no screen of the app's is started, by the activities' lifecycle; a screen that started before
  *   this was made (the phone is made on another thread as the library screen opens) is counted by the process being
  *   in the foreground then, until a screen stops.
  *
- * Nothing is posted while the owner hasn't let the app notify. Each notification opens the library screen. Being
+ * The app's name is never in a title: Android prints it above each. Nothing is posted while the owner hasn't let the
+ * app notify. A tap on one opens the library screen. Being
  * made at the phone's start, it also keeps the daily backup scheduled ([BackupWorker.schedule]).
  */
 class AndroidAlerts(context: Context) : Alerts {
@@ -87,9 +89,10 @@ class AndroidAlerts(context: Context) : Alerts {
         }
         val name = LookupWords.NAMES[provider] ?: provider
         val title = context.getString(R.string.alert_blocked, name)
-        val end = until?.let { context.getString(R.string.alert_cooling, SHOWN.format(it.atZone(ZoneId.systemDefault()))) }
+        val end = until?.let { context.getString(R.string.alert_until, SHOWN.format(it.atZone(ZoneId.systemDefault()))) }
         val text = listOfNotNull(end, message.trim().takeIf { it.isNotEmpty() }).joinToString("\n")
-        post(BLOCKED_ID + (provider.hashCode() and 0x3ff), title, text)
+        post(BLOCKED_ID + (provider.hashCode() and 0x3ff), title, text,
+             context.getString(R.string.open_sites) to library(SITES, "sites"))
     }
 
     /** yt-dlp out of date: once a version (the version told kept in [PREFS]), its words the row's and the job's. */
@@ -98,15 +101,29 @@ class AndroidAlerts(context: Context) : Alerts {
             if (prefs.getString(OUTDATED, null) == version) return
             prefs.edit().putString(OUTDATED, version).apply()
         }
-        post(OUTDATED_ID, context.getString(R.string.alert_outdated), words)
+        val settings = PendingIntent.getActivity(context, SETTINGS,
+            Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        post(OUTDATED_ID, context.getString(R.string.alert_outdated), words,
+             context.getString(R.string.open_settings) to settings)
     }
 
+    /** A job that failed: titled by its [line] (what happened), its text the job's [title]. */
     override fun failed(title: String, line: String) {
         if (inForeground()) return
-        post(FAILED_ID + (failures.getAndIncrement() and 0x3ff), title, line)
+        post(FAILED_ID + (failures.getAndIncrement() and 0x3ff), line, title,
+             context.getString(R.string.open_journal) to library(JOURNAL, "journal"))
     }
 
-    private fun post(id: Int, title: String, text: String) {
+    /** The library page at [at] (LibraryAt.EXTRA), its pending intent's request code [code]. */
+    private fun library(code: Int, at: String): PendingIntent = PendingIntent.getActivity(context, code,
+        Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, at)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** Notification [id]: [title], [text] (its first line shown, the whole pulled down), and one button, [action]'s
+     * words and what it opens. */
+    private fun post(id: Int, title: String, text: String, action: Pair<String, PendingIntent>) {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
@@ -118,6 +135,7 @@ class AndroidAlerts(context: Context) : Alerts {
             .setContentText(text.lineSequence().firstOrNull().orEmpty())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
+            .addAction(0, action.first, action.second)
             .setAutoCancel(true)
             .build()
         try {
@@ -138,6 +156,11 @@ class AndroidAlerts(context: Context) : Alerts {
         private const val OUTDATED_ID = 3000
 
         private const val BLOCKED_ID = 1000
+
+        /** The request codes of the buttons' pending intents: Open Sites, Open Settings, Open the Journal. */
+        private const val SITES = 31
+        private const val SETTINGS = 32
+        private const val JOURNAL = 33
         private const val FAILED_ID = 2000
 
         private val SHOWN = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ROOT)

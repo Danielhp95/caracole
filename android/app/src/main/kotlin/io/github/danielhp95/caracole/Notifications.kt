@@ -20,31 +20,39 @@ object Notifications {
     /** The conflicts' notification: one, replaced by the next sync's, taken back by one that left none. */
     const val CONFLICTS = 4
 
+    /** The request codes of the conflicts' Choose (and tap) and Not now. */
+    private const val CHOOSE = 41
+    private const val NOT_NOW = 42
+
     /** The [JOBS] channel, made once. */
     fun channel(context: Context) = made(context, JOBS, R.string.jobs_channel, NotificationManager.IMPORTANCE_LOW)
 
     /**
      * Sync on Wi-Fi's [count] conflicts left (each a unit changed on both sides, left as it is on both), on [SYNCS]:
-     * "2 songs changed on both sides: tap to choose" ([songs]: every one a song's; else "2 changes on both sides…"). Its
-     * tap opens the library page's sync sheet ([LibraryAt.EXTRA] "sync"), where the cards ask.
+     * titled "2 songs changed on both sides" ([songs]: every one a song's; else "2 changes on both sides"), its text
+     * the songs' [names] (Syncs.conflictNames). Its tap and its Choose open the library page's sync sheet
+     * ([LibraryAt.EXTRA] "sync"), where the cards ask; its Not now takes it away ([NotNowReceiver]).
      * Nothing when the owner took the right to notify back.
      */
-    fun conflictsLeft(context: Context, count: Int, songs: Boolean) {
+    fun conflictsLeft(context: Context, count: Int, songs: Boolean, names: List<String>) {
         made(context, SYNCS, R.string.syncs_channel, NotificationManager.IMPORTANCE_DEFAULT)
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
-        val text = context.resources.getQuantityString(
-            if (songs) R.plurals.conflicts_left else R.plurals.conflicts_left_changes, count, count)
-        val sheet = PendingIntent.getActivity(context, CONFLICTS,
+        val title = context.resources.getQuantityString(
+            if (songs) R.plurals.conflicts_title else R.plurals.conflicts_title_changes, count, count)
+        val text = Syncs.conflictNames(names, count)
+        val sheet = PendingIntent.getActivity(context, CHOOSE,
             Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, MainActivity.SYNC)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, SYNCS)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(context.getString(R.string.app_name))
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(sheet)
+            .addAction(0, context.getString(R.string.choose), sheet)
+            .addAction(0, context.getString(R.string.not_now), NotNowReceiver.intent(context, CONFLICTS, NOT_NOW))
             .setAutoCancel(true)
             .build()
         try {

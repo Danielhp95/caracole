@@ -101,6 +101,18 @@ class YouTubeAutoTest {
         assertEquals(listOf("Calla Lake - One" to true, "Calla Lake - Three" to true, "Calla Lake - Two" to true), phone.asked)
     }
 
+    @Test fun aPassTellsEachSongItTakesAndHowManyAreDue() {
+        val phone = phone(listOf("One", "Two", "Three"), noted = setOf("One"))
+        val told = CopyOnWriteArrayList<Triple<String, Int, Int>>()
+        runBlocking {
+            withTimeout(60_000) {
+                YouTubeAuto(phone.parts, { null }, { false }).pass { display, at, of -> told += Triple(display, at, of) }
+            }
+        }
+        assertEquals(listOf(Triple("Calla Lake - One", 1, 3), Triple("Calla Lake - Three", 2, 3),
+                            Triple("Calla Lake - Two", 3, 3)), told)
+    }
+
     @Test fun threeSongsAndSixRunsLeftGiveThreeJobsAndAFourthWaits() {
         val phone = phone(listOf("One", "Two", "Three", "Four"))
         val budget = phone.parts.config().provider("youtube").budget.toInt()

@@ -39,16 +39,18 @@
 
     <string name="jobs_channel">Background work</string>
     <string name="syncs_channel">Syncs</string>
-    <!-- Sync on Wi-Fi's notification of the conflicts it left (Notifications.conflictsLeft): every one a song's, else
-         any unit's. -->
-    <plurals name="conflicts_left">
-        <item quantity="one">%d song changed on both sides: tap to choose</item>
-        <item quantity="other">%d songs changed on both sides: tap to choose</item>
+    <!-- Sync on Wi-Fi's notification of the conflicts it left (Notifications.conflictsLeft), titled: every one a
+         song's, else any unit's; its text the songs' names; its buttons Choose and Not now. -->
+    <plurals name="conflicts_title">
+        <item quantity="one">%d song changed on both sides</item>
+        <item quantity="other">%d songs changed on both sides</item>
     </plurals>
-    <plurals name="conflicts_left_changes">
-        <item quantity="one">%d change on both sides: tap to choose</item>
-        <item quantity="other">%d changes on both sides: tap to choose</item>
+    <plurals name="conflicts_title_changes">
+        <item quantity="one">%d change on both sides</item>
+        <item quantity="other">%d changes on both sides</item>
     </plurals>
+    <string name="choose">Choose</string>
+    <string name="not_now">Not now</string>
     <string name="working">Working…</string>
 
     <!-- The unattended sync's stage and what it says (Working.doing): "Updating the indexes · …". -->
@@ -96,9 +98,12 @@
     <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds, and what changed since is gone from the phone. The cooldowns, pace and settings stay as they are now.</string>
     <string name="backup_restore_yes">Restore</string>
     <string name="alerts_channel">Alerts</string>
-    <string name="alert_outdated">caracole: YouTube audio out of date</string>
-    <string name="alert_blocked">caracole: %1$s blocked</string>
-    <string name="alert_cooling">Cooling down until %1$s.</string>
+    <string name="alert_outdated">YouTube audio out of date</string>
+    <string name="alert_blocked">%1$s blocked caracole</string>
+    <string name="alert_until">Nothing is asked of it until %1$s</string>
+    <string name="open_sites">Open Sites</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="open_journal">Open the Journal</string>
     <string name="print_refused">The phone\'s caracole didn\'t name that version (HTTP %1$d).</string>
     <string name="print_failed">The sheet couldn\'t be printed: %1$s</string>
 
@@ -130,6 +135,7 @@
     <string name="youtube_auto">Find audio on YouTube by itself</string>
     <string name="youtube_auto_failed">Couldn\'t keep the switch · %1$s</string>
     <string name="youtube_auto_working">Finding audio on YouTube</string>
+    <string name="youtube_auto_song">%1$s · song %2$d of %3$d</string>
     <string name="youtube_auto_unscheduled">Kept, but its work couldn\'t be scheduled · %1$s</string>
     <string name="youtube_auto_hint">Songs no site has, on Wi-Fi</string>
     <string name="youtube_hint">Audio for a sheet from a video</string>

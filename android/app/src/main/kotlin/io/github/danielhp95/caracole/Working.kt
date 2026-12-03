@@ -39,9 +39,10 @@ internal class Working(
     /** What the service's notification says now; null when nothing it keeps waits or runs. */
     val line: StateFlow<Shown?> = said
 
-    /** A line, and how far its job is ([progress]: done and in all, as its stage counts them), none where it doesn't
-     * count. */
-    data class Shown(val text: String, val progress: Pair<Double, Double>? = null)
+    /** What the notification says: what is happening ([title]: "Looking up Greensleeves", "Syncing with Daniel's
+     * library"), where it is at ([text], the line), and how far its job is ([progress]: done and in all, as its stage
+     * counts them), none where it doesn't count. */
+    data class Shown(val title: String, val text: String, val progress: Pair<Double, Double>? = null)
 
     /** How many times the jobs were read: a test's clock. */
     @Volatile var ticks = 0
@@ -74,8 +75,11 @@ internal class Working(
     companion object {
         const val TICK_MS = 1_000L
 
-        /** How a sync with a computer is named (SyncRoutes'): "Share with <its name>". */
-        private const val SHARE_WITH = "Share with "
+        /** How a sync with a computer is named (SyncRoutes'): "Share with <its name>", or "Sync with <its name>". */
+        private val SYNC_NAMES = listOf("Share with ", "Sync with ")
+
+        /** A job's text while it runs and its stage has said nothing yet. */
+        const val STARTING = "Starting…"
 
         /** The kind of an index import, which the service isn't kept going for (Phone.importIndex). */
         private const val INDEX = "index"
@@ -84,59 +88,75 @@ internal class Working(
          * kept; a site's index read, an artist's page or LaCuerda's own search). */
         fun isLookup(job: Job): Boolean = job.spec.commands.any { JobCommands.isLookup(it.args) }
 
-        /** [shownOf]'s words alone. */
+        /** [shownOf]'s text alone. */
         fun lineOf(jobs: List<Job>, facts: (Job) -> SongFacts? = { null }): String? = shownOf(jobs, facts)?.text
 
         /**
-         * The line of [jobs] (a queue's snapshot): the job that runs, else the first to run, of those the service
-         * keeps going (every kind but an index import), and how many more wait after it; null when none waits or
-         * runs. Of two that run (a long job of the phone's own letting a lookup queued behind it go first,
-         * JobQueue's yield: its `waitingFor`), the one that isn't waiting for the other: the lookup, so the shade
-         * moves with it rather than standing at the long job's last words. The job that runs is named, then what it is doing, so that the shade moves as it goes:
-         * - a lookup by its song (or the page it reads) and the line the library page shows for it ("Estopa - Tu
-         *   calorro · Looking up the lyrics…", JobViews.line with [facts], what the library knows of its song);
-         * - one of the phone's own kinds (PhoneKinds: the site catalogues, the phone's pages, a backup…) by its name
-         *   and the line the Journal and Settings say for it, its stage's words as it runs ("The site catalogues ·
-         *   Downloading · 31 of 52 MB"), its name alone before it says any;
-         * - a sync as sharing logs with its computer (a file's import by its own name), then its running stage and
-         *   what that stage says ([doing]: "… · Copying the computer's pages · 120 of 640 pages").
-         * [Shown.progress] is the count the job's own stage says ([counted]), never one read from a song's name.
+         * What the notification says of [jobs] (a queue's snapshot): of the job that runs, else the first to run, of
+         * those the service keeps going (every kind but an index import), and how many more wait after it; null when
+         * none waits or runs. Of two that run (a long job of the phone's own letting a lookup queued behind it go
+         * first, JobQueue's yield: its `waitingFor`), the one that isn't waiting for the other: the lookup, so the
+         * shade moves with it rather than standing at the long job's last words. Its title says what is happening,
+         * its text where it is at, so that the shade moves as it goes:
+         * - a lookup: "Looking up {its song or the page it reads}", the line the library page shows for it
+         *   (JobViews.line with [facts], what the library knows of its song) and, of several stages, "step 2 of 9";
+         * - one of the phone's own kinds (PhoneKinds: the site catalogues, the phone's pages, a backup…): its
+         *   [PhoneKinds.Kind.doing], and the line the Journal and Settings say for it ("Downloading · 31 of 52 MB"),
+         *   [STARTING] before its stage says any;
+         * - a sync: "Syncing with {its computer}" (a file's import "Syncing with a file from …"), its running stage
+         *   and what that stage says ([doing]: "Copying the computer's pages · 120 of 640 pages");
+         * - an add, a removal: "Adding {song}", "Removing {song}"; one waiting: "Waiting", its request.
+         * " · N waiting" ends the text. [Shown.progress] is the count the job's own stage says ([counted]), never one
+         * read from a song's name.
          */
         fun shownOf(jobs: List<Job>, facts: (Job) -> SongFacts? = { null }): Shown? {
             val kept = jobs.filter { it.active && it.spec.kind != INDEX }.sortedBy { it.id }
             val running = kept.filter { it.state == Job.RUNNING }
             val job = running.firstOrNull { it.waitingFor == 0 } ?: running.firstOrNull() ?: kept.firstOrNull()
                 ?: return null
-            if (job.state != Job.RUNNING) return Shown("Waiting · ${what(job)}")
+            val more = kept.size - 1
+            val waiting = if (more > 0) " · $more waiting" else ""
+            if (job.state != Job.RUNNING) return Shown("Waiting", what(job) + waiting)
             val own = PhoneKinds.ALL[job.spec.kind]
-            val (doing, counts) = when {
-                isLookup(job) -> "${job.display} · ${JobViews.line(job, facts = facts(job)).text}" to null
+            val (title, text, counts) = when {
+                isLookup(job) -> Triple("Looking up ${job.display}",
+                                        JobViews.line(job, facts = facts(job)).text + step(job), null)
                 own != null -> {
                     val said = JobViews.line(job).text
-                    when {
-                        // Before its stage says anything, JobViews says its stage's label ("Catalogues…"): its name.
-                        said == "${own.stage.second}…" -> "${job.display}…" to null
-                        // A line that names it already ("Filing song.gp5…", the inbox's): the line alone.
-                        job.display in said -> said to said
-                        else -> "${job.display} · $said" to said
-                    }
+                    val doing = PhoneKinds.fill(own.doing, "name" to job.display,
+                                                "date" to (blank(job.display, own.display) ?: job.display))
+                    // Before its stage says anything, JobViews says its stage's label ("Catalogues…"): starting.
+                    if (said == "${own.stage.second}…") Triple(doing, STARTING, null) else Triple(doing, said, said)
                 }
                 job.spec.kind == "sync" -> {
-                    // a sync with a computer ("Share with <its name>"); a file's import says its own name
-                    val named = if (job.display.startsWith(SHARE_WITH)) {
-                        "Sharing logs with ${job.display.removePrefix(SHARE_WITH)}"
-                    } else {
-                        job.display
-                    }
+                    val named = SYNC_NAMES.firstOrNull { job.display.startsWith(it) }
+                        ?.let { job.display.removePrefix(it) } ?: job.display
                     val stage = job.stages.firstOrNull { it.state == Job.RUNNING }
-                    if (stage == null) "$named…" to null else "$named · ${doing(job)}" to stage.detail
+                    Triple("Syncing with $named", doing(job) ?: STARTING, stage?.detail)
                 }
-                job.spec.kind == "add" -> "Adding ${job.display}…" to null
-                job.spec.kind == "remove" -> "Removing ${job.display}…" to null
-                else -> "${job.display}…" to null
+                job.spec.kind == "add" -> Triple("Adding ${job.display}", doing(job) ?: STARTING, null)
+                job.spec.kind == "remove" -> Triple("Removing ${job.display}", doing(job) ?: STARTING, null)
+                else -> Triple(job.display, doing(job) ?: STARTING, null)
             }
-            val more = kept.size - 1
-            return Shown(if (more > 0) "$doing · $more waiting" else doing, counts?.let(::counted))
+            return Shown(title, text + waiting, counts?.let(::counted))
+        }
+
+        /** " · step 2 of 9": the running stage's place among a lookup's stages, where it has more than one. */
+        private fun step(job: Job): String {
+            val at = job.stages.indexOfFirst { it.state == Job.RUNNING }
+            return if (at < 0 || job.stages.size < 2) "" else " · step ${at + 1} of ${job.stages.size}"
+        }
+
+        /** The text [template]'s one `{…}` blank stands for in [line] ("3 Dec 2026" of "The book of {date}"), or null
+         * where [line] isn't [template] filled. */
+        private fun blank(line: String, template: String): String? {
+            val open = template.indexOf('{')
+            val close = template.indexOf('}', open + 1)
+            if (open < 0 || close < 0) return null
+            val before = template.substring(0, open)
+            val after = template.substring(close + 1)
+            if (line.length < before.length + after.length || !line.startsWith(before) || !line.endsWith(after)) return null
+            return line.substring(before.length, line.length - after.length)
         }
 
         /** What a sync's running stage is doing: its label, and what it says ("Copying the computer's pages · 120 of

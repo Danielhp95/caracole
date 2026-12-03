@@ -45,7 +45,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `screen_head.xml`, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
   opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
-  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its words, Settings'
+  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
+  on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
+  (`NotNowReceiver`); its words, Settings'
   last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -1933,13 +1935,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 
 - **Alerts** (the app's `AndroidAlerts`, core.health's `Alerts`, Caracole's from the phone's start), notifications on
   the `alerts` channel:
-  - `blocked`: InteractiveAsk's block of a lookup, once a lookup, titled as `_common.alert_block` titles ntfy's
-    ("caracole: <provider name> blocked", `LookupWords.NAMES`), with the cooldown's end; once a cooldown, the cooldown
+  - each titled by what happened, without the app's name (Android prints it above), with a text and one button
+    (`AndroidAlerts.post`'s action);
+  - `blocked`: InteractiveAsk's block of a lookup, once a lookup, titled "<provider name> blocked caracole"
+    (`LookupWords.NAMES`), its text "Nothing is asked of it until <the cooldown's end>", Open Sites (`LibraryAt`
+    "sites"); once a cooldown, the cooldown
     posted kept in the app's preferences (`AndroidAlerts.PREFS`), so a second block of the same cooldown posts none. On
     the computer a lookup sends none; the phone has no nightly run to tell;
   - `failed`: a job that failed (Assembly's `afterJob`, through `JobQueue.onEnd`) while no screen of the app's is
     started (the activities' lifecycle; one started before the alerts were made counts by the process's importance
-    until a screen stops), titled by the job's display, its text its line (`JobViews.line`);
+    until a screen stops), titled by its line (`JobViews.line`), its text the job's display, Open the Journal
+    (`LibraryAt` "journal"); `outdated`, "YouTube audio out of date", Open Settings;
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
   `before-sync`), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none

@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  */
 class SyncsTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val notified = mutableListOf<Pair<Int, Boolean>>()
+    private val notified = mutableListOf<Triple<Int, Boolean, List<String>>>()
     /** How many times a sync that left no conflict took the conflicts' notification back. */
     private var cleared = 0
     private var server: ServerSocket? = null
@@ -100,7 +100,20 @@ class SyncsTest {
                 })).first
             },
             await = { id -> queue.await(id) },
+            name = { key -> NAMES[key] },
         )
+    }
+
+    /** The songs' names by their keys, as the library's database gives them (Songs.byKey). */
+    private val NAMES = mapOf("eagles/hotel california" to "Eagles - Hotel California",
+                              "estopa/tu calorro" to "Estopa - Tu calorro")
+
+    @Test
+    fun `the conflicts' notification names the songs, five at most, and says the rest`() {
+        assertEquals("Eagles - Hotel California", Syncs.conflictNames(listOf("Eagles - Hotel California"), 1))
+        assertEquals("A, B, C, D, E and 2 more", Syncs.conflictNames(listOf("A", "B", "C", "D", "E", "F", "G"), 7))
+        assertEquals("A and 1 more", Syncs.conflictNames(listOf("A"), 2), "a songbook beside it")
+        assertEquals("Songbooks and removals", Syncs.conflictNames(emptyList(), 3), "none of them a song")
     }
 
     private fun settings(server: String): Settings = Settings(MemoryPreferences()).also { it.server = server }
@@ -131,8 +144,8 @@ class SyncsTest {
             // Nothing answering there; no address; something else answering there, a Wi-Fi login page.
             val settings = settings(server).also { it.lastOutcome = earlier }
             Caracole.status.value = shown
-            assertNull(Syncs.run(settings, probe = true, http = Http(), phone = asked, cleared = { cleared++ }) { n, songs ->
-                notified.add(n to songs)
+            assertNull(Syncs.run(settings, probe = true, http = Http(), phone = asked, cleared = { cleared++ }) { n, songs, names ->
+                notified.add(Triple(n, songs, names))
             }, server)
             assertEquals(shown, Caracole.status.value, "the screen's line as it was: $server")
             assertEquals(earlier, settings.lastOutcome, "the last outcome as it was: $server")
@@ -150,8 +163,8 @@ class SyncsTest {
             val settings = settings("192.168.1.20:8737").also { it.lastOutcome = earlier }
             Caracole.status.value = SyncState.Ended(earlier)
             val outcome = Syncs.run(settings, probe = true, http = Http(), ask = { throw OtherKeys(Units.OTHER_KEYS) },
-                                    phone = { error("the phone's caracole was asked") }, cleared = { cleared++ }) { n, songs ->
-                notified.add(n to songs)
+                                    phone = { error("the phone's caracole was asked") }, cleared = { cleared++ }) { n, songs, names ->
+                notified.add(Triple(n, songs, names))
             }!!
             assertFalse(outcome.ok)
             assertEquals(Units.OTHER_KEYS, outcome.text)
@@ -161,21 +174,21 @@ class SyncsTest {
             assertEquals(0, cleared)
             // Any other PeerError, as SyncError, is still no caracole answering: nothing done, nothing said.
             assertNull(Syncs.run(settings, probe = true, http = Http(), ask = { throw PeerError("not a caracole") },
-                                 phone = { error("asked") }) { _, _ -> error("notified") })
+                                 phone = { error("asked") }) { _, _, _ -> error("notified") })
             assertEquals(outcome, settings.lastOutcome)
         }
 
     @Test
     fun `asked by hand, nothing answering is said`() = runBlocking {
         val by = settings(nothingAt())
-        val outcome = Syncs.run(by, probe = false, http = Http(), phone = { error("asked") }) { _, _ -> error("notified") }!!
+        val outcome = Syncs.run(by, probe = false, http = Http(), phone = { error("asked") }) { _, _, _ -> error("notified") }!!
         assertFalse(outcome.ok)
         assertTrue(outcome.text.startsWith("No answer from "), outcome.text)
         assertNull(outcome.next, "no job ran: the Journal has nothing to say of it")
         assertEquals(outcome, by.lastOutcome)
         assertEquals(SyncState.Ended(outcome), Caracole.status.value)
         // No address at all: its action opens Settings' computer card, where it is typed.
-        val blank = Syncs.run(settings(""), probe = false, http = Http(), phone = { error("asked") }) { _, _ -> error("notified") }!!
+        val blank = Syncs.run(settings(""), probe = false, http = Http(), phone = { error("asked") }) { _, _, _ -> error("notified") }!!
         assertFalse(blank.ok)
         assertEquals(Syncs.noAddress(), blank.text)
         assertEquals("settings", blank.next)
@@ -187,7 +200,7 @@ class SyncsTest {
         val clean = settings("192.168.1.20:8737")
         val done = Syncs.run(clean, probe = true, http = Http(), ask = {}, cleared = { cleared++ },
                              phone = { phone(outcome("""{"taken": ["song/a/b"], "given": ["song/c/d", "song/e/f"],
-                                 "left": [], "agreed": 9, "indexed": []}"""), queued) }) { n, songs -> notified.add(n to songs) }!!
+                                 "left": [], "agreed": 9, "indexed": []}"""), queued) }) { n, songs, names -> notified.add(Triple(n, songs, names)) }!!
         assertEquals(listOf("http://192.168.1.20:8737"), queued, "the address as the sync reads it")
         assertTrue(done.ok)
         assertEquals("Up to date · 1 taken, 2 given", done.text)
@@ -198,8 +211,8 @@ class SyncsTest {
         assertEquals(SyncState.Ended(done), Caracole.status.value)
 
         val same = Syncs.run(clean, probe = true, http = Http(), ask = {},
-                             phone = { phone(outcome("""{"taken": [], "given": [], "left": [], "agreed": 9}""")) }) { n, songs ->
-            notified.add(n to songs)
+                             phone = { phone(outcome("""{"taken": [], "given": [], "left": [], "agreed": 9}""")) }) { n, songs, names ->
+            notified.add(Triple(n, songs, names))
         }!!
         assertEquals("Up to date", same.text)
         assertEquals(emptyList(), notified)
@@ -212,11 +225,12 @@ class SyncsTest {
         })
         val done = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                              phone = { phone(JsonObject(mapOf("taken" to JsonArray(emptyList()), "given" to JsonArray(emptyList()),
-                                                              "left" to left))) }) { n, songs -> notified.add(n to songs) }!!
+                                                              "left" to left))) }) { n, songs, names -> notified.add(Triple(n, songs, names)) }!!
         assertTrue(done.ok)
         assertEquals("2 changed on both sides", done.text, "never \"Up to date\" then")
         assertEquals("choose", done.next, "its action chooses")
-        assertEquals(listOf(2 to true), notified)
+        assertEquals(listOf(Triple(2, true, listOf("Eagles - Hotel California", "Estopa - Tu calorro"))), notified,
+                     "the songs left named, as the library names them")
     }
 
     @Test
@@ -230,8 +244,8 @@ class SyncsTest {
         val done = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                              cleared = { cleared++ },
                              phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [],
-                                 "left": [["song/bach/mass in b minor", "$why"]], "agreed": 9}""")) }) { n, songs ->
-            notified.add(n to songs)
+                                 "left": [["song/bach/mass in b minor", "$why"]], "agreed": 9}""")) }) { n, songs, names ->
+            notified.add(Triple(n, songs, names))
         }!!
         assertEquals("1 taken · 1 not synced", done.text)
         assertEquals("journal", done.next, "its action shows why")
@@ -256,17 +270,17 @@ class SyncsTest {
     fun `a sync whose indexes were of another schema says so in place of up to date`() = runBlocking {
         val skipped = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                                 phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [], "left": []}"""),
-                                                index = "skipped" to SyncEngine.INDEXES_NEWER) }) { _, _ -> }!!
+                                                index = "skipped" to SyncEngine.INDEXES_NEWER) }) { _, _, _ -> }!!
         assertTrue(skipped.ok, "the units synced as ever")
         assertEquals("1 taken · ${SyncEngine.INDEXES_NEWER}", skipped.text)
         val nothing = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                                 phone = { phone(outcome("""{"taken": [], "given": [], "left": []}"""),
-                                                index = "skipped" to SyncEngine.INDEXES_OLDER) }) { _, _ -> }!!
+                                                index = "skipped" to SyncEngine.INDEXES_OLDER) }) { _, _, _ -> }!!
         assertEquals(SyncEngine.INDEXES_OLDER, nothing.text)
         // Skipped for nothing newer: up to date, as ever.
         val ordinary = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                                  phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [], "left": []}"""),
-                                                 index = "skipped" to SyncEngine.NOTHING_TO_INDEX) }) { _, _ -> }!!
+                                                 index = "skipped" to SyncEngine.NOTHING_TO_INDEX) }) { _, _, _ -> }!!
         assertEquals("Up to date · 1 taken", ordinary.text)
         // With something left to choose or to see, the action says what to do: the words end with what it did.
         val conflicts = outcome("""{"taken": [], "given": [], "left": [["song/a/b", "${SyncEngine.UNSETTLED}"],
@@ -283,8 +297,8 @@ class SyncsTest {
         val mirror = SyncEngine.STAGES.single { it.first == SyncEngine.MIRROR }
         val done = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
                              phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [], "left": []}"""),
-                                             failed = SyncEngine.MIRROR to "No answer from http://192.168.1.20:8737.") }) { n, songs ->
-            notified.add(n to songs)
+                                             failed = SyncEngine.MIRROR to "No answer from http://192.168.1.20:8737.") }) { n, songs, names ->
+            notified.add(Triple(n, songs, names))
         }!!
         assertFalse(done.ok, "the copy of the computer's pages failed")
         assertEquals("${mirror.second} failed: No answer from http://192.168.1.20:8737. (1 taken)", done.text)
@@ -294,7 +308,7 @@ class SyncsTest {
     @Test
     fun `a sync that failed is kept as it failed, and posts no notification`() = runBlocking {
         val failed = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
-                               phone = { phone(null) }) { n, songs -> notified.add(n to songs) }!!
+                               phone = { phone(null) }) { n, songs, names -> notified.add(Triple(n, songs, names)) }!!
         assertFalse(failed.ok)
         assertEquals("No answer from http://192.168.1.20:8737 (refused).", failed.text)
         assertEquals("journal", failed.next, "the sync's entry in the Journal says why")
@@ -325,7 +339,7 @@ class SyncsTest {
         val watching = scope.launch { Caracole.status.collect { seen += it } }
         val run = scope.async {
             Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {}, phone = { side },
-                      followMs = 5) { n, songs -> notified.add(n to songs) }
+                      followMs = 5) { n, songs, names -> notified.add(Triple(n, songs, names)) }
         }
         val end = System.nanoTime() + 10_000_000_000L
         while (SyncState.Running("Copying the computer's pages · 120 of 640 pages") !in seen) {
@@ -343,7 +357,7 @@ class SyncsTest {
     fun `a sync on its way already is followed by it, and this one says nothing`() = runBlocking {
         val busy = Syncs.Unattended(alone = { null }, await = { error("awaited") })
         assertNull(Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
-                             phone = { busy }) { n, songs -> notified.add(n to songs) })
+                             phone = { busy }) { n, songs, names -> notified.add(Triple(n, songs, names)) })
         assertEquals(SyncState.Idle, Caracole.status.value)
         assertEquals(emptyList(), notified)
     }
@@ -354,7 +368,7 @@ class SyncsTest {
         Caracole.status.value = running
         val busy = Syncs.Unattended(alone = { null }, await = { error("awaited") })
         assertNull(Syncs.run(settings("http://192.168.1.20:8737"), probe = false, http = Http(), ask = {},
-                             phone = { busy }) { n, songs -> notified.add(n to songs) })
+                             phone = { busy }) { n, songs, names -> notified.add(Triple(n, songs, names)) })
         assertEquals(running, Caracole.status.value)
     }
 

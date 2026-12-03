@@ -12,11 +12,12 @@ import io.github.danielhp95.caracole.core.catalogues.Limited
 object PhoneKinds {
     /** A kind: its job's key prefix, its [title] and [display] (JobSpec's), its one stage (name, label), and its lines
      * while it runs, once done (and [otherwise], a second way it may end well, with [formerly] its older words, which a
-     * request kept in the history may still say) and failed. */
+     * request kept in the history may still say) and failed; and [doing], what the work-in-progress notification is
+     * titled while it runs (Working.shownOf), which the Journal never reads. */
     data class Kind(val kind: String, val key: String, val title: String, val display: String,
                     val stage: Pair<String, String>, val running: String, val done: String, val failed: String,
                     val otherwise: String? = null, val formerly: List<String> = emptyList(),
-                    val pauses: List<String> = emptyList()) {
+                    val pauses: List<String> = emptyList(), val doing: String = "") {
         /** Whether [line] is the kind's second way to end ([otherwise], one of its [formerly] words, or of its other
          * waits, [pauses], filled). */
         fun waits(line: String): Boolean = (listOfNotNull(otherwise) + formerly + pauses).any { fits(line, it) }
@@ -24,14 +25,16 @@ object PhoneKinds {
 
     val RENDER = Kind("render", "render:", "Remake the pages", "The phone's pages", "render" to "Making the pages",
                       "Remaking pages · {done} of {total}", "Pages remade · {n} songs",
-                      "Pages not made: {why}")
+                      "Pages not made: {why}", doing = "Remaking the pages")
     val INBOX = Kind("inbox", "inbox:", "File {name}", "{name}", "file" to "Filing", "Filing {name}…",
-                     "Filed · {name} of {song}", "Not filed: {why}", otherwise = "Waiting for its song: {name}")
+                     "Filed · {name} of {song}", "Not filed: {why}", otherwise = "Waiting for its song: {name}",
+                     doing = "Filing {name}")
     val BACKUP = Kind("backup", "backup:", "Back up the book", "A backup ({label})", "backup" to "Backing up",
-                      "Backing up the book…", "Backed up ({label})", "Not backed up: {why}")
+                      "Backing up the book…", "Backed up ({label})", "Not backed up: {why}",
+                      doing = "Backing up the library")
     val RESTORE = Kind("restore", "restore:", "Restore the book of {date}", "The book of {date}",
                        "restore" to "Restoring", "Restoring the book…", "Restored the book of {date}",
-                       "Not restored: {why}")
+                       "Not restored: {why}", doing = "Restoring the library of {date}")
 
     /** The site catalogues GitHub's release holds, downloaded and merged: its stage's words while it runs are what it
      * is doing (`{doing}`), its date the file's; its [Kind.otherwise], a wait, the download a metered network leaves
@@ -42,7 +45,8 @@ object PhoneKinds {
                           "catalogues" to "Catalogues", "{doing}", "Catalogues of {date}", "Not imported: {why}",
                           otherwise = "{size} to download: waiting for your go-ahead in Settings (a metered network)",
                           formerly = listOf("{size} to download: waiting for Wi-Fi or your go-ahead",
-                                            "{size} to download: waiting for your go-ahead to use mobile data"))
+                                            "{size} to download: waiting for your go-ahead to use mobile data"),
+                          doing = "Downloading the site catalogues")
 
     /** The chord models downloaded (the design's §8.4): its stage's words while it runs are what it is doing
      * (`{doing}`: "Asking GitHub for the chord models…", "Downloading the chord models · 21 of 55 MB", "Checking the
@@ -52,7 +56,7 @@ object PhoneKinds {
     val MODELS = Kind("models", "models:", "Download the chord models", "The chord models", "models" to "Chord models",
                       "{doing}", "Chord models ready · {size}", "Not downloaded: {why}",
                       otherwise = "{size} to download: waiting for your go-ahead in Settings (a metered network)",
-                      pauses = listOf(LIMITED))
+                      pauses = listOf(LIMITED), doing = "Downloading the chord models")
 
     /** core.catalogues' Limited, its words as a template ([Limited.WORDS]): GitHub's share of the hour spent, {time} the
      * minute after which it may be asked again. */

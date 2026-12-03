@@ -344,8 +344,8 @@ phone's library page has no Share tab.
    **Same for the other N**. Above the card, what is to take (↓), to give (↑) and changed on both (⚠). There is no
    Skip: Cancel ends the sync with nothing taken or given.
 3. **The sync** runs in the background, with a notification that keeps the app working while you leave it, gone
-   once it ends. It names the computer, the stage the sync is at and what that stage says ("Sharing logs with studio
-   · Copying the computer's pages · 120 of 640 pages"), its bar filled where the stage counts:
+   once it ends. It is titled by the computer ("Syncing with studio"), its text the stage the sync is at and what that
+   stage says ("Copying the computer's pages · 120 of 640 pages"), its bar filled where the stage counts:
    1. compared again, refused if either side changed since you compared (compare again then);
    2. a backup of the phone's library (`state/backups/`, the last three kept), then what the computer changed taken,
       each file checked by its SHA-256;
@@ -382,8 +382,8 @@ while the app shows the library page, what it did is a message at the foot of th
 ("Up to date · 1 taken, 2 given"; or why it failed, a stage that failed among it, such as the copy of the computer's
 pages), with Choose where it left changes on both sides ("2 changed on both sides"), Journal where a unit wasn't
 synced, and Settings where no address is typed. When it left conflicts, a notification on its own channel, Syncs, says so ("2
-songs changed on both sides: tap to choose"), and its tap opens the sheet, whose cards ask; the next one that leaves
-none takes it back. A sync with the computer already on its way (one from the sheet) is left to finish, and this one
+songs changed on both sides", the songs' names under it), with two buttons: Choose (or a tap on it) opens the sheet,
+whose cards ask, and Not now takes the notification away; the next sync that leaves none takes it back. A sync with the computer already on its way (one from the sheet) is left to finish, and this one
 does nothing.
 
 The computer needs a caracole that syncs with the phone (sync format 3: `GET /api/peer/state` answers
@@ -543,8 +543,9 @@ site that refuses or fails is never a miss: the song is added, its stage says wh
 fetched yet", and the next lookup or the computer's nightly run, once synced, tries again. The sites' answers are kept for ever under the app's files
 (`state/cache/http/`), never in a cache Android may clear.
 
-While a lookup runs, the app stays in the foreground, with a notification naming the song and what the lookup does
-now ("Estopa - Tu calorro: …"), gone once nothing waits or runs. Lookups use mobile data too.
+While a lookup runs, the app stays in the foreground, with a notification titled by the song ("Looking up Estopa -
+Tu calorro") and saying what the lookup does now and its step ("Lyrics… · step 5 of 9"), gone once nothing waits or
+runs. Work in progress has no Stop: a request that runs is never stopped halfway. Lookups use mobile data too.
 
 On the emulator, LookupOfflineTest looks a song up with every site refusing, as with no network (the song added, its
 stages failed, the notification while it runs), and NoNetworkTest checks that with no sites set a lookup opens no
@@ -802,12 +803,17 @@ reads a file only from the app that shares it, never a `file:` address another a
 **Alerts** are notifications on their own channel, Alerts (Android's settings for the app list it beside "Work in the
 background"; the app asks for the right to notify once, as the library screen opens):
 
-- **a site that blocked a lookup**: "caracole: LRCLIB blocked", with when its cooldown ends. One a cooldown: a lookup
+Each is titled by what happened (Android prints the app's name above it) and has one button for what comes next.
+
+- **a site that blocked a lookup**: "LRCLIB blocked caracole", "Nothing is asked of it until 28 Nov, 13:00", and Open
+  Sites. One a cooldown: a lookup
   that meets the same cooldown again says nothing more, and the lookups after it ask that site nothing until the
   cooldown is over. On the computer a lookup sends no alert (the nightly run does); the phone has no nightly run to
   tell, so its lookups do.
-- **a request that failed while the app was in the background** (no screen of the app's open): its name and the line
-  the Journal shows for it. One that fails while you are in the app says so there alone.
+- **YouTube audio out of date**: yt-dlp can't read YouTube any more, once a version, and Open Settings.
+- **a request that failed while the app was in the background** (no screen of the app's open): titled by the line
+  the Journal shows for it ("Not imported: GitHub answered 503"), its name under it, and Open the Journal. One that
+  fails while you are in the app says so there alone.
 
 Tapping one opens the library.
 
