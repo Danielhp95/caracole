@@ -147,9 +147,10 @@ class GuitarPageTest {
                          "'sha256-" + Base64.getEncoder().encodeToString(sha256(faces.getString(0).toByteArray())) + "'")
             waitUntil("the synthesizer ready", 90_000) { js("document.documentElement.dataset.player") == "ready" }
 
-            // Play plays, by a finger's tap (the page's AudioContext wants a user's gesture); Stop stops.
+            // Play plays, by a finger's tap (the page's AudioContext wants a user's gesture); More's Back to the start stops.
             tap(main, "#play")
             waitUntil("playing", 30_000) { js("document.documentElement.dataset.player") == "playing" }
+            tap(main, "#gp-more > summary")  // Back to the start is in the bar's More
             tap(main, "#stop")
             waitUntil("stopped", 30_000) { js("document.documentElement.dataset.player") != "playing" }
             record("player", js("document.documentElement.dataset.player") ?: "none")
@@ -159,7 +160,7 @@ class GuitarPageTest {
             try {
                 intending(anyOf(hasAction(Intent.ACTION_VIEW), hasAction(Intent.ACTION_CHOOSER)))
                     .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
-                tap(main, "#gp-more > summary")  // the file is in the header's ⋯
+                tap(main, "#gp-more > summary")  // the file is in the bar's More
                 tap(main, "#gp-file[download]")
                 val sent = handedOff()
                 val bytes = context.contentResolver.openInputStream(sent.data!!)!!.use { it.readBytes() }
@@ -216,6 +217,7 @@ class GuitarPageTest {
             waitUntil("the synthesizer ready", 90_000) { js("document.documentElement.dataset.player") == "ready" }
             tap(main, "#play")
             waitUntil("playing", 30_000) { js("document.documentElement.dataset.player") == "playing" }
+            tap(main, "#gp-more > summary")  // Back to the start is in the bar's More
             tap(main, "#stop")
             waitUntil("stopped", 30_000) { js("document.documentElement.dataset.player") != "playing" }
         }
