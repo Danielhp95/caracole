@@ -567,6 +567,73 @@ def test_no_count_shows_a_long_song_whole_so_it_reads_in_one_even_where_five_fit
     assert seen["right"] == 0 and seen["width"] <= 860 and seen["font"] > 18, seen
 
 
+# Each state the page passed through while it was drawn again, in order: [html's data-columns, the sheet's own
+# column-count ("1" while the script holds it in one column, else "")], rebuilt from a MutationObserver's records of
+# the two attributes (each record's new value is the next one's old value, or what the attribute holds now).
+WATCH = """(() => {
+  const doc = document.documentElement, sheet = document.getElementById("sheet");
+  const records = [];
+  const seen = new MutationObserver((list) => records.push(...list));
+  seen.observe(doc, {attributes: true, attributeFilter: ["data-columns"], attributeOldValue: true});
+  seen.observe(sheet, {attributes: true, attributeFilter: ["style"], attributeOldValue: true});
+  window.caracoleStates = () => {
+    records.push(...seen.takeRecords());
+    const now = {"data-columns": doc.getAttribute("data-columns"), style: sheet.getAttribute("style") || ""};
+    const after = [], next = {};
+    for (let i = records.length - 1; i >= 0; i--) {
+      const name = records[i].attributeName;
+      after[i] = name in next ? next[name] : now[name];
+      next[name] = records[i].oldValue;
+    }
+    const state = {"data-columns": "data-columns" in next ? next["data-columns"] : now["data-columns"],
+                   style: "style" in next ? next.style : now.style};
+    return records.map((r, i) => {
+      state[r.attributeName] = after[i];
+      return [state["data-columns"], /column-count:\\s*1\\b/.test(state.style || "") ? "1" : ""];
+    });
+  };
+})()"""
+# Drawn again three ways: the rail of necks hidden, shown, and the key a semitone up.
+AGAIN = ("necks-toggle", "necks-toggle", "t-up")
+
+
+def test_a_song_too_long_for_any_count_is_drawn_again_without_leaving_one_column(tmp_path):
+    # Laying a song out in columns is what a browser does slowest (Firefox: 60 to 80 ms a count for 150 lines), and
+    # every render asked for it, count after count, to learn that a song ten windows tall fits none. Its lines, each
+    # on one row at the columns' smaller size, are taller than five windows: no count is asked for at all.
+    long = "{title: Long Song}\n{artist: The Placeholders}\n" + "".join(
+        f"{{comment: Verse {n}}}\n[G]Made up words [D]for verse {n},\n[Em]a line that [C]goes on\n"
+        f"[G]and another [D]one after it,\n[Em]until the [C]verse ends\n\n" for n in range(1, 61))
+    with Chromium(tmp_path / "profile", size="1920,1080") as browser:
+        tab = opened(browser, build_viewer(long), tmp_path)
+        before = tab.eval(LAYOUT) | {"columns": tab.eval("document.documentElement.dataset.columns")}
+        tab.eval(WATCH)
+        for control in AGAIN:
+            tab.eval(f"document.getElementById('{control}').click()")
+        states = tab.eval("window.caracoleStates()")
+    assert before["columns"] == "1" and before["font"] == 18 + 3, before  # one column's text, 3 px over the columns'
+    assert states and all(columns == "1" for columns, _ in states), states
+
+
+def test_a_count_the_songs_height_rules_out_is_never_laid_out(tmp_path):
+    # A song of few lines, each so long it wraps many times: its lines on one row each would fit five windows, so
+    # it is measured in one column at the columns' size (data-columns 2, the sheet held in one), and there it is
+    # taller than five windows: no count is laid out, and the page is never in columns the sheet isn't held out of.
+    words = " ".join(["made up words that run along the line for a while"] * 18)
+    wrapping = "{title: Wrapping Song}\n{artist: The Placeholders}\n" + "".join(
+        f"{{comment: Verse {n}}}\n" + "".join(f"[G]{words} [D]{words}\n" for _ in range(4)) + "\n" for n in range(1, 9))
+    with Chromium(tmp_path / "profile", size="1920,1080") as browser:
+        tab = opened(browser, build_viewer(wrapping), tmp_path)
+        before = tab.eval("document.documentElement.dataset.columns")
+        tab.eval(WATCH)
+        for control in AGAIN:
+            tab.eval(f"document.getElementById('{control}').click()")
+        states = tab.eval("window.caracoleStates()")
+    assert before == "1", before
+    assert ["2", "1"] in states, states  # measured at the columns' size, in one column
+    assert not [s for s in states if s[0] != "1" and s[1] != "1"], states
+
+
 def test_a_songbooks_song_takes_as_many_columns_as_it_takes(tmp_path):
     book = build_songbook("Campfire", [BookSong("Short Lines", "The Placeholders", cho=SHORT_LINES, id="aaaa"),
                                        BookSong("Synthetic Test Song", "The Placeholders", cho=SHORT, id="bbbb")])

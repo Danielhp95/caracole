@@ -1323,39 +1323,77 @@
   // --toolbar (no such token below 1200 px).
   const toolbarRoom = () => (toolbar.wide.matches && !doc.dataset.full
     ? parseFloat(getComputedStyle(doc).getPropertyValue("--toolbar")) || 0 : 0);
+  // Laying a song out in columns to see whether they show it whole is what a browser does slowest (Firefox: 60 to
+  // 80 ms a count for a song of 150 lines, at every render), and most songs are far too long for any count. So a
+  // count is laid out only where the song's height doesn't rule it out, by two tests on the safe side (TALL_SURE of
+  // the height): one a count rules out is never one that would show the song whole.
+  const TALL_SURE = 0.9;
+  const BREAK_EM = 3;  // the margin a column's break may drop between two sections, at most
+  const ONE_LARGER = 3;  // px: one column's text over the columns' (viewer.css, `calc(var(--fs) + 3px)`)
+  // The window's height for the song: less the room the page keeps at its foot and, from 1200 px, the toolbar's.
+  const songRoom = () => {
+    const page = sheetEl.closest(".page") || document.body;
+    return window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0) - toolbarRoom();
+  };
+  // Whether any count could show the song whole, read from its one column as it stands, with nothing laid out
+  // again: each of its lines on one row (a line of words, one line of text; a line with chords, its first chord's
+  // column), at the smaller size the columns are read in, is the least the song can be tall in any columns.
+  const mayShowWhole = () => {
+    const text = parseFloat(getComputedStyle(sheetEl).lineHeight) || 0;
+    let least = 0;
+    for (const line of sheetEl.querySelectorAll(".sec > .l")) {
+      if (!line.getClientRects().length) continue;  // folded away
+      const chord = line.querySelector(".s");
+      least += Math.max(text, chord ? chord.getBoundingClientRect().height : 0);
+    }
+    return least * (state.fs / (state.fs + ONE_LARGER)) * TALL_SURE <= MOST_COLUMNS * songRoom();
+  };
   const layout = () => {
     const y = window.scrollY;
     let count = 1;
-    doc.dataset.columns = "2";
-    if (getComputedStyle(sheetEl).columnCount === "2") {  // offered here
-      // The page's width for columns, the song across it in one at the reader's own size: its lines measured there.
+    // One column first, where most songs stay: fitted at the reader's larger size.
+    sheetEl.style.columnCount = "";
+    doc.dataset.columns = "1";
+    fit();
+    if (mayShowWhole()) {
+      // The sheet held in one column while the stylesheet is asked: asking lays out no columns.
       sheetEl.style.columnCount = "1";
-      fit();
-      const line = widest();
-      const width = sheetEl.getBoundingClientRect().width;
-      sheetEl.style.columnCount = "";
-      const em = parseFloat(getComputedStyle(sheetEl).fontSize);
-      const least = Math.min(COLUMN_EM[1] * em, Math.max(COLUMN_EM[0] * em, line));
-      const page = sheetEl.closest(".page") || document.body;
-      const room = window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0) - toolbarRoom();
-      for (let n = 2; n <= MOST_COLUMNS; n++) {
-        doc.dataset.columns = String(n);
-        const gap = parseFloat(getComputedStyle(sheetEl).columnGap) || 0;
-        const column = (width - (n - 1) * gap) / n;
-        if (column < least - 0.5) break;  // n such columns don't fit side by side
-        if (line > column) fitIn(column);  // its long lines wrap in these: their chords fitted where they wrap
-        const box = sheetEl.getBoundingClientRect();
-        const end = sheetEl.lastElementChild && sheetEl.lastElementChild.lastElementChild;
-        const last = box.left + (n - 1) * (box.width + gap) / n;  // where the last column starts
-        if (end && end.getBoundingClientRect().left > last - gap / 2 && box.height <= room) {
-          count = n;
-          break;
+      doc.dataset.columns = "2";
+      if (getComputedStyle(sheetEl).columnGap !== "normal") {  // offered here (viewer.css gives two columns their gap)
+        // The page's width for columns, the song across it in one at the reader's own size: its lines measured there.
+        fit();
+        const one = sheetEl.getBoundingClientRect();
+        const em = parseFloat(getComputedStyle(sheetEl).fontSize);
+        const room = songRoom();
+        // n columns, narrower than this one, share its height at best evenly.
+        const never = (n) => one.height * TALL_SURE - (n - 1) * BREAK_EM * em > n * room;
+        if (!never(MOST_COLUMNS)) {
+          const line = widest();
+          const width = one.width;
+          const least = Math.min(COLUMN_EM[1] * em, Math.max(COLUMN_EM[0] * em, line));
+          for (let n = 2; n <= MOST_COLUMNS; n++) {
+            if (never(n)) continue;
+            sheetEl.style.columnCount = "1";
+            doc.dataset.columns = String(n);
+            const gap = parseFloat(getComputedStyle(sheetEl).columnGap) || 0;
+            const column = (width - (n - 1) * gap) / n;
+            if (column < least - 0.5) break;  // n such columns don't fit side by side
+            if (line > column) fitIn(column);  // its long lines wrap in these: their chords fitted where they wrap
+            sheetEl.style.columnCount = "";
+            const box = sheetEl.getBoundingClientRect();
+            const end = sheetEl.lastElementChild && sheetEl.lastElementChild.lastElementChild;
+            const last = box.left + (n - 1) * (box.width + gap) / n;  // where the last column starts
+            if (end && end.getBoundingClientRect().left > last - gap / 2 && box.height <= room) {
+              count = n;
+              break;
+            }
+          }
         }
       }
-    }
-    if (count === 1) {
-      doc.dataset.columns = "1";
-      fit();
+      // Back in one column before the sheet is let go: the page is in columns only while a count is measured.
+      if (count === 1) doc.dataset.columns = "1";
+      sheetEl.style.columnCount = "";
+      if (count === 1) fit();
     }
     // Columns are shorter than one: measuring them may have moved the page. Back to where it was.
     if (window.scrollY !== y) window.scrollTo(0, y);
