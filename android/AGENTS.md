@@ -49,7 +49,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said, `Feed.SAID`; a fresh
   comparison wouldn't);
   a stage that failed, its words); the queue's work, a
-  sync among it, in a foreground service (`SyncService`).
+  sync among it, in a foreground service (`SyncService`), whose line names a sync with a computer "Syncing with <its
+  name>" (`Working`: the job's display, "Sync with <its name>", made a doing), a file's import its own name.
   - Its debug build is an app of its own beside F-Droid's release (`io.github.danielhp95.caracole`, the release key):
     `io.github.danielhp95.caracole.debug` (`applicationIdSuffix`, versionName `…-debug`), "Debug caracole" with an
     amber icon and a DEBUG mark (src/debug/res), its own data and port, its tests
@@ -1980,8 +1981,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
   songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
-- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Export… through
-  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore… asked first; `BackupWorker`, the daily backup, a periodic
+- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Save a copy through
+  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore asked first; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.
