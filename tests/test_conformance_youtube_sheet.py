@@ -547,7 +547,7 @@ def test_the_cases_come_to_what_they_say(made):
     watch = WATCH.format(PASTED)
     first = by["a video pasted for a song new to the library"]
     ends = _ends(first)
-    assert ends["song"] == ["done", f"added to the book; noted under [youtube]: {watch}"]
+    assert ends["song"] == ["done", f"added to the library; noted under [youtube]: {watch}"]
     assert ends["audio"] == ["done", f"downloaded {ARTIST} - {TITLE} (Official Audio) ({ARTIST}), {watch}"]
     assert ends["lyrics"] == ["done", "found, timed"] and ends["chords"] == ["done", "chords over the lyrics"]
     assert first["out"]["runs"] == [{"what": "download", "target": watch, "into": "<into>"}]

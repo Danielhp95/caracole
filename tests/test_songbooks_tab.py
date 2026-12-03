@@ -126,7 +126,7 @@ class Fake:
 
         stage("song", "running")
         sync_wanted(conn, self.cfg.wanted_file, datetime.now(UTC))
-        stage("song", "done", "in the book")
+        stage("song", "done", "in the library")
         stage("sheet", "running")
         time.sleep(0.2)
         song = find_song(conn, override_key(f"{args[-2]} - {args[-1]}"))
@@ -608,7 +608,7 @@ def test_a_new_songs_pending_line_shows_its_lookup_while_that_waits(serve, cfg, 
             page.click(f"#songbooks .add-results .line:nth-child({page.js(found) + 1}) .line-action button")
             # the lookup's own line as it runs, held ("Queued…" until the queue takes it up), never the songbook
             # change's "Queued behind 1 request…"
-            assert page.wait(f"{line} === 'Adding to the book…'", timeout=10), page.js(line)
+            assert page.wait(f"{line} === 'Adding to the library…'", timeout=10), page.js(line)
     finally:
         hold.set()
 
@@ -1103,7 +1103,7 @@ def test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again(serve
         shown = page.js(lines)
         assert [s[0] for s in shown] == ["Creep", "Hysteria", "De Música Ligera", "Debaser", "Uprising"]
         assert shown[1][1].startswith("Ready") and shown[4][1].startswith("Ready"), shown
-        assert shown[1][2] == "A Minor" and shown[3][2] == "Not in the logbook", shown
+        assert shown[1][2] == "A Minor" and shown[3][2] == "Not in the library", shown
         # Nothing left to get: its button goes (its room kept until your next click, so nothing moves).
         assert page.js(f"((b) => !b || getComputedStyle(b).visibility === 'hidden')(document.querySelector("
                        f"{json.dumps(get)}))")

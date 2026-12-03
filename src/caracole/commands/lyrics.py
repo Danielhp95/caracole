@@ -664,7 +664,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
                 f"{plural(int(was.get('songs') or 0), 'song')}.", "done")
             return
         if answered(conn, query):  # what the page's gate saw may be older than what the cache just gave
-            end(f"Found already: {shown_query} is in your book or LaCuerda's index. "
+            end(f"Found already: {shown_query} is in your library or LaCuerda's index. "
                 "No ask sent.", "done")
             return
         p = cfg.provider("lacuerda")

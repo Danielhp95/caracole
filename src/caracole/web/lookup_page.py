@@ -277,7 +277,7 @@ function show(data, text) {
   say(rowKit.countsSaid(data, data.library.length) +
       (meant && first ? " · did you mean " + rowKit.meantName(first) + "?" : ""), true);
   if (meant) results.append(meant);
-  if (data.library.length) results.append(...group("In your logbook", data.library.map(librarySong)));
+  if (data.library.length) results.append(...group("In your library", data.library.map(librarySong)));
   // LaCuerda's: its artists, then its songs (the index holds every artist, and the songs of the pages caracole read);
   // first when it alone has the artist the query names ("andres calamaro": lacuerda_leads).
   const lcGroup = lcArtists.length || lc.length ?
@@ -804,7 +804,7 @@ function sheet(path) {
 }
 
 function read(display, files) {
-  openReader(display, "From your logbook.");
+  openReader(display, "From your library.");
   links(files);
   sheet(files.sheet);
 }

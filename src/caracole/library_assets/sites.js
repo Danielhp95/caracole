@@ -81,7 +81,7 @@
   const ledger = el("div", "ledger");
   const columns = el("div", "site-row head");
   columns.setAttribute("aria-hidden", "true");
-  for (const name of ["Site", "Indexed", "In your logbook", "Last run", "Status", ""]) columns.append(el("span", "", name));
+  for (const name of ["Site", "Indexed", "In your library", "Last run", "Status", ""]) columns.append(el("span", "", name));
   ledger.append(columns);
 
   const indexedCell = (s, cls) => {
@@ -155,7 +155,7 @@
     more.hidden = true;
     // On a phone the line keeps the site and its status alone: its figures are here.
     const figures = el("dl", "more-figures");
-    for (const [name, cell] of [["Indexed", indexedCell(s, "")], ["In your logbook", keptCell(s, "")],
+    for (const [name, cell] of [["Indexed", indexedCell(s, "")], ["In your library", keptCell(s, "")],
       ["Last run", nightCell(s, "")]]) {
       const row = el("div");
       const dd = el("dd");
@@ -192,7 +192,7 @@
     }
     if (s.kept && s.kept.detail) {
       const kept = el("div");
-      kept.append(el("h3", "", "In your logbook"), el("p", "", s.kept.detail));
+      kept.append(el("h3", "", "In your library"), el("p", "", s.kept.detail));
       facts.append(kept);
     }
     if (status.detail) {

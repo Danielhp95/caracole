@@ -48,7 +48,7 @@ internal object HarmonicaPage {
     /** harmonica_routes.COMMAND: the command a post queues. */
     const val COMMAND = "harmonica"
 
-    private val NO_TAB get() = Refused(404, "Not found", "No such harmonica tab in the book.")
+    private val NO_TAB get() = Refused(404, "Not found", "No such harmonica tab in the library.")
     private val NOT_A_READING get() =
         Refused(400, "Not a reading", "Read how? The form names no notation we know.")
 

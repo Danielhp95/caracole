@@ -36,7 +36,7 @@ object LookupWords {
         "gtptabs" to "Guitar Pro file from gtptabs",
         "harptabs" to "Harmonica tab from harptabs",
         "gametabs" to "Game music tab from gametabs",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
         "songbooks" to "Its songbooks",
     )
 
@@ -64,7 +64,7 @@ object LookupWords {
     const val NOT_IN_INDEX = "not in UG's index, and its artist's UG page is unknown"
 
     /** get.ADDED: the song stage's detail for a song new to the phone (the computer's says its wanted.txt line). */
-    const val ADDED = "added to the book"
+    const val ADDED = "added to the library"
 
     /** get.NO_PDFS: the pdf stage's detail, skipped, while the phone makes no page of the song (SongPages.NONE). */
     const val NO_PDFS = "no PDFs on this scribe"
@@ -73,7 +73,7 @@ object LookupWords {
     const val PAGES_MADE = "pages made; no PDFs on this scribe"
 
     /** get.LIBRARY_PAGE: the pages stage's detail on the phone, whose library page is made as it is asked for. */
-    const val LIBRARY_PAGE = "the logbook shows it as it is now"
+    const val LIBRARY_PAGE = "the library shows it as it is now"
 
     /** The pdf stage's detail for a song with no sheet yet. */
     const val NO_SHEET_YET = "no sheet yet"

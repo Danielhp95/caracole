@@ -542,7 +542,7 @@ def test_the_cases_come_to_what_they_say(made):
 
     by = {r["case"].split(":")[0]: r for r in made}
     new = _ends(by["a song new to the library"])
-    assert new["song"] == ["done", "added to the book"]
+    assert new["song"] == ["done", "added to the library"]
     assert new["audio"] == ["done", "kept as its audio: M4A, 3:33"]
     assert new["lyrics"] == ["done", "found, timed"]
     assert new["vocals"] == ["skipped", "not transcribed: its lyrics are found"]

@@ -1010,8 +1010,8 @@ def test_none_of_these_rejects_the_candidates_shown_and_fetches_nothing(app, con
 
 @pytest.mark.parametrize("fields,status,message", [
     ({"song": "x", "pick": "radiohead/creep", "shown": SHOWN}, 400, "Which song?"),
-    ({"song": "999", "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the logbook"),
-    ({"song": BEYOND_SQLITE, "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the logbook"),
+    ({"song": "999", "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the library"),
+    ({"song": BEYOND_SQLITE, "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the library"),
     ({"pick": "", "shown": SHOWN}, 400, "Pick a candidate, or None of these"),
     ({"pick": "radiohead/high-and-dry", "shown": SHOWN}, 400, "isn't one of its candidates"),
     # The nightly run matched it again since the page was loaded: it may show other candidates now.

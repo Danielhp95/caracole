@@ -296,8 +296,8 @@ def test_a_song_of_yours_whose_sheet_is_the_tab_says_so_with_open_and_offers_no_
     base, posted, runner = live
     browser.open(base)
     paste(browser, FOUND)
-    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent.startsWith('In your logbook')")
-    assert browser.js(f"{NOTE}.textContent") == "In your logbook as 宋冬野 - 斑马斑马: this version is its sheet. Open"
+    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent.startsWith('In your library')")
+    assert browser.js(f"{NOTE}.textContent") == "In your library as 宋冬野 - 斑马斑马: this version is its sheet. Open"
     assert browser.js(f"{NOTE}.querySelector('a').getAttribute('href')")
     assert browser.js(f"{PANEL}.querySelector('form').hidden") is True
     assert posted == [] and ug.requests == []  # known: nothing read

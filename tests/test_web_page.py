@@ -127,7 +127,7 @@ class FakeCaracole:
         if self.slow_add:
             self.polls.wait(2, timeout=30)
         sync_wanted(conn, self.cfg.wanted_file, datetime.now(UTC))
-        stage("song", "done", "in the book")
+        stage("song", "done", "in the library")
         stage("sheet", "running")
         self.polls.wait(2)
         if display in self.fail:
@@ -391,7 +391,7 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
     # Its line is the one "Sending…" was written in: a screen reader hears it change, to the end.
     assert shown.count('class="progress"') == 1 and attribute(dom, "data-same") == {"requested Creep": True}
     seen = attribute(dom, "data-seen")
-    assert "Adding to the book…" in seen or "Queued…" in seen, seen
+    assert "Adding to the library…" in seen or "Queued…" in seen, seen
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
     # The masthead counts what is wanted, and the bar's placeholder the songs.
     assert re.search(r'<li class="stat"><b>1</b> wanted</li>', dom) and 'placeholder="Search songs and sites"' in dom
@@ -700,7 +700,7 @@ def test_a_new_songs_request_shows_after_a_reload(serve, cfg, conn, tmp_path):
     assert requested and "hidden" not in requested.group(0)[:80], dom[-3000:]
     shown = card(requested.group(1), "Creep")
     assert "Radiohead" in shown and "Ready" in shown and re.search(SHEET_BUTTON, shown)
-    assert "Adding to the book…" in attribute(dom, "data-seen")
+    assert "Adding to the library…" in attribute(dom, "data-seen")
 
 
 def test_a_server_that_doesnt_answer_says_so_on_the_line_then_goes_on(serve, cfg, conn, tmp_path):

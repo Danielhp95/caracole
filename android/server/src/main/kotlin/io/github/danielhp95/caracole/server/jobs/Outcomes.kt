@@ -323,7 +323,7 @@ object Outcomes {
     /** What the library page draws under a song's request line (outcome.progress): a lookup's steps, every one it
      * has from its start, and the step in hand ([inHand]), its place `at` and `count` ("3 of 7"), `doing`, what its
      * running stage says it does, a long one ([Status.doing]: "heard 1:20 of 3:45"), and `waits`, true, while that
-     * step waits for the book ([waitsForTheBook]); nothing for a request that runs no lookup, one queued or
+     * step waits for the library ([waitsForTheBook]); nothing for a request that runs no lookup, one queued or
      * cancelled, one Ready, and one that hasn't run [BAR_AFTER] at [now] ([hasRun]). */
     fun progress(job: Job, line: Line, facts: SongFacts?, now: Instant = Instant.now()): Map<String, JsonElement> =
         progress(Shape(job), line, facts, now)
@@ -346,8 +346,8 @@ object Outcomes {
         return shown
     }
 
-    /** Whether the stage that runs waits for the book (outcome._waits_for_the_book): its detail begins as
-     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the book…". The phone takes no lock, so none of
+    /** Whether the stage that runs waits for the library (outcome._waits_for_the_book): its detail begins as
+     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the library…". The phone takes no lock, so none of
      * its own lookups waits; the rule is Python's, held by the vectors. */
     internal fun waitsForTheBook(stages: List<Stage>): Boolean =
         stages.firstOrNull { it.state == Job.RUNNING }?.detail?.startsWith(Status.WAITING) == true

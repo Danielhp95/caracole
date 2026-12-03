@@ -63,7 +63,7 @@ class FakeAudio:
         def stage(name, state, detail=""):
             emit(PROGRESS_PREFIX + json.dumps({"stage": name, "state": state, "detail": detail}))
 
-        for name, detail in (("song", "in the book"), ("audio", "kept as its audio: MP3, 3:18"),
+        for name, detail in (("song", "in the library"), ("audio", "kept as its audio: MP3, 3:18"),
                              ("lyrics", "found, timed")):
             stage(name, "running")
             stage(name, "done", detail)

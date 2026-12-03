@@ -120,7 +120,7 @@ class WorkingTest {
         val made = saying(backup.kind, "A backup (daily)", listOf(backup.stage),
                           listOf(Triple(backup.stage.first, "running", "")), second)
         running(made.id)
-        assertEquals("A backup (daily) · Backing up the book…", Working.lineOf(queue.snapshot()))
+        assertEquals("A backup (daily) · Backing up the library…", Working.lineOf(queue.snapshot()))
         assertNull(Working.shownOf(queue.snapshot())!!.progress, "no count: no bar of its own")
         second.complete(Unit)
     }
@@ -167,7 +167,7 @@ class WorkingTest {
         assertEquals(1.2 to 2.5, Working.counted("Downloading · 1.2 of 2.5 GB"))
         assertEquals(1204.0 to 10428.0, Working.counted("Remaking pages · 1,204 of 10,428"))
         assertEquals(3.0 to 10.0, Working.counted("Remaking pages · 3 of 10"))
-        assertNull(Working.counted("Backing up the book…"))
+        assertNull(Working.counted("Backing up the library…"))
         assertNull(Working.counted("Importing · Ultimate Guitar"))
         assertNull(Working.counted("12 of 10"), "more done than there is: no bar")
         assertNull(Working.counted("0 of 0"))
@@ -233,9 +233,9 @@ class WorkingTest {
         assertTrue(Working.isLookup(song))
         waitFor("the lookup's song stage") { lookups.job(song.id)?.stages?.any { it.state == "running" } == true }
         // the library page's line: a song new to the library is being added; one it has is being looked up
-        assertEquals("Estopa - Tu calorro · Adding to the book…", Working.lineOf(lookups.snapshot()))
+        assertEquals("Estopa - Tu calorro · Adding to the library…", Working.lineOf(lookups.snapshot()))
         val known = JobViews.line(lookups.job(song.id)!!, facts = SongFacts()).text
-        assertNotEquals("Adding to the book…", known)
+        assertNotEquals("Adding to the library…", known)
         assertEquals("Estopa - Tu calorro · $known", Working.lineOf(lookups.snapshot()) { SongFacts() })
         val read = CompletableDeferred<Unit>()
         val artist = lookup("Read the page of Estopa on LaCuerda", "${JobCommands.LACUERDA_ARTIST}estopa",

@@ -57,7 +57,7 @@ object JobCommands {
         "gtptabs" to "Guitar Pro file from gtptabs",
         "harptabs" to "Harmonica tab from harptabs",
         "gametabs" to "Game music tab from gametabs",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
         "songbooks" to "Its songbooks",
     )
 
@@ -66,7 +66,7 @@ object JobCommands {
         "song" to "Find the song",
         "version" to "Version from UG",
         "pdf" to "Version's page",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
 
     /** `caracole lacuerda --search --progress`'s one stage. */
@@ -89,7 +89,7 @@ object JobCommands {
         "words" to "Transcribing the lyrics",
         "chords" to "Chords from the audio",
         "pdf" to "PDF",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
 
     /** transcribe_job.py's STAGES, `caracole transcribe --progress`'s (caracole serve's alone). */
@@ -99,7 +99,7 @@ object JobCommands {
         "words" to "Transcribing the lyrics",
         "chords" to "Chords from the audio",
         "pdf" to "PDF",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
 
     /** audio_sheet.py's STAGES, `caracole audio --progress`'s (caracole serve's alone: the phone runs no models). */
@@ -111,7 +111,7 @@ object JobCommands {
         "words" to "Transcribing the lyrics",
         "chords" to "Chords from the audio",
         "pdf" to "PDF",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
 
     /** `caracole peer take --progress`'s stages, a push another caracole sent taken here. */
@@ -152,7 +152,7 @@ object JobCommands {
         "lyrics" to "Lyrics",
         "chords" to "Chords from the audio",
         "pdf" to "PDF",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
 
     // The job keys' prefixes, what follows each a song's or a query's key.
@@ -190,7 +190,7 @@ object JobCommands {
         if (!album.isNullOrEmpty()) args += "--album=$album"
         if (durationMs != null) args += "--duration=${formatDuration(durationMs)}"
         if (!lacuerda.isNullOrEmpty()) args += "--lacuerda=$lacuerda"
-        return listOf(Command("Adding to the book", args + listOf("--", artist, title)))
+        return listOf(Command("Adding to the library", args + listOf("--", artist, title)))
     }
 
     /** Fetch one song now: match it (offline), fetch it from UG, render its PDF (offline). */
@@ -287,7 +287,7 @@ object JobCommands {
 
     /** `caracole remove --yes`: the page asked already, and showed what goes. */
     fun removeSteps(display: String): List<Command> =
-        listOf(Command("Removing from the book", listOf("remove", "--yes", "--", display)))
+        listOf(Command("Removing from the library", listOf("remove", "--yes", "--", display)))
 
     /** Answer a song's review as `caracole review` does, with no question: [pick] (a candidate's ARTIST/SONG), or,
      * without it, none of the candidates [seen]. */

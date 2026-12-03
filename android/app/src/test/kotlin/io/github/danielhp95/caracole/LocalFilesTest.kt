@@ -62,18 +62,18 @@ class LocalFilesTest {
     @Test
     fun `anything but a file is a refusal, with the server's words when it gave some`() {
         val missing = assertIs<Fetched.Refused>(files {
-            Response(404, Body.Bytes("""{"error":"No such page or file in the book."}""".toByteArray()),
+            Response(404, Body.Bytes("""{"error":"No such page or file in the library."}""".toByteArray()),
                 mutableListOf("Content-Type" to "application/json; charset=utf-8"))
         }.get("Estopa/Tu calorro/sheet.pdf"))
         assertEquals(404, missing.status)
-        assertEquals("No such page or file in the book.", missing.message)
+        assertEquals("No such page or file in the library.", missing.message)
 
         val removed = assertIs<Fetched.Refused>(files {
             Response(410, Body.Bytes("<html>…</html>".toByteArray()), mutableListOf("Content-Type" to "text/html"),
-                JsonObject(mapOf("error" to JsonPrimitive("Removed from the phone's book."))))
+                JsonObject(mapOf("error" to JsonPrimitive("Removed from the phone's library."))))
         }.get("Estopa/Tu calorro/sheet.pdf"))
         assertEquals(410, removed.status)
-        assertEquals("Removed from the phone's book.", removed.message, "the data a page's script would get")
+        assertEquals("Removed from the phone's library.", removed.message, "the data a page's script would get")
 
         val bare = assertIs<Fetched.Refused>(files {
             Response(403, Body.Bytes("Not this app's scribe.\n".toByteArray()), mutableListOf("Content-Type" to "text/plain"))

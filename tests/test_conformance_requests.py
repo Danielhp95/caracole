@@ -217,7 +217,7 @@ def queue_at_work() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]]
     now = "2026-11-03T23:30:00.250000+00:00"
     running = lookup(20, "Radiohead", "Creep", state="running", queued="2026-11-03T23:27:00+00:00",
                      started="2026-11-03T23:27:59.750000+00:00",
-                     stages={"song": ("done", "in the book"), "match": ("done", "matched in UG"),
+                     stages={"song": ("done", "in the library"), "match": ("done", "matched in UG"),
                              "sheet": ("running", "from LaCuerda")},
                      steps_said=[("running", ["Looking Radiohead - Creep up", "Asking LaCuerda"], 0)])
     over = [

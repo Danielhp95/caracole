@@ -115,7 +115,7 @@ EMPTY = "That file is empty."
 NO_NAME = "What is the file called? Its name is text."
 WHICH = "Which upload? Its id is 16 hex."
 GONE = "That upload is gone: it was left over an hour, or another file was chosen since. Choose it again."
-NOT_IN_BOOK = "{song} isn't in the book any more."  # the song's display name
+NOT_IN_BOOK = "{song} isn't in the library any more."  # the song's display name
 NOT_A_STORE = "{path} isn't a folder of caracole's own (a symbolic link, say): no audio file is kept there."
 
 # One change at a time to the staged uploads, of caracole serve's threads; re-entrant, so that a route may hold it
@@ -700,7 +700,7 @@ def keep(cfg: Config, conn: sqlite3.Connection, song: Song, source: Path, *, mov
     row not written, ``adopt``; all of it done, the marker says the upload is the song's audio (``marked``). A kept
     file another song's row names too is never deleted (``_named_by_another``).
 
-    AudioError: a song no longer in the book (404), nothing read or moved; with ``move``, a ``source`` that isn't a
+    AudioError: a song no longer in the library (404), nothing read or moved; with ``move``, a ``source`` that isn't a
     staged upload's regular file (404); a file caracole doesn't read (415), longer than ``MAX_SECONDS`` (422), or,
     copied, for which the disk has no room (507). Run under caracole's lock, as ``tidy`` is."""
     try:

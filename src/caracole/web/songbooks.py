@@ -251,10 +251,10 @@ def missing_songs(form: Mapping[str, str], *, library_dir: Path, connect: Callab
         songs = [s for s in songs if one.isascii() and one.isdigit() and len(one) <= 19 and s.id == int(one)
                  and (not identity or s.key == identity)]
         if not songs:
-            raise Refused(409, "Nothing to get", f'That song of "{book.name}" has a sheet, isn\'t in the book, or '
+            raise Refused(409, "Nothing to get", f'That song of "{book.name}" has a sheet, isn\'t in the library, or '
                                                  "is ignored. Reload the page.")
     if not songs:
-        raise Refused(409, "Nothing to get", f'Every song of "{book.name}" in the book has a sheet or is '
+        raise Refused(409, "Nothing to get", f'Every song of "{book.name}" in the library has a sheet or is '
                                              "ignored. Reload the page.")
     return book.name, songs
 
@@ -324,7 +324,7 @@ def _songs(form: Mapping[str, str], connect: Callable[[], sqlite3.Connection]) -
             try:
                 names.append(get_song(conn, song_id).display)
             except KeyError as e:
-                raise Refused(404, "No such song", "A song you picked left the logbook. Reload the page and "
+                raise Refused(404, "No such song", "A song you picked left the library. Reload the page and "
                                                    "pick again.") from e
     return names
 

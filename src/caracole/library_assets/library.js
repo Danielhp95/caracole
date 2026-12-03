@@ -1580,7 +1580,7 @@
   // for its first second, outcome.py's BAR_AFTER), is a bar of them in place of its words (p ``barred``): a segment a
   // step, then the step in hand, its site and its place, "Sheet · Ultimate Guitar · 3 of 7" (``at``, ``count``),
   // which is what a screen reader hears, and, for the eye alone, what a long step says it does while it runs,
-  // "Words · 3 of 5 · 1:20 of 3:45" (``doing``); while a nightly run holds the book (``waits``), "Waiting for the
+  // "Words · 3 of 5 · 1:20 of 3:45" (``doing``); while a nightly run holds the library (``waits``), "Waiting for the
   // book · 1 of 7", the step drawn waiting. Anywhere else (the tray, a set list) and once it is over, its words.
   // A request that waits, on a served page (the view's id): Cancel beside its place takes it out of the queue
   // (POST /jobs/cancel, the Journal's), never one that runs. Answered, the line says Cancelled, as the next view does;
@@ -1658,8 +1658,8 @@
   };
   // The words beside the bar: the step in hand (the view's ``at``), its site, its place among them all (``count``,
   // "3 of 7"), and what it says it does, a long step running (``doing``: "1:20 of 3:45", outcome.py's); none when
-  // the view names no step in hand. While it waits for the book (``waits``), the wait in place of the step's name.
-  const WAITS = "Waiting for the book";
+  // the view names no step in hand. While it waits for the library (``waits``), the wait in place of the step's name.
+  const WAITS = "Waiting for the library";
   const doingOf = (view) => (view && typeof view.doing === "string" && view.waits !== true ? view.doing : "");
   // What a long step does, for the eye alone (``aria-hidden``): the line is a live region, and a screen reader hears
   // the step and its place change, never each of Whisper's windows; changed in place on the same bar (``sayDoing``).
@@ -1692,7 +1692,7 @@
     if (doingOf(view)) parts.push(doingSpan(doingOf(view)));
     return parts;
   };
-  // The steps as the bar draws them: while a nightly run holds the book (the view's ``waits``, outcome.py's), the step
+  // The steps as the bar draws them: while a nightly run holds the library (the view's ``waits``, outcome.py's), the step
   // in hand waiting, unlit and steady, as nothing moves.
   const waitsIn = (chips, view) => (view && view.waits === true && Number.isInteger(view.at) && chips[view.at]
     ? chips.map((c, i) => (i === view.at ? Object.assign({}, c, { state: "waiting" }) : c)) : chips);
@@ -5022,7 +5022,7 @@
       if (!artist.dataset.typed && g.artist) artist.value = String(g.artist);
       if (!title.dataset.typed && g.title) title.value = String(g.title);
       note.textContent = d.state === "auto" ? "Reading the video…"
-        : d.state === "found" ? (song ? "In your logbook as " + String(song.display || "") + "." : "Check the name, then add it.")
+        : d.state === "found" ? (song ? "In your library as " + String(song.display || "") + "." : "Check the name, then add it.")
         : "Couldn't read the video" + (d.why ? " (" + String(d.why) + ")" : "") + ". Name it, then add it.";
     };
     return { box, fill, focus: () => (artist.value ? go : artist).focus() };
@@ -5158,8 +5158,8 @@
         : d.state === "found" && ug.kind === "artist" ? (listOf(d.hits).length ? "Their songs, from their page on UG."
           : "Their page lists no chords or tabs caracole keeps.")
         : d.state === "found" && song && song.this_tab && song.has_sheet
-          ? "In your logbook as " + String(song.display || "") + ": this version is its sheet."
-        : d.state === "found" && song ? "In your logbook as " + String(song.display || "") + "."
+          ? "In your library as " + String(song.display || "") + ": this version is its sheet."
+        : d.state === "found" && song ? "In your library as " + String(song.display || "") + "."
         : d.state === "found" ? "Check the name, then fetch this version."
         : d.state === "other" || d.state === "gone" ? "Nothing to fetch: " + String(d.why || "") + "."
         : "Not read now" + (d.why ? " (" + String(d.why) + ")" : "") + ". " +

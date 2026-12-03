@@ -6,11 +6,11 @@ library knows of its song (``SongFacts``), never from which commands the job
 ran. So a job of other commands reads the same way:
 
 - **Queued**: "Queued…", or "Queued · 2 requests ahead…".
-- **Running**: its running step's label, as "Adding to the book…". A
+- **Running**: its running step's label, as "Adding to the library…". A
   step's label is written to be this line. A lookup, one ``caracole get``,
   says its running stage's line instead (``STAGE_LINES``), as "Fetching from
   UG…" ("Fetching from LaCuerda…" while its sheet stage says it
-  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the book…"
+  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the library…"
   while its lock is held by a nightly run that lets it go first at its next
   pause. A stage that takes minutes (``LONG_STAGES``: a sheet from a YouTube
   video's audio and chords, a transcription's vocals, words and chords, a
@@ -139,7 +139,7 @@ STAGE_LINES = {
     "gtptabs": "Fetching from gtptabs",
     "harptabs": "Fetching from harptabs",
     "gametabs": "Fetching from gametabs",
-    "pages": "Writing the logbook page",
+    "pages": "Writing the library page",
     "songbooks": "Remaking its songbooks",
     "search": "Searching LaCuerda",  # caracole lacuerda --search's (jobs.SEARCH_STAGES)
     "audio": "Getting the audio",  # caracole youtube --sheet's (youtube_sheet.STAGES)
@@ -165,7 +165,7 @@ PEER_KINDS = {"sync": "sync", "take": "peer-push", "pull": "peer-pull", "import"
 INDEX_MERGE_KIND = "index-merge"  # ``caracole index merge --progress``: another caracole's index pages merged
 # How each says it is done.
 _PEER_DONE = {"sync": "Shared", "peer-push": "Taken", "peer-pull": "Taken", INDEX_MERGE_KIND: "Merged"}
-_WAITING = "waiting for the book"  # how get.py's song stage begins while the lock is held
+_WAITING = "waiting for the library"  # how get.py's song stage begins while the lock is held
 # The stages that take minutes and say how far they are while they run: their line says it after its words, and
 # for a song's job the library page's bar beside the step (outcome.py ``progress``'s ``doing``). A sheet from a
 # YouTube video's audio and chords and a transcription's vocals, words and chords (staged.py ``_doing``); and a sync's
@@ -460,9 +460,9 @@ def _stage_line(stages: list[Stage], *, new: bool = False) -> str:
     if stage is None:
         return "Running…"
     if stage.state == "running" and stage.detail.startswith(_WAITING):
-        return "Waiting for the book…"
+        return "Waiting for the library…"
     if stage.name == "song" and new:
-        return "Adding to the book…"
+        return "Adding to the library…"
     if stage.state == "running" and stage.name == "sheet" and stage.detail in _SHEET_LINES:
         return f"{_SHEET_LINES[stage.detail]}…"
     if stage.state == "running" and stage.name == "songbooks" and stage.detail:
@@ -474,7 +474,7 @@ def _stage_line(stages: list[Stage], *, new: bool = False) -> str:
 
 def doing(stage: Stage) -> bool:
     """Whether ``stage`` is a long one (``LONG_STAGES``) that says what it does while it runs, and not that it waits
-    for the book."""
+    for the library."""
     return (stage.state == "running" and stage.name in LONG_STAGES and bool(stage.detail)
             and not stage.detail.startswith(_WAITING))
 

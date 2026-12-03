@@ -193,12 +193,12 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
                 id != null && BigInteger.valueOf(it.id) == id && (identity.isEmpty() || it.key == identity)
             }
             if (songs.isEmpty()) {
-                throw Refused(409, "Nothing to get", "That song of \"${book.name}\" has a sheet, isn't in the book, or " +
+                throw Refused(409, "Nothing to get", "That song of \"${book.name}\" has a sheet, isn't in the library, or " +
                                                      "is ignored. Reload the page.")
             }
         }
         if (songs.isEmpty()) {
-            throw Refused(409, "Nothing to get", "Every song of \"${book.name}\" in the book has a sheet or is " +
+            throw Refused(409, "Nothing to get", "Every song of \"${book.name}\" in the library has a sheet or is " +
                                                  "ignored. Reload the page.")
         }
         return book.name to songs
@@ -270,7 +270,7 @@ class SongbookRoutes(val parts: PhoneParts, private val clock: () -> Instant = I
         return parts.database.read { db ->
             ids.map { id ->
                 val song = id.takeIf { it.bitLength() < 64 }?.let { Songs.byId(db, it.toLong()) }
-                    ?: throw Refused(404, "No such song", "A song you picked left the logbook. Reload the page and " +
+                    ?: throw Refused(404, "No such song", "A song you picked left the library. Reload the page and " +
                                                           "pick again.")
                 song.display
             }

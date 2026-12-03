@@ -49,7 +49,7 @@ STAGES = (
     ("words", "Transcribing the lyrics"),
     ("chords", "Chords from the audio"),
     ("pdf", "PDF"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 SAME_FILE = "has this file's audio already"
 KEPT_AS = "kept as its audio: {format}, {length}"  # the audio stage's end, the file's format and length (m:ss)
@@ -117,7 +117,7 @@ class _AudioSheet(_Sheet):
         from caracole.wanted import format_duration
         from caracole.youtube_fetch import youtube_audio
 
-        self._song_again()  # still in the book: the file is linked to it
+        self._song_again()  # still in the library: the file is linked to it
         song, req = self.song, self.request
         before = audio_store.uploaded(self.cfg, song)
         if before is not None:

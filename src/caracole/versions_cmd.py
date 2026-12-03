@@ -247,7 +247,7 @@ def keep(cfg: Config, display: str, tab: int, *, progress: bool = False) -> None
         if tab in overrides.block:
             fail(f"Tab {tab} is under [block] in overrides.toml: caracole never uses it.")
         events({"song": {"id": song.id, "display": song.display}})
-        events.stage("song", "done", "in the book")
+        events.stage("song", "done", "in the library")
         events.stage("version", "running")
         if v.chosen:
             said = f"Tab {tab} is {song.display}'s sheet already."
@@ -326,7 +326,7 @@ def keep_more(cfg: Config, display: str, *, progress: bool = False) -> None:
     with exclusive(cfg, f"versions {display} --keep-more", interactive=True), closing(open_db(cfg)) as conn:
         song = song_named(conn, display, overrides)
         events({"song": {"id": song.id, "display": song.display}})
-        events.stage("song", "done", "in the book")
+        events.stage("song", "done", "in the library")
         events.stage("version", "running")
         todo = may_keep(conn, song.id, in_library(conn, song.id, cfg.rank), overrides.block)
         if not todo:

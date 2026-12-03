@@ -120,7 +120,7 @@ class FakeLyrics:
                 emit(PROGRESS_PREFIX + json.dumps({"stage": name, "state": state, "detail": detail}))
 
             emit(PROGRESS_PREFIX + json.dumps({"song": {"id": self.song.id, "display": self.song.display}}))
-            stage("song", "done", "in the book")
+            stage("song", "done", "in the library")
             self.pick_hold.wait(30)
             set_lyrics_record(self.cfg.overrides_file, self.song.display, record)
             self._in_the_book(lambda conn, song: update_song(conn, song.id, lyrics_status="found"))

@@ -155,7 +155,7 @@
     showTab("library");
     document.dispatchEvent(new CustomEvent("caracole:new-songbook"));
   });
-  newBook.title = "Pick its songs in the logbook, then name it";
+  newBook.title = "Pick its songs in the library, then name it";
   side.append(lines, sideEmpty, sideError, newBook);
   inner.appendChild(side);
   panel.appendChild(inner);
@@ -219,8 +219,8 @@
     lines.hidden = !kept.length;
     newBook.hidden = !songs.length;  // its songs are picked in the library: with none, there is nothing to pick
     sideEmpty.textContent = books().length || shelf.error ? "" : !songs.length
-      ? "No songbook yet. Your logbook has no songs to pick from: add one first."
-      : "No songbook yet. + New songbook picks its songs from your logbook.";
+      ? "No songbook yet. Your library has no songs to pick from: add one first."
+      : "No songbook yet. + New songbook picks its songs from your library.";
     sideEmpty.hidden = !sideEmpty.textContent;
     sideError.textContent = shelf.error ? String(shelf.error) : "";
     sideError.hidden = !shelf.error;

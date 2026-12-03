@@ -275,7 +275,7 @@ def lookup_request(app: WebApp, form: dict[str, str]) -> tuple[dict[str, Any], s
     found = _library_song(app, form, ug)
     if found is not None:  # the song as your library has it: no second song, and no new source for it
         artist, title, album, duration_ms, key = found.artist, found.title, None, None, found.key
-        note, display = f"In your book as {found.display}.", found.display
+        note, display = f"In your library as {found.display}.", found.display
     else:
         line, note = wanted_line(app, form)
         artist, title, album, duration_ms, key = line.artist, line.title, line.album, line.duration_ms, line.identity
@@ -1169,7 +1169,7 @@ def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> R
         mine = search_library(conn, q, LIBRARY_HITS)
         said = _lacuerda_search_gate(app, conn, q, artists, songs, mine) if app.searches_lacuerda else None
     if said is None:
-        raise Refused(409, "Found already", f"Your logbook or LaCuerda's index has “{q}” already: no search "
+        raise Refused(409, "Found already", f"Your library or LaCuerda's index has “{q}” already: no search "
                                             "needed.")
     if said["state"] == "asked":
         raise Refused(409, "Searched already", f"LaCuerda was asked for “{q}” within 30 days: its answer is in "

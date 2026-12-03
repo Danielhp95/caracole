@@ -137,7 +137,7 @@ internal object SharePage {
         append("<span class=\"said\">${esc(l.display)}</span>")
         val facts = l.facts()
         if (facts.isNotEmpty()) append(" <span class=\"choice-why\">${esc(facts.joinToString(" · "))}</span>")
-        if (l.songId != null) append(" <span class=\"says ${if (l.held) "ready" else "waiting"}\">In your logbook</span>")
+        if (l.songId != null) append(" <span class=\"says ${if (l.held) "ready" else "waiting"}\">In your library</span>")
         append(" <div class=\"confirm\">")
         val open = l.open()
         // Your song with a sheet opens first; any other's Fetch is the line's main button.

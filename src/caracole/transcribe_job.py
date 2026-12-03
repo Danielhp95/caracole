@@ -75,7 +75,7 @@ STAGES = (
     ("words", "Transcribing the lyrics"),
     ("chords", "Chords from the audio"),
     ("pdf", "PDF"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 NO_SINGING = "no singing heard"  # the words stage's failure when nothing is sung, in a job they fail
 
@@ -203,7 +203,7 @@ class _Transcription(HearsWords, StagedRun):
     # --- between the stages ---------------------------------------------------------------------------------
 
     def _song_again(self) -> None:
-        """The song read again; one that left the book took its transcript with it (``transcript_kept`` no more)."""
+        """The song read again; one that left the library took its transcript with it (``transcript_kept`` no more)."""
         try:
             super()._song_again()
         except _Stop:
@@ -288,9 +288,9 @@ class _Transcription(HearsWords, StagedRun):
         req = self.request
         song = find_song(self.conn, identity_key(req.artist, req.title))
         if song is None:
-            raise _Stop(f"{req.display} isn't in the book")
+            raise _Stop(f"{req.display} isn't in the library")
         self.song = song
-        said = "in the book"
+        said = "in the library"
         if self.request.none:
             self._still_unsung()
             self.separated = (song.audio_path, song.audio_mtime)
@@ -320,7 +320,7 @@ class _Transcription(HearsWords, StagedRun):
             return "skipped", "no transcript"
         self._after_a_lookup()
         self._same_audio()
-        # Its transcript, for this audio, in the book: whatever comes of the chords, it stays (none with ``none``).
+        # Its transcript, for this audio, in the library: whatever comes of the chords, it stays (none with ``none``).
         self.result.transcript_kept = not self.request.none
         self._still_due_its_sheet()  # a human sheet kept meanwhile, ignored: auto-chords would skip it
         return self._autochords_sheet()

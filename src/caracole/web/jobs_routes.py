@@ -145,7 +145,7 @@ def again(app: WebApp, form: dict[str, str]) -> Response:
     job = app.queue.job(job_id)
     if job is None:
         raise Refused(404, "No such request", "caracole serve no longer remembers that entry. Ask again from the "
-                                              "logbook.")
+                                              "library.")
     if job.active:
         raise Refused(409, "Not over yet", "Still queued or running.")
     steps = [(step.label, step.args) for step in job.steps]

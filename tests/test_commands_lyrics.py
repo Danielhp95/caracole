@@ -990,9 +990,9 @@ def test_lacuerda_search_that_the_index_or_your_library_answers_sends_no_request
         conn.close()
     result = run(tmp_path, "lacuerda", "--search", "persiana americana", "--auto")
     assert result.exit_code == 0 and sites.lacuerda.requests == [SODA]
-    assert result.stdout == ("Found already: “persiana americana” is in your book or LaCuerda's index. "
+    assert result.stdout == ("Found already: “persiana americana” is in your library or LaCuerda's index. "
                              "No ask sent.\n")
-    assert searched(result) == "Found already: “persiana americana” is in your book or LaCuerda's index. No ask sent."
+    assert searched(result) == "Found already: “persiana americana” is in your library or LaCuerda's index. No ask sent."
     # A song of yours the query names: you are looking through your songs, and LaCuerda isn't asked.
     seed(tmp_path, ("Oasis", "Wonderwall"))
     result = run(tmp_path, "lacuerda", "--search", "oasis wonderwall")

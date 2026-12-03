@@ -62,10 +62,10 @@ internal object LookupForms {
     /** What a full queue's refusal says of a song new to the library, which the phone added nowhere. */
     const val NOTHING_ADDED = LibraryRoutes.FULL
 
-    const val NO_SUCH_SONG = "That song isn't in the logbook."
+    const val NO_SUCH_SONG = "That song isn't in the library."
 
     /** versions_routes._NO_SHEET: a viewer's path that names no sheet of the library's. */
-    private val NO_SHEET get() = Refused(404, "Not found", "No such sheet in the book.")
+    private val NO_SHEET get() = Refused(404, "Not found", "No such sheet in the library.")
 
     /** review.SHOWN: the candidates a review lists. */
     private const val SHOWN = 9
@@ -106,7 +106,7 @@ internal object LookupForms {
     fun song(db: Db, id: Long): SongRow = Songs.byId(db, id) ?: throw Refused(404, "No such song", NO_SUCH_SONG)
 
     /** app.NOT_THAT_SONG: [sameSong]'s refusal. */
-    const val NOT_THAT_SONG = "The logbook changed since this page was made: that song was removed and another has " +
+    const val NOT_THAT_SONG = "The library changed since this page was made: that song was removed and another has " +
         "its place. Nothing done. Reload and try again."
 
     /** app.same_song: Refused (409) when the form names its song by an `identity` key other than [song]'s, the page
@@ -261,7 +261,7 @@ internal object LookupForms {
         val song = found?.let { NamedSong(it.artist, it.title, null, null) } ?: SongForm.song(form)
         // the song as your library has it: no second song, and no new source for it; else caracole serve's note
         // names its wanted.txt line, and the phone writes none
-        val note = found?.let { "In your book as ${it.display}." }.orEmpty()
+        val note = found?.let { "In your library as ${it.display}." }.orEmpty()
         val commands = JobCommands.lookupSteps(song.artist, song.title, album = song.album, durationMs = song.durationMs,
                                                ug = pick.getValue("ug").ifEmpty { null },
                                                tab = pick.getValue("tab").ifEmpty { null },
@@ -361,7 +361,7 @@ internal object LookupForms {
         val said = if (searchesLacuerda) database.read { db -> LaCuerdaSearch.gate(config, db, q, now) } else null
         when {
             said == null -> throw Refused(409, "Found already",
-                                          "Your logbook or LaCuerda's index has “$q” already: no search needed.")
+                                          "Your library or LaCuerda's index has “$q” already: no search needed.")
             said.state == "asked" -> throw Refused(409, "Searched already",
                                                    "LaCuerda was asked for “$q” within 30 days: its answer is in the " +
                                                        "index.")

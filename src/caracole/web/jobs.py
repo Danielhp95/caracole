@@ -291,7 +291,7 @@ def add_steps(artist: str, title: str, *, album: str | None = None,
         args.append(f"--duration={format_duration(duration_ms)}")
     if lacuerda:
         args.append(f"--lacuerda={lacuerda}")
-    return [("Adding to the book", (*args, "--", artist, title))]
+    return [("Adding to the library", (*args, "--", artist, title))]
 
 
 def fetch_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
@@ -343,7 +343,7 @@ KEEP_STAGES = (
     ("song", "Find the song"),
     ("version", "Version from UG"),
     ("pdf", "Version's page"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 
 
@@ -770,7 +770,7 @@ READING = "harmonica:"  # a harmonica tab's reading pinned (harmonica_routes.py)
 
 def remove_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
     """``caracole remove --yes``: the page asked already, and showed what goes."""
-    return [("Removing from the book", ("remove", "--yes", "--", display))]
+    return [("Removing from the library", ("remove", "--yes", "--", display))]
 
 
 def review_steps(display: str, *, pick: str | None = None,

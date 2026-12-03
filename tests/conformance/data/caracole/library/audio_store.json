@@ -73,7 +73,7 @@
   "no_name": "What is the file called? Its name is text.",
   "which": "Which upload? Its id is 16 hex.",
   "gone": "That upload is gone: it was left over an hour, or another file was chosen since. Choose it again.",
-  "not_in_book": "{song} isn't in the book any more.",
+  "not_in_book": "{song} isn't in the library any more.",
   "not_a_store": "{path} isn't a folder of caracole's own (a symbolic link, say): no audio file is kept there."
  },
  "statuses": {

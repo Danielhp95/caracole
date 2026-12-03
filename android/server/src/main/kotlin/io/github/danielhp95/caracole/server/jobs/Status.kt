@@ -116,7 +116,7 @@ object Status {
         "gtptabs" to "Fetching from gtptabs",
         "harptabs" to "Fetching from harptabs",
         "gametabs" to "Fetching from gametabs",
-        "pages" to "Writing the logbook page",
+        "pages" to "Writing the library page",
         "songbooks" to "Remaking its songbooks",
         "search" to "Searching LaCuerda",
         "audio" to "Getting the audio",
@@ -145,7 +145,7 @@ object Status {
     /** How each says it is done (status.py's _PEER_DONE). */
     internal val PEER_DONE = mapOf("sync" to "Shared", "peer-push" to "Taken", "peer-pull" to "Taken",
                                    INDEX_MERGE_KIND to "Merged")
-    internal const val WAITING = "waiting for the book"  // get.py's song stage while the lock is held
+    internal const val WAITING = "waiting for the library"  // get.py's song stage while the lock is held
 
     /** get.py's SHEET_FROM's words, a running sheet stage's line by its site. */
     internal val SHEET_LINES = listOf("from LaCuerda", "from UG", "from iReal Pro").associateWith { "Fetching $it" }
@@ -399,8 +399,8 @@ object Status {
         val stage = stages.firstOrNull { it.state == Job.RUNNING } ?: stages.firstOrNull { it.state == Job.WAITING }
             ?: return "Running…"
         val running = stage.state == Job.RUNNING
-        if (running && stage.detail.startsWith(WAITING)) return "Waiting for the book…"
-        if (stage.name == "song" && new) return "Adding to the book…"
+        if (running && stage.detail.startsWith(WAITING)) return "Waiting for the library…"
+        if (stage.name == "song" && new) return "Adding to the library…"
         if (running && stage.name == "sheet" && stage.detail in SHEET_LINES) return "${SHEET_LINES.getValue(stage.detail)}…"
         if (running && stage.name == "songbooks" && stage.detail.isNotEmpty()) return "Remaking songbook ${stage.detail}…"
         if (doing(stage)) return "${lines[stage.name] ?: stage.label} · ${stage.detail}…"
@@ -408,7 +408,7 @@ object Status {
     }
 
     /** Whether [stage] is a long one ([LONG_STAGES]) that says what it does while it runs, and not that it waits for
-     * the book (status.py's doing). */
+     * the library (status.py's doing). */
     internal fun doing(stage: Stage): Boolean =
         stage.state == Job.RUNNING && stage.name in LONG_STAGES && stage.detail.isNotEmpty() &&
             !stage.detail.startsWith(WAITING)

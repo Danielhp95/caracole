@@ -743,7 +743,7 @@ def pages_written(conn: sqlite3.Connection, library_dir: Path, parts: tuple[str,
 
 
 # What a server says for a library page it won't send (web/offline_routes.py): the Android app asks for it first.
-PAGE_REFUSED = ("This logbook page isn't the one we last wrote here (changed on a synced device, or not recorded "
+PAGE_REFUSED = ("This library page isn't the one we last wrote here (changed on a synced device, or not recorded "
                 "yet), so it isn't sent. caracole todo writes it again.")
 
 

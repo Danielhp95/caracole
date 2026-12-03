@@ -443,7 +443,7 @@ class LookupRunnersTest {
             // No page made after a block, as versions_cmd.py makes none: the queue's end skips the stages left.
             assertEquals(listOf("song" to "done", "version" to "skipped", "pdf" to "skipped", "pages" to "skipped"),
                          job.stages.map { it.name to it.state })
-            assertEquals("in the book", job.stages.first { it.name == "song" }.detail)
+            assertEquals("in the library", job.stages.first { it.name == "song" }.detail)
             assertEquals(words, job.stages.first { it.name == "version" }.detail)
             assertEquals(listOf(words), job.steps.single().output)  // its last line, said once it returned
             assertEquals(database.read { Songs.byKey(it, Normalize.identityKey("Radiohead", "Creep")) }!!.id, job.songId)

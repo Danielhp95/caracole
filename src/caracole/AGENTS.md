@@ -92,7 +92,7 @@ sitemaps list by bare ids alone, and the fetch their page.
   `StagedRun` (`_Pick`, `STAGES` song, lyrics, chords, pdf, pages) under the lock as asked for now, never in the
   lane; its client a lookup's (`make_client(..., interactive=True)`), 0 or 1 request:
   - song: by its identity key, the row of its `kept_search` (`--pick` its Nth, `--record` one of its rows: never a
-    record from the argument alone); refused not in the book, ignored, no search, one over a week, not listed;
+    record from the argument alone); refused not in the library, ignored, no search, one over a week, not listed;
   - lyrics: LRCLIB's from the search's cached answers (`/api/search`, its `/api/get`; `CachedAnswers`, no request),
     else `fetch_lrclib_record`; Megalobiz's `fetch_record`, AZLyrics' `fetch_azlyrics(page=)`. None now: skipped,
     nothing kept; off, cooling, spent, blocked: skipped, an error: failed (lyrics_search.py `stopped`'s words,
@@ -401,7 +401,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     job goes straight to the chords (`_sheet_to_make`, run.py `_skip_reason`, guarded as `_due` guards it: a record
     that won't read a refusal in its words), neither model run again.
   - Refused or failed at the chords, its words kept (`TranscribeResult.transcript_kept`, set as the chords begin,
-    taken back for a song that left the book): the command's "Transcript kept; no sheet made: …" (a refusal "… needs
+    taken back for a song that left the library): the command's "Transcript kept; no sheet made: …" (a refusal "… needs
     no sheet over its transcript now: …", `_still_due_its_sheet`; a failure auto-chords'), and "Transcript and sheet
     kept: …" for a bug after the sheet was made.
   - Each long stage says what it does as it runs (staged.py `_doing`, a running event each change): the vocals the

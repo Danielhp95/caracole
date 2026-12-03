@@ -35,7 +35,7 @@ import java.time.Instant
  * A request queued behind a long job of the phone's own that runs now ([behind]: the catalogues, a sync, an index
  * import, the render job…, the queue's one worker running it first) says which and how far it has got, the phone's
  * alone (Python never queues one): "Queued · after the site catalogues (Importing · Ultimate Guitar · 600,000 of
- * 1,521,145 tabs)", "Queued · after backing up the book", "Queued · 2 requests ahead, now the sync (Updating the
+ * 1,521,145 tabs)", "Queued · after backing up the library", "Queued · 2 requests ahead, now the sync (Updating the
  * indexes · Downloading the computer's indexes · 120 of 274 MB)" ([queuedBehind]). While that job lets the lookups
  * queued go first, it waits for none. It says so wherever its line is given [behind]: /jobs.json's views and the
  * page's controls ([view] with the queue), the Requests tab's lines and Try again's view (RequestsRoutes), and
@@ -219,7 +219,7 @@ object JobViews {
      * What a running job of the phone's own is doing, as a queued line says it, each thing once: a kind that counts its
      * name and what its line says, "the site catalogues (Importing · …)", "the phone's pages (Remaking pages · 3 of
      * 10)", its name alone before it has said anything; any other of PhoneKinds' its line alone, its first letter
-     * small, "backing up the book", "filing song.gp5"; a sync "the sync" and its running stage's line and words, "(Updating
+     * small, "backing up the library", "filing song.gp5"; a sync "the sync" and its running stage's line and words, "(Updating
      * the indexes · Downloading …)", a long stage's words once (its line says them: Status.LONG_STAGES); an index
      * import its name, and its words when it says any.
      */

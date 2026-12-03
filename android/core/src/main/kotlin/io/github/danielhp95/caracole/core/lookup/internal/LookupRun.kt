@@ -133,7 +133,7 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
         }
         this.length = length
         try {
-            val song = Songs.byId(db, songId) ?: return result().copy(refused = "no song $songId in the book")
+            val song = Songs.byId(db, songId) ?: return result().copy(refused = "no song $songId in the library")
             found = song
             songId(song)
             stage("lyrics", ::lyrics)
@@ -254,7 +254,7 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
         }
         if (!request.tab.isNullOrEmpty()) refuseAnUnusedKind(request.tab)
         var song = Songs.byKey(db, key)
-        var said = "in the book"
+        var said = "in the library"
         if (song == null) {
             song = try {
                 lookup.store.add(db, request.artist, request.title, request.album, request.durationMs,

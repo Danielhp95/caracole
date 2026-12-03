@@ -112,7 +112,7 @@ def test_a_song_gone_from_the_library_is_missing_with_no_id(conn, cfg):
     make_songbook(songbooks_file(cfg.library_dir), "Gig", ["Radiohead - Creep", "Pixies - Debaser"])
     debaser = books_of(page(conn, cfg))[0]["set"][1]
     assert (debaser["title"], debaser["artist"], debaser["id"], debaser["missing"], debaser["get"]) == (
-        "Debaser", "Pixies", None, "not in the logbook", False)
+        "Debaser", "Pixies", None, "not in the library", False)
     assert debaser["key"] == "pixies/debaser"  # its entry's
 
 

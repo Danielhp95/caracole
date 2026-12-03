@@ -506,7 +506,7 @@ def test_the_cases_meet_what_they_name(made):
         by_status.setdefault(out["status"], set()).add(out.get("title", ""))
     # A page, the bundle, and every refusal the routes make: Power Tab, past 8 MiB, not a file caracole keeps.
     assert by_status[200] == {""}
-    assert {"Not a tab file", "A Power Tab file", "Not in the book", "Not found"} <= by_status[404]
+    assert {"Not a tab file", "A Power Tab file", "Not in the library", "Not found"} <= by_status[404]
     assert by_status[413] == {"Too large"} and by_status[400] == {"Not an address"}
     assert by_status[503] == {"No alphaTab here"} and by_status[303] == {""}
     pages = [out for (target, _), out in routes.items() if out["status"] == 200 and target.startswith("/guitar")]
@@ -520,8 +520,8 @@ def test_the_cases_meet_what_they_name(made):
         assert routes[(guitar_target(asked), True)]["status"] == 200
         moved = routes[(guitar_target(asked), False)]
         assert moved["status"] == 303 and ["Location", "/" + quote(asked)] in moved["headers"]
-    named = {out["message"] for (target, _), out in routes.items() if out.get("title") == "Not in the book"}
-    assert "That tab is gone from the book. Tonight's run fetches it again." in named
+    named = {out["message"] for (target, _), out in routes.items() if out.get("title") == "Not in the library"}
+    assert "That tab is gone from the library. Tonight's run fetches it again." in named
     sizes = {target: out["status"] for (target, alpha), out in routes.items() if alpha}
     assert sorted(s for t, s in sizes.items() if "%2FText+" in t) == [200, 404, 413]
     refused = [out for (target, alpha), out in routes.items()

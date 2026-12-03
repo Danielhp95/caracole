@@ -21,7 +21,7 @@ the job and what the library knows of its song:
   "Match · not on UG", drawn plain (``plain``: over, and no failure, as the sheet may come from LaCuerda); Sheet no
   site until it asks one, then the one it asks (its running detail, get.py's ``SHEET_FROM``: "Sheet LaCuerda"),
   and once done where the song's sheet came from (``SongFacts.sheet_from``), never guessed. Each says what it found
-  (``Chip.found``, ``_found``): its stages' words, those done as they said them ("in the book", "tab 1 from Ultimate
+  (``Chip.found``, ``_found``): its stages' words, those done as they said them ("in the library", "tab 1 from Ultimate
   Guitar"), one that failed as the outcome words it where it can ("Ultimate Guitar answered 502. The sheet waits
   until tonight."), joined by " · "; nothing for a plain step, a skipped one or one that waits, nor from a stage
   the server cut off, whose words are what it said while it ran.
@@ -48,8 +48,8 @@ the job and what the library knows of its song:
 - **Progress** (``progress``), for the library page: a lookup's steps, a bar on the song's line (or a search
   result's row) while it runs, with the step in hand (``_in_hand``: the one that runs, else the first that
   waits, between two steps, else the last), its place ``at`` and ``count``, "3 of 7", its place among every
-  step the lookup has from its start, so the count only rises, and ``waits`` while that step waits for the book
-  (a nightly run holds caracole's lock: "Waiting for the book · 1 of 7"); once it ends Ready they fold away, as
+  step the lookup has from its start, so the count only rises, and ``waits`` while that step waits for the library
+  (a nightly run holds caracole's lock: "Waiting for the library · 1 of 7"); once it ends Ready they fold away, as
   the song's line opens its sheet itself; ended otherwise they stay, to show which step stopped, ``at`` and ``count``
   naming the first that failed, none when none did. While a long stage runs (status.py's ``LONG_STAGES``: a
   transcription's vocals, words and chords, a sheet from a YouTube video's audio and chords), ``doing``, what it says
@@ -414,7 +414,7 @@ def progress(job: Job, line: Line, facts: SongFacts | None, *, now: datetime | N
     step in hand (``_in_hand``): its place, ``at``, and ``count``, "3 of 7", its place among them all, so the count only
     rises; ``doing``, right after them, what that step's stage says it does while it runs, a long one
     (status.py ``doing``: "1:20 of 3:45"), which the page says after its place; and ``waits``, true, while
-    that step waits for the book (``_waits_for_the_book``: a nightly run holds caracole's lock), which the page says
+    that step waits for the library (``_waits_for_the_book``: a nightly run holds caracole's lock), which the page says
     in place of its name, the step drawn waiting.
     Nothing (an empty dict) for a request that runs no lookup, one queued or cancelled, and one whose ``line``
     (status.py's) says Ready: its steps fold away, as its song's line opens the sheet. Ended otherwise, its steps
@@ -440,8 +440,8 @@ def progress(job: Job, line: Line, facts: SongFacts | None, *, now: datetime | N
 
 
 def _waits_for_the_book(stages: list[Stage]) -> bool:
-    """Whether the stage that runs waits for the book, a nightly run holding caracole's lock: its detail begins as
-    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the book…"; the step in hand is that stage's
+    """Whether the stage that runs waits for the library, a nightly run holding caracole's lock: its detail begins as
+    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the library…"; the step in hand is that stage's
     (the song's, a lookup's, a sheet from a YouTube video's and a transcription's)."""
     stage = next((s for s in stages if s.state == "running"), None)
     return stage is not None and stage.detail.startswith(_WAITING)

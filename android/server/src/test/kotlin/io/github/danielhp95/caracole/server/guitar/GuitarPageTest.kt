@@ -155,7 +155,7 @@ class GuitarPageTest {
         library(alphaTab = at, state = "library/caracole tests") { test, path ->
             val refused = test.get(target(path))
             assertEquals(404, refused.status)
-            assertEquals(JsonPrimitive("That Guitar Pro file is gone from the book. Tonight's run " +
+            assertEquals(JsonPrimitive("That Guitar Pro file is gone from the library. Tonight's run " +
                                        "fetches it again, or files it from the inbox."), refused.data?.get("error"))
         }
     }
@@ -194,7 +194,7 @@ class GuitarPageTest {
             for (other in listOf("Traditional/Greensleeves/sheet.html", "Traditional/Greensleeves/guitar-2.gp")) {
                 val refused = test.get(target(other))
                 assertEquals(404, refused.status, other)
-                assertEquals(JsonPrimitive("Not a Guitar Pro file or a guitar tab in the book."), refused.data?.get("error"))
+                assertEquals(JsonPrimitive("Not a Guitar Pro file or a guitar tab in the library."), refused.data?.get("error"))
             }
         }
     }

@@ -416,7 +416,7 @@ def test_a_versions_progress_is_its_jobs_stages_as_a_lookups_is(conn, cfg):
 
     def runner(args, emit):
         if args[0] == "versions" and args[1].startswith("--keep="):
-            emit(progress_line({"stage": "song", "state": "done", "detail": "in the book"}))
+            emit(progress_line({"stage": "song", "state": "done", "detail": "in the library"}))
             emit(progress_line({"stage": "version", "state": "running", "detail": ""}))
             seen["keep"] = (queue.job(1).stages, job_line(queue.job(1), None))
             emit(progress_line({"stage": "version", "state": "skipped", "detail": "budget spent; nothing kept"}))

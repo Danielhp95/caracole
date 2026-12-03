@@ -3377,7 +3377,7 @@ def test_the_fold_button_draws_nothing_and_is_named_more_for_the_song(conn, cfg,
 BADGES_AND_KEYS = """
 (() => {
   const hit = window.caracole.resultRow({ dense: true, title: "Take It Easy", sources: ["ug", "lacuerda", "gtptabs"],
-    badges: [{ kind: "found", text: "In your logbook" }, { kind: "instrument harmonica", text: "Harmonica" }],
+    badges: [{ kind: "found", text: "In your library" }, { kind: "instrument harmonica", text: "Harmonica" }],
     facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
   hit.classList.add("hit");
   document.querySelector("#list section.artist .lines").appendChild(hit);
@@ -3403,7 +3403,7 @@ def test_a_badge_never_covers_the_key_column(conn, cfg, tmp_path, width):
     path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), BADGES_AND_KEYS))
     boxes = attribute_of(dump_dom(path, tmp_path, size=f"{width},900"), "data-boxes")
     badges = boxes["badges"]
-    assert sorted(b["text"] for b in badges) == ["Harmonica", "In your logbook", "Needs review"], boxes
+    assert sorted(b["text"] for b in badges) == ["Harmonica", "In your library", "Needs review"], boxes
     [key] = boxes["keys"]
     for b in badges:
         left, right, _, _ = b["box"]
@@ -3418,7 +3418,7 @@ def test_a_badge_never_covers_the_key_column(conn, cfg, tmp_path, width):
 MARKS_DRAWN = "(() => {" + cards.KIT + """
   const hit = window.caracole.resultRow({ dense: true, title: "Take It Easy",
     sources: ["ug", "lacuerda", "gtptabs", "harptabs", "gametabs"],
-    badges: [{ kind: "found", text: "In your logbook" }], facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
+    badges: [{ kind: "found", text: "In your library" }], facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
   hit.classList.add("hit");
   (document.querySelector("#list section.artist .lines") || document.querySelector("#list .lines")).appendChild(hit);
   const box = (n) => { const b = n.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };

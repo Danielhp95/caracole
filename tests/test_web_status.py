@@ -3,7 +3,7 @@
 from caracole.web.jobs import Job, Step
 from caracole.web.status import Line, SongFacts, details_href, job_line, song_line
 
-FETCH = [("Adding to the book", ("add", "--", "Radiohead", "Creep")),
+FETCH = [("Adding to the library", ("add", "--", "Radiohead", "Creep")),
          ("Matching", ("match",)),
          ("Fetching from UG", ("fetch", "--song=Radiohead - Creep")),
          ("Making the PDF", ("render",))]
@@ -46,7 +46,7 @@ def test_a_removal_says_removing_while_it_runs_then_removed():
         made.song_key = REMOVING + "radiohead/creep"
         return made
 
-    assert job_line(removal("running", ["running"]), None) == Line("running", "Removing from the book…")
+    assert job_line(removal("running", ["running"]), None) == Line("running", "Removing from the library…")
     # Its song is gone once it is done: that is what it did, not a request that added the song.
     assert job_line(removal("done", ["done"]), None) == Line("removed", "Removed")
     failed = removal("failed", ["failed"])
@@ -232,8 +232,8 @@ def lookup_job(state="running", stages=None):
 def test_a_running_lookup_says_its_running_stage_as_a_steps_label_would():
     # One `caracole get` does what match, fetch and render did: the card still says which part runs.
     assert job_line(lookup_job(), SongFacts()) == Line("running", "Finding the song…")
-    assert job_line(lookup_job(), None) == Line("running", "Adding to the book…")  # a song new to the library
-    sheet = lookup_job(stages={"song": ("done", "in the book"), "match": ("done", "matched to radiohead/creep"),
+    assert job_line(lookup_job(), None) == Line("running", "Adding to the library…")  # a song new to the library
+    sheet = lookup_job(stages={"song": ("done", "in the library"), "match": ("done", "matched to radiohead/creep"),
                                "sheet": ("running", "")})
     assert job_line(sheet, None) == Line("running", "Fetching from UG…")
     pdf = lookup_job(stages={"song": ("done", ""), "match": ("done", ""), "sheet": ("done", ""),
@@ -248,7 +248,7 @@ def test_a_lookups_sheet_stage_says_lacuerda_while_it_asks_lacuerda_for_the_shee
     # says so (get.py's SHEET_FROM), and Ultimate Guitar's again once the stage turns to it.
     from caracole.get import SHEET_FROM
 
-    before = {"song": ("done", "in the book"), "match": ("done", "matched to radiohead/creep")}
+    before = {"song": ("done", "in the library"), "match": ("done", "matched to radiohead/creep")}
     lacuerda = lookup_job(stages={**before, "sheet": ("running", SHEET_FROM["lacuerda"])})
     assert job_line(lacuerda, None) == Line("running", "Fetching from LaCuerda…")
     back = lookup_job(stages={**before, "sheet": ("running", SHEET_FROM["ug"])})
@@ -263,9 +263,9 @@ def test_a_lookup_remaking_a_songbook_names_it():
 
 
 def test_a_lookup_waiting_for_the_lock_says_so():
-    waiting = lookup_job(stages={"song": ("running", "waiting for the book (pid 42: run); a fetch goes first "
+    waiting = lookup_job(stages={"song": ("running", "waiting for the library (pid 42: run); a fetch goes first "
                                                      "at its next pause")})
-    assert job_line(waiting, None).text == "Waiting for the book…"
+    assert job_line(waiting, None).text == "Waiting for the library…"
 
 
 def test_a_refused_lookup_says_why_in_its_stages_words():
@@ -295,13 +295,13 @@ def youtube_job(state="running", stages=None):
 
 
 def test_a_sheet_from_youtube_says_its_running_stage():
-    lines = {"song": "Adding to the book…", "audio": "Getting the audio…",
+    lines = {"song": "Adding to the library…", "audio": "Getting the audio…",
              "lyrics": "Fetching lyrics…", "chords": "Working out the chords…",
              "pdf": "Making the PDF…"}
     for name, text in lines.items():
         assert job_line(youtube_job(stages={name: ("running", "")}), None) == Line("running", text)
-    waiting = youtube_job(stages={"song": ("running", "waiting for the book (pid 9: run)")})
-    assert job_line(waiting, None).text == "Waiting for the book…"
+    waiting = youtube_job(stages={"song": ("running", "waiting for the library (pid 9: run)")})
+    assert job_line(waiting, None).text == "Waiting for the library…"
 
 
 def test_a_sheet_from_youtube_is_ready_once_its_chords_are_made():
@@ -337,18 +337,18 @@ def test_a_transcription_says_its_running_stage():
     song = SongFacts()  # a song of the library: a transcription never adds one
     lines = {"song": "Finding the song…", "vocals": "Finding where the singing is…",
              "words": "Transcribing the lyrics…", "chords": "Working out the chords…", "pdf": "Making the PDF…",
-             "pages": "Writing the logbook page…"}
+             "pages": "Writing the library page…"}
     for name, text in lines.items():
         assert job_line(transcribe_job(stages={name: ("running", "")}), song) == Line("running", text)
-    waiting = transcribe_job(stages={"song": ("done", "in the book"),
-                                     "vocals": ("running", "waiting for the book (pid 9: run)")})
-    assert job_line(waiting, song).text == "Waiting for the book…"
+    waiting = transcribe_job(stages={"song": ("done", "in the library"),
+                                     "vocals": ("running", "waiting for the library (pid 9: run)")})
+    assert job_line(waiting, song).text == "Waiting for the library…"
 
 
 def test_a_long_stage_says_how_far_it_is_on_the_line():
     # The models take minutes (half an hour on a CPU): a line that never moves reads as no progress. The long stages
     # (status.LONG_STAGES) put what they say while they run after their line; any other stage's running words stay
-    # its own, and a wait for the book is said as ever.
+    # its own, and a wait for the library is said as ever.
     from caracole.web.status import LONG_STAGES
 
     assert LONG_STAGES == ("audio", "vocals", "words", "chords", "index", "mirror", "merge", "render")
@@ -363,10 +363,10 @@ def test_a_long_stage_says_how_far_it_is_on_the_line():
     assert job_line(youtube_job(stages={"song": ("done", ""), "audio": ("running", "downloading the video's audio")}),
                     song).text == "Getting the audio · downloading the video's audio…"
     assert job_line(youtube_job(stages={"lyrics": ("running", "from LRCLIB")}), song).text == "Fetching lyrics…"
-    waiting = transcribe_job(stages={"vocals": ("running", "waiting for the book (pid 9: run)")})
-    assert job_line(waiting, song).text == "Waiting for the book…"
+    waiting = transcribe_job(stages={"vocals": ("running", "waiting for the library (pid 9: run)")})
+    assert job_line(waiting, song).text == "Waiting for the library…"
     # Between two stages, the next one's line, with nothing it said yet.
-    assert job_line(transcribe_job(stages={"song": ("done", "in the book"), "vocals": ("done", "sung")}),
+    assert job_line(transcribe_job(stages={"song": ("done", "in the library"), "vocals": ("done", "sung")}),
                     song).text == "Transcribing the lyrics…"
 
 
@@ -394,7 +394,7 @@ def test_a_syncs_take_s_and_a_merges_long_stages_say_what_they_do_on_the_line():
 
 
 def test_it_is_ready_once_its_chords_are_made():
-    every = {"song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+    every = {"song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
              "words": ("done", "212 words in 31 lines (es), 3 dropped"),
              "chords": ("done", "chords over the transcribed lyrics"), "pdf": ("done", "made"),
              "pages": ("done", "")}
@@ -504,7 +504,7 @@ def lyrics_pick_job(state="running", stages=None, *, output=()):
                stages=[Stage(name, label, *said.get(name, ("waiting", ""))) for name, label in STAGES])
 
 
-TAKEN = {"song": ("done", "in the book; its last search's lrclib:28399373"),
+TAKEN = {"song": ("done", "in the library; its last search's lrclib:28399373"),
          "lyrics": ("done", f"timed lyrics from LRCLIB: {YEREN} (野人, 3:46); in place of AZLyrics' plain lyrics"),
          "chords": ("done", "chords over the lyrics"), "pdf": ("done", "made"), "pages": ("done", "")}
 OPEN = SongFacts(sheet="%E5%AD%9F%E7%BB%B4%E6%9D%A5/%E9%87%8E%E4%BA%BA/sheet%20%28auto%29.html")
@@ -512,7 +512,7 @@ OPEN = SongFacts(sheet="%E5%AD%9F%E7%BB%B4%E6%9D%A5/%E9%87%8E%E4%BA%BA/sheet%20%
 
 def test_a_lyrics_pick_is_ready_once_its_lyrics_are_kept():
     lines = {"song": "Finding the song…", "lyrics": "Fetching lyrics…", "chords": "Working out the chords…",
-             "pdf": "Making the PDF…", "pages": "Writing the logbook page…"}
+             "pdf": "Making the PDF…", "pages": "Writing the library page…"}
     for name, text in lines.items():
         assert job_line(lyrics_pick_job(stages={name: ("running", "")}), SongFacts()) == Line("running", text)
     assert job_line(lyrics_pick_job("done", TAKEN), OPEN) == Line("ready", "Ready", ("Open", OPEN.sheet))

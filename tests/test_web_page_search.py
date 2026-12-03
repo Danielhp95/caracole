@@ -53,7 +53,7 @@ class FakeGet:
         try:
             stage("song", "running")
             sync_wanted(conn, self.cfg.wanted_file, datetime.now(UTC))
-            stage("song", "done", "in the book")
+            stage("song", "done", "in the library")
             stage("sheet", "running")
             time.sleep(0.3)  # long enough for the page to show it
             song = find_song(conn, override_key(f"{args[-2]} - {args[-1]}"))
@@ -766,7 +766,7 @@ def test_a_song_of_yours_keeps_its_buttons_and_a_removed_songs_name_asks_for_not
 
 # What each line of the results looks like, read from the page: whether it is a song you have, its name's colour and
 # weight against the page's own (--text, --muted), the wash behind it and the edge (--accent at --have-tint), and the
-# width of its "In your logbook" pill, which a song you have shows to a screen reader alone.
+# width of its "In your library" pill, which a song you have shows to a screen reader alone.
 HAVE = """
 (() => {
   const probe = (css) => { const p = document.createElement('i'); p.style.cssText = css; document.body.appendChild(p);

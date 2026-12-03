@@ -38,7 +38,7 @@ from caracole.get import LIBRARY_PAGE, NO_PDFS, PAGES_MADE, Progress, readable_f
 
 log = logging.getLogger(__name__)
 
-LEFT = "{display} left the book while {making} (removed, or merged into a song of the same name)"  # _song_again
+LEFT = "{display} left the library while {making} (removed, or merged into a song of the same name)"  # _song_again
 BUG = "a bug in caracole: {error}"  # a stage that raised: ``{error}`` its type and its words
 CANT_RUN = "auto-chords can't run here ({error})"  # the chords stage's failure of the models' setup
 CANT_READ = "auto-chords can't read the audio"  # its failure of audio the models can't read
@@ -80,7 +80,7 @@ class StagedRun:
     ``now`` the run's time."""
 
     STAGES: tuple[tuple[str, str], ...] = ()
-    MAKING = "its sheet was made"  # what the job was doing, for a song that left the book meanwhile
+    MAKING = "its sheet was made"  # what the job was doing, for a song that left the library meanwhile
 
     def __init__(self, cfg: Config, progress: Progress, result: StagedResult, *, runner: Callable = subprocess.run,
                  recognizer: Any = None, beats_fn: Any = None, now: datetime | None = None,
@@ -116,7 +116,7 @@ class StagedRun:
         self._report(name, "running")
         try:
             out = run()
-        except _Stop:  # the song left the book: the job ends there (``_run``)
+        except _Stop:  # the song left the library: the job ends there (``_run``)
             raise
         except Exception as e:  # a bug: say so, and leave the stages after it
             log.error("The %s stage failed: %s: %s. That's a bug in caracole; its traceback follows.", name,
@@ -283,7 +283,7 @@ class StagedRun:
         self._report("song", "running")
 
         def waiting(holder: str) -> None:
-            self.progress.stage("song", "running", f"waiting for the book ({holder})")
+            self.progress.stage("song", "running", f"waiting for the library ({holder})")
 
         try:
             with exclusive(self.cfg, what, interactive=True, on_wait=waiting):
@@ -299,7 +299,7 @@ class StagedRun:
                         self._report("song", "done", self.find_song())
                         for name, _ in self.STAGES[1:]:
                             self.stage(name, getattr(self, name))
-                    except _Stop as e:  # refused, or the song left the book as this one let a lookup have the lock
+                    except _Stop as e:  # refused, or the song left the library as this one let a lookup have the lock
                         self._refuse(str(e))
                         return
         finally:

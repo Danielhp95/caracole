@@ -1,0 +1,167 @@
+"""One name for each thing in every string a person reads (the clean design's section 6).
+
+``said`` reads the strings a person may read: a Python module's string constants (an f-string's parts too) but its
+docstrings and other bare strings, a JS or Kotlin file's literals outside its comments, an HTML file's text and its
+``aria-label``, ``title``, ``placeholder`` and ``alt`` values, and strings.xml's texts. Each rule of ``RULES`` names an
+old word that none of them may say. Code identifiers, routes, JSON keys, CLI names and comments keep their names: the
+test reads none of them.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from collections.abc import Iterator
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SAID = ("src/caracole/**/*.py", "src/caracole/**/*.js", "src/caracole/**/*.html",
+        "android/*/src/main/kotlin/**/*.kt", "android/app/src/main/res/values/strings.xml")
+PAGES = ("src/caracole/library_assets/*", "src/caracole/web/*", "src/caracole/library_page.py",
+         "android/server/src/main/kotlin/**/*.kt", "android/app/src/main/kotlin/**/*.kt",
+         "android/app/src/main/res/values/strings.xml")
+
+RULES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
+}
+
+_ATTRIBUTES = ("aria-label", "title", "placeholder", "alt")
+
+
+def _python(text: str) -> Iterator[tuple[int, str]]:
+    tree = ast.parse(text)
+    bare = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in bare:
+            yield node.lineno, node.value
+
+
+def _literals(text: str, quotes: str, raw: bool) -> Iterator[tuple[int, str]]:
+    """The string literals of a JS (``quotes`` with ' and `) or Kotlin (with \"\"\", ``raw``) file, outside comments.
+
+    A `"` or `'` literal ends at its line's end at the latest, so a quote in a regular expression costs that line
+    alone; a line whose stripped start is `//`, `*` or `/*` holds no literal."""
+    lines = text.split("\n")
+    i = 0
+    in_block = False
+    open_quote: str | None = None  # a ` or \"\"\" literal that runs on from an earlier line
+    start, parts = 0, []
+    while i < len(lines):
+        line, j = lines[i], 0
+        if open_quote is None and not in_block and line.strip().startswith(("//", "*", "/*")):
+            in_block = line.strip().startswith("/*") and "*/" not in line
+            i += 1
+            continue
+        while j < len(line):
+            if in_block:
+                end = line.find("*/", j)
+                if end < 0:
+                    j = len(line)
+                    continue
+                in_block, j = False, end + 2
+                continue
+            if open_quote is not None:
+                end = j
+                while end < len(line):
+                    if line.startswith(open_quote, end):
+                        break
+                    end += 2 if line[end] == "\\" and open_quote == "`" else 1
+                if end >= len(line):
+                    parts.append(line[j:])
+                    j = len(line)
+                    continue
+                parts.append(line[j:end])
+                yield start, "\n".join(parts)
+                open_quote, parts, j = None, [], end + len(open_quote)
+                continue
+            if line.startswith("//", j):
+                break
+            if line.startswith("/*", j):
+                in_block, j = True, j + 2
+                continue
+            if raw and line.startswith('"""', j):
+                open_quote, start, parts, j = '"""', i + 1, [], j + 3
+                continue
+            c = line[j]
+            if c == "`" and "`" in quotes:
+                open_quote, start, parts, j = "`", i + 1, [], j + 1
+                continue
+            if c in quotes and c != "`":
+                end = j + 1
+                while end < len(line) and line[end] != c:
+                    end += 2 if line[end] == "\\" else 1
+                yield i + 1, line[j + 1:end]
+                j = end + 1
+                continue
+            j += 1
+        i += 1
+
+
+class _Html(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.found: list[tuple[int, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if name in _ATTRIBUTES and value:
+                self.found.append((self.getpos()[0], value))
+
+    handle_startendtag = handle_starttag
+
+    def handle_data(self, data: str) -> None:
+        if data.strip():
+            self.found.append((self.getpos()[0], data))
+
+
+def _html(text: str) -> Iterator[tuple[int, str]]:
+    parser = _Html()
+    parser.feed(text)
+    parser.close()
+    yield from parser.found
+
+
+def _strings_xml(text: str) -> Iterator[tuple[int, str]]:
+    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
+    for m in re.finditer(r"<(string|item)\b[^>]*>(.*?)</\1>", text, flags=re.S):
+        yield text.count("\n", 0, m.start(2)) + 1, m.group(2)
+
+
+def said(path: Path) -> Iterator[tuple[int, str]]:
+    """Each string a person may read in ``path``, with the line it starts on."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".py":
+        yield from _python(text)
+    elif path.suffix == ".js":
+        yield from _literals(text, "\"'`", raw=False)
+    elif path.suffix == ".kt":
+        yield from _literals(text, '"', raw=True)
+    elif path.suffix == ".html":
+        yield from _html(text)
+    elif path.suffix == ".xml":
+        yield from _strings_xml(text)
+
+
+@pytest.mark.parametrize("rule", sorted(RULES))
+def test_no_string_a_person_reads_says_an_old_word(rule: str) -> None:
+    pattern, globs = RULES[rule]
+    hits = [f"{path.relative_to(ROOT)}:{line}: {text}" for glob in globs for path in sorted(ROOT.glob(glob))
+            if path.is_file() for line, text in said(path) if re.search(pattern, text)]
+    assert hits == [], "\n".join(hits)
+
+
+def test_said_reads_strings_not_comments_or_docstrings(tmp_path: Path) -> None:
+    pattern = RULES["library"][0]
+
+    def hits(name: str, text: str) -> list[int]:
+        path = tmp_path / name
+        path.write_text(text, encoding="utf-8")
+        return [line for line, said_text in said(path) if re.search(pattern, said_text)]
+
+    assert hits("a.py", '"""The logbook."""\n# logbook\nX = f"in the {where} logbook"\n') == [3]
+    assert hits("a.kt", '// the book\nval s = "the book"\n') == [2]
+    assert hits("a.html", '<!-- logbook -->\n<a title="logbook">x</a>\n') == [2]

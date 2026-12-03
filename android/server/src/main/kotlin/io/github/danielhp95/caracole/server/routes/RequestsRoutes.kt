@@ -175,7 +175,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
     }
 
     private fun gone() = Refused(404, "No such request", "caracole serve no longer remembers that entry. Ask again " +
-                                                         "from the logbook.")
+                                                         "from the library.")
 
     private fun notOver() = Refused(409, "Not over yet", "Still queued or running.")
 
@@ -190,6 +190,6 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
 
         /** Why a request of the phone's own read back from the history can't be tried again (the phone's words:
          * caracole serve's requests are all commands, which it always can). */
-        const val NOT_REPEATABLE = "The phone ran that itself: nothing left to run again. Ask again from the logbook."
+        const val NOT_REPEATABLE = "The phone ran that itself: nothing left to run again. Ask again from the library."
     }
 }

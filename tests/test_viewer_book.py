@@ -30,7 +30,7 @@ SONGS = [
     BookSong("Synthetic Test Song", "The Placeholders", cho=UG_CHO, id="aaaa"),
     BookSong("Hysteria", "Muse", missing="no sheet yet", id="bbbb"),
     BookSong("Minor Song", "Others", cho=MINOR, key="Am", key_source="tab", transpose=2, id="cccc"),
-    BookSong("Removed Song", "Gone Band", missing="not in the logbook", id="dddd"),
+    BookSong("Removed Song", "Gone Band", missing="not in the library", id="dddd"),
     BookSong("斑马斑马", "宋冬野", cho=ZH, id="eeee"),
 ]
 
@@ -67,7 +67,7 @@ def test_the_contents_list_every_song_in_order_and_name_the_missing_ones():
     assert titles == ["Synthetic Test Song", "Hysteria", "Minor Song", "Removed Song", "斑马斑马"]
     assert re.findall(r'<a class="row" href="#song-(\d+)"', toc) == ["1", "3", "5"]
     missing = re.findall(r'<li class="missing">(.*?)</li>', toc, re.DOTALL)
-    assert len(missing) == 2 and "Missing · no sheet yet" in missing[0] and "Missing · not in the logbook" in missing[1]
+    assert len(missing) == 2 and "Missing · no sheet yet" in missing[0] and "Missing · not in the library" in missing[1]
     assert "href" not in "".join(missing)  # nothing to open
 
 
@@ -170,7 +170,7 @@ def test_the_contents_give_each_songs_key_and_capo_under_its_title():
         "1 | Synthetic Test Song | The Placeholders · G · capo 2",  # its sheet's key and capo
         "2 | Hysteria | Muse | Missing · no sheet yet",
         "3 | Minor Song | Others · Bm",  # in Am, up 2: its [transpose], the key the viewer opens it in
-        "4 | Removed Song | Gone Band | Missing · not in the logbook",
+        "4 | Removed Song | Gone Band | Missing · not in the library",
         "5 | 斑马斑马 | 宋冬野 · C",  # estimated from its chords
     ]
     first = re.search(r'<span class="a">(.*?)</span>(?=</a>)', contents(html)).group(1)

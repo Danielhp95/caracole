@@ -199,7 +199,7 @@ class JobViewsTest {
         fun spec(kind: PhoneKinds.Kind, display: String) =
             JobSpec(kind.title, kind.key + display, kind.kind, listOf(kind.stage), display = display) {}
         val backup = PhoneKinds.BACKUP
-        assertEquals("Queued · after backing up the book", behind(spec(backup, "A backup (daily)"), backup.running))
+        assertEquals("Queued · after backing up the library", behind(spec(backup, "A backup (daily)"), backup.running))
         val inbox = PhoneKinds.INBOX
         assertEquals("Queued · after filing song.gp5",
                      behind(spec(inbox, "song.gp5"), PhoneKinds.fill(inbox.running, "name" to "song.gp5")))
@@ -510,7 +510,7 @@ class JobViewsTest {
             CompletableDeferred<Unit>().await()
         }
         runCurrent()
-        assertEquals(Line("running", "Backing up the book…"), JobViews.line(queue.job(backing.id)!!))
+        assertEquals(Line("running", "Backing up the library…"), JobViews.line(queue.job(backing.id)!!))
     }
 
     @Test fun theSiteCataloguesSayWhatTheyDoTheirDateAndWhyNot() = runTest {
@@ -677,7 +677,7 @@ class JobViewsTest {
         assertEquals(listOf(Chip("Match", "done", "Ultimate Guitar", "accepted"), Chip("Sheet", "failed", "LaCuerda")),
                      Outcomes.steps(cut).subList(1, 3))
         // The song new to the library, its song stage adds it, as caracole add would.
-        assertEquals("Adding to the book…", Status.jobLine(fakeRunningSong(queue.job(job.id)!!), null).text)
+        assertEquals("Adding to the library…", Status.jobLine(fakeRunningSong(queue.job(job.id)!!), null).text)
         gate.complete(Unit)
     }
 
@@ -685,7 +685,7 @@ class JobViewsTest {
         val held = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         val commands = Commands(mapOf("get" to CommandRunner { _, context ->
-            context.stage("song", "running", "waiting for the book (pid 42: run); a fetch goes first at its next pause")
+            context.stage("song", "running", "waiting for the library (pid 42: run); a fetch goes first at its next pause")
             held.await()
             context.stage("song", "done")
             context.stage("match", "running")
@@ -698,7 +698,7 @@ class JobViewsTest {
         runCurrent()
         val now = queue.job(job.id)!!.startedAt!!.plusSeconds(5)
         val view = JobViews.view(queue.job(job.id)!!, queue, facts = SongFacts(), now = now)
-        assertEquals("Waiting for the book…", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals("Waiting for the library…", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(listOf("at", "count", "waits"), view.keys.filter { it in setOf("at", "count", "waits") })
         assertEquals(JsonPrimitive("1 of 7"), view["count"])
         assertEquals(JsonPrimitive(true), view["waits"])
