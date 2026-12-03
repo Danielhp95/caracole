@@ -171,8 +171,8 @@ a.tile-source:hover { background: var(--raised); }
 .foot form, .foot .actions { margin: 0; }
 /* In place the card keeps 8 px on its right (its padding, above), so a 360 px phone's foot is 290: the marks take that
    padding (their margin box 8 px narrower, their targets still 22 at a 24 px pitch), so the 298 px row fits inside the
-   card's own box, nothing of it past the card's edges. The pane's card has room. */
-.line > .line-panel.song-card > .foot > .foot-sites { margin-right: -8px; }
+   card's own box, nothing of it past the card's edges. The pane's card (library.css, 14 px a side) has room. */
+.line-panel.song-card:not(#card-pane > *) > .foot > .foot-sites { margin-right: -8px; }
 .foot .btn svg.glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); margin-right: calc(7 * var(--sp)); color: var(--muted); }
 .foot .btn.icon { justify-content: center; width: calc(44 * var(--sp)); min-width: calc(44 * var(--sp));
   height: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; border-color: transparent;
