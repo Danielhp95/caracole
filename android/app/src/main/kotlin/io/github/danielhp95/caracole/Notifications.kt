@@ -10,12 +10,17 @@ import androidx.core.app.NotificationManagerCompat
 
 /**
  * The app's notification channels but the alerts' (AndroidAlerts'): [JOBS], for the work the phone's caracole does in
- * the foreground (its job queue's: SyncService), and [SYNCS], the unattended sync's word of the conflicts it left
- * ([conflictsLeft]).
+ * the foreground (its job queue's: SyncService), [SYNCS], the unattended sync's word of the conflicts it left
+ * ([conflictsLeft]), and [SHARES], what a file shared to the app came to while the library page wasn't in front
+ * ([shared]).
  */
 object Notifications {
     const val JOBS = "jobs"
     const val SYNCS = "syncs"
+    const val SHARES = "shares"
+
+    /** The first of the shares' notifications: a share's files are SHARED, SHARED + 1, … */
+    const val SHARED = 6000
 
     /** The conflicts' notification: one, replaced by the next sync's, taken back by one that left none. */
     const val CONFLICTS = 4
@@ -57,6 +62,40 @@ object Notifications {
             .build()
         try {
             manager.notify(CONFLICTS, notification)
+        } catch (_: SecurityException) {
+            // The right to notify taken back meanwhile: nothing is said.
+        }
+    }
+
+    /**
+     * A file shared to the app answered ([answer]: "Filed in Greensleeves", its file's name) as notification [id], on
+     * [SHARES]; where it was filed for a song, its button Open the song opens the library page at the song's card
+     * ([LibraryAt.EXTRA] "song:<id>"). A tap elsewhere opens the library. Nothing when the owner took the right to
+     * notify back.
+     */
+    fun shared(context: Context, id: Int, answer: ShareAnswer) {
+        made(context, SHARES, R.string.shares_channel, NotificationManager.IMPORTANCE_DEFAULT)
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val library = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val builder = NotificationCompat.Builder(context, SHARES)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(answer.title)
+            .setContentText(answer.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(answer.text))
+            .setContentIntent(library)
+            .setAutoCancel(true)
+        answer.songId?.let { song ->
+            val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
+                .putExtra(LibraryAt.EXTRA, "song:$song")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            builder.addAction(0, context.getString(R.string.open_song), open)
+        }
+        try {
+            manager.notify(id, builder.build())
         } catch (_: SecurityException) {
             // The right to notify taken back meanwhile: nothing is said.
         }

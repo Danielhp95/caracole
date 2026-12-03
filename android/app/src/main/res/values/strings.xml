@@ -49,6 +49,8 @@
         <item quantity="one">%d change on both sides</item>
         <item quantity="other">%d changes on both sides</item>
     </plurals>
+    <string name="shares_channel">Shared files</string>
+    <string name="open_song">Open the song</string>
     <string name="choose">Choose</string>
     <string name="not_now">Not now</string>
     <string name="working">Working…</string>

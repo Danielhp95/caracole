@@ -1648,8 +1648,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   EXTRA_STREAM (else the share's ClipData), one at a time, read whole while the share's grant holds, at most
   `InboxShare.MAX_BYTES` (64 MiB), with its display name and type, and staged and queued before the next is read, each
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
-  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, and a toast of each
-  file's line, the Requests tab's (`ShareActivity.told`, ShareTest's).
+  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
+  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
+  when it is in front (`PageMessages.offer`, Open to `#song=<id>`), else a notification on channel `shares`
+  (`Notifications.shared`), Filed in {song} with Open the song (`ShareActivity.answered`, ShareTest's).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
   extension under a type that says nothing) shared alone is no inbox file: its stream read once into an upload
   (`AudioRoutes.stageShared`: the store swept, `AudioStore.stage` a chunk at a time, never held whole; refused before a

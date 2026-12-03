@@ -789,9 +789,11 @@ caracole files each one as the computer files what you drop into `_inbox/`:
 - A score is placed by its name alone on the phone: a MusicXML file named "score.musicxml" waits, where the computer
   would read the title and composer inside it.
 
-A toast says how each went, as its line in the Journal does: "Filed · guitar-1.gp5 of Oasis - Wonderwall",
-"Waiting for its song: Somebody - Unknown Song.gp5", or "Not filed: …" (a file of another kind, say: caracole keeps
-Guitar Pro files and scores alone). A file shared with no extension takes the one its bytes or its type tell.
+Each file's answer comes once it is filed (or a minute on): "Filed in Oasis - Wonderwall" (and its file's name),
+"Waiting for its song", "Not filed" and why (a file of another kind, say: caracole keeps Guitar Pro files and scores
+alone), or "Filing …" while it still runs (the Journal says when it's done). With the library page in front it is a
+message at the page's foot, with Open to the song's card; otherwise, the usual case after a share from another app, a
+notification on its own channel, Shared files, with Open the song. A file shared with no extension takes the one its bytes or its type tell.
 
 caracole is offered for files: never to open a PDF (Android's Open with), and never for a text (a music app's song,
 above, is another share). A share of several kinds of file at once (a PDF with a photo, say) offers caracole too, as

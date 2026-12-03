@@ -1,10 +1,15 @@
 package io.github.danielhp95.caracole
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.FileProvider
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.core.library.Kept
@@ -18,6 +23,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,9 +48,22 @@ class ShareTest {
     private val context get() = instrumentation.targetContext
     private lateinit var phone: Phone
 
+    private val manager get() = context.getSystemService(NotificationManager::class.java)
+
     @Before fun thePhone() {
         phone = Caracole.phone(context)
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+        manager.cancelAll()
     }
+
+    @After fun forget() {
+        manager.cancelAll()
+    }
+
+    /** The notifications of the shares posted now. */
+    private fun shared() = manager.activeNotifications.filter { it.notification.channelId == Notifications.SHARES }
 
     private fun add(artist: String, title: String): SongRow =
         phone.parts.database.writeBlocking { db -> phone.parts.store.add(db, artist, title, now = "2026-11-10T00:00:00Z") }
@@ -58,9 +77,9 @@ class ShareTest {
         return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 
-    /** A share of [uris] to ShareActivity, and the toast it ends with. */
-    private fun share(type: String, vararg uris: Uri): String {
-        ShareActivity.told = null
+    /** A share of [uris] to ShareActivity, and its answers, a file each. */
+    private fun share(type: String, vararg uris: Uri): List<ShareAnswer> {
+        ShareActivity.answered = null
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
         } else {
@@ -68,7 +87,7 @@ class ShareTest {
         }
         context.startActivity(intent.setClass(context, ShareActivity::class.java).setType(type)
                                   .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        return waitFor("the share's toast") { ShareActivity.told }
+        return waitFor("the share's answers") { ShareActivity.answered }
     }
 
     private fun <T : Any> waitFor(what: String, seconds: Int = 60, value: () -> T?): T {
@@ -90,7 +109,13 @@ class ShareTest {
     @Test fun aGuitarProFileSharedIsFiledForItsSong() {
         val song = add("Share Test", "A Song Filed")
         val said = share("application/octet-stream", uri("Share Test - A Song Filed.gp5", gp5))
-        assertEquals("Filed · guitar-1.gp5 of Share Test - A Song Filed", said)
+        assertEquals(listOf(ShareAnswer("Filed in Share Test - A Song Filed", "Share Test - A Song Filed.gp5", song.id)),
+                     said)
+        // The library screen not in front: a notification, its button Open the song.
+        waitFor("the share's notification", 10) { shared().singleOrNull() }
+        val posted = shared().single().notification
+        assertEquals("Filed in Share Test - A Song Filed", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(listOf("Open the song"), posted.actions.orEmpty().map { it.title.toString() })
         assertEquals(listOf("guitar-1.gp5"), kept(song))
         assertTrue(File(phone.parts.store.folderOf(song), "guitar-1.gp5").readBytes().contentEquals(gp5))
         assertFalse("Share Test - A Song Filed.gp5" in waiting())
@@ -102,8 +127,8 @@ class ShareTest {
         val song = add("Share Test", "Two At Once")
         val said = share("*/*", uri("Share Test - Two At Once.pdf", "%PDF-1.4 score".toByteArray()),
                          uri("Share Test - Not Yet.mscz", "PK-mscz".toByteArray()))
-        assertEquals("Filed · score-1.pdf of Share Test - Two At Once\n" +
-                         "Waiting for its song: Share Test - Not Yet.mscz", said)
+        assertEquals(listOf(ShareAnswer("Filed in Share Test - Two At Once", "Share Test - Two At Once.pdf", song.id),
+                            ShareAnswer("Waiting for its song", "Share Test - Not Yet.mscz", null)), said)
         assertEquals(listOf("score-1.pdf"), kept(song))
         assertEquals(listOf("Share Test - Not Yet.mscz"), waiting())
         // The song it is of added (an add, as the request form queues one): the file that waited is filed.
@@ -123,14 +148,15 @@ class ShareTest {
 
     @Test fun aFileOfAKindCaracoleKeepsNothingOfIsNeverStaged() {
         val said = share("application/octet-stream", uri("notes.txt", "just words".toByteArray()))
-        assertEquals("Not filed: caracole keeps Guitar Pro files and scores, and notes.txt is neither", said)
+        assertEquals(listOf(ShareAnswer("Not filed", "caracole keeps Guitar Pro files and scores, and notes.txt is neither",
+                                        null)), said)
         assertFalse("notes.txt" in waiting())
     }
 
     @Test fun aMidiFileSharedAsAudioIsTheInboxsNeverAnAudioFilesPage() {
         ShareActivity.opened = null
         val said = share("audio/*", uri("Share Test - A Midi Score.mid", "MThd".toByteArray() + ByteArray(10)))
-        assertEquals("Waiting for its song: Share Test - A Midi Score.mid", said)
+        assertEquals(listOf(ShareAnswer("Waiting for its song", "Share Test - A Midi Score.mid", null)), said)
         assertTrue("Share Test - A Midi Score.mid" in waiting())
         assertEquals(null, ShareActivity.opened)
         InboxShare.folder(phone.parts).drop("Share Test - A Midi Score.mid")  // the tests of a class share the inbox
@@ -141,8 +167,8 @@ class ShareTest {
         val private = File(context.filesDir, "Share Test - A Private File.gp5").apply { writeBytes(gp5) }
         try {
             val said = share("application/octet-stream", Uri.fromFile(private))
-            assertEquals("Not filed: caracole reads a shared file from the app that shares it alone, never a file: " +
-                             "address", said)
+            assertEquals(listOf(ShareAnswer("Not filed", "caracole reads a shared file from the app that shares it alone, " +
+                                            "never a file: address", null)), said)
             assertEquals(emptyList<String>(), kept(song))
             assertFalse(private.name in waiting())
         } finally {
@@ -151,10 +177,32 @@ class ShareTest {
     }
 
     @Test fun aShareWithNoFileSaysSo() {
-        ShareActivity.told = null
+        ShareActivity.answered = null
         context.startActivity(Intent(Intent.ACTION_SEND).setClass(context, ShareActivity::class.java)
                                   .setType("application/pdf").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        assertEquals(ShareActivity.NOTHING, waitFor("the share's toast") { ShareActivity.told })
+        assertEquals(listOf(ShareAnswers.NOTHING), waitFor("the share's answers") { ShareActivity.answered })
+    }
+
+    /** With the library page in front, a file's answer is the page's message, and no notification is posted. (Stage
+     * 4's message at the foot, message.js, isn't on this branch: the page is given a stand-in `caracoleMessage` that
+     * keeps what it was told.) */
+    @Test fun aShareWhileTheLibraryIsInFrontIsSaidOnThePage() {
+        val song = add("Share Test", "Said On The Page")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            Pages.waitUntil("the library page") {
+                Pages.evaluate(scenario, "document.readyState === 'complete' && !!document.getElementById('q')") == true
+            }
+            Pages.evaluate(scenario, "window.caracoleMessage = {say: function (text, label, href) {" +
+                "window.saidForTests = [text, label, href].join('|'); }}; true")
+            val said = share("application/octet-stream", uri("Share Test - Said On The Page.gp5", gp5))
+            assertEquals(listOf(ShareAnswer("Filed in Share Test - Said On The Page", "Share Test - Said On The Page.gp5",
+                                            song.id)), said)
+            Pages.waitUntil("the page's message") {
+                Pages.evaluate(scenario, "window.saidForTests || null") ==
+                    "Filed in Share Test - Said On The Page|Open|#song=${song.id}"
+            }
+            assertEquals(emptyList<Any>(), shared())
+        }
     }
 
     @Test fun caracoleIsOfferedForFilesAndMixedSharesNeverForATextOrAView() {
