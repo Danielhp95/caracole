@@ -475,7 +475,7 @@ SHOTS = (
     ), below("#songbooks article.book")),
     ("guitar-pro", "guitar?file=Traditional%2FGreensleeves%2Fguitar-1.gp", DESKTOP, (
         ("wait", "document.documentElement.dataset.player === 'ready'"),
-    ), "[0, 0, innerWidth, 662]"),  # the first line of the score
+    ), None),  # the whole window, its bar at the foot
     ("card", "", DESKTOP, (  # Greensleeves' card, beside the list
         ("wait", named("#list article.line h3", "Greensleeves", "named")),
         ("click", "#named"),
