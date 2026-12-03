@@ -418,26 +418,34 @@ object HarmonicaPage {
     private fun rowHtml(row: Row, data: Data): String {
         val groups = data.groups!!
         val first = groups.size
-        val line = if (row.lyric == null) {
+        val line: String
+        val last: String
+        if (row.lyric == null) {
             val lead = if (!row.label.isNullOrEmpty()) "<i class=\"m\">${PyText.escape(row.label)}</i> " else ""
-            "<p class=\"l holes\">$lead${cells(row.groups, data, " ")}"
+            val cells = cells(row.groups, data, " ")
+            val at = cells.lastIndexOf("<span class=\"cell\">")
+            line = "<p class=\"l holes\">$lead" + (if (at >= 0) cells.substring(0, at) else cells)
+            last = if (at >= 0) cells.substring(at) else ""
         } else {
-            val out = StringBuilder()
+            val out = mutableListOf<String>()
             for ((partGroups, text) in row.parts) {
                 val words = SheetPage.words(text).toMutableList()
                 if (partGroups.isNotEmpty()) {
                     val top = "<span class=\"hg\">" + cells(partGroups, data, "") + "</span>"
                     val lead = if (words.isNotEmpty()) PyText.escape(words.removeAt(0)) else ""
-                    out.append("<span class=\"s\">$top<span class=\"y\">$lead</span></span>")
+                    out.add("<span class=\"s\">$top<span class=\"y\">$lead</span></span>")
                 }
-                words.forEach { out.append("<span class=\"w\">${PyText.escape(it)}</span>") }
+                words.forEach { out.add("<span class=\"w\">${PyText.escape(it)}</span>") }
             }
-            "<p class=\"l hl\">$out"
+            last = if (out.isNotEmpty()) out.removeAt(out.size - 1) else ""
+            line = "<p class=\"l hl\">" + out.joinToString("")
         }
         val rows = data.rows!!
         rows.add(JsonArray((first until groups.size).map(::JsonPrimitive)))
-        return "$line<button type=\"button\" class=\"rp\" data-row=\"${rows.size - 1}\" " +
-            "aria-label=\"Play line\" aria-pressed=\"false\">$PLAY_ICON</button></p>"
+        val play = "<button type=\"button\" class=\"rp\" data-row=\"${rows.size - 1}\" " +
+            "aria-label=\"Play line\" aria-pressed=\"false\">$PLAY_ICON</button>"
+        // The line's last column and its ▶ in one span.word, which wraps whole: the ▶ never on a row of its own.
+        return if (last.isNotEmpty()) "$line<span class=\"word\">$last$play</span></p>" else "$line$play</p>"
     }
 
     /** _cells: a row's groups in their order, [space] between two, none between two run together; in a row played

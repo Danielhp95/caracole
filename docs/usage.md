@@ -2495,17 +2495,17 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 
 | Control | What it does |
 |---|---|
-| **−** and **+** | Change the harp a semitone. The holes stay. The sound and the notes' names change. |
+| **−** and **+** | Between them, the harp and the position it plays the song in ("G harp" over "1st position"). Change the harp a semitone. The holes stay. The sound and the notes' names change. |
 | **Instruments** | Opens the sheet viewer's overlay showing Harmonica, its harp the page's. **Showing** has the song's sheet on the Guitar too. |
 | **Notes** (♪) | Shows each hole's note on that harp ("F#6"). |
-| **Text** (Aa) | The text size and the theme: Auto (your system's), Light or Dark. |
 | **Scroll** | As in the sheet viewer. |
+| **More** (⋯) | The text size and the theme: Auto (your system's), Light or Dark. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |
 | **‹** by the title | Goes back to the song's sheet, or to the library for a song with none. |
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |
 | **Tab as text**, at the foot | Opens `harmonica-1.txt`. |
 
-The page has no settings. A double tap beside the tab hides the controls, as on a sheet, and the
+Its More holds the text size and the theme alone. A double tap beside the tab hides the controls, as on a sheet, and the
 screen stays on for the minutes you set there. The address keeps the harp, Notes, the text size
 and the scroll speed (`harmonica-1.html#harp=A&notes=1&fs=20`), and `theme=` and `awake=` as a
 sheet's does.

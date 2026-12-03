@@ -460,13 +460,13 @@ def test_back_closes_the_question_and_leaves_the_settings_under_it(tmp_path):
 # --- a harmonica tab's page ---------------------------------------------------------------------------------------
 
 @in_chromium
-def test_on_a_harmonica_page_aa_and_the_necks_sheet_are_one_entry_each(tmp_path):
+def test_on_a_harmonica_page_more_and_the_necks_sheet_are_one_entry_each(tmp_path):
     from test_viewer_harptab_browser import opened, with_sheet
 
     with opened(tmp_path, with_sheet(tmp_path), **PHONE) as b:
         base = entries(b)
         assert base[0] == base[1] - 1
-        b.click("#size")
+        b.click("#more")
         assert b.wait(SIZES_SHOWN)
         assert until(b, (base[0] + 1, base[1] + 1)) == (base[0] + 1, base[1] + 1)
         back(b)
@@ -481,10 +481,10 @@ def test_on_a_harmonica_page_aa_and_the_necks_sheet_are_one_entry_each(tmp_path)
         assert until(b, (base[0], base[1] + 1)) == (base[0], base[1] + 1)
         b.click("#necks-open")
         assert b.wait("!document.getElementById('necks').hidden")
-        b.click("#size")  # Aa takes the sheet's place
+        b.click("#more")  # More takes the sheet's place
         assert b.wait(f"{SIZES_SHOWN} && {HIDDEN['necks sheet']}")
         assert until(b, (base[0] + 1, base[1] + 1)) == (base[0] + 1, base[1] + 1)
-        b.click("#size")
+        b.click("#more")
         assert b.wait(SIZES_HIDDEN)
         b.click("#necks-open")
         assert b.wait("!document.getElementById('necks').hidden")

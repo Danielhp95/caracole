@@ -95,7 +95,8 @@ def test_no_sideways_scroll_on_a_phone(tmp_path, stem):
 def test_a_hole_tapped_sounds_its_note_on_the_harp_chosen_and_the_harps_plus_moves_it(tmp_path):
     with opened(tmp_path, written(tmp_path, tab("588_hotel-california"))) as b:
         assert b.js("document.getElementById('harp-name').textContent") == "D harp"
-        assert b.js("document.getElementById('harp-why').textContent") == "harptabs' key"
+        # The harp's second line is its position alone, and a tab with no sheet has none: harptabs' key is the header's.
+        assert b.js("document.getElementById('harp-why').textContent") == ""
         b.click('#sheet .h[data-i="0"]')  # 8 blown
         assert b.wait("document.documentElement.dataset.heard === '%s'" % F_SHARP_6)
         lit = b.js("document.querySelector('#sheet .h[data-i=\"0\"]').classList.contains('on')")
@@ -132,7 +133,7 @@ def test_the_address_keeps_the_harp_notes_and_text_size(tmp_path):
     with opened(tmp_path, written(tmp_path, tab("588_hotel-california")) + "#harp=A&notes=1&fs=22") as b:
         found = b.js("[document.getElementById('harp-name').textContent, document.querySelector('#sheet .h').textContent,"
                      " getComputedStyle(document.documentElement).getPropertyValue('--fs')]")
-        b.click("#size")
+        b.click("#more")
         b.click("#bigger")
         address = b.js("location.hash")
     assert found == ["A harp", "C#6", "22px"]
@@ -214,7 +215,7 @@ def test_a_tab_caracole_cant_read_is_its_text_with_aa_and_scrolling_alone(tmp_pa
           Boolean(document.getElementById('h-up')), Boolean(document.getElementById('notes')),
           getComputedStyle(document.getElementById('scroll')).display !== 'none',
           document.documentElement.scrollWidth]""")
-        b.click("#size")
+        b.click("#more")
         b.click("#bigger")
         size = b.js("getComputedStyle(document.documentElement).getPropertyValue('--fs')")
     assert found == ["ARMONICA C", 0, False, False, False, True, 390]
@@ -477,6 +478,47 @@ def test_the_harmonica_pages_corner_buttons_reach_the_screens_edge(tmp_path):
           const y = innerHeight - 30, d = document.querySelector('#h-down').getBoundingClientRect(),
             s = document.querySelector('#scroll').getBoundingClientRect();
           return [hit(d.right + 1, y), hit(s.left - 1, y)]; })()""")
-    assert corners == ["h-down", "scroll"]
-    assert beside == ["harp-now", "size"]  # the harp's name right of -, Aa left of Scroll
+    assert corners == ["h-down", "more"]
+    assert beside == ["harp-now", "notes"]  # the harp's name right of -, Notes left of Scroll
     assert all(w >= 48 and h >= 48 for _, w, h in sizes), sizes
+
+
+@pytest.mark.parametrize("size", [{"width": 360, "height": 800, "mobile": True},
+                                  {"width": 1280, "height": 800, "mobile": False}], ids=["360", "1280"])
+def test_the_harp_button_says_the_harp_over_its_position(tmp_path, size):
+    from test_viewer_harpfit import a_sheet, a_tab
+
+    with opened(tmp_path, written(tmp_path, a_tab(), cho=a_sheet("G", key="G"), page_key="C"), **size) as b:
+        seen = b.js("""['harp-name', 'harp-why', 'facts'].map((id) => document.getElementById(id).textContent)
+          .concat([document.getElementById('harp-name').getBoundingClientRect().bottom
+                   <= document.getElementById('harp-why').getBoundingClientRect().top + 1])""")
+    assert seen[:2] == ["G harp", "1st position"], seen
+    assert "with the record" in seen[2] and seen[3], seen  # the why stays in the header's line; the name over it
+
+
+def test_more_opens_the_text_line(tmp_path):
+    with opened(tmp_path, written(tmp_path, tab("588_hotel-california"))) as b:
+        b.click("#more")
+        assert b.wait("!document.getElementById('sizes').hidden")
+        seen = b.js("""(() => { const q = (s) => document.querySelector(s), r = (s) => q(s).getBoundingClientRect();
+          const mid = (e) => (e.top + e.bottom) / 2;
+          return {head: q('#sizes-head').textContent, expanded: q('#more').getAttribute('aria-expanded'),
+                  line: Math.abs(mid(r('.sizes .size-row')) - mid(r('#theme'))) <= 2,
+                  under: r('#sizes-head').bottom <= r('.sizes .size-row').top + 1,
+                  inside: r('#sizes').left >= 0 && r('#sizes').right <= innerWidth}; })()""")
+        b.press("Escape")
+        assert b.wait("document.getElementById('sizes').hidden")
+        after = b.js("[document.activeElement.id, document.getElementById('more').getAttribute('aria-expanded')]")
+    assert seen == {"head": "Text", "expanded": "true", "line": True, "under": True, "inside": True}, seen
+    assert after == ["more", "false"]
+
+
+def test_a_lines_play_button_never_wraps_alone(tmp_path):
+    # At 360 px a line's ▶ goes with its last column (span.word): never at the start of a row of its own.
+    with opened(tmp_path, written(tmp_path, tab("588_hotel-california")), width=360, height=800) as b:
+        seen = b.js("""[...document.querySelectorAll('#sheet .rp')].filter((rp) => rp.getClientRects().length).map((rp) => {
+          const word = rp.closest('.word'), col = rp.previousElementSibling;
+          if (!word || !col) return null;
+          const p = rp.getBoundingClientRect(), c = col.getBoundingClientRect();
+          return p.top < c.bottom && p.left >= c.right - 1; })""")
+    assert seen and all(seen), seen

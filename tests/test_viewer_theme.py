@@ -91,10 +91,10 @@ def system(b, scheme: str) -> None:
 
 
 def choose(b, theme: str) -> None:
-    """The theme's control shown (the settings' Text line on a sheet, Aa's box on a harmonica tab's page), and
+    """The theme's control shown (the settings' Text line on a sheet, More's box on a harmonica tab's page), and
     ``theme`` chosen there: Auto, Light or Dark."""
     if b.js("Boolean(document.getElementById('sizes')) && document.getElementById('sizes').hidden"):
-        b.click("#size")
+        b.click("#more")
     elif b.js("Boolean(document.getElementById('panel')) && document.getElementById('panel').hidden"):
         b.click("#more")
     b.click(f"#theme-{theme}")
@@ -331,7 +331,7 @@ def test_the_harmonica_tabs_page_offers_the_theme_and_takes_it_back_to_the_sheet
         named = b.js(STATE)
     assert named["theme"] == "light" and named["bg"] == LIGHT, named
     with viewer(tmp_path, url, width=320, height=640) as b:
-        b.click("#size")
+        b.click("#more")
         assert b.wait("!document.getElementById('sizes').hidden")
         box = b.js("""(() => { const r = document.getElementById('sizes').getBoundingClientRect();
           return {left: r.left, right: r.right, page: document.documentElement.scrollWidth,

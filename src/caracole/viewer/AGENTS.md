@@ -168,11 +168,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     versions list beside them;
     `DOCKED` (panel, card, vList, necksEl, keyList) docks at the foot on a phone, the top one of them
     (`dock()`); a sheet has no Aa box (no `sizes` layer): its text size and theme are the settings' Text line;
-  - a harmonica tab's page (harptab.js) has `"sizes"` (Aa), `"sheet"` (the necks' sheet), `"list"` (the versions
+  - a harmonica tab's page (harptab.js) has `"more"` (More's Text line, `#more`, `#sizes`), `"sheet"` (the necks' sheet), `"list"` (the versions
     list) and `"full"`: `layers`, `openLayer(name, opener)`, `closeLayer(name, refocus)`, one at a time below 900 px;
     from 900 px the list and the sheet open together, either over the other (the sheet closing full screen, the list
-    opening over it); Aa giving way to the sheet and the list at every width, the top of the sheet and the list docked
-    on a phone (`topDocked`, `docked`, `dock`, `restack`), Escape closing the top one; it has no More panel;
+    opening over it); More's box giving way to the sheet and the list at every width, the top of the sheet and the
+    list docked on a phone (`topDocked`, `docked`, `dock`, `restack`), Escape closing the top one; its More, a small
+    box with the Text line (no settings panel); its bar's harp says the harp over its position alone (`#harp-why`,
+    "1st position": why the harp, "with the record", is the header's), and a line's ▶ shares a `span.word` with the
+    line's last column (harptab_page.py `_row_html`, HarmonicaPage.kt `rowHtml`), so it never wraps alone;
   - `history.scrollRestoration` is `manual` from a layer's entry on, so a step down leaves the song scrolled where it
     is, and `auto` again once the page is back at its own entry, for a reload;
   - a history that refuses entries (a `pushState` that throws) turns it off: the layers open and close as before,

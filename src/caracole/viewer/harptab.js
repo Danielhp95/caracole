@@ -2,7 +2,7 @@
   "use strict";
   // A harmonica tab's page (harptab_page.py): the harp chosen (−/+ in the bar), each hole's note on it in Notes (♪),
   // a hole tapped or a line's ▶ sounding it with strum.js's reed voice (window.caracoleSound, inlined before this
-  // script), the text size (Aa) and scrolling by itself, as the sheet viewer has them. It computes no music theory:
+  // script), the text size and the theme (More) and scrolling by itself, as the sheet viewer has them. It computes no music theory:
   // each hole's note is looked up in the page's data, which Python made (harptab_page.py says what it holds):
   //
   //   data.holes[harp].blow[hole - 1][bend], .draw[…][bend]   the note a hole sounds, bent or not (null past its bends)
@@ -204,9 +204,10 @@
   const drawHarp = () => {
     if (!$("harp-name")) return;
     $("harp-name").textContent = keys[state.harp] + " harp";
-    const why = data.why && typeof data.why[String(state.harp)] === "string" ? data.why[String(state.harp)] : "";
+    // Under the name, the position it plays the song in alone ("1st position"): why the page chose the harp is the
+    // header's line ("G harp with the record"), never the bar's.
     const where = Array.isArray(data.positions) ? data.positions[state.harp] || "" : "";
-    $("harp-why").textContent = [why, where.split(",")[0]].filter(Boolean).join(" · ");
+    $("harp-why").textContent = where.split(",")[0];
     $("notes").setAttribute("aria-pressed", state.notes ? "true" : "false");
     fitHarp();
   };
@@ -447,7 +448,7 @@
   });
   if (!sound) document.querySelectorAll("#sheet .rp").forEach((b) => { b.hidden = true; });
 
-  // --- the bar: the harp, Notes, Aa -----------------------------------------------------------------------------
+  // --- the bar: the harp, Notes, More -----------------------------------------------------------------------------
   const step = (by) => {
     stop();
     state.harp = (state.harp + by + 12) % 12;
@@ -463,16 +464,16 @@
       save();
     });
   }
-  const sizes = $("sizes"), sizeButton = $("size");
+  const sizes = $("sizes"), sizeButton = $("more");
   const showSizes = (on) => {
     sizes.hidden = !on;
     sizeButton.setAttribute("aria-expanded", on ? "true" : "false");
   };
-  // The layers: what the page opens over its tab (Aa, the overlay's sheet, the versions list, full screen), each one
-  // entry of the browser's history while it is open (layers.js, as viewer.js), the last on top. Below 900 px one at a
-  // time; Aa gives way to the sheet and the list at every width, full screen to the sheet. A Back that takes k entries
-  // off closes the k on top.
-  const layers = [];  // {name: "sizes" | "sheet" | "list" | "full", opener}
+  // The layers: what the page opens over its tab (More's Text line, the overlay's sheet, the versions list, full
+  // screen), each one entry of the browser's history while it is open (layers.js, as viewer.js), the last on top.
+  // Below 900 px one at a time; More's box gives way to the sheet and the list at every width, full screen to the
+  // sheet. A Back that takes k entries off closes the k on top.
+  const layers = [];  // {name: "more" | "sheet" | "list" | "full", opener}
   const apart = window.matchMedia("(min-width: 900px)");
   // The top of those that dock on the bar on a phone, the sheet and the list: its name, or null.
   const topDocked = () => {
@@ -512,7 +513,7 @@
     const at = layers.findIndex((layer) => layer.name === name);
     if (at >= 0) layers.splice(at, 1);  // open already: on top again
     for (const layer of layers.slice().reverse()) {
-      const givesWay = (name === "sheet" && layer.name !== "list") || (name === "list" && layer.name === "sizes");
+      const givesWay = (name === "sheet" && layer.name !== "list") || (name === "list" && layer.name === "more");
       if (!apart.matches || givesWay) closeLayer(layer.name, false);
     }
     layers.push({ name, opener: opener instanceof Element ? opener : null });
@@ -547,12 +548,12 @@
     restack();
     layerHistory.sync(layers.length);
   }
-  sizeButton.addEventListener("click", () => (sizes.hidden ? openLayer("sizes", sizeButton) : closeLayer("sizes")));
+  sizeButton.addEventListener("click", () => (sizes.hidden ? openLayer("more", sizeButton) : closeLayer("more")));
   document.addEventListener("pointerdown", (e) => {
-    if (!sizes.hidden && !(e.target instanceof Node && $("size-box").contains(e.target))) closeLayer("sizes", false);
+    if (!sizes.hidden && !(e.target instanceof Node && $("size-box").contains(e.target))) closeLayer("more", false);
   }, true);
   $("size-box").addEventListener("focusout", (e) => {
-    if (e.relatedTarget instanceof Node && !$("size-box").contains(e.relatedTarget)) closeLayer("sizes", false);
+    if (e.relatedTarget instanceof Node && !$("size-box").contains(e.relatedTarget)) closeLayer("more", false);
   });
   // Escape closes the layer on top.
   document.addEventListener("keydown", (e) => {
@@ -732,7 +733,7 @@
   };
   $("scroll").addEventListener("click", () => {
     const keyed = document.activeElement === $("scroll");  // pressed by the keyboard: its focus to ▶, as the viewer's
-    closeLayer("sizes", false);
+    closeLayer("more", false);
     halfSheet();
     countdown();
     if (keyed) go.focus({ preventScroll: true });

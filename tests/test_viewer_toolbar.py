@@ -366,7 +366,7 @@ def test_a_harmonica_tabs_page_has_the_toolbar_too(tmp_path):
         frames(b)
         narrow = seen(b) | {"state": b.js("document.getElementById('pill').dataset.state")}
     under_the_title(m)
-    assert m["ids"] == ["h-down", "h-up", "necks-toggle", "notes", "size", "scroll"], m
+    assert m["ids"] == ["h-down", "h-up", "necks-toggle", "notes", "scroll", "more"], m
     assert stuck["bar"]["top"] == 0 and stuck["visible"] == "visible" and not stuck["away"], stuck
     assert moving["visible"] == "hidden" and moving["asleep"] and moving["bar"]["top"] == 0, moving
     assert pill >= moving["bar"]["bottom"], (pill, moving)

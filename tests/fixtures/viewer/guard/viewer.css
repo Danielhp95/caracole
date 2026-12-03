@@ -529,8 +529,9 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
   background: var(--accent); color: var(--on-accent); }
 .bar .play .disc svg { width: 18px; height: 18px; fill: none; }
 .bar .play[aria-pressed="true"] .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-/* Aa: the text size in a small box over the bar, beside the song (nothing behind it is dimmed). */
-.size-box { position: relative; flex: none; margin-left: auto; }  /* Aa, Scroll and ⋯ at the end, keys or none */
+/* A harmonica tab's More: the text size and the theme in a small box over the bar, beside the song (nothing behind it
+   is dimmed). */
+.size-box { position: relative; flex: none; margin-left: auto; }  /* at the end, keys or none */
 /* The necks' button, the first of the tools at the end, right after the key (viewer.js, harptab.js): from 1200 px,
    where there is a rail, the rail of necks shown or hidden, pressed while it shows; below it, where there is none,
    in its place the neck, the overlay's sheet up or down, tinted while the sheet is open. Pressed or open, tinted and
@@ -538,7 +539,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
    settings' All chord shapes alone. */
 .bar .necks-toggle, .bar .necks-open { margin-left: auto; }
 .bar .necks-toggle:not([hidden]) ~ .necks-open, .bar .necks-toggle:not([hidden]) ~ .size-box,
-.bar .necks-open:not([hidden]) ~ .size-box { margin-left: 0; }
+.bar .necks-open:not([hidden]) ~ .size-box, .bar #scroll ~ .size-box { margin-left: 0; }
 .bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
 /* Instruments, a longer word than a 44 px box holds: the button as wide as its word, a little room each side. */
 .bar .necks-toggle, .bar .necks-open { width: auto; padding: 0 3px; }
@@ -555,7 +556,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
   .keys { margin-right: 2px; }
   .now, .bar button.now { padding: 0; }
 }
-/* A finger's 48 px: the bar's, Aa's box's (its theme's too) and the pill's buttons (a minimum: the tools stay 54 px
+/* A finger's 48 px: the bar's, More's box's (its theme's too) and the pill's buttons (a minimum: the tools stay 54 px
    tall and --foot 63 px). Under 380 px a phone keeps its 44 px widths, 48 tall: six of 48 px would leave a 320 px
    phone's key 24 px. */
 @media (pointer: coarse) {
@@ -575,7 +576,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
   #more::after, .bar-in > #scroll:last-child::after { content: ""; position: absolute; top: 0; left: 0;
     bottom: calc(-4px - env(safe-area-inset-bottom)); right: calc(-1 * var(--bar-r)); }
 }
-.bar #size[aria-expanded="true"] { background: var(--raised); }
+.size-box #more[aria-expanded="true"] { background: var(--raised); }
 /* Its two rows: the text size, A− and A+ either side of it, and under it the theme (screen.js), Auto, Light or Dark,
    in a segmented control as wide as the box. */
 .sizes { position: absolute; z-index: 1; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
@@ -669,8 +670,8 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
    it sticks to the window's top, on the page's background, over the song and under every layer and popover; the sheet
    keeps room for it, and what is brought into view comes up below it (scroll-padding-top). It never slides away; while
    autoscroll counts down and runs it is asleep (data-asleep, viewer.js and harptab.js): out of sight with its room
-   kept, so the song doesn't jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), Aa's
-   box under Aa. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
+   kept, so the song doesn't jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), More's
+   box under More. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
    as at every width, and full screen keeps no room for the toolbar it hides. The key's pill keeps its floor (− and +
    at their 44 px, the key between them at three quarters of its longest, "Ab mixolydian"); where a rail on either
    side leaves the row no room for every tool's word beside it, the tools are their icons alone, each still named by

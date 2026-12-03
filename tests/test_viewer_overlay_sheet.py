@@ -362,7 +362,7 @@ def test_nothing_overflows_on_a_harmonica_tabs_page(tmp_path, width):
         harmonica = [sheet(b), b.js(SMALL)]
         show(b, "guitar")
         guitar = [sheet(b), b.js(SMALL)]
-    assert bar["ids"] == ["h-down", "h-up", "necks-open", "notes", "size", "scroll"], (width, bar)
+    assert bar["ids"] == ["h-down", "h-up", "necks-open", "notes", "scroll", "more"], (width, bar)
     assert bar["smallest"] >= 44 and bar["row"], (width, bar)
     assert name and longest == ["Ab harp", True], width  # the harp's name whole, a little smaller where it must be
     for now, small in (harmonica, guitar):
