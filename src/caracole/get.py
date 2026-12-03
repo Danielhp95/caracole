@@ -99,7 +99,7 @@ log = logging.getLogger(__name__)
 
 STAGES = (
     ("song", "Find the song"),
-    ("match", "Match on UG's index"),
+    ("match", "Match on UG's catalogue"),
     ("sheet", "Sheet"),
     ("pdf", "PDF"),
     ("lyrics", "Lyrics"),
@@ -124,21 +124,21 @@ SHEETS_SHARE = 0.5  # of an hour's lookup requests to a site, kept for sheets: w
 SHEET_FROM = {"lacuerda": "from LaCuerda", "ug": "from UG", "ireal": "from iReal Pro"}
 # How the match stage begins for a song the offline index lacks, which caracole serve's Match step reads
 # ("Match: not on UG").
-MATCH_NOT_FOUND = "not in UG's index"
+MATCH_NOT_FOUND = "not in UG's catalogue"
 GTPTABS_KEPT = "Guitar Pro file downloaded"  # the gtptabs stage's detail for a file kept, which caracole serve reads
 HARPTABS_KEPT = "harmonica tab kept"  # the harptabs stage's detail for a tab kept
 GAMETABS_KEPT = "game music tab kept"  # the gametabs stage's detail for a tab kept
 IREAL_KEPT = "chart kept from iReal Pro"  # the sheet stage's detail for iReal Pro's chart kept as the sheet
 IREAL_NONE = "iReal Pro's forum: no chart titled “{title}” in that thread"  # a chart you picked that is no chart kept
 # The sheet stage's detail for a song Ultimate Guitar can't be asked about, which caracole serve reads.
-NOT_IN_INDEX = "not in UG's index, and its artist's UG page is unknown"
+NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 # The words of a caracole with no ChordPro, no wanted.txt and no index.html to write (the phone's: android/): its
 # song stage for a song new to it, its pdf stage while it makes no page of the song (skipped) and once it makes them,
 # and its pages stage, whose library page is made as it is asked for. Used by nothing here but the conformance corpus
 # (tests/test_conformance_lookup.py).
 ADDED = "added to the library"
-NO_PDFS = "no PDFs on this scribe"
-PAGES_MADE = "pages made; no PDFs on this scribe"
+NO_PDFS = "no PDFs on this caracole"
+PAGES_MADE = "pages made; no PDFs on this caracole"
 LIBRARY_PAGE = "the library shows it as it is now"
 
 
@@ -615,8 +615,8 @@ class _Lookup:
                  "not_found": MATCH_NOT_FOUND, "ignored": "ignored in overrides.toml"}
         said = words.get(self.song.match_decision or "not_found", self.song.match_decision or "")
         if state != "complete" and r.step not in ("override", "pin"):
-            said += (" (UG's index is empty: run caracole index build once)" if state == "empty"
-                     else " (UG's index is incomplete)")
+            said += (" (UG's catalogue is empty: run caracole index build once)" if state == "empty"
+                     else " (UG's catalogue is incomplete)")
         return said
 
     def _ug_ready(self) -> str | None:

@@ -367,7 +367,7 @@ def _streamed_export(app: WebApp, sites, have=None) -> Response:
     except Refused as e:
         return json_response(e.status, {"error": e.message})
     except (index_transfer.TransferError, OSError) as e:
-        return json_response(503, {"error": f"Couldn't copy the indexes: {e}"})
+        return json_response(503, {"error": f"Couldn't copy the site catalogues: {e}"})
     finally:
         path.unlink(missing_ok=True)
         if stream is None:
@@ -398,7 +398,7 @@ def push_index(app: WebApp, data: bytes) -> Response:
     except peer_push.PushError as e:
         raise _refused(e) from None
     except OSError as e:
-        raise Refused(503, "Not kept", f"Couldn't keep the index pages: {e}.") from e
+        raise Refused(503, "Not kept", f"Couldn't keep the catalogue pages: {e}.") from e
     try:
         with app.db() as conn:
             index_transfer.check_pages(conn, path)

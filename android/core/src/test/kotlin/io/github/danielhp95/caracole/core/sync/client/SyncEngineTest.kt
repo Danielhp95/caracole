@@ -825,7 +825,7 @@ class SyncEngineTest {
         val refused = assertFailsWith<io.github.danielhp95.caracole.core.sync.SameCaracole> {
             engine.compare(computer.address.toString())
         }
-        assertEquals("The scribe at ${computer.address} is this one (same id, $phoneId): its database is a " +
+        assertEquals("The caracole at ${computer.address} is this one (same id, $phoneId): its database is a " +
                      "copy of ours. Give one a new id: caracole peer new-id.", refused.message)
     }
 
@@ -1180,7 +1180,7 @@ class SyncEngineTest {
         val said = stages.filter { it.first == "index" && it.second == "running" }.map { it.third }
         val bytes = export.length()
         // Each step's words as the stage's detail, one "…" at their end left off: its line puts its own after them
-        // (Status.stageLine, "Updating the indexes · Tidying the database…").
+        // (Status.stageLine, "Updating the site catalogues · Tidying the database…").
         val steps = listOf("gtptabs, musescore", "The computer is copying its indexes",
                            "Downloading the computer's indexes · ${CataloguesSizes.of(0, bytes)}",
                            "Comparing with the phone's index",

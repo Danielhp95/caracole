@@ -165,7 +165,7 @@ def test_match_says_the_index_it_matched_in_and_sheet_the_site_it_asked_then_got
 def test_a_song_ultimate_guitars_index_lacks_is_drawn_plain_never_a_failure():
     # The sheet may come from LaCuerda: "Match · not on UG", which is over, as a done step is.
     job = lookup(stages={"song": ("done", "in the library"),
-                         "match": ("done", MATCH_NOT_FOUND + " (UG's index is incomplete)"),
+                         "match": ("done", MATCH_NOT_FOUND + " (UG's catalogue is incomplete)"),
                          "sheet": ("running", SHEET_FROM["lacuerda"])})
     assert steps(job)[:3] == [Chip("Song", "done", "", "in the library"), Chip("Match · not on UG", "plain"),
                               Chip("Sheet", "running", "LaCuerda")]
@@ -446,7 +446,7 @@ def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
     job = ended({"sheet": ("skipped", NOT_IN_INDEX)}, display="Horse The Band - Crippled By Pizza")
     unmatched = SongFacts(not_found=True, checked_now=True)
     assert said(job, unmatched, song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name.", SEARCH)
+        "missing", "Not on the sites", "Not in UG's catalogue under this name.", SEARCH)
     # Its artist's UG page was read for it, with no chords there: UG was asked, and the index still lacks it.
     read = SongFacts(not_found=True, checked_now=True, asked_ug=True)
     assert said(job, read, song_id=3) == Outcome("missing", "Not on the sites", "UG has no chords for it.",
@@ -462,7 +462,7 @@ def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
                 [Step("Fetching from UG", ("fetch", "--song=Horse The Band - Crippled By Pizza"),
                       state="failed")], fetching=True, state="failed")
     assert said(fetch, SongFacts(not_found=True), song_id=3).reason == (
-        "Not in UG's index under this name.")
+        "Not in UG's catalogue under this name.")
 
 
 def test_not_found_with_something_elsewhere_gets_it_from_there():
@@ -476,7 +476,7 @@ def test_not_found_with_something_elsewhere_gets_it_from_there():
     lc = SongFacts(not_found=True, checked_now=True,
                    elsewhere=("lacuerda", "https://acordes.lacuerda.net/estopa/como_camaron.shtml"))
     assert said(unmatched, lc, song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name. LaCuerda has a sheet.",
+        "missing", "Not on the sites", "Not in UG's catalogue under this name. LaCuerda has a sheet.",
         Action("Fetch from there", post="/lookup", fields=(
             ("song", "3"), ("identity", "muse/hysteria"),
             ("lacuerda", "https://acordes.lacuerda.net/estopa/como_camaron.shtml"))),
@@ -487,7 +487,7 @@ def test_not_found_with_something_elsewhere_gets_it_from_there():
         "missing", "Not on the sites", "UG has no chords for it. Got a Guitar Pro file from "
                                 "gtptabs.", Action("Open in the library", href="/#song=3"))
     assert said(got, SongFacts(not_found=True, checked_now=True), song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name. Got a Guitar "
+        "missing", "Not on the sites", "Not in UG's catalogue under this name. Got a Guitar "
                                 "Pro file from gtptabs.", Action("Open in the library", href="/#song=3"),
         also=SEARCH)
 

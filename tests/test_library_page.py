@@ -2151,7 +2151,7 @@ def test_the_served_line_of_a_song_not_found_links_to_its_search_hits(conn, cfg,
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
     dom = dump_opened(write_library_page(cfg.library_dir, html), tmp_path)
     card = line_with_card(dom, "Crep")
-    assert re.search(rf'<a class="btn small" href="/review\?song={lost.id}"[^>]*>Look in index</a>',
+    assert re.search(rf'<a class="btn small" href="/review\?song={lost.id}"[^>]*>Look in the catalogue</a>',
                      cards.card_of(dom, "Crep"))
     assert "/fetch" in card  # its artist's UG page may have it: Fetch now still asks
     on_file = line_with_card(dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path), "Crep")
@@ -4157,7 +4157,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     assert re.search(r'<div class="line-action"><form[^>]*action="/fetch"', lost) and ">Not found<" not in lost
     menu = cards.card_of(dom, "Yesterday")
     assert 'data-source="ug" data-state="none"' in menu
-    assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in index</a>', menu)
+    assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in the catalogue</a>', menu)
     assert "Scores on MuseScore" in menu and "Find the chords" in menu and "yesterday-680101 (maybe)" in menu
     # Found: a button for its sheet and its key on the line, no other action and no badge; its files, its key in
     # words, its transposition, Add to a songbook… and Remove under its chevron.

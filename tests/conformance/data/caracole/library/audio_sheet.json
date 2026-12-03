@@ -83,8 +83,8 @@
   "refused": "No sheet made"
  },
  "pdf": {
-  "no_pdfs": "no PDFs on this scribe",
-  "pages_made": "pages made; no PDFs on this scribe",
+  "no_pdfs": "no PDFs on this caracole",
+  "pages_made": "pages made; no PDFs on this caracole",
   "library_page": "the library shows it as it is now"
  }
 }

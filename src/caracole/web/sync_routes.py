@@ -211,7 +211,7 @@ def _address(form: Mapping[str, str]) -> str:
 def _not_this_one(address: str, me: str | None, state) -> None:
     """Refused (409) when the caracole at ``address`` is this very one: its database a copy of this one's."""
     if me is not None and me == state.server:
-        raise Refused(409, "The same scribe", f"The scribe at {address} is this one (same id, {me}): its database is "
+        raise Refused(409, "The same caracole", f"The caracole at {address} is this one (same id, {me}): its database is "
                                               "a copy of ours. Give one a new id: caracole peer new-id.")
 
 
@@ -291,8 +291,8 @@ def _compared(app: WebApp, address: str, *, documents: bool = True) -> _Found:
 
 # Why a sync takes and gives no index (``indexes_skipped``): the other caracole's database is of another schema, whose
 # index export a merge here refuses, as its merge refuses this one's, once downloaded whole.
-INDEXES_NEWER = "The indexes there are of a newer caracole: update this one to take them"
-INDEXES_OLDER = "The indexes there are of an older caracole: update that one to share them"
+INDEXES_NEWER = "The site catalogues there are of a newer caracole: update this one to take them"
+INDEXES_OLDER = "The site catalogues there are of an older caracole: update that one to share them"
 
 
 def indexes_skipped(schema: int | None) -> str | None:

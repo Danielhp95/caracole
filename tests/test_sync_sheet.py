@@ -614,11 +614,11 @@ def test_the_sheet_asks_what_to_sync_with_every_part_ticked_and_says_whats_waiti
             ["Library · Your songs, their sheets and pages, both ways · 5 changed on Studio, 4 changed on this "
              "computer", True, False],
             ["Songbooks · Your songbooks and their set lists, both ways · 2 changed on Studio", True, False],
-            ["Site indexes · For searching offline · newer on Studio: Ultimate Guitar (read today) and 1 more",
+            ["Site catalogues · For searching offline · newer on Studio: Ultimate Guitar (read today) and 1 more",
              True, False]]
         assert page.js(COUNTS) == [["take", "5 to take"], ["give", "2 to give"], ["both", "2 changed on both"]]
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""],
-                                  ["Indexes", ""]]
+                                  ["Catalogues", ""]]
         assert page.js("[document.getElementById('sync-cancel').textContent, "
                        "document.getElementById('sync-go').textContent]") == ["Cancel", "Sync"]
         # Escape before Sync is Cancel: nothing sent.
@@ -636,7 +636,7 @@ def test_the_sheet_asks_what_to_sync_with_every_part_ticked_and_says_whats_waiti
             "Library · Your songs, their sheets and pages, both ways · 5 changed on the computer, 4 changed on the "
             "phone",
             "Songbooks · Your songbooks and their set lists, both ways · 2 changed on the computer",
-            "Site indexes · For searching offline · newer on the computer: Ultimate Guitar (read today) and 1 more"]
+            "Site catalogues · For searching offline · newer on the computer: Ultimate Guitar (read today) and 1 more"]
         assert fake.posted("/sync/compare") == [{"csrf": ["tok"], "address": [ADDRESS]}]
 
 
@@ -1073,7 +1073,7 @@ def test_the_summary_draws_each_kind_of_change_closed_and_opens_on_its_chevron(s
         assert [(s["kind"], s["said"], s["way"]) for s in summary] == [
             ("taken", "3 songs taken", "left"), ("given", "1 song and 1 other change given", "right"),
             ("conflicts", "2 conflicts · mixed", "left right"), ("songbooks", "2 songbooks taken", "left"),
-            ("indexes", "2 indexes taken · +12,340 new tabs", "left")]
+            ("indexes", "2 catalogues taken · +12,340 new tabs", "left")]
         assert all(s["open"] == "false" and s["hidden"] for s in summary)  # each starts closed
         assert [s["rows"] for s in summary] == [
             [["Let It Be – The Beatles"], ["Mononoke – Pomme"], ["Creep – Radiohead"]],
@@ -1135,7 +1135,7 @@ def indexes_done(report: dict) -> FakeSync:
     """A FakeSync whose sync ends with ``report``."""
     over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
-                              "index": ("done", "took 3 indexes, gave 1 index")}, TAKEN_GIVEN, report)
+                              "index": ("done", "took 3 catalogues, gave 1 catalogue")}, TAKEN_GIVEN, report)
     return FakeSync(views=VIEWS[:-1] + [over])
 
 
@@ -1160,7 +1160,7 @@ def test_each_index_says_what_its_merge_really_added_and_the_headline_counts_new
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
         # Taken and given: each side's new tabs apart; each row says which way it went.
-        assert (indexes["said"], indexes["way"]) == ("4 indexes taken or given · +1,434 new here · +40 on Studio",
+        assert (indexes["said"], indexes["way"]) == ("4 catalogues taken or given · +1,434 new here · +40 on Studio",
                                                      "left right")
         assert indexes["rows"] == [
             ["Ultimate Guitar · ", "+231 new tabs", "taken from Studio · 1,503,236 in all · read by Studio on 03/11/26"],
@@ -1185,7 +1185,7 @@ def test_indexes_taken_with_nothing_new_say_up_to_date_and_an_older_report_its_t
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "2 indexes taken · up to date"
+        assert indexes["said"] == "2 catalogues taken · up to date"
         assert [r[1] for r in indexes["rows"]] == ["up to date", "up to date"]
 
 
@@ -1218,7 +1218,7 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries…"
         assert page.js("document.getElementById('sync-title').textContent") == "Syncing with Studio"
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", "now"],
-                                  ["Songbooks", "now"], ["Indexes", ""]]
+                                  ["Songbooks", "now"], ["Catalogues", ""]]
         # Hidden, it goes on; opened again, it is that sync, never another.
         page.click("#sync-go")
         assert page.wait(f"!{SHEET}.open")
@@ -1231,14 +1231,14 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         summary = page.js(SUMMARY)
         assert [(s["kind"], s["said"]) for s in summary] == [
             ("taken", "4 songs taken"), ("given", "2 songs and 1 other change given"), ("songbooks", "2 songbooks taken"),
-            ("indexes", "2 indexes taken · +12,340 new tabs")]
+            ("indexes", "2 catalogues taken · +12,340 new tabs")]
         # Names from the library's own cards where it has them, else the song's key.
         assert summary[0]["rows"][0] == ["let it be – the beatles"]
 
 
 @in_chromium
 def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_under_it(served, tmp_path):
-    # A long stage's line ends with what it is doing ("Updating the indexes · Ultimate Guitar · …"): the step's
+    # A long stage's line ends with what it is doing ("Updating the site catalogues · Ultimate Guitar · …"): the step's
     # detail isn't said again under it. A short one's line is its name alone ("Taking their entries…"), its detail
     # under it.
     merging = sync_view("running", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
@@ -1252,7 +1252,7 @@ def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_un
         assert page.js(going) == ["Taking their entries…", "6 changes"]
         fake.at = 1
         assert page.wait("document.getElementById('sync-going-line').textContent.startsWith('Updating')", 15)
-        assert page.js(going) == ["Updating the indexes · Ultimate Guitar · 600,000 of 1,367,059 tabs…", ""]
+        assert page.js(going) == ["Updating the site catalogues · Ultimate Guitar · 600,000 of 1,367,059 tabs…", ""]
 
 
 @in_chromium
@@ -1263,7 +1263,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
     # The two caracoles' databases of different schemas: no index waits, and the comparison says why in the words of
     # the server that compared (the phone's: SyncEngine.INDEXES_NEWER).
     words = (sync_routes.INDEXES_NEWER if device == "computer"
-             else "The computer's indexes are of a newer caracole: update the app to take them")
+             else "The computer's site catalogues are of a newer caracole: update the app to take them")
     over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
                               "index": ("skipped", words)}, TAKEN_GIVEN,
@@ -1274,7 +1274,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
     with opened(tmp_path, url, width=390 if device == "phone" else 1280, height=844, mobile=device == "phone") as page:
         at_view(page, "what")
         assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert page.js(PARTS_SAID)[2] == [f"Site indexes · For searching offline · {words}", True, False]
+        assert page.js(PARTS_SAID)[2] == [f"Site catalogues · For searching offline · {words}", True, False]
         assert page.js(f"{STATUS}") == ""  # no failure: the units sync as ever
         sync_through(page, fake)
         assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
@@ -1282,7 +1282,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
         # Once over, its summary says it too, as its indexes row (the report's indexes_skipped): never silent.
         summary = page.js(SUMMARY)
         assert [s["kind"] for s in summary] == ["taken", "given", "conflicts", "songbooks", "indexes"]
-        assert (summary[4]["said"], summary[4]["rows"]) == ("Indexes not synced", [["Site indexes", words]])
+        assert (summary[4]["said"], summary[4]["rows"]) == ("Catalogues not synced", [["Site catalogues", words]])
 
 
 @in_chromium
@@ -1367,7 +1367,7 @@ def test_export_offers_the_parts_with_their_sizes_indexes_unticked_and_downloads
                                                                                "Laptop · 111 songs · 03/11/26"]
         assert page.js(PARTS_SAID) == [["Library · Your songs, their sheets and pages · 34 MB", True, False],
                                        ["Songbooks · 2 songbooks", True, False],
-                                       ["Site indexes · For searching offline · 207 MB", False, False]]
+                                       ["Site catalogues · For searching offline · 207 MB", False, False]]
         assert page.js("document.getElementById('sync-counts').hidden && document.getElementById('sync-chips').hidden")
         assert page.js("document.getElementById('sync-go').textContent") == "Export"
         page.click("#sync-go")
@@ -1451,7 +1451,7 @@ def test_import_sends_the_file_in_parts_then_syncs_as_with_a_file_with_no_arrow_
         assert page.js(PARTS_SAID) == [
             ["Library · Its songs, sheets and pages · it takes nothing back · 5 changed in the file", True, False],
             ["Songbooks · Its songbooks and their set lists · 2 changed in the file", True, False],
-            ["Site indexes · Not in this file", False, True]]
+            ["Site catalogues · Not in this file", False, True]]
         assert page.js(COUNTS) == [["take", "5 to take"], ["both", "2 changed on both"]]  # no arrow out
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""]]
         fake.auto = True
@@ -1625,7 +1625,7 @@ def test_a_sync_queued_behind_the_catalogues_import_says_its_share_never_the_imp
         assert said == ["Syncing with Studio", line, ""]
         assert "tabs" not in said[1]
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", ""], ["Songbooks", ""],
-                                  ["Indexes", ""]]
+                                  ["Catalogues", ""]]
 
 
 INDEX_FAILED = "Couldn't download the computer's indexes: the connection was reset"
@@ -1664,7 +1664,7 @@ def test_a_sync_whose_indexes_or_pages_failed_says_so_with_no_tick_and_a_row_of_
                                                 "pages" if mirror else "indexes"]
         assert (summary[4]["said"], summary[4]["rows"]) == (
             ("Pages not brought up to date", [["Copy", words]]) if mirror
-            else ("Indexes not brought up to date", [["Indexes", words]]))
+            else ("Catalogues not brought up to date", [["Catalogues", words]]))
 
 
 @in_chromium
@@ -1708,7 +1708,7 @@ def test_indexes_given_with_nothing_new_say_so_plainly(served, tmp_path):
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "1 index given · nothing new for Studio"
+        assert indexes["said"] == "1 catalogue given · nothing new for Studio"
 
 
 @in_chromium

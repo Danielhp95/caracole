@@ -48,7 +48,7 @@ object JobCommands {
     /** get.py's STAGES: a lookup's stages, in order. */
     val GET_STAGES: List<Pair<String, String>> = listOf(
         "song" to "Find the song",
-        "match" to "Match on UG's index",
+        "match" to "Match on UG's catalogue",
         "sheet" to "Sheet",
         "pdf" to "PDF",
         "lyrics" to "Lyrics",
@@ -128,7 +128,7 @@ object JobCommands {
         "take" to "Taking what they wrote",
         "give" to "Giving what we wrote",
         "agree" to "Noting where the books agree",
-        "index" to "Updating the indexes",
+        "index" to "Updating the site catalogues",
     )
 
     /** `caracole peer import --progress`'s (commands/peer.py's PEER_IMPORT_STAGES), a file staged by caracole serve
@@ -138,12 +138,12 @@ object JobCommands {
         "take" to "Taking what they wrote",
         "render" to "Rendering what was taken",
         "agree" to "Noting where the books agree",
-        "index" to "Merging the indexes",
+        "index" to "Merging the site catalogues",
     )
 
     /** `caracole index merge --delete --progress -- FILE`'s, the index pages another caracole's lookups read. */
     val INDEX_MERGE_COMMAND: List<String> = listOf("index", "merge")
-    val INDEX_MERGE_STAGES: List<Pair<String, String>> = listOf("merge" to "Merging the other scribe's index pages")
+    val INDEX_MERGE_STAGES: List<Pair<String, String>> = listOf("merge" to "Merging the other caracole's catalogue pages")
 
     /** lyrics_pick.py's STAGES, `caracole lyrics --record --progress`'s (caracole serve's alone: lyrics are searched
      * and picked on the computer, for now). */

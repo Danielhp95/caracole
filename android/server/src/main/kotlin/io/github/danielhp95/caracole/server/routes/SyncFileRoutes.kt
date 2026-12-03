@@ -401,7 +401,7 @@ class SyncFileRoutes(
         /** sync_routes.IMPORTING: an import's job key, the staged file's id after it. */
         const val IMPORTING = "import:"
 
-        const val NOT_ALONE = "An export holds the library or the songbooks, or both: the site indexes alone are " +
+        const val NOT_ALONE = "An export holds the library or the songbooks, or both: the site catalogues alone are " +
             "caracole index export's."
         const val NO_PARTS = "Which parts? {\"parts\": [\"library\", \"songbooks\", \"indexes\"]}, the library or the " +
             "songbooks among them."

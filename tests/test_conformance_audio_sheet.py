@@ -547,7 +547,7 @@ def test_the_cases_come_to_what_they_say(made):
     assert new["lyrics"] == ["done", "found, timed"]
     assert new["vocals"] == ["skipped", "not transcribed: its lyrics are found"]
     assert new["chords"] == ["done", "chords over the lyrics"]
-    assert new["pdf"] == ["skipped", "no PDFs on this scribe"]
+    assert new["pdf"] == ["skipped", "no PDFs on this caracole"]
     assert _ends(by["a song of the library with no length on its line"])["chords"] == ["done", "chords, then the lyrics"]
     pending = _ends(by["LRCLIB erring"])
     assert pending["lyrics"][0] == "failed" and pending["vocals"] == ["skipped", f"not transcribed here: {transcript.PHONE}"]

@@ -437,7 +437,7 @@ def lacuerda_searches(cfg, conn) -> list[dict[str, Any]]:
     ask("no query", [("q", "   ")])
     ask("a query too long", [("q", "palabra " * 30)])
     ask("no word of four letters", [("q", "mi sol la")])
-    ask("LaCuerda's index has the artist, whose page caracole read", [("q", "soda stereo")])
+    ask("LaCuerda's catalogue has the artist, whose page caracole read", [("q", "soda stereo")])
     ask("your library has the song", [("q", "tu calorro")])
     kv_set_json(conn, KV_PREFIX + query_key(q), {"at": "2026-10-20T00:00:00Z", "songs": 3, "artists": 0, "stated": 3})
     ask("asked within 30 days", [("q", q)])

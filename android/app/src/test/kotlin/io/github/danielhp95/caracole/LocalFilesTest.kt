@@ -76,7 +76,7 @@ class LocalFilesTest {
         assertEquals("Removed from the phone's library.", removed.message, "the data a page's script would get")
 
         val bare = assertIs<Fetched.Refused>(files {
-            Response(403, Body.Bytes("Not this app's scribe.\n".toByteArray()), mutableListOf("Content-Type" to "text/plain"))
+            Response(403, Body.Bytes("Not this app's caracole.\n".toByteArray()), mutableListOf("Content-Type" to "text/plain"))
         }.get("a/b.pdf"))
         assertEquals(403, bare.status)
         assertNull(bare.message)

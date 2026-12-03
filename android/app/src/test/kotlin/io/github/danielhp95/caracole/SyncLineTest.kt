@@ -11,7 +11,7 @@ class SyncLineTest {
     fun `nothing is said while a sync runs or none does`() {
         assertNull(SyncLine.text(SyncState.Idle, now = 0))
         assertNull(SyncLine.text(SyncState.Running(null), now = 0))
-        assertNull(SyncLine.text(SyncState.Running("Updating the indexes · 120 of 274 MB"), now = 0))
+        assertNull(SyncLine.text(SyncState.Running("Updating the site catalogues · 120 of 274 MB"), now = 0))
     }
 
     @Test

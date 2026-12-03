@@ -356,7 +356,7 @@ class ShareRoutesTest {
     @Test fun `with no index the page says how to bring the computer's`() {
         val phone = phone(fixture = null)
         val html = page(phone.get(share("text" to "Eagles - Hotel California")))
-        assertTrue("No UG index on the phone yet. Settings › Import indexes" in html, shown(html))
+        assertTrue("No Ultimate Guitar catalogue on the phone yet: Settings › Download the site catalogues" in html, shown(html))
     }
 
     @Test fun `what the app sent is shown as it came, escaped`() {

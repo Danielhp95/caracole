@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 class JobViewsTest {
     private val sync = listOf("compare" to "Comparing", "take" to "Taking what changed there",
                               "give" to "Giving what changed here", "mirror" to "Copying the computer's pages",
-                              "agree" to "Noting where the books agree", "index" to "Updating the indexes")
+                              "agree" to "Noting where the books agree", "index" to "Updating the site catalogues")
 
     private fun TestScope.queue() = JobQueue(backgroundScope)
 
@@ -114,7 +114,7 @@ class JobViewsTest {
         taking.complete(Unit)
         runCurrent()
         // A long stage's line says its words already (Status.LONG_STAGES): said once.
-        assertEquals("Queued · after the sync (Updating the indexes · Downloading the computer's indexes · 120 of 274 MB)",
+        assertEquals("Queued · after the sync (Updating the site catalogues · Downloading the computer's indexes · 120 of 274 MB)",
                      waits())
         syncing.complete(Unit)
         runCurrent()
@@ -132,10 +132,10 @@ class JobViewsTest {
             gate.await()
         }).first
         runCurrent()
-        assertEquals("Updating the indexes · Tidying the database…", JobViews.line(queue.job(sync.id)!!).text)
+        assertEquals("Updating the site catalogues · Tidying the database…", JobViews.line(queue.job(sync.id)!!).text)
         val after = queue.submit(JobSpec("Get Muse - Uprising", "muse/uprising", "song", emptyList(),
                                          commands = JobCommands.lookupSteps("Muse", "Uprising"), fetching = true)).first
-        assertEquals("Queued · after the sync (Updating the indexes · Tidying the database)",
+        assertEquals("Queued · after the sync (Updating the site catalogues · Tidying the database)",
                      JobViews.line(queue.job(after.id)!!, 1,
                                    behind = JobViews.behind(queue.job(after.id)!!, queue.snapshot())).text)
         for (words in listOf(SyncEngine.COPYING_THERE, SyncEngine.COPYING_OUT, MergeProgress.COMPARING,
@@ -338,7 +338,7 @@ class JobViewsTest {
             "details":"#tab=sync","steps":[{"name":"compare","label":"Compare","state":"done","detail":""},
             {"name":"take","label":"Take","state":"done","detail":""},{"name":"give","label":"Give","state":"done","detail":""},
             {"name":"mirror","label":"Copy","state":"done","detail":""},{"name":"agree","label":"Agree","state":"done","detail":""},
-            {"name":"index","label":"Indexes","state":"skipped","detail":"no index newer"}],"count":null,
+            {"name":"index","label":"Catalogues","state":"skipped","detail":"no index newer"}],"count":null,
             "outcome":{"taken":["song/a/b"],"given":[],"left":[],"agreed":12,"indexed":[]}}"""), view)
         // queued, its stages waiting and no outcome yet
         val next = queue.submit(JobSpec("Sync with Laptop", "sync:http://laptop:8737", "sync", sync) {

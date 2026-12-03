@@ -1675,17 +1675,17 @@ def song_of_cases() -> list[tuple]:
                                                             lacuerda_checked_at=before),
          lookup(in_state(plain, "done")), True),
         # What the local indexes have elsewhere (outcome.elsewhere).
-        ("LaCuerda's index has it", lacuerda_row(), lookup(done), True),
-        ("LaCuerda's index has it, asked this month", lacuerda_row(lacuerda_checked_at="2026-10-20T00:00:00Z"),
+        ("LaCuerda's catalogue has it", lacuerda_row(), lookup(done), True),
+        ("LaCuerda's catalogue has it, asked this month", lacuerda_row(lacuerda_checked_at="2026-10-20T00:00:00Z"),
          lookup(done), True),
-        ("LaCuerda's index has it, asked last month", lacuerda_row(lacuerda_checked_at="2026-10-01T00:00:00Z"),
+        ("LaCuerda's catalogue has it, asked last month", lacuerda_row(lacuerda_checked_at="2026-10-01T00:00:00Z"),
          lookup(done), True),
-        ("LaCuerda's index has it, the song in review", lacuerda_row(review=True), lookup(done), True),
-        ("LaCuerda's index has it, a lookup running", lacuerda_row(), lookup(running), True),
-        ("LaCuerda's index has a page with no chords", lambda lib: (
+        ("LaCuerda's catalogue has it, the song in review", lacuerda_row(review=True), lookup(done), True),
+        ("LaCuerda's catalogue has it, a lookup running", lacuerda_row(), lookup(running), True),
+        ("LaCuerda's catalogue has a page with no chords", lambda lib: (
             song(lib, **accepted, ug_checked_at=after),
             _insert(lib, "lacuerda_index", LACUERDA_ROW | {"acordes": 0}))[0], lookup(done), True),
-        ("LaCuerda's index has its third version", lambda lib: (
+        ("LaCuerda's catalogue has its third version", lambda lib: (
             song(lib, **accepted, ug_checked_at=after),
             _insert(lib, "lacuerda_index", LACUERDA_ROW | {"acordes": 3}))[0], lookup(done), True),
         ("gtptabs.com's index lists it", gtptabs_row(), lookup(done), True),

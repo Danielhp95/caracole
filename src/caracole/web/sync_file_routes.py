@@ -73,7 +73,7 @@ FOLDER = "peer"  # cache_dir's folder an export is made in, as GET /api/peer/ind
 PREFIX = "export-"  # then its id and peer_file.SUFFIX
 EXPIRES = 3600.0  # seconds an export never asked for (or a part a killed process left) is kept
 SMALL = MAX_BODY  # a JSON body here: parts named, or a file's size and name
-NOT_ALONE = ("An export holds the library or the songbooks, or both: the site indexes alone are caracole index "
+NOT_ALONE = ("An export holds the library or the songbooks, or both: the site catalogues alone are caracole index "
              "export's.")
 NO_PARTS = 'Which parts? {"parts": ["library", "songbooks", "indexes"]}, the library or the songbooks among them.'
 BUSY = "Another export is being made: try again once it is."

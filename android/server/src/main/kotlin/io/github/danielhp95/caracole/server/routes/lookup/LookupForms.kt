@@ -318,7 +318,7 @@ internal object LookupForms {
                 throw Refused(400, "Not an artist", "Which artist? The form names no LaCuerda artist page.")
             }
             val named = database.read { db -> LaCuerda.lacuerdaArtist(db, slug) }
-                ?: throw Refused(404, "No such artist", "LaCuerda's index has no such artist.")
+                ?: throw Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
             Triple(named.artist, JobCommands.LACUERDA_ARTIST + slug, slug)
         }
         return LookupAsk(spec("Read $display's page on LaCuerda", key, JobCommands.lacuerdaArtistSteps(who, display),
@@ -361,7 +361,7 @@ internal object LookupForms {
         val said = if (searchesLacuerda) database.read { db -> LaCuerdaSearch.gate(config, db, q, now) } else null
         when {
             said == null -> throw Refused(409, "Found already",
-                                          "Your library or LaCuerda's index has “$q” already: no search needed.")
+                                          "Your library or LaCuerda's catalogue has “$q” already: no search needed.")
             said.state == "asked" -> throw Refused(409, "Searched already",
                                                    "LaCuerda was asked for “$q” within 30 days: its answer is in the " +
                                                        "index.")

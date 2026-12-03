@@ -59,7 +59,7 @@
   head.append(el("h2", "", "Sites"));
   const totals = sites.totals || {};
   pill(head, [{ b: number(totals.sites) }, " sites"]);
-  pill(head, [{ b: short(totals.indexed) }, " songs indexed"]);
+  pill(head, [{ b: short(totals.indexed) }, " songs catalogued"]);
   pill(head, [{ b: number(totals.kept) }, " kept from them"]);
   const run = sites.run;
   if (run && run.started) {
@@ -81,7 +81,7 @@
   const ledger = el("div", "ledger");
   const columns = el("div", "site-row head");
   columns.setAttribute("aria-hidden", "true");
-  for (const name of ["Site", "Indexed", "In your library", "Last run", "Status", ""]) columns.append(el("span", "", name));
+  for (const name of ["Site", "Catalogued", "In your library", "Last run", "Status", ""]) columns.append(el("span", "", name));
   ledger.append(columns);
 
   const indexedCell = (s, cls) => {
@@ -155,7 +155,7 @@
     more.hidden = true;
     // On a phone the line keeps the site and its status alone: its figures are here.
     const figures = el("dl", "more-figures");
-    for (const [name, cell] of [["Indexed", indexedCell(s, "")], ["In your library", keptCell(s, "")],
+    for (const [name, cell] of [["Catalogued", indexedCell(s, "")], ["In your library", keptCell(s, "")],
       ["Last run", nightCell(s, "")]]) {
       const row = el("div");
       const dd = el("dd");
@@ -183,7 +183,7 @@
     const facts = el("div", "more-facts");
     if (s.indexed && s.indexed.detail) {
       const what = el("div");
-      what.append(el("h3", "", "Its index"), el("p", "", s.indexed.detail));
+      what.append(el("h3", "", "Its catalogue"), el("p", "", s.indexed.detail));
       if (s.progress) {
         what.append(el("p", "", number(s.progress.done) + " of " + number(s.progress.of) + " " + s.progress.what),
           meter(s.progress.done, s.progress.of, "index", s.progress.what));

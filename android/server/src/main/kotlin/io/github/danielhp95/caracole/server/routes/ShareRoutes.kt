@@ -77,7 +77,7 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
 
     override val routes: List<Route> = listOf(
         Route("GET", "/share", "a song shared to the app (text, subject, extra_title, from; or artist, title, app): " +
-                  "what it names, searched in your library and the offline indexes, and Fetch", get = GetAnswer {
+                  "what it names, searched in your library and the site catalogues, and Fetch", get = GetAnswer {
             SharePage.page(view(PyUrl.query(it.target), ask = asks(it)), csrf, LibraryName.phone(libraryName()))
         }),
         Route("POST", "/share", "Read the link: a link shared alone (text, subject, extra_title, from), its service " +
@@ -187,6 +187,6 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
         private const val LIMIT = 2000
 
         /** The search's answer with no Ultimate Guitar index (Looked.UG_EMPTY, the computer's words), the phone's. */
-        private const val NO_INDEX = "No UG index on the phone yet. Settings › Import indexes brings the computer's."
+        private const val NO_INDEX = "No Ultimate Guitar catalogue on the phone yet: Settings › Download the site catalogues brings it, or a sync with your computer."
     }
 }

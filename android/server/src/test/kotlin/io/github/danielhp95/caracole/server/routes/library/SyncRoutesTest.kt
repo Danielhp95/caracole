@@ -338,7 +338,7 @@ class SyncRoutesTest {
         computer.database.writeBlocking { it.kvSet("sync:id", me) }
         val same = app.postScript("/sync/compare", listOf("address" to address))
         assertEquals(409, same.status)
-        assertEquals("The scribe at $address is this one (same id, $me): its database is a copy of ours. " +
+        assertEquals("The caracole at $address is this one (same id, $me): its database is a copy of ours. " +
                      "Give one a new id: caracole peer new-id.", same.json.jsonObject.getValue("error").jsonPrimitive.content)
         computer.close()
         assertEquals(502, app.postScript("/sync/compare", listOf("address" to address)).status)

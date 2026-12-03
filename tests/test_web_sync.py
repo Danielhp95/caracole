@@ -801,7 +801,7 @@ def test_another_caracoles_index_pages_are_a_job_of_no_song_with_one_stage():
     assert made.steps[0].args == ("index", "merge", "--delete", "--progress", "--", str(path))
     running = peer_job("index-merge", "running", {"merge": ("running", "")})
     seen = view(running, [running], None, None)
-    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other scribe's index pages…"
+    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other caracole's catalogue pages…"
     assert seen["steps"] == [{"name": "merge", "label": "Merge", "state": "running", "detail": ""}]
     done = peer_job("index-merge", "done", {"merge": ("done", "merged 12 pages: ug, lacuerda")})
     assert view(done, [done], None, None)["line"]["text"] == "Merged"

@@ -251,7 +251,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
     private fun <T> asking(ask: () -> T): T = try {
         ask()
     } catch (e: SameCaracole) {
-        throw Refused(409, "The same scribe", e.message ?: "")
+        throw Refused(409, "The same caracole", e.message ?: "")
     } catch (e: OtherKeys) {
         throw Refused(409, "Update both first", e.message ?: "")
     } catch (e: SyncError.BadAddress) {

@@ -183,7 +183,7 @@ _COOLING = re.compile(r"^Waiting out (?P<site>.+?) until (?P<until>.+)$")
 _SPENT = re.compile(r"^(?P<spent>.+); tonight's run does the rest$")
 
 NO_CHORDS = "UG has no chords for it"
-NOT_INDEXED = "Not in UG's index under this name"
+NOT_INDEXED = "Not in UG's catalogue under this name"
 NOT_ASKED = "UG not asked this time: waiting out a block, no asks left, or an error. The output says which."
 IN_REVIEW = "Not sure which UG song it is."
 CANCELLED = "Cancelled before it ran."
@@ -215,7 +215,7 @@ _ELSEWHERE = {"lacuerda": "LaCuerda has a sheet", "gtptabs": "gtptabs lists a pa
 # A sync's and a take's steps, by their stages' names (jobs.PEER_SYNC_STAGES, PEER_TAKE_STAGES; the phone's sync adds
 # mirror and index).
 PEER_STEPS = {"compare": "Compare", "check": "Check", "take": "Take", "give": "Give", "render": "Pages",
-              "mirror": "Copy", "agree": "Agree", "index": "Indexes",
+              "mirror": "Copy", "agree": "Agree", "index": "Catalogues",
               "merge": "Merge"}  # jobs.INDEX_MERGE_STAGES
 # The kinds of no unit: another caracole's index pages merged.
 _NO_UNITS = ("index-merge",)

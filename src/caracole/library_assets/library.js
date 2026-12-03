@@ -1935,17 +1935,17 @@
 
   // A song not found: caracole serve's picker page shows what `caracole search` finds for it.
   const lookLink = (s, cls) => {
-    const look = el("a", cls || "btn", "Look in index");
+    const look = el("a", cls || "btn", "Look in the catalogue");
     look.href = "/review?song=" + Number(s.id);
-    look.setAttribute("aria-label", "Look for " + String(s.title) + " by " + String(s.artist) + " in index");
-    look.title = "Our copy of UG's index, to pick from";
+    look.setAttribute("aria-label", "Look for " + String(s.title) + " by " + String(s.artist) + " in the catalogue");
+    look.title = "Our copy of UG's catalogue, to pick from";
     return look;
   };
 
   // A song not found, on the file, which can't search: the line that lists its search hits, numbered as
   // `caracole review --song … --pick N` takes them.
   const notFoundHint = (s) => {
-    const hint = el("p", "pick-hint", "Not in our copy of UG's index under this name. ");
+    const hint = el("p", "pick-hint", "Not in our copy of UG's catalogue under this name. ");
     hint.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display))));
     hint.appendChild(document.createTextNode(" lists what it finds, to pick one."));
     return hint;

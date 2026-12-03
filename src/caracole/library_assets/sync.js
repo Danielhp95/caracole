@@ -235,7 +235,7 @@
       else states[part] = indexing ? "done" : "now";
     }
     const shown = [["compared", "Compared"], ["choice", "Your choice"]]
-      .concat([["library", "Library"], ["songbooks", "Songbooks"], ["indexes", "Indexes"]]
+      .concat([["library", "Library"], ["songbooks", "Songbooks"], ["indexes", "Catalogues"]]
         .filter(([part]) => synced.indexOf(part) >= 0));
     chips.replaceChildren(...shown.map(([key, label]) => {
       const chip = el("li", null, label);
@@ -927,7 +927,7 @@
       const how = directions.size > 1 ? "taken or given" : directions.has("given") ? "given" : "taken";
       const way = directions.size > 1 ? "left right" : directions.has("given") ? "right" : "left";
       const many = sites.length ? new Set(sites.map((s) => String(s.site))).size : indexed.length;
-      const said = [W.counted(many, "index", "indexes") + " " + how];
+      const said = [W.counted(many, "catalogue", "catalogues") + " " + how];
       const places = { taken: "here", given: "on " + sides.there.the };
       const news = sites.length ? W.newTabs(sites, places) : null;
       if (news && how === "given" && !news.tone) said.push(" · nothing new for " + sides.there.the);
@@ -945,13 +945,13 @@
           .filter(Boolean).join(" · ");
         return row([el("span", "sync-row-name", String(s.title || s.site) + " · "), toned(news)], words);
       }).concat(indexed.map((site) => row(site, "")));
-      if (indexFailed) rows.push(row(String(indexFailed.label || "Indexes"), String(indexFailed.detail)));
+      if (indexFailed) rows.push(row(String(indexFailed.label || "Catalogues"), String(indexFailed.detail)));
       out.push(section("indexes", said, way, rows));
     } else if (indexFailed) {
-      out.push(section("indexes", "Indexes not brought up to date", "",
-                       [row(String(indexFailed.label || "Indexes"), String(indexFailed.detail))]));
+      out.push(section("indexes", "Catalogues not brought up to date", "",
+                       [row(String(indexFailed.label || "Catalogues"), String(indexFailed.detail))]));
     } else if (skippedWhy) {
-      out.push(section("indexes", "Indexes not synced", "", [row("Site indexes", skippedWhy)]));
+      out.push(section("indexes", "Catalogues not synced", "", [row("Site catalogues", skippedWhy)]));
     }
     // The phone's copy of the computer's pages, where it failed.
     if (broke && broke.name === "mirror") {

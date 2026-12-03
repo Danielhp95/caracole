@@ -132,10 +132,10 @@ object Status {
         "give" to "Sharing our entries",
         "mirror" to "Copying the computer's pages",
         "agree" to "Noting where the books agree",
-        "index" to "Updating the indexes",
+        "index" to "Updating the site catalogues",
         "check" to "Checking for changes since the compare",
         "render" to "Making pages of what was taken",
-        "merge" to "Merging the other scribe's index pages",
+        "merge" to "Merging the other caracole's catalogue pages",
     )
 
     /** A sync's or a take's command (its first step's `caracole peer` subcommand), as the page names its kind. */

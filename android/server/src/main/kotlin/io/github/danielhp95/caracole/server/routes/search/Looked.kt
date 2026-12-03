@@ -30,8 +30,8 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             val why = when {
                 source !in enabled -> "off in caracole.toml"
                 holds(table) -> continue
-                source == "musescore" && strikes(source) != 0L -> "MuseScore turned us back: its index is empty"
-                else -> "its index is empty: tonight's run reads its sitemaps"
+                source == "musescore" && strikes(source) != 0L -> "MuseScore turned us back: its catalogue is empty"
+                else -> "its catalogue is empty: tonight's run reads its sitemaps"
             }
             left.add(Left(source, name, why))
         }
@@ -49,7 +49,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
      * its artist pages aren't all read; null once every one is. */
     private fun harptabsLeftOut(): Pair<String, String>? {
         if ("harptabs" !in enabled) return "off" to "off in caracole.toml"
-        if (!holds("harptabs_index")) return "empty" to "its index is empty: tonight's run reads its sitemap"
+        if (!holds("harptabs_index")) return "empty" to "its catalogue is empty: tonight's run reads its sitemap"
         val (read, artists) = harptabsState()
         if (read >= artists) return null
         return "partial" to ("its artist pages are being read: ${grouped(read)} of ${grouped(artists)} artists " +
@@ -65,7 +65,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         val looked = ArrayList<JsonObject>()
         val ugEmpty = !holds("ug_index")
         looked.add(mark("ug", "Ultimate Guitar", if (ugEmpty) "empty" else "done", if (ugEmpty) "UG: empty" else "UG ✓",
-                        if (ugEmpty) UG_EMPTY else "UG: our copy of its index, searched whole."))
+                        if (ugEmpty) UG_EMPTY else "UG: our copy of its catalogue, searched whole."))
         for ((source, name) in listOf("gtptabs" to "gtptabs.com", "lacuerda" to "LaCuerda", "musescore" to "MuseScore",
                                       "harptabs" to "harptabs.com")) {
             val s = said[source]
@@ -77,7 +77,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
                 continue
             }
             looked.add(when {
-                s == null -> mark(source, name, "done", "$name ✓", "$name: our copy of its index, searched whole.")
+                s == null -> mark(source, name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
                 why.startsWith("off ") -> mark(source, name, "off", "$name: off", "$name is off in caracole.toml.")
                 "turned us back" in why -> mark(source, name, "blocked", "$name turned us back", upperFirst(why) + ".")
                 s in inPart -> {
@@ -118,7 +118,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
                         "$name's game pages are being read: ${grouped(read)} of ${grouped(pages)} so far; " +
                             "caracole gametabs --index reads the rest.")
         }
-        return mark("gametabs", name, "done", "$name ✓", "$name: our copy of its index, searched whole.")
+        return mark("gametabs", name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
     }
 
     private fun mark(source: String, name: String, state: String, label: String, detail: String): JsonObject =
@@ -139,7 +139,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         (this[name] as? JsonPrimitive)?.let { it.longOrNull ?: it.intOrNull?.toLong() } ?: 0L
 
     companion object {
-        const val UG_EMPTY = "Our copy of UG's index is empty. Run caracole index build once (about 4 minutes)."
+        const val UG_EMPTY = "Our copy of UG's catalogue is empty. Run caracole index build once (about 4 minutes)."
 
         /** `f"{n:,}"`: thousands by commas. */
         fun grouped(n: Long): String {

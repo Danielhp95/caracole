@@ -1315,11 +1315,11 @@ const caracoleRows = (icons, does) => {
     const state = stateOf(s);
     if (state === "blocked") return name + " · turned us back";
     if (state === "off") return name + ": off";
-    if (state === "empty") return name + " · index empty";
+    if (state === "empty") return name + " · catalogue empty";
     if (state !== "partial") return name;
     const label = String(s.label || "");
     const how = label.indexOf(name + ": ") === 0 ? label.slice(name.length + 2) : "";
-    return name + " · index in part" + (how && how !== "in part" ? ", " + how : "");
+    return name + " · catalogue in part" + (how && how !== "in part" ? ", " + how : "");
   };
   const countSaid = (s, n) => (stateOf(s) === "off" ? siteSaid(s) : number(n) + " on " + siteSaid(s));
   const named = (mark, said) => {
@@ -1435,7 +1435,7 @@ const caracoleRows = (icons, does) => {
     return items;
   };
   // The same in words, the sites that found something alone: "1 of your songs · 7 on Ultimate Guitar · 5 on
-  // gametabs.net", or "Nothing in your songs or the sites' indexes" ("1 of your songs · nothing in the sites'
+  // gametabs.net", or "Nothing in your songs or the site catalogues" ("1 of your songs · nothing in the sites'
   // indexes"); then a site that blocks caracole, whether or not a row shows ("… · MuseScore turned us back"). One
   // turned off, the owner's own choice, goes unsaid here: the rest's words and its tooltip say it.
   const countsSaid = (data, yours, found) => {
@@ -1445,7 +1445,7 @@ const caracoleRows = (icons, does) => {
     const sites = at.filter((x) => x.n > 0).map((x) => number(x.n) + " on " + siteName(x.s));
     const blocked = at.filter((x) => x.state === "blocked").map((x) => siteName(x.s) + " turned us back");
     return mine.concat(sites.length ? sites
-      : [mine.length ? "nothing in the sites' indexes" : "Nothing in your songs or the sites' indexes"], blocked)
+      : [mine.length ? "nothing in the site catalogues" : "Nothing in your songs or the site catalogues"], blocked)
       .join(" · ");
   };
   // Why the query may name an artist the Ultimate Guitar index can't see (``unseen``), folded: what to paste into
@@ -1483,7 +1483,7 @@ const caracoleRows = (icons, does) => {
       "small ask-lacuerda", (e) => ask(e.currentTarget, box),
       "Ask LaCuerda for “" + name + "”, 1 request");
     go.title = search
-      ? "LaCuerda's own search for “" + search + "”, 1 request. Its songs join our copy of its index. " +
+      ? "LaCuerda's own search for “" + search + "”, 1 request. Its songs join our copy of its catalogue. " +
         "Once asked, we read its page for “" + name + "” instead: its list doesn't reach " + letter + " yet."
       : "LaCuerda's list doesn't reach " + letter + " yet. We read its page for “" + name + "”, 1 request.";
     return go;
@@ -1503,7 +1503,7 @@ const caracoleRows = (icons, does) => {
     box.dataset.query = String(query);
     rowSerial += 1;
     const head = el("h2", does.dense ? "miss-band" : "group miss-band",
-      "Nothing for “" + query + "” in " + (does.yours ? "" : "your songs or ") + "the sites' indexes");
+      "Nothing for “" + query + "” in " + (does.yours ? "" : "your songs or ") + "the site catalogues");
     head.id = "nothing-" + rowSerial;
     box.setAttribute("aria-labelledby", head.id);
     const said = String(does.requestLabel || "Request “" + query + "” by name");

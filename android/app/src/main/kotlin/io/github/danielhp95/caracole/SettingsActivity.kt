@@ -310,7 +310,7 @@ class SettingsActivity : Activity() {
         scope.launch {
             val phone = phone() ?: return@launch
             val fresh = withContext(Dispatchers.IO) {
-                guarded("the site indexes' date couldn't be read") { phone.parts.database.read { db -> SiteCatalogues.read(db) } }
+                guarded("the site catalogues' date couldn't be read") { phone.parts.database.read { db -> SiteCatalogues.read(db) } }
             }.getOrElse {
                 say(getString(R.string.catalogues_date_failed, why(it)))
                 return@launch

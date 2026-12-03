@@ -381,16 +381,16 @@ def test_a_syncs_take_s_and_a_merges_long_stages_say_what_they_do_on_the_line():
     sync = peer_job("sync", "running", {"compare": ("done", "4 differences"), "take": ("done", "took 1"),
                                         "give": ("done", "gave 1"), "agree": ("done", "12 units"),
                                         "index": ("running", "taking 2, giving 1")})
-    assert job_line(sync, None).text == "Updating the indexes · taking 2, giving 1…"
+    assert job_line(sync, None).text == "Updating the site catalogues · taking 2, giving 1…"
     take = peer_job("peer-push", "running", {"check": ("done", "1 change"), "take": ("done", "took 1"),
                                              "render": ("running", "12 of 20 songs")})
     assert job_line(take, None).text == "Making pages of what was taken · 12 of 20 songs…"
     merge = peer_job("index-merge", "running", {"merge": ("running", "Ultimate Guitar · 600,000 of 1,367,059 tabs")})
-    assert job_line(merge, None).text == ("Merging the other scribe's index pages · Ultimate Guitar · 600,000 of "
+    assert job_line(merge, None).text == ("Merging the other caracole's catalogue pages · Ultimate Guitar · 600,000 of "
                                           "1,367,059 tabs…")
     mirror = [Stage("compare", "Comparing", "done"), Stage("mirror", "Copying", "running", "120 of 640 pages")]
     assert _stage_line(mirror) == "Copying the computer's pages · 120 of 640 pages…"
-    assert job_line(peer_job("sync", "running", {"index": ("running", "")}), None).text == "Updating the indexes…"
+    assert job_line(peer_job("sync", "running", {"index": ("running", "")}), None).text == "Updating the site catalogues…"
 
 
 def test_it_is_ready_once_its_chords_are_made():

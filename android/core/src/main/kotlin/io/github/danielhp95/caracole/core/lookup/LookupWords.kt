@@ -27,7 +27,7 @@ object LookupWords {
     /** get.STAGES: a lookup's stages, in order, with their labels. */
     val STAGES: List<Pair<String, String>> = listOf(
         "song" to "Find the song",
-        "match" to "Match on UG's index",
+        "match" to "Match on UG's catalogue",
         "sheet" to "Sheet",
         "pdf" to "PDF",
         "lyrics" to "Lyrics",
@@ -55,22 +55,22 @@ object LookupWords {
                                                      "ireal" to "from iReal Pro")
 
     /** get.MATCH_NOT_FOUND: how the match stage begins for a song the offline index lacks. */
-    const val MATCH_NOT_FOUND = "not in UG's index"
+    const val MATCH_NOT_FOUND = "not in UG's catalogue"
     const val GTPTABS_KEPT = "Guitar Pro file downloaded"
     const val HARPTABS_KEPT = "harmonica tab kept"
     const val GAMETABS_KEPT = "game music tab kept"
 
     /** get.NOT_IN_INDEX: the sheet stage's detail for a song Ultimate Guitar can't be asked about. */
-    const val NOT_IN_INDEX = "not in UG's index, and its artist's UG page is unknown"
+    const val NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 
     /** get.ADDED: the song stage's detail for a song new to the phone (the computer's says its wanted.txt line). */
     const val ADDED = "added to the library"
 
     /** get.NO_PDFS: the pdf stage's detail, skipped, while the phone makes no page of the song (SongPages.NONE). */
-    const val NO_PDFS = "no PDFs on this scribe"
+    const val NO_PDFS = "no PDFs on this caracole"
 
     /** get.PAGES_MADE: the pdf stage's detail once the phone has made the song's pages. */
-    const val PAGES_MADE = "pages made; no PDFs on this scribe"
+    const val PAGES_MADE = "pages made; no PDFs on this caracole"
 
     /** get.LIBRARY_PAGE: the pages stage's detail on the phone, whose library page is made as it is asked for. */
     const val LIBRARY_PAGE = "the library shows it as it is now"

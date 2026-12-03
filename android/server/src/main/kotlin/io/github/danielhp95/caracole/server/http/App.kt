@@ -157,7 +157,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
 
     // --- routing --------------------------------------------------------------------------------------------------
 
-    private fun notThisApp(): Response = Response(403, Body.Bytes("Not this app's scribe.\n".toByteArray()),
+    private fun notThisApp(): Response = Response(403, Body.Bytes("Not this app's caracole.\n".toByteArray()),
                                                   mutableListOf("Content-Type" to TEXT))
 
     private fun misdirected(): Response = Response(421, Body.Bytes(MISDIRECTED.toByteArray()),

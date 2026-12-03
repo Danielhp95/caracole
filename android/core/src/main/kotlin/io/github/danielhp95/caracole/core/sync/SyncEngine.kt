@@ -648,7 +648,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
 
     /** The comparison with the computer refused: it is this phone (the same id). */
     private fun sameCaracole(address: String, me: String) =
-        SameCaracole("The scribe at $address is this one (same id, $me): its database is a copy of ours. " +
+        SameCaracole("The caracole at $address is this one (same id, $me): its database is a copy of ours. " +
                      "Give one a new id: caracole peer new-id.")
 
     /** The take stage: a backup of the phone's database, then each unit of [toTake] taken from [source], each left
@@ -1063,12 +1063,12 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         val STAGES = listOf(
             COMPARE to "Comparing", TAKE to "Taking what they wrote", GIVE to "Giving what we wrote",
             MIRROR to "Copying the computer's pages", AGREE to "Noting where the books agree",
-            INDEX to "Updating the indexes",
+            INDEX to "Updating the site catalogues",
         )
 
         /** The mirror stage's words with Library unticked, and the index stage's with Site indexes unticked. */
         const val LIBRARY_LEFT_OUT = "Library isn't synced this time"
-        const val INDEXES_LEFT_OUT = "Site indexes aren't synced this time"
+        const val INDEXES_LEFT_OUT = "Site catalogues aren't synced this time"
 
         /** The parts named, each once, in Scope.PARTS' order; an IllegalArgumentException in commands/peer.py's
          * words for one that isn't a part. */
@@ -1135,7 +1135,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * (jobs.PEER_IMPORT_STAGES), the phone's mirror of the file's pages in place of its render. */
         val FILE_STAGES = listOf(
             CHECK to "Reading the file", TAKE to "Taking what they wrote", MIRROR to "Keeping the file's pages",
-            AGREE to "Noting where the books agree", INDEX to "Merging the indexes",
+            AGREE to "Noting where the books agree", INDEX to "Merging the site catalogues",
         )
 
         /** kv: a computer synced with, by its id: {address, name, synced_at}. */
@@ -1174,8 +1174,8 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         /** Why the index stage takes and gives none ([indexesSkipped]): the computer's database is of another schema,
          * whose index export the phone's merge refuses once downloaded whole, as the computer's refuses the phone's
          * pages. */
-        const val INDEXES_NEWER = "The computer's indexes are of a newer caracole: update the app to take them"
-        const val INDEXES_OLDER = "The computer's indexes are of an older caracole: update the computer to share them"
+        const val INDEXES_NEWER = "The computer's site catalogues are of a newer caracole: update the app to take them"
+        const val INDEXES_OLDER = "The computer's site catalogues are of an older caracole: update the computer to share them"
 
         /** Why a sync with a computer whose database is at [schema] (its state's, PeerState.schema) asks for no index
          * and gives none, before anything is downloaded ([INDEXES_NEWER], [INDEXES_OLDER]); null at the phone's schema,

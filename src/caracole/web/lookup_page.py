@@ -165,7 +165,7 @@ const ICONS = (() => {
 })();
 const rowKit = caracoleRows(ICONS, {searchArtist: (name) => searchArtist(name)});
 // LaCuerda's own search, sent by itself once the query settles, by Enter or by its button (ROWS_SCRIPT's): once it
-// is over, the search again, for the rows it put into LaCuerda's index; an artist's songs open meanwhile stay, and
+// is over, the search again, for the rows it put into lacuerda_index; an artist's songs open meanwhile stay, and
 // All results asks it again (``lcChanged``).
 const searcher = rowKit.lacuerdaSearcher(csrf, typedText, (asked) => {
   if (typedText() !== asked) return;
@@ -299,7 +299,7 @@ function show(data, text) {
   // iReal Pro's forum's: its charts of standards, the composer the artist, a Get it keeping one as the sheet.
   if (ir.length) results.append(...group("On iReal Pro", ir.map(htSong)));
   // What the search says beside its results, as the library page says it (ROWS_SCRIPT's): nothing found, a band,
-  // "Nothing for “…” in your songs or the sites' indexes", over one row: the query, and Look up (the form by name) where a row's Get it is; under its
+  // "Nothing for “…” in your songs or the site catalogues", over one row: the query, and Look up (the form by name) where a row's Get it is; under its
   // "⋯", Ask LaCuerda for a name under a letter its listings aren't read to yet, whose page may say, and why it may not
   // see an artist. Else those two in a line under the results (notesLine). Where it looked is the marks under the box.
   const unlisted = data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object" ? data.lacuerda_unlisted : null;
@@ -390,7 +390,7 @@ function suggestedSong(s) {
 }
 
 // An artist's name on a row, pressed: the search for them, as typing their name runs it (their row first, as an artist
-// named whole leads), the focus in the box. It asks no site: the indexes alone.
+// named whole leads), the focus in the box. It asks no site: the site catalogues alone.
 function searchArtist(name) {
   enterFor = null;
   expand();
@@ -555,7 +555,7 @@ function librarySong(s) {
 // draws it (ROWS_SCRIPT's row); a song your library has, under its own names maybe, is looked up as that song.
 function ugSong(h) { return rowKit.ugHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A song of LaCuerda's index, with its mark: Get it looks it up and keeps that LaCuerda sheet (ROWS_SCRIPT's row).
+// A song of lacuerda_index, with its mark: Get it looks it up and keeps that LaCuerda sheet (ROWS_SCRIPT's row).
 function lcSong(h) { return rowKit.siteHit(h, (pick, display) => lookUp(pick, display)); }
 
 // A song of harptabs.com's index: Get it looks it up and keeps that harmonica tab, its other tabs under "⋯"; a tab by

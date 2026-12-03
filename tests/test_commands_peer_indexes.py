@@ -209,7 +209,7 @@ def test_a_site_read_more_recently_there_is_taken_and_counted(syncing):
     assert stage(events, "index") == [
         ("running", "taking 1"), ("running", "Comparing with this database's indexes"),
         ("running", "Backing up the database first"), ("running", "gtptabs.com"),
-        ("running", "gtptabs.com · 1 sitemap"), ("done", "took 1 index")]
+        ("running", "gtptabs.com · 1 sitemap"), ("done", "took 1 catalogue")]
     assert index_transfer.tab_counts(here.conn)["gtptabs"] == 2
     assert index_transfer.newest(here.conn)["gtptabs"] == index_transfer.newest(there.conn)["gtptabs"]
     assert ("GET", "/api/peer/index") in asked and ("POST", "/sync/import/open") not in asked
@@ -228,9 +228,9 @@ def test_a_site_read_more_recently_here_is_given_through_the_others_import_and_c
     result, events = synced(here)
     assert result.exit_code == 0, result.output
     assert stage(events, "index") == [
-        ("running", "giving 1"), ("running", "Exporting 1 index to give"),
-        ("running", "Sending 1 index to the other side"),
-        ("running", "Waiting for the other side to merge 1 index"), ("done", "gave 1 index")]
+        ("running", "giving 1"), ("running", "Exporting 1 catalogue to give"),
+        ("running", "Sending 1 catalogue to the other side"),
+        ("running", "Waiting for the other side to merge 1 catalogue"), ("done", "gave 1 catalogue")]
     assert index_transfer.tab_counts(there.conn)["gtptabs"] == 2
     assert index_transfer.newest(there.conn)["gtptabs"] == "2026-11-02T08:00:00Z"
     posted = [p for m, p in asked if m == "POST"]
@@ -277,11 +277,11 @@ def test_a_sync_that_takes_and_gives_says_the_give_once_the_take_is_merged(synci
     result, events = synced(here)
     assert result.exit_code == 0, result.output
     said = stage(events, "index")
-    assert said[0] == ("running", "taking 1, giving 1") and said[-1] == ("done", "took 1 index, gave 1 index")
+    assert said[0] == ("running", "taking 1, giving 1") and said[-1] == ("done", "took 1 catalogue, gave 1 catalogue")
     merged = said.index(("running", "gtptabs.com · 1 sitemap"))
     assert said[merged + 1:-1] == [
-        ("running", "Exporting 1 index to give"), ("running", "Sending 1 index to the other side"),
-        ("running", "Waiting for the other side to merge 1 index")]
+        ("running", "Exporting 1 catalogue to give"), ("running", "Sending 1 catalogue to the other side"),
+        ("running", "Waiting for the other side to merge 1 catalogue")]
     assert index_transfer.tab_counts(here.conn)["gtptabs"] == 2
     assert index_transfer.tab_counts(there.conn)["musescore"] == 1
 
@@ -290,17 +290,17 @@ def test_nothing_newer_skips_the_index_stage(syncing):
     here, there, asked = syncing
     result, events = synced(here)
     assert result.exit_code == 0, result.output
-    assert stage(events, "index") == [("skipped", "no index is newer on either side")]
+    assert stage(events, "index") == [("skipped", "no site catalogue is newer on either side")]
     assert reports(events)[0]["indexes"] == []
     gtptabs_rows(here, BLUR)
     gtptabs_rows(there, BLUR)  # read at the same time on both sides: neither newer
     asked.clear()
     result, events = synced(here)
-    assert stage(events, "index") == [("skipped", "no index is newer on either side")]
+    assert stage(events, "index") == [("skipped", "no site catalogue is newer on either side")]
     assert ("GET", "/api/peer/index") not in asked and ("POST", "/sync/import/open") not in asked
     gtptabs_rows(there, BLUR, at=datetime(2026, 11, 3, 8, 0, tzinfo=UTC))
     result, events = synced(here, "--parts=library,songbooks")  # newer there, but the indexes aren't synced
-    assert stage(events, "index") == [("skipped", "Site indexes aren't synced this time")]
+    assert stage(events, "index") == [("skipped", "Site catalogues aren't synced this time")]
     assert reports(events)[0]["parts"] == ["library", "songbooks"] and reports(events)[0]["indexes"] == []
 
 

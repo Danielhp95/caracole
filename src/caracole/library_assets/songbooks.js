@@ -1096,7 +1096,7 @@
     input.type = "search";
     input.id = "add-q";
     label.htmlFor = input.id;
-    input.placeholder = "Your songs, or any the indexes have";
+    input.placeholder = "Your songs, or any the site catalogues have";
     input.autocomplete = "off";
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("autocorrect", "off");
@@ -1178,7 +1178,7 @@
       found.hidden = !hits.length;
       note.textContent = !q.trim() ? "" : hits.length ? ""
         : server && enough(q) && !a ? (failedFor === q ? "No answer from the search. Type on to ask again."
-          : "Searching your songs and the indexes…") : "Nothing found yet.";
+          : "Searching your songs and the site catalogues…") : "Nothing found yet.";
     };
     const ask = (q) => {
       clearTimeout(timer);

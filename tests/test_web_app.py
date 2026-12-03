@@ -1767,7 +1767,7 @@ def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
     assert data["skipped"] == [{"source": "lacuerda", "name": "LaCuerda",
                                 "why": "its index is empty: tonight's run reads its listings of every artist"},
                                {"source": "harptabs", "name": "harptabs.com",
-                                "why": "its index is empty: tonight's run reads its sitemap"}]
+                                "why": "its catalogue is empty: tonight's run reads its sitemap"}]
 
 
 def test_the_search_lists_harptabs_tabs_by_title_and_none_while_it_is_turned_off(app, cfg, conn):
@@ -2032,7 +2032,7 @@ def test_the_search_says_which_sites_it_left_out_and_why(app, cfg, conn):
 
     creep_index(conn)
     skipped = {s["source"]: s["why"] for s in as_json(get(app, "/api/search?q=creep"))["skipped"]}
-    assert "index is empty" in skipped["gtptabs"] and "index is empty" in skipped["musescore"]
+    assert "catalogue is empty" in skipped["gtptabs"] and "catalogue is empty" in skipped["musescore"]
     record_block(conn, "musescore", datetime(2026, 10, 19, tzinfo=UTC), "HTTP 403: a challenge")
     assert "turned us back" in {s["source"]: s["why"] for s in as_json(
         get(app, "/api/search?q=creeps"))["skipped"]}["musescore"]
@@ -2066,7 +2066,7 @@ def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn
     detail = {s["source"]: s["detail"] for s in looked}
     assert detail["lacuerda"] == ("LaCuerda's index is being read: 2 artists so far, with #, A–C read whole; "
                                   "tonight's run reads the rest.")
-    assert detail["musescore"] == "MuseScore turned us back: its index is empty."
+    assert detail["musescore"] == "MuseScore turned us back: its catalogue is empty."
     assert all("\n" not in d and d for d in detail.values())  # one line each, for a tooltip
     # Letters read that don't run from the start, an empty index, and one read whole.
     from caracole import lacuerda_index as li
@@ -2113,7 +2113,7 @@ def test_the_search_says_how_far_gametabs_nets_index_has_got_a_mark_of_its_own_l
     conn.execute("DELETE FROM gametabs_index WHERE kind = ? AND path NOT IN (SELECT path FROM gametabs_games)", (GAME,))
     conn.commit()
     assert mark() == {"name": "gametabs.net", "state": "done", "label": "gametabs.net ✓",
-                      "detail": "gametabs.net: our copy of its index, searched whole."}
+                      "detail": "gametabs.net: our copy of its catalogue, searched whole."}
     off = dataclasses.replace(cfg, providers={**cfg.providers, "gametabs": ProviderPolicy(20, (0.25, 0.25), False)})
     assert mark(WebApp(off, JobQueue(Recorder()), allowed=ALLOWED, csrf="tok")) == {
         "name": "gametabs.net", "state": "off", "label": "gametabs.net: off",
@@ -3257,7 +3257,7 @@ def test_the_search_says_whether_lacuerdas_search_would_be_sent(app, conn):
     # A query with a word LaCuerda's search reads, whose song its index lacks: the page sends it by itself.
     assert said("Corazón de tiza") == {"state": "auto", "query": "Corazón de tiza", "key": "corazon-tiza"}
     assert said("el sol y tu") is None  # no word of four letters: LaCuerda's search reads none
-    assert said("como camaron") is None  # LaCuerda's index has the song, strong
+    assert said("como camaron") is None  # LaCuerda's catalogue has the song, strong
     assert said("estopa") is None  # and the artist the query names, whose page caracole read: all their songs
     assert said("joaquin sabina")["state"] == "auto"  # their page not read: the search brings some
     # Letters inside a word are no strong song: "mana" of "Mañana Clara" leaves Maná to LaCuerda's search.

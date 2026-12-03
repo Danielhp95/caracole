@@ -155,10 +155,10 @@ STAGE_LINES = {
     "give": "Sharing our entries",
     "mirror": "Copying the computer's pages",  # the phone's alone
     "agree": "Noting where the books agree",
-    "index": "Updating the indexes",  # caracole peer sync's and import's, and the phone's
+    "index": "Updating the site catalogues",  # caracole peer sync's and import's, and the phone's
     "check": "Checking for changes since the compare",  # caracole peer take's and import's (jobs.PEER_TAKE_STAGES)
     "render": "Making pages of what was taken",
-    "merge": "Merging the other scribe's index pages",  # caracole index merge --progress's (jobs.INDEX_MERGE_STAGES)
+    "merge": "Merging the other caracole's catalogue pages",  # caracole index merge --progress's (jobs.INDEX_MERGE_STAGES)
 }
 # What a sync's or a take's command is (its first step's ``caracole peer`` subcommand), as the page names its kind.
 PEER_KINDS = {"sync": "sync", "take": "peer-push", "pull": "peer-pull", "import": "sync"}  # import: a file's sync
