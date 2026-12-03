@@ -549,10 +549,11 @@ It is rows.js's, shared by both pages:
     transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
     tapTip's, rows.js `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
     2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
-    songbook…, Remove a red trash bin "Remove <title>…", touching, the first's target 8 px into the room left of the
-    card's parts; no ⋯ and no info.json; at its end `.foot-sites`, every site's mark, 22 px (its letters 10 px), in its
-    state's look, each a tapTip of its words, its target 22 px wide and 44 tall at a 24 px pitch: one row with the
-    three icons from a 360 px phone, the marks a row of their own under them at 320: card.js `sitesOf`),
+    songbook…, Remove a red trash bin "Remove <title>…", touching; no ⋯ and no info.json; at its end `.foot-sites`,
+    every site's mark, 22 px (its letters 10 px), in its state's look, each a tapTip of its words, its target 22 px
+    wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
+    card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
+    at 320: card.js `sitesOf`),
     Lyrics under another name… (served), the Files group (never info.json), Elsewhere, Progressions
     (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);

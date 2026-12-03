@@ -165,13 +165,14 @@ a.tile-source:hover { background: var(--raised); }
    round icons touching, each its own 44 px at every pointer, named and titled; Remove red from the start (its glyph and
    a faint red ring), filled only under the pointer or the focus, never the main thing to do; at the far end every
    site's mark (sitesOf), 22 px at a 24 px pitch, each a tap tip as tall as a thumb's target. Seven marks and the three
-   icons are 298 px, one row from a 360 px phone (the first icon's room, below); narrower, the marks drop whole to a row of their own, right-aligned. */
+   icons are 298 px, one row from a 360 px phone (the marks' room, below); narrower, the marks drop whole to a row of their own, right-aligned. */
 .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0; margin: 0; padding-top: 12px;
   border-top: 1px solid var(--border); }
 .foot form, .foot .actions { margin: 0; }
-/* The first icon's target reaches 8 px into the room left of the card's parts (the line's 12 px padding; the pane's
-   14), its glyph still inside the tiles' edge: the 298 px row then fits a 360 px phone's card, whose foot is 290. */
-.foot > :first-child { margin-left: -8px; }
+/* In place the card keeps 8 px on its right (its padding, above), so a 360 px phone's foot is 290: the marks take that
+   padding (their margin box 8 px narrower, their targets still 22 at a 24 px pitch), so the 298 px row fits inside the
+   card's own box, nothing of it past the card's edges. The pane's card has room. */
+.line > .line-panel.song-card > .foot > .foot-sites { margin-right: -8px; }
 .foot .btn svg.glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); margin-right: calc(7 * var(--sp)); color: var(--muted); }
 .foot .btn.icon { justify-content: center; width: calc(44 * var(--sp)); min-width: calc(44 * var(--sp));
   height: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; border-color: transparent;
@@ -188,7 +189,8 @@ a.tile-source:hover { background: var(--raised); }
   min-height: calc(44 * var(--sp)); padding: 0; }
 .foot-sites span.source { font-size: 10px; }
 .foot-sites .tap-tip-shown { display: grid; place-items: center; }  /* the mark alone, no line box round it */
-.foot-sites .site-tip > .info-tip-text { left: auto; right: 0; }
+/* Its words hidden: 1 px at the mark's right with no -1 px margin, so not even that pixel lies past the card's edge. */
+.foot-sites .site-tip > .info-tip-text { left: auto; right: 0; margin: 0; }
 @media (pointer: coarse) {
   .foot-sites .site-tip > .tap-tip-btn { min-width: calc(22 * var(--sp)); padding: 0; }  /* 44 tall, 22 wide */
 }

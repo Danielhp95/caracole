@@ -1297,6 +1297,9 @@ note("foot", { items: Array.from(foot.children).map((c) => c.className.split(" "
   inside: Array.from(foot.querySelectorAll(".foot-sites .tap-tip-btn")).every((b) =>
     b.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5),
   sideways: document.documentElement.scrollWidth > innerWidth,
+  outside: Array.from(foot.querySelectorAll("*")).filter((n) => { const b = n.getBoundingClientRect(),
+    c = card.getBoundingClientRect(); return b.width && (b.left < c.left - 0.5 || b.right > c.right + 0.5); })
+    .map((n) => n.tagName + "." + n.className),
   centres: Array.from(foot.children).map((c) => { const r = c.getBoundingClientRect();
     return Math.round((r.top + r.bottom) / 2); }),
   marks22: Array.from(foot.querySelectorAll(".foot-sites .source")).map(box),
@@ -1336,6 +1339,7 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     assert all(b - a >= 23.5 for a, b in zip(lefts, lefts[1:])), foot
     assert set(map(tuple, foot["marks22"])) == {(22, 22)} and set(foot["letters"]) <= {"10px"}, foot
     assert foot["inside"] and not foot["sideways"], foot
+    assert foot["outside"] == [], foot  # every part of the foot, the first icon's target too, inside the card's box
     if size.startswith("320,"):
         assert len(set(foot["markTops"])) == 1, foot  # the marks one row, under the icons where they don't fit
     else:
