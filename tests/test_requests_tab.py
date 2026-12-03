@@ -271,7 +271,7 @@ def test_a_song_the_index_didnt_match_gets_what_caracole_search_finds_as_a_next_
               display="A - B", queued_at=NOW, finished_at=NOW)
     pick = Pick(4, "A - B", "B", "A", search=True)
     shown = by_id(feed([job], {1: job_line(job, SongFacts())}, picks={"a/b": pick}, now=NOW))[1]
-    assert shown["actions"] == [{"label": "Search the index", "href": "/review?song=4",
+    assert shown["actions"] == [{"label": "Search the catalogue", "href": "/review?song=4",
                                  "primary": False}]
 
 
@@ -443,7 +443,7 @@ def test_a_song_the_offline_index_lacks_says_so_and_its_one_next_step_is_what_ca
     item = by_id(answer(get_json(app, "/requests.json")))[1]
     # Nobody asked Ultimate Guitar: the index doesn't have it under this name, and its artist's page isn't known.
     assert item["reason"] == "Not in UG's catalogue under this name."
-    assert item["actions"] == [{"label": "Search the index", "primary": True,
+    assert item["actions"] == [{"label": "Search the catalogue", "primary": True,
                                 "href": f"/review?song={pizza.id}"}]
     # The library page's line for it is as it was.
     [view] = answer(get_json(app, "/jobs.json?jobs=1"))["jobs"]
@@ -469,7 +469,7 @@ def test_a_song_not_found_requests_it_by_name_or_gets_it_where_the_indexes_have_
     assert item["reason"] == "Not in UG's catalogue under this name. LaCuerda has a sheet."
     # What caracole search finds, beside it: never a second way on.
     get_it, search = item["actions"]
-    assert search == {"label": "Search the index", "primary": False, "href": f"/review?song={camaron.id}"}
+    assert search == {"label": "Search the catalogue", "primary": False, "href": f"/review?song={camaron.id}"}
     assert get_it == {"label": "Fetch from there", "primary": True, "post": "/lookup",
                       "fields": {"song": str(camaron.id), "identity": camaron.key,
                                  "lacuerda": "https://acordes.lacuerda.net/estopa/como_camaron.shtml"}}

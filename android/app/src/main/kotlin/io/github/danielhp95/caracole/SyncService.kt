@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * The foreground service (a data sync) that keeps the phone's caracole alive while its job queue works: a sync from
  * the Sync tab, an add, a removal, a lookup on the sites (Fetch, Fetch again, an artist's Songs, LaCuerda's own search,
  * Fetch them; the site catalogues, the phone's pages, a backup) ([Working]). Its notification, on the `jobs` channel,
- * names the job that runs and what it is doing ("Sharing logs with Daniel's library · Copying the computer's pages ·
+ * names the job that runs and what it is doing ("Syncing with Daniel's library · Copying the computer's pages ·
  * 120 of 640 pages", "The site catalogues · Downloading · 31 of 52 MB", "Estopa - Tu calorro · Looking up the
  * lyrics…"), its bar filled as far as the job counts ([bar]), else moving; a tap on it opens the library. Started as the queue gets
  * such a job, it stops itself once none waits or runs. An index import has none: its worker is in the foreground with

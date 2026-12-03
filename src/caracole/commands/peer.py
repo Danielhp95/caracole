@@ -1413,7 +1413,7 @@ def _merge_indexes(cfg, conn, file, source, said: _Said, parts: tuple[str, ...],
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.chmod(folder, 0o700)
             copy = merged_from = folder / f"import-indexes-{secrets.token_hex(6)}.sqlite"
-            told.say("Copying the file's indexes out")
+            told.say("Copying the file's catalogues out")
             source.indexes(copy)
         with peer_push.holding_copy(copy) if copy is not None else nullcontext():
             merged = _merge_told(conn, cfg, merged_from, None, now, told)
@@ -1421,13 +1421,13 @@ def _merge_indexes(cfg, conn, file, source, said: _Said, parts: tuple[str, ...],
         told.close()
         why = str(e) if merged_from is None else index_transfer.refusal_words(e, merged_from, "The file")
         said.stage("index", "failed", why)
-        typer.echo(f"The file's indexes weren't merged: {why[:1].lower()}{why[1:]}")
+        typer.echo(f"The file's catalogues weren't merged: {why[:1].lower()}{why[1:]}")
         return None
     finally:
         if copy is not None:
             copy.unlink(missing_ok=True)
     taken = _taken_entries(merged, index_transfer.newest(conn))
-    said.stage("index", "done", f"{len(taken)} {'index' if len(taken) == 1 else 'indexes'} merged" if taken
+    said.stage("index", "done", f"{len(taken)} {'catalogue' if len(taken) == 1 else 'catalogues'} merged" if taken
                else "nothing read more recently")
     return taken
 

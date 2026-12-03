@@ -107,7 +107,7 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 _SQLITE = b"SQLite format 3\x00"
 _ZIP = b"PK\x03\x04"
 
-NOT_A_FILE = "That isn't a file caracole exported: a .caracole file, or an index from caracole index export."
+NOT_A_FILE = "That isn't a file caracole exported: a .caracole file, or site catalogues from caracole index export."
 OTHER_FORMAT = "That file was made by another version of caracole (format {format}): export it again with this one."
 # A file of a caracole whose songs are keyed by other rules (its manifest's key_version: peer_sync.other_keys).
 OTHER_KEYS = ("That file's caracole and this one name songs by different rules: update both to the same version, "
@@ -197,7 +197,7 @@ def export_file(conn: sqlite3.Connection, cfg, overrides, books: Sequence, path:
 
     parts = checked_parts(parts)
     if not ({"library", "songbooks"} & set(parts)):
-        raise FileError("an export holds the library or the songbooks, or both: the indexes alone are caracole index "
+        raise FileError("an export holds the library or the songbooks, or both: the site catalogues alone are caracole index "
                         "export's")
     if os.path.lexists(path):
         raise FileError(f"{path} already exists: name a new file, or remove that one first")
@@ -215,7 +215,7 @@ def export_file(conn: sqlite3.Connection, cfg, overrides, books: Sequence, path:
                 sites = index_transfer.export(conn, indexes, now=now).sites
                 newest = _newest_of(indexes)
             except (index_transfer.TransferError, sqlite3.Error) as e:
-                raise FileError(f"its indexes can't be exported: {e}") from e
+                raise FileError(f"its site catalogues can't be exported: {e}") from e
         snapshot = _snapshot(conn, cfg, overrides, books, parts)
         held = {d["id"] for d in snapshot.documents}
         with open(os.open(spool, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "w+b") as spooled:

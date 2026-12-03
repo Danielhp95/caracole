@@ -76,7 +76,7 @@ the job and what the library knows of its song:
 
 - **A sync with another caracole** (``caracole peer sync``, the Sync tab's), a push another sent taken (``caracole peer
   take``) and a pull it asked for (``peer pull``; ``status.peer_kind``): their stages as steps (``PEER_STEPS``: Compare,
-  Take, Give, Agree; Check, Take, Render, Agree), each skipped one not drawn; over, Shared or Taken, what it took
+  Take, Give, Agree; Check, Take, Render, Agree), each skipped one not drawn; over, Synced or Taken, what it took
   and gave in a sentence, how many changes it left, and why no index went either way when its index stage skipped
   them for the other's database of another schema (``indexes_skipped``), and for a sync, the next step Compare again
   (the Sync tab), never Try again: a sync is made of the choices of one comparison, and a push is the other
@@ -550,7 +550,7 @@ def outcome(job: Job, line: Line, facts: SongFacts | None = None, *, song_id: in
 
 
 def _peer_outcome(job: Job, kind: str, line: Line) -> Outcome:
-    """A sync, a take or a pull over: Shared or Taken, what it took and gave, and what it left; else how it failed or
+    """A sync, a take or a pull over: Synced or Taken, what it took and gave, and what it left; else how it failed or
     was stopped. A sync's next step is a comparison afresh in the Sync tab, never Try again (its choices were made on a
     comparison that is past); a take's or a pull's is the other caracole's to send again."""
     action = COMPARE_AGAIN if kind == "sync" else None
@@ -610,7 +610,7 @@ def _not_found(job: Job, facts: SongFacts | None, song_id: int | None) -> Outcom
     it; any other, with nothing elsewhere, is requested by name."""
     unmatched = facts is not None and facts.not_found
     head = NO_CHORDS if facts is not None and facts.asked_ug else NOT_INDEXED if unmatched else ""
-    search = (Action("Search the index", href=f"/review?song={song_id}")
+    search = (Action("Search the catalogue", href=f"/review?song={song_id}")
               if unmatched and song_id is not None else None)
     if any(s.name == "gtptabs" and s.state == "done" and s.detail == GTPTABS_KEPT for s in job.stages):
         return Outcome("missing", "Not on the sites", _joined(head, "Got a Guitar Pro file from gtptabs"),

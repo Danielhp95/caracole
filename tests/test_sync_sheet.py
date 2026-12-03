@@ -1128,7 +1128,7 @@ def test_a_removal_left_because_its_song_is_here_is_never_listed_as_left(served,
     over = sync_view("done", {"compare": ("done", "10 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the books agree on")},
                      units, REPORT)
-    assert over["outcome"]["left"] == [] and over["line"]["text"] == "Shared"
+    assert over["outcome"]["left"] == [] and over["line"]["text"] == "Synced"
     fake = FakeSync(views=VIEWS[:-1] + [over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)

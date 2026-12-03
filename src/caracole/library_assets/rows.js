@@ -1102,7 +1102,7 @@ const caracoleRows = (icons, does) => {
           go.disabled = true;
           send(gate, query, true);
         }, "Ask LaCuerda for “" + query + "”, 1 request");
-        go.title = "LaCuerda's own search, 1 request. Adding to index";
+        go.title = "LaCuerda's own search, 1 request. Adding to its catalogue";
         line.appendChild(go);
       }
       return drawn(line, asks);

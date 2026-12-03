@@ -143,7 +143,7 @@ object Status {
     const val INDEX_MERGE_KIND = "index-merge"
 
     /** How each says it is done (status.py's _PEER_DONE). */
-    internal val PEER_DONE = mapOf("sync" to "Shared", "peer-push" to "Taken", "peer-pull" to "Taken",
+    internal val PEER_DONE = mapOf("sync" to "Synced", "peer-push" to "Taken", "peer-pull" to "Taken",
                                    INDEX_MERGE_KIND to "Merged")
     internal const val WAITING = "waiting for the library"  // get.py's song stage while the lock is held
 

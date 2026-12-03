@@ -29,11 +29,19 @@ RULES: dict[str, tuple[str, tuple[str, ...]]] = {
     "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
     "journal": (r"\bRequests tab\b|\bYour requests\b|\bSee requests\b|^Requests$",
                 PAGES + ("src/caracole/commands/peer.py",)),
-    "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b", PAGES),
-    "catalogues": (r"\b(?:site|sites'|the|offline) indexes\b|\bIndex(?:es|ed)\b|\b(?:its|UG's|LaCuerda's) index\b"
-                   r"|\bin index\b(?!\.html)|\bindex (?:empty|in part|pages)\b|\bno index is\b|Import indexes",
-                   PAGES + ("src/caracole/get.py", "src/caracole/sites.py", "src/caracole/commands/peer.py",
-                            "android/core/src/main/kotlin/**/lookup/LookupWords.kt")),
+    "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b|^Shared$"
+             r"|\bSharing logs\b|\bnext share\b", PAGES + ("android/core/src/main/kotlin/**/core/sync/**/*.kt",)),
+    "catalogues": (r"\b(?:site|sites'|the|its|offline) indexes\b|\bIndex(?:es|ed)\b|(?:\bits|'s|s') index\b(?! export)"
+                   r"|\b(?:in|to|the) index\b(?!\.html)|\bindex (?:empty|in part|pages|is)\b|\bno index is\b"
+                   r"|Import indexes|\ban index from\b|^index is |'s indexes\b|\bof indexes\b",
+                   PAGES + ("src/caracole/get.py", "src/caracole/sites.py", "src/caracole/search.py",
+                            "src/caracole/ug/link.py", "src/caracole/peer_file.py", "src/caracole/peer_sync.py",
+                            "src/caracole/commands/peer.py",
+                            "android/core/src/main/kotlin/**/lookup/LookupWords.kt",
+                            "android/core/src/main/kotlin/**/lookup/sites/*.kt",
+                            "android/core/src/main/kotlin/**/core/sync/**/*.kt",
+                            "android/core/src/main/kotlin/**/core/lacuerda/LaCuerda.kt",
+                            "android/core/src/main/kotlin/**/core/ug/UgLinks.kt")),
     "scribe": (r"(?i)\bscribe\b", SAID),
 }
 

@@ -437,7 +437,7 @@ data class MergeProgress(val site: String, val action: String, val done: Long, v
         const val TAB = "tab"
         const val OPTIMIZE = "optimize"
 
-        const val COMPARING = "Comparing with the phone's index…"
+        const val COMPARING = "Comparing with the phone's catalogues…"
         const val IMPORTING = "Importing"
 
         /** Where an [Updating] merge's rows were read: the computer's export, or a `.caracole` file's indexes. */

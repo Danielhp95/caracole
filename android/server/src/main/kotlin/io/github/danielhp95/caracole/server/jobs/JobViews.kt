@@ -56,7 +56,7 @@ object JobViews {
     private val SYNCS = setOf("sync", "peer-push")
 
     /** The phone's index import's running line (its "merge" stage), apart from another caracole's index pages merged. */
-    private const val INDEX_LINE = "Merging the computer's index"
+    private const val INDEX_LINE = "Merging the computer's catalogues"
 
     /** `caracole peer sync`'s, `take`'s and `import`'s agree stage, done: how many units the books agree on (an
      * import's with ", N kept here" after it, jobs_routes._AGREED). */

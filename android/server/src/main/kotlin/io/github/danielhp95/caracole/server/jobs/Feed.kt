@@ -49,8 +49,8 @@ object Feed {
     )
 
     /** The next steps that are the request's way on; the others (Try again, Ask by name…) are plain buttons. */
-    val PRIMARY: Set<String> = setOf("Open", "Pick", "Fetch from there", "Open songbook", "Search the index")
-    const val SEARCH = "Search the index"
+    val PRIMARY: Set<String> = setOf("Open", "Pick", "Fetch from there", "Open songbook", "Search the catalogue")
+    const val SEARCH = "Search the catalogue"
 
     /** What `caracole fetch --song` says of a song that needs review first (commands/fetch.py). */
     private const val NEEDS_REVIEW = "needs review first"

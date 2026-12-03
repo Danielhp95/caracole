@@ -57,10 +57,10 @@ class WorkingTest {
         val sync = CompletableDeferred<Unit>()
         val first = submit("sync", "Sync with Daniel's library", sync)
         running(first.id)
-        assertEquals("Sharing logs with Daniel's library…", Working.lineOf(queue.snapshot()))
+        assertEquals("Syncing with Daniel's library…", Working.lineOf(queue.snapshot()))
         val add = CompletableDeferred<Unit>()
         submit("add", "Estopa - Tu calorro", add)
-        assertEquals("Sharing logs with Daniel's library… · 1 waiting", Working.lineOf(queue.snapshot()))
+        assertEquals("Syncing with Daniel's library… · 1 waiting", Working.lineOf(queue.snapshot()))
         sync.complete(Unit)
         waitFor("the add to run") { queue.snapshot().any { it.spec.kind == "add" && it.state == "running" } }
         assertEquals("Adding Estopa - Tu calorro…", Working.lineOf(queue.snapshot()))
@@ -143,7 +143,7 @@ class WorkingTest {
             Triple(SyncEngine.COMPARE, "done", "3 changes"), Triple(SyncEngine.TAKE, "done", "2 of 2 changes"),
             Triple(SyncEngine.MIRROR, "running", "120 of 640 pages")), gate)
         runningWith(sync.id, "120 of 640 pages")
-        assertEquals("Sharing logs with Daniel's library · Copying the computer's pages · 120 of 640 pages",
+        assertEquals("Syncing with Daniel's library · Copying the computer's pages · 120 of 640 pages",
                      Working.lineOf(queue.snapshot()))
         assertEquals(120.0 to 640.0, Working.shownOf(queue.snapshot())!!.progress)
         assertEquals("Copying the computer's pages · 120 of 640 pages", Working.doing(queue.job(sync.id)!!))
@@ -330,7 +330,7 @@ class WorkingTest {
 
         val sync = CompletableDeferred<Unit>()
         submit("sync", "Sync with Daniel's library", sync)
-        waitFor("the line") { working.line.value?.text == "Sharing logs with Daniel's library…" }
+        waitFor("the line") { working.line.value?.text == "Syncing with Daniel's library…" }
         assertEquals(1, starts.get())
         sync.complete(Unit)
         waitFor("the line to go") { working.line.value == null }
@@ -349,7 +349,7 @@ class WorkingTest {
         waitFor("the waiting sync's line") { working.line.value?.text == "Waiting · Sync with Daniel's library" }
         assertEquals(2, starts.get())
         merge.complete(Unit)
-        waitFor("the sync to run") { working.line.value?.text == "Sharing logs with Daniel's library…" }
+        waitFor("the sync to run") { working.line.value?.text == "Syncing with Daniel's library…" }
         assertEquals(2, starts.get(), "started once for as long as it has a line")
         after.complete(Unit)
         waitFor("the line to go") { working.line.value == null }

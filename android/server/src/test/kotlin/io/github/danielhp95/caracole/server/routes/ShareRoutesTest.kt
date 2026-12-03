@@ -347,7 +347,7 @@ class ShareRoutesTest {
         val phone = phone()
         val html = page(phone.get(share("text" to "Nadie Sabe - Cancion Inventada Zzyzx")))
         assertFalse("Best match" in html)
-        assertTrue("Not in the phone's indexes. Fetch looks up <strong>Nadie Sabe – Cancion " +
+        assertTrue("Not in the phone's catalogues. Fetch looks up <strong>Nadie Sabe – Cancion " +
                        "Inventada Zzyzx</strong>" in html, shown(html))
         assertEquals(listOf(listOf("csrf" to TestApp.CSRF, "artist" to "Nadie Sabe", "title" to "Cancion Inventada Zzyzx")),
                      forms(html, "/lookup"))

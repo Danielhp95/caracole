@@ -74,7 +74,7 @@ class HarpTabsCommandsTest {
 
     @Test fun anIndexEmptySaysSoAndAsksNothing() = db { db ->
         val (said, site) = run(db, "Billy Joel")
-        assertEquals("Not read: harptabs' index is empty; tonight's run reads its sitemap (or caracole harptabs " +
+        assertEquals("Not read: harptabs' catalogue is empty; tonight's run reads its sitemap (or caracole harptabs " +
                          "--index).", said)
         assertEquals(emptyList(), site.said)
     }

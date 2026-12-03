@@ -495,7 +495,7 @@ object Outcomes {
     private fun notFound(job: Shape, facts: SongFacts?, songId: Long?): Outcome {
         val unmatched = facts != null && facts.notFound
         val head = if (facts != null && facts.askedUg) NO_CHORDS else if (unmatched) NOT_INDEXED else ""
-        val search = if (unmatched && songId != null) Action("Search the index", href = "/review?song=$songId")
+        val search = if (unmatched && songId != null) Action("Search the catalogue", href = "/review?song=$songId")
                      else null
         if (job.stages.any { it.name == "gtptabs" && it.state == Job.DONE && it.detail == GTPTABS_KEPT }) {
             return Outcome("missing", NOT_ON_THE_SITES, joined(head, "Got a Guitar Pro file from gtptabs"),

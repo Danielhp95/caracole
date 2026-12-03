@@ -446,7 +446,7 @@ def test_an_import_of_a_file_is_a_sync_and_says_its_stages_and_once_over_synced(
     made.state = "done"
     for s in made.stages:
         s.state = "done"
-    assert job_line(made, None) == Line("ready", "Shared")
+    assert job_line(made, None) == Line("ready", "Synced")
 
 
 # --- a song's lyrics searched under a name, and a record of it picked --------------------------------------------

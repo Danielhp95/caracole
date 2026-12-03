@@ -169,7 +169,7 @@ object SyncFiles {
                name: String, version: String): Made {
         val chosen = checkedParts(parts)
         if (Scope.LIBRARY !in chosen && Scope.SONGBOOKS !in chosen) {
-            throw FileError("an export holds the library or the songbooks, or both: the indexes alone are caracole " +
+            throw FileError("an export holds the library or the songbooks, or both: the site catalogues alone are caracole " +
                                 "index export's")
         }
         if (to.exists() || Files.isSymbolicLink(to.toPath())) {
@@ -190,7 +190,7 @@ object SyncFiles {
                 } catch (e: FileError) {
                     throw e
                 } catch (e: Exception) {
-                    throw FileError("its indexes can't be exported: ${e.message ?: e.javaClass.simpleName}")
+                    throw FileError("its site catalogues can't be exported: ${e.message ?: e.javaClass.simpleName}")
                 }
             }
             val snapshot = snapshot(db, libraryDir, chosen, id)

@@ -288,7 +288,7 @@ class LookupRunnersTest {
     }
 
     @Test fun eachLookupCommandIsItsRunnersAndSaysItsLastLine() {
-        val noIndex = "Not read: harptabs' index is empty; tonight's run reads its sitemap (or caracole " +
+        val noIndex = "Not read: harptabs' catalogue is empty; tonight's run reads its sitemap (or caracole " +
             "harptabs --index)."  // lane harptabs': nothing asked of a phone with no index
         for ((args, said) in listOf(
             listOf("lacuerda", "--artist=soda  stereo") to "Not found: LaCuerda has no page for soda stereo.",

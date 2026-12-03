@@ -74,9 +74,9 @@ ran. So a job of other commands reads the same way:
   its step's label, then its command's one line ("Cleared the record you picked
   for …"), and for a song with no record picked "Nothing to clear: …", an answer,
   never a failure.
-  A sync with another caracole (``caracole peer sync``, the Sync tab's: sync_routes.py) says "Shared", and a push
+  A sync with another caracole (``caracole peer sync``, the Sync tab's: sync_routes.py) says "Synced", and a push
   another caracole sent taken (``caracole peer take``, peer_routes.py) or a pull of its units "Taken"; with a unit
-  left as it was (the owner skipped it, or it changed on a side since the comparison), "Shared · 2 changes left as
+  left as it was (the owner skipped it, or it changed on a side since the comparison), "Synced · 2 changes left as
   they were", a wait; and a stage that failed though the command ended (a take with no backup first), in that stage's
   words, a wait too. While one runs, its running stage's line (``STAGE_LINES``: "Taking their entries…").
   Another caracole's index pages merged (``caracole index merge --progress``) say "Merged".
@@ -164,7 +164,7 @@ STAGE_LINES = {
 PEER_KINDS = {"sync": "sync", "take": "peer-push", "pull": "peer-pull", "import": "sync"}  # import: a file's sync
 INDEX_MERGE_KIND = "index-merge"  # ``caracole index merge --progress``: another caracole's index pages merged
 # How each says it is done.
-_PEER_DONE = {"sync": "Shared", "peer-push": "Taken", "peer-pull": "Taken", INDEX_MERGE_KIND: "Merged"}
+_PEER_DONE = {"sync": "Synced", "peer-push": "Taken", "peer-pull": "Taken", INDEX_MERGE_KIND: "Merged"}
 _WAITING = "waiting for the library"  # how get.py's song stage begins while the lock is held
 # The stages that take minutes and say how far they are while they run: their line says it after its words, and
 # for a song's job the library page's bar beside the step (outcome.py ``progress``'s ``doing``). A sheet from a
@@ -428,7 +428,7 @@ def changes_left(job: Job) -> list[tuple[str, str]]:
 
 
 def _peer_done(job: Job, kind: str, details: str) -> Line:
-    """A sync, a take or a pull that is done: "Shared" or "Taken"; with a unit left as it was (``changes_left``), how
+    """A sync, a take or a pull that is done: "Synced" or "Taken"; with a unit left as it was (``changes_left``), how
     many, a wait; a stage that failed though its command ended (``caracole peer take`` with no backup first), its
     words."""
     failed = _stage_failure(job.stages)

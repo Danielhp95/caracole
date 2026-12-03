@@ -108,7 +108,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         }
         if (!holds("gametabs_index")) {
             return mark("gametabs", name, "empty", "$name: empty",
-                        "$name's index is empty: tonight's run reads its sitemaps.")
+                        "$name's catalogue is empty: tonight's run reads its sitemaps.")
         }
         val state = SiteKeys.gametabsIndexState(db)
         val read = state.number("read")

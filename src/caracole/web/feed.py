@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 STATE_TEXT = {"queued": "Queued", "running": "Running", "done": "Done", "failed": "Failed",
               "waiting": "Waiting", "skipped": "Skipped", "cancelled": "Cancelled", "interrupted": "Cut short"}
 # The next steps that are the request's way on; the others (Try again, Ask by name…) are plain buttons.
-PRIMARY = frozenset({"Open", "Pick", "Fetch from there", "Open songbook", "Search the index"})
-SEARCH = "Search the index"
+PRIMARY = frozenset({"Open", "Pick", "Fetch from there", "Open songbook", "Search the catalogue"})
+SEARCH = "Search the catalogue"
 # What `caracole fetch --song` says of a song that needs review first (commands/fetch.py).
 _NEEDS_REVIEW = "needs review first"
 PICK_STAGE = "Not fetched: its UG sheet waits for the match. Pick it, with Fetch ticked, and we fetch it then."

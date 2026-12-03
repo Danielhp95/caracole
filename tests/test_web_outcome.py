@@ -437,7 +437,7 @@ def test_needs_review_picks_the_match():
     assert bare.action == Action("Open in the library", href="/#song=7")
 
 
-SEARCH = Action("Search the index", href="/review?song=3")
+SEARCH = Action("Search the catalogue", href="/review?song=3")
 
 
 def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
@@ -1033,12 +1033,12 @@ def test_a_sync_whose_indexes_were_of_another_schema_says_so_after_what_it_share
         return over.tone, over.word, over.reason
 
     assert said(("skipped", INDEXES_NEWER)) == (
-        "ready", "Shared", f"1 change taken, 1 change given. {INDEXES_NEWER}.")
+        "ready", "Synced", f"1 change taken, 1 change given. {INDEXES_NEWER}.")
     assert said(("skipped", INDEXES_OLDER), left) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. 1 change left as it was. {INDEXES_OLDER}.")
+        "waiting", "Synced", f"1 change taken, 1 change given. 1 change left as it was. {INDEXES_OLDER}.")
     assert said(("skipped", INDEXES_NEWER), [])[2] == f"Nothing changed in either book. {INDEXES_NEWER}."
     for ordinary in (NO_INDEX, INDEXES_LEFT_OUT):
-        assert said(("skipped", ordinary)) == ("ready", "Shared", "1 change taken, 1 change given.")
+        assert said(("skipped", ordinary)) == ("ready", "Synced", "1 change taken, 1 change given.")
 
 
 def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journal_or_the_summary():
@@ -1063,13 +1063,13 @@ def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journa
 
     for others in ([], took):  # nothing else, or three taken: as the same sync without the removal
         assert said(others + [answered]) == said(others)
-    assert said([answered]) == (("ready", "Shared"), ("ready", "Shared", "Nothing changed in either book."), [])
-    assert said(took + [answered])[1] == ("ready", "Shared", "3 changes taken.")
+    assert said([answered]) == (("ready", "Synced"), ("ready", "Synced", "Nothing changed in either book."), [])
+    assert said(took + [answered])[1] == ("ready", "Synced", "3 changes taken.")
     # A real leftover beside it: one left, not two.
     real = ("song/radiohead/creep", "left", "it changed here since the comparison")
     assert said([real, answered]) == (
-        ("waiting", "Shared · 1 change left as it was"),
-        ("waiting", "Shared", "Nothing changed in either book. 1 change left as it was."),
+        ("waiting", "Synced · 1 change left as it was"),
+        ("waiting", "Synced", "Nothing changed in either book. 1 change left as it was."),
         [["song/radiohead/creep", "it changed here since the comparison"]])
 
 
@@ -1093,9 +1093,9 @@ def test_a_sync_whose_indexes_or_pages_failed_after_its_changes_says_what_it_sha
         return over.tone, over.word, over.reason, over.action.label
 
     assert said("done", {"index": ("failed", index)}) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. {index}.", "Compare again")
+        "waiting", "Synced", f"1 change taken, 1 change given. {index}.", "Compare again")
     assert said("done", {"mirror": ("failed", pages)}) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. {pages}.", "Compare again")
+        "waiting", "Synced", f"1 change taken, 1 change given. {pages}.", "Compare again")
     assert said("failed", {"index": ("failed", index)}) == (
         "failed", "Failed", f"1 change taken, 1 change given. {index}.", "Compare again")
     left = took + [("song/radiohead/creep", "left", "skipped, as chosen")]

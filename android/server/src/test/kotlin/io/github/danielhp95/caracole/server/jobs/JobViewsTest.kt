@@ -97,12 +97,12 @@ class JobViewsTest {
         runCurrent()
         val taking = CompletableDeferred<Unit>()
         val syncing = CompletableDeferred<Unit>()
-        val sync = queue.submit(JobSpec("Sharing logs with studio", "sync:http://pc:8737", "sync", sync,
-                                        display = "Sharing logs with studio") { context ->
+        val sync = queue.submit(JobSpec("Syncing with studio", "sync:http://pc:8737", "sync", sync,
+                                        display = "Syncing with studio") { context ->
             context.stage("take", "running", "2 of 5 changes")
             taking.await()
             context.stage("take", "done", "took 5")
-            context.stage("index", "running", "Downloading the computer's indexes · 120 of 274 MB")
+            context.stage("index", "running", "Downloading the computer's catalogues · 120 of 274 MB")
             syncing.await()
         }).first
         runCurrent()
@@ -114,7 +114,7 @@ class JobViewsTest {
         taking.complete(Unit)
         runCurrent()
         // A long stage's line says its words already (Status.LONG_STAGES): said once.
-        assertEquals("Queued · after the sync (Updating the site catalogues · Downloading the computer's indexes · 120 of 274 MB)",
+        assertEquals("Queued · after the sync (Updating the site catalogues · Downloading the computer's catalogues · 120 of 274 MB)",
                      waits())
         syncing.complete(Unit)
         runCurrent()
@@ -126,8 +126,8 @@ class JobViewsTest {
     @Test fun aSyncTidyingTheDatabaseSaysOneEllipsis() = runTest {
         val queue = queue()
         val gate = CompletableDeferred<Unit>()
-        val sync = queue.submit(JobSpec("Sharing logs with studio", "sync:http://pc:8737", "sync", sync,
-                                        display = "Sharing logs with studio") { context ->
+        val sync = queue.submit(JobSpec("Syncing with studio", "sync:http://pc:8737", "sync", sync,
+                                        display = "Syncing with studio") { context ->
             context.stage("index", "running", SyncEngine.detail(MergeProgress.TIDYING))
             gate.await()
         }).first
@@ -267,14 +267,14 @@ class JobViewsTest {
         assertEquals(Line("added", "Added: the computer's next run fetches it."),
                      JobViews.line(run("add", "Added: the computer's next run fetches it.")))
         assertEquals(Line("removed", "Removed"), JobViews.line(run("remove")))
-        assertEquals(Line("ready", "Shared"), JobViews.line(run("sync") {
+        assertEquals(Line("ready", "Synced"), JobViews.line(run("sync") {
             it.outcome(Json.parseToJsonElement("""{"taken":[],"given":[],"left":[],"agreed":3,"indexed":[]}""").jsonObject)
         }))
         val left = run("sync") {
             it.outcome(Json.parseToJsonElement(
                 """{"taken":[],"given":[],"left":[["song/a/b","changed here"]],"agreed":2,"indexed":[]}""").jsonObject)
         }
-        assertEquals(Line("waiting", "Shared · 1 change left as it was", details = "#tab=requests&job=${left.id}"),
+        assertEquals(Line("waiting", "Synced · 1 change left as it was", details = "#tab=requests&job=${left.id}"),
                      JobViews.line(left))
         // A failure: its failed stage's first sentence, else its error line's, else its command's (an add's stage's
         // label, a staged job's title).
@@ -334,7 +334,7 @@ class JobViewsTest {
         runCurrent()
         val view = JobViews.view(queue.job(job.id)!!, queue)
         assertEquals(Json.parseToJsonElement("""{"id":1,"display":"Sync with Laptop","songId":null,"kind":"sync",
-            "state":"done","fetching":false,"line":{"tone":"ready","text":"Shared","link":null,"details":null},
+            "state":"done","fetching":false,"line":{"tone":"ready","text":"Synced","link":null,"details":null},
             "details":"#tab=sync","steps":[{"name":"compare","label":"Compare","state":"done","detail":""},
             {"name":"take","label":"Take","state":"done","detail":""},{"name":"give","label":"Give","state":"done","detail":""},
             {"name":"mirror","label":"Copy","state":"done","detail":""},{"name":"agree","label":"Agree","state":"done","detail":""},
@@ -375,7 +375,7 @@ class JobViewsTest {
             "agreed":12,"indexed":[]}"""
         for (stage in listOf("mirror", "index")) {
             val done = over(stage, took)
-            assertEquals(Outcome("waiting", "Shared", "1 change taken, 1 change given. 1 change left as it was. " +
+            assertEquals(Outcome("waiting", "Synced", "1 change taken, 1 change given. 1 change left as it was. " +
                                  "No answer from http://laptop:8737: timed out.", Outcomes.COMPARE_AGAIN),
                          Outcomes.outcome(done, JobViews.line(done), null, null), stage)
         }
@@ -639,7 +639,7 @@ class JobViewsTest {
             context.outcome(Json.parseToJsonElement("""{"changed":true,"sites":["ug"]}""").jsonObject)
         }).first
         runCurrent()
-        assertEquals(Line("running", "Merging the computer's index…"), JobViews.line(queue.job(job.id)!!))
+        assertEquals(Line("running", "Merging the computer's catalogues…"), JobViews.line(queue.job(job.id)!!))
         gate.complete(Unit)
         runCurrent()
         val over = queue.job(job.id)!!

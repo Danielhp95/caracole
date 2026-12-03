@@ -463,7 +463,7 @@ class CataloguesRunnerTest {
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
         val steps = listOf(
             "Asking GitHub for the catalogues…", "Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
-            "Comparing with the phone's index…", "Importing · Ultimate Guitar",
+            "Comparing with the phone's catalogues…", "Importing · Ultimate Guitar",
             "Importing · Ultimate Guitar · 5 of 12 tabs", "Importing · Ultimate Guitar · 10 of 12 tabs",
             "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com", "Importing · MuseScore",
             "Tidying the database…",
@@ -482,7 +482,7 @@ class CataloguesRunnerTest {
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
         val running = told.running()
         assertTrue(inOrder(running, listOf("Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
-                                           "Comparing with the phone's index…",
+                                           "Comparing with the phone's catalogues…",
                                            "Importing · Ultimate Guitar · 5 of 12 tabs",
                                            "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com",
                                            "Tidying the database…")), "$running")
@@ -502,7 +502,7 @@ class CataloguesRunnerTest {
         // Once GitHub's list is read, before the download; once the download is in, before the merge.
         assertEquals("running Asking GitHub for the catalogues…", said[yields[0] - 1])
         assertEquals("running Downloading · 0.3 of 0.3 MB", said[yields[1] - 1], "the download's last count first")
-        assertEquals("running Comparing with the phone's index…", said[yields[1] + 1])
+        assertEquals("running Comparing with the phone's catalogues…", said[yields[1] + 1])
         // A job of the queue's: a lookup queued as GitHub lists the release runs before anything is downloaded, one
         // queued as the file comes before anything is merged.
         val other = phone()
