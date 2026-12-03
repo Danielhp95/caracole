@@ -2385,7 +2385,9 @@ Harmony. It starts on the sheet's instrument on each page, and looking at anothe
 the sheet: show a friend the harmonica's part while the sheet stays a guitar's.
 
 A **guitar** or a ukulele shows a neck for each chord of the song, with every shape of the chord in
-a colour of its own. On the sheet's instrument, click a shape to play that one from then on. A wind
+a colour of its own: the shape in use solid, the others faint. Beside the chord's name, each shape's
+fret (or "open", "tab") with a dot of its colour. On the sheet's instrument, click a shape to play
+that one from then on. A wind
 or the handpan shows its own pane (above).
 
 The **piano** shows the key's scale on a keyboard, its notes as dots and the tonic in colour, with

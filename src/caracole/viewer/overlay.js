@@ -114,7 +114,7 @@
   // ukulele), frets 0 to ``frets``, the first string (the high e) on top: each position's dots
   // at absolute frets (a position's fret n is n + base - 1 up the neck), in its own colour (p0 to p3,
   // round again after four; the first ``mine`` are the tab's own, marked), open strings as rings at the nut, muted strings nothing. ``chosen``
-  // is drawn bolder, last. Every dot carries its position (data-p) and fret (data-fret).
+  // is drawn bolder, last, and solid, the others faint (viewer.css). Every dot carries its position (data-p) and fret (data-fret).
   // A note several positions play is a smaller dot for each, side by side along the string in the order of
   // the positions (the first on the left), so none hides another and each is its own to click: inside its
   // fret's cell, shrunk to fit for three or more, their outlines thinner (few); at the nut, left of it, the neck
@@ -290,12 +290,13 @@
       legend.setAttribute("aria-label", chord.name);
       legend.dataset.f = "nk:" + chord.name;
       const labels = neckLabels(chord.list, chord.mine);
-      // Two shapes the line would say alike ("1 · 1", "tab · tab"): each such word underlined in its shape's dot colour
-      // (p0–p3, as on the neck), so the eye tells them apart without a tap (the review of 2026-12-01, M5).
-      const seen = labels.reduce((n, [, word]) => n.set(word, (n.get(word) || 0) + 1), new Map());
+      // Each word with a dot of its shape's colour before it (p0–p3, as on the neck), every time, so the eye finds a
+      // shape's dots without a tap, and tells apart two the line says alike ("1", "1"; "tab", "tab"); the dots part
+      // the words, where a " · " did, so the line keeps beside the chord's name in the rail.
       labels.forEach(([name, word], p) => {
-        if (p) el("span", "nk-sep", legend, " · ").setAttribute("aria-hidden", "true");
-        const b = el("button", seen.get(word) > 1 ? "alike p" + (p % 4) : "", legend, word);
+        const b = el("button", "", legend);
+        el("span", "nk-sw p" + (p % 4), b).setAttribute("aria-hidden", "true");
+        b.appendChild(document.createTextNode(word));
         b.type = "button";
         b.setAttribute("role", "radio");
         b.setAttribute("aria-label", name);

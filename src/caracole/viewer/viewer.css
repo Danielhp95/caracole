@@ -1103,8 +1103,8 @@ a.ver-main .ver-name { color: var(--accent); }
   .tab { background: none; padding: 0; }
 }
 
-/* A chord's neck: its positions as dots in four colours (--p1 to --p4), the chosen one bolder, the tab's
-   own ringed. Open strings are rings at the nut. A note several positions play is a smaller dot each. */
+/* A chord's neck: its positions as dots in four colours (--p1 to --p4), the chosen one bolder and solid, the
+   others faint, the tab's own ringed. Open strings are rings at the nut. A note several positions play is a smaller dot each. */
 .neck { display: block; width: 100%; height: auto; color: var(--muted); }
 .nk-string, .nk-fret { stroke: currentColor; stroke-width: .7; opacity: .8; }  /* 3:1 at least, light and dark */
 .nk-nut { fill: currentColor; }
@@ -1124,6 +1124,7 @@ a.ver-main .ver-name { color: var(--accent); }
 .nk-dot.chosen { stroke: var(--text); }
 .nk-dot.few, .nk-open.few { stroke-width: .6; }  /* three or more on one note, smaller (viewer.js neck) */
 .nk-dot.few.chosen, .nk-open.few.chosen { stroke-width: 1.2; }
+svg.neck circle[data-p]:not(.chosen) { opacity: .35; }  /* the shape in use solid, the others faint */
 
 /* From 1200 px wide: the rail of necks on the left (viewer.js shows it while you keep it shown, and says so in
    data-necks), which the song and its toolbar move over for, as they do for the settings' rail on the right. It
@@ -1158,23 +1159,22 @@ a.ver-main .ver-name { color: var(--accent); }
 .nk-name { margin: 0; font-weight: 700; }
 .nk .neck { cursor: pointer; }  /* a dot clicked plays its shape */
 .nk-none { margin: 0; color: var(--muted); font-size: .82em; }
-/* The line: each position's fret, a button to play it, a dot between them; muted, the one played in the text's colour.
-   A finger's 44 px tall, as wide on a touch screen. */
-.nk-legend { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
-.nk-legend button { display: inline-grid; place-items: center; min-width: calc(24px * var(--nk));
-  min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); border: 0; border-radius: 8px;
+/* The line: each position's fret, a button to play it, after a dot of its shape's colour; muted, the one played in the
+   text's colour. A finger's 44 px tall, as wide on a touch screen. */
+.nk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4px * var(--nk)); min-width: 0; }
+.nk-legend button { display: inline-flex; align-items: center; justify-content: center; min-width: calc(24px * var(--nk));
+  min-height: calc(44px * var(--nk)); padding: 0 1px; border: 0; border-radius: 8px;
   background: none; color: var(--muted); font: inherit; font-size: .8em; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .nk-legend button[aria-checked="true"] { color: var(--text); font-weight: 650; }
-.nk-legend .nk-sep { color: var(--faint); font-size: .8em; white-space: pre; }
 @media (hover: hover) { .nk-legend button:hover { background: var(--raised); color: var(--text); } }
 @media (pointer: coarse) { .nk-legend button { min-width: 44px; } }
-/* Two shapes the line says alike: each word underlined in its shape's dot colour (overlay.js `alike`). */
-.nk-legend button.alike { text-decoration: underline 3px; text-underline-offset: 5px; }
-.nk-legend button.alike.p0 { text-decoration-color: var(--p1); }
-.nk-legend button.alike.p1 { text-decoration-color: var(--p2); }
-.nk-legend button.alike.p2 { text-decoration-color: var(--p3); }
-.nk-legend button.alike.p3 { text-decoration-color: var(--p4); }
+/* Each word with a dot of its shape's colour before it, as on the neck, every time (overlay.js `nk-sw`). */
+.nk-sw { flex: none; width: .5em; height: .5em; margin-right: .2em; border-radius: 50%; }
+.nk-sw.p0 { background: var(--p1); }
+.nk-sw.p1 { background: var(--p2); }
+.nk-sw.p2 { background: var(--p3); }
+.nk-sw.p3 { background: var(--p4); }
 .sw { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .necks .sw { width: calc(10px * var(--nk)); height: calc(10px * var(--nk)); }
 /* The key's neck: its scale's notes, the tonic larger in the accent's colour, open strings as rings. In the

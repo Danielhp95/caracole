@@ -106,7 +106,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   while the settings' outputs or the key's own name say it; test_viewer_bar.py).
 - **The rail of necks** (from 1200 px) is the overlay, overlay.js's:
   - each chord of a neck's pane a `.nk`: its name and beside it the line of its shapes' frets (`.nk-chord`,
-    `.nk-legend`: "tab · open · 3 · 5", muted, the one played in the text's colour; the owner's pick of 2026-12-01),
+    `.nk-legend`: "tab open 3 5", muted, the one played in the text's colour; the owner's pick of 2026-12-01),
+    each fret word with a dot of its shape's colour (`.nk-sw`), the dots parting the words where " · " did; the shape
+    in use solid, the others faint,
     each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
     then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
   - its head two menus, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:

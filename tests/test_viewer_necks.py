@@ -61,8 +61,9 @@ RAIL = """(() => {
       const radios = [...g.querySelectorAll('[role=radio]')];
       return {name: g.querySelector('.nk-name').textContent, label: svg ? svg.getAttribute('aria-label') : null,
               legend: radios.map((r) => r.getAttribute('aria-label')),
-              line: g.querySelector('.nk-legend') ? g.querySelector('.nk-legend').textContent : null,
-              alike: radios.map((r) => (r.classList.contains('alike') ? getComputedStyle(r).textDecorationColor : null)),
+              line: g.querySelector('.nk-legend') ? radios.map((r) => r.textContent).join(' · ') : null,
+              sw: radios.map((r) => [...r.querySelectorAll('.nk-sw')].map((d) => d.className)),
+              swatch: radios.map((r) => { const d = r.querySelector('.nk-sw'); return d && getComputedStyle(d).backgroundColor; }),
               checked: radios.findIndex((r) => r.getAttribute('aria-checked') === 'true'),
               dots: svg ? [...svg.querySelectorAll('circle[data-p]')].map((c) => [Number(c.dataset.p),
                 Number(c.dataset.fret), c.classList.contains('nk-open') ? 'open' : 'dot']) : []};
@@ -469,15 +470,26 @@ def test_a_neck_draws_every_position_at_its_frets(tmp_path):
     assert not any(cls is None for *_, cls in circles)
 
 
-def test_the_chosen_position_is_drawn_bolder(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LEGEND) + "#at=1.2", **DESKTOP) as b:
-        dots = b.js("""Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle.nk-dot'),
-          (c) => [Number(c.dataset.p), c.classList.contains('chosen')])""")
+# Each dot of the G's neck: its position, whether it is the chosen one's, and its opacity as drawn.
+G_OPACITY = """Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle[data-p]'),
+  (c) => [Number(c.dataset.p), c.classList.contains('chosen'), getComputedStyle(c).opacity])"""
+
+
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_the_shape_in_use_is_solid_and_the_others_faint(tmp_path, size):
+    with open_viewer(tmp_path, written(tmp_path, LEGEND) + "#at=1.2", **size) as b:
+        show(b, "guitar")
+        dots = b.js(G_OPACITY)
         tabs = set(b.js("""Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle.tabs'),
           (c) => Number(c.dataset.p))"""))
         checked = b.js(RAIL)["chords"][1]["checked"]
-    assert {p for p, chosen in dots if chosen} == {2} and checked == 2
+        b.click('#necks .nk:nth-of-type(2) [role=radio][data-p="1"]')
+        assert b.wait("""document.querySelector('#necks svg[aria-label^="G:"] circle.chosen[data-p="1"]') !== null""")
+        picked = b.js(G_OPACITY)
+    assert {p for p, chosen, _ in dots if chosen} == {2} and checked == 2
     assert tabs == {0}
+    assert all(opacity == ("1" if p == 2 else "0.35") for p, _, opacity in dots), dots
+    assert all(opacity == ("1" if p == 1 else "0.35") for p, _, opacity in picked), picked
 
 
 def test_the_necks_follow_transposition_and_mode(tmp_path):
@@ -514,13 +526,16 @@ def test_chords_shown_by_one_name_share_one_neck(tmp_path):
     assert picked["at"] == "0.1,1.1" and picked["chords"][0]["checked"] == 1  # both of its places
 
 
-def test_every_legend_names_its_shapes_apart(tmp_path):
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_every_legend_names_its_shapes_apart(tmp_path, size):
     # Numbered as the card counts them ("2 of 4") in their names, so two shapes at one fret, or three open ones, are
     # told apart by a screen reader; by sight each is a fret of the line, in its place, the one played in the text's
-    # colour.
-    with open_viewer(tmp_path, written(tmp_path, SAME_PLACES), **DESKTOP) as b:
+    # colour, with a dot of its shape's colour.
+    with open_viewer(tmp_path, written(tmp_path, SAME_PLACES), **size) as b:
+        show(b, "guitar")
         seen = b.js(RAIL)
         heard = radio_names(b)
+        alike = b.js("document.querySelectorAll('#necks .alike').length")
     legends = [c["legend"] for c in seen["chords"]]
     assert [c["name"] for c in seen["chords"]] == ["F", "Em7", "Am7", "A7"]
     assert legends == [["1 · fret 1", "2 · fret 1", "3 · fret 3", "4 · fret 5"],
@@ -531,13 +546,11 @@ def test_every_legend_names_its_shapes_apart(tmp_path):
     assert all(len(set(names)) == len(names) for names in heard)
     assert [c["line"] for c in seen["chords"]] == ["1 · 1 · 3 · 5", "open · 12 · open · open", "open · open · 5 · 5",
                                                    "open · open · 5 · 7"]
-    # Words the line says alike are told apart by sight too: each underlined in its own shape's dot colour (M5); a word
-    # said once is left plain.
-    marked = [[k for k, colour in enumerate(c["alike"]) if colour] for c in seen["chords"]]
-    assert marked == [[0, 1], [0, 2, 3], [0, 1, 2, 3], [0, 1]]
+    # Every word carries a dot of its shape's colour, as on the neck, every time, alike or not (the spec's 1.6).
     for chord in seen["chords"]:
-        colours = [colour for colour in chord["alike"] if colour]
-        assert len(set(colours)) == len(colours), chord  # each its own colour
+        assert chord["sw"] == [[f"nk-sw p{p % 4}"] for p in range(len(chord["legend"]))], chord
+        assert len(set(chord["swatch"])) == len(chord["swatch"]), chord  # each its own colour
+    assert alike == 0
 
 
 @pytest.mark.parametrize("size", [{"width": 1280, "height": 800, "mobile": False}, {"width": 390, "height": 844}])
