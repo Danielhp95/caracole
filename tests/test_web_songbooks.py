@@ -225,7 +225,7 @@ def test_a_song_gone_from_the_library_goes_alone_never_with_the_song_whose_title
                   ["Radiohead - Karma Police", "Muse - Hysteria", "Radiohead - Karma Police Live"])
     conn.execute("DELETE FROM songs WHERE id = ?", (live.id,))
     gone = page_books(app)[0]["set"][2]
-    assert (gone["entry"], gone["missing"], gone["id"]) == ("Radiohead - Karma Police Live", "not in the logbook", None)
+    assert (gone["entry"], gone["missing"], gone["id"]) == ("Radiohead - Karma Police Live", "not in the library", None)
 
     assert post(app, "/songbook/move", {"name": "Gig", "song": "Radiohead - Karma Police Live",
                                         "position": "2"}).status == 303
@@ -250,7 +250,7 @@ def test_a_song_the_page_removes_from_the_library_stays_in_its_songbook_as_missi
     assert conn.execute("SELECT count(*) FROM songs WHERE id = ?", (creep.id,)).fetchone()[0] == 0
     first = page_books(app)[0]["set"][0]
     assert (first["n"], first["title"], first["entry"], first["missing"]) == (1, "Creep", "Radiohead - Creep",
-                                                                            "not in the logbook")
+                                                                            "not in the library")
     assert get(app, PAGE).status == 200  # the page caracole wrote, until the next render writes it again
 
     assert post(app, "/songbook/remove", {"name": "Campfire", "song": "Radiohead - Creep"}).status == 303
@@ -271,10 +271,10 @@ def test_the_same_change_sent_twice_is_queued_once(app, setup, queue, campfire):
 @pytest.mark.parametrize("path,fields,status,said", [
     ("/songbook/make", {"name": "Beach", "songs": ""}, 400, "Pick a song"),
     ("/songbook/make", {"name": "Beach", "songs": "1,x"}, 400, "Which songs"),
-    ("/songbook/make", {"name": "Beach", "songs": "999"}, 404, "left the logbook"),
-    ("/songbook/make", {"name": "Beach", "songs": "99999999999999999999999"}, 404, "left the logbook"),
-    ("/songbook/make", {"name": "Beach", "songs": "-99999999999999999999999"}, 404, "left the logbook"),
-    ("/songbook/add", {"name": "Campfire", "songs": "1,99999999999999999999999"}, 404, "left the logbook"),
+    ("/songbook/make", {"name": "Beach", "songs": "999"}, 404, "left the library"),
+    ("/songbook/make", {"name": "Beach", "songs": "99999999999999999999999"}, 404, "left the library"),
+    ("/songbook/make", {"name": "Beach", "songs": "-99999999999999999999999"}, 404, "left the library"),
+    ("/songbook/add", {"name": "Campfire", "songs": "1,99999999999999999999999"}, 404, "left the library"),
     ("/songbook/make", {"name": "   ", "songs": "1"}, 400, "needs a name"),
     ("/songbook/make", {"name": ".hidden", "songs": "1"}, 400, "dot"),
     ("/songbook/make", {"name": "x" * 81, "songs": "1"}, 400, "80 characters"),
@@ -620,7 +620,7 @@ def test_add_a_song_your_library_has_by_its_names_needs_no_lookup(app, setup, qu
 
 @pytest.mark.parametrize("fields,status,said", [
     ({"name": "Picnic", "song": "1"}, 404, 'No songbook named "Picnic"'),
-    ({"name": "Campfire", "song": "999"}, 404, "isn't in the logbook"),
+    ({"name": "Campfire", "song": "999"}, 404, "isn't in the library"),
     ({"name": "Campfire"}, 400, "Which song"),
 ])
 def test_add_a_song_that_cant_be_added_is_refused_before_anything_is_queued(app, setup, queue, campfire, fields,

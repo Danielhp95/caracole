@@ -63,6 +63,7 @@ from caracole.versions import upsert_version
 from conftest import add_song
 from helpers.corpus import VECTORS, check, dump_fixture, jsonl, phone_schema
 from helpers.library_songs import TABS, hotel_california, with_versions
+from helpers.zones import local_zone
 
 MADE_BY = "tests/test_conformance_cards.py"
 CARDS = VECTORS / "web" / "cards_full.jsonl"
@@ -341,6 +342,13 @@ FEW = (("Eagles",), ("Soda Stereo", "Estopa"), ("宋冬野",))
 
 
 def records(tmp_path: Path) -> list[dict[str, Any]]:
+    """The records, made in UTC, the zone a card's day looked is said in (stamps.said_day), as the phone's test JVMs
+    run in it (android/build.gradle.kts)."""
+    with local_zone("UTC"):
+        return _records(tmp_path)
+
+
+def _records(tmp_path: Path) -> list[dict[str, Any]]:
     from caracole.config import load_config
     from caracole.db import connect
 

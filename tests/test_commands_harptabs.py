@@ -246,7 +246,7 @@ def test_artist_the_sitemap_lists_no_page_of_is_not_found_and_asks_nothing(tmp_p
 def test_artist_with_the_index_empty_says_so_and_asks_nothing(tmp_path, sites, quick):
     result = run(tmp_path, "--artist", "Billy Joel")
     assert result.exit_code == 0, result.output
-    assert result.stdout.startswith("Not read: harptabs' index is empty")
+    assert result.stdout.startswith("Not read: harptabs' catalogue is empty")
     assert sites.harptabs.requests == []
 
 

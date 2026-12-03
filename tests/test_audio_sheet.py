@@ -180,7 +180,7 @@ def test_youtube_audio_is_replaced_and_its_file_let_go(setup, conn, sites, tmp_p
     recognizer = Recognizer()
     result, heard = make(setup, AudioRequest(*NICK, file=a_file(tmp_path)), recognizer=recognizer)
     assert result.ok, result
-    assert heard.ends()["song"] == ("done", "in the book")
+    assert heard.ends()["song"] == ("done", "in the library")
     assert heard.ends()["audio"] == ("done", "kept as its audio: WAV, 3:20; it replaces YouTube's audio as the "
                                              "song's source")
     song = get_song(conn, song.id)

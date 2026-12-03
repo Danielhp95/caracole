@@ -137,7 +137,7 @@ internal object SharePage {
         append("<span class=\"said\">${esc(l.display)}</span>")
         val facts = l.facts()
         if (facts.isNotEmpty()) append(" <span class=\"choice-why\">${esc(facts.joinToString(" · "))}</span>")
-        if (l.songId != null) append(" <span class=\"says ${if (l.held) "ready" else "waiting"}\">In your logbook</span>")
+        if (l.songId != null) append(" <span class=\"says ${if (l.held) "ready" else "waiting"}\">In your library</span>")
         append(" <div class=\"confirm\">")
         val open = l.open()
         // Your song with a sheet opens first; any other's Fetch is the line's main button.
@@ -169,7 +169,7 @@ internal object SharePage {
 
     /** No line is the song read: Fetch by its names, which the lookup matches on the sites. */
     private fun byName(names: Pair<String, String>, csrf: String, found: Boolean, primary: Boolean = true): String {
-        val said = if (found) "None of them? Fetch looks up" else "Not in the phone's indexes. Fetch looks up"
+        val said = if (found) "None of them? Fetch looks up" else "Not in the phone's catalogues. Fetch looks up"
         return "<p class=\"message\">$said <strong>${esc(dashed(names))}</strong> on the sites anyway.</p>\n" +
             "<div class=\"confirm\">" +
             getIt(listOf("artist" to names.first, "title" to names.second), "Fetch", !found && primary, dashed(names), csrf) +

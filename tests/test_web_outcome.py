@@ -65,10 +65,10 @@ def upto(name, state="running", **said):
 
 
 def test_a_lookup_in_progress_shows_its_stages_as_steps_in_plain_words():
-    job = lookup(stages={"song": ("done", "in the book"), "match": ("done", "matched to muse/hysteria"),
+    job = lookup(stages={"song": ("done", "in the library"), "match": ("done", "matched to muse/hysteria"),
                          "sheet": ("done", "tab 1 from Ultimate Guitar"), "pdf": ("running", "")})
     assert steps(job, SongFacts(sheet="Muse/Hysteria/sheet.html", sheet_from="UG")) == [
-        Chip("Song", "done", "", "in the book"), Chip("Match", "done", "Ultimate Guitar", "matched to muse/hysteria"),
+        Chip("Song", "done", "", "in the library"), Chip("Match", "done", "Ultimate Guitar", "matched to muse/hysteria"),
         Chip("Sheet", "done", "Ultimate Guitar", "tab 1 from Ultimate Guitar"), Chip("PDF", "running"),
         Chip("Lyrics", "waiting"), Chip("Extras", "waiting"), Chip("Songbooks", "waiting")]
     # Ultimate Guitar's second pass, LaCuerda's and gtptabs.com's are one step, running from the first to the last.
@@ -78,10 +78,10 @@ def test_a_lookup_in_progress_shows_its_stages_as_steps_in_plain_words():
 
 
 def test_each_step_names_its_site_in_full_and_says_what_it_found():
-    job = lookup(stages={"song": ("done", "in the book"), "match": ("done", "matched to muse/hysteria"),
+    job = lookup(stages={"song": ("done", "in the library"), "match": ("done", "matched to muse/hysteria"),
                          "sheet": ("done", "tab 1 from Ultimate Guitar"), "pdf": ("running", "")})
     assert steps(job, SongFacts(sheet="Muse/Hysteria/sheet.html", sheet_from="UG"))[:4] == [
-        Chip("Song", "done", "", "in the book"), Chip("Match", "done", "Ultimate Guitar", "matched to muse/hysteria"),
+        Chip("Song", "done", "", "in the library"), Chip("Match", "done", "Ultimate Guitar", "matched to muse/hysteria"),
         Chip("Sheet", "done", "Ultimate Guitar", "tab 1 from Ultimate Guitar"), Chip("PDF", "running")]
     extras = ended({"ug": ("done", "sheet 1"), "lacuerda": ("skipped", "not for LaCuerda"),
                     "gtptabs": ("done", GTPTABS_KEPT)})
@@ -143,7 +143,7 @@ def test_a_lookups_steps_are_fixed_when_it_starts_and_a_skipped_one_keeps_its_pl
 def test_match_says_the_index_it_matched_in_and_sheet_the_site_it_asked_then_got_it_from():
     # Match is the offline index's, Ultimate Guitar's. The sheet names no site until it asks one, then the one it
     # asks (get.SHEET_FROM), switching when it falls back to the other; once done, where the song's sheet came from.
-    asked = {"song": ("done", "in the book"), "match": ("done", "matched to muse/hysteria")}
+    asked = {"song": ("done", "in the library"), "match": ("done", "matched to muse/hysteria")}
     assert steps(lookup(stages={**asked, "sheet": ("running", "")}))[1:3] == [
         Chip("Match", "done", "Ultimate Guitar", "matched to muse/hysteria"), Chip("Sheet", "running")]
     assert steps(lookup(stages={**asked, "sheet": ("running", SHEET_FROM["ug"])}))[2] == Chip(
@@ -164,10 +164,10 @@ def test_match_says_the_index_it_matched_in_and_sheet_the_site_it_asked_then_got
 
 def test_a_song_ultimate_guitars_index_lacks_is_drawn_plain_never_a_failure():
     # The sheet may come from LaCuerda: "Match · not on UG", which is over, as a done step is.
-    job = lookup(stages={"song": ("done", "in the book"),
-                         "match": ("done", MATCH_NOT_FOUND + " (UG's index is incomplete)"),
+    job = lookup(stages={"song": ("done", "in the library"),
+                         "match": ("done", MATCH_NOT_FOUND + " (UG's catalogue is incomplete)"),
                          "sheet": ("running", SHEET_FROM["lacuerda"])})
-    assert steps(job)[:3] == [Chip("Song", "done", "", "in the book"), Chip("Match · not on UG", "plain"),
+    assert steps(job)[:3] == [Chip("Song", "done", "", "in the library"), Chip("Match · not on UG", "plain"),
                               Chip("Sheet", "running", "LaCuerda")]
 
 
@@ -237,7 +237,7 @@ def test_once_over_the_count_names_the_step_that_failed_and_nothing_else():
     assert shown["count"] == "3 of 7"
     # Cut off as it asked Ultimate Guitar: the site it asked, and nothing found, what it said while it ran being no
     # finding.
-    asking = lookup(stages={"song": ("done", "in the book"), "match": ("done", "matched to muse/hysteria")})
+    asking = lookup(stages={"song": ("done", "in the library"), "match": ("done", "matched to muse/hysteria")})
     asking.heard({"stage": "sheet", "state": "running", "detail": SHEET_FROM["ug"]})
     asking.heard({"stage": "sheet", "state": INTERRUPTED, "detail": SHEET_FROM["ug"]})  # as jobs.py leaves it
     assert steps(asking)[2] == Chip("Sheet", "failed", "Ultimate Guitar")
@@ -326,7 +326,7 @@ def test_a_request_that_runs_no_lookup_or_hasnt_run_has_no_steps_on_the_library_
     cancelled = ended({name: ("skipped", "") for name, _ in STAGES}, state="cancelled")
     cancelled.state = "cancelled"
     assert progress(cancelled, job_line(cancelled, None), None) == {}
-    add = Job(2, "Add Muse - Hysteria", "muse/hysteria", [Step("Adding to the book", ("add", "--", "Muse",
+    add = Job(2, "Add Muse - Hysteria", "muse/hysteria", [Step("Adding to the library", ("add", "--", "Muse",
                                                                                        "Hysteria"),
                                                                  state="running")], state="running")
     assert progress(add, job_line(add, None), None) == {}
@@ -355,10 +355,10 @@ def test_a_request_draws_nothing_for_its_first_second_and_none_if_it_ends_within
 
 def test_a_lookup_waiting_for_the_book_says_so_of_its_step_in_hand():
     # A nightly run holds caracole's lock: the song stage runs, waiting for it (get.py's words, the very ones its line
-    # says "Waiting for the book…" of), and the view says so beside the step in hand, Song, "1 of 7".
-    held = "waiting for the book (pid 42: run); a fetch goes first at its next pause"
+    # says "Waiting for the library…" of), and the view says so beside the step in hand, Song, "1 of 7".
+    held = "waiting for the library (pid 42: run); a fetch goes first at its next pause"
     waiting = lookup(stages=upto("song", song=("running", held)))
-    assert job_line(waiting, None).text == "Waiting for the book…"
+    assert job_line(waiting, None).text == "Waiting for the library…"
     shown = progress(waiting, job_line(waiting, None), None)
     assert (shown["at"], shown["count"], shown["waits"]) == (0, "1 of 7", True)
     assert list(shown) == ["steps", "at", "count", "waits"]  # right after the count
@@ -368,7 +368,7 @@ def test_a_lookup_waiting_for_the_book_says_so_of_its_step_in_hand():
         going = lookup(stages=stages)
         assert "waits" not in progress(going, job_line(going, None), None)
     # A sheet from a YouTube video waits the same way (youtube_sheet.py's words).
-    youtube = youtube_job(stages={"song": ("running", "waiting for the book (pid 9: run)")})
+    youtube = youtube_job(stages={"song": ("running", "waiting for the library (pid 9: run)")})
     assert progress(youtube, job_line(youtube, None), None)["waits"] is True
     # Nothing for its first second, as for any request, and never once it is over.
     assert progress(waiting, job_line(waiting, None), None, now=START + timedelta(milliseconds=500)) == {}
@@ -437,7 +437,7 @@ def test_needs_review_picks_the_match():
     assert bare.action == Action("Open in the library", href="/#song=7")
 
 
-SEARCH = Action("Search the index", href="/review?song=3")
+SEARCH = Action("Search the catalogue", href="/review?song=3")
 
 
 def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
@@ -446,7 +446,7 @@ def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
     job = ended({"sheet": ("skipped", NOT_IN_INDEX)}, display="Horse The Band - Crippled By Pizza")
     unmatched = SongFacts(not_found=True, checked_now=True)
     assert said(job, unmatched, song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name.", SEARCH)
+        "missing", "Not on the sites", "Not in UG's catalogue under this name.", SEARCH)
     # Its artist's UG page was read for it, with no chords there: UG was asked, and the index still lacks it.
     read = SongFacts(not_found=True, checked_now=True, asked_ug=True)
     assert said(job, read, song_id=3) == Outcome("missing", "Not on the sites", "UG has no chords for it.",
@@ -462,7 +462,7 @@ def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
                 [Step("Fetching from UG", ("fetch", "--song=Horse The Band - Crippled By Pizza"),
                       state="failed")], fetching=True, state="failed")
     assert said(fetch, SongFacts(not_found=True), song_id=3).reason == (
-        "Not in UG's index under this name.")
+        "Not in UG's catalogue under this name.")
 
 
 def test_not_found_with_something_elsewhere_gets_it_from_there():
@@ -476,7 +476,7 @@ def test_not_found_with_something_elsewhere_gets_it_from_there():
     lc = SongFacts(not_found=True, checked_now=True,
                    elsewhere=("lacuerda", "https://acordes.lacuerda.net/estopa/como_camaron.shtml"))
     assert said(unmatched, lc, song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name. LaCuerda has a sheet.",
+        "missing", "Not on the sites", "Not in UG's catalogue under this name. LaCuerda has a sheet.",
         Action("Fetch from there", post="/lookup", fields=(
             ("song", "3"), ("identity", "muse/hysteria"),
             ("lacuerda", "https://acordes.lacuerda.net/estopa/como_camaron.shtml"))),
@@ -487,7 +487,7 @@ def test_not_found_with_something_elsewhere_gets_it_from_there():
         "missing", "Not on the sites", "UG has no chords for it. Got a Guitar Pro file from "
                                 "gtptabs.", Action("Open in the library", href="/#song=3"))
     assert said(got, SongFacts(not_found=True, checked_now=True), song_id=3) == Outcome(
-        "missing", "Not on the sites", "Not in UG's index under this name. Got a Guitar "
+        "missing", "Not on the sites", "Not in UG's catalogue under this name. Got a Guitar "
                                 "Pro file from gtptabs.", Action("Open in the library", href="/#song=3"),
         also=SEARCH)
 
@@ -540,7 +540,7 @@ def test_a_songbook_made_opens_it_and_a_deletion_and_a_removal_say_so():
 
 
 def test_an_add_and_a_lacuerda_read_say_their_line_as_a_word_and_a_sentence():
-    add = Job(8, "Add Radiohead - Creep", "radiohead/creep", [Step("Adding to the book", ("add",), state="done")],
+    add = Job(8, "Add Radiohead - Creep", "radiohead/creep", [Step("Adding to the library", ("add",), state="done")],
               state="done")
     assert said(add, SongFacts()) == Outcome("added", "Added", "Fetched tonight.")
     read = Job(9, "Read the page of Caifanes on LaCuerda", LACUERDA_ARTIST + "caifanes",
@@ -803,7 +803,7 @@ def transcribe_job(state="running", stages=None):
                stages=[Stage(name, label, *said.get(name, ("waiting", ""))) for name, label in TRANSCRIBE_STAGES])
 
 
-TRANSCRIBED = {"song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+TRANSCRIBED = {"song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
                "words": ("done", "212 words in 31 lines (es), 3 dropped"),
                "chords": ("done", "chords over the transcribed lyrics"), "pdf": ("done", "made"),
                "pages": ("done", "_todo.md and index.html rewritten")}
@@ -814,21 +814,21 @@ def test_a_transcription_shows_its_steps_and_says_what_it_holds_or_what_stopped_
 
     assert TRANSCRIBE_STEPS == (("Song", ("song",)), ("Vocals", ("vocals",)), ("Words", ("words",)),
                                 ("Chords", ("chords",)), ("PDF", ("pdf",)))
-    job = transcribe_job(stages={"song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+    job = transcribe_job(stages={"song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
                                  "words": ("running", "")})
     # Its steps, each by what it does, none naming a site; the pages are the line's, as a lookup's are.
-    assert steps(job) == [Chip("Song", "done", "", "in the book"),
+    assert steps(job) == [Chip("Song", "done", "", "in the library"),
                           Chip("Vocals", "done", "", "sung from 9.3 s, 4 stretches"),
                           Chip("Words", "running"), Chip("Chords", "waiting"), Chip("PDF", "waiting")]
     line = job_line(job, SongFacts())
     assert line.text == "Transcribing the lyrics…"
     assert progress(job, line, SongFacts()) == {"steps": [c.as_json() for c in steps(job)], "at": 2,
                                                 "count": "3 of 5"}
-    waiting = transcribe_job(stages={"song": ("done", ""), "vocals": ("running", "waiting for the book (pid 9: x)")})
+    waiting = transcribe_job(stages={"song": ("done", ""), "vocals": ("running", "waiting for the library (pid 9: x)")})
     assert progress(waiting, job_line(waiting, SongFacts()), SongFacts())["waits"] is True
     assert "doing" not in progress(waiting, job_line(waiting, SongFacts()), SongFacts())
     # A long stage's words while it runs (status.LONG_STAGES), for the bar, after the step's place: "doing".
-    hearing = transcribe_job(stages={"song": ("done", "in the book"),
+    hearing = transcribe_job(stages={"song": ("done", "in the library"),
                                      "vocals": ("done", "sung from 9.3 s, 4 stretches"),
                                      "words": ("running", "1:20 of 3:45")})
     assert list(progress(hearing, job_line(hearing, SongFacts()), SongFacts()).items())[1:] == [
@@ -884,7 +884,7 @@ def lyrics_pick_job(state="running", stages=None, *, record="lrclib:28399373", o
                stages=[Stage(name, label, *said.get(name, ("waiting", ""))) for name, label in PICK_STAGES])
 
 
-TAKEN = {"song": ("done", "in the book; its last search's lrclib:28399373"),
+TAKEN = {"song": ("done", "in the library; its last search's lrclib:28399373"),
          "lyrics": ("done", f"timed lyrics from LRCLIB: {YEREN} (野人, 3:46); in place of AZLyrics' plain lyrics"),
          "chords": ("done", "chords over the lyrics"), "pdf": ("done", "made"), "pages": ("done", "")}
 AGAIN = Action("Try again", post="/jobs/again", fields=(("job", "10"),))
@@ -1033,12 +1033,12 @@ def test_a_sync_whose_indexes_were_of_another_schema_says_so_after_what_it_share
         return over.tone, over.word, over.reason
 
     assert said(("skipped", INDEXES_NEWER)) == (
-        "ready", "Shared", f"1 change taken, 1 change given. {INDEXES_NEWER}.")
+        "ready", "Synced", f"1 change taken, 1 change given. {INDEXES_NEWER}.")
     assert said(("skipped", INDEXES_OLDER), left) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. 1 change left as it was. {INDEXES_OLDER}.")
+        "waiting", "Synced", f"1 change taken, 1 change given. 1 change left as it was. {INDEXES_OLDER}.")
     assert said(("skipped", INDEXES_NEWER), [])[2] == f"Nothing changed in either book. {INDEXES_NEWER}."
     for ordinary in (NO_INDEX, INDEXES_LEFT_OUT):
-        assert said(("skipped", ordinary)) == ("ready", "Shared", "1 change taken, 1 change given.")
+        assert said(("skipped", ordinary)) == ("ready", "Synced", "1 change taken, 1 change given.")
 
 
 def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journal_or_the_summary():
@@ -1063,13 +1063,13 @@ def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journa
 
     for others in ([], took):  # nothing else, or three taken: as the same sync without the removal
         assert said(others + [answered]) == said(others)
-    assert said([answered]) == (("ready", "Shared"), ("ready", "Shared", "Nothing changed in either book."), [])
-    assert said(took + [answered])[1] == ("ready", "Shared", "3 changes taken.")
+    assert said([answered]) == (("ready", "Synced"), ("ready", "Synced", "Nothing changed in either book."), [])
+    assert said(took + [answered])[1] == ("ready", "Synced", "3 changes taken.")
     # A real leftover beside it: one left, not two.
     real = ("song/radiohead/creep", "left", "it changed here since the comparison")
     assert said([real, answered]) == (
-        ("waiting", "Shared · 1 change left as it was"),
-        ("waiting", "Shared", "Nothing changed in either book. 1 change left as it was."),
+        ("waiting", "Synced · 1 change left as it was"),
+        ("waiting", "Synced", "Nothing changed in either book. 1 change left as it was."),
         [["song/radiohead/creep", "it changed here since the comparison"]])
 
 
@@ -1093,9 +1093,9 @@ def test_a_sync_whose_indexes_or_pages_failed_after_its_changes_says_what_it_sha
         return over.tone, over.word, over.reason, over.action.label
 
     assert said("done", {"index": ("failed", index)}) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. {index}.", "Compare again")
+        "waiting", "Synced", f"1 change taken, 1 change given. {index}.", "Compare again")
     assert said("done", {"mirror": ("failed", pages)}) == (
-        "waiting", "Shared", f"1 change taken, 1 change given. {pages}.", "Compare again")
+        "waiting", "Synced", f"1 change taken, 1 change given. {pages}.", "Compare again")
     assert said("failed", {"index": ("failed", index)}) == (
         "failed", "Failed", f"1 change taken, 1 change given. {index}.", "Compare again")
     left = took + [("song/radiohead/creep", "left", "skipped, as chosen")]

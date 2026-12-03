@@ -43,7 +43,7 @@ A song you already have opens its card: its files, where each came from, and its
 If nothing matches, the query turns into a line with **Request**, which asks for the song by name.
 
 The page's other tabs: **Songbooks**, **Sites** (what each site has and how it is doing),
-**Journal** (what you asked for and how it went) and **Share** (sync).
+**Journal** (what you asked for and how it went) and **Sync**.
 
 ## Paste a link
 

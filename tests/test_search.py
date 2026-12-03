@@ -1997,7 +1997,7 @@ def test_cli_offers_to_read_the_page_of_an_artist_under_a_letter_lacuerda_hasnt_
     conn = seed(tmp_path, rows=ROWS + [CAMARON_UG])
     offer = 'LaCuerda hasn\'t listed E yet: caracole lacuerda --artist "estopa" reads the page of “estopa” now'
     empty = " ".join(lc_part(run(tmp_path, "search", "estopa").output).split())
-    assert "Nothing yet: LaCuerda's index is empty" in empty and offer in empty
+    assert "Nothing yet: LaCuerda's catalogue is empty" in empty and offer in empty
     li.store_artists(conn, "tabs/a/index0.html", [LCArtist("andres_calamaro", "Andrés Calamaro", 325)])
     kv_set_json(conn, li.PAGES_KEY, {f"tabs/{x}/index0.html": {"pages": ["index0.html"]} for x in "ab"})
     conn.commit()
@@ -2100,14 +2100,14 @@ def test_cli_says_when_lacuerdas_index_is_empty_or_still_being_read(tmp_path):
 
     conn = seed(tmp_path)
     empty = lc_part(run(tmp_path, "search", "creep").output)
-    assert "Nothing yet: LaCuerda's index is empty" in empty and "caracole lacuerda --index" in empty
+    assert "Nothing yet: LaCuerda's catalogue is empty" in empty and "caracole lacuerda --index" in empty
     lacuerda(conn)
     kv_set_json(conn, "lacuerda:index:pages", {"tabs/a/index0.html": {"pages": ["index0.html"]},
                                                "tabs/b/index0.html": {"pages": ["index0.html"]}})
     conn.commit()
     partial = lc_part(run(tmp_path, "search", "estopa").output)
     assert "Estopa · LaCuerda" in partial
-    assert "LaCuerda's index is being read: 3 artists so far, with A, B read whole;" in " ".join(partial.split())
+    assert "LaCuerda's catalogue is being read: 3 artists so far, with A, B read whole;" in " ".join(partial.split())
 
 
 # --- removed songs ------------------------------------------------------------------------------

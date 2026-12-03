@@ -1144,11 +1144,11 @@ class Peer:
                 for chunk in got.iter_bytes(_CHUNK):
                     written += len(chunk)
                     if written > INDEX_MAX:
-                        raise PeerError(f"The caracole at {self.address} sent more than 8 GiB of indexes.")
+                        raise PeerError(f"The caracole at {self.address} sent more than 8 GiB of catalogues.")
                     out.write(chunk)
         except httpx.HTTPError as e:
             Path(to).unlink(missing_ok=True)
-            raise PeerError(f"The caracole at {self.address} stopped sending its indexes: {e}") from None
+            raise PeerError(f"The caracole at {self.address} stopped sending its catalogues: {e}") from None
         except BaseException:
             Path(to).unlink(missing_ok=True)
             raise
@@ -1166,7 +1166,7 @@ class Peer:
             data = None
         found = data.get("indexes") if isinstance(data, Mapping) else None
         if not isinstance(found, Mapping):
-            raise PeerError(f"The caracole at {self.address} answered its indexes with something it can't read.")
+            raise PeerError(f"The caracole at {self.address} answered its catalogues with something it can't read.")
         return {site: {"read": entry.get("read"), "tabs": entry["tabs"]} for site, entry in found.items()
                 if isinstance(site, str) and isinstance(entry, Mapping) and type(entry.get("tabs")) is int
                 and (entry.get("read") is None or isinstance(entry.get("read"), str))}

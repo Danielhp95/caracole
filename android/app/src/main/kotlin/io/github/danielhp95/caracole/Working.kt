@@ -75,8 +75,8 @@ internal class Working(
     companion object {
         const val TICK_MS = 1_000L
 
-        /** How a sync with a computer is named (SyncRoutes'): "Share with <its name>", or "Sync with <its name>". */
-        private val SYNC_NAMES = listOf("Share with ", "Sync with ")
+        /** How a sync with a computer is named (SyncRoutes'): "Sync with <its name>". */
+        private const val SYNC_WITH = "Sync with "
 
         /** A job's text while it runs and its stage has said nothing yet. */
         const val STARTING = "Starting…"
@@ -129,10 +129,14 @@ internal class Working(
                     if (said == "${own.stage.second}…") Triple(doing, STARTING, null) else Triple(doing, said, said)
                 }
                 job.spec.kind == "sync" -> {
-                    val named = SYNC_NAMES.firstOrNull { job.display.startsWith(it) }
-                        ?.let { job.display.removePrefix(it) } ?: job.display
+                    // "Sync with <its name>" or "Sync with a file from <its name>": "Syncing with …" either way
+                    val title = if (job.display.startsWith(SYNC_WITH)) {
+                        "Syncing with ${job.display.removePrefix(SYNC_WITH)}"
+                    } else {
+                        job.display
+                    }
                     val stage = job.stages.firstOrNull { it.state == Job.RUNNING }
-                    Triple("Syncing with $named", doing(job) ?: STARTING, stage?.detail)
+                    Triple(title, doing(job) ?: STARTING, stage?.detail)
                 }
                 job.spec.kind == "add" -> Triple("Adding ${job.display}", doing(job) ?: STARTING, null)
                 job.spec.kind == "remove" -> Triple("Removing ${job.display}", doing(job) ?: STARTING, null)
@@ -147,7 +151,7 @@ internal class Working(
             return if (at < 0 || job.stages.size < 2) "" else " · step ${at + 1} of ${job.stages.size}"
         }
 
-        /** The text [template]'s one `{…}` blank stands for in [line] ("3 Dec 2026" of "The book of {date}"), or null
+        /** The text [template]'s one `{…}` blank stands for in [line] ("3 Dec 2026" of "The library of {date}"), or null
          * where [line] isn't [template] filled. */
         private fun blank(line: String, template: String): String? {
             val open = template.indexOf('{')
@@ -186,7 +190,7 @@ internal class Working(
         private val COUNT = Regex("(?:^|· )([0-9][0-9,]*(?:[.][0-9]+)?) of ([0-9][0-9,]*(?:[.][0-9]+)?)" +
                                   "(?=$|[\\s…·),;:]|[.](?:$|\\s))")
 
-        /** A job named as a request: "Share with Daniel's library", "Add Estopa - Tu calorro", a lookup by its title
+        /** A job named as a request: "Sync with Daniel's library", "Add Estopa - Tu calorro", a lookup by its title
          * ("Fetch Estopa - Tu calorro", "Search LaCuerda for “corazón”"). */
         private fun what(job: Job): String = when {
             isLookup(job) -> job.spec.title

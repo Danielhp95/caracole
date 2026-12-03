@@ -43,7 +43,7 @@ object HarpTabsCommands {
         val paths = HarpTabsFetch.artistPaths(c.db, artist)
         if (paths.isEmpty()) {
             return if (c.db.one("SELECT 1 FROM harptabs_index LIMIT 1") { true } == null) {
-                "${NOT_READ}harptabs' index is empty; tonight's run reads its sitemap (or caracole harptabs --index)."
+                "${NOT_READ}harptabs' catalogue is empty; tonight's run reads its sitemap (or caracole harptabs --index)."
             } else {
                 "Not found: harptabs lists no artist named $artist."
             }

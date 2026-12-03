@@ -401,7 +401,7 @@ class AudioStoreTest {
         val song = w.song()
         w.db { it.execute("DELETE FROM songs WHERE id = ?", song.id) }
         val up = w.stage(mp3, "creep.mp3")
-        assertEquals("Radiohead - Creep isn't in the book any more.", refused(404) { w.db { w.store.keep(it, song, up) } }.message)
+        assertEquals("Radiohead - Creep isn't in the library any more.", refused(404) { w.db { w.store.keep(it, song, up) } }.message)
         assertEquals(up, w.store.staged(up.id))
         assertEquals(listOf(up.file.name, ".upload-${up.id}.json").sorted(), w.names())
     }

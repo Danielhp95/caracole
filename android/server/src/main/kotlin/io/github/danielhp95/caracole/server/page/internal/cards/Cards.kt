@@ -57,7 +57,8 @@ import java.time.Instant
  * (never `here`) while the phone's own audio names none; any other song's card
  * says what the phone knows.
  *
- * Reads only, through [db]; [now] is the buy list's time (fetch_due's ages).
+ * Reads only, through [db]; [now] is the buy list's time (fetch_due's ages), and the one a site's day looked is said
+ * against (SongSites).
  */
 internal class Cards(private val db: Db, private val libraryDir: File, private val config: PhoneConfig,
                      private val overrides: Overrides, private val now: Instant,
@@ -416,7 +417,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             card["sites"] = JsonArray(SongSites.songSites(
                 song, sites, origins[song.id].orEmpty(), checks, lacuerda = !lacuerda[song.id].isNullOrEmpty(),
                 musescore = if ("musescore" in sites) !musescore[song.id].isNullOrEmpty() else null,
-                musescoreRead = read, youtube = null,
+                musescoreRead = read, youtube = null, now = now,
             ))
         }
     }

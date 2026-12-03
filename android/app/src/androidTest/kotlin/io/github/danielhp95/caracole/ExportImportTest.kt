@@ -80,7 +80,7 @@ class ExportImportTest {
             sheet.libraryLoaded()
             settingsRow(main, R.id.export)
 
-            // The sheet at its export: the parts with their sizes, Site indexes unticked.
+            // The sheet at its export: the parts with their sizes, Site catalogues unticked.
             waitUntil("the export's sizes") {
                 val s = sheet.state()
                 s.getBoolean("open") && s.getString("flow") == "export" && s.getString("go") == "Export" &&

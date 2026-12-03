@@ -157,9 +157,9 @@ def test_why_a_stage_waits_or_was_left_is_written_out_not_only_in_a_tooltip(cfg,
 
     def runner(args, emit):
         emit(PROGRESS_PREFIX + json.dumps({"stage": "song", "state": "running",
-                                           "detail": "waiting for the book (pid 42: run)"}))
+                                           "detail": "waiting for the library (pid 42: run)"}))
         release.wait(20)
-        for event in ({"stage": "song", "state": "done", "detail": "in the book"},
+        for event in ({"stage": "song", "state": "done", "detail": "in the library"},
                       {"stage": "sheet", "state": "skipped", "detail": "the lookup requests are spent"},
                       {"stage": "lacuerda", "state": "failed", "detail": "LaCuerda failed (HTTP 500)"}):
             emit(PROGRESS_PREFIX + json.dumps(event))
@@ -174,7 +174,7 @@ def test_why_a_stage_waits_or_was_left_is_written_out_not_only_in_a_tooltip(cfg,
         queue.submit("Fetch Radiohead - Creep", "radiohead/creep", lookup_steps("Radiohead", "Creep"), fetching=True)
         url = f"http://127.0.0.1:{server.server_address[1]}/lookup?job=1"
         waiting = dump_dom(url, tmp_path / "1")
-        assert "waiting for the book (pid 42: run)" in shown(waiting, 'p class="said"')
+        assert "waiting for the library (pid 42: run)" in shown(waiting, 'p class="said"')
         release.set()
         for _ in range(100):
             if not queue.active_count():
@@ -386,7 +386,7 @@ def test_the_results_are_the_librarys_rows_and_a_song_you_have_opens_its_viewer(
 
 
 # Each row of the results: whether it is a song you have, its name's colour against the page's (--text, --muted), the
-# wash behind it (--accent at --have-tint) and the width of its pill ("In your logbook", or "Found").
+# wash behind it (--accent at --have-tint) and the width of its pill ("In your library", or "Found").
 HAVE_ROWS = """
 (() => {
   const probe = (css) => { const p = document.createElement('i'); p.style.cssText = css; document.body.appendChild(p);
@@ -422,7 +422,7 @@ def test_a_song_you_have_stands_out_from_the_ones_you_have_not_on_the_lookup_pag
     assert browser.wait(f"{HITS} >= 2")
     rows = browser.js(HAVE_ROWS)
     assert len(rows) == 2 and all(r["have"] and r["ink"] and r["tinted"] for r in rows), rows  # its row and UG's
-    assert all(0 < r["pill"] <= 1 for r in rows), rows  # "Found", "In your logbook": said to a screen reader alone
+    assert all(0 < r["pill"] <= 1 for r in rows), rows  # "Found", "In your library": said to a screen reader alone
     browser.open(base + "/lookup")
     browser.type("creep")
     assert browser.wait(f"{HITS} >= 2")
@@ -598,7 +598,7 @@ def test_a_close_spelling_says_did_you_mean_and_the_name_lists_their_songs(cfg, 
     # A group of the page's own, "Did you mean", an artist's row each (UG's mark, their songs counted, Their songs),
     # then what found nothing: its band and line.
     assert browser.js("[...document.querySelectorAll('#results h2.group')].map(h => h.textContent)") == [
-        "Did you mean", "Nothing for “lynrd” in your songs or the sites' indexes"]
+        "Did you mean", "Nothing for “lynrd” in your songs or the site catalogues"]
     assert browser.js("[...document.querySelectorAll('#results .suggestion')].map((s) => [s.querySelector("
                       "'.row-title').textContent, s.querySelector('.source').dataset.source, s.querySelector("
                       "'.row-facts').textContent, s.querySelector('.row-action button').textContent])") == [

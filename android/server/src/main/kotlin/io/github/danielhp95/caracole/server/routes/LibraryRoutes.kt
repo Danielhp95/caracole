@@ -95,7 +95,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
     private fun add(song: NamedSong, found: SongRow?, title: String, display: String, lacuerda: String? = null): Job {
         val key = found?.key ?: song.key
         return queue.submitOrRefuse(JobSpec(
-            title = title, key = key, kind = "add", stages = listOf(ADD to "Adding to the book"),
+            title = title, key = key, kind = "add", stages = listOf(ADD to "Adding to the library"),
             display = display, songId = found?.id,
             run = { context ->
                 context.stage(ADD, "running")
@@ -113,7 +113,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
                 }
                 context.song(added.id, added.display)
                 val said = listOfNotNull(
-                    if (new) null else "In your book as ${added.display}.",
+                    if (new) null else "In your library as ${added.display}.",
                     lacuerda?.let { "Your LaCuerda pick ($it) is noted under [lacuerda]." },
                 )
                 context.stage(ADD, "done", said.joinToString(" "))
@@ -142,7 +142,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
         val back = back(form["back"].orEmpty())
         val (song, question) = database.read { db ->
             val song = Songs.byId(db, id)
-                ?: throw Refused(404, "No such song", "That song isn't in the logbook. Removed already?")
+                ?: throw Refused(404, "No such song", "That song isn't in the library. Removed already?")
             LookupForms.sameSong(song, form)
             song to if (confirmed) null else RemovalQuestion.data(db, song, store.givenAudio(db, song) != null)
         }
@@ -150,7 +150,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
             return RemovalQuestion.page(song, question, form["csrf"].orEmpty(), back, libraryAt(back, song.id))
         }
         if (form["key"] != song.key) {
-            throw Refused(409, "Not that song", "The logbook changed since this page was made: nothing removed. " +
+            throw Refused(409, "Not that song", "The library changed since this page was made: nothing removed. " +
                                                 "Reload and try again.")
         }
         val job = queue.submitOrRefuse(removal(song)).first
@@ -159,7 +159,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
 
     private fun removal(song: SongRow) = JobSpec(
         title = "Remove ${song.display}", key = REMOVING + song.key, kind = "remove",
-        stages = listOf(REMOVE to "Removing from the book"), display = song.display, songId = song.id,
+        stages = listOf(REMOVE to "Removing from the library"), display = song.display, songId = song.id,
         run = { context ->
             context.stage(REMOVE, "running")
             val gone = database.write { db -> store.remove(db, song.key, Answers.now()) }
@@ -175,7 +175,7 @@ class LibraryRoutes(val store: LibraryStore, val queue: JobQueue, val cards: Son
 
         /** A full queue's words: nothing was added (app.py's QUEUE_FULL, for a request that wrote nothing yet). */
         const val FULL = "The queue is full; nothing added. Ask again once it empties."
-        const val NO_SUCH_SONG = "That song isn't in the logbook."
+        const val NO_SUCH_SONG = "That song isn't in the library."
 
         private val FETCH = setOf("1", "on", "yes")
 

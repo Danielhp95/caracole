@@ -164,9 +164,9 @@ class ExportRoutes(val parts: PhoneParts, private val mirror: () -> Mirror? = { 
 
         private val NOT_AN_ADDRESS get() = Refused(400, "Not an address", "Can't read that address.")
         private val NOT_A_VERSION get() = Refused(400, "Not a version", "Can't read that version.")
-        private val NOT_FOUND get() = Refused(404, "Not found", "No such sheet in the book.")
+        private val NOT_FOUND get() = Refused(404, "Not found", "No such sheet in the library.")
         private const val BESIDE = "This is the auto-chords sheet kept beside the song's own. A PDF in another " +
-            "version comes from the song's own sheet: open that from the book and export it."
+            "version comes from the song's own sheet: open that from the library and export it."
         private const val VERSION = "This is a version kept beside the song's own. A PDF in another version comes " +
             "from the song's own sheet: make this one the one first (Make this the one, under Versions), then export " +
             "from the song's sheet."

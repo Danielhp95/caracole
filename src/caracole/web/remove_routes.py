@@ -49,7 +49,7 @@ def remove(app: WebApp, form: dict[str, str]) -> Response:
     asked = song_id(form.get("song", ""))
     confirmed = form.get("confirm") == "1"
     back = _back(form.get("back", ""))
-    with no_such_song("That song isn't in the logbook. Removed already?"), app.db() as conn:
+    with no_such_song("That song isn't in the library. Removed already?"), app.db() as conn:
         song = get_song(conn, asked)
         same_song(song, form)
         plan = None if confirmed else plan_removal(conn, app.cfg, song)
@@ -63,7 +63,7 @@ def remove(app: WebApp, form: dict[str, str]) -> Response:
                                      "brief": brief(plan), "goes": goes, "stays": stays, "notes": notes}}
         return question
     if form.get("key") != song.key:
-        raise Refused(409, "Not that song", "The logbook changed since this page was made: nothing removed. "
+        raise Refused(409, "Not that song", "The library changed since this page was made: nothing removed. "
                                             "Reload and try again.")
     job, _ = app.submit(f"Remove {song.display}", REMOVING + song.key, remove_steps(song.display),
                         display=song.display, song_id=song.id)

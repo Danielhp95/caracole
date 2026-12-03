@@ -58,7 +58,7 @@ class JobsRoutesTest {
         database.writeBlocking { db -> insert(db, artist, title, key) }
 
     private fun add(database: Database, artist: String, title: String, key: String) = JobSpec(
-        "Add $artist - $title", key, "add", listOf("add" to "Adding to the book"), display = "$artist - $title",
+        "Add $artist - $title", key, "add", listOf("add" to "Adding to the library"), display = "$artist - $title",
     ) { context ->
         context.stage("add", "running")
         database.write { db -> insert(db, artist, title, key) }  // the job's write, as every write on the phone

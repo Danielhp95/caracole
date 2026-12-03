@@ -51,7 +51,7 @@ import kotlin.concurrent.thread
  *
  * In this order, each in the WebView the app shows:
  * - the app's server is at http://127.0.0.1:<Caracole.PORT>/ (8739 in the debug build), the launch's cookie is the
- *   WebView's for that origin, and a request without it is refused ("Not this app's scribe.");
+ *   WebView's for that origin, and a request without it is refused ("Not this app's caracole.");
  * - another loopback port is never loaded: a link there goes to the browser, a fetch and an image of it are answered
  *   in the app, and that port's server hears nothing;
  * - a sync from the bar's sync button and its sheet (its comparison, Sync, each conflict keeping the computer's),
@@ -119,7 +119,7 @@ class PhoneEndToEndTest {
             assertEquals(200, page.first)
             val refused = get(library, null)
             assertEquals(403, refused.first)
-            assertEquals("Not this app's scribe.\n", refused.second)
+            assertEquals("Not this app's caracole.\n", refused.second)
             record("cookie", JSONObject().put("webview", cookie.isNotEmpty()).put("without", refused.first))
 
             // Another loopback port: never loaded in the WebView.
@@ -294,7 +294,7 @@ class PhoneEndToEndTest {
             // A song removed with its line's Remove: its card gone once the page is loaded again.
             val gone = cards(main).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
                 .first { it.optString("title") == REMOVED.second && it.optString("artist") == REMOVED.first }
-            val remove = "button[aria-label=${JSONObject.quote("Remove ${REMOVED.second} by ${REMOVED.first} from your logbook")}]"
+            val remove = "button[aria-label=${JSONObject.quote("Remove ${REMOVED.second} by ${REMOVED.first} from your library")}]"
             // The card is built when it is first opened (stage 1d): open the song's card first, by its line's own
             // button for it (the chevron, drawn no more: out of sight, the keyboard's).
             js("""(() => { const line = [...document.querySelectorAll("article.line")]

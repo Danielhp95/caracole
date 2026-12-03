@@ -334,7 +334,7 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayShort, dayLong,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayLong,
     shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
@@ -488,7 +488,7 @@
     if (removing.has(id) || busy.has(id) || (asked && isActive(asked))) return null;
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn small", "Sheet from an audio file…");
+    const go = el("button", "btn small", "Sheet from an audio file");
     go.type = "button";
     go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
       " from an audio file");
@@ -1034,7 +1034,7 @@
     if (!LYRICS_SEARCH || s.status === "ignored" || s.status === "removed" || !freeToAsk(id)) return null;
     const panel = el("details", "lyrics-search");
     const summary = el("summary", null,
-      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name…");
+      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name");
     const why = el("div", "actions");
     why.hidden = true;
     const again = el("p", "hint lyrics-note");  // the route's words for a song asked anew under the name
@@ -1398,8 +1398,8 @@
     const go = el("button", "btn small icon remove");
     go.appendChild(glyph("trash"));
     go.type = "submit";
-    go.setAttribute("aria-label", "Remove " + String(s.title) + "…");
-    go.title = "Remove " + String(s.title) + "…";
+    go.setAttribute("aria-label", "Remove " + String(s.title));
+    go.title = "Remove " + String(s.title);
     form.appendChild(go);
     return form;
   };
@@ -1580,7 +1580,7 @@
   // for its first second, outcome.py's BAR_AFTER), is a bar of them in place of its words (p ``barred``): a segment a
   // step, then the step in hand, its site and its place, "Sheet · Ultimate Guitar · 3 of 7" (``at``, ``count``),
   // which is what a screen reader hears, and, for the eye alone, what a long step says it does while it runs,
-  // "Words · 3 of 5 · 1:20 of 3:45" (``doing``); while a nightly run holds the book (``waits``), "Waiting for the
+  // "Words · 3 of 5 · 1:20 of 3:45" (``doing``); while a nightly run holds the library (``waits``), "Waiting for the
   // book · 1 of 7", the step drawn waiting. Anywhere else (the tray, a set list) and once it is over, its words.
   // A request that waits, on a served page (the view's id): Cancel beside its place takes it out of the queue
   // (POST /jobs/cancel, the Journal's), never one that runs. Answered, the line says Cancelled, as the next view does;
@@ -1658,8 +1658,8 @@
   };
   // The words beside the bar: the step in hand (the view's ``at``), its site, its place among them all (``count``,
   // "3 of 7"), and what it says it does, a long step running (``doing``: "1:20 of 3:45", outcome.py's); none when
-  // the view names no step in hand. While it waits for the book (``waits``), the wait in place of the step's name.
-  const WAITS = "Waiting for the book";
+  // the view names no step in hand. While it waits for the library (``waits``), the wait in place of the step's name.
+  const WAITS = "Waiting for the library";
   const doingOf = (view) => (view && typeof view.doing === "string" && view.waits !== true ? view.doing : "");
   // What a long step does, for the eye alone (``aria-hidden``): the line is a live region, and a screen reader hears
   // the step and its place change, never each of Whisper's windows; changed in place on the same bar (``sayDoing``).
@@ -1692,7 +1692,7 @@
     if (doingOf(view)) parts.push(doingSpan(doingOf(view)));
     return parts;
   };
-  // The steps as the bar draws them: while a nightly run holds the book (the view's ``waits``, outcome.py's), the step
+  // The steps as the bar draws them: while a nightly run holds the library (the view's ``waits``, outcome.py's), the step
   // in hand waiting, unlit and steady, as nothing moves.
   const waitsIn = (chips, view) => (view && view.waits === true && Number.isInteger(view.at) && chips[view.at]
     ? chips.map((c, i) => (i === view.at ? Object.assign({}, c, { state: "waiting" }) : c)) : chips);
@@ -1935,17 +1935,17 @@
 
   // A song not found: caracole serve's picker page shows what `caracole search` finds for it.
   const lookLink = (s, cls) => {
-    const look = el("a", cls || "btn", "Look in index");
+    const look = el("a", cls || "btn", "Look in the catalogue");
     look.href = "/review?song=" + Number(s.id);
-    look.setAttribute("aria-label", "Look for " + String(s.title) + " by " + String(s.artist) + " in index");
-    look.title = "Our copy of UG's index, to pick from";
+    look.setAttribute("aria-label", "Look for " + String(s.title) + " by " + String(s.artist) + " in the catalogue");
+    look.title = "Our copy of UG's catalogue, to pick from";
     return look;
   };
 
   // A song not found, on the file, which can't search: the line that lists its search hits, numbered as
   // `caracole review --song … --pick N` takes them.
   const notFoundHint = (s) => {
-    const hint = el("p", "pick-hint", "Not in our copy of UG's index under this name. ");
+    const hint = el("p", "pick-hint", "Not in our copy of UG's catalogue under this name. ");
     hint.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display))));
     hint.appendChild(document.createTextNode(" lists what it finds, to pick one."));
     return hint;
@@ -2109,7 +2109,7 @@
       if (job && job.kind === "remove") return held(null);
       const going = el("a", "line-busy", "Removing…");
       going.href = "#tab=requests";
-      going.title = "See requests";
+      going.title = "See it in the Journal";
       return held(going);
     }
     if (server && s.status === "wanted") {
@@ -2202,7 +2202,7 @@
         (Math.abs(shift) === 1 ? "" : "s")));
     }
     if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
-    if (s.added) facts.appendChild(rowKit.tapTip(dayShort(s.added, new Date()), "Added " + dayLong(s.added), "chip added"));
+    if (s.added) facts.appendChild(rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "chip added"));
     const others = listOf(s.artists).slice(1).map(String);
     if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
@@ -2215,7 +2215,7 @@
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
     }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
     go.appendChild(glyph("book"));
-    go.title = "Add to a songbook…";
+    go.title = "Add to a songbook";
     return go;
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
@@ -3039,8 +3039,8 @@
     if (by.ignored) stat(by.ignored, "ignored");
     input.placeholder = server && !(narrow && narrow.matches) ? "Search songs and sites"
       : "Search " + plural(every.length, "song");
-    const when = String(data.generated || "").replace("T", " ").slice(0, 16);
-    if (when) byId("updated").textContent = "Updated by caracole " + when + " UTC. ";
+    const when = caracoleSaid(data.generated);
+    if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   const smooth = () => (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -5022,7 +5022,7 @@
       if (!artist.dataset.typed && g.artist) artist.value = String(g.artist);
       if (!title.dataset.typed && g.title) title.value = String(g.title);
       note.textContent = d.state === "auto" ? "Reading the video…"
-        : d.state === "found" ? (song ? "In your logbook as " + String(song.display || "") + "." : "Check the name, then add it.")
+        : d.state === "found" ? (song ? "In your library as " + String(song.display || "") + "." : "Check the name, then add it.")
         : "Couldn't read the video" + (d.why ? " (" + String(d.why) + ")" : "") + ". Name it, then add it.";
     };
     return { box, fill, focus: () => (artist.value ? go : artist).focus() };
@@ -5158,8 +5158,8 @@
         : d.state === "found" && ug.kind === "artist" ? (listOf(d.hits).length ? "Their songs, from their page on UG."
           : "Their page lists no chords or tabs caracole keeps.")
         : d.state === "found" && song && song.this_tab && song.has_sheet
-          ? "In your logbook as " + String(song.display || "") + ": this version is its sheet."
-        : d.state === "found" && song ? "In your logbook as " + String(song.display || "") + "."
+          ? "In your library as " + String(song.display || "") + ": this version is its sheet."
+        : d.state === "found" && song ? "In your library as " + String(song.display || "") + "."
         : d.state === "found" ? "Check the name, then fetch this version."
         : d.state === "other" || d.state === "gone" ? "Nothing to fetch: " + String(d.why || "") + "."
         : "Not read now" + (d.why ? " (" + String(d.why) + ")" : "") + ". " +

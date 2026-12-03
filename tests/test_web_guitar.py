@@ -248,7 +248,7 @@ def test_only_a_guitar_pro_file_caracole_keeps_is_shown(app, conn, cfg):
                   path + "\n", "", "state/caracole.sqlite"):
         response = get(app, guitar_url(asked))
         assert response.status == 404, asked
-        assert "Not a Guitar Pro file or a guitar tab in the book." in unescape(text(response))
+        assert "Not a Guitar Pro file or a guitar tab in the library." in unescape(text(response))
     assert get(app, "/guitar").status == 404
     assert get(app, guitar_url(path) + "&" + urlencode({"file": path})).status == 404  # one file, not two
 
@@ -261,7 +261,7 @@ def test_a_link_in_place_of_the_file_or_of_its_folder_is_refused(app, conn, cfg,
     file.unlink()
     file.symlink_to(elsewhere)
     response = get(app, guitar_url(path))
-    assert response.status == 404 and "is gone from the book" in unescape(text(response))
+    assert response.status == 404 and "is gone from the library" in unescape(text(response))
     # The song's folder a link to another folder, the file in it: still refused.
     file.unlink()
     folder = song_dir(cfg.library_dir, song)
@@ -275,7 +275,7 @@ def test_a_file_gone_from_the_library_says_so(app, conn, cfg):
     _, path = song_with_gp(conn, cfg)
     (cfg.library_dir / path).unlink()
     response = get(app, guitar_url(path))
-    assert response.status == 404 and "is gone from the book" in unescape(text(response))
+    assert response.status == 404 and "is gone from the library" in unescape(text(response))
 
 
 # --- a text tab -------------------------------------------------------------------------------------------------
@@ -348,7 +348,7 @@ def test_a_text_tab_gone_or_a_link_in_its_place_says_so(app, conn, cfg, tmp_path
     (cfg.library_dir / path).unlink()
     response = get(app, guitar_url(path))
     assert response.status == 404
-    assert "That tab is gone from the book. Tonight's run fetches it again." in unescape(text(response))
+    assert "That tab is gone from the library. Tonight's run fetches it again." in unescape(text(response))
     (tmp_path / "elsewhere.txt").write_bytes(TAB)
     (cfg.library_dir / path).symlink_to(tmp_path / "elsewhere.txt")
     assert get(app, guitar_url(path)).status == 404
@@ -363,7 +363,7 @@ def test_a_text_file_caracole_keeps_as_no_tab_is_refused_in_the_shared_words(app
     for asked in (path.replace("tab.txt", "gametab-9.txt"), path.replace("tab.txt", "lyrics.txt"), path + "\n"):
         response = get(app, guitar_url(asked))
         assert response.status == 404 and "Not a tab file" in unescape(text(response))
-        assert "Not a Guitar Pro file or a guitar tab in the book." in unescape(text(response))
+        assert "Not a Guitar Pro file or a guitar tab in the library." in unescape(text(response))
 
 
 def test_without_alphatab_a_text_tab_is_its_text_and_a_guitar_pro_file_still_says_so(cfg, conn):

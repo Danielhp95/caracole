@@ -145,7 +145,7 @@ def review_page(pick: Pick, csrf: str, *, library_name: LibraryName | None = Non
     """A song in review's picker on a page of its own, for the Requests tab to link to; or a song not
     found's, with what ``caracole search`` finds for it."""
     if pick.search:
-        lede = (f'<p class="lede">Nothing in UG\'s index matched {escape(pick.display)} closely. These are what '
+        lede = (f'<p class="lede">Nothing in UG\'s catalogue matched {escape(pick.display)} closely. These are what '
                 "<code>caracole search</code> finds for its artist and title: pick one only if it's the song, and we "
                 "note it under <code>[match]</code>.</p>")
     else:
@@ -192,4 +192,4 @@ class Refused(Exception):
 def message_page(title: str, message: str, *, library_name: LibraryName | None = None) -> str:
     """An error, said plainly, and the way back."""
     return page(title, f'<p class="message">{escape(message)}</p>\n'
-                       '<p><a class="btn" href="/">Back to the library</a></p>', library_name=library_name)
+                       '<p><a class="btn" href="/">Library</a></p>', library_name=library_name)

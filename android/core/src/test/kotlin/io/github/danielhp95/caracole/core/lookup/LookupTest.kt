@@ -129,7 +129,7 @@ class LookupTest {
         assertNull(result.refused)
         assertEquals("[${song.id}]", db.kvGet("lookup:songs"))
         heard.clear()
-        assertEquals("in the book", lookup(stages()).run(db).details["song"])
+        assertEquals("in the library", lookup(stages()).run(db).details["song"])
     }
 
     @Test fun aSongIgnoredIsRefusedTheSongStageFailedAndTheRestSkipped() = phone { db ->

@@ -21,7 +21,7 @@ the job and what the library knows of its song:
   "Match · not on UG", drawn plain (``plain``: over, and no failure, as the sheet may come from LaCuerda); Sheet no
   site until it asks one, then the one it asks (its running detail, get.py's ``SHEET_FROM``: "Sheet LaCuerda"),
   and once done where the song's sheet came from (``SongFacts.sheet_from``), never guessed. Each says what it found
-  (``Chip.found``, ``_found``): its stages' words, those done as they said them ("in the book", "tab 1 from Ultimate
+  (``Chip.found``, ``_found``): its stages' words, those done as they said them ("in the library", "tab 1 from Ultimate
   Guitar"), one that failed as the outcome words it where it can ("Ultimate Guitar answered 502. The sheet waits
   until tonight."), joined by " · "; nothing for a plain step, a skipped one or one that waits, nor from a stage
   the server cut off, whose words are what it said while it ran.
@@ -48,8 +48,8 @@ the job and what the library knows of its song:
 - **Progress** (``progress``), for the library page: a lookup's steps, a bar on the song's line (or a search
   result's row) while it runs, with the step in hand (``_in_hand``: the one that runs, else the first that
   waits, between two steps, else the last), its place ``at`` and ``count``, "3 of 7", its place among every
-  step the lookup has from its start, so the count only rises, and ``waits`` while that step waits for the book
-  (a nightly run holds caracole's lock: "Waiting for the book · 1 of 7"); once it ends Ready they fold away, as
+  step the lookup has from its start, so the count only rises, and ``waits`` while that step waits for the library
+  (a nightly run holds caracole's lock: "Waiting for the library · 1 of 7"); once it ends Ready they fold away, as
   the song's line opens its sheet itself; ended otherwise they stay, to show which step stopped, ``at`` and ``count``
   naming the first that failed, none when none did. While a long stage runs (status.py's ``LONG_STAGES``: a
   transcription's vocals, words and chords, a sheet from a YouTube video's audio and chords), ``doing``, what it says
@@ -76,7 +76,7 @@ the job and what the library knows of its song:
 
 - **A sync with another caracole** (``caracole peer sync``, the Sync tab's), a push another sent taken (``caracole peer
   take``) and a pull it asked for (``peer pull``; ``status.peer_kind``): their stages as steps (``PEER_STEPS``: Compare,
-  Take, Give, Agree; Check, Take, Render, Agree), each skipped one not drawn; over, Shared or Taken, what it took
+  Take, Give, Agree; Check, Take, Render, Agree), each skipped one not drawn; over, Synced or Taken, what it took
   and gave in a sentence, how many changes it left, and why no index went either way when its index stage skipped
   them for the other's database of another schema (``indexes_skipped``), and for a sync, the next step Compare again
   (the Sync tab), never Try again: a sync is made of the choices of one comparison, and a push is the other
@@ -183,7 +183,7 @@ _COOLING = re.compile(r"^Waiting out (?P<site>.+?) until (?P<until>.+)$")
 _SPENT = re.compile(r"^(?P<spent>.+); tonight's run does the rest$")
 
 NO_CHORDS = "UG has no chords for it"
-NOT_INDEXED = "Not in UG's index under this name"
+NOT_INDEXED = "Not in UG's catalogue under this name"
 NOT_ASKED = "UG not asked this time: waiting out a block, no asks left, or an error. The output says which."
 IN_REVIEW = "Not sure which UG song it is."
 CANCELLED = "Cancelled before it ran."
@@ -215,7 +215,7 @@ _ELSEWHERE = {"lacuerda": "LaCuerda has a sheet", "gtptabs": "gtptabs lists a pa
 # A sync's and a take's steps, by their stages' names (jobs.PEER_SYNC_STAGES, PEER_TAKE_STAGES; the phone's sync adds
 # mirror and index).
 PEER_STEPS = {"compare": "Compare", "check": "Check", "take": "Take", "give": "Give", "render": "Pages",
-              "mirror": "Copy", "agree": "Agree", "index": "Indexes",
+              "mirror": "Copy", "agree": "Agree", "index": "Catalogues",
               "merge": "Merge"}  # jobs.INDEX_MERGE_STAGES
 # The kinds of no unit: another caracole's index pages merged.
 _NO_UNITS = ("index-merge",)
@@ -414,7 +414,7 @@ def progress(job: Job, line: Line, facts: SongFacts | None, *, now: datetime | N
     step in hand (``_in_hand``): its place, ``at``, and ``count``, "3 of 7", its place among them all, so the count only
     rises; ``doing``, right after them, what that step's stage says it does while it runs, a long one
     (status.py ``doing``: "1:20 of 3:45"), which the page says after its place; and ``waits``, true, while
-    that step waits for the book (``_waits_for_the_book``: a nightly run holds caracole's lock), which the page says
+    that step waits for the library (``_waits_for_the_book``: a nightly run holds caracole's lock), which the page says
     in place of its name, the step drawn waiting.
     Nothing (an empty dict) for a request that runs no lookup, one queued or cancelled, and one whose ``line``
     (status.py's) says Ready: its steps fold away, as its song's line opens the sheet. Ended otherwise, its steps
@@ -440,8 +440,8 @@ def progress(job: Job, line: Line, facts: SongFacts | None, *, now: datetime | N
 
 
 def _waits_for_the_book(stages: list[Stage]) -> bool:
-    """Whether the stage that runs waits for the book, a nightly run holding caracole's lock: its detail begins as
-    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the book…"; the step in hand is that stage's
+    """Whether the stage that runs waits for the library, a nightly run holding caracole's lock: its detail begins as
+    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the library…"; the step in hand is that stage's
     (the song's, a lookup's, a sheet from a YouTube video's and a transcription's)."""
     stage = next((s for s in stages if s.state == "running"), None)
     return stage is not None and stage.detail.startswith(_WAITING)
@@ -550,7 +550,7 @@ def outcome(job: Job, line: Line, facts: SongFacts | None = None, *, song_id: in
 
 
 def _peer_outcome(job: Job, kind: str, line: Line) -> Outcome:
-    """A sync, a take or a pull over: Shared or Taken, what it took and gave, and what it left; else how it failed or
+    """A sync, a take or a pull over: Synced or Taken, what it took and gave, and what it left; else how it failed or
     was stopped. A sync's next step is a comparison afresh in the Sync tab, never Try again (its choices were made on a
     comparison that is past); a take's or a pull's is the other caracole's to send again."""
     action = COMPARE_AGAIN if kind == "sync" else None
@@ -610,7 +610,7 @@ def _not_found(job: Job, facts: SongFacts | None, song_id: int | None) -> Outcom
     it; any other, with nothing elsewhere, is requested by name."""
     unmatched = facts is not None and facts.not_found
     head = NO_CHORDS if facts is not None and facts.asked_ug else NOT_INDEXED if unmatched else ""
-    search = (Action("Search the index", href=f"/review?song={song_id}")
+    search = (Action("Search the catalogue", href=f"/review?song={song_id}")
               if unmatched and song_id is not None else None)
     if any(s.name == "gtptabs" and s.state == "done" and s.detail == GTPTABS_KEPT for s in job.stages):
         return Outcome("missing", "Not on the sites", _joined(head, "Got a Guitar Pro file from gtptabs"),

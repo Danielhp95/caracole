@@ -36,7 +36,7 @@ serve reads into the job's stages; staged.py's ``StagedRun`` is that reporting h
   video's; a waiting lookup goes first (``_common.hand_over``), as the models take minutes. The chords go
   over the timed lyrics when their length fits the audio, else above the lyrics as a chart (merge.py), over the
   transcript where the words were heard, else alone. A song
-  that left the book meanwhile (another caracole removed it, or merged it into a song of the same name), or is no
+  that left the library meanwhile (another caracole removed it, or merged it into a song of the same name), or is no
   longer one for YouTube (a human sheet kept, ignored, audio of its own), or whose audio changed after its vocals were
   separated, ends the sheet there, before the models write anything: a refusal its song stage says, the stages left
   skipped.
@@ -88,7 +88,7 @@ STAGES = (
     ("words", "Transcribing the lyrics"),
     ("chords", "Chords from the audio"),
     ("pdf", "PDF"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 TURNED_OFF = "not transcribed: turned off ([autochords] transcribe = false)"  # the vocals' skip, so set
 SITES_ANSWERED = ("found", "instrumental")  # a song's lyrics status once a site gave words or its verdict
@@ -116,7 +116,7 @@ def holds(raw: dict[str, object]) -> str:
 NO_AUDIO = "no audio"
 IGNORED = "{display} is ignored (overrides.toml)"  # the song stage's refusal of an ignored song
 HAS_SHEET = "{display} already has a sheet"  # its refusal of a song with a human sheet
-IN_BOOK = "in the book"  # the song stage's end for a song the library has
+IN_BOOK = "in the library"  # the song stage's end for a song the library has
 NOT_OFFERED = "not transcribed: {why}"  # the vocals' skip in the offer's words (transcript.py ``why_not_offered``)
 NOT_HERE = "not transcribed here: {reason}"  # the vocals' skip where this caracole can't transcribe
 OWN_AUDIO = "{display} has its own audio (bought or given); auto-chords uses that"  # the song stage's refusal so
@@ -205,7 +205,7 @@ class _Sheet(HearsWords, StagedRun):
     # --- the stages -------------------------------------------------------------------------------
 
     def _the_song(self, *, album: str | None = None, duration_ms: int | None = None) -> tuple[Any, str]:
-        """The request's song, found in the book or added to wanted.txt as ``caracole add`` adds it (a new line with
+        """The request's song, found in the library or added to wanted.txt as ``caracole add`` adds it (a new line with
         ``album`` and ``duration_ms``), then synced; and what the song stage says of it. Refused (``_Stop``) when it is
         ignored, or a song wanted.txt can't hold. The stems a killed job left under the cache are swept first, as a
         transcription sweeps them."""
@@ -230,7 +230,7 @@ class _Sheet(HearsWords, StagedRun):
         sync_wanted(self.conn, self.cfg.wanted_file, self.now)
         song = find_song(self.conn, line.identity)
         if song is None:
-            raise _Stop(f"{req.display} is in wanted.txt, line {line.line_no}, but didn't reach the book")
+            raise _Stop(f"{req.display} is in wanted.txt, line {line.line_no}, but didn't reach the library")
         return song, f"added to wanted.txt, line {line.line_no}"
 
     def find_song(self) -> str:

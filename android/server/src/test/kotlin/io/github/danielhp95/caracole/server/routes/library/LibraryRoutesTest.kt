@@ -128,7 +128,7 @@ class LibraryRoutesTest {
 
     @Test fun `a removal of a song the library hasn't got is 404, and one naming none is 400`() {
         assertEquals(404, app.postScript("/remove", listOf("song" to "41")).status)
-        assertEquals("That song isn't in the logbook. Removed already?", error(app.postScript("/remove", listOf("song" to "41"))))
+        assertEquals("That song isn't in the library. Removed already?", error(app.postScript("/remove", listOf("song" to "41"))))
         assertEquals(400, app.postScript("/remove", listOf("song" to "")).status)
         assertEquals(404, app.postScript("/lookup", listOf("song" to "41")).status)
     }
@@ -337,7 +337,7 @@ class LibraryRoutesTest {
         // Its line names it as the library does, and says it is there already.
         val again = added(listOf("artist" to "radiohead", "title" to "creep"))
         assertEquals("Add Radiohead - Creep", again.spec.title)
-        assertEquals("In your book as Radiohead - Creep.", again.stages.single().detail)
+        assertEquals("In your library as Radiohead - Creep.", again.stages.single().detail)
     }
 
     @Test fun `a new song's names are those wanted dot txt's line would hold`() {

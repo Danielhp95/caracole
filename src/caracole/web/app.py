@@ -107,10 +107,10 @@ _COMMON_HEADERS = [
 FRAMES = "frame-ancestors 'none'"
 HTML = "text/html; charset=utf-8"
 QUEUE_FULL = "The queue is full. Try again once it empties."
-NO_SUCH_SONG = "That song isn't in the logbook."
+NO_SUCH_SONG = "That song isn't in the library."
 # A form that names a song by its id, sent from a page that knew another song by that id (songs.id is given again
 # once the newest song is removed): ``same_song``'s refusal.
-NOT_THAT_SONG = ("The logbook changed since this page was made: that song was removed and another has its place. "
+NOT_THAT_SONG = ("The library changed since this page was made: that song was removed and another has its place. "
                  "Nothing done. Reload and try again.")
 
 
@@ -528,7 +528,7 @@ class WebApp:
             data, kind, download = read_library_file(self.cfg.library_dir, path[1:],
                                                      hidden=(self.cfg.state_dir, self.cfg.cache_dir))
         except NotServed:
-            return self.message(404, "Not found", "No such page or file in the book.")
+            return self.message(404, "Not found", "No such page or file in the library.")
         headers = [("Content-Type", kind)]
         if download:
             headers.append(("Content-Disposition", self._download_header(path[1:])))

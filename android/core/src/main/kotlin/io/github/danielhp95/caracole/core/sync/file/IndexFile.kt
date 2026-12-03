@@ -37,7 +37,7 @@ internal object IndexFile {
                 for (table in tables) {
                     val sql = db.one("SELECT sql FROM main.sqlite_master WHERE type = 'table' AND name = ?", table) {
                         it.text(0)
-                    } ?: throw FileError("its indexes can't be exported: the database has no table $table")
+                    } ?: throw FileError("its site catalogues can't be exported: the database has no table $table")
                     val head = "CREATE TABLE $table"
                     check(sql.startsWith(head) && sql.getOrNull(head.length)?.let { it == ' ' || it == '(' } == true) {
                         "not a plain CREATE TABLE of $table: ${sql.take(80)}"

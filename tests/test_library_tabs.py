@@ -40,7 +40,7 @@ def library(conn, cfg, served=False):
 
 
 @pytest.mark.parametrize("width", [320, 390])
-@pytest.mark.parametrize("sync", ["tab", None])  # five tabs (caracole serve's, Share last), or four
+@pytest.mark.parametrize("sync", ["tab", None])  # five tabs (caracole serve's, Sync last), or four
 def test_on_a_phone_each_tab_is_48px_tall_and_a_row_too_wide_scrolls_on_its_own(conn, cfg, tmp_path, width, sync):
     served = write_library_page(cfg.library_dir, build_library_page(
         conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", active=1, sync=sync)))
@@ -57,6 +57,15 @@ def test_on_a_phone_each_tab_is_48px_tall_and_a_row_too_wide_scrolls_on_its_own(
             left, right = phone.js("(() => { const r = document.getElementById('tab-sync').getBoundingClientRect(); "
                                    "return [r.left, r.right]; })()")
             assert seen["row"][3] - 0.5 <= left and right <= seen["row"][4] + 0.5
+
+
+def test_the_computers_fifth_tab_says_sync(conn, cfg, tmp_path):
+    served = write_library_page(cfg.library_dir, build_library_page(
+        conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="tab")))
+    with browser.Browser(tmp_path / "chrome") as page:
+        page.open(served.as_uri())
+        assert page.js("document.getElementById('tab-sync').textContent.trim()") == "Sync"
+        assert page.js("document.querySelector('#sync h2').textContent.trim()") == "Sync"
 
 
 @pytest.mark.parametrize("served", [True, False])  # the served markup (Journal) or the plain file (three tabs)

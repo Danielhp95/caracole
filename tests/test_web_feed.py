@@ -102,3 +102,19 @@ def test_the_queues_next_request_waits_for_the_lookups_and_is_next_once_they_are
     assert [jobs[n].state for n in range(1, 7)] == ["running", "done", "done", "queued", "done", "queued"]
     shown = by_id(feed(list(jobs.values()), {}, now=datetime.now(UTC)))
     assert [shown[n]["says"]["text"] for n in (4, 6)] == ["Queued · next", "Queued · 2nd"]
+
+
+def test_a_requests_times_are_said_in_the_pages_one_form_in_the_servers_zone():
+    # When it was asked, in its output, and when it ended, the day even for today: "3 Dec, 14:05" (stamps.said).
+    from helpers.zones import local_zone
+
+    from caracole.web.jobs import Step
+
+    job = Job(1, "Fetch Radiohead - Creep", "radiohead|creep", [Step("Looking up", ("get",), state="done")],
+              state="done", display="Radiohead - Creep", queued_at=datetime(2026, 12, 3, 13, 5, tzinfo=UTC),
+              finished_at=datetime(2026, 12, 3, 13, 6, tzinfo=UTC))
+    with local_zone("Europe/Madrid"):
+        fed = feed([job], {}, now=datetime(2026, 12, 3, 18, tzinfo=UTC))
+    shown = by_id(fed)[1]
+    assert shown["output"]["meta"] == "Fetch Radiohead - Creep · asked 3 Dec, 14:05"
+    assert shown["when"] == {"stamp": "2026-12-03T13:06:00Z", "text": "3 Dec, 14:06"}

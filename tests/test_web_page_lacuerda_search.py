@@ -588,7 +588,7 @@ def test_enter_on_the_lookup_page_opens_the_leading_artist_whose_songs_stay_once
     time.sleep(2)  # the page heard it is over
     assert browser.js(name) == "Eagles"  # their songs stay
     assert searches(heard) == [("eagles", True)]
-    assert browser.js(f"{LOOKUP_TITLES}.includes('Eagles')") is False  # LaCuerda's index hasn't them yet
+    assert browser.js(f"{LOOKUP_TITLES}.includes('Eagles')") is False  # LaCuerda's catalogue hasn't them yet
     browser.click("#results .artist-head button")  # All results: asked again, with what LaCuerda's search put in
     assert browser.wait(f"{LOOKUP_TITLES}.includes('Eagles')")  # their row on LaCuerda now, beside Ultimate Guitar's
     assert browser.js("!!document.querySelector('#results .artist-hit')")

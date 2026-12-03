@@ -440,7 +440,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
                                                        "choices": choices})
     assert status == 200, answer
     queued = answer["job"]
-    assert queued["kind"] == "sync" and queued["display"] == f"Share with {there.cfg.library_name}"
+    assert queued["kind"] == "sync" and queued["display"] == f"Sync with {there.cfg.library_name}"
     assert queued["details"] == "#tab=sync" and queued["songId"] is None and queued["outcome"] is None
     assert [s["name"] for s in queued["steps"]] == [name for name, _ in PEER_SYNC_STAGES]
     (job,) = here.app.queue.snapshot()
@@ -462,7 +462,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
     assert ("POST", "/peer/pull") not in asked  # given by a push: there needn't reach here
     status, polled = script(here.app, f"/jobs.json?jobs={job.id}")
     (seen,) = polled["jobs"]
-    assert seen["line"] == {"tone": "ready", "text": "Shared", "link": None, "details": None}
+    assert seen["line"] == {"tone": "ready", "text": "Synced", "link": None, "details": None}
     assert [(s["name"], s["state"]) for s in seen["steps"]] == [("compare", "done"), ("take", "done"),
                                                                  ("give", "done"), ("agree", "done"),
                                                                  ("index", "skipped")]
@@ -581,11 +581,11 @@ def test_a_sync_that_leaves_a_unit_says_how_many_and_why_and_its_next_step_is_a_
     (job,) = here.app.queue.snapshot()
     _, polled = script(here.app, f"/jobs.json?jobs={job.id}")
     (seen,) = polled["jobs"]
-    assert seen["line"] == {"tone": "waiting", "text": "Shared · 1 change left as it was", "link": None,
+    assert seen["line"] == {"tone": "waiting", "text": "Synced · 1 change left as it was", "link": None,
                             "details": f"#tab=requests&job={job.id}"}
     assert seen["outcome"]["left"] == [[ids["Radiohead - Creep"], "skipped, as you chose"]]
     said = outcome(job, job_line(job, None))
-    assert (said.tone, said.word, said.reason) == ("waiting", "Shared", "2 changes taken, 1 change given. "
+    assert (said.tone, said.word, said.reason) == ("waiting", "Synced", "2 changes taken, 1 change given. "
                                                                         "1 change left as it was.")
     assert said.action.label == "Compare again" and said.action.href == "/#tab=sync"
     assert [(c.name, c.state) for c in steps(job)] == [("Compare", "done"), ("Take", "done"), ("Give", "done"),
@@ -736,7 +736,7 @@ def peer_job(kind: str, state: str, stages: dict[str, tuple[str, str]] | None = 
         made = jobs.index_merge_job(Path("/state/peer/index-0123456789abcdef.sqlite"))
         title, key, (label, args) = made["title"], made["song_key"], made["steps"][0]
     elif kind == "sync":
-        title = f"Share with {name}"
+        title = f"Sync with {name}"
         args = ("peer", "sync", "--push", "--yes", "--progress", "--compared=" + "0" * 64, "--", address)
         key, names, label = sync_routes.SYNCING + address, PEER_SYNC_STAGES, title
     elif kind == "import":  # a sync with a file (sync_file_routes.py), of kind "sync" as the page names it
@@ -801,7 +801,7 @@ def test_another_caracoles_index_pages_are_a_job_of_no_song_with_one_stage():
     assert made.steps[0].args == ("index", "merge", "--delete", "--progress", "--", str(path))
     running = peer_job("index-merge", "running", {"merge": ("running", "")})
     seen = view(running, [running], None, None)
-    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other scribe's index pages…"
+    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other caracole's catalogue pages…"
     assert seen["steps"] == [{"name": "merge", "label": "Merge", "state": "running", "detail": ""}]
     done = peer_job("index-merge", "done", {"merge": ("done", "merged 12 pages: ug, lacuerda")})
     assert view(done, [done], None, None)["line"]["text"] == "Merged"

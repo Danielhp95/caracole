@@ -55,7 +55,7 @@ class WorkingTest {
     @Test
     fun `the line names the job that runs, a sync as syncing with its computer, and those after it`() {
         val sync = CompletableDeferred<Unit>()
-        val first = submit("sync", "Share with Daniel's library", sync)
+        val first = submit("sync", "Sync with Daniel's library", sync)
         running(first.id)
         assertEquals(Working.Shown("Syncing with Daniel's library", "Starting…"), Working.shownOf(queue.snapshot()))
         assertEquals("Starting…", Working.lineOf(queue.snapshot()), "the line is the notification's text")
@@ -143,7 +143,7 @@ class WorkingTest {
     @Test
     fun `a sync names its running stage and what that stage says`() {
         val gate = CompletableDeferred<Unit>()
-        val sync = saying("sync", "Share with Daniel's library", SyncEngine.STAGES, listOf(
+        val sync = saying("sync", "Sync with Daniel's library", SyncEngine.STAGES, listOf(
             Triple(SyncEngine.COMPARE, "done", "3 changes"), Triple(SyncEngine.TAKE, "done", "2 of 2 changes"),
             Triple(SyncEngine.MIRROR, "running", "120 of 640 pages")), gate)
         runningWith(sync.id, "120 of 640 pages")
@@ -170,7 +170,7 @@ class WorkingTest {
         assertEquals(1.2 to 2.5, Working.counted("Downloading · 1.2 of 2.5 GB"))
         assertEquals(1204.0 to 10428.0, Working.counted("Remaking pages · 1,204 of 10,428"))
         assertEquals(3.0 to 10.0, Working.counted("Remaking pages · 3 of 10"))
-        assertNull(Working.counted("Backing up the book…"))
+        assertNull(Working.counted("Backing up the library…"))
         assertNull(Working.counted("Importing · Ultimate Guitar"))
         assertNull(Working.counted("12 of 10"), "more done than there is: no bar")
         assertNull(Working.counted("0 of 0"))
@@ -240,10 +240,10 @@ class WorkingTest {
         waitFor("the lookup's song stage") { lookups.job(song.id)?.stages?.any { it.state == "running" } == true }
         // the library page's line: a song new to the library is being added; one it has is being looked up
         val of = lookups.job(song.id)!!.stages.size
-        assertEquals(Working.Shown("Looking up Estopa - Tu calorro", "Adding to the book… · step 1 of $of"),
+        assertEquals(Working.Shown("Looking up Estopa - Tu calorro", "Adding to the library… · step 1 of $of"),
                      Working.shownOf(lookups.snapshot()))
         val known = JobViews.line(lookups.job(song.id)!!, facts = SongFacts()).text
-        assertNotEquals("Adding to the book…", known)
+        assertNotEquals("Adding to the library…", known)
         assertEquals("$known · step 1 of $of", Working.lineOf(lookups.snapshot()) { SongFacts() })
         val read = CompletableDeferred<Unit>()
         val artist = lookup("Read the page of Estopa on LaCuerda", "${JobCommands.LACUERDA_ARTIST}estopa",
@@ -353,7 +353,7 @@ class WorkingTest {
         queue.onBusy = working::busy
 
         val sync = CompletableDeferred<Unit>()
-        submit("sync", "Share with Daniel's library", sync)
+        submit("sync", "Sync with Daniel's library", sync)
         waitFor("the line") { working.line.value?.title == "Syncing with Daniel's library" }
         assertEquals(1, starts.get())
         sync.complete(Unit)
@@ -369,8 +369,8 @@ class WorkingTest {
 
         // A sync asked for while it merges: no busy edge comes, and the service is started all the same.
         val after = CompletableDeferred<Unit>()
-        submit("sync", "Share with Daniel's library", after)
-        waitFor("the waiting sync's line") { working.line.value == Working.Shown("Waiting", "Share with Daniel's library") }
+        submit("sync", "Sync with Daniel's library", after)
+        waitFor("the waiting sync's line") { working.line.value == Working.Shown("Waiting", "Sync with Daniel's library") }
         assertEquals(2, starts.get())
         merge.complete(Unit)
         waitFor("the sync to run") { working.line.value?.title == "Syncing with Daniel's library" }

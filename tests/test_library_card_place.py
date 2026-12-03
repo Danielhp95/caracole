@@ -41,7 +41,7 @@ note("card", { id: cardOf(line).id, named: line.querySelector(".line-more").getA
     assert noted["id"] == noted["named"]
     assert noted["other"] is True
     card = cards.card_of(dom, "Creep")
-    assert card.startswith('<div class="line-panel') and "Add to a songbook…" in card
+    assert card.startswith('<div class="line-panel') and "Add to a songbook" in card
 
 
 # --- a song's card is built the first time it opens ----------------------------------------------------------------
@@ -191,7 +191,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
     assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions"], found
-    assert found["foot"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], found
+    assert found["foot"] == ["Fetch again", "Add to a songbook", "Remove Hotel California"], found
     assert found["menu"] == [], found  # no ⋯ (the card pass of 2026-12-01)
     head = found["head"]
     assert head["text"] == "Hotel California · Eagles" and head["tag"] == "h2", head
@@ -1149,7 +1149,7 @@ def test_add_to_a_songbook_from_the_pane_starts_select_with_the_song(serve, cfg,
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.title === 'Add to a songbook…').dataset.pressMe = '1'")
+        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.title === 'Add to a songbook').dataset.pressMe = '1'")
         b.click("#card-pane button[data-press-me]")
         assert b.wait("document.body.classList.contains('selecting')")
         assert b.wait(f"(() => {{ const box = document.querySelector({json.dumps(_line(creep))} "

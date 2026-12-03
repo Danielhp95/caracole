@@ -796,8 +796,8 @@ def test_lacuerda_search_asks_once_and_puts_what_it_answers_in_the_index(tmp_pat
     sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
     result = run(tmp_path, "lacuerda", "--search", "Corazón de tiza")
     assert result.exit_code == 0, result.output
-    assert result.stdout == "Searched: LaCuerda has 2 songs for “Corazón de tiza”, in the index.\n"
-    assert searched(result) == "Searched: LaCuerda has 2 songs for “Corazón de tiza”, in the index."
+    assert result.stdout == "Searched: LaCuerda has 2 songs for “Corazón de tiza”, in the catalogue.\n"
+    assert searched(result) == "Searched: LaCuerda has 2 songs for “Corazón de tiza”, in the catalogue."
     assert sites.lacuerda.requests == [SEARCH_URL]  # one request, of the songs: "de" is no word to LaCuerda
     conn = open_db(tmp_path)
     try:
@@ -924,7 +924,7 @@ def test_lacuerda_search_progress_says_how_it_goes_for_the_job_page(tmp_path, si
     result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--progress")
     events = [e for e in map(read_progress_line, result.stdout.splitlines()) if e is not None]
     assert [(e["stage"], e["state"]) for e in events] == [("search", "running"), ("search", "done")]
-    assert events[-1]["detail"] == "Searched: LaCuerda has 2 songs for “corazon de tiza”, in the index."
+    assert events[-1]["detail"] == "Searched: LaCuerda has 2 songs for “corazon de tiza”, in the catalogue."
     assert result.stdout.splitlines()[-1] == events[-1]["detail"]
 
 
@@ -990,9 +990,9 @@ def test_lacuerda_search_that_the_index_or_your_library_answers_sends_no_request
         conn.close()
     result = run(tmp_path, "lacuerda", "--search", "persiana americana", "--auto")
     assert result.exit_code == 0 and sites.lacuerda.requests == [SODA]
-    assert result.stdout == ("Found already: “persiana americana” is in your book or LaCuerda's index. "
+    assert result.stdout == ("Found already: “persiana americana” is in your library or LaCuerda's catalogue. "
                              "No ask sent.\n")
-    assert searched(result) == "Found already: “persiana americana” is in your book or LaCuerda's index. No ask sent."
+    assert searched(result) == "Found already: “persiana americana” is in your library or LaCuerda's catalogue. No ask sent."
     # A song of yours the query names: you are looking through your songs, and LaCuerda isn't asked.
     seed(tmp_path, ("Oasis", "Wonderwall"))
     result = run(tmp_path, "lacuerda", "--search", "oasis wonderwall")
@@ -1025,7 +1025,7 @@ def test_a_lacuerda_search_checks_its_gate_and_sends_in_one_turn(tmp_path, sites
     result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto", "--progress")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout.splitlines()[-1] == "Searched: LaCuerda has 2 songs for “corazon de tiza”, in the index."
+    assert result.stdout.splitlines()[-1] == "Searched: LaCuerda has 2 songs for “corazon de tiza”, in the catalogue."
     assert turns == [] and len(sites.lacuerda.requests) == 1  # its one request, its client's first: no turn
     assert in_the_lane == [True]
 

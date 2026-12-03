@@ -140,7 +140,7 @@ object Outcomes {
     /** A sync's, a take's and a merge's steps, by their stages' names (outcome.py's PEER_STEPS). */
     val PEER_STEPS: Map<String, String> = mapOf(
         "compare" to "Compare", "check" to "Check", "take" to "Take", "give" to "Give", "render" to "Pages",
-        "mirror" to "Copy", "agree" to "Agree", "index" to "Indexes", "merge" to "Merge",
+        "mirror" to "Copy", "agree" to "Agree", "index" to "Catalogues", "merge" to "Merge",
     )
 
     private val OVER = setOf(Job.DONE, Job.SKIPPED, Job.FAILED)
@@ -150,7 +150,7 @@ object Outcomes {
 
     private const val MATCHED_IN = "UG"
     const val NOT_ON_UG = "Match · not on UG"
-    private const val MATCH_NOT_FOUND = "not in UG's index"  // get.py's
+    private const val MATCH_NOT_FOUND = "not in UG's catalogue"  // get.py's
     private const val GTPTABS_KEPT = "Guitar Pro file downloaded"  // get.py's
 
     /** A running sheet stage's site, by its words (get.py's SHEET_FROM, icons.tag). */
@@ -172,7 +172,7 @@ object Outcomes {
     private val SPENT = PyRegex.compile("""^(.+); tonight's run does the rest$""")
 
     const val NO_CHORDS = "UG has no chords for it"
-    const val NOT_INDEXED = "Not in UG's index under this name"
+    const val NOT_INDEXED = "Not in UG's catalogue under this name"
     const val NOT_ASKED = "UG not asked this time: waiting out a block, no asks left, or an error. The output says " +
         "which."
     const val IN_REVIEW = "Not sure which UG song it is."
@@ -214,8 +214,8 @@ object Outcomes {
     /** Why caracole serve's sync took and gave no index, its index stage skipped for the other's database of another
      * schema (sync_routes.INDEXES_NEWER and INDEXES_OLDER), as outcome.py's indexes_skipped reads them. */
     val INDEXES_SKIPPED: List<String> = listOf(
-        "The indexes there are of a newer caracole: update this one to take them",
-        "The indexes there are of an older caracole: update that one to share them",
+        "The site catalogues there are of a newer caracole: update this one to take them",
+        "The site catalogues there are of an older caracole: update that one to share them",
     )
 
     /** Why a sync's index stage took and gave no index, when it skipped them for the other's database of another
@@ -323,7 +323,7 @@ object Outcomes {
     /** What the library page draws under a song's request line (outcome.progress): a lookup's steps, every one it
      * has from its start, and the step in hand ([inHand]), its place `at` and `count` ("3 of 7"), `doing`, what its
      * running stage says it does, a long one ([Status.doing]: "heard 1:20 of 3:45"), and `waits`, true, while that
-     * step waits for the book ([waitsForTheBook]); nothing for a request that runs no lookup, one queued or
+     * step waits for the library ([waitsForTheBook]); nothing for a request that runs no lookup, one queued or
      * cancelled, one Ready, and one that hasn't run [BAR_AFTER] at [now] ([hasRun]). */
     fun progress(job: Job, line: Line, facts: SongFacts?, now: Instant = Instant.now()): Map<String, JsonElement> =
         progress(Shape(job), line, facts, now)
@@ -346,8 +346,8 @@ object Outcomes {
         return shown
     }
 
-    /** Whether the stage that runs waits for the book (outcome._waits_for_the_book): its detail begins as
-     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the book…". The phone takes no lock, so none of
+    /** Whether the stage that runs waits for the library (outcome._waits_for_the_book): its detail begins as
+     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the library…". The phone takes no lock, so none of
      * its own lookups waits; the rule is Python's, held by the vectors. */
     internal fun waitsForTheBook(stages: List<Stage>): Boolean =
         stages.firstOrNull { it.state == Job.RUNNING }?.detail?.startsWith(Status.WAITING) == true
@@ -495,7 +495,7 @@ object Outcomes {
     private fun notFound(job: Shape, facts: SongFacts?, songId: Long?): Outcome {
         val unmatched = facts != null && facts.notFound
         val head = if (facts != null && facts.askedUg) NO_CHORDS else if (unmatched) NOT_INDEXED else ""
-        val search = if (unmatched && songId != null) Action("Search the index", href = "/review?song=$songId")
+        val search = if (unmatched && songId != null) Action("Search the catalogue", href = "/review?song=$songId")
                      else null
         if (job.stages.any { it.name == "gtptabs" && it.state == Job.DONE && it.detail == GTPTABS_KEPT }) {
             return Outcome("missing", NOT_ON_THE_SITES, joined(head, "Got a Guitar Pro file from gtptabs"),

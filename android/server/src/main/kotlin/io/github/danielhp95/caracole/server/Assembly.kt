@@ -533,11 +533,11 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     /** [importIndex]'s job: its stage says each step of the merge as a sync's index stage says them (Paced, each
      * step's words its detail with one "…" left off, SyncEngine.detail: "Importing · gtptabs.com", "Tidying the
-     * database"), its line "Merging the computer's index · …" (JobViews). */
+     * database"), its line "Merging the computer's catalogues · …" (JobViews). */
     internal fun importSpec(file: File): JobSpec =
         JobSpec(
-            title = "Import the computer's index", key = "index", kind = "index", display = "The computer's index",
-            stages = listOf("merge" to "Merging the index"),
+            title = "Import the computer's catalogues", key = "index", kind = "index", display = "The computer's catalogues",
+            stages = listOf("merge" to "Merging the catalogues"),
             run = { job ->
                 job.stage("merge", "running")
                 val paced = Paced({ words -> job.stage("merge", "running", SyncEngine.detail(words)) })

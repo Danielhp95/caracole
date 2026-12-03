@@ -404,7 +404,7 @@ def test_another_songs_identity_or_an_ignored_song_is_refused(cfg, conn, queue):
         other = post(app, path, {"song": str(song.id), "identity": "someone/else"} | fields)
         assert other.status == 409 and "another has its place" in answer(other)["error"], path
         gone = post(app, path, {"song": str(song.id + 1)} | fields)
-        assert (gone.status, answer(gone)) == (404, {"error": "That song isn't in the logbook."}), path
+        assert (gone.status, answer(gone)) == (404, {"error": "That song isn't in the library."}), path
     update_song(conn, song.id, status="ignored")
     for path, fields in FORMS.items():
         ignored = post(app, path, {"song": str(song.id), "identity": song.key} | fields)

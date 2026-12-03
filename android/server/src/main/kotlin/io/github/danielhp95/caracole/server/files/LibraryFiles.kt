@@ -290,7 +290,7 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
             is Looked.Page -> Response(200, Body.FromFile(looked.file, looked.file.length()),
                                        (listOf("Content-Type" to looked.entry.type) + looked.entry.headers.toList()).toMutableList())
             is Looked.Gated -> when (looked.gate) {
-                Gate.REMOVED -> MessagePage.page(410, "Removed on the phone", "Removed from the phone's book.", name = name())
+                Gate.REMOVED -> MessagePage.page(410, "Removed on the phone", "Removed from the phone's library.", name = name())
                 else -> MessagePage.page(409, "Changed on the phone",
                                          if (looked.entry.unit?.startsWith(SONGBOOK_UNIT) == true) CHANGED_SONGBOOK
                                          else CHANGED_SONG,

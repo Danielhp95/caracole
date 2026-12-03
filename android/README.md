@@ -716,7 +716,7 @@ for that song.
    text as it came. When the app shared a link alone, caracole asks its service once what the link names (below):
    "Read from Spotify's page: Queen – Bohemian Rhapsody."
 2. **Best match**: the song the phone's search finds for those names, in your library or in the indexes, with
-   what each site has of it ("UG: chords ×12 · tabs ×3 · LaCuerda ×2"), and "In your logbook" when the
+   what each site has of it ("UG: chords ×12 · tabs ×3 · LaCuerda ×2"), and "In your library" when the
    song is yours. Up to three other songs the search found come under it, each with its own Fetch.
 3. **Your choice**:
    - **Fetch** looks the song up now, like a search line's Fetch, and the Journal shows how the lookup goes.
@@ -845,7 +845,7 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   and changes nothing.
 
 A backup, its daily one and a restore are requests like a lookup, one at a time in the Journal ("Backed up
-(by-hand)", "Restored the book of 2026-11-10 09:14"), never run beside a lookup.
+(by-hand)", "Restored the library of 2026-11-10 09:14"), never run beside a lookup.
 
 ## Chords from audio: the models
 

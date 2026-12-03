@@ -128,7 +128,7 @@
     <string name="chords_remove_title">Remove the chord models?</string>
     <string name="chords_remove_message">Sheets you made stay. Making another needs the download again.</string>
     <string name="chords_remove_yes">Remove</string>
-    <string name="chords_remove_no">Keep them</string>
+    <string name="chords_remove_no">Cancel</string>
     <string name="chords_queue_full">The phone\'s queue is full: try again in a moment.</string>
 
     <!-- YouTube audio (YouTubeRow): Settings' row; its line is YouTubeRow's. -->
@@ -146,7 +146,7 @@
          leaves, and the first start's offer (MainActivity). -->
     <string name="catalogues_label">Site catalogues</string>
     <string name="catalogues_none">None yet</string>
-    <string name="catalogues_date_failed">Couldn\'t read the site indexes\' date · %1$s</string>
+    <string name="catalogues_date_failed">Couldn\'t read the site catalogues\' date · %1$s</string>
     <string name="catalogues_of">Of %1$s · %2$s</string>
     <!-- A phone that took its site indexes from a computer by a sync, and no catalogue since: how old the computer's
          were when it merged them. -->

@@ -92,7 +92,7 @@ sitemaps list by bare ids alone, and the fetch their page.
   `StagedRun` (`_Pick`, `STAGES` song, lyrics, chords, pdf, pages) under the lock as asked for now, never in the
   lane; its client a lookup's (`make_client(..., interactive=True)`), 0 or 1 request:
   - song: by its identity key, the row of its `kept_search` (`--pick` its Nth, `--record` one of its rows: never a
-    record from the argument alone); refused not in the book, ignored, no search, one over a week, not listed;
+    record from the argument alone); refused not in the library, ignored, no search, one over a week, not listed;
   - lyrics: LRCLIB's from the search's cached answers (`/api/search`, its `/api/get`; `CachedAnswers`, no request),
     else `fetch_lrclib_record`; Megalobiz's `fetch_record`, AZLyrics' `fetch_azlyrics(page=)`. None now: skipped,
     nothing kept; off, cooling, spent, blocked: skipped, an error: failed (lyrics_search.py `stopped`'s words,
@@ -401,7 +401,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     job goes straight to the chords (`_sheet_to_make`, run.py `_skip_reason`, guarded as `_due` guards it: a record
     that won't read a refusal in its words), neither model run again.
   - Refused or failed at the chords, its words kept (`TranscribeResult.transcript_kept`, set as the chords begin,
-    taken back for a song that left the book): the command's "Transcript kept; no sheet made: …" (a refusal "… needs
+    taken back for a song that left the library): the command's "Transcript kept; no sheet made: …" (a refusal "… needs
     no sheet over its transcript now: …", `_still_due_its_sheet`; a failure auto-chords'), and "Transcript and sheet
     kept: …" for a bug after the sheet was made.
   - Each long stage says what it does as it runs (staged.py `_doing`, a running event each change): the vocals the
@@ -978,7 +978,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - commands/peer.py's `peer import` takes a staged folder only once its file is whole (`peer_import.whole`), and
     exits 2 for a file refused or an option it can't take (a `--choose` of no difference), 1 for `STALE`, a "Go on?"
     answered no, overrides.toml or songbooks.toml unreadable, nothing taken for want of a backup, its indexes not
-    merged or a bug, else 0, never 1 for a unit left (no failure, as a sync's: the Journal's "Shared · 1 change left as
+    merged or a bug, else 0, never 1 for a unit left (no failure, as a sync's: the Journal's "Synced · 1 change left as
     it was", the phone's words, its staged file still kept); with `--progress` its report comes whatever it took.
 - **peer_import.py**: an upload staged part by part, `state_dir/peer/import-<16 hex>/` (0700: `file.caracole` and
   `open.json`, 0600), one at a time, each part 8 MiB at most and the next one, 8 GiB in all; one untouched an hour is
@@ -1071,8 +1071,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 
 ### stamps.py
 
-- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one (`shown`, in UTC;
-  `local=True`, the Requests tab's, in the server's zone, named).
+- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one: `shown`, in UTC, where
+  a command says it (the to-do page, a command's output, logs); `said` and `said_day`, "3 Dec, 14:05" and "3 Dec" in
+  the server's zone, the year only when it isn't now's, in a sentence a page shows (the Journal, the Sites tab, a
+  song's marks, a refusal), the pages' one form (rows.js `caracoleSaid`); the phone's `core.web.Dates` is held to
+  them by vectors/web/dates.jsonl.
 - A stored time missing or unreadable is older than any (`before`).
 - The standard library alone.
 

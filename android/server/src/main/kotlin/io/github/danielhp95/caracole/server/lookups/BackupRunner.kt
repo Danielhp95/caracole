@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.backup.OwnRecords
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
@@ -17,8 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * `caracole backup` (the phone's own command, PhoneKinds' backup and restore kinds), run on the queue's one worker,
@@ -61,7 +60,7 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
     }
 
     /** The job of [backup] restored: PhoneKinds' restore kind, its run `backup --restore NAME`. */
-    fun restore(backup: Backup): JobSpec = restore(backup.file.name, date(backup.at, zone))
+    fun restore(backup: Backup): JobSpec = restore(backup.file.name, date(backup.at, clock(), zone))
 
     /** The job of the backup named [name] restored, said as made at [date]. */
     fun restore(name: String, date: String): JobSpec {
@@ -104,7 +103,7 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         context.outcome(JsonObject(linkedMapOf(
             "written" to JsonPrimitive(restored.written), "removed" to JsonPrimitive(restored.removed),
         )))
-        context.stage(stage, "done", PhoneKinds.fill(kind.done, "date" to date(backup.at, zone)))
+        context.stage(stage, "done", PhoneKinds.fill(kind.done, "date" to date(backup.at, clock(), zone)))
     }
 
     /** The job's stage failed with [kind]'s words for [why], and the command with them. */
@@ -128,10 +127,9 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         /** A backup's line for the kept files it couldn't keep, {n} of them. */
         const val NOT_KEPT = "not kept: {n} of the library's files, which no longer hold the bytes their rows name"
 
-        private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
-
-        /** When a backup was made, as its restore's words say it: the phone's time, to the minute. */
-        fun date(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = DATE.format(at.atZone(zone))
+        /** When a backup was made, as its restore's words say it: "3 Dec, 14:05", the phone's time (core.web.Dates). */
+        fun date(at: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+            Dates.said(at, now, zone)
 
         /** The phone's pages owed again, every song's: its record of each forgotten, and the build's. */
         fun owePages(db: Db) {

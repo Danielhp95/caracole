@@ -56,7 +56,7 @@ import java.time.Instant
 object LyricsPickCommands {
     val STAGES: List<Pair<String, String>> = listOf(
         "song" to "Find the song", "lyrics" to "Lyrics", "chords" to "Chords from the audio", "pdf" to "PDF",
-        "pages" to "The logbook page",
+        "pages" to "The library page",
     )
     const val NO_NEW = "no new lyrics"
     const val NOTHING_KEPT = "; nothing kept"
@@ -82,7 +82,7 @@ object LyricsPickCommands {
                  pick: Int? = null): Picked {
         val display = "$artist - $title"
         val key = Normalize.identityKey(artist, title)
-        val song = Songs.byKey(db, key) ?: throw Refused("$display isn't in the book")
+        val song = Songs.byKey(db, key) ?: throw Refused("$display isn't in the library")
         if (song.status == "ignored" || key in overrides.ignore) throw Refused("${song.display} is ignored (overrides.toml)")
         val search = LyricsSearchCommands.lastSearch(db, song.id, now)
             ?: throw Refused("search ${song.display}'s lyrics first (caracole lyrics --song … --as …)")
@@ -100,7 +100,7 @@ object LyricsPickCommands {
     }
 
     /** The song stage's words once found. */
-    fun found(picked: Picked): String = "in the book; its last search's ${picked.row.record}"
+    fun found(picked: Picked): String = "in the library; its last search's ${picked.row.record}"
 
     /** lyrics_pick._Pick._cached_lrclib: LRCLIB's record of [id] as the search's answers in the HTTP cache hold it (its
      * search, then its get of the name and the audio's length), with no request; null when the cache no longer does. */
@@ -141,7 +141,7 @@ object LyricsPickCommands {
         }
         val db = c.db
         val song = Songs.byId(db, picked.song.id)
-            ?: throw Refused("${picked.song.display} left the book while its lyrics were picked")
+            ?: throw Refused("${picked.song.display} left the library while its lyrics were picked")
         val before = readable(song)
         keep(c, lib, song, row.record, read, before)?.let { return it }
         return Ended("done", keptSaid(row, read, before, audioLength))

@@ -291,7 +291,7 @@ def add_steps(artist: str, title: str, *, album: str | None = None,
         args.append(f"--duration={format_duration(duration_ms)}")
     if lacuerda:
         args.append(f"--lacuerda={lacuerda}")
-    return [("Adding to the book", (*args, "--", artist, title))]
+    return [("Adding to the library", (*args, "--", artist, title))]
 
 
 def fetch_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
@@ -343,7 +343,7 @@ KEEP_STAGES = (
     ("song", "Find the song"),
     ("version", "Version from UG"),
     ("pdf", "Version's page"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 
 
@@ -410,13 +410,13 @@ PEER_SYNC_STAGES = (
     ("take", "Taking what they wrote"),
     ("give", "Giving what we wrote"),
     ("agree", "Noting where the books agree"),
-    ("index", "Updating the indexes"),
+    ("index", "Updating the site catalogues"),
 )
 
 
 # ``caracole index merge --delete --progress -- FILE``'s: the index pages another caracole's lookups read, merged
 INDEX_MERGE_COMMAND = ("index", "merge")
-INDEX_MERGE_STAGES = (("merge", "Merging the other scribe's index pages"),)
+INDEX_MERGE_STAGES = (("merge", "Merging the other caracole's catalogue pages"),)
 INDEX_MERGE = "index-merge:"  # an index export's merge: its job's key, the staged file's name after it
 
 
@@ -436,9 +436,9 @@ def index_merge_job(path: Path) -> dict[str, Any]:
     """The job that merges the index export staged at ``path`` (``POST /peer/index``, peer_routes.py) and deletes it
     after, as ``JobQueue.submit``'s arguments: ``caracole index merge --delete --progress -- FILE``, a job of no
     song's."""
-    return {"title": "Index pages from another scribe", "song_key": INDEX_MERGE + path.name,
+    return {"title": "Catalogue pages from another caracole", "song_key": INDEX_MERGE + path.name,
             "steps": [(INDEX_MERGE_STAGES[0][1], (*INDEX_MERGE_COMMAND, "--delete", "--progress", "--", str(path)))],
-            "display": "Index pages from another scribe", "join": False}
+            "display": "Catalogue pages from another caracole", "join": False}
 
 
 LACUERDA_ARTIST = "lacuerda-artist:"  # a LaCuerda artist page's read: its job's key, the page's slug after it
@@ -770,7 +770,7 @@ READING = "harmonica:"  # a harmonica tab's reading pinned (harmonica_routes.py)
 
 def remove_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
     """``caracole remove --yes``: the page asked already, and showed what goes."""
-    return [("Removing from the book", ("remove", "--yes", "--", display))]
+    return [("Removing from the library", ("remove", "--yes", "--", display))]
 
 
 def review_steps(display: str, *, pick: str | None = None,

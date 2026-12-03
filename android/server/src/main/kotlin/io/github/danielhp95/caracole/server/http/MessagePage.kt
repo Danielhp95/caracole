@@ -56,7 +56,7 @@ object MessagePage {
      */
     fun page(status: Int, title: String, message: String, link: Pair<String, String>? = null,
              name: LibraryName = LibraryName.phone(null)): Response {
-        val back = "<a class=\"btn\" href=\"/\">Back to the library</a>"
+        val back = "<a class=\"btn\" href=\"/\">Library</a>"
         val links = if (link != null) {
             "<a class=\"btn\" href=\"${PyText.escape(link.first)}\">${PyText.escape(link.second)}</a> $back"
         } else {
