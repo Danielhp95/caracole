@@ -2281,7 +2281,9 @@ Tap a chord to hear it and open its card. The card has:
   to solo over it (Dm7 in C: D Dorian, its notes in the tooltip).
 - **Circle & keyboard**, an icon by ×: its notes on a circle of the twelve notes, or on a keyboard.
 
-On a piano, a harmonica or a wind instrument, each diagram is that instrument's own picture.
+On a piano, a harmonica, a wind instrument or the handpan, each diagram is that instrument's own
+picture, and the card grows to show them all whole. On a phone it takes at most 60 % of the screen
+and scrolls past that.
 
 A sheet gives a shape in the tab's chord legend (`Cadd9 (x32033)`) or in a ChordPro `{define}`.
 It counts only for the chord as written. Once you transpose or move the capo, you get

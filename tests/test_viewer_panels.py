@@ -736,6 +736,39 @@ def test_a_chords_card_lists_its_notes_and_the_scale_for_a_solo_over_it(tmp_path
     assert targets == []
 
 
+# A card's pictures: how many chords its row has, whether each lies inside the row's box and the card's (the whole of
+# what the card scrolls), whether the row has more than it shows, whether the card does, its height and kind.
+PICTURES = """(() => { const card = document.getElementById('card'), alts = document.getElementById('alts');
+  const inside = (r, o) => r.top >= o.top - 1 && r.bottom <= o.bottom + 1 && r.left >= o.left - 1 && r.right <= o.right + 1;
+  const all = [...alts.querySelectorAll('.alt')], c = card.getBoundingClientRect(), a = alts.getBoundingClientRect();
+  const whole = {top: c.top - card.scrollTop, bottom: c.top - card.scrollTop + card.scrollHeight, left: c.left, right: c.right};
+  return {alts: all.length, inside: all.every((b) => inside(b.getBoundingClientRect(), a) && inside(b.getBoundingClientRect(), whole)),
+          rowCut: alts.scrollHeight > alts.clientHeight + 1, cardCut: card.scrollHeight > card.clientHeight + 1,
+          height: Math.round(c.height), kind: card.dataset.kind}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
+@pytest.mark.parametrize("inst", ["guitar", "piano", "flute", "whistle", "handpan", "harmonica"])
+def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
+    # The spec's 1.4: on any instrument but a fretted one the card grows to fit its pictures, the chord and all eight
+    # alternatives, never a row scrolling in it; on a phone up to 60 % of the screen, past which the card scrolls whole
+    # (the plan's ruling). A guitar's keeps its 320 px on a phone, a long row scrolling in it.
+    with viewer(tmp_path, written(tmp_path) + "#inst=" + inst, **size) as b:
+        b.js("document.querySelector('#sheet .c[data-c=\"5\"]').click()")  # Am's shapes (Bm as it sounds)
+        assert b.wait("!document.getElementById('card').hidden && document.querySelectorAll('#alts .alt').length > 0")
+        seen = b.js(PICTURES)
+    assert seen["alts"] == 9, seen
+    if inst == "guitar":
+        assert seen["kind"] == "strings"
+        if size is PHONE:
+            assert seen["height"] == 320
+        return
+    assert seen["inside"] and not seen["rowCut"], seen
+    if seen["cardCut"]:  # taller than 60 % of a phone's screen: the card scrolls, whole
+        assert size is PHONE and seen["height"] == round(0.6 * size["height"]), seen
+
+
 # The card's row: each chord's button [its name, pressed, written, its picture drawn, its count, its name for a screen
 # reader, its Tab stop]; the card's edges; what is gone.
 ROW = """(() => { const card = document.getElementById('card').getBoundingClientRect();
