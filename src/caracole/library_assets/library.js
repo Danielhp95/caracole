@@ -334,7 +334,7 @@
   // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
   // a song's card (card.js), drawn with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayShort, dayLong,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayLong,
     shortKey, indexLine, titleLine,
     readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
     countsSaid } = rowKit;
@@ -488,7 +488,7 @@
     if (removing.has(id) || busy.has(id) || (asked && isActive(asked))) return null;
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn small", "Sheet from an audio file…");
+    const go = el("button", "btn small", "Sheet from an audio file");
     go.type = "button";
     go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
       " from an audio file");
@@ -1034,7 +1034,7 @@
     if (!LYRICS_SEARCH || s.status === "ignored" || s.status === "removed" || !freeToAsk(id)) return null;
     const panel = el("details", "lyrics-search");
     const summary = el("summary", null,
-      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name…");
+      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name");
     const why = el("div", "actions");
     why.hidden = true;
     const again = el("p", "hint lyrics-note");  // the route's words for a song asked anew under the name
@@ -1398,8 +1398,8 @@
     const go = el("button", "btn small icon remove");
     go.appendChild(glyph("trash"));
     go.type = "submit";
-    go.setAttribute("aria-label", "Remove " + String(s.title) + "…");
-    go.title = "Remove " + String(s.title) + "…";
+    go.setAttribute("aria-label", "Remove " + String(s.title));
+    go.title = "Remove " + String(s.title);
     form.appendChild(go);
     return form;
   };
@@ -2202,7 +2202,7 @@
         (Math.abs(shift) === 1 ? "" : "s")));
     }
     if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
-    if (s.added) facts.appendChild(rowKit.tapTip(dayShort(s.added, new Date()), "Added " + dayLong(s.added), "chip added"));
+    if (s.added) facts.appendChild(rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "chip added"));
     const others = listOf(s.artists).slice(1).map(String);
     if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
     return facts.childNodes.length ? facts : null;
@@ -2215,7 +2215,7 @@
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
     }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
     go.appendChild(glyph("book"));
-    go.title = "Add to a songbook…";
+    go.title = "Add to a songbook";
     return go;
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
@@ -3040,8 +3040,8 @@
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
-    const when = String(data.generated || "").replace("T", " ").slice(0, 16);
-    if (when) byId("updated").textContent = "Updated by caracole " + when + " UTC. ";
+    const when = caracoleSaid(data.generated);
+    if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start

@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.server.testing.replays.RequestsReplay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -18,18 +19,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The Requests tab's feed is feed.py's, byte for byte (vectors/web/requests.jsonl, RequestsReplay), its times named
- * as Python's `%Z` names them. */
+/** The Requests tab's feed is feed.py's, byte for byte (vectors/web/requests.jsonl, RequestsReplay), its times said
+ * as stamps.said says them (core.web.Dates). */
 class FeedTest {
-    private val names = ZoneNames.load()
-
     @Test
     fun `every record of requests jsonl is answered as caracole serve answered it`() {
         val misses = Misses(RequestsReplay.VECTOR)
         RequestsReplay.replay(misses)
         misses.assertNone()
         val fns = Corpus.records(RequestsReplay.VECTOR).map { it.fn }.toSet()
-        assertEquals(setOf("tables", "caracole.web.feed._ordinal", "caracole.web.feed._ago", "caracole.stamps.shown",
+        assertEquals(setOf("tables", "caracole.web.feed._ordinal", "caracole.web.feed._ago",
                            "caracole.library_page._requests_tab", "caracole.web.feed.feed"), fns)
     }
 
@@ -41,38 +40,20 @@ class FeedTest {
     }
 
     @Test
-    fun `Madrid's clock is CET in winter and CEST in summer, as tzdata names it, never GMT+01 00`() {
+    fun `a request's times are said as stamps says them, in the phone's zone, today's day too`() {
         val madrid = ZoneId.of("Europe/Madrid")
-        assertEquals("CET", names.label(madrid, Instant.parse("2026-01-15T12:00:00Z")))
-        assertEquals("CEST", names.label(madrid, Instant.parse("2026-07-15T12:00:00Z")))
-        assertEquals("CEST", names.label(madrid, Instant.parse("2026-10-25T00:59:59Z")))
-        assertEquals("CET", names.label(madrid, Instant.parse("2026-10-25T01:00:00Z")))
-        assertEquals("2026-11-04 00:27 CET", Feed.shown(Instant.parse("2026-11-03T23:27:00Z"), madrid))
-        assertEquals("2026-10-25 02:30 CEST", Feed.shown(Instant.parse("2026-10-25T00:30:00Z"), madrid))
-        assertEquals("2026-10-25 02:30 CET", Feed.shown(Instant.parse("2026-10-25T01:30:00Z"), madrid))
-        assertEquals("2026-11-03 23:27 UTC", Feed.shown(Instant.parse("2026-11-03T23:27:00Z"), ZoneId.of("UTC")))
-    }
-
-    @Test
-    fun `an offset tzdata names by its number is named so, and a label that changes changes at its second`() {
-        assertEquals("-03", names.label(ZoneId.of("America/Sao_Paulo"), Instant.parse("2026-01-15T12:00:00Z")))
-        assertEquals("+0545", names.label(ZoneId.of("Asia/Kathmandu"), Instant.parse("2026-01-15T12:00:00Z")))
-        assertEquals(listOf("+00", "-03", "+0545", "-0930", "+14"),
-                     listOf(0, -3 * 3600, 5 * 3600 + 45 * 60, -(9 * 3600 + 30 * 60), 14 * 3600).map(ZoneNames::numeric))
-        // A label of an offset that changes (Edmonton's -06, MDT then CST in tzdata 2026d) changes at its second.
-        val edmonton = ZoneId.of("America/Edmonton")
-        val table = ZoneNames(mapOf(edmonton.id to listOf(ZoneNames.Entry(-25200, "MST", null),
-                                                            ZoneNames.Entry(-21600, "MDT", null),
-                                                            ZoneNames.Entry(-21600, "CST", 1793520000L))))
-        val summer = Instant.parse("2026-07-15T12:00:00Z")
-        assertEquals("MDT", table.label(edmonton, summer))
-        assertEquals("MST", table.label(edmonton, Instant.parse("2026-01-15T12:00:00Z")))
-        assertEquals("+00", ZoneNames(emptyMap()).label(ZoneId.of("Etc/UTC"), summer))
-        val later = Instant.ofEpochSecond(1793520000L)
-        if (edmonton.rules.getOffset(later).totalSeconds == -21600) {  // this JDK's tzdata has the change too
-            assertEquals("CST", table.label(edmonton, later))
-            assertEquals("CST", names.label(edmonton, later))
+        val r = Corpus.records(RequestsReplay.VECTOR).first {
+            it.fn == "caracole.web.feed.feed" && RequestsReplay.zone(it) == "Europe/Madrid"
         }
+        val said = Regex("""^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d{2}:\d{2}$""")
+        val feed = kotlinx.serialization.json.Json.parseToJsonElement(RequestsReplay.answer(r)).jsonObject
+        val requests = feed.getValue("groups").jsonArray.flatMap { it.jsonObject.getValue("requests").jsonArray }
+        for (request in requests.map { it.jsonObject }) {
+            request["when"]?.let { assertTrue(said.matches(it.jsonObject.getValue("text").jsonPrimitive.content), "$it") }
+            val meta = request.getValue("output").jsonObject.getValue("meta").jsonPrimitive.content
+            assertTrue(said.containsMatchIn(meta.substringAfter(" · asked ").substringBefore(" · ")), meta)
+        }
+        assertEquals("4 Nov, 00:27", Dates.said(Instant.parse("2026-11-03T23:27:00Z"), Instant.parse("2026-11-04T12:00:00Z"), madrid))
     }
 
     @Test

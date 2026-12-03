@@ -664,7 +664,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
                 f"{plural(int(was.get('songs') or 0), 'song')}.", "done")
             return
         if answered(conn, query):  # what the page's gate saw may be older than what the cache just gave
-            end(f"Found already: {shown_query} is in your library or LaCuerda's index. "
+            end(f"Found already: {shown_query} is in your library or LaCuerda's catalogue. "
                 "No ask sent.", "done")
             return
         p = cfg.provider("lacuerda")
@@ -710,7 +710,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
     if answer.songs:
         some = (f"{plural(answer.stated, 'song')} for {shown_query}; the first {len(answer.songs)} are"
                 if answer.stated > len(answer.songs) else f"{plural(len(answer.songs), 'song')} for {shown_query},")
-        end(f"Searched: LaCuerda has {some} in the index.", "done")
+        end(f"Searched: LaCuerda has {some} in the catalogue.", "done")
     elif answer.artists:
         end(f"Searched: LaCuerda names {plural(len(answer.artists), 'artist')} for {shown_query}.",
             "done")
@@ -1005,7 +1005,7 @@ def _harptabs_artist(cfg: Config, artist: str) -> None:
         paths = artist_paths(conn, artist)
         if not paths:
             if conn.execute("SELECT 1 FROM harptabs_index LIMIT 1").fetchone() is None:
-                typer.echo(f"{NOT_READ}harptabs' index is empty; tonight's run reads its sitemap (or "
+                typer.echo(f"{NOT_READ}harptabs' catalogue is empty; tonight's run reads its sitemap (or "
                            "caracole harptabs --index).")
             else:
                 typer.echo(f"Not found: harptabs lists no artist named {artist}.")

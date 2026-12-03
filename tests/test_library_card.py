@@ -541,7 +541,7 @@ def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(co
               'note("forms", cardOf(lineOf("Hotel California")).querySelectorAll("form").length);')
     dom = run(conn, cfg, tmp_path, script)
     card, drawer = attribute_of(dom, "data-card"), attribute_of(dom, "data-drawer")
-    assert card["foot"] == ["Add to a songbook…"]  # no Fetch again, no Remove
+    assert card["foot"] == ["Add to a songbook"]  # no Fetch again, no Remove
     assert attribute_of(dom, "data-forms") == 0
     assert all("Use" not in r["acts"] for r in drawer["rows"]) and drawer["restButtons"] == []
     assert drawer["command"].startswith("caracole versions --keep-more ")
@@ -599,7 +599,7 @@ def test_a_tile_is_one_row_and_its_source_keeps_its_mark_beside_its_name(conn, c
     assert all(56 <= r["height"] <= 64 if touch else r["height"] <= 48 for r in rows), rows
     [sheet] = [r for r in rows if r["name"] == "Chords"]
     assert sheet["mark"] is True, sheet  # the marks of where its versions came from
-    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook…", "Remove Hotel California…"], rows[0]["visible"]
+    assert rows[0]["visible"] == ["Fetch again", "Add to a songbook", "Remove Hotel California"], rows[0]["visible"]
 
 
 # The sheet's tile and the score's: whether each shows its arrow or its download glyph, and the sheet's version line as
@@ -1229,9 +1229,8 @@ const facts = cardOf(openCard(window.TITLE)).querySelector(".facts");
 note("facts", facts && { tag: facts.tagName, chips: Array.from(facts.children).map((c) => ({
   cls: c.className, shown: text(c.querySelector("[aria-hidden=true]") || c),
   said: text(c.querySelector(".visually-hidden") || c), title: c.title })) });
-const rows = caracoleRows({});
-note("days", [rows.dayShort("2026-10-22", new Date(2026, 11, 1)), rows.dayShort("2025-10-22T10:00:00Z",
-  new Date(2026, 11, 1)), rows.dayShort("2026-01-02", new Date(2026, 0, 3)), rows.dayShort("nonsense", new Date())]);
+note("days", [caracoleDay("2026-10-22", new Date(2026, 11, 1)), caracoleDay("2025-10-22T10:00:00Z",
+  new Date(2026, 11, 1)), caracoleDay("2026-01-02", new Date(2026, 0, 3)), caracoleDay("nonsense", new Date())]);
 """
 
 
@@ -1243,11 +1242,14 @@ def test_the_cards_facts_are_chips(conn, cfg, tmp_path):
     by = {c["cls"].split()[-1]: c for c in facts["chips"]}
     assert all("chip" in c["cls"].split() for c in facts["chips"]), facts
     # The day added: "19 Oct" this year (the viewer's clock: its year after it), its whole date its name, its hover's
-    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would).
-    from datetime import datetime
+    # and its tap's (rows.js tapTip: test_on_a_touch_screen_a_tap_says_what_a_tooltip_would); a stored time's day in
+    # this device's zone, the browser's as this process's (2026-10-19T00:00Z is 18 Oct west of UTC).
+    from datetime import UTC, datetime
 
-    day = "19 Oct" if datetime.now().year == 2026 else "19 Oct 2026"
-    assert (by["added"]["shown"], by["added"]["said"]) == (day, "Added 19 October 2026"), by["added"]
+    at = datetime(2026, 10, 19, tzinfo=UTC).astimezone()
+    month = at.strftime("%B")
+    day = f"{at.day} {month[:3]}" + ("" if datetime.now().year == 2026 else " 2026")
+    assert (by["added"]["shown"], by["added"]["said"]) == (day, f"Added {at.day} {month} 2026"), by["added"]
     assert attribute_of(dom, "data-days") == ["22 Oct", "22 Oct 2025", "2 Jan", "nonsense"]
 
 
@@ -1434,7 +1436,10 @@ def test_on_a_touch_screen_a_tap_says_what_a_tooltip_would(conn, cfg, tmp_path, 
         b.press("Escape")
         assert b.js(f"{words}.getBoundingClientRect().width") <= 1
         if what == "day":
-            assert said == "Added 19 October 2026", said
+            from datetime import UTC, datetime
+
+            at = datetime(2026, 10, 19, tzinfo=UTC).astimezone()  # the day added, in this device's zone
+            assert said == f"Added {at.day} {at:%B} 2026", said
         if what == "key":
             assert said.startswith("Key B minor"), said
     finally:
@@ -1471,3 +1476,31 @@ def test_the_inbox_mark_is_in():
 
     inbox = icons.SOURCES[icons.INBOX]
     assert inbox.letters == "IN" and inbox.name == "your inbox"
+
+
+# --- no button ends in "…" ------------------------------------------------------------------------------------
+
+
+def test_no_button_of_a_card_ends_in_an_ellipsis(conn, cfg, tmp_path, monkeypatch):
+    import caracole.library_page as library_page
+
+    monkeypatch.setattr(library_page, "audio_member", lambda cfg: {"ok": True, "why": None, "limit": 1 << 20,
+                                                                   "too_big": "too big"})
+    hotel(conn, cfg)
+    add_song(conn, "Muse", "Hysteria")  # no human sheet: Sheet from an audio file, and Lyrics under another name
+    script = """const labels = [];
+    for (const title of ["Hotel California", "Hysteria"]) {
+      const card = cardOf(openCard(title));
+      for (const b of card.querySelectorAll("button, summary, a.btn, [role=button]")) {
+        if (b.classList.contains("line-busy")) continue;
+        for (const said of [b.textContent.trim(), b.title || "", b.getAttribute("aria-label") || ""]) {
+          if (said.endsWith("…")) labels.push(title + ": " + said);
+        }
+      }
+      const add = card.querySelector('[title^="Add to a songbook"]');
+      labels.push("seen: " + (add ? add.title : "none"));
+    }
+    note("labels", labels);"""
+    labels = attribute_of(run(conn, cfg, tmp_path, script, controls=WebControls(csrf="tok", guitar=True,
+                                                                                 lyrics_search=True)), "data-labels")
+    assert labels == ["seen: Add to a songbook", "seen: Add to a songbook"], labels

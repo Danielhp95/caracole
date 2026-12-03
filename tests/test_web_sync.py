@@ -462,7 +462,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
     assert ("POST", "/peer/pull") not in asked  # given by a push: there needn't reach here
     status, polled = script(here.app, f"/jobs.json?jobs={job.id}")
     (seen,) = polled["jobs"]
-    assert seen["line"] == {"tone": "ready", "text": "Shared", "link": None, "details": None}
+    assert seen["line"] == {"tone": "ready", "text": "Synced", "link": None, "details": None}
     assert [(s["name"], s["state"]) for s in seen["steps"]] == [("compare", "done"), ("take", "done"),
                                                                  ("give", "done"), ("agree", "done"),
                                                                  ("index", "skipped")]
@@ -581,11 +581,11 @@ def test_a_sync_that_leaves_a_unit_says_how_many_and_why_and_its_next_step_is_a_
     (job,) = here.app.queue.snapshot()
     _, polled = script(here.app, f"/jobs.json?jobs={job.id}")
     (seen,) = polled["jobs"]
-    assert seen["line"] == {"tone": "waiting", "text": "Shared · 1 change left as it was", "link": None,
+    assert seen["line"] == {"tone": "waiting", "text": "Synced · 1 change left as it was", "link": None,
                             "details": f"#tab=requests&job={job.id}"}
     assert seen["outcome"]["left"] == [[ids["Radiohead - Creep"], "skipped, as you chose"]]
     said = outcome(job, job_line(job, None))
-    assert (said.tone, said.word, said.reason) == ("waiting", "Shared", "2 changes taken, 1 change given. "
+    assert (said.tone, said.word, said.reason) == ("waiting", "Synced", "2 changes taken, 1 change given. "
                                                                         "1 change left as it was.")
     assert said.action.label == "Compare again" and said.action.href == "/#tab=sync"
     assert [(c.name, c.state) for c in steps(job)] == [("Compare", "done"), ("Take", "done"), ("Give", "done"),

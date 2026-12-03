@@ -7,7 +7,10 @@ file, and none of it loads anything from the network.
 - base.css (``BASE_STYLE``): colours, type and buttons, every page's. ``--border`` is the soft
   line of boxes and dividers; ``--control-edge`` the edge that tells a field, a menu or a box from
   what is around it, at 3:1 or more against every background (WCAG 1.4.11). On a touch screen
-  (``pointer: coarse``) every button is a thumb's target, 44 px; a mouse keeps the compact ones. Four corner radii, ``--radius-s`` 4 px (marks, ``code``), ``--radius-m`` 8 px
+  (``pointer: coarse``) every button is a thumb's target, 44 px; a mouse keeps the compact ones. Every fold
+  (``details > summary``) but those that are buttons of their own (the request box, a picker, the Guitar Pro page's
+  tools, a sheet's Notes) ends in the chevron rows.js draws, a mask of ``GLYPHS.chevron``'s path, turned when open:
+  never the browser's triangle or a "›" (viewer/viewer.css holds the same rule). Four corner radii, ``--radius-s`` 4 px (marks, ``code``), ``--radius-m`` 8 px
   (buttons, fields, chips), ``--radius-l`` 12 px (boxes, panels, sheets) and ``--radius-pill``, are every stylesheet's
   (square and 50 % besides); a stylesheet writes no other (test_page_calm.py).
 - picker.css (``PICKER_STYLE``): the picker of a song in review's candidates, under a song's "⋯" and on
@@ -18,7 +21,8 @@ file, and none of it loads anything from the network.
   running request's and every finished one's (requests.js), the same markup.
 - rows.css and rows.js (``ROWS_STYLE``, ``ROWS_SCRIPT``): a list's rows and dense lines, the marks
   of where each thing came from and the pages' glyphs (``glyph``: inline SVG, a stroke in the text's colour, made
-  with createElementNS), ``caracoleRows``: index.html's songs (``resultRow``'s ``dense`` lines)
+  with createElementNS), the one date form (``caracoleDay``, "3 Dec", and ``caracoleSaid``, "3 Dec, 14:05", in the
+  device's own time, the year only when it isn't this one, at the top level for every later script), ``caracoleRows``: index.html's songs (``resultRow``'s ``dense`` lines)
   and its search's results, and those of caracole serve's lookup page (web/lookup_page.py), which runs
   rows.js before its own script. Both draw the count row under their box with its ``drawCountMarks``: yours, the
   sites that found something (named in full from 720 px while the row fits on one line, ``fitCounts``), then the
@@ -27,7 +31,7 @@ file, and none of it loads anything from the network.
   in the pane beside the list (library.js ``cardFor`` puts its parts in the line's panel, the first time it opens,
   under the line or in the pane: ``selectLine``): what you play from it as tiles, each with its drawer under the row
   of tiles that holds it (one list of rows, a version or a file each), its progressions, where else to find it, and
-  its foot (Fetch again, Add to a songbook…, Remove, then every site's mark). Drawn from the page's data alone: a tile
+  its foot (Fetch again, Add to a songbook, Remove, then every site's mark). Drawn from the page's data alone: a tile
   or a drawer asks nothing of anyone; what a drawer's rows do (Use, Unpin, Fetch them, ▶) library.js makes, served.
 - library.css, library-screens.css and library.js: index.html's own. library.css sets the bands: ``--band-h`` (34 px,
   an artist's, one line, their count on its right) and ``--fold-h`` (a folded line's: an artist of one line, library.js
@@ -56,11 +60,11 @@ file, and none of it loads anything from the network.
   select.js runs after library.js: it finds the songs' lines by their song's id (any element of
   ``#list`` with a ``data-id``), puts a box on each and a bar to name the songbook, and builds
   everything with createElement and textContent, as the page does. The Songbooks tab's "+ New songbook"
-  turns it on ("caracole:new-songbook"), and a line's "Add to a songbook…" with that song picked
+  turns it on ("caracole:new-songbook"), and a line's "Add to a songbook" with that song picked
   ("caracole:pick"): the library's toolbar has no button for it. While it is on, a tap anywhere
   on a line picks it (the stylesheet puts its action and its chevron away, and lets the taps through to
   the line); the bar's × turns it off, the focus back where it began (else on the Library tab). The
-  bar is one line: on a phone, "2 selected · Make songbook…", which unfolds the menu and the name
+  bar is one line: on a phone, "2 selected · Make songbook", which unfolds the menu and the name
   field. On caracole serve songbooks.js posts the bar's songbook (the server's token, the songs' ids in
   the order picked; its "caracole:sent" says how the server answered: on its way, the picks go and the
   mode ends; refused, the bar says why), and its menu follows the songbooks once a request is over
@@ -105,10 +109,10 @@ file, and none of it loads anything from the network.
 
 - sync.css, sync-words.js, sync.js, sync-tab.html, sync-panel.html and sync-sheet.html: the sync with another
   caracole, one flow written once for both devices (``WebControls.sync``). On caracole serve's page, the Sync tab
-  (``#tab=sync``), the last, after Requests: its panel's three panels, Sync with a server (its address, Test, the last
+  (``#tab=sync``), the last, after Requests: its panel's three panels, Sync with a computer (its address, Test, the last
   sync, Sync), Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
   sheet (sync-sheet.html, a ``<dialog>``), which ``#sheet=sync``, ``#sheet=export`` and ``#sheet=import`` open at that
-  flow (and ``#tab=sync`` on a page with no Sync tab): what to sync (Library, Songbooks, Site indexes, what waits in
+  flow (and ``#tab=sync`` on a page with no Sync tab): what to sync (Library, Songbooks, Site catalogues, what waits in
   each), a card for each conflict (each side's version, as sync-words.js tells two unit documents apart), the sync
   followed to its end, and what it did, a section a kind of change. Export makes the library's file and downloads it;
   Import a file sends one in parts, then syncs with it as with another caracole. sync-words.js

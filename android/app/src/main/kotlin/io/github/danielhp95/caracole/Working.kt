@@ -127,7 +127,7 @@ internal class Working(
                 job.spec.kind == "sync" -> {
                     // a sync with a computer ("Sync with <its name>"); a file's import says its own name
                     val named = if (job.display.startsWith(SYNC_WITH) && !job.display.startsWith(SYNC_WITH_A_FILE)) {
-                        "Sharing logs with ${job.display.removePrefix(SYNC_WITH)}"
+                        "Syncing with ${job.display.removePrefix(SYNC_WITH)}"
                     } else {
                         job.display
                     }

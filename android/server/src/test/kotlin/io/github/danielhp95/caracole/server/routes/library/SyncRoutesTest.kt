@@ -270,7 +270,7 @@ class SyncRoutesTest {
         val job = waitFor(answer.json.jsonObject.getValue("job").jsonObject)
         assertEquals("done", job.state)
         val view = io.github.danielhp95.caracole.server.jobs.JobViews.view(job, queue)
-        assertEquals("Shared · 1 change left as it was", view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
+        assertEquals("Synced · 1 change left as it was", view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
         assertEquals(JsonArray(listOf(JsonArray(listOf(JsonPrimitive("song/muse/hysteria"),
                                                        JsonPrimitive("their Journal entry 1: failed"))))),
                      view.getValue("outcome").jsonObject["left"])
@@ -513,7 +513,7 @@ class SyncRoutesTest {
         assertEquals(JsonArray(listOf(JsonArray(listOf(JsonPrimitive(unit), JsonPrimitive(SyncEngine.UNSETTLED))))),
                      view.getValue("outcome").jsonObject["left"])
         assertEquals(listOf("Left as it was: Radiohead - Creep: changed on both sides: tap Sync to choose"), ended.said)
-        assertEquals("Shared · 1 change left as it was",
+        assertEquals("Synced · 1 change left as it was",
                      view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
     }
 

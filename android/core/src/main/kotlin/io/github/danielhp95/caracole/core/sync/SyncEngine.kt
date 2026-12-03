@@ -144,7 +144,7 @@ class SameCaracole(message: String) : Exception(message)
  *      computer's it merged, kv `sync:cut:<computer id>`; the whole, `GET /api/peer/index`, from a computer older than
  *      the route), and merged (IndexTransfer.merge) inside Database.write, the records brought up to date once the
  *      file is the part asked for, then the WAL checkpointed; the stage says each step as it goes
- *      ("The computer is copying its indexes…" until the answer begins, "Downloading the computer's indexes · 120 of
+ *      ("The computer is copying its catalogues…" until the answer begins, "Downloading the computer's catalogues · 120 of
  *      274 MB", the merge's MergeProgress.words, "Tidying the database…"), a count at most once a second ([ticks]),
  *      each step's words the stage's detail with one "…" at their end left off ([detail]: its line adds its own);
  *    - then, merged or not (whatever came of that, a failure too), the pages the phone's lookups stored since the
@@ -191,7 +191,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      * a day more, for another device's clock ahead of the phone's. */
     private fun notAfter(): Long = Stamps.micros(clock().plus(java.time.Duration.ofDays(1)))
 
-    /** The zone a refusal says a day in (an older file's "on 03/11/26"): the phone's; a test's own. */
+    /** The zone a refusal says a day in (an older file's "on 3 Nov"): the phone's; a test's own. */
     internal var zone: ZoneId = ZoneId.systemDefault()
 
     /** How often give asks the computer how its request goes, and how many times at most (10 minutes). */
@@ -357,15 +357,16 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      * for 10 minutes. A [FileError] in the owner's words for a file refused (SyncFiles.read, checkImportable,
      * newerThan and checkWhole: another format, this library's own export, one with nothing left to take since the
      * last sync with its caracole, one that can't be read whole), before anything is changed; an index export compares as no difference.
+     * [now]: the time a refusal's day is said against (its year only when it isn't now's).
      */
-    fun compareFile(file: File, name: String? = null): Comparison {
+    fun compareFile(file: File, name: String? = null, now: Instant = clock()): Comparison {
         val read = SyncFiles.read(file, name)
-        val c = compareFile(read)
+        val c = compareFile(read, now)
         kept.put(c.id, c, clock())
         return c
     }
 
-    private fun compareFile(sf: SyncFile): Comparison {
+    private fun compareFile(sf: SyncFile, now: Instant = clock()): Comparison {
         val me = database.read { Compare.ownId(it) }
         SyncFiles.checkImportable(sf, me)
         SyncFiles.checkWhole(sf)
@@ -373,7 +374,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                                           sf.made, emptyMap(), null, "")
         val compared = try {
             FileSource(sf, database, store.libraryDir).use { source ->
-                database.read { db -> SyncFiles.compareFile(db, sf, source, me, zone) to source.documents() }
+                database.read { db -> SyncFiles.compareFile(db, sf, source, me, zone, now) to source.documents() }
             }
         } catch (e: PeerError) {
             throw FileError(e.message ?: "")
@@ -404,7 +405,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      *    the file speaks for, and each conflict answered "keep mine" remembered (SyncFiles.recordImport); skipped for
      *    an index export, or a file of neither the library nor the songbooks.
      * 5. **index**: its indexes merged (IndexTransfer.merge), each site counted before and after, a `.caracole` file's
-     *    copied out first ("Copying the file's indexes out…"), the merge's steps said as the computer's are.
+     *    copied out first ("Copying the file's catalogues out…"), the merge's steps said as the computer's are.
      * A file takes nothing back: nothing is given. The report's `with` is the file's library, of kind `"file"`.
      */
     private suspend fun applyFile(c: Comparison, choices: Map<String, Side>, prefer: Side?, parts: List<String>,
@@ -506,7 +507,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                 done.reported.addAll(entries)
                 done.indexed.addAll(entries.map { Documents.text(it["site"])!! })
                 stage(INDEX, DONE, if (entries.isEmpty()) "nothing read more recently"
-                                   else "${entries.size} ${if (entries.size == 1) "index" else "indexes"} merged")
+                                   else "${entries.size} ${if (entries.size == 1) "catalogue" else "catalogues"} merged")
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 stage(INDEX, FAILED, said(e))
@@ -847,7 +848,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 failed = true
-                parts.add("${pagesRead(noted)} kept for the next share · ${said(e)}")
+                parts.add("${pagesRead(noted)} kept for the next sync · ${said(e)}")
             }
         }
         stage(INDEX, if (failed) FAILED else DONE, parts.joinToString("; "))
@@ -1149,8 +1150,8 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
 
         /** The index stage's words as the computer exports its indexes (no byte sent yet), as they come ([downloading]),
          * and as a file's are copied out of it. */
-        const val COPYING_THERE = "The computer is copying its indexes…"
-        const val COPYING_OUT = "Copying the file's indexes out…"
+        const val COPYING_THERE = "The computer is copying its catalogues…"
+        const val COPYING_OUT = "Copying the file's catalogues out…"
         private const val DOWNLOADING = "downloading"
 
         /** What a merge's refusal calls the file it refused, in place of its copy's path ([namingFileAs]). */
@@ -1163,10 +1164,10 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * there the detail is the whole line. */
         fun detail(words: String): String = words.removeSuffix("…")
 
-        /** "Downloading the computer's indexes · 120 of 274 MB"; with no total ([total] -1, an answer of no
+        /** "Downloading the computer's catalogues · 120 of 274 MB"; with no total ([total] -1, an answer of no
          * Content-Length), the bytes so far alone: "· 3.4 MB so far". */
         fun downloading(got: Long, total: Long): String =
-            "Downloading the computer's indexes · " + if (total >= 0) Sizes.of(got, total) else Sizes.soFar(got)
+            "Downloading the computer's catalogues · " + if (total >= 0) Sizes.of(got, total) else Sizes.soFar(got)
 
         /** The index stage's words with no index newer there and no page read here. */
         const val NOTHING_TO_INDEX = "no newer index there, no page read here to send"

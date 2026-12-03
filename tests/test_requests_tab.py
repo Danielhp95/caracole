@@ -53,6 +53,7 @@ def today_at(hour: int, minute: int) -> datetime:
 
 
 NOW = today_at(14, 3)
+TODAY = f"{NOW.day} {NOW:%b}"  # today, as the Journal says a day (stamps.said)
 
 
 def lookup(job_id: int, display: str, said: dict[str, tuple[str, str]], *, state: str = "done",
@@ -156,7 +157,7 @@ def test_each_outcome_says_its_word_its_reason_and_its_next_step():
     assert nyc["reason"] == "UG has no chords for it. gtptabs lists a page for it."
     assert nyc["actions"] == [{"label": "Fetch from there", "primary": True, "post": "/lookup",
                                "fields": {"song": "15", "identity": "horse the band - new york city"}}]
-    assert nyc["when"]["text"] == "14:02" and nyc["when"]["stamp"].endswith("Z")
+    assert nyc["when"]["text"] == f"{TODAY}, 14:02" and nyc["when"]["stamp"].endswith("Z")
     assert pizza["actions"] == [{"label": "Ask by name", "primary": False,
                                  "href": "/#q=Horse+The+Band+-+Crippled+By+Pizza"}]
     assert pizza["reason"] == "UG has no chords for it."
@@ -220,7 +221,7 @@ def test_every_request_keeps_its_output_and_what_each_command_printed_once_it_is
     assert all("lines" not in step for step in opened[5]["output"]["steps"])
 
 
-def test_the_outputs_time_is_in_the_servers_time_zone_named(monkeypatch):
+def test_the_outputs_time_is_in_the_servers_time_zone(monkeypatch):
     monkeypatch.setenv("TZ", "EST+05")  # five hours behind UTC, a POSIX rule: no zone files
     time.tzset()
     try:
@@ -231,7 +232,7 @@ def test_the_outputs_time_is_in_the_servers_time_zone_named(monkeypatch):
     finally:
         monkeypatch.undo()
         time.tzset()
-    assert by_id(fed)[1]["output"]["meta"] == "Add A - B · asked 2026-10-20 22:30 EST"
+    assert by_id(fed)[1]["output"]["meta"] == "Add A - B · asked 20 Oct, 22:30"
 
 
 def test_finished_requests_are_grouped_by_the_day_they_ended_in_the_servers_time_zone():
@@ -247,7 +248,8 @@ def test_finished_requests_are_grouped_by_the_day_they_ended_in_the_servers_time
     assert [r["id"] for r in requests(fed, "Today")] == [4, 3]
     assert [r["id"] for r in requests(fed, "Earlier")] == [2, 1]
     yesterday = midnight - timedelta(minutes=1)
-    assert by_id(fed)[2]["when"]["text"] == f"{yesterday:%d/%m/%y}, 23:59"
+    assert by_id(fed)[2]["when"]["text"] == (
+        f"{yesterday.day} {yesterday:%b}" + ("" if yesterday.year == NOW.year else f" {yesterday.year}") + ", 23:59")
 
 
 def test_a_lookup_that_stopped_for_a_pick_says_its_sheet_waits_for_one_never_that_it_failed():
@@ -269,7 +271,7 @@ def test_a_song_the_index_didnt_match_gets_what_caracole_search_finds_as_a_next_
               display="A - B", queued_at=NOW, finished_at=NOW)
     pick = Pick(4, "A - B", "B", "A", search=True)
     shown = by_id(feed([job], {1: job_line(job, SongFacts())}, picks={"a/b": pick}, now=NOW))[1]
-    assert shown["actions"] == [{"label": "Search the index", "href": "/review?song=4",
+    assert shown["actions"] == [{"label": "Search the catalogue", "href": "/review?song=4",
                                  "primary": False}]
 
 
@@ -441,7 +443,7 @@ def test_a_song_the_offline_index_lacks_says_so_and_its_one_next_step_is_what_ca
     item = by_id(answer(get_json(app, "/requests.json")))[1]
     # Nobody asked Ultimate Guitar: the index doesn't have it under this name, and its artist's page isn't known.
     assert item["reason"] == "Not in UG's catalogue under this name."
-    assert item["actions"] == [{"label": "Search the index", "primary": True,
+    assert item["actions"] == [{"label": "Search the catalogue", "primary": True,
                                 "href": f"/review?song={pizza.id}"}]
     # The library page's line for it is as it was.
     [view] = answer(get_json(app, "/jobs.json?jobs=1"))["jobs"]
@@ -467,7 +469,7 @@ def test_a_song_not_found_requests_it_by_name_or_gets_it_where_the_indexes_have_
     assert item["reason"] == "Not in UG's catalogue under this name. LaCuerda has a sheet."
     # What caracole search finds, beside it: never a second way on.
     get_it, search = item["actions"]
-    assert search == {"label": "Search the index", "primary": False, "href": f"/review?song={camaron.id}"}
+    assert search == {"label": "Search the catalogue", "primary": False, "href": f"/review?song={camaron.id}"}
     assert get_it == {"label": "Fetch from there", "primary": True, "post": "/lookup",
                       "fields": {"song": str(camaron.id), "identity": camaron.key,
                                  "lacuerda": "https://acordes.lacuerda.net/estopa/como_camaron.shtml"}}
@@ -642,7 +644,7 @@ def test_the_tab_draws_every_request_and_fits_a_phone_with_five_tabs_in_light_an
                                      ["Not on the sites", "missing"]]
         assert shown["actions"] == [["Fetch from there", "BUTTON", "/lookup"],
                                     ["Ask by name", "A", "/#q=Horse+The+Band+-+Crippled+By+Pizza"]]
-        assert shown["when"] == "14:02"
+        assert shown["when"] == f"{TODAY}, 14:02"
         if width < 500:  # on a touch screen every control is a thumb's size, its Output open; a mouse keeps compact tabs
             assert noted(dom, "data-short") == [], scheme
         assert noted(dom, "data-wide") <= shown["page"], scheme  # no sideways scroll

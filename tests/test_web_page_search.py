@@ -543,7 +543,7 @@ OFFERS = ("((a) => { const more = a.querySelector('.line-more'); more.click(); "
 
 
 def test_a_song_get_it_brought_offers_no_songbook_until_the_page_is_loaded_again(cfg, live, browser):
-    # Select knows the songs the page was loaded with: on a song Get it brought, Add to a songbook… would do nothing,
+    # Select knows the songs the page was loaded with: on a song Get it brought, Add to a songbook would do nothing,
     # so its lines leave it out until the page is loaded again; a song of yours among the results has it.
     base, queue, _ = live
     sites(cfg, **WONDERWALL)
@@ -556,15 +556,15 @@ def test_a_song_get_it_brought_offers_no_songbook_until_the_page_is_loaded_again
     assert browser.wait("!!document.querySelector('#results .progress')")
     assert browser.wait(f"{line}.querySelector('.progress').dataset.tone === 'ready'", timeout=20)
     assert browser.wait(f"{line}.querySelector('.line-plays .play-sheet') !== null")  # the song's line now
-    assert "Add to a songbook…" not in browser.js(f"{OFFERS}({line})")
+    assert "Add to a songbook" not in browser.js(f"{OFFERS}({line})")
     oasis = ("[...document.querySelectorAll('#results section.artist')].find((g) => "
              "g.querySelector('.artist-name').textContent === 'Oasis').querySelector('article.line')")
-    assert "Add to a songbook…" in browser.js(f"{OFFERS}({oasis})")
+    assert "Add to a songbook" in browser.js(f"{OFFERS}({oasis})")
     browser.js("document.getElementById('q').focus()")
     browser.press("Escape")  # in the box: its line under the bar, as the new song's
     assert browser.wait("!document.getElementById('requested').hidden && "
                         "document.querySelector('#requested article h3').textContent === 'Wonderwall'")
-    assert "Add to a songbook…" not in browser.js(f"{OFFERS}(document.querySelector('#requested article'))")
+    assert "Add to a songbook" not in browser.js(f"{OFFERS}(document.querySelector('#requested article'))")
 
 
 def test_a_newer_answer_keeps_the_line_whose_request_runs_and_its_request_line(cfg, live, browser):
@@ -649,7 +649,8 @@ def test_a_removed_song_shows_among_the_results_and_add_again_brings_it_back(cfg
     assert browser.wait(f"{answer_to('radiohead')} && !!document.querySelector('#results .removed-hit')")
     assert browser.js(LINES) == [["Radiohead", [["Creep", ""], ["Karma Police", "ug"]]]]  # its artist's group
     line = "#results .removed-hit"
-    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == "Removed 20/10/26"
+    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == (
+        "Removed 20 Oct" + ("" if datetime.now().year == 2026 else " 2026"))
     assert browser.js(f"document.querySelector('{line} .line-action button.line-fetch').getAttribute('aria-label')"
                       ) == "Add Radiohead - Creep again"  # the download glyph, named for what it does
     browser.press("Enter")  # never what Enter acts on: it moves to the first result, and asks for nothing

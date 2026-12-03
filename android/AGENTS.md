@@ -49,7 +49,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said, `Feed.SAID`; a fresh
   comparison wouldn't);
   a stage that failed, its words); the queue's work, a
-  sync among it, in a foreground service (`SyncService`).
+  sync among it, in a foreground service (`SyncService`), whose line names a sync with a computer "Syncing with <its
+  name>" (`Working`: the job's display, "Sync with <its name>", made a doing), a file's import its own name.
   - Its debug build is an app of its own beside F-Droid's release (`io.github.danielhp95.caracole`, the release key):
     `io.github.danielhp95.caracole.debug` (`applicationIdSuffix`, versionName `…-debug`), "Debug caracole" with an
     amber icon and a DEBUG mark (src/debug/res), its own data and port, its tests
@@ -976,16 +977,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     commands/peer.py's words, which caracole serve's sync prints in its step's Output (`LEFT`, `left_line`,
     `SyncRoutes.leftLine`): "Left as it was: Oasis - Wonderwall: changed here since compared"; a conflict the
     unattended sync left "…: changed on both sides: tap Sync to choose" (`CONFLICT_LEFT`), never as a failure;
-  - the times are the phone's zone's, named as Python's `%Z` names them, tzdata's abbreviations (CET and CEST), from
-    requests.json's `zones` (`ZoneNames`: every zone's labels of letters by offset and since when, else the offset's
-    number, `-03`, `+0545`), never java.time's or ICU's "GMT+01:00"; month names the C locale's;
+  - the times are the phone's zone's, said as stamps.said says them, "3 Dec, 14:05", the year only when it isn't
+    this one (`core.web.Dates`, its months its own table, held by vectors/web/dates.jsonl, `DatesTest`);
   - `POST /jobs/again` is jobs_routes.again over `JobQueue.again`, its view the job as the queue has it now (one the
     worker started already runs, WebApp.job_view), its refusals caracole serve's words, but a request
     of the phone's own read back from the history, with nothing left to run (`JobNotRepeatable`): 409, the phone's
     words (`RequestsRoutes.NOT_REPEATABLE`);
   - vectors/web/requests.jsonl (feed.py's answer byte for byte under UTC and Europe/Madrid, `_ordinal`, `_ago`,
-    `stamps.shown(local=True)` in zones of letters and numbers either side of a change of clocks, the tab for a
-    count, feed.py's words) and requests.json, written by tests/test_conformance_requests.py (`RequestsReplay`, area
+    the tab for a count, feed.py's words) and requests.json, written by tests/test_conformance_requests.py (`RequestsReplay`, area
     `requests`), with library_page.json's pages whole, the tab in them.
 
 ### The computer's settings on the phone
@@ -1982,8 +1981,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
   songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
-- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Export… through
-  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore… asked first; `BackupWorker`, the daily backup, a periodic
+- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Save a copy through
+  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore asked first; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

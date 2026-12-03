@@ -32,7 +32,7 @@
     <string name="reset">Reset</string>
     <string name="reset_text_size">Reset text size to 100%</string>
     <string name="text_size_hint">Pinch a page: apart for larger, together for smaller, 50% to 250% of Android\'s font size. A sheet\'s Aa adds to it.</string>
-    <string name="open_library">Open Library</string>
+    <string name="open_library">Library</string>
     <string name="offline_note">Offline, the phone shows the computer\'s pages: the library, each sheet\'s viewer (key, capo, diagrams, harmony), songbooks, and PDFs and Guitar Pro files, which open in another app. With the computer\'s site catalogues, which a sync brings, search finds the sites\' songs too. Export PDF and choosing versions need the computer, in a browser.</string>
 
     <string name="jobs_channel">Background work</string>
@@ -73,8 +73,8 @@
     <string name="backup_daily">Daily</string>
     <string name="backup_before_sync">Before a sync</string>
     <string name="backup_other">Backup</string>
-    <string name="backup_export">Export…</string>
-    <string name="backup_restore">Restore…</string>
+    <string name="backup_export">Save a copy</string>
+    <string name="backup_restore">Restore</string>
     <string name="backup_working">Backing up the library…</string>
     <string name="backup_restoring">Restoring the library…</string>
     <string name="backup_exporting">Exporting the backup…</string>
@@ -114,7 +114,7 @@
     <string name="chords_remove_title">Remove the chord models?</string>
     <string name="chords_remove_message">Sheets you made stay. Making another needs the download again.</string>
     <string name="chords_remove_yes">Remove</string>
-    <string name="chords_remove_no">Keep them</string>
+    <string name="chords_remove_no">Cancel</string>
     <string name="chords_queue_full">The phone\'s queue is full: try again in a moment.</string>
 
     <!-- YouTube audio (YouTubeRow): Settings' row; its line is YouTubeRow's. -->

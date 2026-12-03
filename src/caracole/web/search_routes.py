@@ -890,7 +890,7 @@ def _gametabs_looked(app: WebApp, conn: sqlite3.Connection) -> dict[str, str]:
         return {**mark, "state": "off", "label": f"{name}: off", "detail": f"{name} is off in caracole.toml."}
     if conn.execute("SELECT 1 FROM gametabs_index LIMIT 1").fetchone() is None:
         return {**mark, "state": "empty", "label": f"{name}: empty",
-                "detail": f"{name}'s index is empty: tonight's run reads its sitemaps."}
+                "detail": f"{name}'s catalogue is empty: tonight's run reads its sitemaps."}
     state = index_state(conn)
     if state.read < state.pages:
         return {**mark, "state": "partial", "label": f"{name}: {state.read:,} of {state.pages:,} games",
@@ -1051,7 +1051,7 @@ def api_harptabs_artist(app: WebApp, path: str) -> Response:
             with closing(app.connect()) as conn:
                 named = harptabs_artist(conn, path) if _HARP_ARTIST.fullmatch(path) else None
                 if named is None:
-                    return json_response(404, {"error": "harptabs' index has no such artist."})
+                    return json_response(404, {"error": "harptabs' catalogue has no such artist."})
                 read = conn.execute("SELECT 1 FROM harptabs_artists WHERE path = ?", (path,)).fetchone() is not None
                 songs = list_songs(conn)
                 theirs = [LibraryHit(s, 100.0, "artist") for s in library_by_artist(songs, named.artist)]
@@ -1076,7 +1076,7 @@ def harptabs_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
     with app.db() as conn:
         named = harptabs_artist(conn, path)
     if named is None:
-        raise Refused(404, "No such artist", "harptabs' index has no such artist.")
+        raise Refused(404, "No such artist", "harptabs' catalogue has no such artist.")
     job, _ = app.submit(f"Read {named.artist}'s page on harptabs", HARPTABS_ARTIST + path,
                         harptabs_artist_steps(path, named.artist), display=f"{named.artist} on harptabs")
     with app._searching:
@@ -1173,7 +1173,7 @@ def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> R
                                             "needed.")
     if said["state"] == "asked":
         raise Refused(409, "Searched already", f"LaCuerda was asked for “{q}” within 30 days: its answer is in "
-                                               "the index.")
+                                               "the catalogue.")
     if said["state"] == "spent":
         raise Refused(429, "Not now", "LaCuerda turned us back, or no more asks this hour. Ask again later.")
     if said["state"] == "failed" and not by_hand:

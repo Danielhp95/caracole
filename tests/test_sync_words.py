@@ -25,7 +25,8 @@ def words(tmp_path):
     icons = {"ug": {"name": "Ultimate Guitar", "letters": "UG"}, "lacuerda": {"name": "LaCuerda", "letters": "LC"}}
     page.write_text("<!doctype html><meta charset=utf-8><body>"
                     f'<script type="application/json" id="songs">{json.dumps({"icons": icons})}</script>'
-                    f"<script>{read('sync-words.js')}</script></body>", encoding="utf-8")
+                    f"<script>{read('rows.js')}</script><script>{read('sync-words.js')}</script></body>",
+                    encoding="utf-8")
     with Browser(folder / "chrome", width=800, height=600) as b:
         b.send("Emulation.setTimezoneOverride", timezoneId="Europe/Madrid")
         b.open(page.as_uri())
@@ -141,7 +142,6 @@ def test_each_change_and_number_reads_as_the_owner_reads_it(words):
       tabs: [W.tabs(12130, true), W.tabs(-210, true), W.tabs(1503236), W.tabs(0, true), W.tabs(999), W.tabs(1000)],
       counted: [W.counted(1, "song"), W.counted(12, "song"), W.counted(1204, "index", "indexes")],
       size: [W.size(34000000), W.size(207400000), W.size(3420000), W.size(12000), W.size(1520000000), W.size(null)],
-      day: W.when("2026-11-03T18:42:00Z"), date: W.day("2026-11-03T18:42:00Z"), none: W.when(null),
       read: [W.readOn("2026-11-03T08:00:00Z", new Date(2026, 10, 3, 20)),
              W.readOn("2026-11-02T08:00:00Z", new Date(2026, 10, 3, 20)),
              W.readOn("2026-10-30T08:00:00Z", new Date(2026, 10, 3, 20))],
@@ -155,8 +155,8 @@ def test_each_change_and_number_reads_as_the_owner_reads_it(words):
                      W.sizeOf(1.2e6, 3.4e6), W.sizeOf(3.4e6, 3.4e6), W.sizeOf(5000, 12000)]""") == [
         "0.0 of 2.1 GB", "1.5 of 2.1 GB", "0.0 of 1.2 GB", "120 of 274 MB", "1.2 of 3.4 MB", "3.4 of 3.4 MB",
         "0.0 of 0.1 MB"]
-    assert said["day"] == "03/11/26, 19:42" and said["date"] == "03/11/26" and said["none"] == ""
-    assert said["read"] == ["today", "yesterday", "30/10/26"]
+    # The dates themselves are rows.js's (test_library_dates.py): what was read is "today", "yesterday", else its day.
+    assert said["read"] == ["today", "yesterday", "30 Oct"]
 
 
 def test_what_an_indexs_merge_added_is_said_as_new_tabs_up_to_date_or_all_new_never_its_whole_size(words):

@@ -278,7 +278,7 @@ function show(data, text) {
       (meant && first ? " · did you mean " + rowKit.meantName(first) + "?" : ""), true);
   if (meant) results.append(meant);
   if (data.library.length) results.append(...group("In your library", data.library.map(librarySong)));
-  // LaCuerda's: its artists, then its songs (the index holds every artist, and the songs of the pages caracole read);
+  // LaCuerda's: its artists, then its songs (its catalogue holds every artist, and the songs of the pages caracole read);
   // first when it alone has the artist the query names ("andres calamaro": lacuerda_leads).
   const lcGroup = lcArtists.length || lc.length ?
     group("On LaCuerda", [...lcArtists.map(siteArtistRow), ...lc.map(lcSong)]) : [];
@@ -558,11 +558,11 @@ function ugSong(h) { return rowKit.ugHit(h, (pick, display) => lookUp(pick, disp
 // A song of lacuerda_index, with its mark: Get it looks it up and keeps that LaCuerda sheet (ROWS_SCRIPT's row).
 function lcSong(h) { return rowKit.siteHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A song of harptabs.com's index: Get it looks it up and keeps that harmonica tab, its other tabs under "⋯"; a tab by
+// A song of harptabs.com's catalogue: Get it looks it up and keeps that harmonica tab, its other tabs under "⋯"; a tab by
 // its title alone, a link to open (ROWS_SCRIPT's row).
 function htSong(h) { return rowKit.siteHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A LaCuerda or harptabs.com artist: Songs lists those the index holds, or offers to read their page (ROWS_SCRIPT's
+// A LaCuerda or harptabs.com artist: Songs lists those the catalogue holds, or offers to read their page (ROWS_SCRIPT's
 // rows).
 function siteArtistRow(a) { return rowKit.siteArtist(a, () => openSiteArtist(a, true)); }
 
@@ -809,7 +809,7 @@ function read(display, files) {
   sheet(files.sheet);
 }
 
-// --- by name, for a song the index doesn't know -----------------------------------------------
+// --- by name, for a song the catalogue doesn't know -------------------------------------------
 
 document.getElementById("by-name").addEventListener("submit", e => {
   e.preventDefault();

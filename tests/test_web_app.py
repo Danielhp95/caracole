@@ -1255,7 +1255,7 @@ def test_a_request_that_ends_not_found_links_to_its_search_hits(app, conn, queue
     crep = not_found(conn)
     queue.run_pending()
     job = tab_request(app, 1)
-    assert {"label": "Search the index", "primary": False, "href": f"/review?song={crep.id}"} in (
+    assert {"label": "Search the catalogue", "primary": False, "href": f"/review?song={crep.id}"} in (
         job["actions"])
 
 
@@ -1765,7 +1765,7 @@ def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
     assert len(ms) == 5 and {h["title"] for h in ms} == {"Creep"}
     assert ms[0]["url"] == "https://musescore.com/song/creep-1" and "artist" not in ms[0]  # a title alone
     assert data["skipped"] == [{"source": "lacuerda", "name": "LaCuerda",
-                                "why": "its index is empty: tonight's run reads its listings of every artist"},
+                                "why": "its catalogue is empty: tonight's run reads its listings of every artist"},
                                {"source": "harptabs", "name": "harptabs.com",
                                 "why": "its catalogue is empty: tonight's run reads its sitemap"}]
 
@@ -2064,7 +2064,7 @@ def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn
         ("musescore", "blocked", "MuseScore turned us back"), ("harptabs", "empty", "harptabs.com: empty"),
         ("gametabs", "empty", "gametabs.net: empty")]
     detail = {s["source"]: s["detail"] for s in looked}
-    assert detail["lacuerda"] == ("LaCuerda's index is being read: 2 artists so far, with #, A–C read whole; "
+    assert detail["lacuerda"] == ("LaCuerda's catalogue is being read: 2 artists so far, with #, A–C read whole; "
                                   "tonight's run reads the rest.")
     assert detail["musescore"] == "MuseScore turned us back: its catalogue is empty."
     assert all("\n" not in d and d for d in detail.values())  # one line each, for a tooltip
@@ -2105,7 +2105,7 @@ def test_the_search_says_how_far_gametabs_nets_index_has_got_a_mark_of_its_own_l
         return {k: looked[-1][k] for k in ("name", "state", "label", "detail")}
 
     assert mark() == {"name": "gametabs.net", "state": "empty", "label": "gametabs.net: empty",
-                      "detail": "gametabs.net's index is empty: tonight's run reads its sitemaps."}
+                      "detail": "gametabs.net's catalogue is empty: tonight's run reads its sitemaps."}
     gametabs_index(conn)  # the sitemaps, and two of the seven game pages read
     assert mark() == {"name": "gametabs.net", "state": "partial", "label": "gametabs.net: 2 of 7 games",
                       "detail": "gametabs.net's game pages are being read: 2 of 7 so far; caracole gametabs "
@@ -2289,7 +2289,7 @@ def test_the_search_lists_lacuerdas_artists_and_songs_from_its_index(app, conn):
     data = as_json(get(app, "/api/search?q=estopa"))
     assert "lacuerda" not in {s["source"] for s in data["skipped"]}
     assert data["partial"] == [{"source": "lacuerda", "name": "LaCuerda", "why": (
-        "its index is being read: 2 artists so far, with E, J read whole; tonight's run reads the rest")}]
+        "its catalogue is being read: 2 artists so far, with E, J read whole; tonight's run reads the rest")}]
 
 
 def test_a_complete_lacuerda_index_is_searched_with_nothing_said(app, conn):
@@ -3442,3 +3442,9 @@ def test_an_artist_whose_songs_came_from_a_search_alone_still_offers_to_read_the
 def test_a_harmonica_page_of_thousands_of_digits_is_404_never_500(app):
     response = get(app, "/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/harmonica-" + "9" * 5000 + ".html")
     assert response.status == 404
+
+
+def test_a_message_pages_way_back_is_library(app):
+    response = get(app, "/no-such-page")
+    assert response.status == 404
+    assert '<a class="btn" href="/">Library</a>' in text(response)

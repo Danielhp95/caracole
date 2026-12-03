@@ -257,10 +257,6 @@ button.plays:hover, button.plays[aria-expanded="true"] { border-color: var(--acc
 .pick-command details { flex: 1 1 0; min-width: 0; }
 .pick-command summary { display: flex; align-items: center; min-height: 36px; color: var(--muted); font-size: .88rem;
   font-weight: 600; list-style: none; cursor: pointer; }
-.pick-command summary::-webkit-details-marker { display: none; }
-.pick-command summary::before { content: "›"; flex: none; display: inline-block; width: 1em; font-size: 1.15rem;
-  line-height: 1; text-align: center; }
-.pick-command details[open] > summary::before { transform: rotate(90deg); }
 .pick-command .hint { margin-top: 2px; }
 .pick-command code { display: block; max-height: 30vh; margin-top: 4px; padding: 8px 10px; overflow-y: auto;
   user-select: all; -webkit-user-select: all; }

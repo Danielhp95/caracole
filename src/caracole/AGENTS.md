@@ -978,7 +978,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - commands/peer.py's `peer import` takes a staged folder only once its file is whole (`peer_import.whole`), and
     exits 2 for a file refused or an option it can't take (a `--choose` of no difference), 1 for `STALE`, a "Go on?"
     answered no, overrides.toml or songbooks.toml unreadable, nothing taken for want of a backup, its indexes not
-    merged or a bug, else 0, never 1 for a unit left (no failure, as a sync's: the Journal's "Shared · 1 change left as
+    merged or a bug, else 0, never 1 for a unit left (no failure, as a sync's: the Journal's "Synced · 1 change left as
     it was", the phone's words, its staged file still kept); with `--progress` its report comes whatever it took.
 - **peer_import.py**: an upload staged part by part, `state_dir/peer/import-<16 hex>/` (0700: `file.caracole` and
   `open.json`, 0600), one at a time, each part 8 MiB at most and the next one, 8 GiB in all; one untouched an hour is
@@ -1071,8 +1071,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 
 ### stamps.py
 
-- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one (`shown`, in UTC;
-  `local=True`, the Requests tab's, in the server's zone, named).
+- How caracole stores a time (ISO 8601 UTC to the second, a naive time is UTC) and shows one: `shown`, in UTC, where
+  a command says it (the to-do page, a command's output, logs); `said` and `said_day`, "3 Dec, 14:05" and "3 Dec" in
+  the server's zone, the year only when it isn't now's, in a sentence a page shows (the Journal, the Sites tab, a
+  song's marks, a refusal), the pages' one form (rows.js `caracoleSaid`); the phone's `core.web.Dates` is held to
+  them by vectors/web/dates.jsonl.
 - A stored time missing or unreadable is older than any (`before`).
 - The standard library alone.
 

@@ -207,7 +207,7 @@ def test_a_site_read_more_recently_there_is_taken_and_counted(syncing):
     result, events = synced(here)
     assert result.exit_code == 0, result.output
     assert stage(events, "index") == [
-        ("running", "taking 1"), ("running", "Comparing with this database's indexes"),
+        ("running", "taking 1"), ("running", "Comparing with this database's catalogues"),
         ("running", "Backing up the database first"), ("running", "gtptabs.com"),
         ("running", "gtptabs.com · 1 sitemap"), ("done", "took 1 catalogue")]
     assert index_transfer.tab_counts(here.conn)["gtptabs"] == 2

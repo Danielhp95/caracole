@@ -281,7 +281,7 @@ def test_the_songbooks_tab_lists_each_songbook_with_its_counts(serve, cfg, libra
         assert page.js("document.querySelector('#tab-songbooks').getAttribute('aria-selected')") == "true"
         assert page.js(f"{SHOWN}('#songbooks')") and not page.js(f"{SHOWN}('#list')")
         books = page.js(BOOKS)
-        day = r"made \d{2}/\d{2}/\d{2}"
+        day = MADE_DAY
         assert [b[0] for b in books] == ["Campfire", "Road trip"]
         assert re.fullmatch(r"3 songs · 1 without a sheet · " + day, books[0][1]), books
         assert re.fullmatch(r"1 song · " + day, books[1][1]), books
@@ -967,7 +967,7 @@ def test_a_make_that_fails_keeps_its_songbook_says_why_and_gives_the_picks_back(
         assert page.wait(f"{STATUS} === 'Made·Open songbook'", timeout=20), page.js(STATUS)
         assert page.js(TITLES) == ["Hysteria", "Creep"] and page.js(f"{SHOWN}('#songbooks .book .add-song')")
         assert page.js("document.querySelectorAll('#songbooks .book .set-line .grip:not([disabled])').length") == 2
-        assert re.fullmatch(r"2 songs · 1 without a sheet · made \S+", page.js(BOOKS)[2][1]), page.js(BOOKS)
+        assert re.fullmatch(r"2 songs · 1 without a sheet · " + MADE_DAY, page.js(BOOKS)[2][1]), page.js(BOOKS)
     assert [b.name for b in books_toml(cfg)] == ["Campfire", "Road trip", "Brand new"]
 
 
@@ -1128,6 +1128,13 @@ def made_on(monkeypatch, day):
 
 
 WIDE_DAYS = pytest.mark.parametrize("day", ["2026-11-26", "2026-11-30"])
+# A songbook's "made" day as the pages say a day (rows.js caracoleDay): "26 Nov", its year when not this one's.
+MADE_DAY = r"made \d{1,2} [A-Z][a-z]{2}(?: \d{4})?"
+
+
+def made_said(day: str) -> str:
+    on = datetime.fromisoformat(day)
+    return f"made {on.day} {on:%b}" + ("" if on.year == datetime.now().year else f" {on.year}")
 
 
 # Each songbook line's meta: its height, and what two of its lines are.
@@ -1146,7 +1153,7 @@ def test_a_songbooks_line_is_as_tall_whatever_its_counts_and_day_say(serve, cfg,
     conn.commit()
     url, _ = serve(Fake(cfg))
     phone = size[0] < 900
-    made = f"made {day[8:10]}/{day[5:7]}/{day[2:4]}"
+    made = made_said(day)
     with opened(tmp_path, *size) as page:
         page.open(url + ("#tab=songbooks" if phone else CAMPFIRE))
         assert page.js(BOOKS)[0] == ["Campfire", f"5 songs · 3 without a sheet · {made}"]
@@ -1174,13 +1181,14 @@ def test_a_songbooks_meta_reads_as_one_text_but_draws_its_counts_and_day_apart(s
     url, _ = serve(Fake(cfg))
     with opened(tmp_path, *size) as page:
         page.open(url + "#tab=songbooks")
-        assert page.js(BOOKS) == [["Campfire", "3 songs · 1 without a sheet · made 26/11/26"],
-                                  ["Road trip", "1 song · made 26/11/26"]]
+        made = made_said("2026-11-26")
+        assert page.js(BOOKS) == [["Campfire", f"3 songs · 1 without a sheet · {made}"],
+                                  ["Road trip", f"1 song · {made}"]]
         parts = page.js("Array.from(document.querySelectorAll('#songbooks .book-line')).map((b) =>"
                         " Array.from(b.querySelectorAll('.book-meta > span:not(.visually-hidden)')).map((s) =>"
                         " [s.textContent, getComputedStyle(s).display, getComputedStyle(s).whiteSpace]))")
-        assert parts == [[["3 songs · 1 without a sheet", "block", "nowrap"], ["made 26/11/26", "block", "nowrap"]],
-                         [["1 song", "block", "nowrap"], ["made 26/11/26", "block", "nowrap"]]]
+        assert parts == [[["3 songs · 1 without a sheet", "block", "nowrap"], [made, "block", "nowrap"]],
+                         [["1 song", "block", "nowrap"], [made, "block", "nowrap"]]]
 
 
 def test_a_song_fetched_from_the_library_shows_with_its_sheet_in_its_songbooks(serve, cfg, library, tmp_path):

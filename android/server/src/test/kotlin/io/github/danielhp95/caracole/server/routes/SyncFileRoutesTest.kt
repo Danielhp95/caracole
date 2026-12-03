@@ -262,11 +262,11 @@ class SyncFileRoutesTest {
         assertEquals(gives, taken, "${job.outcome}")
         assertTrue(taken > 0, "the file gives more than the one skipped: $answer")
         val line = io.github.danielhp95.caracole.server.jobs.JobViews.line(job)
-        assertEquals("waiting" to "Shared · 1 change left as it was", line.tone to line.text)
+        assertEquals("waiting" to "Synced · 1 change left as it was", line.tone to line.text)
         val outcome = io.github.danielhp95.caracole.server.jobs.Outcomes.outcome(job, line, null, null)
         val changes = if (taken == 1) "1 change" else "$taken changes"
         assertEquals(io.github.danielhp95.caracole.server.jobs.Outcome(
-            "waiting", "Shared", "$changes taken. 1 change left as it was.",
+            "waiting", "Synced", "$changes taken. 1 change left as it was.",
             io.github.danielhp95.caracole.server.jobs.Outcomes.COMPARE_AGAIN), outcome)
         // The record's sentence shape, the computer's for its import of 3 taken and 1 left.
         val record = Corpus.records("web/outcome.jsonl").single {

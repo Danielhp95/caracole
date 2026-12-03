@@ -22,7 +22,7 @@ class HarpTabsRunner(val parts: PhoneParts) : CommandRunner {
         }
         if ("--budget" in o && "--index" !in o) throw CommandExit(2, "--budget goes with --index")
         if (artist == null) {
-            throw CommandExit(2, "caracole harptabs reads harptabs.com's index and tabs on the computer: on the phone, " +
+            throw CommandExit(2, "caracole harptabs reads harptabs.com's catalogue and tabs on the computer: on the phone, " +
                                  "give --artist")
         }
         parts.database.writeBlocking { db ->

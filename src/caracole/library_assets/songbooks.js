@@ -19,9 +19,6 @@
   }
   if (!panel || !tabBooks || !tabs) return;
   const listOf = (value) => (Array.isArray(value) ? value : []);
-  // A day as songbook_section.py gives it, "2026-10-18", as the pages write one: dd/mm/yy.
-  const dayOf = (text) => String(text).replace(/^(\d{4})-(\d{2})-(\d{2})$/,
-    (all, y, m, d) => d + "/" + m + "/" + y.slice(2));
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -168,7 +165,7 @@
   // A songbook's counts, then its day (made, or not): the list draws them a line each.
   const metaOf = (b) => [[plural(Number(b.songs) || 0, "song"),
     Number(b.missing) ? b.missing + " without a sheet" : ""].filter(Boolean).join(" · "),
-  b.changed ? "made " + dayOf(b.changed) : b.failed ? "not made" : b.pending ? "on its way" : "not made yet"];
+  b.changed ? "made " + caracoleDay(b.changed) : b.failed ? "not made" : b.pending ? "on its way" : "not made yet"];
   const gone = new Set();  // what a change left on the page, until your next click or key: nothing moves meanwhile
   const sweep = () => {
     if (!gone.size) return;

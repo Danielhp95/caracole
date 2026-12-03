@@ -264,7 +264,7 @@ def test_a_song_with_lyrics_has_it_folded_under_its_foot(able, live, lyrics, bro
     assert browser.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); "
                       "const prev = p.previousElementSibling; "
                       "return [p.open, !!prev && prev.matches('.foot'), p.querySelector('summary').textContent]; })()"
-                      ) == [False, True, "Lyrics under another name…"]
+                      ) == [False, True, "Lyrics under another name"]
     reads = len([t for t in posted.read if t.startswith("/api/lyrics/search")])
     assert reads == 0  # folded: nothing read until it is opened
     browser.click(f"{card} {PANEL} > summary")
@@ -722,7 +722,7 @@ def test_a_double_press_of_use_these_or_clear_the_pick_sends_one_post(able, live
 
 @pytest.mark.parametrize("width", [390, 1280])
 def test_nothing_in_an_open_card_sticks_out_of_it_its_sheet_forms_included(able, live, lyrics, tmp_path, width):
-    # The card of a song with no human sheet shows Sheet from a YouTube video's form and Sheet from an audio file…'s,
+    # The card of a song with no human sheet shows Sheet from a YouTube video's form and Sheet from an audio file's,
     # whose class the "+"'s dialog shares: none of the dialog's box may land on it. (The card's head is left out: in
     # place it is hidden, and its name is cut short with an ellipsis, its text wider than the box that clips it.)
     base, _, _ = live

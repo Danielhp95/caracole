@@ -266,7 +266,7 @@ It is rows.js's, shared by both pages:
 
 ### Songs gone, and the page's tabs
 
-- select.js knows only the songs the page was loaded with, less those gone since: a line offers Add to a songbook…
+- select.js knows only the songs the page was loaded with, less those gone since: a line offers Add to a songbook
   for those alone.
 - Remove, the owner's ask of 2026-11-26 from the phone ("the tile should dissapear"; the line stayed until a reload,
   as tall as its open card, which a phone's app never does), and the ruling after it, one line waits:
@@ -328,21 +328,21 @@ It is rows.js's, shared by both pages:
 - One flow on both devices, written once in library_assets/ (sync.js, sync-words.js, sync-sheet.html, sync-panel.html,
   sync.css; the plan: docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4–3.7, §9), served byte for byte by
   caracole serve and the phone; `WebControls.sync` says which page has what:
-  - `"tab"`, caracole serve's: the Sync tab, its three panels (Sync with a server: the address remembered, Test, the
+  - `"tab"`, caracole serve's: the Sync tab, its three panels (Sync with a computer: the address remembered, Test, the
     last sync, Sync; Export; Import a file) and the sheet;
   - `"sheet"`, the phone's (`ServerControls.sync`): the sheet alone, which the app's sync button opens; None, neither.
 - The sheet (`<dialog id="sync-sheet">`, `data-view` what, conflict, going, done) opens from the tab's buttons and
   from the address: `#sheet=sync`, `#sheet=export`, `#sheet=import`, taken out once open; `#tab=sync` on a page with no
   Sync tab is `#sheet=sync` (outcome.py's Compare again).
 - **What to sync**: it compares as it opens (`POST /sync/compare`, or `/sync/import/compare` for a file), then the three
-  parts, Library, Songbooks and Site indexes, ticked, each with what waits in it, and above them ↓ to take, ↑ to give,
+  parts, Library, Songbooks and Site catalogues, ticked, each with what waits in it, and above them ↓ to take, ↑ to give,
   ⚠ changed on both, counted in the parts ticked as `peer_sync.in_scope` counts them for `POST /sync/apply` (sync.js
   `inScope`, with `_removes`: a song a songbook lists comes along with Songbooks, but a removal of it is the
   library's), and the chips Compared, Your choice and the parts. A part a file doesn't hold: "Not in this file".
   A removal there of a song this side gives (proposed so, or a conflict chosen here) is that answer, never to take
   (sync.js `answeredByItsSong`, `peer_sync.answered_by_its_song`'s, held to kept.jsonl's cases by test_sync_sheet.py),
   counted again once its song is chosen there.
-  With a caracole of another schema, Site indexes says why none goes, in the server's words (the comparison's
+  With a caracole of another schema, Site catalogues says why none goes, in the server's words (the comparison's
   `indexes_skipped`), there alone: the done view adds nothing of it, and it is no failure.
 - **A card for each conflict** in those parts: its two documents (`GET /api/sync/unit`, once a card; a file's read from
   the file) told apart by sync-words.js's `differ`, this device on the left; a button for each side, named for it
@@ -386,7 +386,7 @@ It is rows.js's, shared by both pages:
   of its own (`indexes` "Indexes not brought up to date", `pages` "Pages not brought up to date"). The Journal's outcome
   agrees with that title for any sync that took or gave changes and then failed, whatever stage (the give or one of its
   pushes, the agreement, the pages, the indexes) or the server stopping it: what was shared first, then the failure
-  ("Failed" where the job failed, "Shared" waiting where it is done but a stage failed, "Interrupted", which ends
+  ("Failed" where the job failed, "Synced" waiting where it is done but a stage failed, "Interrupted", which ends
   "Compare again to finish.", the action its entry offers, `INTERRUPTED_SYNC_RAN`, never Try again's; a take's and a
   pull's and a merge of the phone's index pages, which offer none, send the owner to the other side,
   `INTERRUPTED_TAKE_*`, `INTERRUPTED_PULL_*`, `INTERRUPTED_MERGE_*`), the count of what was given said once (a give
@@ -396,7 +396,7 @@ It is rows.js's, shared by both pages:
   (the report's `indexes_skipped`, commands/peer.py's and SyncEngine's) are its indexes row, "Indexes not synced". The
   headline's tone is the one its sides share, none when they differ. Sending a file says both numbers in the size's
   unit (sync-words.js `sizeOf`, "1.5 of 2.1 GB", the phone's `Sizes.of`).
-- **Export**: `GET /api/sync/sizes`, the parts with their sizes, Site indexes unticked; `POST /sync/export`, then the
+- **Export**: `GET /api/sync/sizes`, the parts with their sizes, Site catalogues unticked; `POST /sync/export`, then the
   file's link (`a[download]` to `api/sync/export?export=ID`), clicked once by the page: the browser saves it, the
   phone's `DownloadListener` shares it; clicked again it says the file was sent once (caracole serve answers 404
   after). **Import a file**: `#sync-file` (`accept=".caracole,.sqlite"`, the phone's picker), sent in parts of 8 MiB,
@@ -547,14 +547,14 @@ It is rows.js's, shared by both pages:
     the tab)", are its name, its hover's popover and a tap's, and `.card-close`; `aria-hidden` and the key and close
     tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts (chips, `div.facts`: the
     transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
-    tapTip's, rows.js `dayShort`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
+    tapTip's, rows.js `caracoleDay`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
     2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
-    songbook…, Remove a red trash bin "Remove <title>…", touching; no ⋯ and no info.json; at its end `.foot-sites`,
+    songbook, Remove a red trash bin "Remove <title>", touching; no ⋯ and no info.json; at its end `.foot-sites`,
     every site's mark, 22 px (its letters 10 px), in its state's look, each a tapTip of its words, its target 22 px
     wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
     card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
     at 320: card.js `sitesOf`),
-    Lyrics under another name… (served), the Files group (never info.json), Elsewhere, Progressions
+    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions
     (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,

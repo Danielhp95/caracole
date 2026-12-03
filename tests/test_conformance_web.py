@@ -778,8 +778,8 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
           "Done, somehow"]),
         (queued_job("Search LaCuerda for “de musica ligera”", _jobs.LACUERDA_SEARCH + "de-ligera-musica",
                     _jobs.lacuerda_search_steps("de musica ligera", auto=True)),
-         ["Searched: LaCuerda has 3 songs for “de musica ligera”, in the index.",
-          "Found already: “de musica ligera” is in your library or LaCuerda's index. No ask sent.",
+         ["Searched: LaCuerda has 3 songs for “de musica ligera”, in the catalogue.",
+          "Found already: “de musica ligera” is in your library or LaCuerda's catalogue. No ask sent.",
           "Nothing found: LaCuerda has no song for “de musica ligera”.",
           "Not searched: this hour's 20 automatic searches are spent. Ask LaCuerda asks anyway."]),
         (queued_job("Read the page of Bob Dylan on harptabs.com", _jobs.HARPTABS_ARTIST + "/artist/bob-dylan",
@@ -1152,7 +1152,7 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
                        ("index-merge", {"merge": ("done", "merged 12 pages: ug, lacuerda")}),
                        ("import", {"check": ("done", "2 differences with Desk's file"), "take": ("done", "took 1"),
                                    "render": ("done", ""), "agree": ("done", "12 units the books agree on, 1 kept here"),
-                                   "index": ("done", "1 index merged")})):
+                                   "index": ("done", "1 catalogue merged")})):
         first = next(iter(done))
         jobs += [
             (f"{kind}, queued", peer_job(kind, "queued"), None, 0, None, None),
@@ -1407,7 +1407,7 @@ def test_outcome_jsonl_is_what_the_requests_tab_says_of_each_job():
         assert {f"{waits} until tonight.", f"{waits} until 2026-11-04 11:30 UTC."} <= {
             reason.partition(". ")[2] for reason in reasons}, name
     assert {"Ready", "Not found", "Not fetched yet", "Needs your pick", "Failed", "Cancelled", "Interrupted",
-            "Removed", "Shared", "Taken", "Merged"} <= words
+            "Removed", "Synced", "Taken", "Merged"} <= words
     assert any(r["out"]["outcome"] and r["out"]["outcome"]["also"] for r in records)
     check(WEB / "outcome.jsonl", jsonl([tables, *records], corpus="web/outcome", made_by=MADE_BY))
 

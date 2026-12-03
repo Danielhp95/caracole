@@ -7,7 +7,7 @@ package io.github.danielhp95.caracole.core.sync.file
 class FileError(message: String) : Exception(message) {
     companion object {
         const val NOT_A_FILE =
-            "That isn't a file caracole exported: a .caracole file, or an index from caracole index export."
+            "That isn't a file caracole exported: a .caracole file, or site catalogues from caracole index export."
         const val OWN_EXPORT = "That file is this library's own export: a library takes nothing from itself. " +
             "caracole backup keeps copies of the computer's database to go back to."
 

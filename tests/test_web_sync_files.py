@@ -561,7 +561,7 @@ def test_sync_on_an_import_queues_peer_import_of_its_folder_and_its_view_is_a_sy
     assert load_overrides(studio.cfg.overrides_file).version[override_key(CREEP)] == "key=Gm&capo=0"  # kept
     assert CREEP_UNIT in sync.kept_of(studio.conn, desk.id())
     polled = json.loads(get_json(studio.app, f"/jobs.json?jobs={job.id}").body)["jobs"][0]
-    assert polled["line"]["text"] == "Shared"
+    assert polled["line"]["text"] == "Synced"
     assert polled["outcome"]["taken"] == [WONDERWALL_UNIT]
     report = polled["outcome"]["report"]
     assert report["with"] == {"name": "Desk", "kind": "file", "address": None}
@@ -588,14 +588,14 @@ def test_an_import_that_left_a_unit_says_what_it_shared_and_left_as_the_phones_d
     (job,) = studio.app.queue.snapshot()
     assert job.state == "done", [s.output for s in job.steps]
     polled = json.loads(get_json(studio.app, f"/jobs.json?jobs={job.id}").body)["jobs"][0]
-    assert polled["line"] == {"tone": "waiting", "text": "Shared · 1 change left as it was",
+    assert polled["line"] == {"tone": "waiting", "text": "Synced · 1 change left as it was",
                               "link": None, "details": f"#tab=requests&job={job.id}"}
     assert polled["outcome"]["taken"] == [CREEP_UNIT] and [u for u, _ in polled["outcome"]["left"]] == [
         WONDERWALL_UNIT]
     journal = json.loads(get_json(studio.app, f"/requests.json?open={job.id}").body)
     (shown,) = [r for g in journal["groups"] for r in g["requests"] if r["id"] == job.id]
     assert (shown["state"], shown["says"], shown["reason"]) == (
-        "done", {"tone": "waiting", "text": "Shared"}, "1 change taken. 1 change left as it was.")
+        "done", {"tone": "waiting", "text": "Synced"}, "1 change taken. 1 change left as it was.")
     assert [(a["label"], a.get("href")) for a in shown["actions"]] == [(COMPARE_AGAIN.label, COMPARE_AGAIN.href)]
     output = [line for step in shown["output"]["steps"] for line in step.get("lines", ())]
     assert "Left as it was: Oasis - Wonderwall: the file names it but doesn't hold it: it was left out as it was " \

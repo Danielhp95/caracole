@@ -333,7 +333,7 @@ internal object LookupForms {
             throw Refused(400, "Not an artist", "Which artist? The form names no harptabs artist page.")
         }
         val named = database.read { db -> SiteSearch.harptabsArtist(db, path) }
-            ?: throw Refused(404, "No such artist", "harptabs' index has no such artist.")
+            ?: throw Refused(404, "No such artist", "harptabs' catalogue has no such artist.")
         return LookupAsk(spec("Read ${named.artist}'s page on harptabs", JobCommands.HARPTABS_ARTIST + path,
                               JobCommands.harptabsArtistSteps(path, named.artist),
                               display = "${named.artist} on harptabs"), QUEUE_FULL)
@@ -364,7 +364,7 @@ internal object LookupForms {
                                           "Your library or LaCuerda's catalogue has “$q” already: no search needed.")
             said.state == "asked" -> throw Refused(409, "Searched already",
                                                    "LaCuerda was asked for “$q” within 30 days: its answer is in the " +
-                                                       "index.")
+                                                       "catalogue.")
             said.state == "spent" -> throw Refused(429, "Not now",
                                                    "LaCuerda turned us back, or no more asks this hour. Ask again " +
                                                        "later.")

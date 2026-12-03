@@ -29,13 +29,26 @@ RULES: dict[str, tuple[str, tuple[str, ...]]] = {
     "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
     "journal": (r"\bRequests tab\b|\bYour requests\b|\bSee requests\b|^Requests$",
                 PAGES + ("src/caracole/commands/peer.py",)),
-    "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b", PAGES),
-    "catalogues": (r"\b(?:site|sites'|the|offline) indexes\b|\bIndex(?:es|ed)\b|\b(?:its|UG's|LaCuerda's) index\b"
-                   r"|\bin index\b(?!\.html)|\bindex (?:empty|in part|pages)\b|\bno index is\b|Import indexes",
-                   PAGES + ("src/caracole/get.py", "src/caracole/sites.py", "src/caracole/commands/peer.py",
-                            "android/core/src/main/kotlin/**/lookup/LookupWords.kt")),
+    "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b|^Shared$"
+             r"|\bSharing logs\b|\bnext share\b", PAGES + ("android/core/src/main/kotlin/**/core/sync/**/*.kt",)),
+    "catalogues": (r"\b(?:site|sites'|the|its|offline) indexes\b|\bIndex(?:es|ed)\b|(?:\bits|'s|s') index\b(?! export)"
+                   r"|\b(?:in|to|the) index\b(?!\.html)|\bindex (?:empty|in part|pages|is)\b|\bno index is\b"
+                   r"|Import indexes|\ban index from\b|^index is |'s indexes\b|\bof indexes\b",
+                   PAGES + ("src/caracole/get.py", "src/caracole/sites.py", "src/caracole/search.py",
+                            "src/caracole/ug/link.py", "src/caracole/peer_file.py", "src/caracole/peer_sync.py",
+                            "src/caracole/commands/peer.py",
+                            "android/core/src/main/kotlin/**/lookup/LookupWords.kt",
+                            "android/core/src/main/kotlin/**/lookup/sites/*.kt",
+                            "android/core/src/main/kotlin/**/core/sync/**/*.kt",
+                            "android/core/src/main/kotlin/**/core/lacuerda/LaCuerda.kt",
+                            "android/core/src/main/kotlin/**/core/ug/UgLinks.kt")),
     "scribe": (r"(?i)\bscribe\b", SAID),
+    "labels": (r"Open Library|Back to the library|^Keep them$", SAID),
 }
+
+# The strings.xml texts that may end in "…": each says work in progress, never a button's label.
+IN_PROGRESS = {"opening_open", "opening_update", "opening_start", "opening_draw", "working", "backup_working",
+               "backup_restoring", "backup_exporting"}
 
 _ATTRIBUTES = ("aria-label", "title", "placeholder", "alt")
 
@@ -173,3 +186,13 @@ def test_said_reads_strings_not_comments_or_docstrings(tmp_path: Path) -> None:
     assert hits("a.py", '"""The logbook."""\n# logbook\nX = f"in the {where} logbook"\n') == [3]
     assert hits("a.kt", '// the book\nval s = "the book"\n') == [2]
     assert hits("a.html", '<!-- logbook -->\n<a title="logbook">x</a>\n') == [2]
+
+
+def test_no_label_ends_in_an_ellipsis() -> None:
+    strings = ROOT / "android/app/src/main/res/values/strings.xml"
+    if not strings.is_file():
+        pytest.skip("no android/ in this tree")
+    text = re.sub(r"<!--.*?-->", "", strings.read_text(encoding="utf-8"), flags=re.S)
+    ending = {m.group(1) for m in re.finditer(r'<string name="([^"]+)"[^>]*>(.*?)</string>', text, flags=re.S)
+              if m.group(2).strip().endswith("…")}
+    assert ending - IN_PROGRESS == set(), sorted(ending - IN_PROGRESS)

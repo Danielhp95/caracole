@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * What the app says and decides of the site catalogues (CataloguesRunner's job, Settings' row and the first start's
@@ -84,8 +85,10 @@ object SiteCatalogues {
         }
     }.maxOrNull()
 
-    /** [at]'s day in UTC as "3 Nov 2026", English months from core.catalogues' table. */
-    fun day(at: Instant): String = date(Named(0, at))
+    /** [at]'s day as the pages say one, "3 Nov", its year only when it isn't this one, in the phone's time
+     * (core.catalogues' date, core.web.Dates). */
+    fun day(at: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+        date(Named(0, at), now, zone)
 
     /** How old a time is, as Settings says it: today, then days to 13, weeks to 8, months (of 30 days) to 11, years. */
     enum class Unit { TODAY, DAYS, WEEKS, MONTHS, YEARS }

@@ -95,7 +95,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         Route("POST", "/sync/compare", "compare with the computer", post = PostAnswer { _, form -> compare(form) }),
         Route("GET", "/api/sync/unit", "a compared unit's two documents", scriptOnly = true,
               get = GetAnswer { request -> unit(PyUrl.query(request.target)) }),
-        Route("GET", "/api/sync/indexes", "each site's index here: its newest read and its tabs",
+        Route("GET", "/api/sync/indexes", "each site's catalogue here: its newest read and its tabs",
               get = GetAnswer { indexes() }),
         Route("POST", "/sync/apply", "take and give what a comparison found", limit = APPLY_LIMIT,
               post = PostAnswer { _, form -> apply(form) }),

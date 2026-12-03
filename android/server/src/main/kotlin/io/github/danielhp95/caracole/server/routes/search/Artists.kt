@@ -68,7 +68,7 @@ internal class Artists(private val db: Db, private val enabled: Set<String>, pri
     /** search_routes.api_harptabs_artist: by their page's [path] (`artist/<number>/<slug>`). */
     fun harptabs(path: String): Answered {
         val named = (if (isArtistPath(path)) SiteSearch.harptabsArtist(db, path) else null)
-            ?: return Answered(404, obj("error" to "harptabs' index has no such artist."))
+            ?: return Answered(404, obj("error" to "harptabs' catalogue has no such artist."))
         val read = db.one("SELECT 1 FROM harptabs_artists WHERE path = ?", path) { true } ?: false
         val songs = Songs.list(db)
         val rows = Rows(db, songs, cards, forms, enabled)

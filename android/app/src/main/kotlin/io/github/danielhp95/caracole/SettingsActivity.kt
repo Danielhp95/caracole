@@ -42,7 +42,7 @@ import java.time.Instant
  * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
  * page's sync sheet at that flow, MainActivity's [MainActivity.SHEET]), the text size a pinch left, with Reset, and
  * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
- * 2026 · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov 2026 · …"), else of
+ * · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of
  * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
  * is tapped, then queues CataloguesRunner's job and says its line as it goes ([followCatalogues]); a job a metered
  * network stopped is asked about ("52 MB on a metered network?") while the network is still metered, whoever queued
@@ -303,7 +303,7 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.open_library).visibility = if (mirror.manifest() != null) View.VISIBLE else View.GONE
     }
 
-    /** "Of 24 Nov 2026 · 3 weeks old", the catalogues imported last (or, neither imported nor synced, the newest
+    /** "Of 24 Nov · 3 weeks old", the catalogues imported last (or, neither imported nor synced, the newest
      * sitemap or listing read the phone's indexes hold); "From the computer · …", a sync's; "None yet"
      * (SiteCatalogues.fresh). */
     private fun showCatalogues() {

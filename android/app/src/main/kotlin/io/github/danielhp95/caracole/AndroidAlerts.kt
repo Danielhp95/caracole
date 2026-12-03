@@ -13,11 +13,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.danielhp95.caracole.core.health.Alerts
 import io.github.danielhp95.caracole.core.lookup.LookupWords
+import io.github.danielhp95.caracole.core.web.Dates
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Collections
-import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -87,7 +85,7 @@ class AndroidAlerts(context: Context) : Alerts {
         }
         val name = LookupWords.NAMES[provider] ?: provider
         val title = context.getString(R.string.alert_blocked, name)
-        val end = until?.let { context.getString(R.string.alert_cooling, SHOWN.format(it.atZone(ZoneId.systemDefault()))) }
+        val end = until?.let { context.getString(R.string.alert_cooling, Dates.said(it, Instant.now())) }
         val text = listOfNotNull(end, message.trim().takeIf { it.isNotEmpty() }).joinToString("\n")
         post(BLOCKED_ID + (provider.hashCode() and 0x3ff), title, text)
     }
@@ -139,8 +137,6 @@ class AndroidAlerts(context: Context) : Alerts {
 
         private const val BLOCKED_ID = 1000
         private const val FAILED_ID = 2000
-
-        private val SHOWN = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ROOT)
 
         /** The alerts' channel, made once. */
         fun channel(context: Context) {
