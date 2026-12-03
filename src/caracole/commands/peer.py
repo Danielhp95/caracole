@@ -1094,7 +1094,7 @@ def _give_indexes(cfg, address: str, state, sites: list[str], said: _Said) -> li
             job = peer_push.wait_for(there, job_id, sleep=_sleep)
             if job["state"] != "done":
                 raise sync.PeerError(f"The caracole at {address} didn't merge the indexes given: its request "
-                                     f"{job_id} there ended {job['state']}, in its Requests tab.")
+                                     f"{job_id} there ended {job['state']}, in its Journal.")
             after = there.indexes()
     finally:
         path.unlink(missing_ok=True)

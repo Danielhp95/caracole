@@ -763,7 +763,7 @@ function progress(job) {
          + (running ? "; still getting: " + running.label.toLowerCase() : "") : "Done.");
   } else if (job.active) {
     said(job.state === "queued" ? "Waiting for the one before…" : (running ? doing(running) : "Working…"));
-  } else if (job.state === "cancelled") {  // in the Requests tab, before it ran
+  } else if (job.state === "cancelled") {  // in the Journal, before it ran
     said("Cancelled before it ran. Look it up again to get it.");
   } else {
     const failed = job.steps.filter(s => s.detail && s.state !== "done").map(s => s.label + ": " + s.detail);

@@ -423,6 +423,8 @@ def test_several_requests_show_as_one_short_list(serve, cfg, conn, tmp_path):
     assert "3 requests" in tray.group(1) and 'href="#tab=requests"' in tray.group(1)  # Journal: the Requests tab
     # One Journal link, the list's own: its lines say how each goes, and the cards link their details.
     assert tray.group(1).count(">Journal<") == 1 and "job=" not in tray.group(1)
+    # The tray is the Journal's, to a screen reader too.
+    assert 'aria-label="Journal"' in tray.group(0)[:80]
     # The lines in the list aren't read out a second time: the cards' are.
     assert 'role="status"' not in tray.group(1)
     # Folded, on a desktop too: a pill in the corner, over no card.

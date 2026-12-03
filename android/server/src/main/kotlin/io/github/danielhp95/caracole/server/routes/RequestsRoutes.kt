@@ -49,7 +49,7 @@ import java.time.ZoneId
 class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant.now() },
                      val zone: () -> ZoneId = { ZoneId.systemDefault() }) : RouteModule {
     override val routes: List<Route> = listOf(
-        Route("GET", "/requests.json", "the Requests tab's requests, for the page's script (open)", scriptOnly = true,
+        Route("GET", "/requests.json", "the Journal's requests, for the page's script (open)", scriptOnly = true,
               get = GetAnswer { request -> requestsJson(PyUrl.query(request.target)["open"]) }),
         Route("POST", "/jobs/again", "a request over queued again (job)",
               post = PostAnswer { _, form -> again(form) }),

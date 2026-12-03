@@ -407,7 +407,7 @@ class SyncFileRoutes(
             "songbooks among them."
         const val GONE = "No such export here: it was sent once already, or made more than an hour ago, or another " +
             "made since, or caracole serve has restarted since. Export again."
-        const val WAITS = "That file waits to be imported: cancel its request in the Requests tab first."
+        const val WAITS = "That file waits to be imported: cancel its request in the Journal first."
         const val NOT_NAMED = "Which file? {\"import\": \"<its id>\"}, as POST /sync/import/open named it."
 
         /** peer_import.GONE: a staged file gone (left over an hour, or another chosen since). */

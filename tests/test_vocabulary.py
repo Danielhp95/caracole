@@ -27,6 +27,8 @@ PAGES = ("src/caracole/library_assets/*", "src/caracole/web/*", "src/caracole/li
 
 RULES: dict[str, tuple[str, tuple[str, ...]]] = {
     "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
+    "journal": (r"\bRequests tab\b|\bYour requests\b|\bSee requests\b|^Requests$",
+                PAGES + ("src/caracole/commands/peer.py",)),
 }
 
 _ATTRIBUTES = ("aria-label", "title", "placeholder", "alt")

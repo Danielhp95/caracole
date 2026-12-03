@@ -79,7 +79,7 @@ NO_PARTS = 'Which parts? {"parts": ["library", "songbooks", "indexes"]}, the lib
 BUSY = "Another export is being made: try again once it is."
 GONE = ("No such export here: it was sent once already, or made more than an hour ago, or another made since, or "
         "caracole serve has restarted since. Export again.")
-WAITS = "That file waits to be imported: cancel its request in the Requests tab first."
+WAITS = "That file waits to be imported: cancel its request in the Journal first."
 NOT_NAMED = 'Which file? {"import": "<its id>"}, as POST /sync/import/open named it.'
 FILE_GONE = peer_import.GONE
 _ID = re.compile(r"[0-9a-f]{16}")

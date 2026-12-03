@@ -2109,7 +2109,7 @@
       if (job && job.kind === "remove") return held(null);
       const going = el("a", "line-busy", "Removing…");
       going.href = "#tab=requests";
-      going.title = "See requests";
+      going.title = "See it in the Journal";
       return held(going);
     }
     if (server && s.status === "wanted") {
