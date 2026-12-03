@@ -353,6 +353,10 @@ It is rows.js's, shared by both pages:
   notification) is followed quietly (`caracoleLibrary.track`), never started again; the sheet opened meanwhile shows
   it. Once `POST /sync/apply` is sent its answer is followed whatever the sheet does meanwhile (`posting`: Escape, as
   Hide, only hides it).
+  Over while its sheet is closed, it is said at the foot (message.js, sync.js `showJob`): its changes left on both
+  sides (`W.bothSides`, kept.jsonl's `UNSETTLED`) with Choose, `#sheet=sync`, which compares afresh (the sync over
+  forgotten, as Done leaves it), else its line with Journal, `#tab=requests&job=<id>`; nothing while the sheet is
+  open, whose done view says it.
 - **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
   and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's
