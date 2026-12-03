@@ -226,11 +226,12 @@ and the usual release, under an hour once yt-dlp has one:
 1. Run `caracole serve` where the phone can reach it, on the LAN or the tailnet:
    `caracole serve --address 0.0.0.0` (see docs/usage.md). It answers to any IP address. To use a name, add it
    with `--allow-host`.
-2. On the phone, open Settings (the first start opens it). Type the address, for example
+2. On the phone, open Settings (the first start opens it), at its **Computer** card. Type the address, for example
    `http://192.168.1.20:8737`. Without a scheme, `http://` is assumed. An IPv6 address goes in brackets when it
    has a port (`[fd7a:115c::1]:8737`); typed without them, the app adds them.
 3. Tap **Sync** (it opens the same sheet as the bar's sync button, which compares first and says what went wrong:
-   nothing answering at the address, say; with no address it says so in place), or the bar's sync button
+   nothing answering at the address, say; with no address it says "Type the computer's address first." in place),
+   or the bar's sync button
    ([below](#sync-from-the-phone)).
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
@@ -274,8 +275,8 @@ size goes from 50% to 250%, in steps of 5%, where 100% is the size Android's own
 The text grows or shrinks, and on the library page so do a song's buttons, its line's height, its card's tiles,
 an artist's band and the search bar's buttons, until a song's line fills the screen's width (about 215% on a phone
 412 dp wide): from there the text grows on, each title cut shorter, and the line stays one row with its key on the
-screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings shows it ("Text size: 120%"), and
-**Reset** sets it back to 100%. A sheet's own **Aa** still works, and the two multiply.
+screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings' **Text size** card shows it ("120%"),
+and **Reset** sets it back to 100%. A sheet's own **Aa** still works, and the two multiply.
 
 While the fingers are down, a small label near the top of the page shows the size ("135%"). At a limit it shows
 the limit ("250%", "50%"), so you can see why the text stopped growing. The label fades out about a second after the

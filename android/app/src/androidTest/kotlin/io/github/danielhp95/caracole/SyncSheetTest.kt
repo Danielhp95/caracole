@@ -144,7 +144,7 @@ class SyncSheetTest {
                 said = resumedSettings().findViewById<android.widget.TextView>(R.id.sync_said).text.toString()
             }
             record("blank", said)
-            assertEquals(Syncs.noAddress(), said)
+            assertEquals(context.getString(R.string.sync_no_address), said)
             assertFalse("the sheet stays shut", sheet.state().getBoolean("open"))
 
             // The address typed: the library screen comes back with the sheet, which compares.

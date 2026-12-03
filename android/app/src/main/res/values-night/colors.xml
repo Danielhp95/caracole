@@ -4,9 +4,14 @@
     <color name="bar">#5A2412</color>
     <color name="on_bar">#FFFFFF</color>
     <color name="background">#151312</color>
-    <color name="text">#ECE6E2</color>
-    <color name="muted">#A89F9A</color>
+    <color name="text">#EDEBE7</color>
+    <color name="muted">#AAA59C</color>
     <color name="status">#2A1D17</color>
     <color name="opening_track">#2A1D17</color>
     <color name="label_edge">#F0895C</color>
+    <color name="page">#131312</color>
+    <color name="surface">#1C1B1A</color>
+    <color name="border">#34322F</color>
+    <color name="border_strong">#4B4844</color>
+    <color name="on_accent">#1B0E07</color>
 </resources>

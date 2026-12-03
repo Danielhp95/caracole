@@ -490,10 +490,12 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
     }
 
-    /** Settings; with [askToNotify], asking to show notifications as it opens (SettingsActivity.ASK_TO_NOTIFY). */
-    private fun openSettings(askToNotify: Boolean = false) {
+    /** Settings; with [askToNotify], asking to show notifications as it opens (SettingsActivity.ASK_TO_NOTIFY); at
+     * [card] when one is named (SettingsActivity.CARD: "computer"). */
+    private fun openSettings(askToNotify: Boolean = false, card: String? = null) {
         offerState.settingsSeen()  // the offer's Not now needn't open it again
-        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.ASK_TO_NOTIFY, askToNotify))
+        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.ASK_TO_NOTIFY, askToNotify)
+                          .putExtra(SettingsActivity.CARD, card))
     }
 
     private fun menu(anchor: View) {
@@ -594,7 +596,7 @@ class MainActivity : Activity() {
     private fun act(link: AppLink) {
         when (link) {
             AppLink.Sync -> showSheet(SYNC)
-            is AppLink.Settings -> openSettings()  // its card: Settings in cards (Task 5.4)
+            is AppLink.Settings -> openSettings(card = link.card)
             AppLink.Catalogues -> Log.i(APP, "the site catalogues asked from the page: not yet answered")
         }
     }

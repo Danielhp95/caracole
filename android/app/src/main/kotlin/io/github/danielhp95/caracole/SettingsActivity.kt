@@ -5,14 +5,17 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -37,7 +40,9 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * The settings: caracole serve's address, the storage the copy takes, Sync (the library page's sync sheet at its sync
+ * The settings, under the pages' head (its arrow back to the library), in four cards by subject: the computer, offline,
+ * text size, your library ([CARD] opens at the computer's, its address focused). caracole serve's address, the storage
+ * the copy takes, Sync (the library page's sync sheet at its sync
  * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
  * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
  * page's sync sheet at that flow, [LibraryAt.EXTRA]), the text size a pinch left, with Reset, and
@@ -94,10 +99,12 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
         setContentView(R.layout.activity_settings)
         fitInsets()
         settings = Settings(this)
+        findViewById<TextView>(R.id.head_title).setText(R.string.settings)
+        findViewById<View>(R.id.back).setOnClickListener { finish() }
 
         address = findViewById(R.id.address)
         syncSaid = findViewById(R.id.sync_said)
@@ -120,7 +127,6 @@ class SettingsActivity : Activity() {
                 syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
             }
         })
-        findViewById<Button>(R.id.open_library).setOnClickListener { finish() }
 
         val wifi = findViewById<Switch>(R.id.wifi)
         wifi.isChecked = settings.syncOnWifi
@@ -148,7 +154,24 @@ class SettingsActivity : Activity() {
         chordsRemove.setOnClickListener { askToRemoveChords() }
         // The first start's Download (MainActivity), which queued the job and opened this screen: asked here, on top.
         if (savedInstanceState == null && intent.getBooleanExtra(ASK_TO_NOTIFY, false)) askToNotify()
+        if (savedInstanceState == null && intent.getStringExtra(CARD) == COMPUTER) atTheComputer()
     }
+
+    /** The computer's card scrolled to, its address focused with the keyboard up (the page's
+     * `/app/settings?card=computer`). */
+    private fun atTheComputer() {
+        val scroll = findViewById<ScrollView>(R.id.scroll)
+        scroll.post {
+            scroll.smoothScrollTo(0, findViewById<View>(R.id.card_computer).top)
+            if (address.requestFocus()) {
+                getSystemService(InputMethodManager::class.java).showSoftInput(address, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+    }
+
+    /** The system's dark theme: light status icons over the page's dark background. */
+    private fun night() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     override fun onResume() {
         super.onResume()
@@ -274,7 +297,7 @@ class SettingsActivity : Activity() {
     }
 
     /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with
-     * none, why nothing opens, in place ([Syncs.noAddress]). */
+     * none, why nothing opens, in place ("Type the computer's address first."). */
     private fun openSync() {
         if (address.text.toString().isNotBlank()) {
             syncSaid.visibility = View.GONE
@@ -282,7 +305,7 @@ class SettingsActivity : Activity() {
             return
         }
         syncSaid.visibility = View.VISIBLE
-        syncSaid.text = Syncs.noAddress()
+        syncSaid.text = getString(R.string.sync_no_address)
     }
 
     /** Android 13 and later show the notification of a sync that left conflicts, and the site catalogues' download's
@@ -293,14 +316,13 @@ class SettingsActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
     }
 
-    /** "Storage used: 41 MB", the copy of the computer's pages; Open the library once there is one. */
+    /** "The computer's pages on the phone · 41 MB", the copy a sync keeps. */
     private fun showStorage() {
         val mirror = Caracole.mirror(this)
         scope.launch {
             val bytes = withContext(Dispatchers.IO) { mirror.storageBytes() }
             storage.text = getString(R.string.storage, Syncs.size(this@SettingsActivity, bytes))
         }
-        findViewById<View>(R.id.open_library).visibility = if (mirror.manifest() != null) View.VISIBLE else View.GONE
     }
 
     /** "Of 24 Nov 2026 · 3 weeks old", the catalogues imported last (or, neither imported nor synced, the newest
@@ -559,15 +581,15 @@ class SettingsActivity : Activity() {
      * button in the Chords from audio section, after its hint: a debug build with :ml alone (BuildConfig.CHORDS_BENCH,
      * false in a release and in a debug build of another shell, and R8 drops this). */
     private fun addChordsBench() {
-        val backups = findViewById<Button>(R.id.backups)
-        val rows = backups.parent as android.view.ViewGroup
+        val hint = findViewById<View>(R.id.chords_hint)
+        val rows = hint.parent as android.view.ViewGroup
         val button = Button(this).apply {
             text = CHORDS_BENCH
             setOnClickListener {
                 startActivity(Intent().setClassName(this@SettingsActivity, "$PACKAGE.ChordsBenchActivity"))
             }
         }
-        rows.addView(button, rows.indexOfChild(findViewById(R.id.chords_hint)) + 1)  // in the Chords from audio section
+        rows.addView(button, rows.indexOfChild(hint) + 1)  // in the Chords from audio section
     }
 
     /** The debug build's YouTube bench (src/debug's YouTubeBenchActivity, the phone-youtube design's §4.2), a button
@@ -586,17 +608,14 @@ class SettingsActivity : Activity() {
     }
 
     private fun fitInsets() {
-        val bar = findViewById<View>(R.id.bar)
+        // No bar: the page's background under the status bar, the head below it.
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            bar.setPadding(bar.paddingLeft, sys.top + dp(10), bar.paddingRight, bar.paddingBottom)
-            root.setPadding(sys.left, 0, sys.right, maxOf(sys.bottom, ime.bottom))
+            root.setPadding(sys.left, sys.top, sys.right, maxOf(sys.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         /** The debug build's Chords bench row's words (ChordsBenchTest finds it by them). */
@@ -608,6 +627,10 @@ class SettingsActivity : Activity() {
 
         /** An extra: ask to show notifications as the screen opens (the first start's Download of the catalogues). */
         const val ASK_TO_NOTIFY = "io.github.danielhp95.caracole.ASK_TO_NOTIFY"
+
+        /** An extra: the card to open at; [COMPUTER] scrolls to the computer's and focuses its address. */
+        const val CARD = "io.github.danielhp95.caracole.CARD"
+        const val COMPUTER = "computer"
 
         private const val NOTIFY = 2
         private const val FOLLOW_MS = 400L

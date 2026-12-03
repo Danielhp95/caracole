@@ -39,8 +39,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); the bar's sync
-  button, the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
-  opens it at `#sheet=sync`, a blank address said in place, `Syncs.noAddress`, and Export and Import a file at theirs, the page's file input reaching
+  button, the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (four cards under the pages' head,
+  `screen_head.xml`, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
+  opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its line, Settings'
   last outcome and the bar's, `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
