@@ -91,7 +91,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (test_viewer_panels.py, test_viewer_shapes.py, test_viewer_sound.py).
 - **The settings** (page.py `_CONTROLS`' `#panel`; test_viewer_panels.py): the head (Settings, then Hide controls,
   `_FULL_OPEN`, and on a sheet Export PDF, `_EXPORT_ROW`, icons named and titled, Export's title the version in words,
-  `exportLink`; then ×), five sections under small headings (`.set`, `h3.set-head`: Text, Key, Show, Sound, Screen), a
+  `exportLink`; then ×), four sections under small headings (`.set`, `h3.set-head`: Text, Key, Show (Strum volume
+  last, `#sound-row`, its label `#vol-lab`), Screen); the head and the heading in view stay as the rows scroll
+  (sticky, `--panel-head`: viewer.js `panelHead`, the head's height, as the panel opens and on resize); a
   section none of whose rows shows hidden (viewer.js, after the volumes); Text first, one line (`#text-line`: the
   size's A−, `#fs-now` and A+ at the left, the theme's Auto, Light and Dark at the right, no label but the heading,
   each button 44 px; Export's command box goes before it, `_SHEET_CONTROLS`), so ⋯ shows on every sheet; Mode a menu (`#mode-pick`, the song's own

@@ -210,7 +210,7 @@ def mode(b: Browser, name: str) -> None:
 
 
 @in_chromium
-def test_the_settings_are_text_key_show_sound_and_screen_under_their_headings(tmp_path):
+def test_the_settings_are_text_key_show_and_screen_under_their_headings(tmp_path):
     with viewer(tmp_path, with_files(tmp_path, ZH).as_uri()) as b:  # Guitar Pro files, Chinese
         b.click("#more")
         guitar = b.js(SECTIONS)
@@ -218,10 +218,78 @@ def test_the_settings_are_text_key_show_sound_and_screen_under_their_headings(tm
         b.click("#more")
         bare = b.js(SECTIONS)
     assert guitar == [["Text", ["text-line"]], ["Key", ["capo-row", "mode-row"]],
-                      ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row"]],
-                      ["Sound", ["sound-row"]], ["Screen", ["awake-row"]]]
-    # No key, no capo: no Key section; the names' hint says why there are no numerals.
-    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["sound-row"]], ["Screen", ["awake-row"]]]
+                      ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row", "sound-row"]],
+                      ["Screen", ["awake-row"]]]
+    # No key, no capo: no Key section; the names' hint says why there are no numerals. Strum volume is Show's last
+    # row: no Sound section.
+    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle", "sound-row"]],
+                    ["Screen", ["awake-row"]]]
+    assert all("set-sound" not in html for html in (viewer_page._CONTROLS, viewer_page._SHEET_CONTROLS))
+
+
+# The settings' head and a heading where the panel is scrolled: their boxes, what the eye sees at the head's middle and
+# 2 px inside each of its ends (on the head, or a row over it), and the heading shown right under the head.
+STUCK = """(() => { const q = (s) => document.querySelector(s), panel = q('#panel'), head = q('#panel .ui-head');
+  const p = panel.getBoundingClientRect(), h = head.getBoundingClientRect(), mid = (h.top + h.bottom) / 2;
+  const points = [[(h.left + h.right) / 2, mid], [h.left + 2, mid], [h.right - 2, mid],
+                  [(h.left + h.right) / 2, h.top + 2], [(h.left + h.right) / 2, h.bottom - 2]];
+  const crossing = [...document.querySelectorAll('#panel .set')].filter((e) => e.getClientRects().length > 0)
+    .find((e) => e.getBoundingClientRect().top <= h.bottom + 1 && e.getBoundingClientRect().bottom > h.bottom + 1);
+  const under = [...document.querySelectorAll('#panel .set-head')].filter((e) => e.getClientRects().length > 0)
+    .find((e) => Math.abs(e.getBoundingClientRect().top - h.bottom) <= 1);
+  return {panel: p.top, top: h.top, bottom: h.bottom, onHead: points.map(([x, y]) => head.contains(document.elementFromPoint(x, y))),
+          under: under ? under.textContent : null, crossing: crossing ? crossing.querySelector('.set-head').textContent : null,
+          scrolled: panel.scrollTop, heads: [...document.querySelectorAll('#panel .set-head')]
+            .map((e) => [e.textContent, Math.round(e.getBoundingClientRect().top)])}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [PHONE, DESKTOP, {**DESKTOP, "height": 560}], ids=["phone", "desktop", "short"])
+def test_the_settings_head_and_the_heading_in_view_stay(tmp_path, size):
+    # The spec's 1.7: the panel's heading and its buttons stay as the rows scroll, no row over them or round them; the
+    # small heading whose rows are in view stays under it. A rail 800 px tall scrolls this sheet's settings 53 px
+    # alone, short of Show's rows: a window 560 px tall scrolls them there.
+    with viewer(tmp_path, with_files(tmp_path, ZH).as_uri(), **size) as b:
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
+        b.js("(() => { const p = document.getElementById('panel'); p.scrollTop = p.scrollHeight; })()")
+        end = b.js(STUCK)
+        # Show's rows filling the panel: its first row right under the head, the panel scrolled past its heading.
+        b.js("""(() => { const p = document.getElementById('panel'), h = p.querySelector('.ui-head');
+          const row = document.getElementById('roles');
+          p.scrollTop += row.getBoundingClientRect().top - h.getBoundingClientRect().bottom; })()""")
+        show = b.js(STUCK)
+    for seen in (end, show):
+        assert abs(seen["top"] - seen["panel"]) <= 1 and all(seen["onHead"]), (size, seen)
+    # Scrolled to its end: the heading under the head is the one whose rows are there (Screen's only where the
+    # panel scrolls that far), never a heading out of place.
+    assert end["under"] is not None and end["under"] == end["crossing"], (size, end)
+    if size["height"] != 800:
+        assert show["scrolled"] > 0 and show["under"] == "Show", (size, show)
+
+
+@in_chromium
+def test_the_headings_are_larger_and_darker(tmp_path):
+    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+        b.click("#more")
+        seen = b.js("""[...document.querySelectorAll('#panel .set-head')].filter((e) => e.getClientRects().length > 0)
+          .map((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).color])
+          .concat([[null, getComputedStyle(document.getElementById('panel-title')).color]])""")
+    title = seen.pop()[1]
+    assert seen and all(size == "12.5px" and colour == title for size, colour in seen), (seen, title)
+
+
+@in_chromium
+def test_strum_volume_is_a_row_of_show(tmp_path):
+    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+        b.click("#more")
+        seen = b.js("""(() => { const r = (id) => document.getElementById(id).getBoundingClientRect();
+          const lab = r('vol-lab'), vol = r('volumes');
+          return [document.getElementById('vol-lab').textContent, (lab.top + lab.bottom) / 2, (vol.top + vol.bottom) / 2,
+                  lab.right <= vol.left, document.getElementById('sound-row').closest('.set').id,
+                  document.getElementById('volumes').getAttribute('aria-labelledby')]; })()""")
+    assert seen[0] == "Strum volume" and abs(seen[1] - seen[2]) <= 2 and seen[3], seen  # on one line, the label first
+    assert seen[4:] == ["names-row", "vol-lab"], seen
 
 
 @in_chromium
@@ -537,7 +605,7 @@ def test_reset_everything_is_last_and_quiet(tmp_path):
           const shown = [...q('#panel').querySelectorAll('a[href], button, select')].filter((e) => e.getClientRects().length);
           const r = reset.getBoundingClientRect(), panel = q('#panel').getBoundingClientRect();
           return {last: shown[shown.length - 1] === reset, centred: Math.abs((r.left + r.right) - (panel.left + panel.right)) <= 2,
-                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#set-key-head')).color,
+                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#pinyin-hint')).color,
                   ruled: getComputedStyle(reset.parentElement).borderTopStyle === 'solid'}; })()""")
         b.click("#reset-all")
         after = [b.js(SHIFT), b.js("location.hash"), b.js(SAID)]

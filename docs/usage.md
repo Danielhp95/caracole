@@ -2233,8 +2233,9 @@ wrote.
 
 The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
-Capo and Key, on one line, say how you are playing the song now. With a capo, Key names the shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords
-it says how far ("F#m (+2)"). An auto sheet made from a YouTube video links the video.
+Capo and Key, on one line, say how you are playing the song now. With a capo, Key names the
+shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords it says how far ("F#m
+(+2)"). An auto sheet made from a YouTube video links the video.
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.
@@ -2298,7 +2299,8 @@ set to silent may stay silent.
 #### The settings
 
 The settings' head has **Hide controls** (four corners) and, on a sheet, **Export PDF** (an arrow
-into a tray, its tooltip naming the key and capo it exports), then ×. Under it are five sections.
+into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections. The head, and the heading of the section you are in, stay
+in view as the settings scroll.
 
 | Section | Setting | What it does |
 |---|---|---|
@@ -2310,7 +2312,7 @@ into a tray, its tooltip naming the key and capo it exports), then ×. Under it 
 | Show | **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
 | Show | **Guitar Pro tab ↗** | Only on a page whose list of versions has no Guitar Pro group (an auto sheet kept beside a human one): one row for each of the song's Guitar Pro files. With `caracole serve` the file opens in the browser; from the folder it downloads. |
 | Show | **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
-| Sound | **Strum volume** | How loud a chord sounds when you tap it, from off to loud. |
+| Show | **Strum volume** | Last in Show. How loud a chord sounds when you tap it, from off to loud. |
 | Screen | **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
 
 **Export PDF**, with `caracole serve`, downloads a PDF of the song as you play it now, on the

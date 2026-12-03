@@ -1204,8 +1204,8 @@
       level.appendChild(speaker(v));
       return level;
     }) : []);
-    // A section of the settings none of whose rows shows (Key on a piano with no key; Sound with neither a choice of
-    // instrument nor a strum) hides with its heading. A row is shown unless it is hidden, or marked `data-hint` (a
+    // A section of the settings none of whose rows shows (Key on a piano with no key)
+    // hides with its heading. A row is shown unless it is hidden, or marked `data-hint` (a
     // heading, a hint, words for a screen reader: page.py's markup), or every one of its own parts is either (a line
     // of controls, each hidden); a row a later pass adds counts so with no list here to change.
     const counts = (node) => !node.hidden && !("hint" in node.dataset);
@@ -2253,6 +2253,13 @@
     dock();
     layerHistory.sync(layers.length);  // an entry each, once this task is done
   };
+  // The settings' head's height as --panel-head on #panel (viewer.css): where a section's heading sticks under it as
+  // its rows scroll. Written as the panel opens and as the window changes (its buttons may wrap its title).
+  const panelHead = () => {
+    if (panel.hidden) return;
+    panel.style.setProperty("--panel-head", panel.querySelector(".ui-head").offsetHeight + "px");
+  };
+  window.addEventListener("resize", panelHead);
   // ``nested``: one that opens over another and leaves it open (Export PDF's question over the settings). On a phone
   // any other closes every one open first; from 900 px the rails (the settings, the key list) are one at a time, a
   // card and the versions list beside them.
@@ -2270,6 +2277,7 @@
     else if (which === ask) ask.showModal();
     else if (which === handle) fullScreen(true);
     else which.hidden = false;
+    if (which === panel) panelHead();
     slide(false);  // the bar it sits on
     restack();
     if (which !== handle) pauseScroll();  // full screen is for reading: a song scrolling by itself goes on

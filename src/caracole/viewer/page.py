@@ -1018,15 +1018,16 @@ def _words(text: str) -> list[str]:
 # The settings, top to bottom (the owner's pick of 2026-12-01, option A): the head, "Settings", then Hide controls
 # (``_FULL_OPEN``, full screen), on a sheet Export PDF (``_EXPORT_ROW``: served a link to the PDF, from a file a button
 # that unfolds the command under the head, ``_EXPORT_FILE``; the version's words in its title) and ×, each an icon
-# named and titled; four sections, each under a small heading: Key (Capo, a stepper with a Reset by its label while
+# named and titled; four sections, each under a small heading, which stays under the head while its rows are in
+# view (viewer.css, --panel-head): Text (the size and the theme), Key (Capo, a stepper with a Reset by its label while
 # its value differs; the easier capos and an instrument's easy keys; Mode, a menu of the modes, the song's own said
 # in it, what the mode played sounds like its title and description), Show (the chord names, Chords, + Numerals,
 # Numerals, why there are no numerals for a song with no key, and a switch for each thing on or off, a toggle button
 # pressed while it is on: Role colours, its legend in its title and description, All chord shapes, the strip's one
 # switch, the song's Guitar Pro files where the version list has no Guitar Pro group, ``_GUITAR_ROW`` after
 # ``_GUITAR_AFTER``, and on a sheet with Chinese its characters, Simplified or Traditional, each named in its own
-# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line: an
-# instrument's own pictures are the rail's, instruments.js), Screen (Keep the screen on, the minutes the screen stays on after
+# characters too, then Pinyin, then Strum volume, its label and four speakers on one line: the instrument is the
+# rail's Sheet for), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
 # draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
@@ -1141,10 +1142,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 """ + _GUITAR_AFTER + """<div id="hanzi-row" hidden><div class="seg" id="hanzi" role="group" aria-label="Chinese characters"><button type="button" id="hanzi-s" aria-pressed="true" aria-controls="sheet"><span>Simplified <span class="zh" lang="zh-Hans">简体</span></span></button>
 <button type="button" id="hanzi-t" aria-pressed="false" aria-controls="sheet"><span>Traditional <span class="zh" lang="zh-Hant">繁體</span></span></button></div></div>
 <div id="pinyin-row" hidden><button type="button" class="switch" id="pinyin-chip" aria-pressed="false" aria-controls="sheet" aria-describedby="pinyin-hint">Pinyin</button>
-<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div></div>
-<div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" data-hint id="set-sound-head">Sound</h3>
-<div class="duo" id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
-<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></div></div>
+<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div>
+<div class="duo" id="sound-row" hidden><span id="vol-lab">Strum volume</span><span class="seg icons" id="volumes" role="group" aria-labelledby="vol-lab" aria-describedby="strum-hint"></span><span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></div></div>
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>

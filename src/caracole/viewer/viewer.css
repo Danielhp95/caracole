@@ -718,9 +718,19 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .ui-head h2:focus { outline: none; }  /* where focus lands as it opens; not a control */
 .x { flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none;
   color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
-/* The settings (#panel): four sections under small headings (Key, Show, Sound, Screen: the owner's pick of
-   2026-12-01). Its head is "Settings", then its actions as icons, Hide controls and on a sheet Export PDF, then ×. */
-#panel .ui-head { padding-bottom: 2px; }
+/* The settings (#panel): four sections under small headings (Text, Key, Show, Screen: the owner's pick of
+   2026-12-01, Text first and Sound's one row, Strum volume, under Show since 2026-12-03). Its head is "Settings", then
+   its actions as icons, Hide controls and on a sheet Export PDF, then ×; it stays at the panel's top as the rows
+   scroll, over the panel's padding above it and its sides, so that no row shows round it, and the heading of the
+   section in view stays under it (--panel-head: the head's height, viewer.js panelHead). */
+#panel .ui-head { position: sticky; z-index: 2; top: -6px; margin: -6px -16px 0; padding: 6px 16px 2px;
+  background: var(--surface); }
+#panel .set-head { position: sticky; z-index: 1; top: calc(var(--panel-head, 50px) - 6px); margin-inline: -16px;
+  padding: 4px 16px; background: var(--surface); }
+@media screen and (min-width: 900px) {
+  #panel .ui-head { top: -14px; margin: -14px -20px 0; padding: 14px 20px 2px; }
+  #panel .set-head { top: calc(var(--panel-head, 50px) - 14px); margin-inline: -20px; padding-inline: 20px; }
+}
 #panel .ui-head h2 { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; }
 .head-acts { flex: none; display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .head-acts .x { margin-left: 0; }
@@ -730,9 +740,9 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .head-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
   stroke-linejoin: round; }
 .head-icon[aria-expanded="true"] { color: var(--accent); }
-/* A section: its heading small and muted, as the Sites table's; the sections apart by space, no rule. */
+/* A section: its heading small, in the text's colour; the sections apart by space, no rule. */
 .set { margin-bottom: 8px; }
-.set-head { margin: 10px 0 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+.set-head { margin: 10px 0 6px; color: var(--text); font-size: 12.5px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; }
 #set-text .set-head { margin-top: 4px; }
 /* The settings' first line, Text, named by its heading alone: the text size, A− and A+ either side of it, a stepper
@@ -836,10 +846,10 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
    in English, then in its own characters, muted. */
 #hanzi-row .seg { margin: 6px 0 4px; }
 #hanzi .zh { margin-left: 4px; color: var(--muted); font-weight: 500; }
-/* The strum's loudness, four speakers in a segmented control, on a line of its own (the instrument is the rail's
-   Sheet for). */
+/* The strum's loudness, Show's last row: its label, then four speakers in a segmented control at the right. */
 .duo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   margin: 4px 0 2px; }
+#sound-row:not([hidden]) { display: flex; align-items: center; justify-content: space-between; }
 #mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
   border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
   font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
