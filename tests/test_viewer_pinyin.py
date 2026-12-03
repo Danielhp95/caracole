@@ -319,11 +319,12 @@ def test_on_a_phone_the_row_is_a_thumbs_target_and_copied_lyrics_leave_the_readi
 
 
 @in_chromium
-def test_a_sheet_without_chords_has_no_settings_but_shows_the_readings_another_page_turned_on(tmp_path):
+def test_a_sheet_without_chords_shows_the_readings_another_page_turned_on(tmp_path):
     cho = "{title: 合成}\n{artist: 示例}\n{comment: Verse}\n没有和弦\n"
     with open_viewer(tmp_path, written(tmp_path, cho) + "#py=1", **PHONE) as b:
         seen = [b.js(DRAWN), b.js("document.getElementById('more').hidden")]
-    assert seen[0]["rubies"] == [[["没", "méi"], ["有", "yǒu"], ["和", "hé"], ["弦", "xián"]]] and seen[1]
+    # ⋯ is there for the settings' Text line, as on every sheet.
+    assert seen[0]["rubies"] == [[["没", "méi"], ["有", "yǒu"], ["和", "hé"], ["弦", "xián"]]] and not seen[1]
 
 
 @in_chromium

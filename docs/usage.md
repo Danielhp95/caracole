@@ -2255,7 +2255,6 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 | **−** and **+** | Move every chord and the key a semitone. |
 | The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. Under the key, the bar says what differs from the sheet as written ("capo 2 · +1"). |
 | **Instruments** | Opens the necks, the harps and Harmony (below). |
-| **Text** (Aa) | The text size, and the theme: Auto (your system's), Light or Dark. |
 | **Scroll** | Scrolls the song by itself (below). |
 | **More** (⋯) | Opens the settings. |
 
@@ -2296,10 +2295,11 @@ set to silent may stay silent.
 #### The settings
 
 The settings' head has **Hide controls** (four corners) and, on a sheet, **Export PDF** (an arrow
-into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections.
+into a tray, its tooltip naming the key and capo it exports), then ×. Under it are five sections.
 
 | Section | Setting | What it does |
 |---|---|---|
+| Text | **Size** and **theme** | A− and A+ step the text size from 13 to 30 px; the theme is Auto (your system's), Light or Dark, for every page. |
 | Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
 | Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
 | Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
@@ -2479,7 +2479,8 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 | **−** and **+** | Change the harp a semitone. The holes stay. The sound and the notes' names change. |
 | **Instruments** | Opens the sheet viewer's overlay on its Harmonica tab. Its harp is the page's. |
 | **Notes** (♪) | Shows each hole's note on that harp ("F#6"). |
-| **Text**, **Scroll** | As in the sheet viewer. |
+| **Text** (Aa) | The text size and the theme: Auto (your system's), Light or Dark. |
+| **Scroll** | As in the sheet viewer. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |
 | **‹** by the title | Goes back to the song's sheet, or to the library for a song with none. |
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |

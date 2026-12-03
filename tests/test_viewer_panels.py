@@ -210,18 +210,18 @@ def mode(b: Browser, name: str) -> None:
 
 
 @in_chromium
-def test_the_settings_are_key_show_sound_and_screen_under_their_headings(tmp_path):
+def test_the_settings_are_text_key_show_sound_and_screen_under_their_headings(tmp_path):
     with viewer(tmp_path, with_files(tmp_path, ZH).as_uri()) as b:  # Guitar Pro files, Chinese
         b.click("#more")
         guitar = b.js(SECTIONS)
     with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#inst=piano") as b:
         b.click("#more")
         bare = b.js(SECTIONS)
-    assert guitar == [["Key", ["capo-row", "mode-row"]],
+    assert guitar == [["Text", ["text-line"]], ["Key", ["capo-row", "mode-row"]],
                       ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row"]],
                       ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
     # No key, no capo: no Key section; the names' hint says why there are no numerals.
-    assert bare == [["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
 
 
 @in_chromium
@@ -327,7 +327,7 @@ def test_an_instrument_without_a_capo_has_no_capo_row(tmp_path):
     with viewer(tmp_path, written(tmp_path) + "#inst=piano") as b:
         b.click("#more")
         seen = b.js(SECTIONS)
-    assert seen[0] == ["Key", ["mode-row"]]
+    assert seen[1] == ["Key", ["mode-row"]]  # after Text
 
 
 # Mode's menu: its tag, its options (value, words), the one chosen, its title and the description it is read with.
@@ -1110,9 +1110,8 @@ def test_reading_settings_are_no_change(tmp_path):
     with served({SHEET_PATH: (build_viewer(IN_E), viewer_csp)}) as site, \
             viewer(tmp_path, site + SHEET_PATH, **DESKTOP) as b:
         b.js(STOP_LINKS)
-        b.click("#size")
-        b.click("#bigger")
         b.click("#more")
+        b.click("#bigger")
         b.js("[...document.querySelectorAll('#names > button')][1].click()")  # + Numerals
         b.js("document.querySelectorAll('#volumes > button')[0].click()")  # the strum Off
         b.click("#necks-toggle")  # the rail of necks hidden, by the bar's button

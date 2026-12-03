@@ -137,7 +137,6 @@ def test_the_address_and_the_browser_keep_the_scroll_speed(tmp_path):
       q("#pill-faster").click();
       q("#pill-end").click();
       seen.push(location.hash, q("#pill-speed").textContent);
-      q("#size").click();
       q("#bigger").click();
       seen.push(location.hash);
       const saved = JSON.parse(localStorage.getItem("caracole-viewer:" + location.pathname));

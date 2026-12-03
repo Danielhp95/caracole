@@ -1,9 +1,9 @@
 """From 1200 px wide, the bar is a toolbar under the song's title (viewer.css, layers.js ``toolbar``, viewer.js,
-harptab.js): its pills in the phone's order (the key between − and +, Instruments, Text, Scroll, More), in the page's flow
+harptab.js): its pills in the phone's order (the key between − and +, Instruments, Scroll, More), in the page's flow
 right after ``header.head``, so that it sticks to the window's top once the title scrolls away and never slides away;
 what is brought into view comes up below it (``scroll-padding-top``); while autoscroll counts down and runs it is
 asleep (``bar[data-asleep]``: out of sight, its room kept, so the song doesn't jump), the pill under it
-(``--toolbar-bottom``); Aa's box and a chord's card open below it. Below 1200 px the bar is at the foot again, back
+(``--toolbar-bottom``); a chord's card opens below it. Below 1200 px the bar is at the foot again, back
 where the page wrote it, the focus kept on the control that had it. A songbook's song and a harmonica tab's page have
 it too. The full-screen handle stays at the window's foot (test_viewer_full_screen.py).
 """
@@ -49,7 +49,7 @@ TOOLBAR = """(() => { const r = (e) => e.getBoundingClientRect(), bar = document
     after: bar.previousElementSibling === head, next: bar.nextElementSibling ? bar.nextElementSibling.id : null,
     y: scrollY, inner: innerHeight, focus: document.activeElement ? document.activeElement.id : ''}; })()"""
 PAGE_HEAD = ".page > header.head"
-TOOLS = ["t-down", "key-now", "t-up", "necks-toggle", "size", "scroll", "more"]
+TOOLS = ["t-down", "key-now", "t-up", "necks-toggle", "scroll", "more"]
 
 
 def seen(b, head: str = PAGE_HEAD) -> dict:
@@ -181,15 +181,9 @@ def test_below_1200_px_the_bar_is_at_the_foot_again(tmp_path):
     assert again["focus"] == "t-up" and again["ids"] == TOOLS, again
 
 
-def test_the_aa_box_and_a_chords_card_open_below_the_toolbar(tmp_path):
+def test_a_chords_card_opens_below_the_toolbar(tmp_path):
     box = "(id) => document.getElementById(id).getBoundingClientRect().toJSON()"
     with viewer(tmp_path, written(tmp_path, LONG), width=1280, height=640, mobile=False) as b:
-        b.click("#size")
-        assert b.wait("!document.getElementById('sizes').hidden")
-        sizes = b.js(f"({box})('sizes')")
-        size = b.js(f"({box})('size')")
-        b.press("Escape")
-        assert b.wait("document.getElementById('sizes').hidden")
         b.js("window.scrollTo(0, 1500)")
         frames(b)
         # A chord's card, its height first: open on a chord in the middle of the window and closed again.
@@ -218,7 +212,6 @@ def test_the_aa_box_and_a_chords_card_open_below_the_toolbar(tmp_path):
         frames(b)
         card = b.js(f"({box})('card')")
         stuck = seen(b)
-    assert sizes["top"] >= size["bottom"], (sizes, size)  # Aa's box under Aa, not over the title
     assert stuck["bar"]["top"] == 0
     assert card["top"] >= stuck["bar"]["bottom"], (card, stuck["bar"], chord, height)  # never over the toolbar
     # No room under it, room above it in the window but only over the toolbar: the window's top alone would have put
@@ -229,7 +222,7 @@ def test_the_aa_box_and_a_chords_card_open_below_the_toolbar(tmp_path):
 def test_on_a_songs_first_screen_a_chords_card_is_wholly_in_the_window(tmp_path):
     # At the page's top the toolbar under the title isn't stuck: it is the page's, as the title is, and a card with no
     # room under its chord goes above it, over the toolbar's pills while it is open, never off the window's foot.
-    # Stuck, the toolbar is the card's ceiling (test_the_aa_box_and_a_chords_card_open_below_the_toolbar).
+    # Stuck, the toolbar is the card's ceiling (test_a_chords_card_opens_below_the_toolbar).
     box = "document.getElementById('card').getBoundingClientRect().toJSON()"
     with viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
         first = b.js("""(() => { const r = document.querySelector('#sheet .c').getBoundingClientRect();
@@ -303,15 +296,15 @@ def test_beside_two_rails_the_tools_are_their_icons_and_the_key_keeps_its_room(t
         assert b.wait("!document.getElementById('panel').hidden && document.getElementById('key-list').hidden")
         settings, settings_names = b.js(PILLS), tool_names(b)
         rails = b.js("[document.documentElement.dataset.necks, document.documentElement.dataset.panel]")
-    words = ["Instruments", "Text", "Auto-scroll", "More"]  # Text and Scroll by their aria-labels' words
+    words = ["Instruments", "Auto-scroll", "More"]  # Scroll by its aria-label's words
     assert rails == ["1", "open"]
     for m in (roomy, keys, settings):
         apart(m)
-        assert m["ids"] == ["keys", "necks-toggle", "size", "scroll", "more"], m
+        assert m["ids"] == ["keys", "necks-toggle", "scroll", "more"], m
     assert all(w > 10 for w in roomy["words"]), roomy  # one rail: every word beside its icon
     assert all(w <= 1 for w in keys["words"]) and all(w <= 1 for w in settings["words"]), (keys, settings)
     assert [n.split()[0] for n in roomy_names] == [n.split()[0] for n in settings_names], (roomy_names, settings_names)
-    assert [n.split()[0] for n in settings_names] == ["Instruments", "Text", "Auto-scroll", "More"] == words
+    assert [n.split()[0] for n in settings_names] == ["Instruments", "Auto-scroll", "More"] == words
 
 
 def test_in_full_screen_nothing_keeps_the_toolbars_room(tmp_path):

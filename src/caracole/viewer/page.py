@@ -995,12 +995,12 @@ def _words(text: str) -> list[str]:
 # keys a tap away; disabled on a sheet with no key); right after it, the rail of necks shown or hidden (from
 # 1200 px, where there is a rail: pressed while it shows, as the rail's own Hide says; a sidebar, drawn as a path),
 # or in its place a neck, the overlay's sheet opened or closed (below 1200 px, where there is no rail: a dialog that
-# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); Aa, the text size in a box
-# beside it; an arrow down to a line in a disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on
-# (counting down, scrolling or paused: viewer.js); ⋯, the rest of the settings, where All chord shapes is the strip's
-# one switch. Each of those after the key has its word under its icon (``bw``: Instruments, Text, Scroll, More), which
-# its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
-# titles; Aa and Scroll keep a name that holds their word (Text size, Auto-scroll).
+# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); an arrow down to a line in a
+# disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on (counting down, scrolling or paused:
+# viewer.js); ⋯, the settings, the text size and the theme first (their Text line), where All chord shapes is the
+# strip's one switch. Each of those after the key has its word under its icon (``bw``: Instruments, Scroll, More),
+# which its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
+# titles; Scroll keeps a name that holds its word (Auto-scroll).
 # The pill steers the scroll once it starts, above the bar's place, the bar out of the way while the song moves: its
 # first button counts down (a ring and the seconds), pauses (❚❚) and resumes (▶); the status line says so to a screen
 # reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
@@ -1089,21 +1089,6 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 </span>
 <button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
-<span class="size-box" id="size-box">
-<button type="button" class="tool" id="size" aria-label="Text size" aria-expanded="false" aria-controls="sizes"><span class="ic" aria-hidden="true">Aa</span><span class="bw">Text</span></button>
-<span class="sizes" id="sizes" hidden>
-<span class="size-row" role="group" aria-label="Text size">
-<button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>
-<output id="fs-now">18 px</output>
-<button type="button" id="bigger" aria-label="Bigger text" aria-disabled="false">A+</button>
-</span>
-<span class="seg theme" id="theme" role="group" aria-label="Theme">
-<button type="button" id="theme-auto" aria-pressed="true">Auto</button>
-<button type="button" id="theme-light" aria-pressed="false">Light</button>
-<button type="button" id="theme-dark" aria-pressed="false">Dark</button>
-</span>
-</span>
-</span>
 <button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">""" + _SCROLL_ICON + """</span><span class="bw">Scroll</span></button>
 <button type="button" class="tool" id="more" title="Settings" aria-haspopup="dialog" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13.5" cy="8" r="1.6"/></svg><span class="bw">More</span></button>
 </div>
@@ -1120,6 +1105,18 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <section class="sheet-ui panel" id="panel" hidden role="dialog" aria-labelledby="panel-title">
 <header class="ui-head"><h2 id="panel-title" tabindex="-1">Settings</h2>
 <span class="head-acts">""" + _FULL_OPEN + """<button type="button" class="x" data-close aria-label="Close">×</button></span></header>
+<div class="set" id="set-text" role="group" aria-labelledby="set-text-head"><h3 class="set-head" data-hint id="set-text-head">Text</h3><div class="text-line" id="text-line">
+<span class="size-row" role="group" aria-label="Text size">
+<button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>
+<output id="fs-now">18 px</output>
+<button type="button" id="bigger" aria-label="Bigger text" aria-disabled="false">A+</button>
+</span>
+<span class="seg theme" id="theme" role="group" aria-label="Theme">
+<button type="button" id="theme-auto" aria-pressed="true">Auto</button>
+<button type="button" id="theme-light" aria-pressed="false">Light</button>
+<button type="button" id="theme-dark" aria-pressed="false">Dark</button>
+</span>
+</div></div>
 <div class="set" id="set-key" role="group" aria-labelledby="set-key-head"><h3 class="set-head" data-hint id="set-key-head">Key</h3>
 <div class="num" id="capo-row"><div class="num-top"><span id="capo-lab">Capo</span>
 <button type="button" class="undo" id="reset-capo" hidden aria-label="Reset capo">""" + _UNDO + """Reset</button></div>
@@ -1227,5 +1224,5 @@ _EXPORT_ASK = """<dialog class="ask" id="export-ask" aria-labelledby="ask-title"
 # The sheet viewer's controls: the shared ones, Export PDF in the settings' head after Hide controls (its command's
 # box under the head), and its question. The songbook has none: no song owns it.
 _SHEET_CONTROLS = (_CONTROLS.replace(_FULL_OPEN, _FULL_OPEN + _EXPORT_ROW, 1)
-                   .replace('</span></header>\n<div class="set" id="set-key"',
-                            '</span></header>\n' + _EXPORT_FILE + '<div class="set" id="set-key"', 1)) + _EXPORT_ASK
+                   .replace('</span></header>\n<div class="set" id="set-text"',
+                            '</span></header>\n' + _EXPORT_FILE + '<div class="set" id="set-text"', 1)) + _EXPORT_ASK

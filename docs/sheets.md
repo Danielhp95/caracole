@@ -17,7 +17,7 @@ the song's folder and works offline.
   timed lyrics, the line being sung is lit.
 - **Chord names** adds Roman numerals. The Harmony tab lists each section's progression and plays it.
 - Chinese songs can show pinyin, in Simplified or Traditional characters.
-- **Aa** sets the text size and the theme. **Hide controls**, at the top of ⋯, gives the song the whole screen.
+- **Text**, first in ⋯, sets the text size and the theme. **Hide controls**, at the top of ⋯, gives the song the whole screen.
 - **Reset all** undoes your changes.
 
 The page takes no keyboard shortcuts, so a page-turner pedal scrolls it like any other page.

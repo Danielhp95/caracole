@@ -996,7 +996,7 @@
   const keyList = $("key-list"), keyNow = $("key-now");  // the twelve keys, and the bar's key that opens them (below)
   // From 900 px wide, beside the song, one at a time: the settings, the key list.
   const rails = [panel, keyList].filter(Boolean);
-  const more = $("more"), sizes = $("sizes"), sizeButton = $("size");
+  const more = $("more");
   const handle = $("handle");  // full screen's, at the window's foot (below)
   const button = (text, pressed, onClick, small) => {
     const b = document.createElement("button");
@@ -2200,7 +2200,6 @@
     }
     more.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
     keyNow.setAttribute("aria-expanded", keyList.hidden ? "false" : "true");
-    sizeButton.setAttribute("aria-expanded", sizes.hidden ? "false" : "true");
     if (vList) $("ver-now").setAttribute("aria-expanded", vList.hidden ? "false" : "true");
     if (rails.every((which) => which.hidden)) delete doc.dataset.panel;  // the settings', the key list's
     else doc.dataset.panel = "open";
@@ -2222,7 +2221,6 @@
       for (const other of rails) if (other !== which) close(other);
     }
     layers.push({ el: which, opener: opener instanceof Element && opener !== document.body ? opener : null, nested });
-    if (which !== sizes) close(sizes, false);  // Aa gives way to any other, at every width
     if (which === necksEl) drawNecks();  // drawn as the sheet, sheetAt set
     else if (which === ask) ask.showModal();
     else if (which === handle) fullScreen(true);
@@ -2921,18 +2919,6 @@
   kinds = window.caracoleKinds ? window.caracoleKinds.attach({ data, here: pageName(), served,
     sheetPath: sheetPath(), carry: vAddress, open, close, inSight }) : null;
 
-  // --- Aa: the text size, in a box beside the song -------------------------------------------------
-  // Not a dialog: the song stays in view and within reach, and the box closes on Escape, on a tap
-  // anywhere else, or when the focus leaves it.
-  // A layer (the stack above): Back closes it, and so does Escape, with the focus back on Aa when it was in the box.
-  sizeButton.addEventListener("click", () => (sizes.hidden ? open(sizes, sizeButton) : close(sizes)));
-  document.addEventListener("pointerdown", (e) => {
-    if (!sizes.hidden && !(e.target instanceof Node && $("size-box").contains(e.target))) close(sizes, false);
-  }, true);
-  $("size-box").addEventListener("focusout", (e) => {
-    if (e.relatedTarget instanceof Node && !$("size-box").contains(e.relatedTarget)) close(sizes, false);
-  });
-
   const sheet = $("sheet");
   // A finger on a numeral shows its line (with numerals only, on any part of the chord), as the mouse over
   // one does; the chord's name, or a click, opens its card.
@@ -3233,7 +3219,6 @@
     // The overlay's sheet stays, at half the screen, the song moving above it; and so does full screen.
     closeAll(necksEl, handle);
     halfSheet();
-    close(sizes, false);
     countdown();
     if (keyed) go.focus({ preventScroll: true });
   });
@@ -3273,7 +3258,6 @@
   }
   function slide(away) {
     bar.classList.toggle("away", away);
-    if (away) close(sizes, false);
   }
   const keyboardIn = (el) => {
     try {
@@ -3297,7 +3281,7 @@
       reveal.y = y;
       return;
     }
-    if (!reveal.touched || performance.now() < reveal.quiet || layers.length > 0 || !sizes.hidden || keyboardIn(bar)) {
+    if (!reveal.touched || performance.now() < reveal.quiet || layers.length > 0 || keyboardIn(bar)) {
       reveal.y = y;
       return;
     }
@@ -3311,9 +3295,8 @@
   });
   bar.addEventListener("focusin", () => slide(false));
 
-  // Nothing to transpose, no shapes and no other setting for a sheet without chords: Aa and Scroll alone.
+  // Nothing to transpose and no shapes for a sheet without chords: Scroll, and ⋯ for the settings' Text line.
   $("keys").hidden = count === 0;
-  more.hidden = count === 0;
   toolbar.place();  // under the title from 1200 px, before it shows
   showScroll();
   render();

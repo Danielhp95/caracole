@@ -25,7 +25,7 @@ from caracole.viewer.harptab_page import build_harmonica_viewer
 
 from helpers.browser import Browser, in_chromium
 from helpers.version_pages import WONDERWALL, folder
-from helpers.viewer_pages import (back, click_at, drag, entries, forward, rest, tap, tap_at, viewer as open_viewer,
+from helpers.viewer_pages import (back, click_at, drag, entries, forward, rest, tap_at, viewer as open_viewer,
                                   written)
 from test_viewer_necks import reload, served
 from test_viewer_panels import DESKTOP, IN_E, LONG, PHONE, SHEET_PATH, STOP_LINKS, chord
@@ -427,45 +427,11 @@ def test_in_caracole_serves_sandbox_back_closes_a_layer(tmp_path):
         assert b.js("[window.marker, String(window.origin)]") == [1, "null"]  # the same document, in its sandbox
 
 
-# --- Aa and the question -------------------------------------------------------------------------------------------
+# --- the question ----------------------------------------------------------------------------------------------------
 
 SIZES_SHOWN = "!document.getElementById('sizes').hidden"
 SIZES_HIDDEN = "document.getElementById('sizes').hidden"
 AA_EXPANDED = "document.getElementById('size').getAttribute('aria-expanded')"
-
-
-@in_chromium
-def test_aa_is_a_layer(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG), **PHONE) as b:
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert until(b, (2, 3)) == (2, 3)
-        back(b)
-        assert b.wait(SIZES_HIDDEN)
-        assert b.js(AA_EXPANDED) == "false"
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert b.js(AA_EXPANDED) == "true"
-        tap(b, "#sheet .w")  # a tap on the song's words closes it, and its entry goes
-        assert b.wait(SIZES_HIDDEN)
-        assert until(b, (1, 3)) == (1, 3)
-        open_layer(b, "settings", PHONE)
-        b.click("#size")
-        assert b.wait(f"{SIZES_SHOWN} && {HIDDEN['settings']}")  # Aa in the settings' place
-        assert until(b, (2, 3)) == (2, 3)
-
-
-@in_chromium
-def test_aa_beside_the_settings_rail_and_back_closes_aa_first(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
-        open_layer(b, "settings", DESKTOP)
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert until(b, (3, 4)) == (3, 4)
-        back(b)
-        assert b.wait(SIZES_HIDDEN)
-        assert b.js(SHOWN["settings"]) is True
-        assert until(b, (2, 4)) == (2, 4)
 
 
 @in_chromium

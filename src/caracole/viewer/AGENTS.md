@@ -87,8 +87,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   test_viewer_sound.py).
 - **The settings** (page.py `_CONTROLS`' `#panel`; test_viewer_panels.py): the head (Settings, then Hide controls,
   `_FULL_OPEN`, and on a sheet Export PDF, `_EXPORT_ROW`, icons named and titled, Export's title the version in words,
-  `exportLink`; then ×), four sections under small headings (`.set`, `h3.set-head`: Key, Show, Sound, Screen), a
-  section none of whose rows shows hidden (viewer.js, after the volumes); Mode a menu (`#mode-pick`, the song's own
+  `exportLink`; then ×), five sections under small headings (`.set`, `h3.set-head`: Text, Key, Show, Sound, Screen), a
+  section none of whose rows shows hidden (viewer.js, after the volumes); Text first, one line (`#text-line`: the
+  size's A−, `#fs-now` and A+ at the left, the theme's Auto, Light and Dark at the right, no label but the heading,
+  each button 44 px; Export's command box goes before it, `_SHEET_CONTROLS`), so ⋯ shows on every sheet; Mode a menu (`#mode-pick`, the song's own
   "· the song's own", what the mode sounds like its title and description); Role colours' legend in its title and
   description (`#roles-said`); the Guitar Pro row (`_GUITAR_ROW`) in Show after `_GUITAR_AFTER` (`_with_guitar`,
   SheetPage.kt `withGuitar`); Reset all at the foot. The instruments plan edits this panel: keep it plain.
@@ -149,7 +151,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     leaving it open); from 900 px the rails (`rails`: the settings, the key list) one at a time, a card and the
     versions list beside them;
     `DOCKED` (panel, card, vList, necksEl, keyList) docks at the foot on a phone, the top one of them
-    (`dock()`);
+    (`dock()`); a sheet has no Aa box (no `sizes` layer): its text size and theme are the settings' Text line;
   - a harmonica tab's page (harptab.js) has `"sizes"` (Aa), `"sheet"` (the necks' sheet), `"list"` (the versions
     list) and `"full"`: `layers`, `openLayer(name, opener)`, `closeLayer(name, refocus)`, one at a time below 900 px;
     from 900 px the list and the sheet open together, either over the other (the sheet closing full screen, the list
@@ -307,7 +309,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     - it draws only what `tones` (with each note's pitch class) and `keyScale` give;
     - a chord's card opens it too, by its chord, with the chords' names alone (its Circle & keyboard, viewer.js
       `tipDraws`): test_viewer_numerals.py.
-  - **The theme**: so is Aa's theme, Auto, Light or Dark (screen.js, `html[data-theme]` `light` or `dark`, none
+  - **The theme**: so is the settings' Text line's theme, Auto, Light or Dark (screen.js, `html[data-theme]` `light` or `dark`, none
     for Auto, the system's; viewer.css's palette on screen, paper light):
     - localStorage `caracole-viewer-theme` (`auto`, `light`, `dark`), and `theme=` in the address while it isn't Auto,
       which `carryScreen` and `screenChoices` take on (`caracoleScreen.carry`);

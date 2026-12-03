@@ -1,10 +1,10 @@
 """caracole.viewer: the bar at the foot of the sheet viewer (page.py ``_CONTROLS``, viewer.js).
 
-[− key +] [necks] [neck] [Aa] [⇣] [⋯]: the song a semitone down or up, with its key in short; from 1200 px, the rail
+[− key +] [necks] [neck] [⇣] [⋯]: the song a semitone down or up, with its key in short; from 1200 px, the rail
 of chord necks shown or hidden (its tests are test_viewer_necks.py's); below 1200 px, in its place, the overlay's sheet
-up or down (test_viewer_overlay_sheet.py's); the text size; scrolling by itself, an arrow lit while it is on; and the
-rest of the settings, where All chord shapes is the strip's one switch. Each after the key says its word under its icon
-(Instruments, Text, Scroll, More). It slides away as you scroll down, and comes back when you scroll up, tap
+up or down (test_viewer_overlay_sheet.py's); scrolling by itself, an arrow lit while it is on; and the settings, the
+text size and the theme first, where All chord shapes is the strip's one switch. Each after the key says its word
+under its icon (Instruments, Scroll, More). It slides away as you scroll down, and comes back when you scroll up, tap
 the page or reach the end. From 1200 px it is a toolbar under the song's title instead (test_viewer_toolbar.py). The
 tests that scroll and tap run in a Chromium of their own on real time (helpers/browser.py's ``Browser``).
 """
@@ -36,7 +36,7 @@ LONG = "{title: Long Song}\n{artist: Synthetic}\n{key: G}\n" + "".join(
     f"[G]Synthetic line [D]number {n} [Em]made up to [C]scroll by\n" for n in range(120))
 
 # The word under each bar button that has one (the key's line is its own).
-WORDS = [("necks-toggle", "Instruments"), ("necks-open", "Instruments"), ("size", "Text"), ("scroll", "Scroll"), ("more", "More")]
+WORDS = [("necks-toggle", "Instruments"), ("necks-open", "Instruments"), ("scroll", "Scroll"), ("more", "More")]
 
 # The bar as you see it: there or not, slid away or not, and what it says.
 BAR = """(() => {
@@ -47,8 +47,7 @@ BAR = """(() => {
   return {where, main: now.querySelector(".k").textContent, sub: now.querySelector(".d").textContent,
           full: q("#key-full").textContent, chord: q('#sheet .c[data-c="0"]') ? q('#sheet .c[data-c="0"]').textContent : "",
           hash: location.hash, focus: document.activeElement ? document.activeElement.id : "",
-          sizes: !q("#sizes").hidden && q("#sizes").getClientRects().length > 0,
-          sizeOpen: q("#size").getAttribute("aria-expanded"), fs: q("#fs-now").textContent,
+          fs: q("#fs-now").textContent,
           font: getComputedStyle(q("#sheet")).fontSize, panel: !q("#panel").hidden,
           more: q("#more").getAttribute("aria-expanded"), scrim: q("#scrim") !== null, inert: q(".page").inert,
           pill: !q("#pill").hidden, y: Math.round(scrollY)};
@@ -102,8 +101,7 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
     # In the order a keyboard reaches them, each named for a screen reader: these by an aria-label, the rest by the
     # word each shows under its icon, which its name holds (WCAG 2.5.3), what it does in its title.
     assert re.findall(r'<button type="button"[^>]*id="([^"]+)"[^>]*aria-label="([^"]*)"', controls) == [
-        ("t-down", "Down a semitone"), ("t-up", "Up a semitone"), ("size", "Text size"),
-        ("smaller", "Smaller text"), ("bigger", "Bigger text"), ("scroll", "Auto-scroll")]
+        ("t-down", "Down a semitone"), ("t-up", "Up a semitone"), ("scroll", "Auto-scroll")]
     for id_, word in WORDS:
         assert re.search(rf'id="{id_}"[^>]*>(?:(?!</button>).)*<span class="bw">{word}</span></button>', controls), id_
     assert re.search(r'id="necks-toggle" hidden title="Instruments" aria-pressed="true"', controls)
@@ -122,9 +120,10 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
     assert ('<p class="vh" id="scroll-status" role="status"></p>\n'
             '<p class="vh" id="key-status" role="status"></p>') in html
     assert 'id="key-status"' not in controls and html.index('id="key-status"') > html.index('<div class="pill"')
-    # Aa opens the size, there with the size it shows, and the theme under it; ⋯ the settings.
-    assert re.search(r'id="size"[^>]*aria-expanded="false" aria-controls="sizes"', controls)
-    assert ('<span class="sizes" id="sizes" hidden>\n'
+    # No Aa: the text size and the theme are the settings' first line, Text (test_viewer_panels.py); ⋯ opens them.
+    assert 'id="size"' not in html and 'id="sizes"' not in html and 'id="size-box"' not in html
+    assert ('<div class="set" id="set-text" role="group" aria-labelledby="set-text-head">'
+            '<h3 class="set-head" data-hint id="set-text-head">Text</h3><div class="text-line" id="text-line">\n'
             '<span class="size-row" role="group" aria-label="Text size">\n'
             '<button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>\n'
             '<output id="fs-now">18 px</output>\n'
@@ -135,17 +134,18 @@ def test_the_bar_is_on_the_page_hidden_until_the_script_runs():
             '<button type="button" id="theme-light" aria-pressed="false">Light</button>\n'
             '<button type="button" id="theme-dark" aria-pressed="false">Dark</button>\n'
             '</span>\n'
-            '</span>\n') in controls
+            '</div></div>\n'
+            '<div class="set" id="set-key"') in html
     assert re.search(r'id="more"[^>]*aria-haspopup="dialog" aria-controls="panel" aria-expanded="false"', controls)
     # The neck opens the overlay's sheet, a dialog, below 1200 px (the script shows it there)
     assert re.search(r'id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks"'
                      r' aria-expanded="false"', controls)
-    # The settings keep the rest: the capo, the mode, the shapes, and Reset everything; the text size, the scrolling
+    # The settings keep the rest: the text size, the capo, the mode, the shapes, and Reset everything; the scrolling
     # and transposing (− and +, the key list) are the bar's: one way each.
     panel = html[html.index('id="panel"'):html.index('id="card"')]
-    for wanted in ('id="capo-row"', 'id="mode-row"', 'id="strip-toggle"', 'id="reset-all"'):
+    for wanted in ('id="smaller"', 'id="capo-row"', 'id="mode-row"', 'id="strip-toggle"', 'id="reset-all"'):
         assert wanted in panel, wanted
-    for gone in ('id="up"', 'id="down"', 'id="smaller"', 'id="scroll"', 'id="scroll-row"', 'id="speed"', 'id="shift"',
+    for gone in ('id="up"', 'id="down"', 'id="scroll"', 'id="scroll-row"', 'id="speed"', 'id="shift"',
                  'id="reset-t"'):
         assert gone not in panel, gone
     # One control each: the strip's in the settings, the rail's the bar's button (and its own Hide).
@@ -195,10 +195,10 @@ def test_a_sheet_without_chords_keeps_the_text_size_and_the_scrolling(tmp_path):
     page.write_text(build_viewer("{title: T}\n{artist: A}\nOnly words\n"), encoding="utf-8")
     dom = browser.dump_dom(page.as_uri(), (390, 844))
     assert 'data-ready="1"' in dom and re.search(r'<div class="bar" id="bar"(?![^>]*hidden)', dom)
-    # Nothing to transpose, no shapes and no other setting: no key and no ⋯, but Aa and Scroll.
-    assert re.search(r'id="keys"[^>]*hidden', dom) and re.search(r'id="more"[^>]*hidden', dom)
+    # Nothing to transpose and no shapes: no key, but ⋯ (the settings' Text line) and Scroll.
+    assert re.search(r'id="keys"[^>]*hidden', dom)
     assert re.search(r'id="necks-open"[^>]*hidden', dom)  # no overlay
-    assert not re.search(r'id="size"[^>]*hidden', dom) and not re.search(r'id="scroll"[^>]*hidden', dom)
+    assert not re.search(r'id="more"[^>]*hidden', dom) and not re.search(r'id="scroll"[^>]*hidden', dom)
 
 
 # --- what it does ------------------------------------------------------------------------------------
@@ -231,8 +231,7 @@ def test_minus_and_plus_are_said_to_a_screen_reader_and_nothing_else_is(tmp_path
     # change, even to the one said last.
     with viewer(tmp_path, written(tmp_path, UG_CHO)) as b:
         loaded = b.js(STATUS)
-        b.click("#size")
-        b.click("#bigger")
+        b.js("document.getElementById('bigger').click()")  # the settings' A+, the settings closed
         sized = b.js(STATUS)
         b.click("#t-up")
         up = [b.js(STATUS), bar(b)["full"]]
@@ -259,38 +258,23 @@ def test_minus_and_plus_are_said_to_a_screen_reader_and_nothing_else_is(tmp_path
 
 
 @in_chromium
-def test_aa_shows_the_size_beside_the_song_and_changes_it(tmp_path):
+def test_the_settings_text_line_changes_the_size(tmp_path):
     with viewer(tmp_path) as b:
-        b.click("#size")
+        b.click("#more")
         opened = bar(b)
         b.click("#bigger")
         b.click("#bigger")
         bigger = bar(b)
-        b.press("Escape")  # from A+, which has the focus
-        closed = bar(b)
-        b.click("#size")
-        tap(b, "#sheet .w")  # anywhere else
-        elsewhere = bar(b)
-        b.js("document.querySelector('#size').focus()")
-        b.press("Enter")
-        b.press("Tab")
-        keyboard = bar(b)
-        b.press("Enter")
-        smaller = bar(b)
-    # Non-modal: no scrim, the page within reach, the song in view beside it.
-    assert opened["sizes"] and opened["sizeOpen"] == "true" and opened["fs"] == "18 px"
-    assert not opened["scrim"] and not opened["inert"] and not opened["panel"]
-    assert bigger["sizes"] and bigger["fs"] == "22 px" and bigger["font"] == "22px" and bigger["hash"] == "#fs=22"
-    assert not closed["sizes"] and closed["sizeOpen"] == "false" and closed["focus"] == "size"
-    assert not elsewhere["sizes"] and elsewhere["where"] == "shown"
-    assert keyboard["sizes"] and keyboard["focus"] == "smaller"
-    assert smaller["fs"] == "20 px" and smaller["hash"] == "#fs=20"
+        size = b.js("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()")
+    assert opened["panel"] and opened["fs"] == "18 px"
+    assert bigger["fs"] == "22 px" and bigger["font"] == "22px" and bigger["hash"] == "#fs=22" and size == "22px"
+    assert bigger["panel"] and bigger["focus"] == "bigger"  # the settings stay open, A+ keeps the focus
 
 
 @in_chromium
 def test_the_size_says_when_it_can_grow_no_more(tmp_path):
     with viewer(tmp_path, written(tmp_path, UG_CHO) + "#fs=30") as b:
-        b.click("#size")
+        b.click("#more")
         top = b.js("[document.querySelector('#bigger').getAttribute('aria-disabled'),"
                    " document.querySelector('#smaller').getAttribute('aria-disabled'), document.querySelector('#fs-now').textContent]")
     assert top == ["true", "false", "30 px"]
@@ -439,7 +423,7 @@ def test_the_keyboard_reaches_every_control_even_when_the_bar_is_away(tmp_path):
         b.js("document.querySelector('.licence summary').focus({preventScroll: true})")
         assert bar(b)["where"] == "away"
         order = []
-        for _ in range(7):
+        for _ in range(6):
             b.press("Tab")
             order.append(bar(b)["focus"])
         back = settled(b, "shown")
@@ -452,7 +436,7 @@ def test_the_keyboard_reaches_every_control_even_when_the_bar_is_away(tmp_path):
         b.press("Enter")  # ⋯
         opened = bar(b)
     # the key a button between − and + (its list), the neck after it (the overlay's sheet, at 1100)
-    assert order == ["t-down", "key-now", "t-up", "necks-open", "size", "scroll", "more"]
+    assert order == ["t-down", "key-now", "t-up", "necks-open", "scroll", "more"]
     assert back and kept and opened["panel"]
 
 
@@ -470,9 +454,8 @@ def test_a_change_of_size_or_key_mid_song_leaves_the_bar_where_it_is(tmp_path):
         assert settled(b, "shown")
         rest(b)
         watch_slides(b)
-        b.click("#size")
         for _ in range(4):
-            b.click("#bigger")
+            b.js("document.getElementById('bigger').click()")  # the settings' A+
             b.js("window.scrollBy(0, 40)")  # as the browser keeps your line in place
         sized, sized_slid = bar(b), slid(b)
         b.click("#t-up")
@@ -480,7 +463,7 @@ def test_a_change_of_size_or_key_mid_song_leaves_the_bar_where_it_is(tmp_path):
         after, after_slid = bar(b), slid(b)
         drag(b, 300)  # and your own scrolling still takes it away
         later = settled(b, "away")
-    assert sized["where"] == "shown" and sized["sizes"] and sized["fs"] == "26 px" and not sized_slid
+    assert sized["where"] == "shown" and sized["fs"] == "26 px" and not sized_slid
     assert after["where"] == "shown" and after["main"] == "Ab" and not after_slid and later
 
 
@@ -532,12 +515,12 @@ def test_the_bar_fits_a_phone_and_a_desktop_and_the_song_ends_above_it(tmp_path)
         assert m["left"] == 0 and m["right"] == m["client"] and m["page"] <= width, (width, m)
         assert m["smallest"] >= (48 if mobile and width >= 380 else 44) and m["row"], (width, m)  # one row, a finger's target
         # After the key the neck, the overlay's sheet up or down (from 1200 px, the rail's toggle in its place)
-        assert m["ids"] == ["t-down", "key-now", "t-up", "necks-open", "size", "scroll", "more"], (width, m)
+        assert m["ids"] == ["t-down", "key-now", "t-up", "necks-open", "scroll", "more"], (width, m)
         assert m["inside"], (width, m)  # the key's lines in its box, as tall as the buttons with their words
         # The longest key in short, whole ("Ab mixolydian" over "capo 2 · +1"), with no guitar beside the neck to take
         # its room; narrower, as the buttons grow to 48 px, the key a little smaller (on the narrowest cut short); and where one line has no room
         # for what changed, the capo over the transposition, each whole (as measured at each width).
-        assert m["sub"] and m["said"] == (["capo 2", "+1"] if width < 360 else ["capo 2 · +1"]), (width, m)
+        assert m["sub"] and m["said"] == ["capo 2 · +1"], (width, m)  # one line, with Text out of the bar
         if width >= 360:
             assert m["main"] and ((m["size"] == 16) if width >= 440 else (14 <= m["size"] <= 16) if width == 430
                        else (13 <= m["size"] <= 16) if width == 390 else (12 <= m["size"] < 16)), (width, m)
@@ -610,13 +593,42 @@ def test_a_plain_key_keeps_its_16_px_beside_the_48_px_buttons(tmp_path, width, s
 
 
 @in_chromium
-@pytest.mark.parametrize("width", [320, 360, 390])
-def test_the_text_size_box_fits_a_phone_with_its_48_px_buttons(tmp_path, width):
-    with viewer(tmp_path, written(tmp_path, UG_CHO, name=f"A{width}"), width=width, height=740) as b:
-        b.click("#size")
-        box = b.js("(() => { const r = document.querySelector('#sizes').getBoundingClientRect();"
-                   " return [r.left, r.right, document.documentElement.scrollWidth]; })()")
-    assert box[0] >= 0 and box[1] <= width and box[2] <= width, box
+def test_the_bar_has_four_tools_and_no_text(tmp_path):
+    with viewer(tmp_path, written(tmp_path, UG_CHO, name="Four"), width=360, height=800) as b:
+        seen = b.js("""(() => { const q = (s) => document.querySelector(s);
+          return {gone: ['#size', '#sizes', '#size-box'].filter((s) => q('#bar ' + s)),
+            tools: [...q('#bar').querySelectorAll(':scope .bar-in > *')].filter((e) => e.getClientRects().length)
+              .map((e) => e.id),
+            key: q('#key-now').getBoundingClientRect().width, keys: q('#keys').getBoundingClientRect().width}; })()""")
+    assert seen["gone"] == [] and seen["tools"] == ["keys", "necks-open", "scroll", "more"], seen
+    assert seen["keys"] >= 190, seen  # the key's room (the spec's 195 at 360 px, 174 with Text)
+
+
+TEXT_LINE = """(() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
+  const line = document.getElementById('text-line'), set = document.getElementById('set-text');
+  const style = getComputedStyle(set), box = set.getBoundingClientRect();
+  const inner = [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+  const step = r('#set-text .size-row'), theme = r('#set-text .theme');
+  return {widths: ['#smaller', '#bigger', '#theme-auto', '#theme-light', '#theme-dark'].map((s) => r(s).width),
+    tops: [r('#smaller').top, r('#theme-dark').top], step: [step.left, step.right, step.width],
+    theme: [theme.left, theme.right, theme.width], inner, page: document.documentElement.scrollWidth,
+    words: [...line.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).length}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize(("width", "mobile"), [(360, True), (390, True), (1280, False)])
+def test_the_text_line_is_one_line_at_the_panels_edges(tmp_path, width, mobile):
+    with viewer(tmp_path, written(tmp_path, UG_CHO, name=f"A{width}"), width=width, height=800, mobile=mobile) as b:
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
+        m = b.js(TEXT_LINE)
+    assert all(abs(w - 44) <= 0.5 for w in m["widths"]), (width, m)
+    assert abs(m["tops"][0] - m["tops"][1]) <= 1, (width, m)  # one line
+    assert abs(m["step"][0] - m["inner"][0]) <= 1 and abs(m["theme"][1] - m["inner"][1]) <= 1, (width, m)
+    assert m["page"] <= width and m["words"] == 0, (width, m)  # no label of its own: the heading names the line
+    if width == 360:
+        assert abs(m["step"][2] - 146) <= 2 and abs(m["theme"][2] - 140) <= 2, m
+        assert m["theme"][0] - m["step"][1] >= 36, m
 
 
 @in_chromium

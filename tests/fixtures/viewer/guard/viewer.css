@@ -532,6 +532,9 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
 /* Instruments, a longer word than a 44 px box holds: the button as wide as its word, a little room each side. */
 .bar .necks-toggle, .bar .necks-open { width: auto; padding: 0 3px; }
+/* Scroll starts the tools' end where no tool is before it (a sheet with no overlay), as Aa's box did. */
+.bar #scroll { margin-left: auto; }
+.bar .tool:not([hidden]) ~ #scroll { margin-left: 0; }
 .bar .necks-toggle[aria-pressed="true"], .bar .necks-open[aria-expanded="true"] { background: var(--accent-soft);
   color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* A phone: the tools side by side with no gap (each 44 px, its icon in the middle) and the bar closer to
@@ -679,6 +682,7 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .bar .tool > :first-child { height: auto; }
   .bar .necks-toggle, .bar .necks-open, .size-box { margin-left: 0; }
+  .bar #scroll { margin-left: 0; }
   .bw { font-size: .84rem; color: var(--text); }
   .bar .play .disc { width: 26px; height: 26px; }
   .bar .play .disc svg { width: 15px; height: 15px; }
@@ -720,7 +724,24 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 .set { margin-bottom: 8px; }
 .set-head { margin: 10px 0 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; }
-#set-key .set-head { margin-top: 4px; }
+#set-text .set-head { margin-top: 4px; }
+/* The settings' first line, Text, named by its heading alone: the text size, A− and A+ either side of it, a stepper
+   as Capo's, at the left; the theme (screen.js), Auto, Light or Dark, at the right. Each button 44 px wide. */
+#set-text .text-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#set-text .size-row { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border-strong);
+  border-radius: 10px; }
+#set-text .size-row > button, #set-text .theme > button { width: 44px; min-width: 44px; height: 44px; }
+#set-text .size-row > button { flex: none; padding: 0; border: 0; border-radius: 9px; background: none;
+  color: var(--text); font: inherit; font-size: 1rem; font-weight: 650; line-height: 1; cursor: pointer; }
+#set-text .size-row > button:focus-visible { outline-offset: -3px; }
+#set-text .size-row output { display: flex; align-items: center; justify-content: center; min-width: 58px;
+  border-inline: 1px solid var(--border); font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+#set-text .theme { flex: none; gap: 0; }
+#set-text .theme > button { flex: none; padding: 0; }
+#set-text button[aria-disabled="true"] { opacity: .35; cursor: default; }
+@media (hover: hover) {
+  #set-text .size-row > button:not([aria-disabled="true"]):hover { background: var(--raised); }
+}
 /* Capo, labelled over its stepper, a Reset by the label while the value differs, in a line as tall with it as
    without, so the stepper never moves; the stepper's edge then in the accent. */
 .num { min-width: 0; margin-bottom: 12px; }

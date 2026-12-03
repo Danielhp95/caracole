@@ -498,7 +498,7 @@ def test_each_song_keeps_its_own_text_size_and_scroll_speed(tmp_path):
               getComputedStyle(document.getElementById('sheet')).fontSize, location.hash]"""
     with book_page(tmp_path, "#song-3") as b:
         # song 3: bigger, and faster; then song 1
-        b.js("for (const id of ['size', 'bigger', 'scroll', 'pill-faster', 'pill-end']) "
+        b.js("for (const id of ['bigger', 'scroll', 'pill-faster', 'pill-end']) "
              "document.getElementById(id).click()")
         three = b.js(now)
         again(b, "location.hash = 'song-1'")
