@@ -69,7 +69,10 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
    indexes), or from a file: Settings › **Import a file**, one made on the computer with `caracole index export
    indexes.sqlite` and copied to the phone (`adb push indexes.sqlite /sdcard/Download/`, say) ([Search with the
-   computer off](#search-with-the-computer-off)).
+   computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
+   the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
+   says what it found in Settings and once on the library page, and downloads nothing until you tap; Settings' **Look
+   for newer ones weekly** turns the look off.
 
 The debug APK is signed with your machine's debug key (`~/.android/debug.keystore`), F-Droid's with the release
 key, and they are two apps: `io.github.danielhp95.caracole.debug` and `io.github.danielhp95.caracole`.

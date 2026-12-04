@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
 import io.github.danielhp95.caracole.server.jobs.QueueFull
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,8 +25,9 @@ import java.time.ZoneId
 /**
  * What the app says and decides of the site catalogues (CataloguesRunner's job, Settings' row and the library's
  * Getting started card, both through CataloguesFlow), apart from Android, so that a JVM test holds it: the date
- * Settings shows ([fresh], [day], [age]) and the question a metered network leaves ([asking], [question]). Its
- * words are the app's strings.xml; the ones it makes here are the job's ([size]) and core.catalogues' ([day]).
+ * Settings shows ([fresh], [day], [age]), the question a metered network leaves ([asking], [question]) and a newer
+ * file the weekly look noted ([newerWords], [newerOnPage]). Its words are the app's strings.xml; the ones it makes here
+ * are the job's ([size]), core.catalogues' ([day]) and the library page's message ([newerOnPage], as SyncMessage's).
  */
 object SiteCatalogues {
     /** kv: the computer's indexes' stamps as the phone merged them last, a record a computer (SyncEngine.INDEX_KEY). */
@@ -146,9 +148,21 @@ object SiteCatalogues {
     /** The newest of [jobs] that is a catalogues job, none for none. */
     fun newestOf(jobs: List<Job>): Job? = jobs.filter { it.spec.kind == PhoneKinds.CATALOGUES.kind }.maxByOrNull { it.id }
 
+    /** A newer file the weekly look noted (CataloguesCheck), as Settings and the library page say it: "1 Dec · 52 MB",
+     * its name's day and its `.gz` size. */
+    fun newerWords(newer: CataloguesCheck.Newer, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+        day(newer.at, now, zone) + " · " + size(newer.bytes)
+
+    /** The library page's message of a newer file, said once a file (CataloguesCheck.toSay): "Newer site catalogues
+     * are out (1 Dec · 52 MB)", its action Download, Settings' flow ([AppLinks]' `/app/catalogues`: CataloguesFlow). */
+    fun newerOnPage(newer: CataloguesCheck.Newer, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()) =
+        PageMessage("Newer site catalogues are out (${newerWords(newer, now, zone)})", DOWNLOAD,
+                    AppLinks.PREFIX + "catalogues")
+
     /** A size as the job says one ("52 MB"). */
     fun size(bytes: Long): String = CataloguesRunner.size(bytes)
 
     private const val WAITING = "waiting"
+    private const val DOWNLOAD = "Download"
     private val OVER = setOf(Job.DONE, Job.FAILED, Job.CANCELLED, Job.INTERRUPTED)
 }

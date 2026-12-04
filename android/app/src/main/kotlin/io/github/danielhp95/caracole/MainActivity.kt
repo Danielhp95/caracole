@@ -37,6 +37,7 @@ import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobViews
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,8 @@ import kotlin.coroutines.resume
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
  * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start opens the library like any
  * other, whose page shows its Getting started card (StartCard); its `/app/catalogues` downloads the site catalogues
- * ([catalogues], [CataloguesFlow]), the step marked done on the page when the download ends done.
+ * ([catalogues], [CataloguesFlow]), the step marked done on the page when the download ends done. A newer file the
+ * weekly look noted is said once at the page's foot, its Download that same `/app/catalogues` ([sayNewerCatalogues]).
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -250,6 +252,7 @@ class MainActivity : Activity() {
         pinch.set(settings.textZoom) // as Settings' Reset may have left it
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
+        if (pageReady) sayNewerCatalogues()
     }
 
     override fun onPause() {
@@ -504,6 +507,37 @@ class MainActivity : Activity() {
      * test answers it). */
     internal val cataloguesAsked: AlertDialog? get() = cataloguesFlow?.asked
 
+    /** Whether a newer site catalogues' message is being read and said now ([sayNewerCatalogues]). */
+    private var sayingNewer = false
+
+    /**
+     * A newer file the weekly look noted (CataloguesCheck, CataloguesWorker), said once a file at the library page's
+     * foot as the page is in front ("Newer site catalogues are out (1 Dec · 52 MB)", Download: `/app/catalogues`,
+     * [catalogues]), recorded as said only once the page took it; nothing on any other page, never a notification.
+     */
+    private fun sayNewerCatalogues() {
+        if (sayingNewer || !LibraryAt.isLibrary(web.url, origin)) return
+        val phone = Caracole.started() ?: return
+        sayingNewer = true
+        screen.launch {
+            try {
+                val newer = withContext(Dispatchers.IO) {
+                    guarded("the newer site catalogues' note couldn't be read") {
+                        phone.parts.database.read(CataloguesCheck::toSay)
+                    }.getOrNull()
+                } ?: return@launch
+                if (!PageMessages.offer(SiteCatalogues.newerOnPage(newer))) return@launch
+                withContext(Dispatchers.IO) {
+                    guarded("the newer site catalogues' message couldn't be kept as said") {
+                        phone.parts.database.writeBlocking { db -> CataloguesCheck.said(db, newer.name) }
+                    }
+                }
+            } finally {
+                sayingNewer = false
+            }
+        }
+    }
+
     /**
      * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
      * page; while the page loads, kept and said once it has finished ([Client.onPageFinished]).
@@ -599,9 +633,10 @@ class MainActivity : Activity() {
             pageTop()
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
             pageReady = true
-            val pending = pendingMessage ?: return
+            val pending = pendingMessage
             pendingMessage = null
-            if (LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
+            if (pending != null && LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
+            else sayNewerCatalogues()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = backCallback()

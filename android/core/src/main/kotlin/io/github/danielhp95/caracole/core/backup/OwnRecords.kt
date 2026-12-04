@@ -33,7 +33,9 @@ import kotlinx.serialization.json.jsonPrimitive
  *   (`index:merged`, MergedIndexes, which a sync asks the computer by): the index tables are no backup's, so their
  *   records stay theirs; and the site catalogues' (`catalogues:`: the file those tables took last, which a tap
  *   compares with GitHub's newest to say Up to date, the time GitHub said to ask again after, a download waiting for
- *   a go-ahead, the offer made), so that a restore never has a tap download again a catalogue the index still holds;
+ *   a go-ahead, the offer made, the weekly look's time, its note of a newer file and the one the page said), so
+ *   that a restore never has a tap download again a catalogue the index still holds, and `phone:catalogues-check`,
+ *   whether that weekly look is on;
  *   and the chord models' (`models:`: what was installed and when, a note beside the files, which no backup holds
  *   and a restore never touches, and the time GitHub said to ask again after);
  * - and each song's records that gate a request ([SONGS]: a site's 30-day check, UG's artist page checked), kept by
@@ -46,8 +48,9 @@ import kotlinx.serialization.json.jsonPrimitive
 object OwnRecords {
     /** Records kept by their whole key. */
     val KEYS: Set<String> = setOf(
-        "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed", MergedIndexes.KEY,
-        "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
+        "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed",
+        MergedIndexes.KEY, "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
+        "phone:catalogues-check",
         "ug:sitemaps", "gtptabs:sitemaps", "musescore:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps",
     )
 

@@ -43,8 +43,10 @@ same download as its first row. On mobile data it asks first.
 
 The catalogues are made on the author's computer and published once a week, so a download is
 usually a week old at most. Settings shows the date of the ones you have. Tap again to
-get newer ones; it says "Up to date" when there are none. Nothing is asked of GitHub until you
-tap. If the newest file is for a different version of the app, it says so: update the app, or
+get newer ones; it says "Up to date" when there are none. Once you have them, the app looks once
+a week, on Wi-Fi, whether newer ones are out, and says so in Settings and once on the library page;
+nothing downloads until you tap, and Settings' **Look for newer ones weekly** turns the look off.
+Otherwise nothing is asked of GitHub until you tap. If the newest file is for a different version of the app, it says so: update the app, or
 wait for new catalogues. Your own songs, sheets and lookups don't depend on them.
 
 ## Sync

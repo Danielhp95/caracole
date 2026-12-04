@@ -25,6 +25,7 @@ import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.YouTubeRow
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
 import io.github.danielhp95.caracole.server.jobs.QueueFull
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +54,9 @@ import java.time.Instant
  * is tapped, then queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered
  * network stopped is asked about ("52 MB on a metered network?") while the network is still metered, whoever queued
  * it (the Journal's Try again too), Download then the owner's go-ahead, the question kept for the next screen until it
- * is answered (a rotation's). Download asks to show notifications first, the download's own with its bar. A
+ * is answered (a rotation's). Download asks to show notifications first, the download's own with its bar. Under the
+ * date, "Newer ones are out (1 Dec · 52 MB)" while the weekly look has a newer file noted, and under the row its
+ * switch, "Look for newer ones weekly" ([showCataloguesCheck], CataloguesWorker). A
  * Chords from audio (ChordModelsRow): the models' line ("Not downloaded · 55 MB", "Downloading · 21 of 55 MB",
  * "Ready · 55 MB on the phone", "Not downloaded: {why}", "Waiting for your go-ahead (a metered network)"), Download
  * (§6's question, then a metered network's, then ModelsRunner's job queued, its line followed) and Remove (its
@@ -383,6 +386,48 @@ class SettingsActivity : Activity() {
                     getString(R.string.catalogues_of, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
                 SiteCatalogues.Source.COMPUTER ->
                     getString(R.string.catalogues_of_computer, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
+            }
+            showCataloguesCheck(phone)
+        }
+    }
+
+    /** Under the catalogues' date, "Newer ones are out (1 Dec · 52 MB)" while the weekly look has one noted
+     * (CataloguesCheck.newer), the Download button as it is; and its switch, "Look for newer ones weekly", as the phone
+     * holds it (on by default): off forgets the note and cancels the work (CataloguesWorker), on schedules it. A read
+     * that failed leaves the switch unknown (off, and not to be pressed); a write that fails puts it back and says so. */
+    private suspend fun showCataloguesCheck(phone: Phone) {
+        val read = withContext(Dispatchers.IO) {
+            guarded("the weekly look's note couldn't be read") {
+                phone.parts.database.read { db -> CataloguesCheck.newer(db) to CataloguesCheck.on(db) }
+            }
+        }
+        val newer = findViewById<TextView>(R.id.catalogues_newer)
+        val noted = read.getOrNull()?.first
+        newer.visibility = if (noted == null) View.GONE else View.VISIBLE
+        newer.text = noted?.let { getString(R.string.catalogues_newer, SiteCatalogues.newerWords(it)) }.orEmpty()
+        val check = findViewById<Switch>(R.id.catalogues_check)
+        check.setOnCheckedChangeListener(null)
+        val known = read.getOrNull()?.second
+        check.isChecked = known == true
+        check.isEnabled = known != null
+        var reverting = false
+        check.setOnCheckedChangeListener { button, on ->
+            if (reverting) return@setOnCheckedChangeListener
+            scope.launch {
+                val kept = withContext(Dispatchers.IO) {
+                    guarded("the weekly look's switch couldn't be kept") {
+                        phone.parts.database.writeBlocking { db -> CataloguesCheck.set(db, on) }
+                        CataloguesWorker.schedule(this@SettingsActivity, phone)
+                    }
+                }
+                kept.onFailure { e ->  // not kept (or not scheduled): the switch back as it was, and said
+                    reverting = true
+                    button.isChecked = !on
+                    reverting = false
+                    say(getString(R.string.catalogues_check_failed, why(e)))
+                    return@launch
+                }
+                if (!on) newer.visibility = View.GONE  // off forgets the note
             }
         }
     }
