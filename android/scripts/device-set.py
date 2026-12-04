@@ -76,7 +76,6 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "BundledSqliteTest": ((), 0.2),
     "OpeningStepsWalTest": ((), 0.04),
     "NoSitesTest": ((), 0.01),
-    "ModelsTest": ((), None),
     "RealTransportOnDeviceTest": ((), None),
 }
 
@@ -84,6 +83,8 @@ LEFT_OUT: dict[str, str] = {
     "CorpusOnDeviceTest": "the corpus's areas: device-test.sh --area NAMES (autochords in the ml shell)",
     "YouTubeBenchTest": ":youtube's APK and the clip's server: device-test.sh --youtube",
     "YtDlpEngineTest": ":youtube's APK and the clip's server: device-test.sh --youtube",
+    "ModelsTest": "the ml shell's build, whose :ml carries the real pins (it fails in the default build, 2026-12-04): "
+                  "device-test.sh --models ModelsTest",
     # androidTestMl: the ml shell's debug build alone.
     "ChordsBenchTest": "the ml shell's build and :ml's models: device-test.sh --ml",
     "MlProcessTest": "the ml shell's build: device-test.sh --ml",
