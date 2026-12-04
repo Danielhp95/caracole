@@ -508,7 +508,7 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 .start-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .start-top h2 { margin: 0; font-size: 1.05rem; }
 .start-count { margin: 0; color: var(--muted); font-size: .9rem; white-space: nowrap; }
-.start-hide { min-height: calc(44 * var(--sp)); padding: 0 4px; border: 0; background: none; color: var(--accent);
+.start-hide { min-width: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0 4px; border: 0; background: none; color: var(--accent);
   font: inherit; cursor: pointer; }
 .start-steps { margin: 4px 0 0; padding: 0; list-style: none; }
 .start-go { display: grid; grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; width: 100%;

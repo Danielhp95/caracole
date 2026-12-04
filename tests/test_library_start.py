@@ -121,6 +121,24 @@ def test_hide_puts_it_away_for_good(conn, cfg, tmp_path):
 
 
 @chromium
+def test_hide_on_a_phone_leaves_it_out_of_search_mode(conn, cfg, tmp_path):
+    """On a phone the box's focus is search mode and the keyboard, with a step of history: Hide gives the focus to the
+    list's first thing instead, and its target is a finger's, 44 px."""
+    url = page_of(conn, cfg)
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        hide = page.js("(() => { const r = document.querySelector('#start button.start-hide').getBoundingClientRect();"
+                       " return [r.width, r.height]; })()")
+        assert hide[0] >= 44 and hide[1] >= 44, hide
+        before = page.js("history.length")
+        page.click("#start button.start-hide")
+        assert page.wait("document.getElementById('start') === null")
+        seen = page.js("[document.body.classList.contains('search-mode'), history.length,"
+                       " document.activeElement === document.getElementById('list').firstElementChild]")
+        assert seen == [False, before, True], seen  # no search mode, no step of history, the focus on the list
+
+
+@chromium
 def test_a_step_done_fills_its_circle(conn, cfg, tmp_path):
     kv_set(conn, "sync:base:1234abcd", "{}")
     url = page_of(conn, cfg)

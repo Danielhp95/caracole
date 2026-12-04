@@ -209,7 +209,7 @@ It is rows.js's, shared by both pages:
   link where `go` names one (`#…`, or the app's `/app/…`), the song's a button to the box, its circle filled when done
   (the data, a song on the page, a sync ended `done` here, or the app's `window.caracoleStart.done(name)`); shown where
   the page loaded with no songs or showed it before (localStorage `caracole-start` `"shown"`), gone for good when all
-  are done or Hide is pressed (`"hidden"`, the focus on the box). "No songs yet" under it, the box saying "Search or
+  are done or Hide is pressed (`"hidden"`, the focus on the box, on a phone on the list's first thing: no search mode). "No songs yet" under it, the box saying "Search or
   add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
 - **Bands and folding**, by what a group holds as each draw makes it (library.js `artistGroup(artist, items, counts)`):
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them

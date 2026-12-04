@@ -3081,7 +3081,15 @@
     const card = byId("start");
     const had = Boolean(card) && card.contains(document.activeElement);
     if (card) card.remove();
-    if (focus || had) input.focus();
+    if (!focus && !had) return;
+    // On a phone the box's focus is search mode, the keyboard and a step of history: the list's first thing takes it.
+    const first = narrow && narrow.matches ? list.firstElementChild : null;
+    if (!first) {
+      input.focus();
+      return;
+    }
+    if (!first.matches("a[href], button, input, [tabindex]")) first.tabIndex = -1;
+    first.focus({ preventScroll: true });
   };
   const startCard = () => {
     const old = byId("start");
