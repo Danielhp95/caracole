@@ -338,7 +338,7 @@ def test_an_export_this_side_would_refuse_is_refused_before_the_phone_forgets_it
     out.close()
     status, _, body = phone_side.ask("POST", "/peer/index", path.read_bytes(), kind="application/octet-stream")
     said = json.loads(body)["error"]
-    assert status == 409 and said.startswith("The index export was exported at schema version")
+    assert status == 409 and said.startswith("The file of site catalogues was exported at schema version")
     assert "Bring both scribes to one version first." in said and str(cfg.state_dir) not in said
 
     home = tt.database(tmp_path, "home")

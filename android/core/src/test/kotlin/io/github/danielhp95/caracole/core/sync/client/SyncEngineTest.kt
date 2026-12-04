@@ -518,14 +518,14 @@ class SyncEngineTest {
         computer.answers["POST /peer/index"] = { exchange ->
             exchange.requestBody.readBytes()
             FakeComputer.json(exchange, 409, FakeComputer.obj("error" to JsonPrimitive(
-                "The index export was exported at schema version 16, and this caracole's database is at 15.")))
+                "The file of site catalogues was exported at schema version 16, and this caracole's database is at 15.")))
         }
 
         val outcome = apply(engine.compare(computer.address.toString()))
 
         assertEquals("failed", ended()["index"])
         assertEquals("1 page read here kept for the next sync · ${computer.address} answered 409: " +
-                         "The index export was exported at schema version 16, and this caracole's database is at 15.",
+                         "The file of site catalogues was exported at schema version 16, and this caracole's database is at 15.",
                      stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted())
         assertEquals(1, outcome.agreed, "a push that fails stops nothing")
@@ -1449,7 +1449,7 @@ class SyncEngineTest {
         db.kvSetJson(Merge.UG_SITEMAPS, JsonObject(records))
     }
 
-    /** The computer's index export, as `GET /api/peer/index` sends it (index_transfer.export of its database). */
+    /** The computer's file of site catalogues, as `GET /api/peer/index` sends it (index_transfer.export of its database). */
     private fun computersExport(): ByteArray {
         val file = File(tmp.root, "export-${System.nanoTime()}.sqlite")
         computer.database.writeBlocking { db -> IndexFile.export(db, file, CATALOGUES_AT, "0.1.0") }
@@ -1586,7 +1586,7 @@ class SyncEngineTest {
 
     // --- a computer of another schema (sync hunt 2026-11-25) --------------------------------------------------------
 
-    /** The computer's index export as a caracole whose database is at [schema] sends it. */
+    /** The computer's file of site catalogues as a caracole whose database is at [schema] sends it. */
     private fun computersExportAt(schema: Int): ByteArray {
         val file = File(tmp.root, "export-${System.nanoTime()}.sqlite")
         computer.database.writeBlocking { db -> IndexFile.export(db, file, CATALOGUES_AT, "0.1.0") }
@@ -1653,7 +1653,7 @@ class SyncEngineTest {
         assertEquals(listOf<List<String>?>(listOf("harptabs")), computer.indexAsked, "downloaded as before")
         val (_, state, detail) = stages.last { it.first == "index" }
         assertEquals("failed", state)
-        assertTrue(detail.startsWith("The computer's index export was exported at schema version " +
+        assertTrue(detail.startsWith("The computer's file of site catalogues was exported at schema version " +
                                          "${Database.SCHEMA_VERSION + 1}, and this caracole's database is at " +
                                          "${Database.SCHEMA_VERSION}"), detail)
         assertFalse(stateDir.path in detail || "TransferError" in detail, detail)

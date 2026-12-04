@@ -1054,7 +1054,7 @@ def _take_indexes(cfg, address: str, sites: list[str], said: _Said) -> list[dict
             try:
                 merged = _merge_told(conn, cfg, path, sites, utcnow(), _merging(said, words))
             except index_transfer.TransferError as e:
-                raise type(e)(index_transfer.refusal_words(e, path, "The other side's index export")) from e
+                raise type(e)(index_transfer.refusal_words(e, path, "The other side's file of site catalogues")) from e
             return _taken_entries(merged, index_transfer.newest(conn))
     finally:
         path.unlink(missing_ok=True)

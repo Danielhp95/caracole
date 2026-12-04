@@ -121,7 +121,7 @@ def test_a_refused_file_serve_staged_fails_its_stage_in_its_words_and_is_deleted
     [running, failed] = events(result.stdout)
     assert running["state"] == "running" and failed["state"] == "failed"
     # Of the file posted, never of the path serve staged it at, which the Journal would show.
-    assert failed["detail"].startswith("The index export is no index export of caracole's")
+    assert failed["detail"].startswith("The file of site catalogues is no index export of caracole's")
     assert "no index export" in result.stderr and str(path) not in result.output
     assert not path.exists()  # it can never be merged here
 

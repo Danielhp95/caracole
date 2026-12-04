@@ -1155,7 +1155,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         private const val DOWNLOADING = "downloading"
 
         /** What a merge's refusal calls the file it refused, in place of its copy's path ([namingFileAs]). */
-        private const val THE_COMPUTERS = "The computer's index export"
+        private const val THE_COMPUTERS = "The computer's file of site catalogues"
         private const val THE_FILE = "The file"
 
         /** A step's [words] as a stage's running detail: one "…" at their end left off ("Tidying the database…",

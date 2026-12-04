@@ -66,6 +66,11 @@ RULES: dict[str, tuple[str, tuple[str, ...]]] = {
     "share for a sync": (r"\bShare again\b|\bSharing (?:already|our)\b|\bAlready sharing\b|\bcaracole that shares\b"
                          r"|\bshare (?:its book|logs)\b|\bits book\b|\bsince the last share\b|\bnever shared\b",
                          SYNC_SAYERS),
+    # The file a merge refused, as a page says it: the computer's file of site catalogues, never its "index export"
+    # (a terminal's own lines and CLI help keep the command's noun).
+    "an index export on a page": (r"\b(?:computer's|side's|The) index export\b",
+                                  PAGES + ("src/caracole/commands/peer.py", "src/caracole/commands/index.py",
+                                           "android/core/src/main/kotlin/**/core/sync/**/*.kt")),
     "scribe": (r"(?i)\bscribe\b", SAID),
     "labels": (r"Open Library|Back to the library|^Keep them$", SAID),
 }
