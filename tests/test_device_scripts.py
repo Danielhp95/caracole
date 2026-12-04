@@ -116,6 +116,9 @@ if rest[:3] == ["shell", "am", "instrument"]:
             time.sleep(0.05)
     if how == "hang":
         time.sleep(60)
+    failing = os.environ.get("FAKE_FAIL_CLASS")
+    if failing and rest[rest.index("class") + 1].endswith("." + failing):
+        how = "fail"
     print("FAILURES!!!\r" if how == "fail" else "OK (1 test)\r")
     sys.exit(0)
 if rest[:1] == ["shell"]:
@@ -199,7 +202,7 @@ class Rig:
         self.tmp = tmp_path
         self.android = tmp_path / "checkout" / "android"
         (self.android / "scripts").mkdir(parents=True)
-        for name in ("device-test.sh", "stop-all.sh"):
+        for name in ("device-test.sh", "stop-all.sh", "device-set.py"):
             if (SCRIPTS / name).exists():
                 shutil.copy2(SCRIPTS / name, self.android / "scripts" / name)
         self.bin = tmp_path / "bin"
@@ -724,10 +727,20 @@ def test_tcpdump_parses_and_a_run_that_stops_on_it_still_stops_the_emulator(rig,
     assert "stopped emulator-5554, which it started" in done.stderr
 
 
+def test_no_build_runs_no_gradle_and_still_stops_the_emulator(rig):
+    rig.server_up()
+    done = rig.run("device-test.sh", "--no-build", "--area", "keys")
+    assert done.returncode == 0, done.stderr
+    assert not any("gradle" in call for call in rig.calls("nix")), rig.calls("nix")
+    assert "PASS CorpusOnDeviceTest" in done.stdout
+    assert rig.emulators() == {}
+
+
 def test_an_unknown_option_prints_the_usage_with_every_flag(rig):
     done = rig.run("device-test.sh", "--nope")
     assert done.returncode == 2
-    for flag in ("--ml", "--models", "--data DIR", "--youtube", "--tcpdump FILE", "--keep-emulator", "--sites"):
+    for flag in ("--ml", "--models", "--data DIR", "--youtube", "--tcpdump FILE", "--keep-emulator", "--sites",
+                 "--no-build"):
         assert flag in done.stdout
     assert rig.calls("nix") == []
 

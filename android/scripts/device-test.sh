@@ -4,7 +4,7 @@
 #
 #   android/scripts/device-test.sh [--computer DIR] [--sites SCENARIO] [--area NAME[,NAME...]] [--app] [--ml]
 #                                  [--models] [--data DIR] [--youtube] [--tcpdump FILE] [CLASS[=DIR]]...
-#                                  [--keep-emulator]
+#                                  [--keep-emulator] [--no-build]
 #
 #   --area NAMES    CorpusOnDeviceTest's areas (core, server, viewer and autochords.testing's Replays); "all" or an
 #                   empty list: every one
@@ -72,6 +72,8 @@
 #                   `adb -s emulator-NNNN shell svc wifi enable`, and `su 0 iptables -D OUTPUT -j caracole_own` (and
 #                   ip6tables) in its shell
 #   --keep-emulator the emulator it starts is left up as it ends, to look at it (CARACOLE_KEEP_EMULATOR=1 too)
+#   --no-build      no Gradle: the APKs built already (device-set.py builds once, then runs one of these an emulator,
+#                   as two Gradle builds of the one project must never overlap)
 #
 # It builds assembleDebug and assembleDebugAndroidTest first (the debug build, io.github.danielhp95.caracole.debug, and
 # its tests, io.github.danielhp95.caracole.debug.test), outside the lock, then takes the first free emulator of
@@ -121,6 +123,7 @@ computer=""
 sites=""
 classes=()
 keep="${CARACOLE_KEEP_EMULATOR:-0}"
+build=1
 
 usage() { awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 2; }  # the header, whole
 
@@ -135,6 +138,7 @@ while [ $# -gt 0 ]; do
         --data) data="${2-}"; [ -n "$data" ] || usage; shift 2 ;;
         --tcpdump) tcpdump="${2-}"; [ -n "$tcpdump" ] || usage; shift 2 ;;
         --keep-emulator) keep=1; shift ;;
+        --no-build) build=0; shift ;;
         --computer) computer="${2-}"; [ -n "$computer" ] || usage; shift 2 ;;
         --sites) sites="${2-}"; [ -n "$sites" ] || usage; shift 2 ;;
         -h|--help) usage ;;
@@ -167,7 +171,7 @@ shell=./android
 tasks=(assembleDebug assembleDebugAndroidTest)
 [ "$ml_tests" = 1 ] && tasks+=(:ml:assembleDebugAndroidTest)
 [ "$want_youtube" = 1 ] && tasks+=(:youtube:assembleDebugAndroidTest)
-(cd "$repo" && nix develop "$shell" -c gradle -p android "${tasks[@]}" --console=plain -q)
+[ "$build" = 0 ] || (cd "$repo" && nix develop "$shell" -c gradle -p android "${tasks[@]}" --console=plain -q)
 apk="$android/app/build/outputs/apk/debug/app-debug.apk"
 test_apk="$android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 ml_apk="$android/ml/build/outputs/apk/androidTest/debug/ml-debug-androidTest.apk"

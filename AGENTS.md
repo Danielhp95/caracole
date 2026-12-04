@@ -317,6 +317,12 @@ nix flake check                    # when what the package is built from or nix/
   port) while it installs and runs, and starts that emulator if it isn't up (each read-only, so several run on the one
   AVD). It builds `--ml`, `--models`, `--data` and the corpus's `autochords` area in the `ml` shell (the debug build
   with `:ml`), every other run in the default one.
+- **The device set**, a release's: `android/scripts/device-set.py [--jobs N] [CLASS...]` (no nix shell) runs every
+  class of app/src/androidTest the default build runs, its `SET` (each class's needs and last measured seconds; its
+  `LEFT_OUT` the others, each with its reason, which tests/test_device_set.py holds complete), building once and then
+  one `device-test.sh --no-build` a free pool emulator, the classes shared out longest first; one line a class at the
+  end, a failure naming its log. It starts the adb server itself and stops it once every run has ended, and passes an
+  interrupt to every run.
 - **Leave nothing running**, the owner's rule of 2026-11-27: "Ensure that emulators are properly killed when using them
   for testing or development. same thing for gradle biuld and adb servers."
   - device-test.sh stops, as it ends on any path (a pass, a failure, an interrupt, a reader gone: an EXIT trap that
