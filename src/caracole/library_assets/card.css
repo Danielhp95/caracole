@@ -213,7 +213,8 @@ details.lyrics-search .btn[aria-disabled="true"] { opacity: .55; cursor: progres
 details.lyrics-missing > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: auto; font-weight: 400; list-style: none; }
 details.lyrics-missing > summary::-webkit-details-marker { display: none; }
-.lyrics-none { color: var(--muted); }
+details.lyrics-missing > summary::after { display: none; }  /* the pill says what it does: no chevron */
+.lyrics-none { min-width: 0; color: var(--muted); }
 .lyrics-manual { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: calc(44 * var(--sp));
   padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface);
   color: var(--text); font-size: .9rem; font-weight: 600; }
