@@ -1103,14 +1103,14 @@ class SyncEngineTest {
 
         // The computer changes Creep afterwards (its nightly run); the phone never touched it since it took it.
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'Pablo Honey' WHERE key = ?", creep.key) }
-        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last share"),
-                           unitOf(hysteria) to ("mine" to "new here since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last sync"),
+                           unitOf(hysteria) to ("mine" to "new here since the last sync")),
                      proposals(engine.compare(computer.address.toString()).differences))
         // The computer reads it so too, comparing a file of the phone's (peer_file.compare_file: its own base for the
         // phone, none, merged with the one the file keeps).
         val computerBase = computer.database.read { Compare.baseOf(it, phoneId) }
-        assertEquals(mapOf(unitOf(creep) to ("mine" to "changed here since the last share"),
-                           unitOf(hysteria) to ("theirs" to "new there since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("mine" to "changed here since the last sync"),
+                           unitOf(hysteria) to ("theirs" to "new there since the last sync")),
                      proposals(Compare.compare(computer.state(), phoneState(), Compare.mergedBase(computerBase, base))))
     }
 
@@ -1129,7 +1129,7 @@ class SyncEngineTest {
         assertEquals(computer.state().getValue(unitOf(creep)).digest,
                      phone.read { Compare.baseOf(it, computer.id) }?.get(unitOf(creep))?.first)
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'Pablo Honey' WHERE key = ?", creep.key) }
-        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last sync")),
                      proposals(engine.compare(computer.address.toString()).differences))
     }
 
@@ -1333,7 +1333,7 @@ class SyncEngineTest {
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'the computer''s, later' WHERE key = ?", here.key) }
 
         val c = engine.compare(computer.address.toString())
-        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both libraries changed it since the last share")),
+        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both libraries changed it since the last sync")),
                      c.differences.map { Triple(it.id, it.proposal, it.why) })
         val outcome = apply(c, conflicts = Conflicts.LEAVE)  // Sync on Wi-Fi's
         assertEquals(listOf(unit to SyncEngine.UNSETTLED), outcome.left)

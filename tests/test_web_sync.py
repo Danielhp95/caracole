@@ -183,8 +183,8 @@ def test_a_comparison_lists_each_difference_with_its_kind_proposal_and_both_dige
     assert [(d["label"], d["kind"], d["proposal"], d["why"]) for d in found["differences"]] == [
         ("Estopa - Tu Calorro", "song", "theirs", "only in theirs"),
         ("Muse - Hysteria", "song", "mine", "only in our book"),
-        ("Oasis - Wonderwall", "song", "conflict", "in both libraries, different, never shared"),
-        ("Radiohead - Creep", "song", "conflict", "in both libraries, different, never shared")]
+        ("Oasis - Wonderwall", "song", "conflict", "in both libraries, different, never synced"),
+        ("Radiohead - Creep", "song", "conflict", "in both libraries, different, never synced")]
     creep = by_label(found)["Radiohead - Creep"]
     assert creep["id"] == unit["Radiohead - Creep"]
     assert (creep["here"], creep["there"]) == (mine[creep["id"]].digest, theirs[creep["id"]].digest)
@@ -824,8 +824,8 @@ def test_a_sync_that_took_2_and_gave_1_with_a_removal_names_each_in_the_journals
     _, journal = script(here.app, f"/requests.json?open={job.id}")
     (shown,) = [r for g in journal["groups"] for r in g["requests"] if r["id"] == job.id]
     output = [" ".join(line.split()) for step in shown["output"]["steps"] for line in step.get("lines", ())]
-    assert "theirs comes here Radiohead - Creep (gone there since the last share)" in output, output
-    assert "theirs comes here Radiohead - Creep (removed) (new there since the last share)" in output, output
-    assert "theirs comes here Estopa - Tu Calorro (new there since the last share)" in output, output
-    assert "ours goes there Muse - Hysteria (new here since the last share)" in output, output
+    assert "theirs comes here Radiohead - Creep (gone there since the last sync)" in output, output
+    assert "theirs comes here Radiohead - Creep (removed) (new there since the last sync)" in output, output
+    assert "theirs comes here Estopa - Tu Calorro (new there since the last sync)" in output, output
+    assert "ours goes there Muse - Hysteria (new here since the last sync)" in output, output
     assert "Here takes 3, there takes 1." in output and "Gave 1 change to http://localhost:8737." in output, output

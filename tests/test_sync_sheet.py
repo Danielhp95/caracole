@@ -67,7 +67,7 @@ def difference(unit: str, label: str, proposal: str, why: str, change: tuple, *,
 
 def song(unit: str, artist: str, title: str, proposal: str, change: tuple, **more) -> dict:
     why = {"mine": "changed here since the last sync", "theirs": "changed there since the last sync",
-           "conflict": "both libraries changed it since the last share"}[proposal]
+           "conflict": "both libraries changed it since the last sync"}[proposal]
     return difference(unit, f"{artist} - {title}", proposal, why, change, names={"artist": artist, "title": title},
                       **more)
 
@@ -965,7 +965,7 @@ def test_a_removal_there_of_a_song_changed_on_both_is_counted_to_take_only_once_
     differences = [
         song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
         difference("removed/oasis/wonderwall", "removed Oasis - Wonderwall", "theirs",
-                   "removed there since the last share", (None, "new")),
+                   "removed there since the last sync", (None, "new")),
         song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
         song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
     ]
@@ -1006,7 +1006,7 @@ def test_what_the_sheet_counts_to_take_is_what_the_done_view_says_the_sync_took(
     differences = [
         song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
         difference("removed/oasis/wonderwall", "Oasis - Wonderwall (removed)", "theirs",
-                   "removed there since the last share", (None, "new")),
+                   "removed there since the last sync", (None, "new")),
         song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
         song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
     ]

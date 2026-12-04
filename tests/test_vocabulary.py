@@ -64,7 +64,8 @@ RULES: dict[str, tuple[str, tuple[str, ...]]] = {
     # A sync, never a share; a library, never a book or logs: "Share again", "Sharing our entries", "a caracole that
     # shares", "can't share its book now".
     "share for a sync": (r"\bShare again\b|\bSharing (?:already|our)\b|\bAlready sharing\b|\bcaracole that shares\b"
-                         r"|\bshare (?:its book|logs)\b|\bits book\b", SYNC_SAYERS),
+                         r"|\bshare (?:its book|logs)\b|\bits book\b|\bsince the last share\b|\bnever shared\b",
+                         SYNC_SAYERS),
     "scribe": (r"(?i)\bscribe\b", SAID),
     "labels": (r"Open Library|Back to the library|^Keep them$", SAID),
 }

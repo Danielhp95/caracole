@@ -771,7 +771,7 @@ def compare(mine: Mapping[str, Unit], theirs: Mapping[str, Unit],
             elif b_changed and not a_changed:
                 proposal, why = THEIRS, _changed("there", b, was)
             else:
-                proposal, why = CONFLICT, "both libraries changed it since the last share"
+                proposal, why = CONFLICT, "both libraries changed it since the last sync"
         found.append(Difference(unit_id, label, a, b, proposal, why))
     return sorted(found, key=_order)
 
@@ -789,7 +789,7 @@ def _since_kept(a: Unit | None, b: Unit | None, pair: KeptPair) -> tuple[str, st
         return MINE, _changed("here", a, was_here)
     if chooser != MINE and not a_changed:
         return THEIRS, _changed("there", b, was_there)
-    return CONFLICT, "both libraries changed it since the last share"
+    return CONFLICT, "both libraries changed it since the last sync"
 
 
 def _first_time(a: Unit | None, b: Unit | None) -> tuple[str, str]:
@@ -797,15 +797,15 @@ def _first_time(a: Unit | None, b: Unit | None) -> tuple[str, str]:
         return MINE, "only in our book"
     if a is None:
         return THEIRS, "only in theirs"
-    return CONFLICT, "in both libraries, different, never shared"
+    return CONFLICT, "in both libraries, different, never synced"
 
 
 def _changed(where: str, unit: Unit | None, was: str | None) -> str:
     if unit is None:
-        return f"gone {where} since the last share"
+        return f"gone {where} since the last sync"
     if was is None:
-        return f"new {where} since the last share"
-    return f"changed {where} since the last share"
+        return f"new {where} since the last sync"
+    return f"changed {where} since the last sync"
 
 
 _KINDS = ("song", "removed", "songbook", "alias", "artist_url", "block")
