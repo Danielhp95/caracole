@@ -43,8 +43,9 @@ import kotlin.math.roundToInt
  * height, at a larger size and a smaller one; with Pinyin, over its reading, over its character: a Chinese sheet whose
  * page carries readings, which the scenario's computer has (tests/helpers/e2e_library.py's 茉莉花, its words made-up
  * Chinese) and a library without one fails, pinched larger and smaller in Simplified characters and in Traditional
- * ones, each reading over the character shown. The viewer's own Aa multiplies the size. `-e shots <ms>` holds each
- * sheet for a screenshot from the host, as EndToEndTest does. Without `server` it is skipped.
+ * ones, each reading over the character shown. The viewer's own text size (its settings' A+) multiplies the size.
+ * `-e shots <ms>` holds each sheet for a screenshot from the host, as EndToEndTest does. Without `server` it is
+ * skipped.
  */
 @RunWith(AndroidJUnit4::class)
 class PinchTest {
@@ -155,9 +156,9 @@ class PinchTest {
             assertTrue("smaller than the pages' own: $small", small < TextZoom.DEFAULT)
             val before = sheet(main, "sheet-$small")
 
-            // The viewer's Aa on top: its size times the pinch's.
+            // The viewer's own text size on top (its settings' A+, clicked by script): its size times the pinch's.
             evaluate(main, "document.getElementById('bigger').click()")
-            waitUntil("the viewer's Aa") { fitted(main).getString("fs") != before.getString("fs") }
+            waitUntil("the viewer's A+") { fitted(main).getString("fs") != before.getString("fs") }
             val after = sheet(main, "sheet-$small-aa")
             val fs = { o: JSONObject -> o.getString("fs").removeSuffix("px").toDouble() }
             val aa = after.getDouble("chord") / before.getDouble("chord")
