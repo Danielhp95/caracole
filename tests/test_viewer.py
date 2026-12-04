@@ -284,7 +284,7 @@ ARTIST_LOOK = """(() => {
   const muted = getComputedStyle(document.querySelector(".facts")).color;
   return { width: box.width, height: box.height, colour: style.color, muted, line: style.textDecorationLine,
            lineHeight: parseFloat(getComputedStyle(line).lineHeight), tall: line.getBoundingClientRect().height,
-           gap: document.querySelector(".facts").getBoundingClientRect().top - document.querySelector("h1")
+           gap: document.querySelector(".facts").getBoundingClientRect().top - document.querySelector(".title-row")
              .getBoundingClientRect().bottom,
            sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 })()"""
@@ -319,7 +319,8 @@ def test_the_artists_name_reads_as_before_and_shows_it_is_a_link_under_the_point
     assert look["width"] >= 44 and look["height"] >= 44, look
     lines = round(look["tall"] / look["lineHeight"])
     assert look["tall"] == pytest.approx(lines * look["lineHeight"], abs=1) and lines == (1 if artist == "U2" else 2)
-    assert look["gap"] == pytest.approx(2 + look["tall"] + 10, abs=1)  # its margin, its line(s), the facts' margin
+    # its margin, its line(s), the facts' margin: under the title's row, the title beside ‹ in it
+    assert look["gap"] == pytest.approx(2 + look["tall"] + 10, abs=1)
     assert not look["sideways"]
     assert hovered["line"] == "underline" and hovered["colour"] != look["muted"], hovered
     assert focused["line"] == "underline" and rings == ["none", "solid"], (focused, rings)  # round the name alone
