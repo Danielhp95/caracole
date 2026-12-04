@@ -70,6 +70,10 @@
     <string name="backups_label">Backups</string>
     <string name="backups_open">Backups</string>
     <string name="backups_hint">Copies to restore from</string>
+    <string name="pages_current">Sheets in this version\'s design</string>
+    <string name="pages_older">Sheets in an older design</string>
+    <string name="pages_redraw">Redraw sheets</string>
+    <string name="pages_redrawing">Redrawing your sheets: the notification shows how far. It\'s all done on this phone, no data used.</string>
     <string name="backups_about">Each backup holds the phone\'s songs, versions, songbooks and kept files; the site catalogues are downloaded again, not backed up. A restore puts the library back as it was and keeps the phone\'s cooldowns, pace and settings; the next sync gives the restored library to the computer.</string>
     <string name="backup_now">Back up now</string>
     <string name="backups_kept">Three of each kind are kept.</string>

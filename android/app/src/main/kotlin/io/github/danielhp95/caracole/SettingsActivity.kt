@@ -43,7 +43,9 @@ import java.time.Instant
  * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
  * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
  * page's sync sheet at that flow, [LibraryAt.EXTRA]), the text size a pinch left, with Reset, and
- * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
+ * the phone's backups ([BackupsActivity]) and Redraw sheets beside them (the sheets' design: "Sheets in this version's
+ * design" or "… an older design" under it, PagesDesign; a tap does what the library page's Redraw does, whatever the
+ * state, Phone.redrawPages), and the site catalogues: the date of the ones imported last ("Of 24 Nov
  * · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of
  * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
  * is tapped, then queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered
@@ -74,6 +76,7 @@ class SettingsActivity : Activity() {
     private lateinit var chordsDownload: Button
     private lateinit var chordsRemove: Button
     private lateinit var chordsStatus: TextView
+    private lateinit var pagesState: TextView
     private var scope: CoroutineScope = MainScope()
 
     /** The catalogues' download, its line under the button and its metered question ([CataloguesFlow]). */
@@ -141,6 +144,8 @@ class SettingsActivity : Activity() {
         }
 
         findViewById<Button>(R.id.backups).setOnClickListener { startActivity(Intent(this, BackupsActivity::class.java)) }
+        pagesState = findViewById(R.id.pages_state)
+        findViewById<Button>(R.id.pages_redraw).setOnClickListener { redrawPages() }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
         catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
@@ -178,6 +183,7 @@ class SettingsActivity : Activity() {
         catalogues.follow()
         followChords()
         showYouTube()
+        showPages()
     }
 
     /** Settings' YouTube audio row (YouTubeRow): its line read off the main thread, as the screen comes back; no row in
@@ -352,6 +358,29 @@ class SettingsActivity : Activity() {
             SiteCatalogues.Unit.YEARS -> R.plurals.catalogues_years
         }
         return resources.getQuantityString(plural, age.count, age.count)
+    }
+
+    /** The sheets' design under Redraw sheets: "Sheets in this version's design", or "… an older design" while the
+     * library page's question waits (PagesDesign.pending). */
+    private fun showPages() {
+        scope.launch {
+            val phone = phone() ?: return@launch
+            val current = withContext(Dispatchers.IO) {
+                guarded("the sheets' design couldn't be read") { phone.pagesCurrent() }
+            }.getOrNull() ?: return@launch
+            pagesState.text = getString(if (current) R.string.pages_current else R.string.pages_older)
+        }
+    }
+
+    /** Redraw sheets: what the library page's Redraw does, whatever the state (Phone.redrawPages: the render job,
+     * its progress the notification's bar); a full queue said in its place. */
+    private fun redrawPages() {
+        askToNotify()  // the job's notification, with its bar
+        scope.launch {
+            val phone = phone() ?: return@launch
+            val done = withContext(Dispatchers.IO) { guarded("the sheets couldn't be redrawn") { phone.redrawPages() } }
+            pagesState.text = done.fold({ getString(R.string.pages_redrawing) }, { why(it) })
+        }
     }
 
     /** What the catalogues' job says, under its button. */

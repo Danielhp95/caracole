@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.PageIcon
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -22,13 +23,16 @@ import kotlinx.serialization.json.longOrNull
  * [youtube]: why the phone makes no sheet from a YouTube video (Phone.youtubeProblem, the design's §5.6), null where it
  * does: `server.youtube` and the request form's YouTube field; [youtubeOff]: YouTube turned off in the computer's
  * settings (`server.youtube.off`). [audio]: why the phone makes no sheet from an audio file (Phone.audioProblem), null
- * where it does: `server.audio`. [start]: the Getting started card (`server.start`, [StartCard]), none where null. */
+ * where it does: `server.audio`. [start]: the Getting started card (`server.start`, [StartCard]), none where null.
+ * [redraw]: the sheets' design question (PagesDesign.question: `server.redraw`, library.js asks Redraw or Not now at
+ * the page's foot, PagesRoutes answers), none where null. */
 data class ServerControls(
     val csrf: String, val busy: Set<Long> = emptySet(), val active: Int = 0, val held: Set<Long> = emptySet(),
     val removing: Set<Long> = emptySet(), val jobs: List<JsonObject> = emptyList(),
     val timers: Map<String, Int>? = null, val badge: String? = MessagePage.PHONE_BADGE, val sync: Boolean = false,
     val guitar: Boolean = false, val inApp: Boolean = false, val youtube: String? = LibraryPage.YOUTUBE_PROBLEM,
     val youtubeOff: Boolean = true, val audio: String? = LibraryPage.AUDIO_PROBLEM, val start: JsonObject? = null,
+    val redraw: PagesDesign.Question? = null,
 )
 
 /**
@@ -104,6 +108,11 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
             put("lyricsSearch", JsonPrimitive(true))  // lyrics looked up under another name (LyricsRoutes)
             controls.timers?.let { timers -> put("timers", JsonObject(timers.mapValues { JsonPrimitive(it.value) })) }
             controls.start?.let { put("start", it) }  // the Getting started card's steps (StartCard), the phone's
+            controls.redraw?.let {  // Redraw your N sheets? (library_page.py's member, PagesRoutes)
+                put("redraw", JsonObject(linkedMapOf("sheets" to JsonPrimitive(it.sheets),
+                                                     "version" to JsonPrimitive(it.version),
+                                                     "here" to JsonPrimitive("phone"))))
+            }
         })
         val out = LinkedHashMap<String, JsonElement>()
         for ((name, value) in data) {

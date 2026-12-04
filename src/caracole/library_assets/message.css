@@ -17,3 +17,6 @@
 @media (prefers-color-scheme: dark) {
   .say-box { --say-accent: #b4441e; }
 }
+/* A question's answers (message.js ask): buttons drawn as the action's link is. */
+button.say-go { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
+.say-answer + .say-answer { margin-left: 0; }

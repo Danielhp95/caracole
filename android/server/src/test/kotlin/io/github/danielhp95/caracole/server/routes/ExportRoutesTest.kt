@@ -31,6 +31,7 @@ import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
 import io.github.danielhp95.caracole.server.testing.json
 import io.github.danielhp95.caracole.server.testing.replays.ExportReplay
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
@@ -377,7 +378,7 @@ class ExportRoutesTest {
     /** A mirror's files in [dir]: a manifest that lists [path] under [unit], made at the unit's [digest], and its
      * blob. */
     private fun writeMirror(dir: File, path: String, unit: String, digest: String = "0".repeat(64)) {
-        val bytes = "<!doctype html>".toByteArray()
+        val bytes = "<!doctype html><meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">".toByteArray()
         val sha = io.github.danielhp95.caracole.core.json.Canonical.sha256Hex(bytes)
         File(dir, "blobs").apply { mkdirs() }.resolve(sha).writeBytes(bytes)
         val entry = buildJsonObject {

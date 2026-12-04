@@ -6,6 +6,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 
 - **What a page is made from** is `page.BUILD_FILES`, hashed into `page.build_version`: a module the viewer comes to
   import goes there (test_viewer_book.py checks).
+- **The sheets' design**: `page.PAGES_VERSION`, in every page's head by `_page` (`pages_meta`, after the referrer,
+  before the policy; PageFrame.kt alike), read back by `pages_version` (1 for a page without it); the root AGENTS.md
+  says when to bump it (test_pages_design.py).
 - **Music theory**:
   - theory.py, harmony.py and `voicings.voicing_keys` keep their answers, so `Chord` and `Key` stay frozen with every
     field compared, and a list handed out is a copy (test_viewer_theory.py, test_viewer_harmony.py).

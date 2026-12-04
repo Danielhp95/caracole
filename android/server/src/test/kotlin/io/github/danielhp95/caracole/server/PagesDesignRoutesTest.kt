@@ -1,0 +1,149 @@
+package io.github.danielhp95.caracole.server
+
+import io.github.danielhp95.caracole.core.db.Database
+import io.github.danielhp95.caracole.core.http.HttpAnswer
+import io.github.danielhp95.caracole.core.http.HttpRequest
+import io.github.danielhp95.caracole.core.http.Transport
+import io.github.danielhp95.caracole.core.testing.Corpus
+import io.github.danielhp95.caracole.core.testing.Fixtures
+import io.github.danielhp95.caracole.core.testing.RefusingTransport
+import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.server.http.Body
+import io.github.danielhp95.caracole.server.http.Request
+import io.github.danielhp95.caracole.server.http.Response
+import io.github.danielhp95.caracole.server.http.Security
+import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.routes.SyncSettings
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
+import io.github.danielhp95.caracole.viewer.render.RenderNames
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The sheets' design on the phone (PagesDesign, the spec of 2026-12-04): the library page's question in its data
+ * (`server.redraw`), and its answers, POST /pages/redraw and /pages/not-now (PagesRoutes), as pages_routes.py's. */
+class PagesDesignRoutesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private object NoAddress : SyncSettings {
+        override val address: String? = null
+        override fun remember(address: String) = Unit
+    }
+
+    private val own = mapOf("cookie" to "${Security.SECRET_COOKIE}=${"s".repeat(64)}", "host" to "127.0.0.1:8738",
+                            "sec-fetch-site" to "same-origin")
+
+    private fun text(r: Response): String = when (val b = r.body) {
+        Body.Empty -> ""
+        is Body.Bytes -> b.bytes.toString(Charsets.UTF_8)
+        is Body.FromFile -> b.open().use { it.readBytes().toString(Charsets.UTF_8) }
+    }
+
+    private fun Phone.post(target: String): Response = app.handle(Request(
+        "POST", target, own + ("content-type" to "application/x-www-form-urlencoded") +
+            ("origin" to "http://127.0.0.1:8738") + ("accept" to "application/json"), "csrf=tok".toByteArray()))
+
+    /** The served library page's `server` member. */
+    private fun Phone.server(): JsonObject? {
+        val page = text(app.handle(Request("GET", "/", own, ByteArray(0))))
+        val start = page.indexOf("<script type=\"application/json\" id=\"songs\">")
+        val json = page.substring(page.indexOf('>', start) + 1, page.indexOf("</script>", start))
+        return Json.parseToJsonElement(json).jsonObject["server"]?.jsonObject
+    }
+
+    private fun load(database: Database, library: File) {
+        val record = Corpus.records("viewer/render.jsonl").first { it.extra["case"] == JsonPrimitive("own_versions") }
+        database.writeBlocking { db -> Fixtures.loadRecords(db, record.args[0].jsonArray.map { it.jsonObject }, library) }
+    }
+
+    /** What the phone asked of any site: none, for a redraw (the question says "no data used"). */
+    private val sent = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val counting = object : Transport {
+        override fun send(request: HttpRequest): HttpAnswer {
+            sent += request.url
+            return RefusingTransport.send(request)
+        }
+    }
+
+    private fun phone(block: (Phone, Database) -> Unit) {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            TestDb.fresh(tmp.root).use { database ->
+                val library = tmp.newFolder("library")
+                load(database, library)
+                val deps = PhoneDeps(database, library, tmp.newFolder("state"), null, scope, NoAddress,
+                                     secret = "s".repeat(64), csrf = "tok", transport = { counting })
+                block(Phone(deps), database)
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun Phone.settle() = runBlocking {
+        withTimeout(120_000) { for (job in queue.snapshot().filter { it.active }) queue.await(job.id) }
+    }
+
+    @Test fun aFreshPhoneTakesThisDesignAtItsStartAndAsksNothing() = phone { phone, database ->
+        phone.start()
+        assertEquals(PagesDesign.VERSION.toString(), database.read { db -> db.kvGet(PagesDesign.DESIGN_KEY) })
+        phone.settle()
+        assertTrue(phone.pagesCurrent())
+        assertFalse("redraw" in phone.server()!!)
+    }
+
+    @Test fun aPhoneWhosePagesCameBeforeTheTagAsksAndRedrawQueuesTheRenderJob() = phone { phone, database ->
+        phone.start()
+        phone.settle()  // its pages made
+        database.writeBlocking { db -> db.kvDelete(PagesDesign.DESIGN_KEY) }  // as an app before the tag left them
+        phone.start()
+        assertEquals("1", database.read { db -> db.kvGet(PagesDesign.DESIGN_KEY) })
+        assertFalse(phone.pagesCurrent())
+        assertEquals(JsonObject(mapOf("sheets" to JsonPrimitive(3), "version" to JsonPrimitive(PagesDesign.VERSION),
+                                      "here" to JsonPrimitive("phone"))),
+                     phone.server()!!["redraw"])
+        val answer = phone.post("/pages/redraw")
+        assertEquals(200, answer.status, text(answer))
+        val id = Json.parseToJsonElement(text(answer)).jsonObject.getValue("job").jsonObject.getValue("id")
+            .jsonPrimitive.int
+        val over = runBlocking { withTimeout(120_000) { phone.queue.await(id) } }
+        assertEquals(Job.DONE, over.state, over.stages.single().detail)
+        // every song drawn again, named as a redraw (the notification's "Redrawing sheets · 1 of 3" as it goes)
+        assertEquals("redraw" to "Sheets redrawn · 3 songs", over.spec.kind to over.stages.single().detail)
+        assertEquals(emptyList(), sent.toList(), "a redraw asks no site")
+        assertTrue(database.read { db -> phone.render.owed(db).isEmpty() })
+        assertTrue(phone.pagesCurrent())
+        assertFalse("redraw" in phone.server()!!)
+        assertEquals(phone.render.build(), database.read { db -> db.kvGet(RenderNames.BUILD_KEY) })
+    }
+
+    @Test fun notNowIsNotedAndTheQuestionGoesWhileThePagesStayAsTheyAre() = phone { phone, database ->
+        phone.start()
+        phone.settle()
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") }
+        val answer = phone.post("/pages/not-now")
+        assertEquals(200, answer.status, text(answer))
+        assertEquals(PagesDesign.VERSION.toString(), database.read { db -> db.kvGet(PagesDesign.DECLINED_KEY) })
+        assertFalse("redraw" in phone.server()!!)
+        assertFalse(phone.pagesCurrent())  // Settings still offers Redraw sheets
+        assertNull(phone.queue.snapshot().firstOrNull { it.active })
+    }
+}

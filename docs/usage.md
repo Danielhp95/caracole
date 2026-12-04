@@ -1342,6 +1342,24 @@ After the sheets, it makes the [songbooks](#songbooks)' files that need it and p
 `Songbooks: 1 rendered, 2 up to date, 0 failed`. A songbook that couldn't be made, or a
 songbooks.toml that can't be read, exits 1 too. With `--song` only that song's failure counts.
 
+### caracole render --redraw
+
+    caracole render --redraw
+    caracole render --not-now
+
+Every page caracole writes says in its head which design of the sheets drew it
+(`<meta name="caracole-pages" content="2">`; a page without it is design 1). After an upgrade that
+draws sheets in a new design, caracole leaves the pages you have as they are: a pass draws only a
+new song's page, or one whose song changed, in the new design. Served by `caracole serve`, the
+library page asks at its foot, "This version draws sheets in a new design. Redraw your 312 sheets?
+It's all done on this computer, no data used.", with Redraw and Not now.
+
+`--redraw` does what Redraw does: it takes the new design and draws every page in it, asking no
+site, and prints `Sheets drawn in this version's design.` after the counts. `--not-now` answers Not
+now: the question isn't asked again for this design, and the pages stay as they are until you
+redraw them. It renders nothing. Both go alone, with no other option. The phone keeps its own
+design and asks its own question; its Settings, Your library, has Redraw sheets.
+
 ### caracole render --version
 
     caracole render --song "ARTIST - TITLE" --version QUERY

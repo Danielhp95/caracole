@@ -10,9 +10,11 @@ The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/
 never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_NOTICE``, ``_CREDIT``, ``_VERSIONS``, ``_VERSION_LIST``,
 ``_GUITAR_AFTER``, ``_GUITAR_ROW`` (``_with_guitar`` puts it after All chord shapes, once), ``_EXPORT_ROW``,
 ``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``_NOTHING`` (the
-header of a page whose policy can't be read); ``credit_notice``, chords-db's notice as the footer prints it
-(``_credit_notice()``); and ``patterns``: ``_META_POLICY`` (a bytes pattern, written as its ASCII text: the phone runs it
-over the page's bytes read as Latin-1, one character a byte) and ``_HEADER_TEXT``, as Python writes them; and
+header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
+``PAGES_HEAD`` (the bytes a page's design is read in); ``credit_notice``, chords-db's notice as the footer prints it
+(``_credit_notice()``); and ``patterns``: ``_META_POLICY`` and ``_PAGES_TAG`` (bytes patterns, written as their ASCII
+text: the phone runs them over the page's bytes read as Latin-1, one character a byte) and ``_HEADER_TEXT``, as Python
+writes them; and
 ``sung``, sung.py's ``LINE_MATCH``, ``MIN_SHARE``, ``MIN_LINES`` and ``MAX_SECONDS``. The page's icon is page_icon.py's
 ``LINK``, caracole/page/icon.json's ``link`` (M2's), which a test here holds to it.
 
@@ -99,7 +101,8 @@ WORDS_EVERY = (12, 4)  # of the sheets' texts, one in this many ASCII ones, one 
 SHOWN_SKIPPED = ("qualities", "catalogue")  # tags whose sheets show nothing the others don't
 # The constants of page.py the phone reads, in this order.
 CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_NOTICE", "_CREDIT", "_VERSIONS", "_VERSION_LIST", "_GUITAR_AFTER",
-             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "_NOTHING")
+             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "_NOTHING", "PAGES_VERSION",
+             "PAGES_HEAD")
 # build_viewer's keywords and their defaults: a record's kw holds the others alone.
 DEFAULTS: dict[str, Any] = {"key": None, "key_source": None, "transpose": 0, "start": None, "pdf": None,
                             "export": True, "versions": None, "guitar": (), "harmonica": (), "pdf_traditional": None,
@@ -135,8 +138,10 @@ def constants() -> dict[str, Any]:
     out: dict[str, Any] = {name: getattr(page, name) for name in CONSTANTS}
     out["credit_notice"] = page._credit_notice()
     assert page._META_POLICY.flags == 0 and page._HEADER_TEXT.flags & ~re.UNICODE == 0
+    assert page._PAGES_TAG.flags == 0
     out["patterns"] = {"_META_POLICY": page._META_POLICY.pattern.decode("ascii"),
-                       "_HEADER_TEXT": page._HEADER_TEXT.pattern}
+                       "_HEADER_TEXT": page._HEADER_TEXT.pattern,
+                       "_PAGES_TAG": page._PAGES_TAG.pattern.decode("ascii")}
     out["sung"] = {name: getattr(sung, name) for name in SUNG_CONSTANTS}
     return out
 

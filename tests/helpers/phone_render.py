@@ -16,7 +16,9 @@ library holds (the computer's copy of the phone's units may hold its own: the ph
 - ``_write_viewer`` links none: every viewer gets ``pdf=None`` and ``pdf_traditional=None``, a sheet.pdf beside it
   or not;
 - ``_drop_human_outputs`` forgets a human sheet's .cho and page alone, as the phone does, never a PDF a record names;
-- ``library.write_info`` reads no PDF's record: info.json's ``render`` is null.
+- ``library.write_info`` reads no PDF's record: info.json's ``render`` is null;
+- ``_held`` keeps no page and ``_note_inputs`` notes nothing (kv ``render:<id>:pages``): the phone holds its pages back
+  by its own records while the design question waits (PhoneRender's ``owes``), never by what a page was built from.
 
 Then what the phone keeps that the computer doesn't (``_phone_records``), for each song the pass rendered:
 
@@ -94,8 +96,8 @@ def pdfs_off(scripts: dict[int, str | None] | None = None) -> Iterator[None]:
         if scripts is not None:
             scripts[song.id] = written_script(text)
 
-    def unlinked(song, text, page, pdf, **kwargs):
-        return write_viewer(song, text, page, None, **{**kwargs, "twin": None})
+    def unlinked(conn, song, text, page, pdf, **kwargs):
+        return write_viewer(conn, song, text, page, None, **{**kwargs, "twin": None})
 
     def human_outputs_gone(conn, library_dir, song, folder):
         render._forget_written(conn, song.id, (render.HUMAN_OUTPUTS[0], render.HUMAN_OUTPUTS[2]), folder)
@@ -106,6 +108,8 @@ def pdfs_off(scripts: dict[int, str | None] | None = None) -> Iterator[None]:
             mock.patch.object(render, "_note_progressions", noting), \
             mock.patch.object(render, "_write_viewer", unlinked), \
             mock.patch.object(render, "_drop_human_outputs", human_outputs_gone), \
+            mock.patch.object(render, "_held", lambda *a, **k: None), \
+            mock.patch.object(render, "_note_inputs", lambda *a, **k: None), \
             mock.patch.object(library, "kv_get_json", _no_pdf_record):
         yield
 
