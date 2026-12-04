@@ -157,7 +157,6 @@ def test_where_no_chords_can_be_made_it_says_why_and_queues_nothing(cfg, queue, 
 
 
 @pytest.mark.parametrize("case,said", [
-    ("human", "Nick Cani - Vikingos veganos already has a sheet."),
     ("ignored", "Nick Cani - Vikingos veganos is ignored in overrides.toml."),
     ("purchase", "Nick Cani - Vikingos veganos has its own audio (bought or given); auto-chords uses that."),
     ("given", "Nick Cani - Vikingos veganos has its own audio (bought or given); auto-chords uses that."),
@@ -166,9 +165,7 @@ def test_a_song_youtube_isnt_for_is_refused(able, queue, conn, case, said):
     from helpers.audio_files import given
 
     song = add_song(conn, "Nick Cani", "Vikingos veganos")
-    if case == "human":
-        keep_human_sheet(conn, able, song)
-    elif case == "ignored":
+    if case == "ignored":
         able.overrides_file.parent.mkdir(parents=True, exist_ok=True)
         able.overrides_file.write_text('[ignore]\nsongs = ["Nick Cani - Vikingos veganos"]\n', encoding="utf-8")
     elif case == "given":  # an audio file you gave it (audio_store.py)
@@ -183,6 +180,20 @@ def test_a_song_youtube_isnt_for_is_refused(able, queue, conn, case, said):
         response = post(app, "/youtube", fields | {"youtube": PASTED}, accept="application/json")
         assert response.status == 409 and answer(response)["error"] == said
     assert queue.snapshot() == [] and not able.wanted_file.exists()
+
+
+def test_a_song_with_a_human_sheet_is_queued_its_auto_sheet_made_beside_it(able, queue, conn):
+    # The owner's widening of 2026-12-04: a sheet is no refusal, by its id or by name.
+    song = add_song(conn, "Nick Cani", "Vikingos veganos")
+    keep_human_sheet(conn, able, song)
+    app = app_for(able, queue)
+    response = post(app, "/youtube", {"song": str(song.id), "identity": song.key, "youtube": PASTED},
+                    accept="application/json")
+    assert response.status == 200, answer(response)
+    again = post(app, "/youtube", {"artist": "Nick Cani", "title": "Vikingos veganos", "youtube": PASTED},
+                 accept="application/json")
+    assert again.status == 200, answer(again)
+    assert len(queue.snapshot()) == 1  # one at a time a song: the second ask is the first's job
 
 
 def test_a_song_the_library_hasnt_is_refused_by_its_id(able, queue, conn):
@@ -201,7 +212,7 @@ def test_the_library_page_offers_it_where_chords_can_be_made(able, queue, conn):
     assert data["server"]["youtube"] == {"ok": True, "why": None, "off": False}
     assert '<input name="youtube"' in body  # the request form's field
     cards = {s["id"]: s for s in data["songs"]}
-    assert cards[none_yet.id]["youtubeSheet"] is True and cards[charted.id]["youtubeSheet"] is False
+    assert cards[none_yet.id]["youtubeSheet"] is True and cards[charted.id]["youtubeSheet"] is True
 
 
 @pytest.mark.parametrize("hears", [True, False])

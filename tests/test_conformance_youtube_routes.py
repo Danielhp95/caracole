@@ -440,9 +440,10 @@ def test_the_routes_come_to_what_they_say(made):
     assert by[("POST /youtube", "library", "asked again while its job waits")]["status"] == 303
     sheeted = by[("GET /api/youtube/video", "library", "a video read, the song it names has a human sheet")]
     assert sheeted["body"]["song"]["has_sheet"] is True
-    for case in ("a song with a human sheet", "an ignored song", "a song with audio of its own",
-                 "no sheet from a video here"):
+    for case in ("an ignored song", "a song with audio of its own", "no sheet from a video here"):
         assert by[("POST /youtube", "library", case)]["status"] == 409, case
+    for case in ("a song with a human sheet", "a song by name with a human sheet"):  # the owner's of 2026-12-04
+        assert by[("POST /youtube", "library", case)]["status"] == 303, case
     assert by[("POST /youtube", "library", "a song whose audio is a video's")]["status"] == 303
     assert by[("POST /youtube", "library", "not a video's link")]["status"] == 400
     read = by[("GET /api/youtube/video", "library", "a video read, its thumbnail kept, the song guessed from its title")]

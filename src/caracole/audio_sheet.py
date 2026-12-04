@@ -5,9 +5,10 @@ It is youtube_sheet.py's sheet with its download swapped for "keep this file" (`
 process, under caracole's lock as asked for now, its stages reported as a lookup reports its own (staged.py):
 
 - ``song``: the song, found in the library or added to wanted.txt as ``caracole add`` adds it, with the file's album
-  and length on a new line (so LRCLIB is asked with the file's length), then synced; refused when it is ignored or has
-  a human sheet. A purchase linked, or YouTube's audio, is no refusal: a file you give a song is its audio whatever it
-  had, the owner's decision of 2026-11-25. No ``[youtube]`` is read or written.
+  and length on a new line (so LRCLIB is asked with the file's length), then synced; refused when it is ignored. A
+  purchase linked, or YouTube's audio, is no refusal: a file you give a song is its audio whatever it had, the owner's
+  decision of 2026-11-25; nor, since 2026-12-04, a human sheet: the auto sheet is made beside it, the human sheet
+  staying the song's sheet. No ``[youtube]`` is read or written.
 - ``audio``: the file kept as the song's audio in caracole's own folder (audio_store.py ``keep``: an upload moved, a
   file of your own copied, each read as an upload is), "kept as its audio: MP3, 3:18", saying which audio it replaces
   as the song's source (the bought audio, whose file stays in Music/; YouTube's, whose file the next youtube ``tidy``
@@ -20,8 +21,8 @@ process, under caracole's lock as asked for now, its stages reported as a lookup
 - ``lyrics``, ``vocals``, ``words``, ``chords``, ``pdf`` and ``pages``: the YouTube sheet's. The lyrics sites first,
   the words heard from the file only once every one missed, where this caracole can transcribe and ``[autochords]
   transcribe`` is on; a failure to hear ends its stage alone, never the sheet. Before vocals, words and chords a waiting
-  lookup goes first, then the song is checked still this job's (``_still_ours``: not ignored, no human sheet), else the
-  sheet ends there, a refusal.
+  lookup goes first, then the song is checked still this job's (``_still_ours``: not ignored), else the sheet ends
+  there, a refusal.
 
 ``names_of`` is what a file names its song: the routes' guess and the command's.
 """
@@ -98,8 +99,9 @@ class _AudioSheet(_Sheet):
     STAGES = STAGES
 
     def _still_ours(self, song: Any) -> None:
-        """Not ignored, with no human sheet: audio of its own is no refusal, as the file given replaces it."""
-        self._unsheeted(song)
+        """Not ignored: audio of its own is no refusal, as the file given replaces it, nor a human sheet, beside which
+        the auto sheet is made."""
+        self._unignored(song)
 
     def find_song(self) -> str:
         req = self.request

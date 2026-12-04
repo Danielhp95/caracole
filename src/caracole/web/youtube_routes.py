@@ -30,8 +30,9 @@ The video is given to the command as its plain address (``youtube_urls.watch_url
 playlist, no tracking. Refused, with nothing written or queued (``pages.Refused``): a link that is no YouTube
 video's address (400), a caracole that can't make chords of the audio (``youtube_fetch.route_problem``, 409,
 in its words, as the library page says it beside the field it then doesn't offer), and a song YouTube isn't
-for (409: one with a human sheet, ignored, or with a purchase linked), as the command refuses it again when
-it runs.
+for (409: one ignored, or with audio of its own, a purchase linked or a file you gave it), as the command refuses it
+again when it runs. A song with a human sheet is no refusal since the owner's choice of 2026-12-04: its auto sheet is
+made beside it.
 """
 
 from __future__ import annotations
@@ -138,14 +139,12 @@ def youtube_problem(app: WebApp) -> str | None:
 
 
 def youtube_is_for(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> None:
-    """Refused (409) for a song a sheet from YouTube isn't for: ignored, with a human sheet, or with audio of its own
-    (a purchase linked, or a file you gave it), in the words ``caracole youtube --sheet`` refuses it in."""
-    from caracole.songs import HUMAN_SHEET
+    """Refused (409) for a song a sheet from YouTube isn't for: ignored, or with audio of its own (a purchase linked,
+    or a file you gave it), in the words ``caracole youtube --sheet`` refuses it in. A human sheet is no refusal: the
+    auto sheet is made beside it (the owner's choice of 2026-12-04)."""
     from caracole.youtube_fetch import youtube_audio
 
     not_ignored(song, overrides)
-    if conn.execute("SELECT 1 FROM files WHERE song_id = ? AND name = ?", (song.id, HUMAN_SHEET)).fetchone():
-        raise Refused(409, "Has a sheet", f"{song.display} already has a sheet.")
     if song.audio_path and youtube_audio(conn, song) is None:
         raise Refused(409, "Has its audio",
                       f"{song.display} has its own audio (bought or given); auto-chords uses that.")

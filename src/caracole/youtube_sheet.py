@@ -7,10 +7,13 @@ you chose the video of, in one process, under caracole's lock, its stages report
 serve reads into the job's stages; staged.py's ``StagedRun`` is that reporting half):
 
 - ``song``: the song, found in the library or added to wanted.txt as ``caracole add`` adds it, then synced;
-  refused when it is ignored, has a human sheet or has audio of its own (a purchase linked, or a file you gave it:
-  audio_store.py, which audio_sheet.py keeps), and, without a video given, when
+  refused when it is ignored or has audio of its own (a purchase linked, or a file you gave it: audio_store.py, which
+  audio_sheet.py keeps), and, without a video given, when
   ``[youtube]`` says "none" for it. The video given is written under ``[youtube]`` in overrides.toml, as
-  ``caracole youtube --url`` writes it.
+  ``caracole youtube --url`` writes it. A song with a human sheet is no refusal since the owner's choice of
+  2026-12-04: its auto sheet is made beside it (``sheet (auto).txt``, its own page), the human sheet staying the song's
+  sheet; auto-chords is asked for it alone (``autochords_pending``'s ``beside``), and no pass caracole runs by itself
+  takes its audio or makes its chords.
 - ``audio``: the song's audio from YouTube, as the youtube step takes it (youtube_fetch.py), for this song
   alone: yt-dlp through ``make_youtube``, so its budget, its pauses, the lock and every term of the YouTube
   exception hold (youtube.py). Nothing is asked when the song has that video's audio already, nor while
@@ -37,7 +40,7 @@ serve reads into the job's stages; staged.py's ``StagedRun`` is that reporting h
   over the timed lyrics when their length fits the audio, else above the lyrics as a chart (merge.py), over the
   transcript where the words were heard, else alone. A song
   that left the library meanwhile (another caracole removed it, or merged it into a song of the same name), or is no
-  longer one for YouTube (a human sheet kept, ignored, audio of its own), or whose audio changed after its vocals were
+  longer one for YouTube (ignored, audio of its own), or whose audio changed after its vocals were
   separated, ends the sheet there, before the models write anything: a refusal its song stage says, the stages left
   skipped.
 - ``pdf``: the PDF and the viewer, ``sheet (auto).html``, for this song alone (``render_all``'s
@@ -115,7 +118,9 @@ def holds(raw: dict[str, object]) -> str:
     return HOLDS.get(used, "chords")
 NO_AUDIO = "no audio"
 IGNORED = "{display} is ignored (overrides.toml)"  # the song stage's refusal of an ignored song
-HAS_SHEET = "{display} already has a sheet"  # its refusal of a song with a human sheet
+# A human sheet's refusal, a sheet's no more since 2026-12-04 (the auto sheet made beside it): the phone's lyrics pick
+# says it (LyricsPickJob, through the corpus's words), whose chords keep to a song with no human sheet, as run.py's.
+HAS_SHEET = "{display} already has a sheet"
 IN_BOOK = "in the library"  # the song stage's end for a song the library has
 NOT_OFFERED = "not transcribed: {why}"  # the vocals' skip in the offer's words (transcript.py ``why_not_offered``)
 NOT_HERE = "not transcribed here: {reason}"  # the vocals' skip where this caracole can't transcribe
@@ -157,6 +162,7 @@ class SheetResult(StagedResult):
 
 class _Sheet(HearsWords, StagedRun):
     STAGES = STAGES
+    BESIDE = True  # the owner's choice of 2026-12-04: any song not ignored, its auto sheet beside a human one
 
     def __init__(self, cfg: Config, request: SheetRequest, progress: Progress, *, runner: Callable,
                  recognizer: Any, beats_fn: Any, separator: Any, transcriber: Any, hears: bool | None,
@@ -256,23 +262,19 @@ class _Sheet(HearsWords, StagedRun):
 
     def _still_ours(self, song: Any) -> None:
         """The song still one whose auto sheet this job makes, else the sheet ends there (``_Stop``); as it is found,
-        and again after each lookup that went first, which may have kept UG's chords meanwhile (auto-chords would skip
-        it: no failure of the sheet's). From YouTube: not ignored, with no human sheet (``_unsheeted``), and no audio of
-        its own, a purchase's or a file you gave it, which auto-chords uses."""
+        and again after each lookup that went first. From YouTube: not ignored (``_unignored``), and no audio of its own,
+        a purchase's or a file you gave it, which auto-chords uses. A human sheet, kept before or meanwhile, is no
+        refusal: the auto sheet is made beside it."""
         from caracole.youtube_fetch import youtube_audio
 
-        self._unsheeted(song)
+        self._unignored(song)
         if song.audio_path and youtube_audio(self.conn, song) is None:
             raise _Stop(OWN_AUDIO.format(display=song.display))
 
-    def _unsheeted(self, song: Any) -> None:
-        """The song not ignored and with no human sheet, else the sheet ends there (``_Stop``)."""
-        from caracole.songs import HUMAN_SHEET
-
+    def _unignored(self, song: Any) -> None:
+        """The song not ignored, else the sheet ends there (``_Stop``)."""
         if song.status == "ignored" or song.key in self.overrides.ignore:
             raise _Stop(IGNORED.format(display=song.display))
-        if self.conn.execute("SELECT 1 FROM files WHERE song_id = ? AND name = ?", (song.id, HUMAN_SHEET)).fetchone():
-            raise _Stop(HAS_SHEET.format(display=song.display))
 
     def audio(self) -> tuple[str, str] | str:
         from caracole.commands._common import alert_block, make_youtube

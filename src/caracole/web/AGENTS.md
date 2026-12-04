@@ -45,7 +45,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     bends to a fret, one-ended slides, ghost notes and palm mute; it leaves out a block a line it can't read would
     shift or whose names aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
-  song's auto sheet from the video pasted.
+  song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human
+  sheet since the owner's choice of 2026-12-04 (the auto sheet made beside it; a card's `youtubeSheet` not ignored, no
+  purchase).
   - `caracole youtube --sheet --progress` queued under `jobs.YOUTUBE_SHEET` and the song's key (never joining its
     lookup), its stages its line's steps (status.py, outcome.py `YOUTUBE_STEPS`).
   - Offered only where `youtube_fetch.route_problem` says it can be made, the request form saying why not otherwise
@@ -106,8 +108,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     song's key (`audio_sheet_steps`, by the id, never a path), "Sheet from an audio file: Artist - Title", the queue's,
     never joining its lookup nor a lookup it; asked again while one waits or runs, that one is the answer and the
     second file is dropped; its view the song's, its steps outcome.py `AUDIO_STEPS`, Ready as a YouTube sheet's.
-    Refused 409 ignored or with a human sheet (a purchase or YouTube's audio never: the owner's decision of
-    2026-11-25), 400 or 404 an upload not staged.
+    Refused 409 ignored (a purchase or YouTube's audio never: the owner's decision of 2026-11-25; nor a human sheet,
+    the auto sheet made beside it, the owner's of 2026-12-04), 400 or 404 an upload not staged.
   - `POST /audio/drop` (JSON `{"upload"}`): deleted now, 409 while a job names it.
   - 409 for the upload and Make sheet where this caracole makes no chords ("No sheets from audio files here: …",
     `audio_reason`).
@@ -128,8 +130,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     the open dialog a new choice; the guess in Artist and Title, the library's song and what the file replaces; its
     hint, and the line of a card's Make a sheet, saying the words heard from the file only where `server.transcribe.hears` (never
     the phone); Make sheet through `sendRequest`, the request form's own path (the line under the bar, `track`); Cancel
-    or Escape `POST /audio/drop`. A card's Make a sheet's Choose an audio file (not ignored, no human sheet by its `files`, a
-    purchase or YouTube's audio no matter: the cards' data unchanged) opens it for that song, its names not to edit, and
+    or Escape `POST /audio/drop`. A card's Make a sheet's Choose an audio file (not ignored, a human sheet, a purchase or YouTube's
+    audio no matter: the cards' data unchanged; a human sheet by its `files` words the row Make auto chords) opens it for that song, its names not to edit, and
     posts its `songForm` in place (`song`, `identity`, `upload`; `form.audio-sheet`, a class the dialog shares, whose
     box filter.css gives `dialog.audio-sheet` alone), its upload sent with the song so the dialog says what that song's
     audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a

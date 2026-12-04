@@ -75,6 +75,7 @@ PICKED_UNREAD = "the record you picked isn't read yet ({record}): tonight's run 
 # separator and no Whisper (android/'s chords from audio). Recorded in the conformance corpus, used by nothing here.
 PHONE = "the phone hears no words"
 LYRICS_ARE = "its lyrics are {status}"  # why_not_offered's word for a song whose lyrics aren't missing
+HUMAN = "has a human sheet"  # why_not_offered's word for a song with a human sheet, said before its lyrics'
 ALREADY_TRANSCRIBED = "already transcribed"  # why_not_offered's word for a song whose own audio has a transcript
 MODEL = "whisper-large-v3"
 # Words win (the phone's chords design, §11.5, its recommendation in force until the owner says otherwise): where every
@@ -366,7 +367,7 @@ def why_not_offered(conn: sqlite3.Connection, cfg: Config, song: Song, overrides
     if song.status == "ignored" or song.key in overrides.ignore:
         return "ignored"
     if any(f.name == HUMAN_SHEET for f in kept_files(conn, song.id)):
-        return "has a human sheet"
+        return HUMAN
     picked = picked_without_lyrics(song, overrides)
     if picked is not None:
         return picked

@@ -8,7 +8,8 @@ line after the song's name, and its version's URL is the video's. A song
 with linked audio is due when:
 
 - its audio file exists;
-- it has no human sheet (no kept ``sheet.txt``);
+- it has no human sheet (no kept ``sheet.txt``), but for a sheet from a video or a file the owner chose, made beside
+  it (``autochords_pending``'s ``beside``);
 - it is not ignored;
 - its audio changed since its last auto sheet, or that sheet was made before
   the song's lyrics arrived, or over plain lyrics before its timed lyrics
@@ -249,6 +250,7 @@ def autochords_pending(
     between: Callable[[], bool] | None = None,
     only: Collection[int] | None = None,
     asked: bool | None = None,
+    beside: bool = False,
     on_step: Callable[[str], None] | None = None,
     hearing: Hearing | None = None,
     transcriptions: int = 0,
@@ -276,6 +278,9 @@ def autochords_pending(
     ``caracole autochords --song``, a sheet from a YouTube video, from an audio file, a transcription's chords. An ask
     makes again a sheet another caracole made, from this side's audio, this side its maker (the design's R3); no pass
     over the library does (``MADE_ELSEWHERE``), but for words heard here (R5, transcript.py ``WORDS_WIN``).
+
+    ``beside``: the songs of ``only`` get their auto sheet beside a human one too, a sheet from a YouTube video or an
+    audio file the owner chose (staged.py, the owner's choice of 2026-12-04); everywhere else a human sheet is a skip.
 
     Before each song it works on, it logs which, and how many of those due it is
     ("Working out the chords of A - T (3 of 12)…"), a song taking minutes: the due
@@ -312,7 +317,8 @@ def autochords_pending(
     songs = [s for s in list_songs(conn) if only is None or s.id in only]
     asked = only is not None if asked is None else asked
     hears = transcriptions if hearing is not None else 0
-    due, worked = _count_due(conn, cfg, songs, overrides, hears, parse_stamp(stamp), asked=asked), 0
+    beside = beside and only is not None
+    due, worked = _count_due(conn, cfg, songs, overrides, hears, parse_stamp(stamp), asked=asked, beside=beside), 0
     turns = _Turns(cfg, conn, overrides, between)
     listening = _Listening(hearing, transcriptions, asked=asked)
     for listed in turns.each(songs):
@@ -322,7 +328,7 @@ def autochords_pending(
             continue
         overrides = turns.overrides
         failure = _known_failure(conn, song)  # first, so a failure goes when its file does
-        if not song.audio_path or not _due(conn, cfg, song, overrides, failure, stats, asked=asked):
+        if not song.audio_path or not _due(conn, cfg, song, overrides, failure, stats, asked=asked, beside=beside):
             continue
         loaded = models.load(stats, told)
         if loaded is None:  # the models can't run: the song stays due
@@ -498,7 +504,7 @@ def _quiet(said: str) -> None:
 
 
 def _count_due(conn: sqlite3.Connection, cfg: Config, songs: Iterable[Song], overrides: Overrides,
-               hears: int = 0, now: datetime | None = None, *, asked: bool = False) -> int:
+               hears: int = 0, now: datetime | None = None, *, asked: bool = False, beside: bool = False) -> int:
     """How many of ``songs`` are due now, for the "3 of 12" before each, as ``_due`` would find them, counting
     nothing in a run's stats; with the first ``hears`` songs offered their words counted due too, as hearing them
     makes their sheet due (not one whose hearing failed lately: ``_Listening.first`` passes over it; nor one whose
@@ -517,7 +523,7 @@ def _count_due(conn: sqlite3.Connection, cfg: Config, songs: Iterable[Song], ove
             hears -= heard
             if raw is not None and raw.get("heard") is not None:  # its words heard re-lay it, no model ...
                 heard = heard and elsewhere and _words_replace(raw)  # ... but another caracole's chords alone (R5)
-            if _skip_reason(conn, song, overrides, asked=asked) is not None and not heard:
+            if _skip_reason(conn, song, overrides, asked=asked, beside=beside) is not None and not heard:
                 continue
         except Exception:  # noqa: BLE001 - a song's bad data: ``_due`` says so as its turn comes
             continue
@@ -557,14 +563,14 @@ def _hears_here(conn: sqlite3.Connection, song: Song, asked: bool) -> bool:
 
 
 def _due(conn: sqlite3.Connection, cfg: Config, song: Song, overrides: Overrides, failure: Failure | None,
-         stats: AutoStats, *, asked: bool = False) -> bool:
+         stats: AutoStats, *, asked: bool = False, beside: bool = False) -> bool:
     """Whether a song with linked audio is due for an auto sheet now. One that isn't is counted in ``stats`` here:
     skipped (by ``_skip_reason``, or as another song keeps a sheet where its own would go), failed (its file failed
     before and hasn't changed: ``failure``), or an error (its data couldn't be read). One whose sheet keeps what was
     heard and whose words alone changed (``RELAID``: its words heard just before, or lyrics a render hasn't put on it
     yet) is laid out again here, with no model (sheet_lyrics.py ``relay_onto_sheets``), and counted ``relaid``."""
     try:
-        reason = _skip_reason(conn, song, overrides, asked=asked)
+        reason = _skip_reason(conn, song, overrides, asked=asked, beside=beside)
     except Exception as e:  # noqa: BLE001 - a song's bad data must not stop the others
         _error(stats, song, e)
         return False
@@ -759,7 +765,8 @@ def _short(e: BaseException, path: str) -> str:
     return text if len(text) <= ERROR_CHARS else text[: ERROR_CHARS - 1] + "…"
 
 
-def _skip_reason(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, asked: bool = False) -> str | None:
+def _skip_reason(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, asked: bool = False,
+                 beside: bool = False) -> str | None:
     """Why a song with linked audio is not due for an auto sheet, or None when it is. A sheet that keeps what was heard
     (``raw["heard"]``) is never due for its words alone: they re-lay it with no model (sheet_lyrics.py
     ``relay_onto_sheets``, ``RELAID`` the reason while that is due); only its audio's change (or a sheet gone) makes it
@@ -769,13 +776,16 @@ def _skip_reason(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, 
     itself, whatever audio this side holds or got since (``MADE_ELSEWHERE``; its words re-lay it from its own ``heard``,
     ``RELAID``), unless the owner asks for it now (``asked``: the song named by ``autochords_pending``'s ``only``), or
     it is chords alone and every lyrics site missed and this side heard words from its own audio (transcript.py
-    ``WORDS_WIN``): then it is made here, from this side's audio, this side its maker."""
+    ``WORDS_WIN``): then it is made here, from this side's audio, this side its maker.
+
+    A human sheet skips the song, but where the owner asked for its auto sheet beside it (``beside``: a sheet from a
+    YouTube video or an audio file, the owner's choice of 2026-12-04)."""
     if song.status == "ignored" or song.key in overrides.ignore:
         return "ignored"
     if not Path(song.audio_path or "").is_file():
         return "audio file missing"
     kept = {f.name: f for f in kept_files(conn, song.id)}
-    if HUMAN_SHEET in kept:
+    if HUMAN_SHEET in kept and not beside:
         return "has a human sheet"
     auto = kept.get(AUTO_SHEET)
     raw = get_version(conn, auto.version_id).raw if auto is not None else None

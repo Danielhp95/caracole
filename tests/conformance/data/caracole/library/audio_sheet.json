@@ -68,6 +68,7 @@
   "no_audio": "no audio",
   "phone": "the phone hears no words",
   "lyrics_are": "its lyrics are {status}",
+  "human": "has a human sheet",
   "no_vocals": "no vocals",
   "picked_none": "the record you picked ({record}) has given no lyrics: pick another, or clear the pick",
   "picked_unread": "the record you picked isn't read yet ({record}): tonight's run or a lookup reads it",

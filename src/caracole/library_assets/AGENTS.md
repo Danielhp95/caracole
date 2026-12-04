@@ -593,6 +593,10 @@ It is rows.js's, shared by both pages:
     (which closes it and opens the "+"'s chooser for the song) and what the sheet is made of (`sheetWords`); a step of
     history while open (`{ make: 1 }`, search's marker beside it in search mode), closed by ×, Escape, Back and a form
     sent (`postInPlace`'s `before`, so the line takes the focus) (test_web_page_youtube.py, test_web_page_audio.py);
+    for any song not ignored (the owner's choice of 2026-12-04), a song with a human sheet (`hasSheet`, by its `files`)
+    getting its auto chords beside it in words of their own: the row Make auto chords, its line "Beside its sheet, from
+    a YouTube video or an audio file" (or the one offered), the dialog "Auto chords for <title>", its button Make auto
+    chords, the buttons' names "Make auto chords of …"; after the song's own tiles, as every song's row;
   - the YouTube route's note says its words, then on a line of its own the video by its title alone; a finger held
     on it (`holdToCopy`: 500 ms, not moved) copies its address and says "Link copied" at the foot (message.js),
     neither following it nor giving the browser's menu; a mouse's right click keeps the browser's menu

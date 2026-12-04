@@ -35,8 +35,9 @@ in audio_store.py's words where they are its: a caracole that makes no chords (4
 here: …", ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp is needed), a file with no name or no bytes
 (400), past the limit (413, unread: server.py), not an audio file caracole reads (415), longer than 30 minutes (422),
 no room (507); an upload that isn't staged (400 not an id, 404 gone); a song an audio file's sheet isn't for (409:
-ignored, or with a human sheet; a purchase linked or YouTube's audio is no refusal, as the file replaces it, the
-owner's decision of 2026-11-25), as the command refuses it again when it runs; and a drop while a job names the
+ignored; a purchase linked or YouTube's audio is no refusal, as the file replaces it, the owner's decision of
+2026-11-25, nor a human sheet, beside which the auto sheet is made, the owner's of 2026-12-04), as the command refuses
+it again when it runs; and a drop while a job names the
 upload (409). Make sheet and a drop hold the store's lock (``audio_store.held``) from what they read of the queue
 to what they change, and an upload reads the jobs' uploads under it (``stage``'s and ``sweep``'s ``named``, a
 function), so that an upload from another tab never lets go of a file Make sheet is queueing, and no route waits for
@@ -232,12 +233,10 @@ def _audio_of(cfg: Config, conn: sqlite3.Connection, song: Song) -> str | None:
 
 
 def audio_is_for(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> None:
-    """Refused (409) for a song a sheet from an audio file isn't for: ignored, or with a human sheet, in the words
-    ``caracole audio`` refuses it in. Audio of its own (a purchase, YouTube's, a file given before) is no refusal: the
-    file replaces it as the song's source."""
+    """Refused (409) for a song a sheet from an audio file isn't for: ignored, in the words ``caracole audio`` refuses
+    it in. Audio of its own (a purchase, YouTube's, a file given before) is no refusal: the file replaces it as the
+    song's source; nor a human sheet, beside which the auto sheet is made (the owner's choice of 2026-12-04)."""
     not_ignored(song, overrides)
-    if _has_sheet(conn, song):
-        raise Refused(409, "Has a sheet", f"{song.display} already has a sheet.")
 
 
 def sheet_from_audio(app: WebApp, form: dict[str, str]) -> Response:
