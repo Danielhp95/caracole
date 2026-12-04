@@ -19,8 +19,12 @@
   overflow-wrap: anywhere; }
 .req-song { font-weight: 650; }
 .req-ago { color: var(--muted); font-size: .88rem; }
-.req-says { padding: 2px 10px; border-radius: var(--radius-pill); font-size: .8rem; font-weight: 650; white-space: nowrap;
-  color: var(--ignored); background: var(--ignored-bg); }
+/* The outcome's word, or the line of the request that runs, which can be a sentence ("Looking for lyrics under
+   “Radiohead - Creep”…", "Taking 2 changes from http://192.168.1.20:8737…"): on a line of its own when it doesn't fit
+   beside the song, and wrapped inside the tile when it doesn't fit on one, never past it. Its radius is a pill's on
+   one line (half its height) and a tile's corner on two or more. */
+.req-says { min-width: 0; padding: 2px 10px; border-radius: var(--radius-l); font-size: .8rem; font-weight: 650;
+  overflow-wrap: anywhere; color: var(--ignored); background: var(--ignored-bg); }
 .req-says:is([data-tone="ready"], [data-tone="removed"], [data-tone="done"]) { color: var(--found);
   background: var(--found-bg); }
 .req-says:is([data-tone="running"], [data-tone="added"]) { color: var(--auto); background: var(--auto-bg); }
