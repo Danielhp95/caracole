@@ -36,6 +36,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -209,6 +210,29 @@ class SyncRoutesTest {
         val again = compare()
         assertEquals(JsonPrimitive(computer.now), again["synced_before"])
         assertEquals(JsonArray(emptyList()), again["differences"])
+    }
+
+    /** The behind spec's A: the sync that finds the two versions different says it in its outcome (`behind`, which
+     * the page's message and the app's add to their sentence), once for each pair. */
+    @Test fun `the sync that finds the computer's caracole older says so in its outcome, once for that pair`() {
+        fun sync() = runBlocking {
+            withTimeout(20_000) { queue.await(assertNotNull(routes.alone(computer.address.toString())).id) }
+        }
+        val alike = sync()
+        assertEquals("done", alike.state)
+        assertNull(alike.outcome?.get("behind"), "the same version: nothing")
+        computer.caracole = "0.0.9"
+        val first = sync()
+        assertEquals(JsonPrimitive("Desk's caracole is older (0.0.9). Update it."), first.outcome?.get("behind"))
+        assertNull(sync().outcome?.get("behind"), "said once for that pair")
+        computer.caracole = null  // an older caracole, naming none
+        assertEquals(JsonPrimitive("Desk's caracole is older. Update it."), sync().outcome?.get("behind"))
+        // A sync that fails says nothing of it, and its pair stays unsaid.
+        computer.caracole = "0.0.8"
+        computer.refuse = { route, _ -> if (route.startsWith("POST /peer/push")) 500 else null }
+        onPhone("Muse", "Hysteria")
+        val failed = sync()
+        assertNull(failed.outcome?.get("behind"), failed.outcome.toString())
     }
 
     @Test fun `a conflict without a choice is refused, 409, and nothing is queued`() {

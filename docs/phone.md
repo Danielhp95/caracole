@@ -22,6 +22,18 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the
 library's name is the page's title (the computer's, once a sync gave it).
 
+The phone and the computer have one version number. The library page's last line names the
+caracole that made it ("Updated by caracole 0.9.9 · 4 Dec, 10:43."), on either side. Settings
+shows the app's version at its foot, and, under the computer's address once a sync has asked it,
+the computer's ("Desk · caracole 0.9.9").
+
+When the two differ, the phone says which to update. The first sync that finds a new pair of
+versions adds a sentence to its message ("Desk's caracole is older (0.9.0). Update it.", or
+"This app is older than Desk's caracole (1.0.0). Update the app."), with **Details**, which opens
+Settings at the computer's card. There, while they differ, a dot marks the computer's version and
+a line under it says the same. The **Sync** button carries a dot too, and the sheet it opens says
+why at its top. The phone never asks anyone whether a newer app exists: F-Droid tells you that.
+
 ## Without a computer
 
 If you have no computer to sync with, search still works. Settings › **Download the site

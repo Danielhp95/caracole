@@ -1,4 +1,4 @@
-{"corpus":"fuzz/extract","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"fuzz/extract","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["adelle",["adele"]],"case":"search","fn":"rapidfuzz.process.extract","kw":{"limit":20,"score_cutoff":80,"scorer":"rapidfuzz.fuzz.ratio"},"out":[["adele",90.9090909090909,0]]}
 {"args":["adelle",["adele"]],"case":"search","fn":"rapidfuzz.process.extract","kw":{"limit":20,"score_cutoff":90,"scorer":"rapidfuzz.fuzz.ratio"},"out":[["adele",90.9090909090909,0]]}
 {"args":["adelle",["adele"]],"case":"search","fn":"rapidfuzz.process.extract","kw":{"limit":1,"score_cutoff":80,"scorer":"rapidfuzz.fuzz.ratio"},"out":[["adele",90.9090909090909,0]]}

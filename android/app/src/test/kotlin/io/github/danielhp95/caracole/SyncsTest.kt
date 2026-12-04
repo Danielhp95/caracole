@@ -256,6 +256,24 @@ class SyncsTest {
     }
 
     @Test
+    fun `a sync that found one side behind says it after its outcome, its action Details where it has none`() = runBlocking {
+        val behind = "Desk's caracole is older (0.9.0). Update it."
+        assertEquals("Up to date. $behind", Syncs.said(outcome("""{"taken": [], "given": [], "left": [],
+            "behind": "$behind"}""")))
+        val done = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
+                             phone = { phone(outcome("""{"taken": ["song/a/b"], "given": [], "left": [],
+                                 "behind": "$behind"}""")) }) { _, _, _ -> }!!
+        assertEquals("Up to date · 1 taken. $behind", done.text)
+        assertEquals("details", done.next, "Details opens Settings at the computer's card")
+        // Changes left on both sides keep their Choose; the sentence still follows.
+        val both = Syncs.run(settings("http://192.168.1.20:8737"), probe = true, http = Http(), ask = {},
+                             phone = { phone(outcome("""{"taken": [], "given": [],
+                                 "left": [["song/a/b", "${SyncEngine.UNSETTLED}"]], "behind": "$behind"}""")) }) { _, _, _ -> }!!
+        assertEquals("1 changed on both sides. $behind", both.text)
+        assertEquals("choose", both.next)
+    }
+
+    @Test
     fun `a removal left because its song is here is the sync up to date, never a unit not synced`() {
         // The computer removed a song the phone keeps (core.sync.Take.SONG_HERE): the answer, left on purpose.
         val kept = outcome("""{"taken": [], "given": [], "left": [["removed/a/b", "${Take.SONG_HERE}"]],

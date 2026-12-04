@@ -213,18 +213,25 @@ object Syncs {
     internal fun said(outcome: JsonObject?, indexes: String? = null): String {
         val what = done(outcome)
         val said = listOf(what, indexes.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
-        return when {
-            next(outcome) != null || indexes != null -> said
+        val ended = when {
+            next(outcome).let { it != null && it != DETAILS } || indexes != null -> said
             what.isEmpty() -> UP_TO_DATE
             else -> "$UP_TO_DATE · $what"
         }
+        return behind(outcome)?.let { "$ended. $it" } ?: ended
     }
+
+    /** The sentence the sync that found one side behind adds after its outcome (SyncRoutes, Behind.once: its
+     * outcome's `behind`), once for each pair of versions. */
+    private fun behind(outcome: JsonObject?): String? =
+        (outcome?.get("behind") as? JsonPrimitive)?.takeIf { it.isString }?.content?.ifBlank { null }
 
     /** What a sync that went through leaves to do ([Outcome.next]): choose where it left changes on both sides, else
      * see in the Journal why a unit wasn't synced, else nothing. */
     private fun next(outcome: JsonObject?): String? = when {
         conflictsLeft(outcome).first > 0 -> CHOOSE
         notSynced(outcome) > 0 -> JOURNAL
+        behind(outcome) != null -> DETAILS
         else -> null
     }
 
@@ -289,6 +296,7 @@ object Syncs {
     private const val CHOOSE = "choose"
     private const val JOURNAL = "journal"
     private const val SETTINGS = "settings"
+    private const val DETAILS = "details"
     /** How the phone's queue says what a failed job threw: its last line of output (JobQueue). */
     private const val ERROR_LINE = "error: "
 }

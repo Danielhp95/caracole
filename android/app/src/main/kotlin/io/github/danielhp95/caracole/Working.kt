@@ -78,9 +78,6 @@ internal class Working(
         /** How a sync with a computer is named (SyncRoutes'): "Sync with <its name>". */
         private const val SYNC_WITH = "Sync with "
 
-        /** A job's text while it runs and its stage has said nothing yet. */
-        const val STARTING = "Starting…"
-
         /** The kind of an index import, which the service isn't kept going for (Phone.importIndex). */
         private const val INDEX = "index"
 
@@ -102,11 +99,12 @@ internal class Working(
          *   (JobViews.line with [facts], what the library knows of its song) and, of several stages, "step 2 of 9";
          * - one of the phone's own kinds (PhoneKinds: the site catalogues, the phone's pages, a backup…): its
          *   [PhoneKinds.Kind.doing], and the line the Journal and Settings say for it ("Downloading · 31 of 52 MB"),
-         *   [STARTING] before its stage says any;
+         *   none before its stage says any;
          * - a sync: "Syncing with {its computer}" (a file's import "Syncing with a file from …"), its running stage
          *   and what that stage says ([doing]: "Copying the computer's pages · 120 of 640 pages");
          * - an add, a removal: "Adding {song}", "Removing {song}"; one waiting: "Waiting", its request.
-         * " · N waiting" ends the text. [Shown.progress] is the count the job's own stage says ([counted]), never one
+         * A running job that has said nothing yet shows its title alone (no text); " · N waiting" ends the text, the
+         * count alone ("2 waiting") where there is none. [Shown.progress] is the count the job's own stage says ([counted]), never one
          * read from a song's name.
          */
         fun shownOf(jobs: List<Job>, facts: (Job) -> SongFacts? = { null }): Shown? {
@@ -115,8 +113,8 @@ internal class Working(
             val job = running.firstOrNull { it.waitingFor == 0 } ?: running.firstOrNull() ?: kept.firstOrNull()
                 ?: return null
             val more = kept.size - 1
-            val waiting = if (more > 0) " · $more waiting" else ""
-            if (job.state != Job.RUNNING) return Shown("Waiting", what(job) + waiting)
+            val waiting = if (more > 0) "$more waiting" else ""
+            if (job.state != Job.RUNNING) return Shown("Waiting", listOf(what(job), waiting).filter { it.isNotEmpty() }.joinToString(" · "))
             val own = PhoneKinds.ALL[job.spec.kind]
             val (title, text, counts) = when {
                 isLookup(job) -> Triple("Looking up ${job.display}",
@@ -126,7 +124,7 @@ internal class Working(
                     val doing = PhoneKinds.fill(own.doing, "name" to job.display,
                                                 "date" to (blank(job.display, own.display) ?: job.display))
                     // Before its stage says anything, JobViews says its stage's label ("Catalogues…"): starting.
-                    if (said == "${own.stage.second}…") Triple(doing, STARTING, null) else Triple(doing, said, said)
+                    if (said == "${own.stage.second}…") Triple(doing, "", null) else Triple(doing, said, said)
                 }
                 job.spec.kind == "sync" -> {
                     // "Sync with <its name>" or "Sync with a file from <its name>": "Syncing with …" either way
@@ -136,13 +134,13 @@ internal class Working(
                         job.display
                     }
                     val stage = job.stages.firstOrNull { it.state == Job.RUNNING }
-                    Triple(title, doing(job) ?: STARTING, stage?.detail)
+                    Triple(title, doing(job).orEmpty(), stage?.detail)
                 }
-                job.spec.kind == "add" -> Triple("Adding ${job.display}", doing(job) ?: STARTING, null)
-                job.spec.kind == "remove" -> Triple("Removing ${job.display}", doing(job) ?: STARTING, null)
-                else -> Triple(job.display, doing(job) ?: STARTING, null)
+                job.spec.kind == "add" -> Triple("Adding ${job.display}", doing(job).orEmpty(), null)
+                job.spec.kind == "remove" -> Triple("Removing ${job.display}", doing(job).orEmpty(), null)
+                else -> Triple(job.display, doing(job).orEmpty(), null)
             }
-            return Shown(title, text + waiting, counts?.let(::counted))
+            return Shown(title, listOf(text, waiting).filter { it.isNotEmpty() }.joinToString(" · "), counts?.let(::counted))
         }
 
         /** " · step 2 of 9": the running stage's place among a lookup's stages, where it has more than one. */

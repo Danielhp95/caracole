@@ -50,6 +50,10 @@
 .app-tool { inline-size: 44px; block-size: 44px; display: grid; place-items: center; color: var(--text);
   border-radius: var(--radius-pill); text-decoration: none; font-size: 1.4rem; line-height: 1; }
 .app-tool svg { width: 24px; height: 24px; }
+/* One side behind (library.js, core.sync.Behind): an accent dot on Sync, named in its aria-label. */
+.app-tool.behind { position: relative; }
+.app-tool.behind::after { content: ""; position: absolute; inset-block-start: 9px; inset-inline-end: 9px;
+  inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--accent); }
 .app-tool:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .masthead.lib .app-tools { grid-area: tools; }
 .masthead.lib:has(.app-tools) { grid-template-columns: auto auto auto auto minmax(0, 1fr);

@@ -328,6 +328,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                         "synced_at" to JsonPrimitive(at),
                     )))
                     takeSettings(db, after)
+                    KnownComputer.take(db, c.address, after)  // its name and version, which Settings says
                     agreed
                 }
             }
@@ -1232,9 +1233,10 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                 site to now
             }.toMap()
 
-        /** The phone's library's name, and its caracole's version, as its push names them unless it is given others. */
+        /** The phone's library's name, and its caracole's version, as its push names them unless it is given others
+         * (the app gives its versionName): caracole's one version, pyproject.toml's (tests/test_version.py). */
         const val PHONE_NAME = "Phone"
-        const val CARACOLE = "0.1.0"
+        const val CARACOLE = "0.9.9"
 
         const val KEPT_SECONDS = 600L
         const val POLL_EVERY_MS = 1_000L

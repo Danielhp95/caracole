@@ -1,4 +1,4 @@
-{"corpus":"sync/kept","header":true,"made_by":"tests/test_conformance_sync_kept.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sync/kept","header":true,"made_by":"tests/test_conformance_sync_kept.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"case":"nothing kept on either side: none, whatever the bases","fn":"merged_kept","in":{"mine":{"song/a":["1","2026-11-03T10:00:00Z"]},"mine_kept":{},"theirs":{"song/a":["1","2026-11-03T11:00:00Z"]},"theirs_kept":{}},"out":{}}
 {"case":"this side's kept answer alone: this side's, as stored","fn":"merged_kept","in":{"mine":null,"mine_kept":{"song/a":["h","t","2026-11-03T11:00:00Z"]},"theirs":null,"theirs_kept":{}},"out":{"song/a":["h","t","mine"]}}
 {"case":"the other side's alone: read with its two digests swapped","fn":"merged_kept","in":{"mine":null,"mine_kept":{},"theirs":null,"theirs_kept":{"song/a":["t","h","2026-11-03T11:00:00Z"]}},"out":{"song/a":["h","t","theirs"]}}

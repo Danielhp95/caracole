@@ -1,4 +1,4 @@
-{"corpus":"web/library_name","header":true,"made_by":"tests/test_conformance_library_name.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"web/library_name","header":true,"made_by":"tests/test_conformance_library_name.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["","Phone",""],"fn":"caracole.library_name.LibraryName.title","out":"Phone · caracole"}
 {"args":["","Phone","Look up"],"fn":"caracole.library_name.LibraryName.title","out":"Phone · Look up · caracole"}
 {"args":["","Phone","Sync"],"fn":"caracole.library_name.LibraryName.title","out":"Phone · Sync · caracole"}

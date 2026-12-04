@@ -21,6 +21,8 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import io.github.danielhp95.caracole.core.sync.Behind
+import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.YouTubeRow
 import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
@@ -64,6 +66,10 @@ import java.time.Instant
  * what a sheet from a YouTube video stands on now ("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours",
  * off, the chord models needed, a cooldown, out of date), none in a build without yt-dlp; in the debug build, the
  * YouTube bench after it. The library screen's bar has the same sync button.
+ * Under the computer's address, what the last sync learned of the computer there (KnownComputer: "Desk · caracole
+ * 0.9.9", "Desk · an older caracole"), none for another address; at the screen's foot, this app's version ("caracole
+ * 0.9.9", a debug build's whole versionName), selectable; while the two versions differ (Behind), an accent dot before
+ * the computer's and one short line under it, which the sync's message's Details opens Settings at.
  * No item's text ends in "…".
  */
 class SettingsActivity : Activity() {
@@ -80,6 +86,10 @@ class SettingsActivity : Activity() {
     private lateinit var chordsRemove: Button
     private lateinit var chordsStatus: TextView
     private lateinit var pagesState: TextView
+    private lateinit var computerKnown: TextView
+    private lateinit var computerRow: View
+    private lateinit var computerDot: View
+    private lateinit var computerBehind: TextView
     private var scope: CoroutineScope = MainScope()
 
     /** The catalogues' download, its line under the button and its metered question ([CataloguesFlow]). */
@@ -118,6 +128,12 @@ class SettingsActivity : Activity() {
         chordsRemove = findViewById(R.id.chords_remove)
         chordsStatus = findViewById(R.id.chords_status)
 
+        computerKnown = findViewById(R.id.computer_known)
+        computerRow = findViewById(R.id.computer_row)
+        computerDot = findViewById(R.id.computer_dot)
+        computerBehind = findViewById(R.id.computer_behind)
+        findViewById<TextView>(R.id.app_version).text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
+
         address.setText(settings.server)
         address.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -125,6 +141,7 @@ class SettingsActivity : Activity() {
             override fun afterTextChanged(s: Editable?) {
                 settings.server = s?.toString().orEmpty().trim()
                 syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
+                showComputer()  // what a sync learned of the computer at that address alone
             }
         })
 
@@ -187,6 +204,29 @@ class SettingsActivity : Activity() {
         followChords()
         showYouTube()
         showPages()
+        showComputer()
+    }
+
+    /** What the last sync learned of the computer at the address typed (KnownComputer.at): "Desk · caracole 0.9.9";
+     * nothing for none, another address, or a read that failed (logged). While its version and the app's differ
+     * (Behind.of), an accent dot before it and one line under it ("Older than this phone's (1.0.0). Update it."). */
+    private fun showComputer() {
+        val typed = address.text.toString()
+        scope.launch {
+            val phone = phone() ?: return@launch
+            val known = withContext(Dispatchers.IO) {
+                guarded("the computer's version couldn't be read") {
+                    phone.parts.database.read { db -> KnownComputer.at(db, typed) }
+                }
+            }.getOrNull()
+            if (address.text.toString() != typed) return@launch  // typed on since: its own read says it
+            val behind = Behind.of(BuildConfig.VERSION_NAME, known)
+            computerKnown.text = known?.line().orEmpty()
+            computerRow.visibility = if (known == null) View.GONE else View.VISIBLE
+            computerDot.visibility = if (behind == null) View.GONE else View.VISIBLE
+            computerBehind.text = behind?.line.orEmpty()
+            computerBehind.visibility = if (behind == null) View.GONE else View.VISIBLE
+        }
     }
 
     /** Settings' YouTube audio row (YouTubeRow): its line read off the main thread, as the screen comes back; no row in

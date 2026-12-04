@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser
 from test_library_page import NOW, dump_dom
 
+from caracole import __version__
 from caracole.library_assets import read
 from caracole.library_page import WebControls, build_library_page, write_library_page
 from caracole.overrides import Overrides
@@ -45,10 +47,26 @@ def test_one_date_form_in_this_devices_time(tmp_path):
     assert said["nonsense"] == "nonsense"
 
 
-def test_the_foot_says_when_caracole_made_the_page_in_that_form(conn, cfg, tmp_path):
-    html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
+def _foot(html, cfg, tmp_path):
     dom = dump_dom(write_library_page(cfg.library_dir, html), tmp_path)
     found = re.search(r'id="updated"[^>]*>([^<]*)<', dom)
     assert found, dom[-2000:]
-    assert re.fullmatch(r"Updated by caracole \d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d{2}:\d{2}\. ", found.group(1)), (
-        found.group(1))
+    return found.group(1)
+
+
+@pytest.mark.parametrize("served", [True, False], ids=["served", "offline"])
+def test_the_foot_says_which_caracole_made_the_page_and_when_in_that_form(conn, cfg, tmp_path, served):
+    controls = WebControls(csrf="tok") if served else None
+    said = _foot(build_library_page(conn, cfg, Overrides(), NOW, controls=controls), cfg, tmp_path)
+    version = re.escape(__version__)
+    assert re.fullmatch(rf"Updated by caracole {version} · \d{{1,2}} [A-Z][a-z]{{2}}(?: \d{{4}})?, \d{{2}}:\d{{2}}\. ",
+                        said), said
+
+
+def test_a_page_that_names_no_caracole_says_when_alone(conn, cfg, tmp_path):
+    # A page an older caracole wrote, as the phone's mirror may hold one: its data names no version.
+    html = build_library_page(conn, cfg, Overrides(), NOW)
+    older = re.sub(r'"caracole": ?"[^"]*", ?', "", html, count=1)
+    assert older != html
+    said = _foot(older, cfg, tmp_path)
+    assert re.fullmatch(r"Updated by caracole \d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d{2}:\d{2}\. ", said), said

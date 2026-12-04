@@ -71,7 +71,7 @@ internal object SyncJson {
      * whose song is here none), how many the two agree on, the
      * indexes merged, and the sync's report (the sync redesign's §3.5) when there is one, as jobs_routes.peer_outcome
      * adds it. */
-    fun outcome(o: SyncOutcome): JsonObject = JsonObject(linkedMapOf<String, JsonElement>(
+    fun outcome(o: SyncOutcome, behind: String? = null): JsonObject = JsonObject(linkedMapOf<String, JsonElement>(
         "taken" to texts(o.taken),
         "given" to texts(o.given),
         "left" to JsonArray(o.changesLeft.map { (id, why) ->
@@ -79,7 +79,10 @@ internal object SyncJson {
         }),
         "agreed" to JsonPrimitive(o.agreed),
         "indexed" to texts(o.indexed),
-    ).apply { o.report?.let { put("report", it) } })
+    ).apply {
+        o.report?.let { put("report", it) }
+        behind?.let { put("behind", JsonPrimitive(it)) }  // the phone's own: one side behind (Behind.once)
+    })
 
     /** The computers this phone synced with (kv `sync:peer:<id>`, which a sync's agree writes), the last first:
      * [{address, server, name, synced_at}]. A record that can't be read, or names no address, is left out. */

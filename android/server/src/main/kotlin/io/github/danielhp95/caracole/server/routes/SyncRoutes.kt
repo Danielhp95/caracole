@@ -8,6 +8,7 @@ import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.sync.Compare
 import io.github.danielhp95.caracole.core.sync.Comparison
+import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.Conflicts
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.PeerError
@@ -231,12 +232,17 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         appSays = appSays,
         run = { context: JobContext ->
             val told = HashSet<String>()
+            var failed = false
             try {
                 val outcome = sync { stage, state, detail ->
                     told.add(stage)
+                    if (state == FAILED) failed = true
                     context.stage(stage, state, detail)
                 }
-                context.outcome(SyncJson.outcome(outcome))
+                // One side behind (Behind.once): the sentence the first sync that finds that pair of versions adds to
+                // its message, a sync that failed saying nothing of it.
+                val behind = if (failed) null else database.write { db -> Behind.once(db, engine.version, address) }
+                context.outcome(SyncJson.outcome(outcome, behind))
                 say(context, outcome)
             } catch (e: SyncFailed) {
                 e.outcome?.let { context.outcome(SyncJson.outcome(it)); say(context, it) }

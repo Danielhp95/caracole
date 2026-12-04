@@ -4713,6 +4713,12 @@ the phone matches and ranks as the computer does. `per_day` is not a caracole.to
 The phone replaces its settings at each sync. A computer that gives none, or a sync that fails
 early, leaves them as they were. The phone's pages show the library's `name`.
 
+The state also names the computer's version, as `caracole` ("0.9.9", `caracole --version`'s, the
+same number as the app's). The phone keeps it with the computer's name and the address it asked,
+and Settings shows it under that address ("Desk · caracole 0.9.9"); another address forgets it.
+The phone names its own version in its user agent. Each library page names the caracole that
+wrote it on its last line: "Updated by caracole 0.9.9 · 4 Dec, 10:43."
+
 ### The phone's reads go to the computer (POST /peer/index)
 
 The pages the phone's lookups read are useful to the computer too: an artist's Ultimate Guitar

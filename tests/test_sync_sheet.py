@@ -1923,3 +1923,55 @@ def test_a_sync_whose_give_failed_with_nothing_shared_is_not_synced_on_the_sheet
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         assert page.js("document.getElementById('sync-title').textContent") == "Not synced with: Studio"
+
+
+# --- one side behind (docs/superpowers/specs/2026-12-04-behind-and-starting.md, part 1) ------------------------------
+
+# The phone's server member when one side is behind (core.sync.Behind's words: the sentence and the dot's name), which
+# caracole serve's own page never carries.
+BEHIND = {"said": "Studio's caracole is older (0.9.0). Update it.", "named": "The computer's caracole is older"}
+
+
+def test_the_phones_page_carries_one_side_behind_and_caracole_serves_never(conn, cfg):
+    from caracole.library_page import WebControls, build_library_page
+    from caracole.overrides import Overrides
+    from test_library_page import NOW, data_of
+
+    phone = data_of(build_library_page(conn, cfg, Overrides(), NOW,
+                                       controls=WebControls("tok", sync="sheet", in_app=True, behind=BEHIND)))
+    assert phone["server"]["behind"] == BEHIND
+    served = data_of(build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls("tok", sync="tab")))
+    assert "behind" not in served["server"]
+
+
+@in_chromium
+def test_while_one_side_is_behind_sync_carries_a_named_dot_and_the_sheet_says_why_at_its_top(served, tmp_path):
+    fake = FakeSync(state=PHONE_STATE)
+    with opened(tmp_path, served(fake, sync="sheet", in_app=True, behind=BEHIND), width=390, height=844,
+                mobile=True) as page:
+        assert page.wait("document.getElementById('app-sync').classList.contains('behind')")
+        assert page.js("document.getElementById('app-sync').getAttribute('aria-label')") == (
+            "Sync · The computer's caracole is older")
+        dot = page.js("getComputedStyle(document.getElementById('app-sync'), '::after').content")
+        assert dot not in ("none", "normal"), dot
+        page.js("location.hash = '#sheet=sync'")
+        at_view(page, "what")
+        assert page.js("[document.getElementById('sync-behind').hidden,"
+                       " document.getElementById('sync-behind').textContent]") == [False, BEHIND["said"]]
+    with opened(tmp_path, served(fake, sync="sheet", in_app=True) + "#sheet=sync", width=390, height=844,
+                mobile=True) as page:
+        at_view(page, "what")
+        assert page.js("document.getElementById('app-sync').classList.contains('behind')") is False
+        assert page.js("document.getElementById('sync-behind').hidden") is True
+
+
+@in_chromium
+def test_a_sheet_started_sync_that_found_one_side_behind_says_it_after_its_line_with_details(served, tmp_path):
+    fake = FakeSync()
+    last = VIEWS[-1]
+    fake.views[-1] = dict(last, outcome=dict(last["outcome"], behind=BEHIND["said"]))
+    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
+        hidden_then_over(page, fake)
+        assert page.wait("!document.getElementById('say-box').hidden", 15)
+        assert page.js(SAID) == [False, last["line"]["text"] + ". " + BEHIND["said"], "Details",
+                                 "/app/settings?card=computer"]

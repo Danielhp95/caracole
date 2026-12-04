@@ -439,6 +439,9 @@ class WebControls:
     takes one (web/lyrics_routes.py, library.js ``lyricsPanel``): caracole serve's, and the phone's (LyricsRoutes).
     ``start``: the Getting started card's ``server.start`` as given, the phone's (StartCard.kt: the site catalogues,
     the first song, a computer); without it caracole serve's (``sync == "tab"``) is ``start_member``'s.
+    ``behind``: the phone's alone, while its version and the computer's differ (core.sync.Behind): ``said``, the
+    sentence the Sync sheet says at its top, and ``named``, the Sync button's dot for a screen reader; caracole
+    serve's page says nothing of the phone.
     """
 
     csrf: str
@@ -454,6 +457,7 @@ class WebControls:
     in_app: bool = False
     lyrics_search: bool = False
     start: Mapping[str, Any] | None = None
+    behind: Mapping[str, str] | None = None
 
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
@@ -463,11 +467,15 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
 
     With ``controls``, the page ``caracole serve`` serves: the same, with its forms. ``youtube``: as
     ``song_cards`` takes it. ``note`` is given the page's data once whole, for its line in the log
-    (page_log.py ``PageBuild.note``).
+    (page_log.py ``PageBuild.note``). ``caracole``, beside ``generated``, is the version of the caracole that wrote
+    it, which the page's foot names ("Updated by caracole 0.9.9 · 4 Dec, 10:43.").
     """
+    from caracole import __version__
+
     songs = song_cards(conn, cfg, overrides, now, youtube=youtube)
     data: dict[str, Any] = {
         "generated": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "caracole": __version__,
         "fold": {c: fold(c) for c in _TRANSLITERATED},
         "songs": songs,
         "icons": page_icons(cfg.cache_dir),  # each source's name, badge and inlined icon (icons.py)
@@ -497,6 +505,8 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
             data["server"]["start"] = start_member(conn)
         if (question := pages_design.question(conn)) is not None:  # Redraw your N sheets? (web/pages_routes.py)
             data["server"]["redraw"] = question
+        if controls.behind is not None:  # the phone's: one side behind (core.sync.Behind), its sentence and dot's name
+            data["server"]["behind"] = dict(controls.behind)
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held
     data["songbooks"] = songbooks_data(conn, cfg, overrides)  # the Songbooks tab's (songbooks.js draws it)

@@ -1,4 +1,4 @@
-{"corpus":"index/fixtures/records-export","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"index/fixtures/records-export","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"sql":"CREATE TABLE gtptabs_index (\n  path TEXT PRIMARY KEY,\n  artist_path TEXT NOT NULL,\n  artist_key TEXT NOT NULL,\n  title_key TEXT NOT NULL,\n  base_key TEXT NOT NULL,\n  sitemap TEXT NOT NULL\n)"}
 {"sql":"CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)"}
 {"sql":"CREATE TABLE caracole_export (key TEXT PRIMARY KEY, value TEXT NOT NULL)"}
@@ -11,7 +11,7 @@
 {"row":{"key":"format","value":"1"},"table":"caracole_export"}
 {"row":{"key":"schema","value":"17"},"table":"caracole_export"}
 {"row":{"key":"keys","value":"2"},"table":"caracole_export"}
-{"row":{"key":"caracole","value":"0.1.0"},"table":"caracole_export"}
+{"row":{"key":"caracole","value":"0.9.9"},"table":"caracole_export"}
 {"row":{"key":"exported_at","value":"2026-11-03T12:00:00Z"},"table":"caracole_export"}
 {"row":{"key":"sites","value":"[\"gtptabs\"]"},"table":"caracole_export"}
 {"row":{"key":"source","value":"/var/lib/caracole/state/caracole.sqlite"},"table":"caracole_export"}

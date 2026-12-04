@@ -288,6 +288,10 @@ It is rows.js's, shared by both pages:
   - a removal that fails puts the line back with its reason, its card closed, to open again;
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
+- **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
+  caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
+  the phone's page the app's version, PhonePageData's, never the mirror's computer's); a page an older caracole wrote
+  names none: "Updated by caracole 4 Dec, 10:43." (test_library_dates.py).
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
@@ -383,6 +387,12 @@ It is rows.js's, shared by both pages:
   open, whose done view says it. One sayer a sync, by who started it: the phone's unattended sync (Sync on Wi-Fi, a
   pull's quiet sync; its view's `appSays`, JobSpec.appSays) is the app's to say (`SyncMessage`), followed by a page
   loaded mid-sync for all else, its end unsaid there and forgotten as Choose's is (test_sync_sheet.py).
+- **One side behind** (the phone's alone, the behind spec): `server.behind` (`WebControls.behind`, `said` and
+  `named`, core.sync.Behind's words; caracole serve's page never has it) puts an accent dot on the app's Sync
+  (`#app-sync.behind`, its aria-label "Sync · <named>", library.js) and `said` at the sheet's top for a sync with
+  the computer (`#sync-behind`, sync.js `drawWhat`); a sheet-started sync whose outcome names `behind` adds it after
+  its words at the foot ("Synced. Desk's caracole is older (0.9.0). Update it."), Details opening the app's Settings
+  at the computer's card where it would say Journal; Choose keeps its action (test_sync_sheet.py).
 - **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
   and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's

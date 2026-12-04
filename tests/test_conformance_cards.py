@@ -14,7 +14,8 @@
   ``hanzi``, ``progressions``), and each card's members in their order (``_members``: a line's keys sort, so the
   order the page's data writes them in is said apart);
 - ``{"fn": "caracole.library_page.build_library_page", "library": NAME, "now": STAMP, "out": DATA}``: the page's
-  data with no controls (the file's), but its ``sites``, the Sites tab's, which the phone takes from the mirror;
+  data with no controls (the file's; its ``caracole`` this one's version, which the phone's replay gives its page), but
+  its ``sites``, the Sites tab's, which the phone takes from the mirror;
 - ``{"fn": "caracole.library_page.result_cards", "library": NAME, "songs": [ids], "out": [card, ...]}``: what
   /api/search's rows show of each song (``links``: its files with no site's name, ``source``, ``key``,
   ``instruments``), a card a song in ``songs``' order;

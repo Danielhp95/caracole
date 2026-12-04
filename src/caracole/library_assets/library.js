@@ -77,6 +77,15 @@
     const set = server && server.timers && typeof server.timers === "object" ? Number(server.timers[name]) : NaN;
     return set > 0 && set < Infinity ? set : ms;
   };
+  // The phone's: while its version and the computer's differ (core.sync.Behind), its Sync carries an accent dot, named
+  // for a screen reader; the sheet it opens says why at its top (sync.js).
+  const behind = server && server.behind && typeof server.behind === "object" ? server.behind : null;
+  const appSync = document.getElementById("app-sync");
+  if (behind && appSync && behind.named) {
+    appSync.classList.add("behind");
+    appSync.setAttribute("aria-label", "Sync · " + String(behind.named));
+    appSync.title = "Sync · " + String(behind.named);
+  }
 
   // The same folding as caracole's normalize.fold: NFKD, no accents, a few letters spelled out, lowercase.
   // An accent is a mark with a canonical combining class (unicodedata.combining), not every \p{Mn}: a Devanagari
@@ -3199,8 +3208,11 @@
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
+    // Which caracole wrote the page, and when: "Updated by caracole 0.9.9 · 4 Dec, 10:43." (a page an older one
+    // wrote names no version: "Updated by caracole 4 Dec, 10:43.").
     const when = caracoleSaid(data.generated);
-    if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
+    const maker = typeof data.caracole === "string" && data.caracole ? data.caracole + " · " : "";
+    if (when) byId("updated").textContent = "Updated by caracole " + maker + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start

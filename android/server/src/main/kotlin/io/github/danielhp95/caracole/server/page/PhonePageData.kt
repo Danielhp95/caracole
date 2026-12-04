@@ -14,8 +14,11 @@ import io.github.danielhp95.caracole.mirror.UnitGate
 import io.github.danielhp95.caracole.mirror.pageFor
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.page.internal.cards.Cards
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -36,17 +39,27 @@ import java.time.temporal.ChronoUnit
  *
  * [config] is read through the caller's [Db] (PhoneConfig.read on the phone), never a read of its own: every caller
  * builds its cards inside a read or a write it holds. [clock] is the buy list's time for [cards] (fetch_due's ages),
- * as /jobs.json's card is made now.
+ * as /jobs.json's card is made now. [caracole]: the version of the caracole that writes the page, the data's
+ * `caracole` beside its `generated` (build_library_page's), which the page's foot names ("Updated by caracole 0.9.9 ·
+ * …"): the app's ([shownVersion]), never the computer's that wrote the mirror's page.
  */
 class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
                     val config: (Db) -> PhoneConfig = { db -> PhoneConfig.read(db) },
-                    val clock: () -> Instant = { Instant.now() }) : PageData, SongCards {
+                    val clock: () -> Instant = { Instant.now() },
+                    val caracole: String = SyncEngine.CARACOLE) : PageData, SongCards {
     override fun data(db: Db, now: String): JsonObject {
         val base = mirror.mirrored(db, now)
         val at = runCatching { Instant.parse(now) }.getOrElse { clock() }.truncatedTo(ChronoUnit.SECONDS)
         val mine = made(db, now = at).cards(Songs.list(db), only = false)
         val theirs = (base["songs"] as? JsonArray).orEmpty()
-        return JsonObject(base.mapValues { (name, value) -> if (name == "songs") JsonArray(mine + theirs) else value })
+        val out = LinkedHashMap<String, JsonElement>()
+        for ((name, value) in base) {
+            if (name == VERSION) continue  // the computer's, which wrote the mirror's page
+            out[name] = if (name == "songs") JsonArray(mine + theirs) else value
+            if (name == "generated") out[VERSION] = JsonPrimitive(caracole)
+        }
+        out.putIfAbsent(VERSION, JsonPrimitive(caracole))
+        return JsonObject(out)
     }
 
     override fun cards(db: Db, songs: List<SongRow>): Map<Long, JsonObject> {
@@ -117,7 +130,12 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
         }
     }
 
-    private companion object {
-        const val SONG = "song/"
+    companion object {
+        private const val SONG = "song/"
+        private const val VERSION = "caracole"
+
+        /** The app's version as its pages name it: its versionName without a debug build's suffix ("0.9.9-debug+abc1234"
+         * is "0.9.9"). */
+        fun shownVersion(versionName: String): String = versionName.substringBefore("-debug")
     }
 }

@@ -57,15 +57,16 @@ class WorkingTest {
         val sync = CompletableDeferred<Unit>()
         val first = submit("sync", "Sync with Daniel's library", sync)
         running(first.id)
-        assertEquals(Working.Shown("Syncing with Daniel's library", "Starting…"), Working.shownOf(queue.snapshot()))
-        assertEquals("Starting…", Working.lineOf(queue.snapshot()), "the line is the notification's text")
+        assertEquals(Working.Shown("Syncing with Daniel's library", ""), Working.shownOf(queue.snapshot()),
+                     "its title alone, never \"Starting…\"")
+        assertEquals("", Working.lineOf(queue.snapshot()), "the line is the notification's text")
         val add = CompletableDeferred<Unit>()
         submit("add", "Estopa - Tu calorro", add)
-        assertEquals(Working.Shown("Syncing with Daniel's library", "Starting… · 1 waiting"),
+        assertEquals(Working.Shown("Syncing with Daniel's library", "1 waiting"),
                      Working.shownOf(queue.snapshot()))
         sync.complete(Unit)
         waitFor("the add to run") { queue.snapshot().any { it.spec.kind == "add" && it.state == "running" } }
-        assertEquals(Working.Shown("Adding Estopa - Tu calorro", "Starting…"), Working.shownOf(queue.snapshot()))
+        assertEquals(Working.Shown("Adding Estopa - Tu calorro", ""), Working.shownOf(queue.snapshot()))
         add.complete(Unit)
         waitFor("the queue to empty") { queue.activeCount() == 0 }
         assertNull(Working.lineOf(queue.snapshot()), "nothing waits or runs")
@@ -77,7 +78,7 @@ class WorkingTest {
         val gate = CompletableDeferred<Unit>()
         val job = submit("sync", "Sync with a file from Desk", gate)
         running(job.id)
-        assertEquals(Working.Shown("Syncing with a file from Desk", "Starting…"), Working.shownOf(queue.snapshot()))
+        assertEquals(Working.Shown("Syncing with a file from Desk", ""), Working.shownOf(queue.snapshot()))
         gate.complete(Unit)
     }
 
@@ -120,13 +121,13 @@ class WorkingTest {
     }
 
     @Test
-    fun `a phone kind that has said nothing yet is starting, and one of fixed words says them`() {
+    fun `a phone kind that has said nothing yet shows its title alone, and one of fixed words says them`() {
         val catalogues = PhoneKinds.CATALOGUES
         val first = CompletableDeferred<Unit>()
         val job = saying(catalogues.kind, catalogues.display, listOf(catalogues.stage),
                          listOf(Triple(catalogues.stage.first, "running", "")), first)
         waitFor("its stage to run") { queue.job(job.id)?.stages?.any { it.state == "running" } == true }
-        assertEquals(Working.Shown("Downloading the site catalogues", "Starting…"), Working.shownOf(queue.snapshot()),
+        assertEquals(Working.Shown("Downloading the site catalogues", ""), Working.shownOf(queue.snapshot()),
                      "never \"Catalogues…\"")
         first.complete(Unit)
         waitFor("the queue to empty") { queue.activeCount() == 0 }
@@ -342,7 +343,7 @@ class WorkingTest {
         val own = submit("song", "Estopa - Tu calorro", gate)
         running(own.id)
         assertFalse(Working.isLookup(queue.job(own.id)!!))
-        assertEquals(Working.Shown("Estopa - Tu calorro", "Starting…"), Working.shownOf(queue.snapshot()))
+        assertEquals(Working.Shown("Estopa - Tu calorro", ""), Working.shownOf(queue.snapshot()))
         gate.complete(Unit)
     }
 

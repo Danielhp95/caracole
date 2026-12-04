@@ -116,6 +116,16 @@ def test_every_song_is_in_the_json_with_its_status_and_facts(conn, cfg):
     assert songs["Some Artist - Some Interlude"]["status"] == "ignored"
 
 
+def test_the_data_names_the_caracole_that_wrote_it_offline_and_served(conn, cfg):
+    from caracole import __version__
+    from caracole.library_page import WebControls
+
+    offline = data_of(page(conn, cfg))
+    served = data_of(build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok")))
+    assert offline["caracole"] == served["caracole"] == __version__
+    assert list(offline)[:2] == ["generated", "caracole"]  # beside the time it was written, which the foot says
+
+
 def test_key_comes_from_the_kept_sheets_version_and_transpose_from_overrides(conn, cfg):
     s = add_song(conn, "Soda Stereo", "De Música Ligera")
     v = version(conn, s, 85053, raw={"tonality_name": "Bm"})
