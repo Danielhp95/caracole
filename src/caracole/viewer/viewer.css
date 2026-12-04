@@ -165,20 +165,26 @@ a { color: inherit; }
 .artist a:hover, .artist a:focus-visible { color: var(--text); text-decoration: underline; }
 .artist a:focus-visible { outline: none; }
 .artist a:focus-visible > span { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-/* The header's facts: a harmonica tab's one line (harptab_page.py, p.facts); a sheet's Tuning, Capo and Key (page.py
-   facts_html, dl.facts) on one line, a dot between them, each a muted label and its value in the text's colour,
-   wrapping between them, and anywhere within a value rather than widen a phone's page (a long tuning the notes
-   name). */
-.facts { margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+/* The header's facts: a harmonica tab's line (harptab_page.py, p.facts, its parts span.fact); a sheet's Tuning, Capo
+   and Key (page.py facts_html, dl.facts) on one line, each a muted label and its value in the text's colour; wrapping
+   between them, a fact whole on its line unless it alone is wider (then anywhere within a value rather than widen a
+   phone's page: a long tuning the notes name). A dot between two facts on one line, never at a line's start or end:
+   each fact has a dot's room before it (--sep), its dot drawn there (dl: its ::before; p: its span.sep, " · " as
+   text), and the facts' box starts that room left of the head's edge, which it clips: a line's first dot is cut
+   away, its words at the edge. Nothing in the facts takes the focus or a touch, so the clip cuts no ring. */
+.facts { --sep: 1.2em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
 .facts:empty { display: none; }
 .facts b { color: var(--text); font-weight: 650; }
-dl.facts { display: flex; flex-wrap: wrap; gap: 0; margin: 10px 0 0; padding-top: 8px;
-  border-top: 1px solid var(--border); font-size: .9rem; }
-dl.facts .fact { display: inline; }
+dl.facts, p.facts:has(> .fact) { display: flex; flex-wrap: wrap; gap: 0; margin-left: calc(-1 * var(--sep));
+  clip-path: inset(0 0 0 var(--sep)); }
+dl.facts { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: .9rem; }
+.facts .fact { position: relative; min-width: 0; padding-left: var(--sep); }
 dl.facts dt, dl.facts dd { display: inline; }
 dl.facts dt { color: var(--muted); }
-dl.facts dd { margin: 0 0 0 .35em; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
-dl.facts .fact + .fact::before { content: "·"; margin: 0 .45em; color: var(--muted); }
+dl.facts dd { margin: 0 0 0 .35em; overflow-wrap: anywhere; color: var(--text); }
+dl.facts .fact::before, .facts .sep { position: absolute; top: 0; left: 0; width: var(--sep); text-align: center;
+  color: var(--muted); }
+dl.facts .fact::before { content: "·"; content: "·" / ""; }
 /* The version line, beside the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
    the song keeps with how many of it, in the muted colour, the library card's glyphs; the whole a button that opens
    the list. On a narrow screen the line wraps between its parts rather than widen the page, and the icons go under

@@ -39,6 +39,12 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     sleeps again.
   - test_viewer_sound.py's `SCHEDULE` records each note and timer the page makes, and plays a slow device on demand
     (a resume held, `ended` events late).
+- **The head's facts** (page.py `facts_html`'s `dl.facts`, viewer.js `drawFacts`; harptab_page.py's `p.facts`, its
+  parts `span.fact`, " · " before each but the first in a `span.sep`, HarmonicaPage.kt `harpLines`): each fact whole on
+  its line, wrapping between them; a dot only between two on one line, never at a line's start or end (viewer.css:
+  each fact's dot in a `--sep` of room before it, the box starting that room left of the head's edge and clipping it,
+  so a line's first dot is cut away; test_viewer_header.py
+  `test_a_separator_shows_only_between_two_facts_on_one_line`, the sheet, a songbook's song and a harmonica tab).
 - **Versions**: kinds.js (`window.caracoleKinds`, inlined on a sheet's page after layers.js and before viewer.js, which
   attaches it with its layers and `carry`, its `vAddress`, and on a harmonica tab's page before harptab.js) draws, from a sheet viewer's data `versions`
   (sheet_versions.as_data, with each entry's `this` and the one's provider, `sheet`) and `kinds` (render.py

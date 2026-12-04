@@ -97,6 +97,9 @@ def test_its_note_tables_are_harp_pys_and_its_names_each_harps_keys():
 def test_the_harp_with_the_record_in_the_header_and_the_bar():
     html = page(a_tab(), cho=a_sheet("D", key="Bm"), page_key="C", facts=FACTS)
     assert text_of(html, "facts") == "Harmonica tab · D harp with the record (4th position, aeolian)"
+    # each part a span.fact, the dot before the second in its span.sep (viewer.css draws it only between two on a line)
+    assert ('<p class="facts" id="facts"><span class="fact">Harmonica tab</span><span class="fact"><span class="sep"> · '
+            '</span><b>D harp</b> with the record (4th position, aeolian)</span></p>\n') in html
     assert text_of(html, "why") == "100% of the sung notes fit the sheet's chords on a D harp, 33% on an F harp"
     data = data_of(html)
     assert data["start"] == 2

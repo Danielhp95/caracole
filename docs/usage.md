@@ -2233,7 +2233,8 @@ wrote.
 
 The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
-Capo and Key, on one line, say how you are playing the song now. With a capo, Key names the
+Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
+same line), say how you are playing the song now. With a capo, Key names the
 shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords it says how far ("F#m
 (+2)"). An auto sheet made from a YouTube video links the video.
 

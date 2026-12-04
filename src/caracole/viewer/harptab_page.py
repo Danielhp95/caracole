@@ -309,7 +309,9 @@ def _harp_lines(choice: harpfit.Choice) -> str:
     bits = ["Harmonica tab", said]
     if choice.why == "record" and choice.named is not None and choice.named != choice.harp:
         bits.append(f"the tab says {harp.HARP_KEYS[choice.named]} harp")
-    html = f'<p class="facts" id="facts">{" · ".join(bits)}</p>\n'
+    # each a span.fact, " · " before each but the first in a span.sep (viewer.css: a dot only between two on a line)
+    html = ('<p class="facts" id="facts">' + f'<span class="fact">{bits[0]}</span>'
+            + "".join(f'<span class="fact"><span class="sep"> · </span>{bit}</span>' for bit in bits[1:]) + "</p>\n")
     if choice.why == "record" and len(choice.fits) > 1:
         best, runner = choice.fits[0], choice.fits[1]
         html += (f'<p class="why">{best.share:.0%} of the sung notes fit the sheet\'s chords on '

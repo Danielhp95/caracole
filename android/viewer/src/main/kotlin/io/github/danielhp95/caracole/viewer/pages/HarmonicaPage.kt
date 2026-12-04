@@ -300,7 +300,9 @@ object HarmonicaPage {
         if (choice.why == "record" && choice.named != null && choice.named != choice.harp) {
             bits += "the tab says ${Harp.HARP_KEYS[choice.named]} harp"
         }
-        var html = "<p class=\"facts\" id=\"facts\">${bits.joinToString(" · ")}</p>\n"
+        // each a span.fact, " · " before each but the first in a span.sep (viewer.css: a dot only between two on a line)
+        var html = "<p class=\"facts\" id=\"facts\"><span class=\"fact\">${bits[0]}</span>" +
+            bits.drop(1).joinToString("") { "<span class=\"fact\"><span class=\"sep\"> · </span>$it</span>" } + "</p>\n"
         if (choice.why == "record" && choice.fits.size > 1) {
             val best = choice.fits[0]
             val runner = choice.fits[1]

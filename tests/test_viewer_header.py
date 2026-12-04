@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from caracole.viewer import build_viewer, page
 from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.harp import header_line
@@ -308,3 +310,78 @@ def test_a_songbook_song_draws_its_facts_too(tmp_path):
     # the song still sounds in A
     assert lower == [["tuning", "E A D G B E"], ["capo", "1"],
                      ["key", f"{shapes} shapes (+1) · sounds A"]]
+
+
+# --- a separator only between two facts on one line -------------------------------------------------------------------
+
+# Each of #facts' facts as laid out: whether a separator shows before it (the room left of its first word, a dot drawn
+# there, where the head's edge doesn't cut it away), and whether its first word shares a line with the previous fact's
+# last; each fact's lines.
+SEPARATORS = """(() => {
+  const facts = document.querySelector('#facts'), head = facts.closest('header').getBoundingClientRect();
+  const rows = (rects) => [...new Set([...rects].filter((r) => r.width > 0).map((r) => Math.round(r.top)))];
+  const near = (a, b) => Math.abs(a - b) <= 3;
+  const laid = [...facts.querySelectorAll(':scope > .fact')].map((f) => {
+    const sep = f.querySelector(':scope > .sep'), words = document.createRange();
+    words.setStart(f, sep ? [...f.childNodes].indexOf(sep) + 1 : 0);
+    words.setEnd(f, f.childNodes.length);
+    const rects = [...words.getClientRects()].filter((r) => r.width > 0), box = f.getBoundingClientRect();
+    const first = rects[0], last = rects[rects.length - 1];
+    // the separator's room: the fact's box left of its first word, a dot in it (its ::before, or its span.sep)
+    const dot = sep ? sep.textContent.trim() : getComputedStyle(f, '::before').content.replace(/^"|"( \\/ .*)?$/g, '');
+    const room = [Math.max(box.left, head.left - 0.5), first.left];
+    const shows = dot === '·' && room[1] - room[0] >= 4 && box.left >= head.left - 0.5 && first.left <= head.right;
+    return {text: words.toString(), shows, top: first.top, end: last.top, lines: rows(rects).length,
+            left: first.left, starts: near(first.left, head.left) || first.left < head.left + 4};
+  });
+  return laid.map((f, i) => ({text: f.text, shows: f.shows, lines: f.lines, starts: f.starts,
+                              sameLine: i > 0 && near(laid[i - 1].end, f.top)}));
+})()"""
+
+THREE = ("{title: Scarborough Fair}\n{artist: Traditional}\n{key: Am}\n{capo: 2}\n"
+         + "".join(f"{{comment: Verse {n}}}\n[Am]Are you going to [G]Scarborough [Am]Fair\n" for n in range(4)))
+
+
+def _laid_out(tmp_path: Path, width: int) -> dict:
+    from test_viewer_harpfit import a_sheet, a_tab
+
+    harp = tmp_path / "Placeholder Band" / "Synthetic Song" / "harmonica-1.html"
+    harp.parent.mkdir(parents=True, exist_ok=True)
+    harp.write_text(build_harmonica_viewer(a_tab(), title="Synthetic Song", artist="Placeholder Band",
+                                           tab_file="harmonica-1.txt", cho=a_sheet("D", key="D"), page_key="C"),
+                    encoding="utf-8")
+    (harp.parent / "harmonica-1.txt").write_text(a_tab(), encoding="utf-8")
+    book = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
+    book.parent.mkdir(parents=True, exist_ok=True)
+    book.write_text(build_songbook("Campfire", [BookSong("Scarborough Fair", "Traditional", cho=THREE, id="aaaa")]),
+                    encoding="utf-8")
+    pages = {"three": _page(tmp_path, build_viewer(THREE, key="Am", key_source="tab"), "Three"),
+             "one": _page(tmp_path, build_viewer(TAB_ALONE), "One"),
+             "songbook": book.as_uri() + "#song-1", "harmonica": harp.as_uri()}
+    seen = {}
+    for name, url in pages.items():
+        with open_viewer(tmp_path, url, width=width, height=800, mobile=width < 1200) as b:
+            seen[name] = b.js(SEPARATORS)
+    return seen
+
+
+@in_chromium
+@pytest.mark.parametrize("width", [320, 360, 390, 1280])
+def test_a_separator_shows_only_between_two_facts_on_one_line(tmp_path, width):
+    # The head's facts wrap between them on a phone: a dot between two facts on one line, never at a line's start or
+    # end; a fact broken only where it alone is wider than the line (and then on a line of its own); at 1280 px each
+    # head's facts on one line, a dot between each two.
+    seen = _laid_out(tmp_path, width)
+    assert [f["text"] for f in seen["three"]] == ["TuningE A D G B E", "Capo2", "KeyAm shapes · sounds Bm"], seen
+    assert [f["text"] for f in seen["one"]] == ["Capo2"], seen
+    assert [f["text"] for f in seen["songbook"]] == [f["text"] for f in seen["three"]], seen
+    for name, facts in seen.items():
+        for i, fact in enumerate(facts):
+            assert fact["shows"] == fact["sameLine"], (width, name, i, facts)  # a dot exactly where one is between
+            assert fact["sameLine"] != fact["starts"], (width, name, i, facts)
+            if fact["lines"] > 1:  # broken: wider than a line alone, on lines of its own
+                assert fact["starts"] and (i + 1 == len(facts) or not facts[i + 1]["sameLine"]), (width, name, facts)
+        if width == 1280:
+            assert all(f["sameLine"] for f in facts[1:]) and all(f["lines"] == 1 for f in facts), (name, facts)
+    # the harmonica tab's: "Harmonica tab", then its harp and why
+    assert len(seen["harmonica"]) >= 2 and seen["harmonica"][0]["text"] == "Harmonica tab", seen
