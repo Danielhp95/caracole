@@ -193,12 +193,13 @@ SETTLED = "document.getAnimations().length === 0"  # a press lands where the dia
 SAID = "document.querySelector('#audio-sheet .audio-said').textContent"
 FIELDS = "['artist', 'title'].map((n) => document.querySelector(`#audio-sheet [name=${n}]`).value)"
 
-# The dialog's hint and the card entry's title: the words heard from the file only where this caracole transcribes
-# (``server.transcribe.ok``: never the phone), the time a CPU's transcription takes only then.
+# The dialog's hint and the line of the card's Make a sheet: the words heard from the file only where this caracole
+# transcribes (``server.transcribe.ok``: never the phone), the time a CPU's transcription takes only then.
 HEARD_HINT = "Chords from the file; lyrics from the lyrics sites, else heard from it. "
 SITES_ONLY_HINT = "Chords from the file; lyrics from the lyrics sites. A few minutes."
-HEARD_TITLE = "Chords from the file; lyrics from the lyrics sites, else heard from it."
-SITES_ONLY_TITLE = "Chords from the file; lyrics from the lyrics sites."
+HEARD_TITLE = "Chords from the audio, lyrics from the lyrics sites, else heard from the audio. A few minutes."
+SLOW_TITLE = HEARD_TITLE + " (up to half an hour when they're heard)"
+SITES_ONLY_TITLE = "Chords from the audio, lyrics from the lyrics sites. A few minutes."
 CANNOT = {"ok": False, "why": "Whisper isn't installed", "songs": [], "nothing": [], "unsung": [], "transcribed": [],
           "time": ""}
 
@@ -248,7 +249,7 @@ def test_a_file_chosen_uploads_with_the_token_and_shows_its_guess(able, live, br
 
 @pytest.mark.parametrize("member, hint, title", [
     ({**CANNOT, "ok": True, "why": None, "hears": True, "time": "up to half an hour"},
-     HEARD_HINT + "A few minutes, up to half an hour when they're heard.", HEARD_TITLE),
+     HEARD_HINT + "A few minutes, up to half an hour when they're heard.", SLOW_TITLE),
     ({**CANNOT, "ok": True, "why": None, "hears": True, "time": "a couple of minutes"},
      HEARD_HINT + "A few minutes.", HEARD_TITLE),
     ({**CANNOT, "ok": True, "why": None, "hears": False, "time": "a couple of minutes"},
@@ -276,7 +277,7 @@ def test_the_dialog_and_the_cards_entry_say_heard_only_where_this_caracole_trans
     card = cards.open_card(browser, line)
     entry = card + " form.audio-sheet button"
     assert browser.wait(f"document.querySelector({json.dumps(entry)}) !== null")
-    assert browser.js(f"document.querySelector({json.dumps(entry)}).title") == title
+    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-hint')}).textContent") == title
     choose(browser, mp3(tmp_path, artist=NICK[0], title=NICK[1]))
     assert browser.wait("document.getElementById('audio-sheet').open")
     assert browser.wait(f"{SAID} === '03 whatever.mp3 · MP3 · 3:18'"), browser.js(SAID)
@@ -373,9 +374,15 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     browser.click(cards.name_of(line))
     card = cards.open_card(browser, line)
     entry = card + " form.audio-sheet button"
-    assert browser.wait(f"document.querySelector({json.dumps(entry)}) !== null")
-    assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Sheet from an audio file"
+    assert browser.wait(f"document.querySelector({json.dumps(card + ' button.make-open')}) !== null")
+    # Make a sheet's line names the audio file alone where no sheet from a video is made (no auto-chords route here).
+    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-from')}).textContent") in (
+        "From an audio file", "From a YouTube video or an audio file")
+    cards.make_sheet(browser, card)
+    assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Choose an audio file"
     browser.click(entry)
+    # Make a sheet's dialog gives way to the chooser, then the "+"'s dialog, for this song.
+    assert browser.wait(f"!document.querySelector({json.dumps(card + ' dialog.make-sheet')}).open")
     choose(browser, mp3(tmp_path, "anything.mp3"))  # a name that points to no song: the card's song is the one
     assert browser.wait(f"{SAID} === 'anything.mp3 · MP3 · 3:18'"), browser.js(SAID)
     assert unquote_plus(posted.next(0).target) == \
@@ -415,6 +422,7 @@ def test_a_cards_entry_says_the_file_replaces_its_audio_from_youtube(able, live,
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
     card = cards.open_card(browser, line)
+    cards.make_sheet(browser, card)
     browser.click(card + " form.audio-sheet button")
     choose(browser, mp3(tmp_path, "whatever.mp3"))
     replaces = "document.querySelector('#audio-sheet .audio-replaces')"
@@ -517,6 +525,7 @@ def test_after_an_audio_sheet_its_card_reads_the_transcription_offers_again(able
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
     card = cards.open_card(browser, line)
+    cards.make_sheet(browser, card)
     browser.click(card + " form.audio-sheet button")
     choose(browser, mp3(tmp_path))
     assert browser.wait("document.querySelector('#audio-sheet button[type=submit]') !== null")

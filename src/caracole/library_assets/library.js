@@ -341,15 +341,88 @@
   const card = caracoleCard(ICONS, rowKit);
 
   // The song has no human sheet, and caracole takes its audio from YouTube (youtube_fetch.py): where
-  // that stands, and the video its audio came from.
+  // that stands, and on a line of its own the video its audio came from, named by its title (the owner's pick of
+  // 2026-12-04), which a finger held on copies (``holdToCopy``).
   const youtubeNote = (s) => {
     if (!s.youtube || typeof s.youtube.text !== "string") return null;
     const note = el("p", "youtube", s.youtube.text);
     if (s.youtube.video && typeof s.youtube.video === "object") {
-      note.appendChild(document.createTextNode(" · "));
-      note.appendChild(link(s.youtube.video, null, true));
+      note.appendChild(document.createElement("br"));
+      note.appendChild(holdToCopy(link(s.youtube.video, null, true)));
     }
     return note;
+  };
+  // A link a finger holds (``HOLD_MS``, not moved more than ``HOLD_SLOP`` px) has its address copied, "Link copied"
+  // said at the foot (message.js), and is neither followed nor given the browser's own menu; a tap still follows it,
+  // and a mouse's right click keeps the browser's menu (which copies). The owner's ask of 2026-12-04, for the auto
+  // sheet's video alone.
+  const HOLD_MS = 500, HOLD_SLOP = 10;
+  const copyLink = (text) => {
+    const said = () => window.caracoleMessage && window.caracoleMessage.say("Link copied");
+    const byHand = () => {  // no async clipboard (a page served over http to another host): a field's selection
+      const field = el("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.className = "copy-field";
+      document.body.appendChild(field);
+      field.select();
+      let done = false;
+      try {
+        done = document.execCommand("copy");
+      } catch (err) {
+        done = false;
+      }
+      field.remove();
+      if (done) said();
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(said, byHand);
+    } else {
+      byHand();
+    }
+  };
+  const holdToCopy = (a) => {
+    let timer = 0, at = null, held = false;
+    const stop = () => {
+      clearTimeout(timer);
+      timer = 0;
+      at = null;
+    };
+    a.addEventListener("pointerdown", (e) => {
+      stop();
+      held = false;
+      if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+      at = [e.clientX, e.clientY];
+      timer = setTimeout(() => {
+        timer = 0;
+        held = true;
+        copyLink(a.href);
+      }, HOLD_MS);
+    });
+    a.addEventListener("pointermove", (e) => {
+      if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > HOLD_SLOP) stop();
+    });
+    for (const kind of ["pointerup", "pointercancel", "pointerleave"]) a.addEventListener(kind, () => {
+      if (timer) stop();
+    });
+    // A finger's long press brings the browser's menu: never for this link (a mouse's right click keeps it). Where the
+    // browser's own long press comes first, it is the hold.
+    a.addEventListener("contextmenu", (e) => {
+      if (!at && !held) return;
+      e.preventDefault();
+      if (!held) {
+        clearTimeout(timer);
+        timer = 0;
+        held = true;
+        copyLink(a.href);
+      }
+    });
+    a.addEventListener("click", (e) => {
+      if (!held) return;
+      held = false;
+      e.preventDefault();
+    });
+    return a;
   };
   // A wanted song whose sheet you picked on LaCuerda: tonight's run gets it, a link to its page.
   const lacuerdaNote = (s) => {
@@ -381,14 +454,18 @@
   // Sent by the page's script, the form leaves the page where it is: "Sending…" on the song's own line (the
   // focus on it, as ``go``, its button, waits), then the request's line, which takes the form's place (``track``);
   // a refusal, or a server that doesn't answer, says so there, and ``go`` can be pressed again. ``viewOf``: the
-  // job in the server's answer (its ``job``; a lookup's is its ``view``).
-  const postInPlace = (form, go, s, viewOf) => {
+  // job in the server's answer (its ``job``; a lookup's is its ``view``). ``holder``: what holds the form and its
+  // opener (the card's Make a sheet, whose dialog it is in), where the focus counts as the form's; ``before``, what
+  // goes first as it is sent (that dialog closed, so the line can take the focus).
+  const postInPlace = (form, go, s, viewOf, holder, before) => {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      const had = (holder || form).contains(document.activeElement);
+      if (before) before();
       const item = itemOf(form);  // its line, the card in the pane or not
       const line = progressIn(item);  // in the page before its first words, so they are read out
       showLine(line, { line: { tone: "queued", text: "Sending…" } });
-      if (form.contains(document.activeElement)) focusOn(line);  // a disabled button would drop it
+      if (had) focusOn(line);  // a disabled button would drop it
       go.disabled = true;
       send(form).then((answer) => {
         const view = answer.ok && answer.body && (viewOf ? viewOf(answer.body) : answer.body.job);
@@ -431,18 +508,21 @@
     postInPlace(form, go, s, (body) => body.view);
     return form;
   };
-  // A sheet from a YouTube video (web/youtube_routes.py), under a song's chevron, served: for a song with no human
-  // sheet, not ignored and with no purchase linked (the data's ``youtubeSheet``), the video's address and Make the
-  // sheet (POST /youtube with the song: caracole youtube --sheet, its audio, its lyrics, its chords, its PDF), which
-  // posts in place, the song's line then saying how it goes; none while a request of the song waits or runs. Where
-  // this caracole makes none (``server.youtube``: no auto-chords, no model files, no yt-dlp, or YouTube off), none:
-  // the request form says why, once, rather than every card of a song with no sheet.
+  // A sheet from a YouTube video (web/youtube_routes.py), in a song's Make a sheet (``makeSheet``), served: for a song
+  // with no human sheet, not ignored and with no purchase linked (the data's ``youtubeSheet``), the video's address and
+  // Make sheet (POST /youtube with the song: caracole youtube --sheet, its audio, its lyrics, its chords, its PDF),
+  // which posts in place, the song's line then saying how it goes; none while a request of the song waits or runs.
+  // Where this caracole makes none (``server.youtube``: no auto-chords, no model files, no yt-dlp, or YouTube off),
+  // none: the request form says why, once, rather than every card of a song with no sheet. ``row``: its Make a sheet,
+  // which holds its dialog; ``before``, that dialog closed as the form is sent.
   const YOUTUBE = server && server.youtube && typeof server.youtube === "object" ? server.youtube : null;
-  const youtubeSheet = (s) => {
-    if (!YOUTUBE || YOUTUBE.ok !== true || s.youtubeSheet !== true) return null;
+  const offersVideo = (s) => {
+    if (!YOUTUBE || YOUTUBE.ok !== true || s.youtubeSheet !== true) return false;
     const id = Number(s.id);
     const asked = jobOfSong(id);
-    if (removing.has(id) || busy.has(id) || (asked && isActive(asked))) return null;
+    return !(removing.has(id) || busy.has(id) || (asked && isActive(asked)));
+  };
+  const youtubeSheet = (s, row, before) => {
     const form = songForm("youtube-sheet", "/youtube", s);
     const label = el("label", "f");
     label.appendChild(el("span", null, "From a YouTube video"));
@@ -453,53 +533,132 @@
     field.autocomplete = "off";
     field.spellcheck = false;
     field.setAttribute("inputmode", "url");
-    field.placeholder = "youtube.com/watch?v=…";
+    field.placeholder = "Paste a YouTube link";
     label.appendChild(field);
-    const go = el("button", "btn small", "Make sheet");
+    const go = el("button", "btn primary", "Make sheet");
     go.type = "submit";
     go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
       " from this video");
+    form.append(label, go);
+    postInPlace(form, go, s, null, row, before);
+    return form;
+  };
+  // A sheet from an audio file of yours (web/audio_routes.py), served where this caracole makes chords
+  // (``server.audio.ok``): the bar's "+" and a dropped file (below, ``openAudio``), and in a song's Make a sheet,
+  // under From a YouTube video, Choose an audio file for a song not ignored and with no human sheet, read from what its
+  // card carries (a purchase or YouTube's audio is no matter: the file replaces it). It closes Make a sheet's dialog
+  // (``before``, which gives the opener back) and opens the file chooser for that song, then the "+"'s dialog, the
+  // song's names shown and not to edit; its Make sheet posts this form (POST /audio with the song, its identity and the
+  // upload's id) in place, the song's line then saying how it goes.
+  const AUDIO = server && server.audio && typeof server.audio === "object" && server.audio.ok === true
+    ? server.audio : null;
+  let openAudio = null;  // (song, form): the chooser for a song's card; set once the dialog is made
+  const HUMAN = ["sheet.txt", "sheet.pdf"];
+  const offersFile = (s) => {
+    if (!AUDIO || !openAudio || s.status === "ignored") return false;
+    if (listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0)) return false;
+    const id = Number(s.id);
+    const asked = jobOfSong(id);
+    return !(removing.has(id) || busy.has(id) || (asked && isActive(asked)));
+  };
+  const audioSheet = (s, row, before) => {
+    const form = songForm("audio-sheet", "/audio", s);
+    form.appendChild(hidden("upload", ""));
+    const go = el("button", "btn", "Choose an audio file");
+    go.prepend(glyph("score"));
+    go.type = "button";
+    go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
+      " from an audio file");
+    go.addEventListener("click", () => openAudio(s, form, before()));
+    form.appendChild(go);
+    postInPlace(form, go, s, null, row);
+    return form;
+  };
+  // A song's card makes a sheet by one row (the owner's pick of 2026-12-04, option C): Make a sheet, the line under it
+  // naming what it offers, from a video (``offersVideo``), from an audio file (``offersFile``), or both; pressed, a
+  // dialog (``dialog.audio-sheet.make-sheet``: a sheet from the bottom on a phone, a box from 720 px, as the "+"'s)
+  // holding the video's field and Make sheet, "or", Choose an audio file, and what the sheet is made of. It is a step of
+  // the page's history while it is open (``{ make: 1 }``, with search's marker in search mode), so Back closes it, as
+  // ×, Escape and a form sent do. In the card, so that each form's line is its song's (``itemOf``).
+  let makingSheet = null;  // the dialog open, {dialog, close}: popstate closes it
+  const sheetWords = () => {
     // The lyrics heard from the audio only where a sheet hears them (``server.transcribe.hears``: this caracole
     // transcribes and [autochords] transcribe is on, never the phone); on a CPU alone, the time says so
     // (``server.transcribe.time``).
     const hears = Boolean(server && server.transcribe && server.transcribe.hears === true);
     const slow = hears && String(server.transcribe.time || "").indexOf("half an hour") >= 0;
-    go.title = "Chords from its audio; lyrics from the lyrics sites" + (hears ? ", else heard from the audio" : "") +
+    return "Chords from the audio, lyrics from the lyrics sites" + (hears ? ", else heard from the audio" : "") +
       ". A few minutes." + (slow ? " (up to half an hour when they're heard)" : "");
-    form.append(label, go);
-    postInPlace(form, go, s);
-    return form;
   };
-  // A sheet from an audio file of yours (web/audio_routes.py), served where this caracole makes chords
-  // (``server.audio.ok``): the bar's "+" and a dropped file (below, ``openAudio``), and on a song's card, beside From a
-  // YouTube video, Sheet from an audio file… for a song not ignored and with no human sheet, read from what its card
-  // carries (a purchase or YouTube's audio is no matter: the file replaces it). It opens the file chooser for that
-  // song, then the same dialog, the song's names shown and not to edit; its Make sheet posts this form (POST /audio
-  // with the song, its identity and the upload's id) in place, the song's line then saying how it goes.
-  const AUDIO = server && server.audio && typeof server.audio === "object" && server.audio.ok === true
-    ? server.audio : null;
-  let openAudio = null;  // (song, form): the chooser for a song's card; set once the dialog is made
-  const HUMAN = ["sheet.txt", "sheet.pdf"];
-  const audioSheet = (s) => {
-    if (!AUDIO || !openAudio || s.status === "ignored") return null;
-    if (listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0)) return null;
-    const id = Number(s.id);
-    const asked = jobOfSong(id);
-    if (removing.has(id) || busy.has(id) || (asked && isActive(asked))) return null;
-    const form = songForm("audio-sheet", "/audio", s);
-    form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn small", "Sheet from an audio file");
-    go.type = "button";
-    go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
-      " from an audio file");
-    // The lyrics heard from the file only where a sheet hears them (``server.transcribe.hears``, never the phone).
-    const hears = Boolean(server && server.transcribe && server.transcribe.hears === true);
-    go.title = "Chords from the file; lyrics from the lyrics sites" + (hears ? ", else heard from it" : "") + ".";
-    go.addEventListener("click", () => openAudio(s, form, go));
-    form.appendChild(go);
-    postInPlace(form, go, s);
-    return form;
+  const makeSheet = (s) => {
+    const video = offersVideo(s), file = offersFile(s);
+    if (!video && !file) return null;
+    const row = el("div", "make-sheet");
+    const open = el("button", "make-open");
+    open.type = "button";
+    open.setAttribute("aria-haspopup", "dialog");
+    const plus = el("span", "make-plus");
+    plus.setAttribute("aria-hidden", "true");
+    plus.appendChild(glyph("plus"));
+    const words = el("span", "make-words");
+    words.append(el("span", "make-name", "Make a sheet"), el("span", "make-from", video && file
+      ? "From a YouTube video or an audio file" : video ? "From a YouTube video" : "From an audio file"));
+    open.append(plus, words);
+    const dialog = el("dialog", "audio-sheet make-sheet");
+    const head = el("h2", "audio-head", "Make the sheet of " + String(s.title));
+    head.id = "make-head-" + Number(s.id);
+    dialog.setAttribute("aria-labelledby", head.id);
+    const shut = el("button", "make-close");
+    shut.type = "button";
+    shut.setAttribute("aria-label", "Close");
+    shut.appendChild(glyph("close"));
+    const top = el("div", "make-top");
+    top.append(head, shut);
+    const body = el("div", "make-body");
+    dialog.append(el("div", "grab"), top, body);
+    row.append(open, dialog);
+    let stepped = false;  // its history entry, taken back as it closes by itself
+    const close = (fromBack) => {
+      if (makingSheet && makingSheet.dialog === dialog) makingSheet = null;
+      if (dialog.open) dialog.close();
+      document.documentElement.classList.remove("sheet-open");
+      const back = stepped && !fromBack;
+      stepped = false;
+      if (back) history.back();
+      return open;
+    };
+    if (video) body.appendChild(youtubeSheet(s, row, () => close(false)));
+    if (video && file) body.appendChild(el("p", "make-or", "or"));
+    if (file) body.appendChild(audioSheet(s, row, () => close(false)));
+    body.appendChild(el("p", "hint make-hint", sheetWords()));
+    open.addEventListener("click", () => {
+      if (dialog.open || !dialog.isConnected) return;
+      if (!window.matchMedia("(min-width: 720px)").matches) document.documentElement.classList.add("sheet-open");
+      dialog.showModal();
+      makingSheet = { dialog, close };
+      try {
+        const entry = { make: 1 };
+        if (document.body.classList.contains("search-mode")) {
+          entry.search = (Number(history.state && history.state.search) || 0) + 1;
+        }
+        history.pushState(entry, "", location.href);
+        stepped = true;
+      } catch (err) {
+        stepped = false;  // no step: × and Escape close it, Back leaves as it would
+      }
+      const field = dialog.querySelector("input[name=youtube]");
+      (field || dialog.querySelector("form.audio-sheet button") || shut).focus({ preventScroll: true });
+    });
+    shut.addEventListener("click", () => close(false));
+    dialog.addEventListener("cancel", (e) => {  // Escape
+      e.preventDefault();
+      close(false);
+    });
+    return row;
   };
+  window.addEventListener("popstate", () => {
+    if (makingSheet && !(history.state && history.state.make)) makingSheet.close(true);
+  });
   // The bar's "+" (``#add-audio``, before Filter) and its hidden chooser (``#audio-file``), made here alone, so the
   // file on disk and the phone (whose ``server.audio`` says it can't) show neither; and the dialog
   // (``dialog#audio-sheet``, a sheet from the bottom on a phone). A file chosen, or dropped on the Library, is sent at
@@ -972,8 +1131,9 @@
   };
   // A song's lyrics looked up under another name (web/lyrics_routes.py), on its card, served where the data says so
   // (``server.lyricsSearch``: caracole serve's alone): ``lyricsPanel``, for a song not ignored with no request of it
-  // waiting or running, open in what needs you, above Transcribe the lyrics (the lyrics sites before Whisper), for a
-  // song with no lyrics found, else folded right under its foot. Opened, it reads GET /api/lyrics/search once (no site asked):
+  // waiting or running, in what needs you, above Transcribe the lyrics (the lyrics sites before Whisper), for a song
+  // with no lyrics found (a row, "Lyrics not found" and Search manually, which opens it), else folded right under its
+  // foot. Opened, it reads GET /api/lyrics/search once (no site asked):
   // its Artist and Title are the name last asked (``[lyrics]``' ``as``), else the song's own, and the song's last
   // search is listed, a row a record. Only its Search, pressed (or Enter in its fields), sends POST /lyrics/search:
   // never as the card opens, as you type, or by a timer. While the search waits and runs (a job of no song's, followed
@@ -1032,9 +1192,15 @@
   const lyricsPanel = (s, missing) => {
     const id = Number(s.id);
     if (!LYRICS_SEARCH || s.status === "ignored" || s.status === "removed" || !freeToAsk(id)) return null;
-    const panel = el("details", "lyrics-search");
-    const summary = el("summary", null,
-      missing ? "No lyrics found. Look them up under another name" : "Lyrics under another name");
+    const panel = el("details", "lyrics-search" + (missing ? " lyrics-missing" : ""));
+    // A song with no lyrics: a row, "Lyrics not found" muted and Search manually at its right (the owner's pick of
+    // 2026-12-04, option B), the fields under it once pressed; a song with lyrics, its fold.
+    const summary = el("summary", null, missing ? null : "Lyrics under another name");
+    if (missing) {
+      const manual = el("span", "lyrics-manual");
+      manual.append(glyph("search"), document.createTextNode("Search manually"));
+      summary.append(el("span", "lyrics-none", "Lyrics not found"), document.createTextNode(" "), manual);
+    }
     const why = el("div", "actions");
     why.hidden = true;
     const again = el("p", "hint lyrics-note");  // the route's words for a song asked anew under the name
@@ -1251,14 +1417,9 @@
       api.searching(lyricsSearches.get(id), "running");
       followSearch(id);
     }
-    if (missing) {
-      panel.open = true;
-      readIt();
-    } else {
-      panel.addEventListener("toggle", () => {
-        if (panel.open && !read) readIt();
-      });
-    }
+    panel.addEventListener("toggle", () => {
+      if (panel.open && !read) readIt();
+    });
     return panel;
   };
   // The control of a card's lyrics panel that holds the focus (its field, Search, a row's button, its summary), as a
@@ -1412,7 +1573,7 @@
   // The buttons of ``node``'s forms wait while a removal (``r``) counts down: each disabled, and given back when it is
   // undone or refused (stopRemoval); one disabled already is left as it is.
   const holdForms = (node, r) => {
-    for (const b of node.querySelectorAll("form button")) {
+    for (const b of node.querySelectorAll("form button, button.make-open")) {
       if (!b.disabled) {
         b.disabled = true;
         r.held.add(b);
@@ -2349,10 +2510,8 @@
     }
     const fromYouTube = youtubeNote(s);
     if (fromYouTube) more.push(fromYouTube);
-    const fromVideo = server ? youtubeSheet(s) : null;
-    if (fromVideo) more.push(fromVideo);
-    const fromFile = server ? audioSheet(s) : null;
-    if (fromFile) more.push(fromFile);
+    const making = server ? makeSheet(s) : null;  // from a video or an audio file: one row, its dialog
+    if (making) more.push(making);
     // The lyrics sites before Whisper: their search above Transcribe the lyrics.
     const lyricsHere = server && s.lyrics === "missing" ? lyricsPanel(s, true) : null;
     if (lyricsHere) more.push(lyricsHere);
@@ -5769,10 +5928,11 @@
           again.remove();
         }
       }
-      const fromVideo = inItem(item, "form.youtube-sheet");
-      if (fromVideo && isActive(view)) {  // so too a sheet from a YouTube video
-        if (fromVideo.contains(document.activeElement)) focusOn(p);
-        fromVideo.remove();
+      const making = inItem(item, "div.make-sheet");
+      if (making && isActive(view)) {  // so too Make a sheet, its dialog closed if open
+        if (makingSheet && making.contains(makingSheet.dialog)) makingSheet.close(false);
+        if (making.contains(document.activeElement)) focusOn(p);
+        making.remove();
       }
       for (const offer of ["form.transcribe", "form.transcribe-anyway", "form.not-sung"]) {
         const transcribe = inItem(item, offer);

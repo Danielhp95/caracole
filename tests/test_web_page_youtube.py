@@ -227,14 +227,30 @@ def test_a_songs_card_makes_its_sheet_from_the_video_pasted_and_its_line_follows
     browser.open(base)
     opened(browser, song)
     card = cards.open_card(browser, line(song))
+    # One row, Make a sheet, its line naming what it offers; pressed, its dialog: the video's field and Make sheet,
+    # "or", Choose an audio file, and what a sheet is made of.
+    opener = json.dumps(card + " button.make-open")
+    assert browser.wait(f"document.querySelector({opener}) !== null")
+    assert browser.js(f"document.querySelector({opener}).textContent") == (
+        "Make a sheetFrom a YouTube video or an audio file")
+    assert browser.js(f"document.querySelector({json.dumps(card + ' form.youtube-sheet')}).checkVisibility()") is False
+    cards.make_sheet(browser, card)
+    dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
+    assert browser.js(f"{dialog}.querySelector('h2').textContent") == "Make the sheet of Vikingos veganos"
+    assert browser.js(f"[...{dialog}.querySelectorAll('.make-body > *')].map((n) => n.tagName + '.' + n.className)"
+                      ) == ["FORM.youtube-sheet", "P.make-or", "FORM.audio-sheet", "P.hint make-hint"]
+    assert browser.js(f"{dialog}.querySelector('input[name=youtube]').placeholder") == "Paste a YouTube link"
+    assert browser.js(f"{dialog}.querySelector('form.audio-sheet button').textContent") == "Choose an audio file"
+    assert browser.js(f"{dialog}.querySelector('.make-hint').textContent") == (
+        "Chords from the audio, lyrics from the lyrics sites. A few minutes.")
     form = json.dumps(card + " form.youtube-sheet")
-    assert browser.wait(f"document.querySelector({form}) !== null")
-    browser.js(f"document.querySelector({form} + ' input[name=youtube]').focus()")
+    assert browser.js(f"document.activeElement === document.querySelector({form} + ' input[name=youtube]')")
     browser.type(PASTED)
     browser.click(card + ' form.youtube-sheet button[type="submit"]')
     path, fields = posted.next(0)
     assert (path, fields) == ("/youtube", {"csrf": "tok", "song": str(song.id), "identity": song.key,
                                        "youtube": PASTED})
+    assert browser.wait(f"!{dialog} || !{dialog}.open")  # closed as the job starts
     # The line is a bar of the job's steps while it runs (Song, Audio, Lyrics, Words, Chords, PDF), the form gone.
     wait_for(browser, bar_of(line(song)), ["done", "done", "done", "skipped", "running", "waiting"])
     wait_for(browser, words_of(line(song)), ["Chords", " · 5 of 6"])
@@ -243,8 +259,8 @@ def test_a_songs_card_makes_its_sheet_from_the_video_pasted_and_its_line_follows
                           "--song=Nick Cani - Vikingos veganos")]
 
 
-SITES_FIRST = "Chords from its audio; lyrics from the lyrics sites, else heard from the audio. A few minutes."
-SITES_ONLY = "Chords from its audio; lyrics from the lyrics sites. A few minutes."  # where no words are heard
+SITES_FIRST = "Chords from the audio, lyrics from the lyrics sites, else heard from the audio. A few minutes."
+SITES_ONLY = "Chords from the audio, lyrics from the lyrics sites. A few minutes."  # where no words are heard
 SLOW = " (up to half an hour when they're heard)"
 
 
@@ -255,10 +271,10 @@ SLOW = " (up to half an hour when they're heard)"
     ({"ok": False, "why": "no GPU", "songs": [], "time": ""}, SITES_ONLY),
     (None, SITES_ONLY),
 ], ids=["cpu", "gpu", "turned-off", "cannot", "no-member"])
-def test_the_form_titles_its_button_by_where_the_words_are_heard(able, live, sheet, browser, monkeypatch, member,
-                                                                 title):
+def test_make_a_sheet_says_what_a_sheet_is_made_of_by_where_the_words_are_heard(able, live, sheet, browser,
+                                                                                monkeypatch, member, title):
     # ``server.transcribe`` (library_page.transcribe_member) says whether and how long a transcription takes here;
-    # only a CPU's "up to half an hour" is added to the button's title, never where it can't or the member is absent;
+    # only a CPU's "up to half an hour" is added to the dialog's line, never where it can't or the member is absent;
     # and the words are said heard from the audio only where it transcribes, `hears` (never on the phone, nor with
     # `[autochords] transcribe` off).
     import caracole.library_page as library_page
@@ -269,9 +285,60 @@ def test_the_form_titles_its_button_by_where_the_words_are_heard(able, live, she
     browser.open(base)
     opened(browser, song)
     card = cards.open_card(browser, line(song))
-    button = json.dumps(card + ' form.youtube-sheet button[type="submit"]')
-    assert browser.wait(f"document.querySelector({button}) !== null")
-    assert browser.js(f"document.querySelector({button}).title") == title
+    cards.make_sheet(browser, card)
+    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-hint')}).textContent") == title
+
+
+def test_make_a_sheet_closes_by_its_close_by_escape_and_by_back(able, live, sheet, browser):
+    # Its dialog is a step of the page's history while it is open: × and Escape take it back, Back closes it; the
+    # focus goes back to Make a sheet, and nothing is sent.
+    base, posted = live
+    song = wanted(able)
+    browser.open(base)
+    opened(browser, song)
+    card = cards.open_card(browser, line(song))
+    dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
+    opener = f"document.querySelector({json.dumps(card + ' button.make-open')})"
+    for how in ("close", "escape", "back"):
+        cards.make_sheet(browser, card)
+        assert browser.js("history.state && history.state.make") == 1, how
+        if how == "close":
+            browser.click(card + " dialog.make-sheet .make-close")
+        elif how == "escape":
+            browser.press("Escape")
+        else:
+            browser.js("history.back()")
+        assert browser.wait(f"!{dialog}.open"), how
+        assert browser.wait("!(history.state && history.state.make)"), how
+        assert browser.wait(f"document.activeElement === {opener}"), how
+        assert browser.js("document.documentElement.classList.contains('sheet-open')") is False
+    assert posted == []
+
+
+def test_make_a_sheet_on_a_phone_is_a_sheet_from_the_bottom_its_targets_a_thumbs(able, live, sheet, tmp_path):
+    from test_web_page_steps import driven
+
+    base, _ = live
+    song = wanted(able)
+    page = driven(tmp_path, 390)
+    try:
+        page.open(base)
+        opened(page, song)
+        card = cards.open_card(page, line(song))
+        opener = json.dumps(card + " button.make-open")
+        assert page.wait(f"document.querySelector({opener}) !== null")
+        assert page.js(f"document.querySelector({opener}).getBoundingClientRect().height") >= 44
+        cards.make_sheet(page, card)
+        sheet = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
+        assert page.wait(f"{sheet}.getAnimations().every((a) => a.playState === 'finished')")  # risen
+        box = page.js(f"(() => {{ const r = {sheet}.getBoundingClientRect(); "
+                      "return [r.left, Math.round(r.bottom), r.width]; })()")
+        assert box == [0, 844, 390], box
+        small = page.js(f"[...document.querySelectorAll({json.dumps(card + ' dialog.make-sheet button')})]"
+                        ".filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.className)")
+        assert small == [], small
+    finally:
+        page.close()
 
 
 def test_the_request_form_sends_its_youtube_video(able, live, sheet, browser):

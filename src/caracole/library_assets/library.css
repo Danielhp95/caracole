@@ -462,10 +462,37 @@ body.saying .tray { bottom: calc(24px + env(safe-area-inset-bottom) + var(--say-
 .tray .progress { font-size: .85rem; }
 body.with-tray .page { padding-bottom: 88px; }
 .youtube { margin: 0; color: var(--auto); font-size: .85rem; }
-/* A sheet from a YouTube video: the request form's field, across it, and a song's own under its chevron. */
+/* Its video, on a line of its own: a finger held on it copies it (library.js holdToCopy), so no callout or selection. */
+.youtube a { overflow-wrap: anywhere; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.copy-field { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+/* A sheet from a YouTube video: the request form's field, across it. */
 .fields .youtube-field { grid-column: 1 / -1; }
-form.youtube-sheet { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0; }
-form.youtube-sheet .f { flex: 1 1 260px; }
+form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
+/* A song's card makes a sheet by one row, Make a sheet (library.js makeSheet), whose dialog holds the video's field and
+   Make sheet, "or", and Choose an audio file: a sheet from the bottom on a phone, a box from 720 px (filter.css's
+   dialog.audio-sheet). */
+.make-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: calc(52 * var(--sp)); margin: 0;
+  padding: calc(8 * var(--sp)) 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.make-open:hover { border-color: var(--control-edge); }
+.make-plus { display: grid; flex: none; place-items: center; width: calc(34 * var(--sp)); height: calc(34 * var(--sp));
+  border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent);
+  font-size: calc(18 * var(--sp)); }
+.make-words { display: grid; gap: 1px; min-width: 0; }
+.make-name { font-weight: 600; }
+.make-from { color: var(--muted); font-size: .8rem; }
+.make-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.make-top .audio-head { margin: 0; overflow-wrap: anywhere; }
+.make-close { display: grid; flex: none; place-items: center; width: calc(44 * var(--sp)); height: calc(44 * var(--sp));
+  margin: -6px -8px -6px 0; border: 0; border-radius: var(--radius-l); background: none; color: var(--muted);
+  font-size: 1.2rem; cursor: pointer; }
+.make-body { display: grid; gap: 12px; }
+.make-body form { margin: 0; }
+.make-body .btn { min-height: calc(44 * var(--sp)); }
+.make-body form.audio-sheet .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.make-or { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: .8rem; }
+.make-or::before, .make-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.make-body .make-hint { margin: 0; color: var(--muted); font-size: .85rem; }
 /* Lyrics transcribed from a song's audio: its button and how long it takes, on its card and its request. */
 form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 /* A YouTube video suggested for a search with no sheet (library.js ytRow): its thumbnail, its words, Make the sheet. */

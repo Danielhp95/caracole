@@ -566,7 +566,19 @@ It is rows.js's, shared by both pages:
     at 320: card.js `sitesOf`),
     Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions
     (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
-    needs you instead, open, above Transcribe the lyrics (`lyricsPanel`, web/lyrics_routes.py's);
+    needs you instead, above Transcribe the lyrics, a row: "Lyrics not found" muted and Search manually, its
+    summary, which opens the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick
+    of 2026-12-04, test_web_page_lyrics_search.py);
+  - a sheet from a video or an audio file is one row, Make a sheet (library.js `makeSheet`, `.make-open`: its line
+    "From a YouTube video or an audio file", or the one offered), whose dialog (`dialog.audio-sheet.make-sheet`, in
+    the card so each form's line is its song's) holds the video's field and Make sheet, "or", Choose an audio file
+    (which closes it and opens the "+"'s chooser for the song) and what the sheet is made of (`sheetWords`); a step of
+    history while open (`{ make: 1 }`, search's marker beside it in search mode), closed by ×, Escape, Back and a form
+    sent (`postInPlace`'s `before`, so the line takes the focus) (test_web_page_youtube.py, test_web_page_audio.py);
+  - the YouTube route's note says its words, then on a line of its own the video by its title alone; a finger held
+    on it (`holdToCopy`: 500 ms, not moved) copies its address and says "Link copied" at the foot (message.js),
+    neither following it nor giving the browser's menu; a mouse's right click keeps the browser's menu
+    (test_library_page.py);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,
     which a ResizeObserver writes; the panel a flex column, so it sticks the whole card): shown (`head-away` on the
     card) only while the card is on the screen and the whole of its line (its title's row, a request's `.progress`

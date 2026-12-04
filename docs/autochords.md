@@ -12,7 +12,7 @@ proper sheet later, caracole uses that one.
 - YouTube. The nightly run takes the audio of a few songs that have no sheet.
 - A video you choose. Paste its link on the library page and the sheet is made right away.
 - A file from your computer: the **+** on the library page (or drop the file on it, or a song's
-  Sheet from an audio file), or `caracole audio FILE`. caracole keeps a copy as the song's audio, in place
+  Make a sheet, Choose an audio file), or `caracole audio FILE`. caracole keeps a copy as the song's audio, in place
   of anything it had, and makes the sheet right away.
 
 An MP3 that never says its length (a recorder's, with no Xing or VBRI header) is measured by its frames and heard
@@ -114,7 +114,7 @@ one).
 1. In Settings › **Chords from audio**, tap **Download**. The two models, about 55 MB, come once: beat_this's from
    this repository's `models` release on GitHub, BTC's from its authors' own repository. On mobile data it asks
    first. **Remove** deletes them; the sheets you made stay.
-2. Tap the **+** on the library page, or a song's Sheet from an audio file, or share an audio file to caracole from
+2. Tap the **+** on the library page, or a song's Make a sheet (Choose an audio file), or share an audio file to caracole from
    another app (one at a time). Check the artist and title, then **Make sheet**.
 
 As on the computer, it asks the lyrics sites first, then works out the chords and the beats, and lays the chords over
