@@ -771,6 +771,107 @@ def test_the_long_words_are_the_ones_each_side_says():
     assert any("(asked as “" in step["found"] for step in shown[7]["steps"])
 
 
+def running(job_id: int, display: str, key: str, label: str, args: tuple[str, ...],
+            stages: dict[str, tuple[str, str]] | None = None) -> Job:
+    """A request that runs one command, its stages (jobs.py's, for its command) as ``stages`` says, the rest done
+    before the one that runs and waiting after it."""
+    from caracole.web.jobs import _stages
+
+    steps = [Step(label, args, state="running")]
+    job = Job(job_id, display, key, steps, display=display, state="running", queued_at=NOW - timedelta(seconds=20),
+              started_at=NOW - timedelta(seconds=15))
+    said = stages or {}
+    job.stages = _stages(steps)
+    at = next((i for i, s in enumerate(job.stages) if s.name in said), len(job.stages))
+    for i, stage in enumerate(job.stages):
+        stage.state, stage.detail = said.get(stage.name, ("done" if i < at else "waiting", ""))
+    return job
+
+
+def one_line_feed() -> dict:
+    """The Journal with a request of each kind running (its line, ``says``, and the step that runs), and three ended:
+    - a command whose line is its step's own words, said once: a lyrics search under a name, an artist's page read on
+      harptabs.com, a lyrics record cleared;
+    - a command whose line says more than its step (where the step's name is the stage's, its line what it does): a
+      lookup's sheet from LaCuerda, a sheet from a YouTube video downloading its audio, a sync's catalogues, an index
+      merge saying how far it is."""
+    from caracole.web.jobs import harptabs_artist_steps, lyrics_clear_steps, lyrics_search_steps
+
+    [(search_label, search_args)] = lyrics_search_steps("Radiohead - Creep (Live)", "Radiohead - Creep")
+    [(harp_label, harp_args)] = harptabs_artist_steps("/artist/bob-dylan", "Bob Dylan")
+    [(clear_label, clear_args)] = lyrics_clear_steps("Radiohead - Creep (Live)")
+    jobs = [
+        running(1, "Radiohead - Creep (Live)", "lyrics-search:radiohead/creep", search_label, search_args),
+        running(2, "Read the page of Bob Dylan on harptabs.com", "harptabs-artist:/artist/bob-dylan", harp_label,
+                harp_args),
+        running(3, "Radiohead - Creep (Live)", "lyrics-clear:radiohead/creep", clear_label, clear_args),
+        lookup(4, "Estopa - Tu Calorro", {"song": ("done", "in the library"), "match": ("done", MATCH_NOT_FOUND),
+                                          "sheet": ("running", SHEET_FROM["lacuerda"])}, state="running"),
+        running(5, "Radiohead - Creep", "youtube:radiohead/creep", "Making the sheet",
+                ("youtube", "--sheet", "--progress", "--url=https://www.youtube.com/watch?v=XFkzRNyygfk",
+                 "--song=Radiohead - Creep"), {"audio": ("running", "downloading the video's audio")}),
+        running(6, "Sync with Desk", "sync:http://192.168.1.20:8737", "Sync with Desk",
+                ("peer", "sync", "--push", "--yes", "--progress", "--", "http://192.168.1.20:8737"),
+                {"index": ("running", "")}),
+        running(7, "Catalogue pages from another caracole", "index-merge:index-0123456789abcdef.sqlite",
+                "Merging the other caracole's catalogue pages",
+                ("index", "merge", "--delete", "--progress", "--", "/state/peer/index-0123456789abcdef.sqlite"),
+                {"merge": ("running", "Ultimate Guitar · 600,000 of 1,367,059 tabs")}),
+        lyrics_search(8, "Radiohead - Creep (Live)", "Radiohead - Creep", state="done", finished=today_at(13, 50),
+                      said="Nothing found: LRCLIB, Megalobiz and AZLyrics list nothing for “Radiohead - Creep”."),
+        lyrics_search(9, "Radiohead - Creep (Live)", "Radiohead - Creep", state="done", finished=today_at(13, 49),
+                      said="Not searched: LRCLIB failed (lrclib: network error: timed out); try again later."),
+        lookup(10, "Muse - Hysteria", {}, finished=today_at(13, 40)),
+    ]
+    facts = {10: SongFacts(sheet="Muse/Hysteria/sheet.html")}
+    lines = {job.id: job_line(job, facts.get(job.id)) for job in jobs}
+    outcomes = {job.id: outcome(job, lines[job.id], facts.get(job.id), song_id=9) for job in jobs if not job.active}
+    return feed(jobs, lines, outcomes=outcomes, facts=facts, now=NOW)
+
+
+# Each request's line as drawn: its outcome's word or the line of the request that runs (none drawn: null), and the
+# words of the step that runs (its name and site), once the ten are drawn.
+LINES = """
+(() => {
+  const drawn = () => {
+    if (document.querySelectorAll("#requests li.req").length < 10) return setTimeout(drawn, 50);
+    const words = (n) => n ? n.textContent.replace(/\\s+/g, " ").trim() : null;
+    document.body.setAttribute("data-lines", JSON.stringify(Array.from(document.querySelectorAll("#requests li.req"))
+      .map((li) => [li.id, words(li.querySelector(".req-line .req-says")),
+                    words(li.querySelector(".step[aria-current=step] .step-name")),
+                    li.querySelector(".step[aria-current=step]") ? words(li.querySelector(
+                      ".step[aria-current=step] .visually-hidden")) : null])));
+  };
+  drawn();
+})();
+"""
+
+
+@pytest.mark.parametrize("size", [(360, 780), (390, 844)])
+@in_chromium
+def test_a_running_tile_says_what_it_does_once(serve, cfg, size):  # noqa: F811
+    """The owner's ask of 2026-12-04, from the after-pictures of the overflow's fix: "Remove the duplicated line". A
+    request that runs one command whose line is its step's own words ("Looking for lyrics under “Radiohead - Creep”…"
+    over the step "Looking for lyrics under “Radiohead - Creep”") says them once, in the step that runs, which a screen
+    reader hears as running; where its line says more than its step (a lookup's "Fetching from LaCuerda…" over
+    "Sheet · LaCuerda", what a long stage does), both stay; an ended request keeps its outcome's word."""
+    url = serve(FakeCaracole(cfg), LINES, before=with_feed(one_line_feed()), timers=QUICK)
+    dom = browser.dump_dom(url + "#tab=requests", size, mobile=True, touch=True, budget_ms=20000)
+    shown = {rid: (says, step, heard) for rid, says, step, heard in noted(dom, "data-lines")}
+    search = "Looking for lyrics under “Radiohead - Creep”"
+    assert shown["req-1"] == (None, search, ": running")
+    assert shown["req-2"] == (None, "Reading Bob Dylan's page on harptabs", ": running")
+    assert shown["req-3"] == (None, "Clearing the lyrics record you picked", ": running")
+    assert shown["req-4"] == ("Fetching from LaCuerda…", "Sheet · LaCuerda", ": running")
+    assert shown["req-5"] == ("Getting the audio · downloading the video's audio…", "Audio · YouTube", ": running")
+    assert shown["req-6"] == ("Updating the site catalogues…", "Catalogues", ": running")
+    assert shown["req-7"] == ("Merging the other caracole's catalogue pages · Ultimate Guitar · 600,000 of 1,367,059 "
+                              "tabs…", "Merge", ": running")
+    assert shown["req-8"] == ("Nothing found", None, None)
+    assert shown["req-9"] == ("Not searched", None, None)
+    assert shown["req-10"] == ("Ready", None, None)
+
+
 class Held:
     """The queue's commands, faked: the first waits until the test lets it go (``go``), one whose song is "Fail -
     Me" fails with an error, the rest are done; each prints a line. (``serve`` counts the page's asks and posts.)"""
