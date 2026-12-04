@@ -190,8 +190,9 @@ class SettingsCardsTest {
             Settings(context).server = "192.0.2.20:8737"
             ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
                 val known = on(scenario) { it.findViewById<TextView>(R.id.computer_known) }
+                val row = on(scenario) { it.findViewById<View>(R.id.computer_row) }  // the name and version, its dot
                 waitUntil("the computer's version said") {
-                    on(scenario) { known.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole 0.9.9" }
+                    on(scenario) { row.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole 0.9.9" }
                 }
                 on(scenario) { assertTrue(inside(known, it.findViewById(R.id.card_computer))) }
                 on(scenario) {  // the same version: no dot, no line
@@ -199,7 +200,7 @@ class SettingsCardsTest {
                     assertEquals(View.GONE, it.findViewById<View>(R.id.computer_behind).visibility)
                 }
                 on(scenario) { it.findViewById<TextView>(R.id.address).setText("192.0.2.21:8737") }
-                waitUntil("another address knows none") { on(scenario) { known.visibility == View.GONE } }
+                waitUntil("another address knows none") { on(scenario) { row.visibility == View.GONE } }
             }
         } finally {
             phone.parts.database.writeBlocking { db -> db.kvDelete(KnownComputer.KV) }
