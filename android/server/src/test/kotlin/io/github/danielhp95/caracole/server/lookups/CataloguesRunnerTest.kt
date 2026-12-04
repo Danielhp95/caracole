@@ -212,6 +212,20 @@ class CataloguesRunnerTest {
         assertEquals(emptyList(), phone.cache.listFiles().orEmpty().toList())
     }
 
+    /** The weekly look's note of a newer file (CataloguesCheck) is forgotten by a download that ends: imported, or
+     * already up to date. */
+    @Test fun aDownloadThatEndsForgetsTheWeeklyLooksNote() {
+        val phone = phone()
+        val note = """{"bytes": 52000000, "name": "$newest"}"""
+        phone.parts.database.writeBlocking { it.kvSet(CataloguesCheck.NEWER, note) }
+        publish(newest to export())
+        assertEquals(Job.DONE, run(phone).state)
+        assertNull(phone.kv(CataloguesCheck.NEWER))
+        phone.parts.database.writeBlocking { it.kvSet(CataloguesCheck.NEWER, note) }
+        assertEquals(Job.DONE, run(phone).state)  // up to date
+        assertNull(phone.kv(CataloguesCheck.NEWER))
+    }
+
     @Test fun upToDateDownloadsNothing() {
         val phone = phone()
         publish(newest to export())
