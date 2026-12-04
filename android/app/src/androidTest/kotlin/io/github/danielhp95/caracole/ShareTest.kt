@@ -183,22 +183,24 @@ class ShareTest {
         assertEquals(listOf(ShareAnswers.NOTHING), waitFor("the share's answers") { ShareActivity.answered })
     }
 
-    /** With the library page in front, a file's answer is the page's message, and no notification is posted. (Stage
-     * 4's message at the foot, message.js, isn't on this branch: the page is given a stand-in `caracoleMessage` that
-     * keeps what it was told.) */
+    /** With the library page in front, a file's answer is the page's message at its foot (message.js's `#say`: its
+     * words, and Open to the song's card), and no notification is posted. */
     @Test fun aShareWhileTheLibraryIsInFrontIsSaidOnThePage() {
         val song = add("Share Test", "Said On The Page")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             Pages.waitUntil("the library page") {
                 Pages.evaluate(scenario, "document.readyState === 'complete' && !!document.getElementById('q')") == true
             }
-            Pages.evaluate(scenario, "window.caracoleMessage = {say: function (text, label, href) {" +
-                "window.saidForTests = [text, label, href].join('|'); }}; true")
+            // the message stays a minute, so that it is read before it leaves by itself
+            Pages.evaluate(scenario, "window.caracoleMessage.leaveAfter(60000); true")
             val said = share("application/octet-stream", uri("Share Test - Said On The Page.gp5", gp5))
             assertEquals(listOf(ShareAnswer("Filed in Share Test - Said On The Page", "Share Test - Said On The Page.gp5",
                                             song.id)), said)
             Pages.waitUntil("the page's message") {
-                Pages.evaluate(scenario, "window.saidForTests || null") ==
+                Pages.evaluate(scenario, "(() => { const box = document.getElementById('say-box'); " +
+                    "const go = document.getElementById('say-go'); if (!box || box.hidden) return null; " +
+                    "return [document.getElementById('say-text').textContent, go.hidden ? '' : go.textContent, " +
+                    "go.getAttribute('href') || ''].join('|'); })()") ==
                     "Filed in Share Test - Said On The Page|Open|#song=${song.id}"
             }
             assertEquals(emptyList<Any>(), shared())
