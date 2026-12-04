@@ -176,6 +176,67 @@ def test_no_sideways_scroll_at_390_px_on_the_handpan_sheet(tmp_path):
     assert wide == 390
 
 
+# Each chord's cell in the pane: its box, its name's, its pan's and its line's (whether under its pan, left-aligned
+# with it), the name's weight and the line's colour; and the pane's.
+PANS = """(() => { const pane = document.querySelector('#necks .inst-panel').getBoundingClientRect();
+  return {pane: [pane.left, pane.right], key: document.querySelector('#necks .pan-key svg.pan').getBoundingClientRect().width,
+    chords: [...document.querySelectorAll('#necks .pan-chord')].map((root) => {
+      const r = root.getBoundingClientRect(), pan = root.querySelector('svg.pan').getBoundingClientRect();
+      const title = root.querySelector('.pan-title'), lacks = root.querySelector('.pan-lacks');
+      const t = title.getBoundingClientRect(), l = lacks.getBoundingClientRect();
+      return {top: Math.round(r.top), left: r.left, right: r.right, pan: pan.width,
+        above: t.bottom <= pan.top + 0.5, under: l.top >= pan.bottom - 0.5,
+        aligned: Math.abs(t.left - pan.left) < 1 && Math.abs(l.left - pan.left) < 1,
+        bold: Number(getComputedStyle(title).fontWeight) >= 600,
+        muted: getComputedStyle(lacks).color !== getComputedStyle(title).color}; })};
+})()"""
+
+
+def rows_of(chords: list[dict]) -> list[list[dict]]:
+    """The chords' boxes by their row, top to bottom, each row left to right."""
+    rows: dict[int, list[dict]] = {}
+    for c in chords:
+        rows.setdefault(c["top"], []).append(c)
+    return [sorted(rows[top], key=lambda c: c["left"]) for top in sorted(rows)]
+
+
+def two_a_row(seen: dict, most: float) -> None:
+    """Two a row, a column each, each cell its name in bold over its pan, as wide as its column up to ``most``, and
+    its line muted under it, all left-aligned."""
+    rows = rows_of(seen["chords"])
+    assert len(seen["chords"]) >= 5 and all(len(row) == 2 for row in rows[:-1]) and len(rows[-1]) in (1, 2)
+    left, right = seen["pane"]
+    middle = (left + right) / 2
+    for one, two in (row for row in rows if len(row) == 2):
+        assert one["right"] <= middle <= two["left"]  # a column each, the pane's halves
+    for c in seen["chords"]:
+        assert abs(c["pan"] - min(most, c["right"] - c["left"])) < 1, c
+        assert c["above"] and c["under"] and c["aligned"] and c["bold"], c
+        assert c["muted"], c  # its line in the muted colour, not the name's
+
+
+def test_on_a_phone_the_handpans_chords_go_two_a_row_name_above_each_pan_up_to_150_px(tmp_path):
+    with on_pan(tmp_path, **PHONE) as b:
+        b.click("#necks-open")
+        assert b.wait("document.querySelector('#necks .pan-chord') !== null")
+        b.js("document.querySelector('#necks .ov-handle').click()")  # the whole screen: more of them in view
+        assert b.wait("document.getElementById('necks').dataset.sheet === 'full'")
+        seen = b.js(PANS)
+        wide = b.js("document.documentElement.scrollWidth")
+    two_a_row(seen, 150)
+    assert all(c["pan"] > 104 for c in seen["chords"])  # larger than one a row was
+    assert seen["key"] >= 200  # the key's big pan unchanged
+    assert wide == 390
+
+
+def test_in_the_computers_rail_the_handpans_chords_go_two_a_row_too(tmp_path):
+    with on_pan(tmp_path) as b:
+        seen = b.js(PANS)
+    two_a_row(seen, 150 * 1.15)
+    assert all(c["pan"] >= 104 * 1.15 - 0.5 for c in seen["chords"])  # never narrower than the rail's one a row
+    assert seen["key"] >= 200 * 1.15 - 0.5
+
+
 def test_the_handpans_menus_fit_at_1200_px(tmp_path):
     with on_pan(tmp_path, width=1200, height=800, mobile=False) as b:
         found = b.js(MENUS_FIT)

@@ -2382,15 +2382,16 @@ The handpan is a D Kurd 10: the ding D3 in the centre, and A3 B♭3 C4 D4 E4 F4 
 D minor's seven notes. Its pane draws it from above as it sits on your lap, A3 nearest you, B♭3 lower
 left, A4 farthest and C5 just right of it, each field smaller as its note rises. It lights the
 key's notes and says how many of the scale the pan has ("Dm: every note on the pan", "E: 2 of 7
-on the pan · no F#, G#, B, C#, D#"), then each chord's notes in every octave, saying the ones the
-pan lacks ("no G#, B", "not on the pan"). **Easy keys** offers D minor and F major. A handpan has
+on the pan · no F#, G#, B, C#, D#"), then each chord's notes in every octave, two chords a row, saying
+the ones the pan lacks ("no G#, B", "not on the pan"). **Easy keys** offers D minor and F major. A handpan has
 no keys to choose and nothing to tap in its pane; its card and strip show the chord's pan.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
 harps that play the song, best first, each with its position. The harp played is the one tapped
 on the Harmonica pane's circle (at first the one the song's harmonica tab plays on, else the
-best): each chord's card and the strip show its holes on it, "draw 2–5", "blow 1–3 (as C)" where
-the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
+best): each chord's card and the strip show its holes on it, two rows of the ten holes, draw on top
+and blow below, the holes to play filled (draw in blue, blow in the accent), and the card says
+"draw 2–5", "blow 1–3 (as C)" where the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
 versions list. No instrument draws anything in the settings.
 
 The piano, harmonica, flute, recorder, whistles and handpan take no capo, so their chords are named
@@ -2409,7 +2410,9 @@ the browser's Print does. The `.cho` stays as written.
 #### Instruments
 
 **Instruments** opens an overlay. From 1200 px wide it is a rail left of the song, which
-Instruments shows and hides. On a smaller screen it slides up over half the screen.
+Instruments shows and hides. On a smaller screen it slides up over half the screen. Tap its handle,
+or drag it, to take it to the whole screen and back; drag it well below half, or flick it down, to
+close it.
 
 Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
 Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see

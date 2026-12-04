@@ -165,6 +165,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   layers docked on the bar (`--dock`):
   - each page opens with it closed, Scroll leaves it at half, the rail's Hide and the bar's `necks-toggle` don't touch it
     (test_viewer_overlay_sheet.py);
+  - its handle (the head's whole strip, `touch-action: none`) is dragged as well as tapped (overlay.js, the owner's
+    ask of 2026-12-04): the sheet's height inline while a finger moves it (`data-drag`), let go at the nearer of half
+    and whole, closed a third of the half height or more below half or flicked down (`FLICK`, 0.5 px a ms), whole
+    flicked up; it settles in a 180 ms animation of its height (none with reduced motion) and only then tells the page
+    (`grow()`, `close()`), so `dock()` measures it at rest; where the finger lets go counts as its last move (a
+    browser hands moves over once a frame, so a quick flick is no tap); its tests stamp each touch with its time
+    (`Finger`), so a loaded machine never slows a flick into a drag; a moved finger's `touchmove` is prevented, so the browser
+    starts no fling that would eat the next tap; a tap, Enter and Space toggle as before (test_viewer_overlay_sheet.py);
   - one control each (D11): the rail's button, `necks-toggle`, takes the neck's place after the key from 1200 px, and
     the strip of shapes has no button in the bar, ⋯'s All chord shapes (`strip-toggle`) its one switch
     (test_viewer_bar.py);
@@ -377,6 +385,15 @@ The instruments design (docs/superpowers/specs/2026-12-01-instruments-in-the-rai
 instrument's own picture is in the rail (and the phone's sheet), never in Settings; an instrument may come in
 variants through one mechanism (the whistles' keys); the guitar, the ukuleles, the piano and the harmonica draw as
 they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
+
+- **The owner's picks of 2026-12-04** ("5A. 6A.", docs/superpowers/specs/2026-12-04-handpan-harmonica-drag.md), each
+  look in one place to change: the handpan's pane lists its chords in `div.pan-grid`, two a row, each its name in bold,
+  its pan as wide as its column up to 150 px and its line muted, left-aligned (viewer.css's `.pan-grid` rules alone;
+  test_viewer_handpan_page.py); a chord on the harp is winds.js `holes()` alone, two rows of ten square boxes, draw on
+  top, blow below, the holes played filled in their breath's colour as the pane has them (`--away`, the accent), the
+  card's numbered under them, the strip's not, and the card's one line at its top, `legend` (an optional part of an
+  instrument, instruments.js, drawn by viewer.js `legendBy` across the top of `#alts`, `.alt-legend`: the arrows go
+  along its `.alt`s alone): "top row: draw", "bottom row: blow" with a swatch each (test_viewer_winds_page.py).
 
 - **Another instrument or variant of a family** (another ukulele tuning, an alto recorder, another whistle key,
   another handpan scale): one row of instruments.py's `INSTRUMENTS` (its `kind`, `layout`, `variants` and

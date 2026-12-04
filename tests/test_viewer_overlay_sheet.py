@@ -8,6 +8,7 @@ not modal: the song stays within reach. Each page opens with it closed. From 120
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS
@@ -160,6 +161,140 @@ def test_close_and_escape_close_it_and_the_focus_goes_back_to_the_button(tmp_pat
     assert closed["focus"] == "necks-open" and closed["expanded"] == "false" and closed["role"] is None
     assert escaped["focus"] == "necks-open" and escaped["expanded"] == "false"
     assert again["focus"] == "necks-open"
+
+
+# --- its handle dragged (the owner's ask of 2026-12-04) ---------------------------------------------------------------
+
+# What a drag changes: the sheet's height and state, the song's scroll, any text selected.
+DRAGGED = """(() => { const aside = document.getElementById('necks');
+  return {height: Math.round(aside.getBoundingClientRect().height), at: aside.dataset.sheet || null, open: !aside.hidden,
+          scrolled: scrollY, selected: String(getSelection())}; })()"""
+
+
+class Finger:
+    """A finger put down on the sheet's handle, on its grip, its touches stamped with the time they say
+    (``timestamp``: DevTools' seconds), so that how fast it moves is the test's, however slowly a loaded machine
+    passes them on; each sent a little after the one before, in order."""
+
+    def __init__(self, b):
+        self.b, self.at = b, time.time()
+        self.x, self.y = middle(b, "#necks .ov-grip")
+        self._send("touchStart", [{"x": self.x, "y": self.y}])
+
+    def _send(self, kind: str, points: list) -> None:
+        self.b.send("Input.dispatchTouchEvent", type=kind, touchPoints=points, timestamp=self.at)
+        time.sleep(0.01)
+
+    def move(self, dy: float, steps: int = 10, apart: float = 0.03) -> None:
+        """Moved ``dy`` px (more than 0: down) in ``steps``, ``apart`` s apart."""
+        start = self.y
+        for i in range(1, steps + 1):
+            self.at += apart
+            self.y = start + dy * i / steps
+            self._send("touchMove", [{"x": self.x, "y": self.y}])
+
+    def lift(self, hold: float = 0.15) -> None:
+        """Held still ``hold`` s, then lifted."""
+        self.at += hold
+        self._send("touchEnd", [])
+
+
+def pull(b, dy: float) -> None:
+    """The handle dragged ``dy`` px at a walk, held still and let go."""
+    finger = Finger(b)
+    finger.move(dy)
+    finger.lift()
+
+
+def flick(b, dy: float) -> None:
+    """The handle flicked ``dy`` px: three moves 12 ms apart, let go 10 ms after the last."""
+    finger = Finger(b)
+    finger.move(dy, steps=3, apart=0.012)
+    finger.lift(hold=0.01)
+
+
+def test_the_handle_dragged_the_sheet_follows_the_finger_and_settles_at_the_nearer_height(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, LONG)) as b:
+        open_sheet(b)
+        b.js("scrollTo(0, 300)")
+        assert b.wait("scrollY === 300")
+        half = b.js(DRAGGED)
+        grab = b.js("(() => { const r = document.querySelector('#necks .ov-handle').getBoundingClientRect(),"
+                    " s = document.getElementById('necks').getBoundingClientRect();"
+                    " return [r.height, Math.round(r.width) === Math.round(s.width) - 2,"
+                    " getComputedStyle(document.querySelector('#necks .ov-handle')).touchAction]; })()")
+        finger = Finger(b)
+        finger.move(-100)
+        mid = b.js(DRAGGED)
+        finger.lift()
+        assert b.wait(HALF)
+        back = b.js(DRAGGED)
+        pull(b, -250)  # past the middle of half and whole
+        assert b.wait(FULL)
+        whole = b.js(DRAGGED)
+        pull(b, 250)  # back below the middle
+        assert b.wait(HALF)
+        halved = b.js(DRAGGED)
+        touch(b, "#necks .ov-grip")  # a tap still takes it to the whole screen
+        assert b.wait(FULL)
+        tapped = b.js(DRAGGED)
+        b.js("document.querySelector('#necks .ov-handle').focus()")
+        b.press("Enter")  # and Enter back
+        assert b.wait(HALF)
+        key(b, " ", 32)  # and Space
+        assert b.wait(FULL)
+    assert grab[0] >= 44 and grab[1] and grab[2] == "none"  # the head's whole strip, a thumb's tall
+    assert abs(mid["height"] - (half["height"] + 100)) <= 3 and mid["at"] == "half"  # its top under the finger
+    assert back["height"] == half["height"]
+    assert whole["at"] == "full" and whole["height"] > half["height"] + 200
+    assert halved["height"] == half["height"] and tapped["at"] == "full"
+    for state in (half, mid, back, whole, halved, tapped):
+        assert state["scrolled"] == 300 and state["selected"] == ""  # the song behind never scrolls, nothing selected
+
+
+def test_dragged_well_below_half_or_flicked_down_it_closes_and_flicked_up_it_goes_whole(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, LONG)) as b:
+        open_sheet(b)
+        height = b.js(DRAGGED)["height"]
+        pull(b, height * 0.2)  # a little below half: back to half
+        assert b.wait(HALF)
+        little = b.js(DRAGGED)
+        pull(b, height * 0.4)  # a third of the half height or more: closed, as ✕ does
+        assert b.wait(CLOSED)
+        dropped = sheet(b)
+        open_sheet(b)
+        flick(b, 60)
+        assert b.wait(CLOSED)
+        flicked = sheet(b)
+        open_sheet(b)
+        flick(b, -60)
+        assert b.wait(FULL)
+        up = sheet(b)
+    assert little["height"] == height and little["open"]
+    assert not dropped["open"] and dropped["expanded"] == "false" and dropped["role"] is None
+    assert not flicked["open"] and flicked["expanded"] == "false"
+    assert up["at"] == "full" and up["handle"] == "true"
+
+
+def test_with_reduced_motion_a_drag_settles_with_no_animation(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, LONG)) as b:
+        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        open_sheet(b)
+        pull(b, -250)
+        at_once = b.js("[document.getElementById('necks').dataset.sheet,"
+                       " document.getElementById('necks').getAnimations().length]")
+    assert at_once == ["full", 0]
+
+
+def test_on_a_harmonica_tabs_page_the_sheet_is_dragged_too(tmp_path):
+    with opened(tmp_path, with_sheet(tmp_path)) as b:
+        open_sheet(b)
+        pull(b, -250)
+        assert b.wait(FULL)
+        pull(b, 250)
+        assert b.wait(HALF)
+        flick(b, 60)
+        assert b.wait(CLOSED)
 
 
 def test_each_page_opens_with_the_sheet_closed_and_it_opens_at_half(tmp_path):

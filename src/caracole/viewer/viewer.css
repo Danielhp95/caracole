@@ -1474,3 +1474,24 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
   .necks:not([data-sheet]) .ov-menu + .ov-menu .ov-icon,
   .necks:not([data-sheet]) .ov-menu:has(+ .ov-menu) .ov-icon { display: none; }
 }
+/* The Instruments sheet's handle dragged (overlay.js; the owner's ask of 2026-12-04): a finger on it moves the sheet,
+   never the song behind (touch-action none) nor a selection. */
+.ov-handle { touch-action: none; -webkit-user-select: none; user-select: none; }
+.necks[data-drag] { -webkit-user-select: none; user-select: none; }
+/* The handpan's chords in its pane (handpan.js, div.pan-grid; the owner's pick of 2026-12-04, "5A"): two a row, each
+   cell its name in bold on top, its pan as wide as the column allows up to about 150 px, its line muted under it, all
+   left-aligned as before; the key's big pan above them unchanged. */
+.pan-grid { flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px calc(10px * var(--nk)); min-width: 0; }
+.pan-grid .pan-chord { min-width: 0; }
+.necks .pan-grid .pan-chord svg.pan { width: 100%; max-width: calc(150px * var(--nk)); }
+/* A chord on the harp (winds.js holes and legend; the owner's pick of 2026-12-04, "6A"): two rows of ten small square
+   boxes, draw on top and blow under it, a filled box in its breath's colour as the Instruments pane has them (draw its
+   blue, --away; blow the accent); at the card's top one muted line with a swatch of each says which row is which. */
+.hp-hole.hp-on.draw { fill: var(--away); stroke: var(--away); }
+.alt-legend { flex-basis: 100%; }
+.hp-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 4px 2px; color: var(--muted); font-size: .75rem; }
+.hp-key { display: inline-flex; align-items: center; gap: 5px; }
+.hp-sw { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.hp-sw.draw { background: var(--away); }
+.hp-sw.blow { background: var(--accent); }

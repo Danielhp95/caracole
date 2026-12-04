@@ -448,3 +448,86 @@ def test_no_sideways_scroll_at_390_px_on_the_whistle_sheet(tmp_path):
         seen = b.js("[document.documentElement.scrollWidth, Math.min(...[...document.querySelectorAll('#necks .chip')]"
                     ".map((c) => c.getBoundingClientRect().height))]")
     assert seen[0] == 390 and seen[1] >= 44
+
+
+# --- a chord's picture on the harp: two rows of ten boxes, draw on top, blow below (the owner's pick of 2026-12-04) -
+
+# Each picture of ``selector``: what it plays, each row's holes (their middle's height, their size, the holes lit), any
+# names of its rows in it and its numbers (their height), and the colour a lit hole of each breath is filled with.
+TWO_ROWS = """((selector) => [...document.querySelectorAll(selector)].map((s) => {
+  const row = (breath) => {
+    const holes = [...s.querySelectorAll('.hp-hole[data-row="' + breath + '"]')];
+    const boxes = holes.map((h) => h.getBoundingClientRect());
+    return {n: holes.length, y: boxes.reduce((a, r) => a + r.top + r.height / 2, 0) / Math.max(1, boxes.length),
+      bottom: Math.max(...boxes.map((r) => r.bottom)), top: Math.min(...boxes.map((r) => r.top)),
+      left: Math.min(...boxes.map((r) => r.left)), w: Math.min(...boxes.map((r) => r.width)),
+      h: Math.min(...boxes.map((r) => r.height)),
+      on: holes.filter((h) => h.classList.contains('hp-on')).map((h) => h.dataset.hole | 0),
+      fill: holes.filter((h) => h.classList.contains('hp-on')).map((h) => getComputedStyle(h).fill)[0] || null};
+  };
+  const labels = [...s.querySelectorAll('.hp-lab')].map((t) => { const r = t.getBoundingClientRect();
+    return [t.textContent, r.top + r.height / 2, r.right]; });
+  const nums = [...s.querySelectorAll('.hp-num')].map((t) => t.getBoundingClientRect().top);
+  return {kind: s.dataset.kind, breath: s.dataset.breath || null, holes: s.dataset.holes || null,
+    draw: row('draw'), blow: row('blow'), labels, nums, hp: [...s.querySelectorAll('.hp-on')].map((h) => h.dataset.hole | 0)};
+}))"""
+# A colour of the page's palette, as computed.
+COLOUR = """((name) => { const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = 'var(' + name + ')'; const c = getComputedStyle(probe).color; probe.remove(); return c; })"""
+
+
+def two_rows(picture: dict, played) -> None:
+    """Ten holes a row, the draw row above the blow row, the chord's holes lit in its breath's row alone."""
+    assert picture["draw"]["n"] == picture["blow"]["n"] == 10
+    assert picture["draw"]["bottom"] < picture["blow"]["top"]  # draw on top, blow below, apart
+    if played.holes is None:
+        assert picture["kind"] == "no" and picture["draw"]["on"] == picture["blow"]["on"] == [] and picture["hp"] == []
+        return
+    other = "blow" if played.breath == "draw" else "draw"
+    assert picture[played.breath]["on"] == list(range(played.holes[0], played.holes[1] + 1))
+    assert picture[other]["on"] == []
+    assert (picture["kind"], picture["breath"]) == (played.kind, played.breath)
+
+
+def test_a_chords_picture_is_two_rows_of_boxes_draw_on_top_blow_below_in_the_strip_and_the_card(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG) + "#inst=harmonica", width=360, height=780) as b:
+        strip(b)
+        bare = b.js(f"({TWO_ROWS})('#strip svg.hp')")
+        stripped = b.js("document.querySelectorAll('#strip .hp-legend, #strip .hp-text').length")
+        cards, texts, keys = [], [], []
+        for i, name in ((0, "G"), (2, "D7"), (1, "C")):  # blow 1–3, draw 2–5, not on the G harp
+            b.click(f'#sheet .c[data-c="{i}"]')
+            assert b.wait(f"document.getElementById('card-name').textContent.startsWith({json.dumps(name)})")
+            cards.append(b.js(f"({TWO_ROWS})('#diagram svg.hp')")[0])
+            texts.append(b.js("[document.querySelector('#diagram .hp-text').textContent,"
+                              " document.querySelector('#diagram .hp-harp').textContent]"))
+            keys.append(b.js("""(() => { const all = document.querySelectorAll('#card .hp-legend');
+              const line = all[0], first = document.querySelector('#alts .alt').getBoundingClientRect();
+              return {n: all.length, text: line.textContent, above: line.getBoundingClientRect().bottom <= first.top + 0.5,
+                swatches: [...line.querySelectorAll('.hp-sw')].map((s) => getComputedStyle(s).backgroundColor),
+                muted: getComputedStyle(line).color !== getComputedStyle(document.querySelector('#diagram .hp-text')).color,
+                pairs: [...document.querySelectorAll('#alts .alt')].slice(0, 2).map((a) => Math.round(a.getBoundingClientRect().top))};
+            })()"""))
+            b.js("document.querySelector('#card [data-close]').click()")
+            assert b.wait("document.getElementById('card').hidden")
+        away, accent = b.js(f"({COLOUR})('--away')"), b.js(f"({COLOUR})('--accent')")
+    on_g = [harp.play(parse_chord(n), 7) for n in CHORDS]
+    assert len(bare) == len(CHORDS) and stripped == 0  # the strip: the two rows alone, no words
+    for picture, played in zip(bare, on_g):
+        two_rows(picture, played)
+        assert picture["labels"] == [] and picture["nums"] == []  # no room for numbers
+        assert picture["draw"]["w"] >= 5 and abs(picture["draw"]["w"] - picture["draw"]["h"]) < 0.5  # square, read at 360 px
+    for picture, name in zip(cards, ("G", "D7", "C")):
+        two_rows(picture, harp.play(parse_chord(name), 7))
+        assert picture["labels"] == []  # the rows named once, at the card's top
+        assert abs(picture["blow"]["w"] - picture["blow"]["h"]) < 0.5  # square boxes
+        assert len(picture["nums"]) == 10 and min(picture["nums"]) >= picture["blow"]["bottom"] - 0.5  # 1 to 10 under
+    # the two breaths in the pane's colours: draw its blue (--away), blow the accent
+    assert cards[0]["blow"]["fill"] == accent and cards[1]["draw"]["fill"] == away and away != accent
+    assert [s for s in bare if s["breath"] == "draw"][0]["draw"]["fill"] == away
+    for key in keys:  # one muted line at the card's top, a swatch of each breath's colour
+        assert key["n"] == 1 and key["text"] == "top row: drawbottom row: blow" and key["above"] and key["muted"]
+        assert key["swatches"] == [away, accent]
+        assert key["pairs"][0] == key["pairs"][1]  # two chords a row, as before
+    assert texts == [["blow 1–3", "G harp, 1st position"], ["draw 2–5", "G harp, 1st position"],
+                     ["not on this harp", "G harp, 1st position"]]  # the words under it stay

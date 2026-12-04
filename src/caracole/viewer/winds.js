@@ -14,7 +14,8 @@
   //                   data.winds.harps[harp key], each harp's notes, [blow, draw], for the sound of its holes.
   //                   Its line in the header's facts, Harmonica, under the Key line: "G harp (1st position) · C
   //                   harp (2nd)" (harp.py header_line's harps, the line's label the instrument's name). Its
-  //                   picture of a chord: the harp's ten holes, those it plays lit, and what to play ("draw 2–5",
+  //                   picture of a chord: the harp's ten holes on two rows, draw on top and blow below, those it
+  //                   plays lit in their breath's row, and what to play ("draw 2–5",
   //                   "draw 4–6 (as Dm, minor substitute)", "not on this harp"), on the harp ``view.harp`` (the
   //                   rail's: the one tapped on its circle, else the song's harmonica tab's, else the first of
   //                   that line), named by its place on the circle (data.harpRing). It draws nothing in the
@@ -123,23 +124,50 @@
     if (entry[0] === "yes") return where;
     return where + " (as " + root + entry[4] + (entry[0] === "minor" ? ", minor substitute)" : ")");
   };
-  // The harp's ten holes in a row, numbered, those the chord plays lit; the svg says what (data-kind: "yes", "part",
-  // "minor" or "no"; data-breath, data-holes "2-5").
+  // A chord on the harp (the owner's pick of 2026-12-04, "6A"): two rows of the ten holes as small square boxes, the
+  // draw row on top and the blow row under it (the order the Harmonica pane draws a harp in, overlay.js harpChart),
+  // the chord's holes filled in the row of the breath they are played with, in that breath's colour (viewer.css: draw
+  // the pane's blue, --away; blow its accent), the other boxes empty with their thin border; a chord not on the harp,
+  // every box empty. The card's (not ``bare``) numbers the holes 1 to 10 under the two rows; the strip's has no room
+  // for numbers. Which row is which the card says once, at its top (``legend``). The svg says what (data-kind: "yes",
+  // "part", "minor" or "no"; data-breath, data-holes "2-5"), each box its hole and row (data-hole, data-row). The
+  // picture's whole look is here and in viewer.css's .hp rules.
+  const BREATHS = ["draw", "blow"];
+  const HOLE = { cell: 9, box: 7, gap: 2 };  // a box a hole, ``box`` square, ``cell`` apart; ``gap`` between the rows
   const holes = (entry, title, bare) => {
-    const cell = 9, height = bare ? 13 : 22;
+    const { cell, box, gap } = HOLE;
+    const rowY = { draw: 1, blow: 1 + box + gap };
+    const under = rowY.blow + box + 7.5;  // the numbers' baseline
+    const height = bare ? rowY.blow + box + 1 : under + 1.5;
     const root = svg("svg", { viewBox: "0 0 " + (cell * 10 + 2) + " " + height, role: "img", "aria-label": title,
       class: "hp" + (bare ? " bare" : ""), "data-kind": entry ? entry[0] : "no" });
     if (entry) {
       root.setAttribute("data-breath", entry[1]);
       root.setAttribute("data-holes", entry[2] + "-" + entry[3]);
     }
-    for (let k = 1; k <= 10; k++) {
-      const on = Boolean(entry) && k >= entry[2] && k <= entry[3];
-      svg("rect", { class: "hp-hole" + (on ? " hp-on" : ""), x: 2 + (k - 1) * cell, y: 1, width: cell - 2, height: 10,
-        rx: 1.6, "data-hole": k }, root);
-      if (!bare) svg("text", { class: "hp-num", x: 1 + (k - 0.5) * cell, y: 20 }, root).textContent = String(k);
+    for (const breath of BREATHS) {
+      for (let k = 1; k <= 10; k++) {
+        const on = Boolean(entry) && entry[1] === breath && k >= entry[2] && k <= entry[3];
+        svg("rect", { class: "hp-hole" + (on ? " hp-on " + breath : ""), x: 2 + (k - 1) * cell, y: rowY[breath],
+          width: box, height: box, rx: 1.4, "data-hole": k, "data-row": breath }, root);
+      }
+    }
+    if (!bare) {
+      for (let k = 1; k <= 10; k++) {
+        svg("text", { class: "hp-num", x: 1 + (k - 0.5) * cell, y: under }, root).textContent = String(k);
+      }
     }
     return root;
+  };
+  // The card's one line at its top: a swatch of each breath's colour, "top row: draw", "bottom row: blow".
+  const legend = () => {
+    const line = el("p", "hp-legend");
+    BREATHS.forEach((breath, n) => {
+      const part = el("span", "hp-key", line);
+      el("span", "hp-sw " + breath, part).setAttribute("aria-hidden", "true");
+      part.appendChild(document.createTextNode((n === 0 ? "top row: " : "bottom row: ") + breath));
+    });
+    return line;
   };
   const harmonica = {
     header(view) {
@@ -157,6 +185,9 @@
       el("p", "hp-text", box, text);
       el("p", "hp-harp", box, playedName(view));
       return box;
+    },
+    legend(view) {
+      return view.harp === null || view.harp === undefined ? null : legend();
     },
     notes(view, chord) {
       const offset = view.harp;

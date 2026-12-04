@@ -27,6 +27,9 @@
   //                                       diagram(view, chord, bare)
   //                                                     a chord's picture, an Element (the card's, and the strip's,
   //                                                     ``bare``), or null for none
+  //                                       legend(view)  one line, an Element, on how to read the card's pictures
+  //                                                     (the harmonica's "top row: draw", "bottom row: blow"),
+  //                                                     drawn once across the top of the card's row, or null
   //                                       rail(view, pane, ui)
   //                                                     fills ``pane``, the instrument's pane in the rail (and the
   //                                                     phone's sheet), in the guitar's necks' place, while
