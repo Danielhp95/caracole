@@ -800,7 +800,10 @@ def test_a_chords_card_lists_its_notes_and_the_scale_for_a_solo_over_it(tmp_path
     assert em7["name"] == "Em7" and em7["notes"] == [["E", "R"], ["G", "♭3"], ["B", "5"], ["D", "♭7"]]
     assert em7["scale"] == ["E Dorian", "E F# G A B C# D"]
     assert tried["name"] != "Em7" and tried["notes"] and tried["notes"] != em7["notes"] and tried["scale"]
-    assert dm7["box"] == em7["box"] == tried["box"]  # the card holds still from chord to chord
+    assert dm7["box"] == em7["box"]  # the card holds still from chord to chord
+    # An alternative tried brings Play … for every …: the card grows by its line alone, nothing kept for it before
+    # (the owner's ask of 2026-12-04: no blank band above the notes).
+    assert 0 < tried["box"][1] - dm7["box"][1] <= 60, (dm7["box"], tried["box"])
     assert targets == []
 
 
@@ -821,7 +824,8 @@ PICTURES = """(() => { const card = document.getElementById('card'), alts = docu
 def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
     # The spec's 1.4: on any instrument but a fretted one the card grows to fit its pictures, the chord and all eight
     # alternatives, never a row scrolling in it; on a phone up to 75 % of the screen, past which the card scrolls whole
-    # (the plan's ruling). A guitar's keeps its 320 px on a phone, a long row scrolling in it.
+    # (the plan's ruling). A guitar's too on a phone since the owner's ask of 2026-12-04 (no blank band above its notes);
+    # from 900 px its popover is as it was.
     with viewer(tmp_path, written(tmp_path) + "#inst=" + inst, **size) as b:
         b.js("document.querySelector('#sheet .c[data-c=\"5\"]').click()")  # Am's shapes (Bm as it sounds)
         assert b.wait("!document.getElementById('card').hidden && document.querySelectorAll('#alts .alt').length > 0")
@@ -829,9 +833,8 @@ def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
     assert seen["alts"] == 9, seen
     if inst == "guitar":
         assert seen["kind"] == "strings"
-        if size is PHONE:
-            assert seen["height"] == 320
-        return
+        if size is not PHONE:
+            return
     assert seen["inside"] and not seen["rowCut"], seen
     if seen["cardCut"]:  # taller than 75 % of a phone's screen: the card scrolls, whole
         assert size is PHONE and seen["height"] == round(0.75 * size["height"]), seen

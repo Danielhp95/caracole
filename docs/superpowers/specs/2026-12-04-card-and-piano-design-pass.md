@@ -53,6 +53,20 @@ than they need, and on a phone the piano's chords are too small to read.
 - Under each chord keyboard: its name in bold, then its notes in the muted colour ("Bm  B · D · F#").
 - Mockup: board B of row 3 and the last board (the card).
 
+## 5. The guitar chord's card
+
+The owner's ask of the same day: "Get rid of the blank band above the notes line of the guitar chords."
+
+- On a phone (under 900 px; from 900 px the card is a popover beside its chord, unchanged), a fretted instrument's
+  card (data-kind "strings") no longer holds 320 px: it is as tall as what it holds, its
+  rows of shapes, then right under them the shape's note, Play … for every … where it shows, and the notes line,
+  at the card's normal gap. Play … for every … keeps no empty line while it is hidden (viewer.css, `.card .actions`
+  with nothing shown). On a phone it may take up to 75 % of the screen, past which it scrolls whole, as another
+  instrument's card (the piano's, a flute's, a whistle's, the handpan's) already does.
+- Between two chords it changes height only as their rows of shapes differ (test_viewer_instruments_page.py,
+  `test_a_guitar_chords_card_on_a_phone_has_its_notes_right_under_its_shapes`, at 390 x 844).
+- It rides on the same design bump as the rest of this pass (`PAGES_VERSION` 3).
+
 ## Constraints
 
 - These change how the sheet's pages look: the sheets' design number (`PAGES_VERSION`, the design-version spec of

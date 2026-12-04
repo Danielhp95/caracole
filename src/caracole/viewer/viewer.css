@@ -1451,3 +1451,12 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
 @media screen and (max-width: 899.98px) {
   .pn-grid, .card[data-kind="keys"] .alt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* A fretted instrument's card as tall as what it holds (the owner's ask of 2026-12-04: no blank band above the notes
+   line): its rows of shapes, then right under them the shape's note, Play … for every … where it shows (no line kept
+   while it is hidden) and the notes line; at most 75 % of the screen, as another instrument's. A phone's alone: from
+   900 px the card is a popover beside its chord, placed by its height, as it was. */
+@media screen and (max-width: 899.98px) {
+  .card[data-kind="strings"] { grid-template-rows: auto; height: auto; }
+  .card .actions:not(:has(> :not([hidden]))) { display: none; }
+  .sheet-ui.card[data-kind="strings"] { max-height: 75vh; max-height: 75dvh; }
+}

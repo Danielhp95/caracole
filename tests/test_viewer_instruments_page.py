@@ -185,6 +185,37 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_c4_to_b5_and_no_
     assert wide[0] >= 80 and wide[1] == 390  # a keyboard, wider than a chord's box, and nothing sideways
 
 
+# What a chord's card holds on a phone: the gap between its last row of shapes and its notes line, and the room under
+# the notes line to the card's foot (its padding alone), each a guitar chord's card at 390 x 844.
+CARD_ROOM = """(() => {
+  const card = document.getElementById('card'), alts = document.getElementById('alts');
+  const notes = document.getElementById('card-notes'), box = card.getBoundingClientRect();
+  const last = Math.max(...[...alts.children].map((b) => b.getBoundingClientRect().bottom));
+  const between = [...card.children].filter((n) => n !== alts && n !== notes && n.tagName !== 'HEADER'
+    && n.getBoundingClientRect().height > 0).map((n) => n.id || n.className);
+  return {gap: notes.getBoundingClientRect().top - last, foot: box.bottom - notes.getBoundingClientRect().bottom,
+    between, height: box.height};
+})()"""
+
+
+def test_a_guitar_chords_card_on_a_phone_has_its_notes_right_under_its_shapes(tmp_path):
+    # The owner's ask of 2026-12-04: no blank band above the notes line; the card as tall as what it holds.
+    cho = "{title: T}\n{artist: A}\n{key: C}\n{comment: Verse}\n[G]la [C]la\n"
+    with open_viewer(tmp_path, written(tmp_path, cho), width=390, height=844, mobile=True) as b:
+        b.click('#sheet .c[data-c="0"]')
+        assert b.wait("document.getElementById('card-name').textContent === 'G'")
+        assert b.js("document.getElementById('card').dataset.kind") == "strings"
+        g = b.js(CARD_ROOM)
+        b.click('#sheet .c[data-c="1"]')
+        assert b.wait("document.getElementById('card-name').textContent === 'C'")
+        c = b.js(CARD_ROOM)
+    for room in (g, c):
+        assert room["between"] == [], room  # no empty line kept for Play … for every …
+        assert 0 <= room["gap"] <= 16, room  # the card's gap, no band
+        assert room["foot"] <= 24, room  # its padding alone under the notes
+    assert abs(g["height"] - c["height"]) <= 90  # as much as their rows of shapes differ, no more
+
+
 # --- the capo, folded in on the piano -------------------------------------------------------------------------
 
 
