@@ -583,6 +583,14 @@ picks one).
   `catalogues:not-before`) and nothing is asked before it (one more than two hours ahead of the clock passed over,
   `Catalogues.MOST_AHEAD`, `holdBack`), the job failing in `Limited`'s words, where the chord models' job waits. No
   exception to robots.txt is made.
+- **A weekly look for newer ones**, the owner's choice of 2026-12-04 ("Build option 2, the light check"), told that
+  the app otherwise never learns a newer file was published: once the catalogues were downloaded by a tap, the phone
+  asks the release's listing by itself (`…/releases/tags/indexes`, the download's first request, and that one alone),
+  at most once in 7 days, on an unmetered network, and never the file: the download still waits for a tap. It departs
+  from "at a tap" for that one request. A `Limited` is kept as the download's (`catalogues:not-before`, nothing asked
+  before it), an error is silent and waits for the next week, and Settings' switch turns it off (kv
+  `phone:catalogues-check`, on by default). What it found is said once on the library page and in Settings
+  (docs/superpowers/specs/2026-12-04-catalogues-check.md).
 - The upload script keeps the release a prerelease (made one, or marked one, at each run: `/releases/latest` never
   answers a prerelease, and the phone reads the tag), and uploads again a file GitHub lists with no digest, which
   can't be checked, once it is deleted; one listed otherwise than the sidecar says is never replaced. `caracole index

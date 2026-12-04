@@ -1351,23 +1351,43 @@ def app_says(text: str, done: str | None = None) -> str:
     return say if done is None else f"{say} window.caracoleStart&&window.caracoleStart.done({json.dumps(done)});"
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "two sayers of one outcome: sync.js follows a sync on its way as the page loads and says its end at the foot, "
-    "and the app says an unattended sync's end there too (MainActivity.show, SyncMessage); which one yields is a "
-    "choice no ruling makes yet"))
+# The unattended sync's job as the phone's /jobs.json gives it (SyncRoutes.alone): marked as one whose end the app says
+# (JobViews' `appSays`), so the page following it says nothing of its end at the foot.
+UNATTENDED_VIEWS = [dict(v, appSays=True) for v in PHONE_VIEWS]
+
+
 @in_chromium
 def test_an_unattended_sync_on_its_way_as_the_phones_page_loads_is_said_once_at_its_end(served, tmp_path):
     """The phone's page loaded while the unattended sync runs (Sync on Wi-Fi's, a pull's; its job a sync with the
-    computer, the sheet closed): its end said at the foot once, whoever says it."""
+    computer, the sheet closed): its end said at the foot once, by the app alone, in the app's words, as where the page
+    was loaded before it began; the page still follows it (the Getting started step ticked)."""
+    fake = FakeSync(state=PHONE_STATE, views=UNATTENDED_VIEWS)
+    fake.at = 1
+    url = served(fake, SAYS_NOTED, sync="sheet", jobs=(UNATTENDED_VIEWS[1],), in_app=True, start=PHONE_START)
+    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
+        assert page.wait("Array.isArray(window.said)")
+        fake.at = 3
+        assert page.wait(STEP_DONE + " === 'true'", 15)  # followed to its end, done
+        page.js(app_says("4 taken · 3 given", done="computer"))  # the app, at the job's end (Syncs.said's words)
+        assert page.wait("window.said.length >= 1")
+        assert not page.wait("window.said.length >= 2", 3), page.js("window.said")
+        assert page.js("window.said") == ["4 taken · 3 given"]
+
+
+@in_chromium
+def test_a_sheet_started_sync_followed_across_a_reload_is_said_once_by_the_page(served, tmp_path):
+    """A sync the Sync sheet started, its page loaded again mid-sync (its job unmarked: the app says nothing of it): its
+    end said at the foot once, by the page, its line with Journal."""
     fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
     fake.at = 1
     url = served(fake, SAYS_NOTED, sync="sheet", jobs=(PHONE_VIEWS[1],), in_app=True)
     with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
         assert page.wait("Array.isArray(window.said)")
         fake.at = 3
-        page.js(app_says("4 taken · 3 given", done="computer"))  # the app, at the job's end (Syncs.said's words)
-        assert page.wait("window.said.length >= 1")
+        assert page.wait("window.said.length >= 1", 15)
         assert not page.wait("window.said.length >= 2", 3), page.js("window.said")
+        assert page.js("window.said") == [PHONE_VIEWS[-1]["line"]["text"]]
+        assert page.js("document.getElementById('say-go').textContent") == "Journal"
 
 
 @in_chromium

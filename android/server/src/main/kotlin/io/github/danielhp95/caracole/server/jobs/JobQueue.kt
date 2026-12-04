@@ -40,7 +40,9 @@ import java.time.Instant
  * video asked for by name), which a command reads as [JobContext.adds], never from its argv. [automatic]: work nobody
  * asked for now, the phone's automatic YouTube pass's (the design's §5.3), never in its argv, so its Journal words stay
  * the computer's; a command reads it as [JobContext.automatic] (its lyrics stage at the bulk pace). A request asked for
- * now that joins it makes it asked for now. A sheet from a video the owner gave is never answered by a job of the
+ * now that joins it makes it asked for now. [appSays]: its end is said at the library page's foot by the app (the
+ * unattended sync's, SyncRoutes.alone: SyncMessage), never by the page too (its view's `appSays`, which sync.js
+ * reads). A sheet from a video the owner gave is never answered by a job of the
  * song's whose sheet from YouTube names no video (JobCommands.namesNoVideo): one that waits makes it from that video
  * instead, one that runs is passed over.
  */
@@ -48,7 +50,8 @@ data class JobSpec(val title: String, val key: String, val kind: String, val sta
                    val display: String = "", val songId: Long? = null, val join: Boolean = true,
                    val doneLine: String? = null, val commands: List<Command> = emptyList(),
                    val fetching: Boolean = false, val note: String = "", val song: NamedSong? = null,
-                   val automatic: Boolean = false, val run: (suspend (JobContext) -> Unit)? = null)
+                   val automatic: Boolean = false, val appSays: Boolean = false,
+                   val run: (suspend (JobContext) -> Unit)? = null)
 
 /** What a running job tells its view: a stage's state and what it says now, a line of its output (an `error: …`
  * line is what its line says should it fail), its outcome (the view's `outcome`), and the song it turned out to be

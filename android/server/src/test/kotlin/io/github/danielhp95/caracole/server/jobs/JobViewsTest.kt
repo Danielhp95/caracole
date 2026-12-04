@@ -121,6 +121,22 @@ class JobViewsTest {
         assertEquals(Job.DONE, queue.job(sync.id)!!.state)
     }
 
+    /** One sayer a sync: a job whose end the app says (the unattended sync's, [JobSpec.appSays]) is marked so in its
+     * view, `appSays` true, for the page to say nothing of its end; every other job's view has no such key. */
+    @Test fun aJobWhoseEndTheAppSaysIsMarkedSoInItsViewAndNoOtherIs() = runTest {
+        val queue = queue()
+        val gate = CompletableDeferred<Unit>()
+        val unattended = queue.submit(JobSpec("Sync with studio", "sync:http://pc:8737", "sync", sync,
+                                              display = "Sync with studio", appSays = true) { gate.await() }).first
+        val sheets = queue.submit(JobSpec("Sync with desk", "sync:http://desk:8737", "sync", sync,
+                                          display = "Sync with desk") { gate.await() }).first
+        runCurrent()
+        assertEquals(JsonPrimitive(true), JobViews.view(queue.job(unattended.id)!!, queue)["appSays"])
+        assertEquals(null, JobViews.view(queue.job(sheets.id)!!, queue)["appSays"])
+        gate.complete(Unit)
+        runCurrent()
+    }
+
     /** A sync's long stage at a step whose words end in "…" ("Tidying the database…", the merge's and the engine's
      * own): its line says one, its own, after the stage's detail (SyncEngine.detail leaves theirs off). */
     @Test fun aSyncTidyingTheDatabaseSaysOneEllipsis() = runTest {

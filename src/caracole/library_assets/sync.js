@@ -740,17 +740,20 @@
     }
     // Over while its sheet is closed (Escape, Hide): said at the foot (message.js), once. Changes it left on both
     // sides with Choose, which opens the sheet again; else its own line, the Journal's, with Journal.
+    // One sayer a sync: the unattended one's end (the phone's Sync on Wi-Fi, a pull's quiet sync: its view's appSays)
+    // is the app's to say, the sheet then as where the page loaded before it began (the app's Choose compares afresh).
     const foot = window.caracoleMessage;
-    if (!foot) return;
+    const appSays = job.appSays === true;
+    if (!foot && !appSays) return;
     const both = W.bothSides(objOf(job.outcome) || {});
-    if (both) {
+    if (both || appSays) {
       // Choose is a sync again, compared afresh, where those changes are cards to choose on: this one is over, as
       // the sheet's Done leaves it.
       ended = null;
       sent = null;
       letGo();
       if (!posting) reset();
-      foot.say(both, "Choose", "#sheet=sync");
+      if (!appSays) foot.say(both, "Choose", "#sheet=sync");
     } else if (line.text) foot.say(String(line.text), "Journal", "#tab=requests&job=" + Number(job.id));
   };
   const follow = (job) => {
