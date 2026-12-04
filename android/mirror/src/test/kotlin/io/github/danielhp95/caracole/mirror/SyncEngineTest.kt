@@ -314,7 +314,7 @@ class SyncEngineTest {
             FakeCaracole.send(it, 503, "{\"error\": ${FakeCaracole.quote(why)}}".toByteArray(), "application/json; charset=utf-8")
         }
         val error = assertFailsWith<SyncError.Unavailable> { engine.sync(server.address) }
-        assertEquals("${server.address} can't share its book now: $why", error.message)
+        assertEquals("${server.address} can't sync its library now: $why", error.message)
         assertEquals(before, snapshot())
 
         server.answers["/api/offline"] = { FakeCaracole.send(it, 503, "busy".toByteArray(), "text/plain") }

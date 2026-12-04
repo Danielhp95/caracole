@@ -18,14 +18,14 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from caracole import logs
 from caracole.config import NO_BUDGET, SWITCHABLE
 from caracole.db import kv_get_json, kv_set_json
 from caracole.http import ROBOTS_DISALLOW
-from caracole.stamps import said
+from caracole.stamps import said, said_day
 
 if TYPE_CHECKING:
     from caracole.config import Config
@@ -48,6 +48,9 @@ class Site:
     asked: str | None = None
 
 
+# The day the owner chose to read gametabs.net knowing its terms (its Sites line says since when).
+GAMETABS_CHOSEN = date(2026, 10, 28)
+
 SITES: tuple[Site, ...] = (
     Site("ug", "Chord sheets and text tabs", "ultimate-guitar.com",
          ("www.ultimate-guitar.com", "tabs.ultimate-guitar.com"),
@@ -65,7 +68,7 @@ SITES: tuple[Site, ...] = (
          asked="Asked song by song"),
     Site("azlyrics", "Plain lyrics, where LRCLIB and Megalobiz have none", "azlyrics.com",
          ("www.azlyrics.com", "azlyrics.com"),
-         "Closes its search, so a song is reached from its artist's page: two requests, never an index. Its pages "
+         "Closes its search, so a song is reached from its artist's page: two requests, never a catalogue. Its pages "
          "forbid other lyrics providers their lyrics: we keep them for your songs alone, by your choice, each "
          "linked back to its page.",
          (("/search/", "its search"), ("/suggest/", "its suggestions"), ("/song/", "its song pages"),
@@ -87,7 +90,7 @@ SITES: tuple[Site, ...] = (
          "requests; {pace}.",
          (("/api/", "its API"), ("/tabs?*", "filtered lists"),
           ("/preparing-tab-file-download", "downloads (a login's)")),
-         terms="Its terms forbid bots. Read by your choice since 28/10/26."),
+         terms="Its terms forbid bots. Read by your choice since {since}."),
     Site("ireal", "Chord charts of jazz standards", "forums.irealpro.com", ("forums.irealpro.com",),
          "Closes its search, its accounts and its members' pages, and asks no pace. We read its sitemaps, its "
          "playlists and the threads named for your songs.",
@@ -315,7 +318,7 @@ def status_of(conn: sqlite3.Connection, cfg: Config, provider: str, now: datetim
     if s.last_error_at and (s.last_ok is None or s.last_ok < s.last_error_at):
         # nothing has worked since the last error
         return Status("errors", "Errors", " · ".join(w for w in (s.last_error, note) if w) or None)
-    return Status("indexing", "Indexing") if partial else Status("ok", "OK")
+    return Status("indexing", "Cataloguing") if partial else Status("ok", "OK")
 
 
 def keeps_blocking_words(state: ProviderState) -> str | None:
@@ -459,7 +462,7 @@ def sites_data(conn: sqlite3.Connection, cfg: Config, cards: list[dict[str, Any]
             "pace": _pace(cfg, site.key),
             "last": _shown(last, now),
             "robots": {"text": _robots(cfg, site), "paths": [list(p) for p in site.paths], "more": more_paths(site)},
-            "terms": site.terms,
+            "terms": site.terms.format(since=said_day(GAMETABS_CHOSEN, now)) if site.terms else site.terms,
         })
     return {
         "run": None if run is None else {

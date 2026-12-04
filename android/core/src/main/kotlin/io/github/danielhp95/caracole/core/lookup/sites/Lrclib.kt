@@ -1,19 +1,18 @@
 package io.github.danielhp95.caracole.core.lookup.sites
 
-import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.http.BudgetExhausted
 import io.github.danielhp95.caracole.core.library.PassStats
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.lookup.Asked
+import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.SiteStage
 import io.github.danielhp95.caracole.core.lookup.StageContext
 import io.github.danielhp95.caracole.core.lookup.StageEnd
 import io.github.danielhp95.caracole.core.lyrics.Lrclib
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
 import io.github.danielhp95.caracole.core.lyrics.LyricsStats
+import io.github.danielhp95.caracole.core.web.Dates
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * get.py's `_lrclib`, the lyrics stage's first site: LRCLIB's pass for the song ([Lrclib.fetchPendingLyrics]):
@@ -73,9 +72,8 @@ internal object LyricsStages {
 
     private fun name(provider: String) = NAMES[provider] ?: provider
 
-    private val WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC)
 
-    private fun until(at: Instant?): String = at?.let(WHEN::format) ?: "later"
+    private fun until(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "later"
 
     /** The pass's stats, its spent budget or its first failure raised again, as get.py's work raises them. */
     fun <S : PassStats> ended(provider: String, stats: S): S {

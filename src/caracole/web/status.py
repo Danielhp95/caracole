@@ -152,7 +152,7 @@ STAGE_LINES = {
     "artist": "Reading the artist's page on UG",
     "compare": "Comparing books",  # caracole peer sync --progress's (jobs.PEER_SYNC_STAGES), and the phone's sync's
     "take": "Taking their entries",
-    "give": "Sharing our entries",
+    "give": "Giving our entries",
     "mirror": "Copying the computer's pages",  # the phone's alone
     "agree": "Noting where the books agree",
     "index": "Updating the site catalogues",  # caracole peer sync's and import's, and the phone's

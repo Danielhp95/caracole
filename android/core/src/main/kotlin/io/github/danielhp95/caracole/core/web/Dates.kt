@@ -19,6 +19,10 @@ object Dates {
         return "${day(local.toLocalDate(), now, zone)}, ${two(local.hour)}:${two(local.minute)}"
     }
 
+    /** stamps.said_soon: a time near now (a cooldown's end, the end of an hour's wait), [said] with its own year for
+     * now's, so with none: "4 Dec, 13:00", and no clock needed. */
+    fun saidSoon(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = said(at, at, zone)
+
     /** stamps.said_day of a time: its day in [zone]. */
     fun day(at: Instant, now: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
         day(at.atZone(zone).toLocalDate(), now, zone)

@@ -29,6 +29,8 @@ from caracole.youtube_urls import watch_url
 
 import sys as _sys
 
+IN_UTC = True  # conftest._in_utc: a time said as a person reads it (stamps.said), in the corpus's zone
+
 _TORCH_BEFORE = {"torch"} & set(_sys.modules)
 NOW = datetime(2026, 10, 19, 3, 50, tzinfo=UTC)
 TOPIC = "XFkzRNyygfk"
@@ -208,7 +210,7 @@ def test_while_youtube_cools_down_its_songs_wait_blocked(conn, ycfg):
     song = to_buy(conn)
     record_block(conn, "youtube", NOW, "youtube: Sign in to confirm you're not a bot")
     state = yf.song_state(conn, song, Overrides(), NOW)
-    assert state.state == yf.BLOCKED and state.detail == "until 2026-10-20 05:50 UTC"
+    assert state.state == yf.BLOCKED and state.detail == "until 20 Oct, 05:50"
     assert yf.song_state(conn, song, Overrides(), NOW + timedelta(days=2)).state == yf.QUEUED
 
 

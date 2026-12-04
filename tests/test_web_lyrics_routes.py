@@ -225,8 +225,8 @@ def test_get_api_lyrics_search_reads_the_kept_search_and_the_lyrics_entry_with_n
                    "rows": [row.as_json() | {"far": False, "facts": facts}
                             for row, facts in zip(rows(), ("孟维来 - 野人 · 野人 · 3:46 · timed",
                                                            "(no artist) - 野人 · 3:51 · timed", "孟维来 - 野人"))],
-                   "said": search.said, "asked": f"Asked as “孟维来 - 野人” on {search.at[8:10]}/{search.at[5:7]}/"
-                                                  f"{search.at[2:4]}.",
+                   "said": search.said, "asked": f"Asked as “孟维来 - 野人” on "
+                                                  f"{stamps.said_day(stamps.parse(search.at), datetime.now(UTC))}.",
                    "state": search.state, "instrumental": 2, "pickable": True,
                    "notes": [{"site": "", "state": "instrumental",
                               "line": "2 records marked instrumental aren't listed."}],
@@ -263,7 +263,7 @@ def test_a_search_over_a_week_old_is_read_unpickable_and_a_picked_record_with_no
     assert read["search"]["pickable"] is False and read["search"]["rows"] == [] and read["search"]["notes"] == []
     assert read["search"]["line"] is None and read["search"]["said"] == {} and read["search"]["state"] == {}
     at = read["search"]["at"]
-    assert read["search"]["asked"] == (f"Asked as “孟维来 - 野人” on {at[8:10]}/{at[5:7]}/{at[2:4]}: over a week ago. "
+    assert read["search"]["asked"] == (f"Asked as “孟维来 - 野人” on {stamps.said_day(stamps.parse(at), datetime.now(UTC))}: over a week ago. "
                                        "Search again to pick one.")
     assert read["picked"] == "megalobiz:8"
     assert read["picked_why"] == ("the record you picked (megalobiz 8) has given no lyrics: pick another, or clear "

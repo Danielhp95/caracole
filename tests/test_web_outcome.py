@@ -1117,8 +1117,8 @@ def test_an_interrupted_take_pull_or_merge_names_what_the_owner_can_do_never_a_t
 
     from test_web_sync import peer_job
 
-    assert INTERRUPTED_TAKE_RAN == "The server stopped mid-way. Share again from the other device to finish."
-    assert INTERRUPTED_TAKE_WAITED == "The server stopped before it ran. Share again from the other device to run it."
+    assert INTERRUPTED_TAKE_RAN == "The server stopped mid-way. Sync again from the other device to finish."
+    assert INTERRUPTED_TAKE_WAITED == "The server stopped before it ran. Sync again from the other device to run it."
     assert INTERRUPTED_PULL_RAN == "The server stopped mid-way. Sync again from the other caracole to finish."
     assert INTERRUPTED_PULL_WAITED == "The server stopped before it ran. Sync again from the other caracole to run it."
     take = peer_job("peer-push", "running", {"check": ("running", "")})

@@ -632,7 +632,6 @@
    429
   ],
   "cooling": "waiting out YouTube until {when}",
-  "cooling_when": "{date} {time} UTC",
   "cooling_later": "later"
  }
 }

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import gc
 import os
+import time
 from pathlib import Path
 
 import _pytest.pathlib
@@ -133,6 +134,27 @@ def _chromium(_chromium_profiles):
     browser.marked = True
     yield
     browser.marked = False
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _in_utc(request):
+    """The corpus's tests, and a module that says ``IN_UTC = True``, in UTC, their module's fixtures too: the zone the
+    phone's JVM tests run in (android/build.gradle.kts' user.timezone), so that a sentence saying a time as a person
+    reads it (stamps.said, in this machine's zone) is the same on both sides wherever the suite runs. Every other test
+    keeps the machine's zone."""
+    module = request.module
+    if not (module.__name__.startswith("test_conformance_") or getattr(module, "IN_UTC", False)):
+        yield
+        return
+    was = os.environ.get("TZ")
+    os.environ["TZ"] = "UTC"
+    time.tzset()
+    yield
+    if was is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = was
+    time.tzset()
 
 
 @pytest.fixture(autouse=True)

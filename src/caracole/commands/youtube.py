@@ -58,7 +58,7 @@ from caracole.commands._common import (
     write_pages,
 )
 from caracole.logs import plural
-from caracole.stamps import shown
+from caracole.stamps import said_soon, shown
 
 if TYPE_CHECKING:
     import sqlite3
@@ -342,7 +342,7 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
             state = record_block(conn, PROVIDER, now, str(e))
             message = RUNS_ALERT.format(error=e, until=shown(state.cooldown_until), strikes=state.strikes)
             _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
-            end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=shown(state.cooldown_until)))
+            end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=said_soon(state.cooldown_until, '?')))
             return
         except BudgetExhausted:
             end(NOT_SEARCHED + NO_RUNS)
@@ -416,7 +416,7 @@ def _video(cfg: Config, link: str, *, progress: bool) -> None:
             state = record_block(conn, PROVIDER, now, str(e))
             message = RUNS_ALERT.format(error=e, until=shown(state.cooldown_until), strikes=state.strikes)
             _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
-            end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=shown(state.cooldown_until)))
+            end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=said_soon(state.cooldown_until, '?')))
             return
         except BudgetExhausted:
             end(NOT_SEARCHED + NO_RUNS)
@@ -451,7 +451,7 @@ def _thumbnail(cfg: Config, conn: sqlite3.Connection, video_id: str, key: str, r
         say("thumbnail", "skipped", THUMB_OFF)
         return
     if is_cooling(conn, THUMBS_PROVIDER, now):
-        say("thumbnail", "skipped", THUMB_COOLING.format(until=shown(get_state(conn, THUMBS_PROVIDER).cooldown_until)))
+        say("thumbnail", "skipped", THUMB_COOLING.format(until=said_soon(get_state(conn, THUMBS_PROVIDER).cooldown_until, '?')))
         return
     say("thumbnail", "running", "")
     client = make_client(cfg, conn, THUMBS_PROVIDER, run_id)
@@ -462,7 +462,7 @@ def _thumbnail(cfg: Config, conn: sqlite3.Connection, video_id: str, key: str, r
         state = record_block(conn, THUMBS_PROVIDER, now, str(e))
         _common.alert_block(cfg, THUMBS_PROVIDER, THUMBS_ALERT.format(error=e, until=shown(state.cooldown_until),
                                                                       strikes=state.strikes), strikes=state.strikes)
-        say("thumbnail", "skipped", THUMB_BLOCKED.format(until=shown(state.cooldown_until)))
+        say("thumbnail", "skipped", THUMB_BLOCKED.format(until=said_soon(state.cooldown_until, '?')))
         return
     except BudgetExhausted:
         say("thumbnail", "skipped", THUMB_SPENT)

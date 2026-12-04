@@ -122,12 +122,12 @@ class ShareAskTest {
         val site = FakeTransport(mapOf("GET $track" to HttpAnswer(429, emptyList(), "Too Many Requests".toByteArray())))
         val read = ask(db, cache, site, alerts = alerts)
         assertIs<Read.NotRead>(read)
-        assertEquals("Spotify blocked caracole (HTTP 429), and caracole asks it nothing more until 2026-11-11 20:00 UTC", read.why)
+        assertEquals("Spotify blocked caracole (HTTP 429), and caracole asks it nothing more until 11 Nov, 20:00", read.why)
         assertEquals(Instant.parse("2026-11-11T20:00:00Z"), Health.state(db, "spotify").cooldownUntil)
         assertEquals(listOf("spotify"), alerts.blocks)
         val later = ask(db, cache, site, alerts = alerts)
         assertEquals(Read.NotRead(ShareLinks.SPOTIFY, "Spotify blocked caracole earlier, and caracole asks it nothing until " +
-                                      "2026-11-11 20:00 UTC"), later)
+                                      "11 Nov, 20:00"), later)
         assertEquals(1, site.said.size)
         assertEquals(listOf("spotify"), alerts.blocks)
         // Another service is no one's cooldown.

@@ -75,7 +75,7 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
     override val routes: List<Route> = listOf(
         Route("GET", "/api/search", "your library and the site catalogues, as JSON, for a search box (box)",
               get = GetAnswer { search(PyUrl.query(it.target)) }),
-        Route("GET", "/api/artist", "an artist of an offline index (key, lacuerda, lacuerda_name, harptabs): their " +
+        Route("GET", "/api/artist", "an artist of an offline catalogue (key, lacuerda, lacuerda_name, harptabs): their " +
                   "songs, and yours by them", get = GetAnswer { artist(PyUrl.query(it.target)) }),
     )
 

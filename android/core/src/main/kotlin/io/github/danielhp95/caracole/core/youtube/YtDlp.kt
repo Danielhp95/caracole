@@ -4,7 +4,6 @@ import io.github.danielhp95.caracole.core.config.ProviderPolicy
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.EventLog
 import io.github.danielhp95.caracole.core.health.Health
-import io.github.danielhp95.caracole.core.health.Strptime
 import io.github.danielhp95.caracole.core.http.BudgetExhausted
 import io.github.danielhp95.caracole.core.http.Draws
 import io.github.danielhp95.caracole.core.http.Event
@@ -19,6 +18,7 @@ import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -382,16 +382,13 @@ class YtDlp(
 
         private fun words(name: String): String = DATA.text(name, DATA.runner)
 
-        /** When YouTube's cooldown ends, as youtube_sheet.py shows it (the data's `cooling_when`, else
-         * `cooling_later`): "2026-11-27 13:00 UTC". */
-        fun coolingUntil(db: Db): String {
-            val stamp = Health.state(db, PROVIDER).cooldownUntil?.let { Strptime.format(it) }
-            return if (stamp == null) words("cooling_later") else YouTubeData.fillAll(words("cooling_when"),
-                mapOf("date" to stamp.substring(0, 10), "time" to stamp.substring(11, 16)))
-        }
+        /** When YouTube's cooldown ends, as youtube_sheet.py says it (stamps.said_soon, else the data's
+         * `cooling_later`): "27 Nov, 13:00". */
+        fun coolingUntil(db: Db): String =
+            Health.state(db, PROVIDER).cooldownUntil?.let { Dates.saidSoon(it) } ?: words("cooling_later")
 
         /** youtube_sheet.py's words for a cooling YouTube (the data's `runner.cooling`): "waiting out YouTube until
-         * 2026-11-27 13:00 UTC". */
+         * 27 Nov, 13:00". */
         fun coolingWords(db: Db): String = YouTubeData.fillAll(words("cooling"), mapOf("when" to coolingUntil(db)))
 
         /** A word of the data's `answers`: what an answer that can't be read says. */

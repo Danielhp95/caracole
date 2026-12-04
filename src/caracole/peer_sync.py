@@ -1087,7 +1087,7 @@ class Peer:
         are keyed by other rules than this side's, so that no comparison, pull or push follows it."""
         response = self._get(STATE_PATH, {"peer": asking} if asking else None)
         if response.status_code == 404:
-            raise PeerError(f"{self.address} answered, but not as a caracole that shares. An older caracole, "
+            raise PeerError(f"{self.address} answered, but not as a caracole that syncs. An older caracole, "
                             "or something else?")
         if response.status_code != 200:
             raise self._refused(response)

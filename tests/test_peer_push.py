@@ -516,7 +516,7 @@ def test_one_copy_of_the_indexes_is_out_at_a_time_and_a_head_makes_none(served, 
     response = peer_routes.index(served.app, type("Asked", (), {"method": "GET"})(), {})  # sent to no one yet
     try:
         status, _, body = served.ask("GET", "/api/peer/index", token=None)
-        assert status == 503 and "Another index copy" in json.loads(body)["error"] and made == [1]
+        assert status == 503 and "Another copy of the site catalogues" in json.loads(body)["error"] and made == [1]
     finally:
         response.stream.close()
     assert served.ask("GET", "/api/peer/index", token=None)[0] == 200

@@ -243,7 +243,7 @@ def test_the_peer_is_asked_once_and_what_it_answers_otherwise_is_said():
     doc = sync.state_document("abc", "0.1.0", "Phone", {"song/a": sync.Unit("song/a", "A - B", "d")})
     assert read("http://phone:8737", answer(200, {"json": doc})).server == "abc"
     assert asked == ["http://phone:8737/api/peer/state?peer=me"]
-    with pytest.raises(sync.PeerError, match="not as a caracole that shares"):
+    with pytest.raises(sync.PeerError, match="not as a caracole that syncs"):
         read("http://phone:8737", answer(404, {"text": "nope"}))
     with pytest.raises(sync.PeerError, match="answered 503: Can't read overrides.toml"):
         read("http://phone:8737", answer(503, {"json": {"error": "Can't read overrides.toml"}}))

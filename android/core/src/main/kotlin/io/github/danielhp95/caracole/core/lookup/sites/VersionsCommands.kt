@@ -12,12 +12,11 @@ import io.github.danielhp95.caracole.core.ug.FetchContext
 import io.github.danielhp95.caracole.core.ug.SheetVersion
 import io.github.danielhp95.caracole.core.ug.SheetVersions
 import io.github.danielhp95.caracole.core.ug.UgFetch
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * `caracole versions --keep` and `--keep-more` on the phone (versions_cmd.py's `keep` and `keep_more`), the song found
@@ -43,7 +42,6 @@ object VersionsCommands {
     const val PROVIDER = "ug"
     private const val NAME = "UG"
     private const val PROGRESS = "caracole-progress: "
-    private val WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC)
 
     /** A keep's refusal (versions_cmd.py's `fail`, exit 1): the version isn't one the song may keep, why in words. */
     class KeepRefused(message: String) : Exception(message)
@@ -186,7 +184,7 @@ object VersionsCommands {
     /** get.py's `progress_line`: the event as json.dumps(ensure_ascii=False, separators=(",", ":")) writes it. */
     private fun event(c: CommandContext, event: JsonObject) = c.say(PROGRESS + PyJson.dumps(event, compact = true))
 
-    private fun shown(at: Instant?): String = at?.let { WHEN.format(it) } ?: "later"
+    private fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "later"
 
     /** `_cooling`'s words: Ultimate Guitar may not be asked now, its cooldown after a block. */
     private fun cooling(until: Instant?): String =

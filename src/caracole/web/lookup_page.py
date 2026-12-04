@@ -424,7 +424,7 @@ function pickBest() {
   if (results.querySelector(".hit")) say("Nothing stands out: pick one, or type more.");
 }
 
-// An artist of the offline index, with its most tabbed songs said: Songs lists every one (ROWS_SCRIPT's row).
+// An artist of the offline catalogues, with its most tabbed songs said: Songs lists every one (ROWS_SCRIPT's row).
 function artistRow(a) { return rowKit.artistHit(a, () => openArtist(a, true)); }
 
 // An artist UG's artist directory names whose page caracole hasn't read (ug/directory.py): their name, UG's count of
@@ -551,7 +551,7 @@ function librarySong(s) {
   return row;
 }
 
-// An Ultimate Guitar song of the offline index, with UG's mark: Get it, and its versions under "⋯", as index.html
+// An Ultimate Guitar song of the offline catalogue, with UG's mark: Get it, and its versions under "⋯", as index.html
 // draws it (ROWS_SCRIPT's row); a song your library has, under its own names maybe, is looked up as that song.
 function ugSong(h) { return rowKit.ugHit(h, (pick, display) => lookUp(pick, display)); }
 

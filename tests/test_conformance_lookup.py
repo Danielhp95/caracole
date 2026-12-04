@@ -338,7 +338,7 @@ def test_asking_jsonl(cfg, conn, monkeypatch):
     by_case = {r["case"]: r["out"] for r in records}
     assert by_case["a first block"]["end"] == [
         "skipped", "Ultimate Guitar turned us back (ug: 403: " + UG_URL + ": HTTP 403). No more asks until "
-        "2026-11-04 14:00 UTC. Nothing marked not on the sites."]
+        "4 Nov, 14:00. Nothing marked not on the sites."]
     assert by_case["this hour's lookups spent"]["end"] == [
         "skipped", "no more asks of Ultimate Guitar this hour (60 spent); tonight's run does the rest"]
     assert by_case["kept for sheets"]["end"][1].startswith("half this hour's 60 asks of Ultimate Guitar are spent")
@@ -428,7 +428,7 @@ def constants() -> dict[str, Any]:
 
 LRCLIB_ENDS: list[Any] = [
     "found", "LRCLIB has none", "an instrumental", "already there",
-    ("skipped", "Waiting out LRCLIB until 2026-11-04 14:00 UTC"),
+    ("skipped", "Waiting out LRCLIB until 4 Nov, 14:00"),
     ("failed", "LRCLIB failed (lrclib: 502: " + LRCLIB_URL + ": HTTP 502); tried again tonight"),
     ("skipped", "no more asks of LRCLIB this hour (200 spent); tonight's run does the rest"),
 ]
@@ -470,10 +470,10 @@ UG_NONE = site("Ultimate Guitar has no sheet to keep")
 UG_READY = site(("skipped", get.NOT_IN_INDEX), asked=False)
 UG_REVIEW = site(("skipped", "not sure which UG song this is: pick it on the lookup page, or run caracole review"),
                  asked=False)
-UG_BLOCKED = site(("skipped", "Ultimate Guitar turned us back (ug: 403). No more asks until 2026-11-04 14:00 UTC. "
+UG_BLOCKED = site(("skipped", "Ultimate Guitar turned us back (ug: 403). No more asks until 4 Nov, 14:00. "
                               "Nothing marked not on the sites."))
 UG_FAILED = site(("failed", "Ultimate Guitar failed (ug: 502); tried again tonight"))
-UG_COOLING = site(("skipped", "Waiting out Ultimate Guitar until 2026-11-04 14:00 UTC"),
+UG_COOLING = site(("skipped", "Waiting out Ultimate Guitar until 4 Nov, 14:00"),
                   asked=False)
 LC_KEPT = site("sheet kept from LaCuerda", keeps="lacuerda")
 LC_MISSING = site("not on LaCuerda")
@@ -482,7 +482,7 @@ LC_PINNED = site(("skipped", "your pinned UG tab is kept over your LaCuerda pick
 LC_HOLDS = site(("done", "your LaCuerda pick is the sheet already"))
 LC_FAILED = site(("failed", "LaCuerda failed (lacuerda: 500); tried again tonight"))
 LC_SPENT = site(("skipped", "this fetch's 6 asks of LaCuerda are spent; tonight's run does the rest"))
-LC_COOLING = site(("skipped", "Waiting out LaCuerda until 2026-11-04 14:00 UTC"), asked=False)
+LC_COOLING = site(("skipped", "Waiting out LaCuerda until 4 Nov, 14:00"), asked=False)
 LC_AGAIN = site("kept what it had")
 
 SHEETS: list[tuple[str, bool, str | None, dict, dict]] = [

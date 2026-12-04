@@ -9,13 +9,13 @@ import io.github.danielhp95.caracole.core.http.PageParseError
 import io.github.danielhp95.caracole.core.http.UnreadablePage
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
-import io.github.danielhp95.caracole.core.lacuerda.internal.pages.PyBits
 import io.github.danielhp95.caracole.core.keys.Normalize
-import io.github.danielhp95.caracole.core.lookup.Pace
+import io.github.danielhp95.caracole.core.lacuerda.internal.pages.PyBits
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.library.internal.Rekey
+import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyRegex
@@ -27,6 +27,7 @@ import io.github.danielhp95.caracole.core.search.Search
 import io.github.danielhp95.caracole.core.ug.internal.fetch.ArtistPages
 import io.github.danielhp95.caracole.core.ug.internal.fetch.ListReading
 import io.github.danielhp95.caracole.core.ug.internal.fetch.Pages
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -535,12 +536,8 @@ object UgLinks {
     /** logs.plural: "1 tab", "2 tabs". */
     fun plural(n: Int, noun: String): String = "$n ${if (n == 1) noun else noun + "s"}"
 
-    /** stamps.shown: "2026-11-03 12:30 UTC", "?" for none. */
-    fun shown(at: Instant?): String {
-        if (at == null) return "?"
-        val stamp = Stamps.of(at)
-        return stamp.substring(0, 10) + " " + stamp.substring(11, 16) + " UTC"
-    }
+    /** stamps.said_soon: "3 Nov, 12:30", "?" for none. */
+    fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "?"
 
     /** stamps.before: a stored time older than [cutoff] (microseconds), or missing or unreadable. */
     private fun before(value: JsonElement?, cutoff: Long): Boolean {

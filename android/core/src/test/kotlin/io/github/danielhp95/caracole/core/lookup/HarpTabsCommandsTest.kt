@@ -100,12 +100,12 @@ class HarpTabsCommandsTest {
         index(db)
         val (said, _) = run(db, "The Beatles", mapOf("GET $beatles" to FakeTransport.answer(403, "Forbidden")))
         assertEquals("Not read: harptabs turned us back (harptabs: 403: $beatles: HTTP 403); no asks " +
-                         "until 2026-11-04 14:00 UTC.", said)
+                         "until 4 Nov, 14:00.", said)
         assertNotNull(Health.state(db, "harptabs").cooldownUntil)
         assertNull(db.one("SELECT 1 FROM harptabs_artists") { true })
         val (again, site) = run(db, "The Beatles")
         assertEquals("Not read: waiting out harptabs until " +
-                         "2026-11-04 14:00 UTC.", again)
+                         "4 Nov, 14:00.", again)
         assertEquals(emptyList(), site.said)
     }
 

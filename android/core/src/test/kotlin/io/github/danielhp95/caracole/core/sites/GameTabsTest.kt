@@ -162,14 +162,14 @@ class GameTabsTest {
     /** The envelope's other ends, LookupWords.end's for gametabs.net, its name get.NAMES'. */
     @Test fun theEnvelopesOtherEndsInGetPysWords() {
         val cfg = PhoneConfig.DEFAULTS
-        assertEquals(StageEnd("skipped", "Waiting out gametabs.net until 2026-11-04 14:00 UTC"),
+        assertEquals(StageEnd("skipped", "Waiting out gametabs.net until 4 Nov, 14:00"),
                      LookupWords.end(cfg, GameTabsPages.PROVIDER, Asked.Cooling(Instant.parse("2026-11-04T14:00:30Z"))))
         assertEquals(StageEnd("skipped", "Waiting out gametabs.net until later"),
                      LookupWords.end(cfg, GameTabsPages.PROVIDER, Asked.Cooling(null)))
         val block = ProviderBlocked("gametabs", "https://gametabs.net/x", 403)
         val state = ProviderState("gametabs", strikes = java.math.BigInteger.ONE, cooldownUntil = Instant.parse("2026-11-05T02:00:00Z"))
         assertEquals(StageEnd("skipped", "gametabs.net turned us back (${block.message}). No more asks " +
-            "until 2026-11-05 02:00 UTC. Nothing marked not on the sites."), LookupWords.end(cfg, GameTabsPages.PROVIDER, Asked.Blocked(block, state)))
+            "until 5 Nov, 02:00. Nothing marked not on the sites."), LookupWords.end(cfg, GameTabsPages.PROVIDER, Asked.Blocked(block, state)))
         assertEquals(StageEnd("skipped", "no more asks of gametabs.net this hour (60 spent); tonight's run " +
             "does the rest"), LookupWords.end(cfg, GameTabsPages.PROVIDER, Asked.Spent(hour = true, keptForSheets = false)))
         assertEquals(StageEnd("skipped", "gametabs.net is off in caracole.toml"),

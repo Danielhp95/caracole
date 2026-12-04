@@ -129,7 +129,7 @@ object Status {
         "artist" to "Reading the artist's page on UG",
         "compare" to "Comparing books",
         "take" to "Taking their entries",
-        "give" to "Sharing our entries",
+        "give" to "Giving our entries",
         "mirror" to "Copying the computer's pages",
         "agree" to "Noting where the books agree",
         "index" to "Updating the site catalogues",

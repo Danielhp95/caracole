@@ -68,6 +68,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from caracole import stamps
 from caracole.autochords.hearing import Hearing, sweep
 from caracole.config import Config
 from caracole.get import Progress
@@ -78,7 +79,6 @@ log = logging.getLogger(__name__)
 
 PROVIDER = "youtube"
 COOLING_SAID = "waiting out YouTube until {when}"  # the audio stage's skip while YouTube cools down after a block
-COOLING_WHEN = "%Y-%m-%d %H:%M UTC"  # the cooldown's end, as stamps.shown shows a time
 COOLING_LATER = "later"  # a cooldown with no end recorded
 STAGES = (
     ("song", "Find the song"),
@@ -127,7 +127,7 @@ NOTED = "; noted under [youtube]: {url}"  # after its end, once the video given 
 DOWNLOADING = "downloading the video's audio"
 LOOKING = "looking for a video on YouTube"
 AUDIO_ALREADY = "has the audio of {url} already"
-TURNED_BACK = "YouTube turned us back; waiting until {until}"  # ``until`` as COOLING_WHEN shows it, else COOLING_LATER
+TURNED_BACK = "YouTube turned us back; waiting until {until}"  # ``until`` as stamps.said says it, else COOLING_LATER
 NO_RUNS_LEFT = "no YouTube runs left ({budget} spent); try again later"
 DOWNLOADED = "downloaded {named}, {url}"  # ``named``: the video's title (channel), else its title or id
 NO_VIDEO_FITS = "no video fits; give it one"
@@ -294,7 +294,7 @@ class _Sheet(HearsWords, StagedRun):
             return "done", AUDIO_ALREADY.format(url=video.url)
         if is_cooling(self.conn, PROVIDER, self.now):
             until = get_state(self.conn, PROVIDER).cooldown_until
-            when = until.strftime(COOLING_WHEN) if until else COOLING_LATER
+            when = stamps.said_soon(until, COOLING_LATER)
             return "skipped", COOLING_SAID.format(when=when)
         self._doing("audio", DOWNLOADING if pasted else LOOKING)
         heard: list[tuple[str, Record]] = []
@@ -305,7 +305,7 @@ class _Sheet(HearsWords, StagedRun):
                                  on_download=lambda song, video: self._doing("audio", DOWNLOADING))
         except ProviderBlocked as e:
             state = record_block(self.conn, PROVIDER, self.now, str(e))
-            until = state.cooldown_until.strftime(COOLING_WHEN) if state.cooldown_until else COOLING_LATER
+            until = stamps.said_soon(state.cooldown_until, COOLING_LATER)
             message = (f"{e}\nNo more yt-dlp runs until {until} (block #{state.strikes}). Nothing was marked "
                        "missing.")
             alert_block(self.cfg, PROVIDER, message, strikes=state.strikes)
@@ -376,7 +376,7 @@ class _Sheet(HearsWords, StagedRun):
             stats = ask(client)
         except ProviderBlocked as e:
             state = record_block(self.conn, provider, self.now, str(e))
-            until = state.cooldown_until.strftime("%Y-%m-%d %H:%M UTC") if state.cooldown_until else "later"
+            until = stamps.said_soon(state.cooldown_until, "later")
             alert_block(self.cfg, provider, f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", strikes=state.strikes)
             return "skipped", f"{name} turned us back; waiting until {until}"
         except BudgetExhausted:
@@ -459,8 +459,7 @@ class _Sheet(HearsWords, StagedRun):
 
         if is_cooling(self.conn, "lrclib", self.now):
             until = get_state(self.conn, "lrclib").cooldown_until
-            when = until.strftime("%Y-%m-%d %H:%M UTC") if until else "later"
-            return "skipped", f"no lyrics yet (waiting out LRCLIB until {when})"
+            return "skipped", f"no lyrics yet (waiting out LRCLIB until {stamps.said_soon(until, 'later')})"
         picks = self.overrides.lyrics
         client = make_client(self.cfg, self.conn, "lrclib", self.run_id)
         try:
@@ -469,7 +468,7 @@ class _Sheet(HearsWords, StagedRun):
                                          reload_overrides=self._overrides_now)
         except ProviderBlocked as e:
             state = record_block(self.conn, "lrclib", self.now, str(e))
-            until = state.cooldown_until.strftime("%Y-%m-%d %H:%M UTC") if state.cooldown_until else "later"
+            until = stamps.said_soon(state.cooldown_until, "later")
             alert_block(self.cfg, "lrclib", f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", strikes=state.strikes)
             return "skipped", f"no lyrics yet (LRCLIB turned us back; waiting until {until})"
         finally:

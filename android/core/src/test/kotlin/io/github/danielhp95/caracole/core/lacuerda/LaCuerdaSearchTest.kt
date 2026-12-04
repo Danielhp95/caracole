@@ -36,7 +36,7 @@ class LaCuerdaSearchTest {
         val failure = LaCuerdaSearch.Failure(true, 1, "a page cut short", Stamps.micros(Instant.parse("2026-11-03T12:55:00Z")))
         assertEquals(SearchGate("failed", "la flaca", "flaca",
                                 "LaCuerda's search for “la flaca” failed within the hour (a page cut short); not " +
-                                    "sent by itself before 2026-11-03 12:55 UTC."),
+                                    "sent by itself before 3 Nov, 12:55."),
                      SearchGate.of("la flaca", LaCuerdaSearch.Gate("failed", "flaca", failure = failure)))
         assertNull(SearchGate.of("la flaca", null))
     }

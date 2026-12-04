@@ -83,7 +83,7 @@ class PeerClient(val address: ServerAddress, http: Http = Http()) : UnitSource {
         this.asking = asking
         val answer = get(STATE_PATH + (asking?.let { "?peer=" + Documents.quote(it) } ?: ""), STATE_TIMEOUT_MS)
         if (answer.status == 404) {
-            throw PeerError("$address answered, but not as a caracole that shares. An older caracole, or " +
+            throw PeerError("$address answered, but not as a caracole that syncs. An older caracole, or " +
                             "something else?", 404)
         }
         if (answer.status != 200) throw refused(answer)

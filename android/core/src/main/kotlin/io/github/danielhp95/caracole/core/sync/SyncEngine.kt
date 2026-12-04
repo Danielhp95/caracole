@@ -582,7 +582,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         val me = database.read { Compare.ownId(it) }
         val peer = client.state(me)
         val server = peer.server
-            ?: throw PeerError("$address has no id to share logs by: it may be older than the app.")
+            ?: throw PeerError("$address has no id to sync by: it may be older than the app.")
         if (server == me) throw sameCaracole(address, me)
         val read = database.read { db ->
             val ours = Compare.baseOf(db, server)
@@ -1170,7 +1170,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             "Downloading the computer's catalogues · " + if (total >= 0) Sizes.of(got, total) else Sizes.soFar(got)
 
         /** The index stage's words with no index newer there and no page read here. */
-        const val NOTHING_TO_INDEX = "no newer index there, no page read here to send"
+        const val NOTHING_TO_INDEX = "no newer catalogue there, no page read here to send"
 
         /** Why the index stage takes and gives none ([indexesSkipped]): the computer's database is of another schema,
          * whose index export the phone's merge refuses once downloaded whole, as the computer's refuses the phone's

@@ -417,7 +417,7 @@ def not_now(cfg: Config, conn: sqlite3.Connection, now: datetime, site: str) -> 
     if not cfg.provider(site).enabled:
         return OFF, f"{name} is off (caracole.toml)"
     if is_cooling(conn, site, now):
-        return COOLING, f"waiting out {name} until {stamps.shown(get_state(conn, site).cooldown_until)}"
+        return COOLING, f"waiting out {name} until {stamps.said_soon(get_state(conn, site).cooldown_until, '?')}"
     return None
 
 
@@ -434,7 +434,7 @@ def stopped(cfg: Config, conn: sqlite3.Connection, now: datetime, site: str, cli
     if isinstance(e, ProviderBlocked):
         state = record_block(conn, site, now, str(e))
         reason = f" ({e})" if why else ""
-        return BLOCKED, f"{name} turned us back{reason}; no asks until {stamps.shown(state.cooldown_until)}"
+        return BLOCKED, f"{name} turned us back{reason}; no asks until {stamps.said_soon(state.cooldown_until, '?')}"
     if isinstance(e, BudgetExhausted):
         if p.per_day is not None and requests_today(conn, site, now) >= p.per_day:
             return SPENT, f"no more asks of {name} today ({p.per_day} spent)"
@@ -515,10 +515,10 @@ def row_facts(row: Row, length: float | None) -> str:
 
 
 def asked_line(search: Search, now: datetime) -> str:
-    """The card's line of the name a search asked under, and when: "Asked as “A - T” on 26/11/26.", and while it can't
+    """The card's line of the name a search asked under, and when: "Asked as “A - T” on 26 Nov.", and while it can't
     be picked from any more, what to do."""
-    day = search.at[:10]
-    when = f"{day[8:10]}/{day[5:7]}/{day[2:4]}" if len(day) == 10 else search.at
+    at = stamps.parse(search.at)
+    when = stamps.said_day(at, now) if at is not None else search.at
     stale = "" if pickable(search, now) else ": over a week ago. Search again to pick one"
     return f"Asked as “{search.name}” on {when}{stale}."
 

@@ -3,8 +3,10 @@ package io.github.danielhp95.caracole.core.lookup.sites
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.Health
+import io.github.danielhp95.caracole.core.http.AzLyricsParseError
 import io.github.danielhp95.caracole.core.http.Client
 import io.github.danielhp95.caracole.core.http.HttpRules
+import io.github.danielhp95.caracole.core.http.MegalobizParseError
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
@@ -16,18 +18,17 @@ import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.lyrics.AzLyrics
-import io.github.danielhp95.caracole.core.http.AzLyricsParseError
 import io.github.danielhp95.caracole.core.lyrics.Lrclib
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
 import io.github.danielhp95.caracole.core.lyrics.Megalobiz
 import io.github.danielhp95.caracole.core.lyrics.internal.PyValues
-import io.github.danielhp95.caracole.core.http.MegalobizParseError
 import io.github.danielhp95.caracole.core.names.SongNames
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.core.youtube.Records
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -37,8 +38,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigInteger
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * lyrics_search.py on the phone, `caracole lyrics --song X --as "A - T"` (commands/lyrics.py's `_lyrics_as`): what
@@ -90,7 +89,6 @@ object LyricsSearchCommands {
         val number = PyRegex.compile("[1-9][0-9]{0,11}")
         mapOf("lrclib" to number, "megalobiz" to number, "azlyrics" to PyRegex.compile("[a-z0-9-]+/[a-z0-9-]+"))
     }
-    private val SHOWN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC)
     private val PAGE_ACCEPT = setOf(200, 404)  // an artist's page AZLyrics hasn't: no artist page
 
     /** lyrics_search.Row: a record a site listed, `record` as `[lyrics]` writes it. */
@@ -463,10 +461,9 @@ object LyricsSearchCommands {
         return parts.joinToString(" · ")
     }
 
-    /** lyrics_search.asked_line: "Asked as “A - T” on 26/11/26.", and past its week what to do. */
+    /** lyrics_search.asked_line: "Asked as “A - T” on 26 Nov.", and past its week what to do. */
     fun askedLine(search: Search, now: Instant): String {
-        val day = Py.slice(search.at, 0, 10)
-        val whenSaid = if (day.length == 10) "${day.substring(8, 10)}/${day.substring(5, 7)}/${day.substring(2, 4)}" else search.at
+        val whenSaid = Stamps.parse(search.at)?.let { Dates.day(Stamps.instant(it), now) } ?: search.at
         val stale = if (pickable(search, now)) "" else ": over a week ago. Search again to pick one"
         return "Asked as “${search.name}” on $whenSaid$stale."
     }
@@ -572,7 +569,7 @@ object LyricsSearchCommands {
     }
 
     /** stamps.shown: "2026-11-03 12:30 UTC"; "?" for none. */
-    private fun shown(at: Instant?): String = at?.let(SHOWN::format) ?: "?"
+    private fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "?"
 
     /** logs.plural. */
     private fun plural(n: Int, noun: String): String = "$n ${if (n == 1) noun else noun + "s"}"

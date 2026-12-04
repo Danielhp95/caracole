@@ -66,8 +66,8 @@ youtube.json (no budget, pause or switch: config/config.json holds ``youtube``'s
   line), ``reason_cut`` (what ends a reason cut to ``reason_chars``), ``no_audio_left`` (``{folder}``, the folder's
   name) and
   ``block_statuses`` (a block's status when stderr names one of them, else none); ``cooling`` (youtube_sheet.py's
-  ``COOLING_SAID``, a run refused while an earlier job's cooldown runs, ``{when}`` its end as ``cooling_when``,
-  ``{date}`` and ``{time}`` of it in UTC, or ``cooling_later`` with no end).
+  ``COOLING_SAID``, a run refused while an earlier job's cooldown runs, ``{when}`` its end as stamps.said_soon says
+  it, or ``cooling_later`` with no end).
 
 argv.jsonl: ``{"phone": {what, target, cache_dir, qjs, proxy, into}, "argv": [...]}``, ``phone_argv``'s answer (each
 also the template filled by ``fill``'s rule); ``{"phone": {...}, "refused": true}`` for a target no run is made of;
@@ -185,15 +185,6 @@ def _template(what: str) -> list[str]:
                                qjs=PLACEHOLDERS["qjs"], proxy=PLACEHOLDERS["proxy"], into=into)
 
 
-def _cooling_when() -> str:
-    """youtube_sheet.COOLING_WHEN as a template of the cooldown's end: ``{date}`` its YYYY-MM-DD, ``{time}`` its HH:MM."""
-    when = youtube_sheet.COOLING_WHEN.replace("%Y-%m-%d", "{date}").replace("%H:%M", "{time}")
-    assert "%" not in when, youtube_sheet.COOLING_WHEN
-    sample = datetime(2026, 11, 27, 13, 5, tzinfo=UTC)
-    assert sample.strftime(youtube_sheet.COOLING_WHEN) == when.format(date="2026-11-27", time="13:05")
-    return when
-
-
 VIDEO_CMD_WORDS = ("NOT_A_VIDEO", "ASKING", "SEARCHED_VIDEO", "WONT_GIVE", "NOT_SEARCHED", "TRY_LATER", "TURNED_BACK",
                    "NO_RUNS", "YTDLP_FAILED", "VIDEO_DONE", "RUNS_ALERT", "THUMB_OFF", "THUMB_COOLING", "THUMB_KEPT",
                    "THUMB_NONE", "THUMB_BLOCKED", "THUMB_SPENT", "THUMB_FAILED", "THUMBS_ALERT")
@@ -297,7 +288,7 @@ def youtube_json() -> str:
                    "timed_out": youtube.TIMED_OUT, "said_nothing": youtube.SAID_NOTHING,
                    "no_audio_left": youtube.NO_AUDIO_LEFT, "reason_cut": youtube.REASON_CUT,
                    "block_statuses": list(youtube.BLOCK_STATUSES),
-                   "cooling": youtube_sheet.COOLING_SAID, "cooling_when": _cooling_when(),
+                   "cooling": youtube_sheet.COOLING_SAID,
                    "cooling_later": youtube_sheet.COOLING_LATER},
     }
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"

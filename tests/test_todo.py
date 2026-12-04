@@ -15,6 +15,8 @@ from caracole.versions import set_coverage, upsert_version
 
 from conftest import add_song
 
+IN_UTC = True  # conftest._in_utc: a time said as a person reads it (stamps.said), in the corpus's zone
+
 NOW = datetime(2026, 10, 18, 3, 41, tzinfo=UTC)
 
 
@@ -302,7 +304,7 @@ def test_setup_problems_say_the_index_isnt_built_before_anything_else(conn, cfg)
         {"artist_key": "radiohead", "song_key": "creep", "score": 89.0, "step": "fuzzy_title"}])
     setup = first_section(todo(conn, cfg))
     assert setup.startswith("Setup problems")
-    assert "The Ultimate Guitar index isn't built" in setup
+    assert "The Ultimate Guitar catalogue isn't built" in setup
     assert "`caracole index build`" in setup and "`sudo caracole-admin index build`" in setup
 
 
@@ -385,7 +387,7 @@ def test_buy_list_waits_while_the_index_is_incomplete(conn, cfg):
     update_song(conn, s.id, match_decision="not_found")
     text = todo(conn, cfg)
     assert "## Buy list" not in text
-    assert "The Ultimate Guitar index is incomplete" in text.split("\n## Review", 1)[0]
+    assert "The Ultimate Guitar catalogue is incomplete" in text.split("\n## Review", 1)[0]
     mark_built(conn, NOW)
     text = todo(conn, cfg)
     assert "## Buy list (1)" in text and "index is incomplete" not in text
@@ -1387,7 +1389,7 @@ def test_songs_youtube_has_nothing_for_need_you(conn, cfg, tmp_path, monkeypatch
     text = todo(conn, on, o)
     section = section_of(text, f"{NOTHING} (3)")
     lines = {line.split("**")[1]: line for line in section.splitlines() if line.startswith("- **")}
-    assert "YouTube's search found no video that fits (asked again from 2026-11-17)" in lines[missing.display]
+    assert "YouTube's search found no video that fits (asked again from 17 Nov)" in lines[missing.display]
     assert (f"the video under `[youtube]`, [https://www.youtube.com/watch?v={OTHER_ID}]"
             f"(https://www.youtube.com/watch?v={OTHER_ID}), can't be downloaded: Private video") in lines[unusable.display]
     assert "you turned YouTube down for it" in lines[declined.display]

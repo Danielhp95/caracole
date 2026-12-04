@@ -453,7 +453,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
     again = compared(here)
     status, said = script(here.app, "/sync/apply", {"comparison": again["comparison"], "prefer": "here",
                                                      "choices": ""})
-    assert status == 409 and "Already sharing with" in said["error"]
+    assert status == 409 and "Already syncing with" in said["error"]
 
     asked.clear()
     here.app.queue.run_pending()

@@ -491,11 +491,11 @@ def held(folder: Path) -> Iterator[None]:
     try:
         fd = os.open(folder / DOCUMENT, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError:
-        raise PushError("That push is gone: never sent, or left over an hour. Share again.") from None
+        raise PushError("That push is gone: never sent, or left over an hour. Sync again.") from None
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         if not (folder / DOCUMENT).exists():  # a sweep deleted it as the take came
-            raise PushError("That push is gone: left over an hour. Share again.")
+            raise PushError("That push is gone: left over an hour. Sync again.")
         yield
     finally:
         os.close(fd)
@@ -677,7 +677,7 @@ def read_sent(folder: Path) -> Push:
     """The push sent in ``folder`` (``sent_folder``), as ``send`` kept it; PushError when it can't be read."""
     data = _read_json(folder / DOCUMENT)
     if data is None:
-        raise PushError("That push can't be read. Share again.")
+        raise PushError("That push can't be read. Sync again.")
     push = read_push_document(data)
     check_digests(push)
     return push

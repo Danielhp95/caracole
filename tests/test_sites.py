@@ -281,7 +281,7 @@ def test_errors_since_the_last_good_run(conn, cfg):
 
 def test_a_partial_index_reads_indexing_unless_something_is_wrong(conn, cfg):
     assert status_of(conn, cfg, "harptabs", NOW) == Status("ok", "OK", None)
-    assert status_of(conn, cfg, "harptabs", NOW, partial=True) == Status("indexing", "Indexing", None)
+    assert status_of(conn, cfg, "harptabs", NOW, partial=True) == Status("indexing", "Cataloguing", None)
     health.record_block(conn, "harptabs", NOW - timedelta(hours=1), "HTTP 429")
     assert status_of(conn, cfg, "harptabs", NOW, partial=True).state == "cooling"
 
