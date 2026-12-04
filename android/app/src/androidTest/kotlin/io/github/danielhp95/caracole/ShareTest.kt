@@ -219,7 +219,10 @@ class ShareTest {
      * for a tap of its body alone. */
     @Test fun aNotificationsButtonPressedTakesItAway() {
         val song = add("Share Test", "Opened From The Shade")
-        ActivityScenario.launch(MainActivity::class.java).use {
+        // The screen each button opens is the button's own task's: the scenario's may not close as it would alone,
+        // which this test isn't about.
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
             Notifications.shared(context, Notifications.SHARED, ShareAnswer("Filed in Share Test - Opened From The Shade",
                                                                             "x.gp5", song.id))
             waitFor("the share's notification", 10) { shared().singleOrNull() }
@@ -230,6 +233,8 @@ class ShareTest {
             waitFor("the conflicts' notification", 10) { conflicts().singleOrNull() }
             conflicts().single().notification.actions.single { it.title.toString() == "Choose" }.actionIntent.send()
             waitFor("Choose taking it away", 10) { if (conflicts().isEmpty()) true else null }
+        } finally {
+            runCatching { scenario.close() }
         }
     }
 
