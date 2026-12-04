@@ -375,7 +375,9 @@ nix flake check                    # when what the package is built from or nix/
   messages) in the same commit; no test checks them.
 - **A release's "What's new"**, the owner's rule of 2026-12-04: at every release of the app (android/README.md,
   "Release"), write a suggested "What's new" and show it to the owner before anything is published: what a person
-  using the app gets in this version, in plain words, 500 characters at most (F-Droid's limit), no commit talk. Only
+  using the app gets in this version, as a short list of bullets rather than prose (the owner's word: "prefers
+  bullet point lists over just prose"; a line each, begun "- ", plain text, since F-Droid shows it as typed), in
+  plain words, 500 characters at most (F-Droid's limit), no commit talk. Only
   the text they approve goes to F-Droid, as
   `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt`, written before
   `fdroid update` and committed with the release. Never publish one they haven't read; a release with none only on
