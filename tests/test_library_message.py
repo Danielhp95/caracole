@@ -10,9 +10,11 @@ from datetime import UTC, datetime
 import pytest
 from helpers import browser
 from helpers.browser import CHROMIUM_MARKS
+from helpers.guitar import keep_guitar
 
 from caracole.library_page import WebControls, build_library_page, write_library_page
 from caracole.overrides import Overrides
+from caracole.songs import get_song
 
 from conftest import add_song
 from test_web_page import FakeCaracole, serve  # noqa: F401  (serve: a fixture)
@@ -159,3 +161,58 @@ def test_the_message_never_covers_the_tray(serve, cfg, conn, tmp_path, size):  #
             assert apart, (tray, box)
     finally:
         runner.hold.set()
+
+
+
+
+def card(song_id: int) -> str:
+    """The song's card's words, in its line or the pane beside the list; null while none is drawn."""
+    return (f"(() => {{ const card = document.querySelector('#card-pane .song-card, "
+            f"#list article[data-id=\"{song_id}\"] > .line-panel.song-card'); return card ? card.textContent : null; }})()")
+
+
+def test_the_address_a_notification_loads_opens_the_songs_card_with_what_it_holds_now(serve, cfg, conn,  # noqa: F811
+                                                                                       tmp_path):
+    """A share's notification's Open the song (LibraryAt: ``#song=ID&open=1``) on the library page already shown, the
+    app's usual case: a change of the address alone, which loads the page again, so the card holds the file filed."""
+    green = add_song(conn, "Traditional", "Greensleeves")
+    add_song(conn, "Radiohead", "Creep")
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 60000})
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        assert page.wait("document.querySelectorAll('#list article.line').length === 2")
+        keep_guitar(conn, cfg, get_song(conn, green.id), b"FICHIER GUITAR PRO v5.00" + b"\0" * 64, name="guitar-1.gp5")
+        conn.commit()
+        page.js("window.before = true")
+        page.js(f"location.href = location.href.split('#')[0] + '#song={green.id}&open=1'")
+        assert page.wait(f"window.before === undefined && document.readyState === 'complete' && {expanded(green.id)}",
+                         timeout=15)
+        assert page.wait(f"/Guitar Pro/.test({card(green.id)})", timeout=5), page.js(card(green.id))
+
+
+def test_open_shows_the_song_with_the_file_just_filed(serve, cfg, conn, tmp_path):  # noqa: F811
+    """A share files a file for a song the page has already: Open shows the card as it is now, the file in it."""
+    green = add_song(conn, "Traditional", "Greensleeves")
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 60000})
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        assert page.wait(f"document.querySelector('#list article[data-id=\"{green.id}\"]') !== null")
+        keep_guitar(conn, cfg, get_song(conn, green.id), b"FICHIER GUITAR PRO v5.00" + b"\0" * 64, name="guitar-1.gp5")
+        conn.commit()
+        page.js(say("Filed in Greensleeves", "Open", f"#song={green.id}"))  # ShareAnswer.message()
+        page.click("#say-go")
+        assert page.wait(f"/Guitar Pro/.test({card(green.id)})", timeout=15), page.js(card(green.id))
+
+
+def test_open_opens_the_song_whatever_the_box_holds(serve, cfg, conn, tmp_path):  # noqa: F811
+    green = add_song(conn, "Traditional", "Greensleeves")
+    add_song(conn, "Radiohead", "Creep")
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 60000})
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url + "#q=creep")
+        assert page.wait("document.querySelectorAll('#list article.line').length === 1")
+        page.js(say("Filed in Greensleeves", "Open", f"#song={green.id}"))
+        page.click("#say-go")
+        assert page.wait(f"{expanded(green.id)} && /Greensleeves/.test({card(green.id)})", timeout=15), page.js(
+            "[location.hash, document.getElementById('q').value, document.getElementById('list').textContent.slice(0, 200)]")
+        assert page.js("document.getElementById('q').value") == ""

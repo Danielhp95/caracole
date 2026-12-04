@@ -290,7 +290,9 @@ It is rows.js's, shared by both pages:
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
-  (`caracole:song`, library.js `openSong`; a song filed since the page loaded reloads it at `#song=<id>&open=1`); the
+  (`caracole:song`, library.js `openSong`: only the app says one, a share's answer, so the page loads again at
+  `#song=<id>&open=1`, no search or filter, the card holding what was filed); the address `#song=<id>&open=1` reached
+  on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
   tray rises above it (`body.saying`, `--say-h`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:

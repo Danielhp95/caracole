@@ -16,7 +16,7 @@ class LibraryAtTest {
         assertEquals("${library}#sheet=import", LibraryAt.address(library, "import"))
         assertEquals("${library}#tab=sites", LibraryAt.address(library, "sites"))
         assertEquals("${library}#tab=requests", LibraryAt.address(library, "journal"))
-        assertEquals("${library}#song=12", LibraryAt.address(library, "song:12"))
+        assertEquals("${library}#song=12&open=1", LibraryAt.address(library, "song:12"))  // its card open
     }
 
     @Test
