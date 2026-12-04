@@ -1,4 +1,4 @@
-{"corpus":"index/newest","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"index/newest","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"fixture":"fresh-before","fn":"caracole.index_transfer.newest","out":{}}
 {"fixture":"unseeded-before","fn":"caracole.index_transfer.newest","out":{}}
 {"fixture":"phone-before","fn":"caracole.index_transfer.newest","out":{"gametabs":"2026-10-28T03:30:00Z","gtptabs":"2026-10-28T03:30:00Z","harptabs":"2026-10-28T03:30:00Z","lacuerda":"2026-10-28T03:30:00Z","ug":"2026-10-29T03:30:00Z"}}

@@ -1,4 +1,4 @@
-{"corpus":"keys/slug","header":true,"made_by":"tests/test_conformance_keys.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"keys/slug","header":true,"made_by":"tests/test_conformance_keys.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[""],"fn":"test_conformance_keys.slugs_of","out":{"compact":"","slug_key":"","split_variant":["",null],"ug_slug_key":""}}
 {"args":["\n"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"","slug_key":"","split_variant":["",null],"ug_slug_key":"\n"}}
 {"args":["\n\n"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"","slug_key":"","split_variant":["",null],"ug_slug_key":"\n\n"}}

@@ -1,4 +1,4 @@
-{"corpus":"lookup/ug_sheet_stages","header":true,"made_by":"tests/test_conformance_ug_fetch.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"lookup/ug_sheet_stages","header":true,"made_by":"tests/test_conformance_ug_fetch.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"case":"the sheet pass came to {'sheet': 102, 'tab': None, 'kept_versions': []}","fn":"caracole.get._Lookup._sheet_from_ug","kw":{"outcome":{"kept_versions":[],"sheet":102,"tab":null}},"out":["done","tab 102 from UG"]}
 {"case":"the ug pass came to {'sheet': 102, 'tab': None, 'kept_versions': []}","fn":"caracole.get._Lookup.ug","kw":{"outcome":{"kept_versions":[],"sheet":102,"tab":null}},"out":"sheet 102"}
 {"case":"the sheet pass came to {'sheet': None, 'tab': None, 'kept_versions': []}","fn":"caracole.get._Lookup._sheet_from_ug","kw":{"outcome":{"kept_versions":[],"sheet":null,"tab":null}},"out":["done","UG has no sheet to keep"]}

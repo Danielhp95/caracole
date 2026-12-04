@@ -440,7 +440,7 @@ export PATH PERL5LIB CARACOLE_CJK_FONT CARACOLE_PDF_FONTS CARACOLE_ALPHATAB_DIR 
 exec /opt/caracole/current/bin/caracole "$@"
 EOF
 sudo chmod 0755 /opt/caracole/bin/caracole
-/opt/caracole/bin/caracole --version   # caracole 0.9.9
+/opt/caracole/bin/caracole --version   # caracole 1.0.0
 ```
 
 ### 6. The user, the folders and the config
@@ -644,7 +644,7 @@ exec systemd-run --quiet --collect --wait --pty --pipe "${properties[@]}" \
   --property=MemoryDenyWriteExecute=$mdwe -- /opt/caracole/bin/caracole "$@"
 EOF
 sudo chmod 0755 /usr/local/sbin/caracole-admin
-sudo caracole-admin --version   # caracole 0.9.9
+sudo caracole-admin --version   # caracole 1.0.0
 ```
 
 ### 9. Syncthing

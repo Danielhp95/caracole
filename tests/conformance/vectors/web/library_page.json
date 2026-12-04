@@ -1486,7 +1486,7 @@
   "header": true,
   "made_by": "tests/test_conformance_library_page.py",
   "versions": {
-   "caracole": "0.9.9",
+   "caracole": "1.0.0",
    "pypinyin": "0.55.0",
    "python": "3.14.7",
    "rapidfuzz": "3.14.5",

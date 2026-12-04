@@ -1,4 +1,4 @@
-{"corpus":"fuzz/osa","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"fuzz/osa","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["é","nüñÉaÉaeè"],"case":"short/accented","fn":"rapidfuzz.distance.OSA.distance","out":9}
 {"args":["é","nüñÉaÉaeè"],"case":"short/accented","fn":"rapidfuzz.distance.OSA.distance","kw":{"score_cutoff":1},"out":2}
 {"args":["é","nüñÉaÉaeè"],"case":"short/accented","fn":"rapidfuzz.distance.OSA.distance","kw":{"score_cutoff":2},"out":3}

@@ -10,7 +10,7 @@ from caracole import cli, logs
 def test_version_option():
     result = CliRunner().invoke(cli.app, ["--version"])
     assert result.exit_code == 0
-    assert "caracole 0.9.9" in result.output
+    assert "caracole 1.0.0" in result.output
 
 
 def test_command_modules_are_discovered(monkeypatch):
