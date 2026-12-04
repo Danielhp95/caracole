@@ -93,7 +93,8 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - Reading, offline: sheets with all their tools, kept versions, harmonica tabs, Guitar Pro files
   and songbooks.
 - Search across your songs and the sites, offline, once a sync or the catalogues download has brought
-  the site catalogues.
+  the site catalogues. Filter › Status › **On device** keeps the songs the phone can open itself (its
+  own files, and the computer's pages it keeps), and a search then stays among them.
 - **Fetch**: the phone looks a song up itself, over Wi-Fi or mobile data.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.

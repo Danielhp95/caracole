@@ -1130,7 +1130,8 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     # It counts no more: the masthead, the buttons and the count agree on twelve songs left.
     searched = left == "#q=creep"
     assert counts == {"summary": ["12 wanted"],
-                      "chips": {"all": "0" if searched else "12", "found": "0", "wanted": "0" if searched else "12",
+                      "chips": {"all": "0" if searched else "12", "found": "0", "device": "0",
+                                "wanted": "0" if searched else "12",
                                 "review": "0"},
                       "count": "0 of 12 songs" if searched else ""}, counts  # said once the list is narrowed
 
@@ -1292,7 +1293,7 @@ def test_a_removed_song_counts_no_more_under_needs_review(serve, cfg, conn, tmp_
         listed = page.js("Array.from(document.querySelectorAll('#list article h3')).map((h) => h.textContent)")
         count = page.js("(document.querySelector('#count .visually-hidden') || { textContent: '' }).textContent")
     assert counts["summary"] == ["1 wanted"]
-    assert counts["chips"] == {"all": "1", "found": "0", "wanted": "1", "review": "0"}, counts
+    assert counts["chips"] == {"all": "1", "found": "0", "device": "0", "wanted": "1", "review": "0"}, counts
     assert hidden is (left == ""), hidden
     assert (listed, count) == ([], "0 of 1 song")
 

@@ -123,11 +123,15 @@
   const hay = songs.map((s) => String(s.search || ""));
   const inits = songs.map((s) => String(s.initials || ""));  // a title's initials: "wywh" finds Wish You Were Here
 
-  const STATUS_TEXT = { found: "Found", wanted: "Wanted", ignored: "Ignored" };
+  const STATUS_TEXT = { found: "Found", device: "On device", wanted: "Wanted", ignored: "Ignored" };
   const label = (texts, value) => (own.call(texts, value) ? texts[value] : "");
   const SHOWS = {
     all: () => true,
     found: (s) => s.status === "found",
+    // On device (the owner's ask of 2026-12-04, docs/superpowers/specs/2026-12-04-filter-on-device.md): a song that
+    // holds something this device opens now with no network, as its tiles would (card.js opensHere); never an ignored
+    // or removed one. While it is on, a search stays in your songs (goesToSites).
+    device: (s) => s.status !== "ignored" && s.status !== "removed" && card.opensHere(s),
     wanted: (s) => s.status === "wanted",
     // Not a song removed since the page loaded, which counts nowhere (counted, below), as found and wanted have it.
     review: (s) => Boolean(s.review) && s.status !== "ignored" && s.status !== "removed",
@@ -3105,7 +3109,8 @@
       }
       at.inst = instList(String(params.get("inst") || "").split(","));
       at.prog = progKeyOf(String(params.get("prog") || "").slice(0, 200));
-      at.all = params.get("all") === "1" && sitesCan(at.q) && (!server || typedEnough(at.q));
+      // (never with On device: its songs are this device's, and the sites' are not; a way to them sets it back to All)
+      at.all = params.get("all") === "1" && at.show !== "device" && sitesCan(at.q) && (!server || typedEnough(at.q));
       // by: an artist's name, as a sheet viewer's artist line links here (viewer/page.py artist_line); artist: an
       // artist's key (their sortArtist), as the one-artist view wrote it once (a bookmark, a link kept). Each is what
       // pressing their name here does, served or from a file and in the Android app's copy: the search for them
@@ -3149,7 +3154,7 @@
     state.tonic = "";
   };
   // Them in words, for an empty list: "wanted songs with a harmonica tab in B minor", "songs needing review".
-  const STATUS_SAID = { found: "found songs", wanted: "wanted songs" };
+  const STATUS_SAID = { found: "found songs", device: "songs on this device", wanted: "wanted songs" };
   const filtersSaid = () => {
     const words = [label(STATUS_SAID, state.show) || "songs"];
     if (state.inst) words.push("with " + instsChosen().map((x) => INST_SAID[x]).join(" or "));
@@ -3381,11 +3386,20 @@
   // Whether what is typed goes to the sites' results by itself, served: a link (a video's, a UG page's), which is no
   // query of your songs, or a query none of yours match. Anything else lists your songs alone, the owner's choice
   // of 2026-11-30: the sites when asked (Search the sites for…, More by…, Enter).
-  const goesToSites = (text) => Boolean(server) && (linked(normal(text)) ||
+  // Never while On device is on: a search then stays in your songs on this device, the list's own ways to the sites
+  // (Search the sites for…, More by…, Enter) by hand alone, each of which sets Status back to All (toSitesByHand).
+  const goesToSites = (text) => Boolean(server) && state.show !== "device" && (linked(normal(text)) ||
     (searchesAsYouType(text) && noneOfYours(text)));
+  // The sites' results asked for by hand while On device is on: Status back to All, since the sites' songs are not on
+  // this device, said at the foot (message.js, a status region).
+  const toSitesByHand = () => {
+    if (state.show !== "device") return;
+    state.show = "all";
+    if (window.caracoleMessage) window.caracoleMessage.say("Status: All. The sites' songs aren't on this device.");
+  };
   // An option's count: the songs it would show chosen, the panel's other groups as they are.
   const tallyChips = () => {
-    const tally = { all: 0, found: 0, wanted: 0, review: 0 };
+    const tally = { all: 0, found: 0, device: 0, wanted: 0, review: 0 };
     const having = { sheet: 0, guitar: 0, ukulele: 0, harmonica: 0, score: 0 };
     const onTonic = CIRCLE.map(() => 0);  // by pitch class: the songs on it in the mode chosen
     for (const i of matchingNow) {
@@ -3395,7 +3409,7 @@
       const shows = SHOWS[state.show](songs[i]);
       if (keyed && held) {
         tally.all += 1;
-        for (const k of ["found", "wanted", "review"]) if (SHOWS[k](songs[i])) tally[k] += 1;
+        for (const k of ["found", "device", "wanted", "review"]) if (SHOWS[k](songs[i])) tally[k] += 1;
       }
       if (keyed && shows) for (const x of instOf(songs[i])) having[x] += 1;
       if (held && shows && pitchOf(i) >= 0 && (!state.mode || modeOf(i) === state.mode)) onTonic[pitchOf(i)] += 1;
@@ -3871,6 +3885,7 @@
     state.q = q;
     focusFirst = false;
     const sites = opts && opts.sites ? searchesAsYouType(q) : goesToSites(q);
+    if (sites && opts && opts.sites) toSitesByHand();
     if (state.all && !sites) {
       leaveAll(false);
     } else {
@@ -4037,6 +4052,10 @@
   for (const b of statusButtons) {
     b.addEventListener("click", () => {
       state.show = b.dataset.show;
+      if (state.show === "device" && state.all) {  // the sites' songs aren't on this device: your songs again
+        leaveAll(false);
+        return;
+      }
       render();
       save();
     });
@@ -4817,7 +4836,7 @@
   // every song.
   const kept = (i) => keyFits(i) && (!state.prog || playsProg(songs[i], state.prog)) && instFits(i) &&
     SHOWS[state.show](songs[i]);
-  const SHOW_WORD = { found: "found", wanted: "wanted", review: "needing review" };
+  const SHOW_WORD = { found: "found", device: "on this device", wanted: "wanted", review: "needing review" };
   const instsSaid = () => instsChosen().map((x) => INST_SAID[x]).join(" or ");
   const keptSaid = () => {
     const yours = [label(SHOW_WORD, state.show), keyChosen() ? "in " + keySaid() : "",
@@ -5715,6 +5734,7 @@
       input.focus();
       return;
     }
+    toSitesByHand();
     sitesAsked = true;
     state.all = true;
     render();

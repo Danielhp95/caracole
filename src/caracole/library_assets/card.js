@@ -670,6 +670,15 @@ const caracoleCard = (icons, rows) => {
   const instOf = (s, t) => (t.kind === "sheet"
     ? (listOf(s.instruments).indexOf("ukulele") >= 0 ? "sheet ukulele" : "sheet")
     : t.kind === "harmonica" || t.kind === "score" ? t.kind : "guitar");
+  // Whether a song holds something to play from that its tiles open here (the Filter's On device, library.js): one
+  // of the PLAYS ``things`` makes, read from its files as ``things`` reads them, with no element made: its chord sheet
+  // (the file its line opens, a human or auto sheet's), a Guitar Pro file, a text tab, a harmonica tab, a game tab, a
+  // score. Its lyrics aside, and LaCuerda's sheet kept on the site. Each side's card lists the files it serves now
+  // (the computer's folder; the phone's own and the mirror's under its gate), so a file listed is one this device opens.
+  const OPENS_HERE = [GUITAR, HARMONICA, GAMETAB, SCORE];
+  const opensHere = (s) => listOf(s.files).some((f) => f && typeof f.name === "string" && f.href &&
+    ((f.primary && (HUMAN.test(f.name) || AUTO.test(f.name))) || f.name === "tab.txt" ||
+      OPENS_HERE.some((p) => p.test(f.name))));
   const plays = (s, opts) => {
     const shown = things(s, opts).filter((t) => PLAYS.indexOf(t.kind) >= 0);
     if (!shown.length) return null;
@@ -798,5 +807,5 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, tiles, sites: sitesOf, progressions, findElsewhere, foot, lacuerdaInDrawer };
+  return { plays, opensHere, tiles, sites: sitesOf, progressions, findElsewhere, foot, lacuerdaInDrawer };
 };

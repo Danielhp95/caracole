@@ -86,10 +86,11 @@ html.sheet-open { overflow: hidden; }
   margin: 0 0 8px; color: var(--muted); font-size: .72rem; font-weight: 750; letter-spacing: .09em;
   text-transform: uppercase; }
 .fhead em { font-size: .74rem; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
-/* A segmented control: one of its options, the arrow keys moving between them. */
-.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-m);
+/* A segmented control: one of its options, the arrow keys moving between them. Each option as wide as its words, the
+   room left shared out; where they don't fit one line (Status's five on a 360 px phone) they wrap, a row each filled. */
+.seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-m);
   background: var(--bg); }
-.seg [role="radio"] { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 5px;
+.seg [role="radio"] { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 5px;
   min-width: 0; min-height: calc(30 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted);
   font: inherit; font-size: .84rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .seg [role="radio"]:hover { color: var(--text); }

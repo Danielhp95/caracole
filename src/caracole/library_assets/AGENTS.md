@@ -39,6 +39,13 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   still list (the indexes are local), a line's Fetch, Ask LaCuerda and a YouTube row's Make sheet are
   `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda's search nor YouTube's suggestion
   goes by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
+- **On device** (docs/superpowers/specs/2026-12-04-filter-on-device.md): the Filter's fifth Status (`show=device`,
+  library.js `SHOWS.device`), the songs whose files hold something a tile opens (card.js `opensHere`: a sheet, a tab,
+  a Guitar Pro file, a harmonica or game tab, a score; lyrics aside), never an ignored or removed one; each side's
+  card lists only the files it serves now, so the page needs no other member. While it is on, `goesToSites` is false
+  (nothing goes to the sites by itself, a link included) and `#all=1` is read as no; Search the sites for…, More by…,
+  the empty list's button and Enter set it back to All (`toSitesByHand`, said at the foot by message.js); chosen
+  while the sites' results show, it leaves them (test_library_on_device.py).
 - **Enter in a search box never spends a request on a guess**:
   - on the lookup page it acts only on `/api/search`'s `best` (or opens the leading artist's songs);
   - on the library page, Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in

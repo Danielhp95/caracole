@@ -162,7 +162,7 @@ def test_filter_opens_a_popover_and_escape_closes_it_returning_focus(shelf, lapt
     # The status, a segmented control: each with its count, the list behind filtering as you tap.
     counts = laptop.js("[...document.querySelectorAll('#filter-panel [data-show]')].filter((b) => b.checkVisibility())"
                        ".map((b) => b.textContent.replace(/\\s+/g, ' ').trim())")
-    assert counts == ["All 9", "Found 7", "Wanted 2", "Review 1"], counts
+    assert counts == ["All 9", "Found 7", "On device 7", "Wanted 2", "Review 1"], counts
     laptop.click("#filter-panel [data-show=wanted]")
     assert laptop.wait(f"JSON.stringify({TITLES}) === '[\"Hysteria\",\"Wonderwall\"]'"), laptop.js(TITLES)
     assert laptop.js(f"{PANEL}.open") and "show=wanted" in laptop.js("location.hash")
@@ -172,6 +172,9 @@ def test_filter_opens_a_popover_and_escape_closes_it_returning_focus(shelf, lapt
     assert laptop.wait("document.activeElement.dataset.show === 'review'")
     assert laptop.wait(f"JSON.stringify({TITLES}) === '[\"De Música Ligera\"]'"), laptop.js(TITLES)
     laptop.press("ArrowLeft")
+    laptop.press("ArrowLeft")
+    assert laptop.wait("document.activeElement.dataset.show === 'device'")
+    assert laptop.wait(f"{TITLES}.length === 7"), laptop.js(TITLES)  # what this device opens: not the wanted two
     laptop.press("ArrowLeft")
     assert laptop.wait("document.activeElement.dataset.show === 'found'")
     assert laptop.js("[...document.querySelectorAll('[data-show]')].filter((b) => b.tabIndex === 0)"
@@ -484,13 +487,13 @@ def test_counts_follow_the_other_filters_and_the_search(shelf, laptop):
               ".map((b) => b.textContent.replace(/\\s+/g, ' ').trim())")
     counts = "Object.fromEntries(CHIPS.map((c) => [c.inst, c.text.replace(/^\\D+/, '')]))".replace("CHIPS", CHIPS)
     laptop.open(shelf.as_uri() + "#inst=harmonica")
-    assert laptop.js(status) == ["All 4", "Found 4", "Wanted 0", "Review 0"]
+    assert laptop.js(status) == ["All 4", "Found 4", "On device 4", "Wanted 0", "Review 0"]
     # An instrument's count is the songs it would show itself, with the status and the key as they are.
     assert laptop.js(counts) == {"sheet": "7", "guitar": "2", "ukulele": "1", "harmonica": "4", "score": "1"}
     laptop.open(shelf.as_uri() + "#show=wanted")
     assert laptop.js(counts) == {"sheet": "0", "guitar": "0", "ukulele": "0", "harmonica": "0", "score": "0"}
     laptop.open(shelf.as_uri() + "#q=dylan&inst=harmonica")
-    assert laptop.js(status) == ["All 2", "Found 2", "Wanted 0", "Review 0"]
+    assert laptop.js(status) == ["All 2", "Found 2", "On device 2", "Wanted 0", "Review 0"]
     assert laptop.js(counts) == {"sheet": "2", "guitar": "0", "ukulele": "0", "harmonica": "2", "score": "0"}
     laptop.open(shelf.as_uri() + "#q=eagles")
     assert laptop.js(counts) == {"sheet": "1", "guitar": "1", "ukulele": "0", "harmonica": "1", "score": "1"}
@@ -671,7 +674,7 @@ def test_the_panel_shows_only_what_applies(conn, cfg, laptop):
              ".map((s) => s.querySelector('.fhead').textContent)")
     assert laptop.js(shown) == ["Status"]
     assert laptop.js("[...document.querySelectorAll('[data-show]')].filter((b) => b.checkVisibility())"
-                     ".map((b) => b.dataset.show)") == ["all", "found", "wanted"]  # no Review: none needs it
+                     ".map((b) => b.dataset.show)") == ["all", "found", "device", "wanted"]  # no Review: none needs it
 
 
 def test_filters_that_hide_every_song_are_cleared_by_show_all_alone_beside_each_tags_x(shelf, laptop):
