@@ -569,7 +569,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     baritone, piano, harmonica, flute, recorder: tuning, capo or none, where its shapes are, easy keys):
     - the ukuleles' shapes from chords-db (voicings-ukulele.json, filed by the guitar's keys, the baritone's a fourth
       lower);
-    - the piano's computed (`piano_positions`: root position and two inversions, a left-hand bass);
+    - the piano's computed (`piano_positions`: root position and two inversions, the right hand alone in C4 to B5, a slash chord's bass under it where it fits);
     - `chord_shapes`, what the viewer shows a chord on one;
     - and version.py's `for_instrument`, the capo folded in on one that takes none.
   - **instruments.js**: their box and keyboard and `window.caracoleInstruments`, where another instrument's script

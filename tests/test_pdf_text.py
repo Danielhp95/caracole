@@ -490,7 +490,7 @@ def test_a_pianos_pdf_draws_keyboards_of_each_chords_keys_in_the_key_it_sounds_i
                                   "pdf": {"kbdiagrams": KEYBOARD}}
     assert "{subtitle: The Placeholders · Piano · Key A}" in lines
     keys = [line for line in lines if line.startswith("{define:")]
-    assert "{define: A keys 0 12 16 19}" in keys and len(keys) == 7 and all(" keys " in k for k in keys)
+    assert "{define: A keys 0 4 7}" in keys and len(keys) == 7 and all(" keys " in k for k in keys)
     assert not define_frets("\n".join(lines))
 
 

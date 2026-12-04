@@ -133,7 +133,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
     `data-inst`), else its necks; the piano's pane: its key's scale on a keyboard (`keyKeys`), dots as on the neck,
     then a grid of the chords' keyboards (viewer.js `pianoPane`, each the inversion the card picked where the piano is
-    Sheet for, the grid picking nothing, every keyboard over the keys of all the chords' positions, so one size:
+    Sheet for, the grid picking nothing, every keyboard C4 to B5, `PIANO_WINDOW`, so one size, two a row on a phone,
+    under each its name in bold and its notes muted, `toneWords`; no left hand: a position is the right hand's notes
+    alone, instruments.py `piano_positions`, so what is heard is what is drawn; a piano chord's card two a row too,
+    "Root position", "1st inversion" its line; the owner's pick of 2026-12-04:
     test_viewer_necks.py, test_viewer_instruments_page.py); a shape picked on necks other than
     the played instrument's is the rail's alone (`railAt`, by instrument); the rail, the sheet and the bar's buttons
     are named Instruments, its Hide "Hide instruments", whatever it holds, and a ``rail`` that throws leaves an empty

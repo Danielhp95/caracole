@@ -31,8 +31,8 @@
   //                                string first, a ukulele's 4th): a position as the viewer's data has one ([frets,
   //                                fingers, base fret, barres]: voicings.py) on ``tuning`` (each string's open note,
   //                                MIDI, as data.instruments gives it; the guitar's standard tuning, E2 A2 D3 G3 B3
-  //                                E4, when none is given), the capo on fret ``capo``; or a piano's ([bass, ...right
-  //                                hand], MIDI notes: instruments.py piano_positions), as it is
+  //                                E4, when none is given), the capo on fret ``capo``; or a piano's (the right hand's
+  //                                MIDI notes, as drawn: instruments.py piano_positions), as it is
   //   frequencies(position, capo, tuning)
   //                                the same in Hz
   //   strum(position, {capo, tuning, voice})

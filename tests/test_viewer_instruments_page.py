@@ -161,7 +161,7 @@ def test_a_chord_the_ukulele_has_no_shape_for_says_what_it_shows(tmp_path):
                      "No shape for this chord. Closest: G7."]
 
 
-def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_and_its_bass_marked(tmp_path):
+def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_c4_to_b5_and_no_left_hand(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
         choose(b, "Piano")
         strip(b)
@@ -176,12 +176,12 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_and_its_bass_mar
                   b.js("document.getElementById('shape-note').textContent")]
         wide = b.js("[document.getElementById('diagram').getBoundingClientRect().width, document.documentElement.scrollWidth]")
     for board, position in zip(drawn, first_shapes(PIANO, SONG_CHORDS), strict=True):
-        assert board["bass"] == [position[0]] and board["on"] == position[1:]
+        assert board["bass"] == [] and board["on"] == position and board["keys"] == 24  # C4 to B5
     c_e = chord_shapes(PIANO, parse_chord("C/E"))
-    assert card[0]["bass"] == [52] and card[0]["on"] == c_e[0][1:] and card[1] == "1 of 3"
-    assert card[2] == "Root position · E in the bass, left hand"
-    assert second[0]["on"] == c_e[1][1:] and second[1] == "1st inversion · E in the bass, left hand"
-    assert card[0]["keys"] == second[0]["keys"]  # one keyboard for all three: the card keeps its width
+    assert card[0]["bass"] == [] and card[0]["on"] == c_e[0] == [64, 72, 76, 79] and card[1] == "1 of 3"
+    assert card[2] == "Root position"  # no left hand to name (the owner's pick of 2026-12-04)
+    assert second[0]["on"] == c_e[1] and second[1] == "1st inversion"
+    assert card[0]["keys"] == second[0]["keys"] == 24  # one keyboard, C4 to B5, for all: the card keeps its width
     assert wide[0] >= 80 and wide[1] == 390  # a keyboard, wider than a chord's box, and nothing sideways
 
 
@@ -211,7 +211,7 @@ def test_on_the_piano_the_capo_is_folded_in_and_the_guitar_gets_it_back(tmp_path
     # nor line in the header, and no Tuning line: the piano has no strings.
     assert piano[0]["facts"] == [["key", "F#m"]] and not piano[0]["capo"]
     assert piano[1] == ["F#m", "D", "A", "E"] and piano[2].startswith("F#m") and "capo" not in piano[2]
-    assert card == ["F#m", "Root position · F# in the bass, left hand"]
+    assert card == ["F#m", "Root position"]
     assert back[0] == moved[0] and back[1] == ["D#m", "B", "F#", "C#"]
 
 
@@ -313,7 +313,7 @@ def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_keyboards_on_the_pi
         choose(b, "Piano")
         piano = b.js(RAIL)
         grid = b.js("[document.querySelector('#necks .ov-pane').firstElementChild.className, "
-                    "[...document.querySelectorAll('#necks .pn-chord figcaption')].map((f) => f.textContent)]")
+                    "[...document.querySelectorAll('#necks .pn-chord figcaption b')].map((f) => f.textContent)]")
         padding = b.js("getComputedStyle(document.body).paddingLeft")
     assert guitar["shown"] and set(guitar["strings"]) == {6} and guitar["button"]
     assert guitar["menus"] == ["Guitar", "Guitar"]

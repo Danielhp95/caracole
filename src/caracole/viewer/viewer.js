@@ -811,9 +811,12 @@
   // table's for the quality the guitar files the chord under (data.voicings[shapes + quality], the instrument's
   // ``near`` naming the one it shows instead, read ``offset`` roots on: the baritone's), a slash chord's bass left
   // out. On the piano: its positions (data.voicings["piano:<suffix>|<bass interval>"]): root position and two
-  // inversions, the bass first. An instrument the page doesn't draw itself has none: its script draws the chord.
+  // inversions, the right hand alone (no left-hand bass since the owner's pick of 2026-12-04), each named so. An
+  // instrument the page doesn't draw itself has none: its script draws the chord.
   const pianoKey = (rep) => "piano:" + rep[1] + "|" + (rep[2] === null ? "" : mod12(rep[2] - rep[0]));
   const INVERSIONS = ["Root position", "1st inversion", "2nd inversion"];
+  // Every chord's keyboard spans the same two octaves, C4 to B5 (instruments.py LOW, HIGH), the notes of every position.
+  const PIANO_WINDOW = [[60, 83]];
   const qualityName = (q) => (own.call(data.qualities, q) ? data.qualities[q] : q);
   const shapesOf = (rep, s, it = inst()) => {
     if (!rep) return { list: [], note: "", mine: 0 };
@@ -822,8 +825,7 @@
     if (it.kind === "keys") {
       const table = data.voicings[pianoKey(rep)];
       const list = table ? table[pc] || [] : [];
-      const bass = n[mod12((rep[2] === null ? rep[0] : rep[2]) + s)];
-      return { list, note: "", mine: 0, each: list.map((_, k) => INVERSIONS[k] + " · " + bass + " in the bass, left hand") };
+      return { list, note: "", mine: 0, each: list.map((_, k) => INVERSIONS[k]) };
     }
     if (it.kind !== "strings") return { list: [], note: "", mine: 0 };
     if (it.shapes) {
@@ -845,11 +847,10 @@
     if (rep[2] !== null) note = (note ? note + " " : "") + "Play " + n[mod12(rep[2] + s)] + " in the bass.";
     return { list: given.list || list, note, mine: given.mine };
   };
-  // A position as its instrument draws it (instruments.js): a chord box, or a keyboard (``span``: every position of
-  // the chord, so the card keeps its width from one to the next); the strip's (bare) leave the fingers out, too
-  // small to read there.
-  const diagram = (position, title, bare, span) => (inst().kind === "keys"
-    ? kit.keyboard(position, title, bare, span) : kit.box(position, title, bare));
+  // A position as its instrument draws it (instruments.js): a chord box, or a keyboard of C4 to B5 (PIANO_WINDOW, so
+  // every chord and position is drawn one size); the strip's (bare) leave the fingers out, too small to read there.
+  const diagram = (position, title, bare) => (inst().kind === "keys"
+    ? kit.keyboard(position, title, bare, PIANO_WINDOW) : kit.box(position, title, bare));
 
   // The screen's choices, kept once for every page (the rail of necks hidden, the pinyin shown, the Chinese in
   // Traditional characters, the instrument, and screen.js's: the theme, the minutes the screen stays on), set in
@@ -1584,7 +1585,12 @@
   // The piano's pane, drawn here: the key's scale on a keyboard (overlay.js keyKeys), where the sheet has a key, then a
   // grid of the chords the sheet shows, each once, on a small keyboard with its name, as the piano would play the song
   // (shiftFor): the inversion the card picked where the piano is Sheet for, else root position. The grid picks nothing.
-  // Every keyboard spans the keys of every chord's positions, so all are drawn one size, their names on one line a row.
+  // Every keyboard spans C4 to B5 (PIANO_WINDOW), so all are drawn one size, two a row on a phone (viewer.css); under
+  // each its name in bold, then its notes, muted ("B · D · F#": data.tones, as the card's notes line names them).
+  const toneWords = (rep, s) => {
+    const found = rep && data.tones ? data.tones[nameOf(rep, s)] : null;
+    return typeof found === "string" ? found.split("|")[0].split(" ").join(" · ") : "";
+  };
   const pianoPane = (it) => ({ own: true, inst: String(it.id), name: String(it.tab || it.name || it.id),
     full: String(it.name || it.id),
     draw: (pane) => {
@@ -1592,18 +1598,24 @@
       if (key && data.keyScale) pane.appendChild(overlay.keyKeys(keySpec(s, it)));
       const grid = document.createElement("div");
       grid.className = "pn-grid";
-      const chords = shownOnce(s).map(([c, rep, name]) => [c, name, shapesOf(rep, s, it).list]);
-      const span = chords.reduce((out, [, , list]) => out.concat(list), []);
-      for (const [c, name, list] of chords) {
+      const chords = shownOnce(s).map(([c, rep, name]) => [c, name, shapesOf(rep, s, it).list, rep]);
+      for (const [c, name, list, rep] of chords) {
         const figure = document.createElement("figure");
         figure.className = "pn-chord";
         figure.dataset.name = name;
         if (list.length) {
           const chosen = Math.min(played ? state.at[c] || 0 : 0, list.length - 1);
-          figure.appendChild(kit.keyboard(list[chosen], name, true, span));
+          figure.appendChild(kit.keyboard(list[chosen], name, true, PIANO_WINDOW));
         }
         const caption = document.createElement("figcaption");
-        caption.textContent = name;
+        caption.appendChild(document.createElement("b")).textContent = name;
+        const notes = toneWords(rep, s);
+        if (notes) {
+          caption.appendChild(document.createTextNode(" "));
+          const said = caption.appendChild(document.createElement("span"));
+          said.className = "pn-notes";
+          said.textContent = notes;
+        }
         figure.appendChild(caption);
         grid.appendChild(figure);
       }
@@ -2007,7 +2019,7 @@
           shown.at = at;
           shown.position = shapes.list[at];
         }
-        pic.appendChild(diagram(shapes.list[at], named, false, shapes.list));
+        pic.appendChild(diagram(shapes.list[at], named, false));
         count = shapes.list.length;
       } else {
         pic.classList.add("bare");
@@ -2610,6 +2622,12 @@
     for (const attr of ["role", "aria-label"]) board.removeAttribute(attr);
     board.setAttribute("class", "kb");
     board.setAttribute("preserveAspectRatio", "none");  // the tooltip's width, and keys no taller than it needs
+    // The root's key marked here (a keyboard lights a chord's keys alike since the piano has no left hand).
+    const root = board.querySelector('rect[data-note="' + midis[0] + '"]');
+    if (root) {
+      root.classList.replace("kb-on", "kb-bass");
+      root.setAttribute("data-role", "bass");
+    }
     for (const rect of board.querySelectorAll("rect[data-role]")) {
       const k = midis.indexOf(Number(rect.dataset.note));
       if (k >= 0 && !inKey.has(notes[k][2])) rect.classList.add("off");

@@ -82,14 +82,17 @@ class InstrumentsTest {
         assertEquals(Instruments.chordShapes(Instruments.UKULELE, ch("C")), Instruments.chordShapes(Instruments.BARITONE, ch("G")))
     }
 
-    @Test fun aPianoChordIsItsRootPositionThenTwoInversionsWithItsRootInTheBass() {
-        assertEquals(listOf(listOf(48, 60, 64, 67), listOf(48, 64, 67, 72), listOf(48, 55, 60, 64)),
+    @Test fun aPianoChordIsItsRootPositionThenTwoInversionsInTheTwoOctavesFromC4() {
+        assertEquals(listOf(listOf(60, 64, 67), listOf(64, 67, 72), listOf(67, 72, 76)),
                      Instruments.pianoPositions(ch("C")))
-        assertEquals(listOf(listOf(45, 57, 60, 64), listOf(45, 60, 64, 69), listOf(45, 64, 69, 72)),
+        assertEquals(listOf(listOf(69, 72, 76), listOf(60, 64, 69), listOf(64, 69, 72)),
                      Instruments.pianoPositions(ch("Am")))
-        assertEquals(listOf(listOf(48, 60, 67), listOf(48, 55, 60)), Instruments.pianoPositions(ch("C5")))
-        assertEquals(List(3) { 52 }, Instruments.pianoPositions(ch("C/E")).map { it[0] })
-        assertEquals(listOf(43, 57, 60, 64), Instruments.pianoPositions(ch("Am/G"))[0])
+        assertEquals(listOf(listOf(60, 67), listOf(67, 72)), Instruments.pianoPositions(ch("C5")))
+        assertEquals(listOf(listOf(64, 72, 76, 79), listOf(64, 67, 72), listOf(64, 67, 72, 76)),
+                     Instruments.pianoPositions(ch("C/E")))
+        assertEquals(listOf(67, 69, 72, 76), Instruments.pianoPositions(ch("Am/G"))[0])
+        assertEquals(listOf(66, 74, 78, 81), Instruments.pianoPositions(ch("D/F#"))[0])
+        assertEquals(listOf(71, 73, 75, 78, 80, 81), Instruments.pianoPositions(ch("B13"))[0])
     }
 
     @Test fun aPianistStacksAChordUpFromItsRoot() {
@@ -102,18 +105,18 @@ class InstrumentsTest {
         }
     }
 
-    @Test fun everyPianoPositionPlaysItsChordInTheHandsRanges() {
-        for (quality in Theory.QUALITIES.keys) for (root in 0 until 12) for (bass in listOf(null, (root + 4) % 12)) {
+    @Test fun everyPianoPositionPlaysItsChordInTheWindow() {
+        for (quality in Theory.QUALITIES.keys) for (root in 0 until 12) for (bass in listOf(null, (root + 4) % 12, (root + 10) % 12)) {
             val chord = Chord(root, quality, bass)
             val positions = Instruments.pianoPositions(chord)
             assertEquals(minOf(3, chord.intervals.size), positions.size, chord.toString())
-            for (position in positions) {
-                val low = position[0]
-                val right = position.drop(1)
-                assertEquals(chord.intervals.map { (root + it) % 12 }.toSet(), right.map { it % 12 }.toSet())
-                assertEquals(right.sorted(), right)
-                assertTrue(right[0] in 53..64 && low in 41..52 && low < right[0])
-                assertEquals(bass ?: root, low % 12)
+            val own = chord.intervals.map { (root + it) % 12 }.toSet()
+            for (notes in positions) {
+                assertEquals(notes.sorted().distinct(), notes)
+                assertTrue(notes.first() >= 60 && notes.last() <= 83, "$chord $notes")
+                val pcs = notes.map { it % 12 }.toSet()
+                assertTrue(pcs == own || (bass != null && pcs == own + bass), "$chord $notes")
+                if (bass != null && bass !in own && bass in pcs) assertEquals(bass, notes[0] % 12)
             }
         }
     }

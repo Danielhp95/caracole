@@ -1434,3 +1434,20 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
 .diagram[data-kind="pan"] { width: 150px; }
 .diagram svg.pan { width: 150px; }
 .strip svg.pan { width: 76px; }
+
+/* The piano on a phone (the owner's pick of 2026-12-04): its chords two a row in the pane (pianoPane) and in a chord's
+   card (#alts), every keyboard C4 to B5 (viewer.js PIANO_WINDOW); a wider pane more a row, each at least as wide; under
+   each keyboard its name in bold, then its notes, muted. */
+.pn-grid { grid-template-columns: repeat(auto-fill, minmax(calc(120px * var(--nk)), 1fr)); }
+.pn-chord figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; margin-top: 3px;
+  font-weight: 400; }
+.pn-chord figcaption b { font-weight: 700; }
+.pn-notes { color: var(--muted); font-size: .85em; }
+.card[data-kind="keys"] .alt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.card[data-kind="keys"] .alt .diagram[data-kind="keys"], .card[data-kind="keys"] .alt .diagram[data-kind="keys"] svg {
+  width: 100%; }
+.card[data-kind="keys"] .alt { justify-items: stretch; }
+.card[data-kind="keys"] .alt-name { text-align: center; font-size: .85rem; }
+@media screen and (max-width: 899.98px) {
+  .pn-grid, .card[data-kind="keys"] .alt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

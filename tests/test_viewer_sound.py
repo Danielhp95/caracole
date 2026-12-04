@@ -871,7 +871,7 @@ def test_each_instrument_strums_its_own_notes(tmp_path, inst):
     expected = {"ukulele": "392.00 261.63 329.63 523.25",  # 0003: G4 C4 E4 C5, the G string high
                 "ukulele-low-g": "196.00 261.63 329.63 523.25",  # G3
                 "baritone": "164.81 196.00 261.63 329.63",  # a ukulele's F shape, 2010, on D3 G3 B3 E4: E3 G3 C4 E4
-                "piano": "130.81 261.63 329.63 392.00"}  # C3 in the bass; C4 E4 G4
+                "piano": "261.63 329.63 392.00"}  # C4 E4 G4: what is drawn, no left-hand bass
     assert heard == expected[inst]
 
 
@@ -938,7 +938,7 @@ def test_a_progression_on_the_piano_strikes_each_chord_at_once_and_stops(tmp_pat
     for note in notes:
         struck.setdefault(note["strum"], []).append(note["when"])
     firsts = [whens for _, whens in sorted(struck.items())][:6]
-    assert all(len(whens) == 4 and max(whens) == min(whens) for whens in firsts)  # bass and triad, together
+    assert all(len(whens) == 3 and max(whens) == min(whens) for whens in firsts)  # a triad, together: no left hand
     assert heard in {heard_for(PIANO, name) for name in ("C", "G", "Am", "F")}
 
 
