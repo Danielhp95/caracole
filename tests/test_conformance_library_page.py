@@ -178,6 +178,7 @@ def data_objects() -> dict[str, dict[str, Any]]:
     """The fixed data objects of the cases: their names, and each object as the vector keeps it."""
     shared = {
         "generated": "2026-11-03T12:00:00Z",
+        "caracole": "1.0.0",
         "fold": {c: fold(c) for c in _TRANSLITERATED},
         "icons": {"ug": {"name": "Ultimate Guitar", "badge": "UG", "src": "data:image/png;base64,iVBORw0KGgo="}},
         "catalogue": {"I-V-vi-IV": {"name": "the pop progression", "source": "Wikipedia"}},

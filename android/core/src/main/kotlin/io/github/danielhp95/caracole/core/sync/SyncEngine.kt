@@ -328,6 +328,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
                         "synced_at" to JsonPrimitive(at),
                     )))
                     takeSettings(db, after)
+                    KnownComputer.take(db, c.address, after)  // its name and version, which Settings says
                     agreed
                 }
             }

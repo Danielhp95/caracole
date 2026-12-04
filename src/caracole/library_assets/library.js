@@ -3040,8 +3040,11 @@
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
+    // Which caracole wrote the page, and when: "Updated by caracole 0.9.9 · 4 Dec, 10:43." (a page an older one
+    // wrote names no version: "Updated by caracole 4 Dec, 10:43.").
     const when = caracoleSaid(data.generated);
-    if (when) byId("updated").textContent = "Updated by caracole " + when + ". ";
+    const maker = typeof data.caracole === "string" && data.caracole ? data.caracole + " · " : "";
+    if (when) byId("updated").textContent = "Updated by caracole " + maker + when + ". ";
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start

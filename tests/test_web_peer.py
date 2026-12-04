@@ -42,13 +42,15 @@ def a_song_with_a_sheet(cfg, conn):
 
 
 def test_the_state_lists_each_unit_with_this_sides_id_and_its_base_with_the_peer_that_asks(cfg, conn):
+    from caracole import __version__  # the phone keeps it and Settings says it ("Desk · caracole 0.9.9")
+
     song = a_song_with_a_sheet(cfg, conn)
     make_songbook(songbooks_file(cfg.library_dir), "Campfire", ["Radiohead - Creep"])
     kv_set_json(conn, sync.BASE_KEY + "phone", {"format": sync.FORMAT, "units": {f"song/{song.key}": ["d", NOW]}})
     app = an_app(cfg)
     status, doc = answer(app, "/api/peer/state")
     assert status == 200
-    assert doc["format"] == sync.FORMAT == 3 and doc["server"] == sync.own_id(conn) and doc["caracole"] == "0.1.0"
+    assert doc["format"] == sync.FORMAT == 3 and doc["server"] == sync.own_id(conn) and doc["caracole"] == __version__
     assert doc["name"] == cfg.library_name and doc["token"] == "tok" and doc["base"] is None
     assert doc["schema"] == db.SCHEMA_VERSION  # its database's: a sync of another asks for no index (sync_routes)
     assert stamps.parse(doc["now"]) is not None and stamps.stamp(stamps.parse(doc["now"])) == doc["now"]

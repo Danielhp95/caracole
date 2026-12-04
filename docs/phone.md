@@ -22,6 +22,11 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the
 library's name is the page's title (the computer's, once a sync gave it).
 
+The phone and the computer have one version number. The library page's last line names the
+caracole that made it ("Updated by caracole 0.9.9 · 4 Dec, 10:43."), on either side. Settings
+shows the app's version at its foot, and, under the computer's address once a sync has asked it,
+the computer's ("Desk · caracole 0.9.9").
+
 ## Without a computer
 
 If you have no computer to sync with, search still works. Settings › **Download the site

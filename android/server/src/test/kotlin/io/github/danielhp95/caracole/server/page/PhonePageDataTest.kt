@@ -51,8 +51,8 @@ class PhonePageDataTest {
         database.writeBlocking { db -> Fixtures.loadRecords(db, fixture.getValue("fixture").jsonArray.map { it.jsonObject }, library) }
     }
 
-    private fun data(mirror: MirrorPageData = MirrorPageData(null)) =
-        PhonePageData(mirror, LibraryStore(library), { PhoneConfig.DEFAULTS }, { Instant.parse(now) })
+    private fun data(mirror: MirrorPageData = MirrorPageData(null), caracole: String = "0.9.9") =
+        PhonePageData(mirror, LibraryStore(library), { PhoneConfig.DEFAULTS }, { Instant.parse(now) }, caracole)
 
     @Test
     fun `every card is library_page's of the same library`() {
@@ -80,7 +80,8 @@ class PhonePageDataTest {
     fun `the page's data is the mirror's but its songs, every song's card the phone's`() {
         loadFull()
         val made = database.read { db -> data().data(db, now) }
-        assertEquals(listOf("generated", "fold", "songs", "icons", "catalogue", "songbooks", "sites"), made.keys.toList())
+        assertEquals(listOf("generated", "caracole", "fold", "songs", "icons", "catalogue", "songbooks", "sites"),
+                     made.keys.toList())
         val ids = made.getValue("songs").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.long }
         assertEquals(database.read { db -> Songs.list(db).map { it.id } }, ids, "Songs.list's order")
     }
@@ -227,6 +228,26 @@ class PhonePageDataTest {
         assertEquals(JsonPrimitive("No lyrics site has its words. The computer hears them from its own audio of this song."),
                      transcribe.getValue("why"))
         assertEquals(JsonPrimitive(LibraryPage.TRANSCRIBE_PROBLEM), transcribe.getValue("why"))
+    }
+
+    @Test
+    fun `the page names the phone's caracole, never the computer's that wrote the mirror's page`() {
+        // The page's foot says which caracole wrote it ("Updated by caracole 0.9.9 · …"): on the phone, the app.
+        assertEquals(JsonPrimitive("0.9.9"), database.read { db -> data().data(db, now) }["caracole"])
+        val computers = JsonObject(mirroredData(emptyList()) + ("caracole" to JsonPrimitive("0.1.0")))
+        for (written in listOf(computers, mirroredData(emptyList()))) {  // a computer's page, and an older one's
+            val mirror = MirrorPageData(mirrorOf(tmp.newFolder(), libraryPage(written)))
+            val made = database.read { db -> data(mirror, caracole = "1.2.3").data(db, now) }
+            assertEquals(JsonPrimitive("1.2.3"), made["caracole"])
+            assertEquals(listOf("generated", "caracole"), made.keys.take(2))
+        }
+    }
+
+    @Test
+    fun `the page's version is the app's without the debug build's suffix`() {
+        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9"))
+        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9-debug+abc1234"))
+        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9-debug"))
     }
 
     @Test

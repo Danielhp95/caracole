@@ -1012,6 +1012,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   which names it after caracole's, with the Phone badge.
 - The app has no title bar (the spec's 5.1): the phone's page shows the library's name nowhere, and it stays in the
   page's `<title>` (Recents, a screen reader; androidTest's GuitarPageTest).
+- Beside it, in the same write, `KnownComputer.take`: the computer's name and version (the state's `name` and
+  `caracole`, its "?" none) with the address the sync asked, kv `phone:computer`, replacing the last; Settings says
+  it under the address typed while it is that one ("Desk · caracole 0.9.9", "Desk · an older caracole":
+  `KnownComputer.at`, another address forgets it), and a restore keeps it (OwnRecords). The screen's foot says the
+  app's whole versionName ("caracole 0.9.9-debug+abc1234"), selectable; the phone's library page names the app's
+  without a debug build's suffix (`PhonePageData.shownVersion`, the data's `caracole`). Nothing compares versions yet.
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then

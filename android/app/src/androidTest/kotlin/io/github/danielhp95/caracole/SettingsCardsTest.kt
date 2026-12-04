@@ -9,6 +9,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.Pages.waitUntil
+import io.github.danielhp95.caracole.core.sync.KnownComputer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,7 +23,8 @@ import org.junit.runner.RunWith
  *     android/scripts/device-test.sh SettingsCardsTest
  *
  * The cards in their order, each holding its rows; `CARD = "computer"` opens at the computer's card with its address
- * focused; the head's arrow goes back to the library; a blank address is said without naming Settings.
+ * focused; the head's arrow goes back to the library; a blank address is said without naming Settings; the app's version
+ * at the screen's foot, and the computer's under its address once a sync learned it.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsCardsTest {
@@ -104,6 +108,46 @@ class SettingsCardsTest {
                 it.isFinishing
             }
             assertTrue("the arrow finishes Settings", finishing)
+        }
+    }
+
+    /** The screen's foot says this app's version, selectable, below the last card. */
+    @Test fun theFootSaysTheAppsVersionSelectable() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            on(scenario) { activity ->
+                val version = activity.findViewById<TextView>(R.id.app_version)
+                assertEquals("caracole ${BuildConfig.VERSION_NAME}", version.text.toString())
+                assertTrue("selectable", version.isTextSelectable)
+                val library = activity.findViewById<View>(R.id.card_library)
+                val top = { v: View -> IntArray(2).also(v::getLocationInWindow)[1] }
+                assertTrue("below the last card", top(version) >= top(library) + library.height)
+            }
+        }
+    }
+
+    /** The computer's card says what the last sync learned of the computer at the address typed, and nothing for
+     * another address. */
+    @Test fun theComputersCardSaysItsVersionForTheAddressASyncLearnedItAt() {
+        val phone = Caracole.phone(context)
+        phone.parts.database.writeBlocking { db ->
+            db.kvSetJson(KnownComputer.KV, JsonObject(linkedMapOf("address" to JsonPrimitive("http://192.0.2.20:8737"),
+                                                                  "name" to JsonPrimitive("Desk"),
+                                                                  "caracole" to JsonPrimitive("0.9.9"))))
+        }
+        try {
+            Settings(context).server = "192.0.2.20:8737"
+            ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+                val known = on(scenario) { it.findViewById<TextView>(R.id.computer_known) }
+                waitUntil("the computer's version said") {
+                    on(scenario) { known.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole 0.9.9" }
+                }
+                on(scenario) { assertTrue(inside(known, it.findViewById(R.id.card_computer))) }
+                on(scenario) { it.findViewById<TextView>(R.id.address).setText("192.0.2.21:8737") }
+                waitUntil("another address knows none") { on(scenario) { known.visibility == View.GONE } }
+            }
+        } finally {
+            phone.parts.database.writeBlocking { db -> db.kvDelete(KnownComputer.KV) }
+            Settings(context).server = ""
         }
     }
 

@@ -22,6 +22,7 @@ import io.github.danielhp95.caracole.core.sync.Comparison
 import io.github.danielhp95.caracole.core.sync.Conflicts
 import io.github.danielhp95.caracole.core.sync.IndexWaiting
 import io.github.danielhp95.caracole.core.sync.KeptPair
+import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.Scope
 import io.github.danielhp95.caracole.core.sync.PeerClient
@@ -157,6 +158,8 @@ class SyncEngineTest {
         assertEquals(JsonPrimitive(computer.address.toString()), peer["address"])
         assertEquals(JsonPrimitive("Desk"), peer["name"])
         assertEquals(JsonPrimitive(computer.now), peer["synced_at"])
+        // Its name and version, which Settings says in the computer's card ("Desk · caracole 0.1.0").
+        assertEquals(KnownComputer.Known("Desk", "0.1.0"), phone.read { KnownComputer.at(it, computer.address.toString()) })
         val again = engine.compare(computer.address.toString())
         assertEquals(computer.now, again.syncedBefore, "when the two last agreed")
         assertEquals(emptyList(), again.differences)

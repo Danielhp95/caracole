@@ -1,4 +1,4 @@
-{"corpus":"web/requests","header":true,"made_by":"tests/test_conformance_requests.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"web/requests","header":true,"made_by":"tests/test_conformance_requests.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"fn":"tables","out":{"PICK_STAGE":"Not fetched: its UG sheet waits for the match. Pick it, with Fetch ticked, and we fetch it then.","PICK_STEP":"Not fetched: caracole fetch waits for the match. Pick it, with Fetch ticked, and we fetch it then.","PRIMARY":["Fetch from there","Open","Open songbook","Pick","Search the catalogue"],"SEARCH":"Search the catalogue","STATE_TEXT":{"cancelled":"Cancelled","done":"Done","failed":"Failed","interrupted":"Cut short","queued":"Queued","running":"Running","skipped":"Skipped","waiting":"Waiting"}}}
 {"args":[-1],"fn":"caracole.web.feed._ordinal","out":"next"}
 {"args":[0],"fn":"caracole.web.feed._ordinal","out":"next"}

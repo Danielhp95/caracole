@@ -463,11 +463,15 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
 
     With ``controls``, the page ``caracole serve`` serves: the same, with its forms. ``youtube``: as
     ``song_cards`` takes it. ``note`` is given the page's data once whole, for its line in the log
-    (page_log.py ``PageBuild.note``).
+    (page_log.py ``PageBuild.note``). ``caracole``, beside ``generated``, is the version of the caracole that wrote
+    it, which the page's foot names ("Updated by caracole 0.9.9 · 4 Dec, 10:43.").
     """
+    from caracole import __version__
+
     songs = song_cards(conn, cfg, overrides, now, youtube=youtube)
     data: dict[str, Any] = {
         "generated": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "caracole": __version__,
         "fold": {c: fold(c) for c in _TRANSLITERATED},
         "songs": songs,
         "icons": page_icons(cfg.cache_dir),  # each source's name, badge and inlined icon (icons.py)

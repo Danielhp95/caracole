@@ -1,4 +1,4 @@
-{"corpus":"web/api_search","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"web/api_search","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["GET","/api/search?q=&box=corpus"],"fixture":"ug","fn":"caracole.web.app.WebApp.handle","kw":{},"out":{"json":{"index":[],"library":[],"query":"","short":true},"status":200}}
 {"args":["GET","/api/search?q=+%E2%80%94+&box=corpus"],"fixture":"ug","fn":"caracole.web.app.WebApp.handle","kw":{},"out":{"json":{"index":[],"library":[],"query":"—","short":true},"status":200}}
 {"args":["GET","/api/search?q=a&box=corpus"],"fixture":"ug","fn":"caracole.web.app.WebApp.handle","kw":{},"out":{"json":{"index":[],"library":[],"query":"a","short":true},"status":200}}

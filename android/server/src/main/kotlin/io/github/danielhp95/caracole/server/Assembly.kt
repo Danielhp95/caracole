@@ -182,7 +182,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val queue: JobQueue
     private val store = LibraryStore(deps.libraryDir, File(deps.stateDir, AudioStore.FOLDER),
                                      YouTubeAudio.folder(File(deps.stateDir, "cache")))
-    private val cards = PhonePageData(MirrorPageData(deps.mirror), store)
+    private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version))
 
     /** The pages the phone makes itself (milestone 5). */
     val render: PhoneRender = render ?: PhoneRender(deps.database, deps.libraryDir, deps.mirror, deps.version)

@@ -287,6 +287,10 @@ It is rows.js's, shared by both pages:
   - a removal that fails puts the line back with its reason, its card closed, to open again;
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
+- **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
+  caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
+  the phone's page the app's version, PhonePageData's, never the mirror's computer's); a page an older caracole wrote
+  names none: "Updated by caracole 4 Dec, 10:43." (test_library_dates.py).
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card

@@ -57,6 +57,16 @@
                     android:maxLines="1"
                     android:minHeight="48dp" />
 
+                <!-- What the last sync learned of the computer at this address (KnownComputer): "Desk · caracole
+                     0.9.9", "Desk · an older caracole"; none before a sync, or for another address. -->
+                <TextView
+                    android:id="@+id/computer_known"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textIsSelectable="true"
+                    android:visibility="gone" />
+
                 <!-- Sync: the library page's sync sheet for that address, which says whether a caracole answers
                      there. With no address, why nothing opens is said under it. -->
                 <Button
@@ -382,6 +392,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </LinearLayout>
+
+            <!-- The screen's foot: this app's version ("caracole 0.9.9", a debug build's whole versionName), quiet and
+                 selectable, to copy into a bug report. -->
+            <TextView
+                android:id="@+id/app_version"
+                style="@style/Hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_horizontal"
+                android:minHeight="48dp"
+                android:textIsSelectable="true" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

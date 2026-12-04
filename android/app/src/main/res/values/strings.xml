@@ -23,6 +23,8 @@
     <string name="card_library">Your library</string>
     <string name="sync_no_address">Type the computer\'s address first.</string>
     <string name="address_label">Computer\'s address</string>
+    <!-- Settings' foot: this app's version, selectable, to copy into a bug report. -->
+    <string name="app_version">caracole %1$s</string>
     <string name="address_hint">http://192.168.1.20:8737</string>
     <string name="storage">The computer\'s pages on the phone · %1$s</string>
     <string name="wifi_sync">Sync on Wi-Fi</string>

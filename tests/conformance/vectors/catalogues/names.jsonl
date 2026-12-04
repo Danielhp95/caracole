@@ -1,4 +1,4 @@
-{"corpus":"catalogues/names","header":true,"made_by":"tests/test_conformance_catalogues.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"catalogues/names","header":true,"made_by":"tests/test_conformance_catalogues.py","versions":{"caracole":"0.9.9","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"at":"2026-11-24T03:12:00Z","name":"indexes-s17-20261124T0312Z.sqlite.gz","schema":17}
 {"at":"2026-11-03T03:12:00Z","name":"indexes-s16-20261103T0312Z.sqlite.gz","schema":16}
 {"at":"2000-01-01T00:00:00Z","name":"indexes-s1-20000101T0000Z.sqlite.gz","schema":1}
