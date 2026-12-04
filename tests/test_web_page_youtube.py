@@ -1,6 +1,6 @@
 """A sheet from a YouTube video, asked for on the library page caracole serve serves, in a real browser.
 
-A song with no human sheet has Sheet from a YouTube video under its line's "⋯": the video's address and Make the
+A song not ignored has Sheet from a YouTube video under its line's "⋯": the video's address and Make the
 sheet, which posts ``POST /youtube`` with the song, in place, its line then saying how the job goes, its stages as
 steps. The request form has a YouTube video field, whose request makes the sheet in place of a lookup. Where this
 caracole makes no such sheet, the card and the form say why, and offer nothing. A real ``caracole serve`` serves
@@ -257,6 +257,47 @@ def test_a_songs_card_makes_its_sheet_from_the_video_pasted_and_its_line_follows
     assert browser.js(f"document.querySelector({form})") is None
     assert sheet.ran == [("youtube", "--sheet", "--progress", f"--url=https://www.youtube.com/watch?v={VIKINGOS}",
                           "--song=Nick Cani - Vikingos veganos")]
+
+
+def test_a_song_with_a_sheet_makes_auto_chords_beside_it_after_its_own_tiles(able, live, sheet, browser):
+    # The owner's widening of 2026-12-04: a song that has a sheet offers its auto chords too, in words of their own,
+    # the row after the song's own tiles (the sheets a song has stay the top of its card).
+    from test_render_all import human_sheet
+
+    base, posted = live
+    conn = db.connect(able.db_path)
+    try:
+        song = add_song(conn, "Nick Cani", "Vikingos veganos")
+        human_sheet(conn, able, song)
+        conn.commit()
+    finally:
+        conn.close()
+    browser.open(base)
+    opened(browser, song)
+    card = cards.open_card(browser, line(song))
+    opener = json.dumps(card + " button.make-open")
+    assert browser.wait(f"document.querySelector({opener}) !== null")
+    assert browser.js(f"document.querySelector({opener}).textContent") == (
+        "Make auto chordsBeside its sheet, from a YouTube video or an audio file")
+    # After the tiles: its card's parts in order, the tiles before the row.
+    order = browser.js(f"(() => {{ const c = document.querySelector({json.dumps(card)}); "
+                       "const t = c.querySelector('.tiles'), m = c.querySelector('div.make-sheet'); "
+                       "return Boolean(t && m && (t.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); "
+                       "})()")
+    assert order is True
+    cards.make_sheet(browser, card)
+    dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
+    assert browser.js(f"{dialog}.querySelector('h2').textContent") == "Auto chords for Vikingos veganos"
+    assert browser.js(f"{dialog}.querySelector('form.youtube-sheet button[type=submit]').textContent") == (
+        "Make auto chords")
+    assert browser.js(f"{dialog}.querySelector('form.audio-sheet button').textContent") == "Choose an audio file"
+    assert browser.js(f"{dialog}.querySelector('.make-hint').textContent") == (
+        "Chords from the audio, lyrics from the lyrics sites. A few minutes.")
+    browser.type(PASTED)
+    browser.click(card + ' form.youtube-sheet button[type="submit"]')
+    path, fields = posted.next(0)
+    assert (path, fields) == ("/youtube", {"csrf": "tok", "song": str(song.id), "identity": song.key,
+                                           "youtube": PASTED})
 
 
 SITES_FIRST = "Chords from the audio, lyrics from the lyrics sites, else heard from the audio. A few minutes."

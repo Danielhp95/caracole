@@ -243,19 +243,21 @@ def test_an_upload_that_isnt_staged_is_refused(able, queue, upload_id, status):
     assert queue.snapshot() == [] and not able.wanted_file.exists()
 
 
-def test_an_ignored_song_or_one_with_a_sheet_is_refused(able, queue, conn):
+def test_an_ignored_song_is_refused_and_one_with_a_sheet_is_not(able, queue, conn):
     app = app_for(able, queue)
-    song = add_song(conn, *NICK)
-    keep_human_sheet(conn, able, song)
     up = answer(upload(app, audio("MP3")))["upload"]
-    for fields in ({"song": str(song.id)}, {"artist": NICK[0], "title": NICK[1]}):
-        response = post(app, {"upload": up} | fields)
-        assert response.status == 409 and answer(response) == {"error": f"{song.display} already has a sheet."}
     other = add_song(conn, "Nick Cani", "Ignorada")
+    able.overrides_file.parent.mkdir(parents=True, exist_ok=True)
     able.overrides_file.write_text('[ignore]\nsongs = ["Nick Cani - Ignorada"]\n', encoding="utf-8")
     response = post(app, {"upload": up, "song": str(other.id)})
     assert response.status == 409 and "ignored" in answer(response)["error"]
     assert queue.snapshot() == []
+    # A human sheet is no refusal since the owner's choice of 2026-12-04: its auto sheet is made beside it.
+    song = add_song(conn, *NICK)
+    keep_human_sheet(conn, able, song)
+    response = post(app, {"upload": up, "song": str(song.id), "identity": song.key})
+    assert response.status == 200, answer(response)
+    assert len(queue.snapshot()) == 1
 
 
 def test_a_second_ask_while_one_waits_is_that_one(able, queue):

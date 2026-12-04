@@ -17,7 +17,7 @@ import httpx
 import pytest
 from conftest import add_song, subprocess_pythonpath
 from helpers.audio_files import audio, write
-from test_youtube_sheet import keep_human_sheet, record
+from test_youtube_sheet import record
 from typer.testing import CliRunner
 
 import caracole.youtube_fetch as yf
@@ -176,16 +176,19 @@ def test_a_sites_wait_exits_0(tmp_path, config, conn, lrclib, models, monkeypatc
 # --- exit 1 ------------------------------------------------------------------------------------------------------
 
 
-def test_a_song_with_a_human_sheet_is_refused_and_exits_1(tmp_path, config, conn, lrclib, models):
+@pytest.mark.slow
+def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it(tmp_path, config, conn, lrclib, models):
+    # The owner's widening of 2026-12-04: no refusal for a human sheet; the auto sheet is made beside it.
+    from test_render_all import human_sheet
+
     cfg = load_config(config, env={})
-    keep_human_sheet(conn, cfg, add_song(conn, "Nick Cani", "Vikingos veganos"))
+    human_sheet(conn, cfg, add_song(conn, "Nick Cani", "Vikingos veganos"))
     given = write(tmp_path / "mine" / "track.wav", "WAV", 200.0)
     result = invoke(config, str(given), "--song", "Nick Cani - Vikingos veganos")
-    assert result.exit_code == 1, result.output
-    assert result.output.splitlines()[-1] == "No sheet made: Nick Cani - Vikingos veganos already has a sheet."
-    assert kept_files(tmp_path) == [] and models == [] and lrclib.requests == []
-    assert "Nick Cani" not in ((tmp_path / "lib" / "wanted.txt").read_text(encoding="utf-8")
-                               if (tmp_path / "lib" / "wanted.txt").exists() else "")
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[-1].startswith("Done in "), result.output
+    folder = tmp_path / "lib" / "Nick Cani" / "Vikingos veganos"
+    assert (folder / "sheet.txt").is_file() and (folder / "sheet (auto).txt").is_file()
 
 
 @pytest.mark.slow

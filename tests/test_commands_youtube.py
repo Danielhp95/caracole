@@ -637,20 +637,24 @@ def test_sheet_hears_the_words_no_site_has_before_the_chords_and_exits_0(tmp_pat
     assert lines[-1].startswith("Done in "), lines
 
 
-def test_sheet_refuses_a_song_with_a_human_sheet_and_exits_1(tmp_path, fake, conn, sheet_sites):
-    from caracole.library import keep_file
-    from caracole.versions import upsert_version
+def test_sheet_makes_the_auto_sheet_of_a_song_with_a_human_sheet_beside_it(tmp_path, fake, conn, sheet_sites):
+    # The owner's widening of 2026-12-04: the video's auto sheet beside the human one, which stays the song's sheet.
+    from test_render_all import human_sheet
+    from test_youtube_sheet import wav
 
-    chordpro, audio, _ = sheet_sites
-    song = add_song(conn, "Nick Cani", "Vikingos veganos")
-    v = upsert_version(conn, provider="ug", tab_id="1", song_id=song.id, slot="sheet", kind="chords", rating=5,
-                       votes=9, version=1, label=None, url="u", raw={}, now="x")
-    keep_file(conn, tmp_path / "lib", song=song, version_id=v, name="sheet.txt", data=b"[C]x", rank=1)
+    chordpro, _, _ = sheet_sites
+    from caracole.config import load_config
+
+    cfg = load_config(write_config(tmp_path, fake, chordpro=chordpro), env={})
+    human_sheet(conn, cfg, add_song(conn, "Nick Cani", "Vikingos veganos"))
+    audio = wav(tmp_path / "audio" / "a-minute.wav", 60.0)
+    fake.video(VIKINGOS, "Vikingos veganos", "HyperFanes", 60, ext="wav", copy=str(audio))
     result = invoke(write_config(tmp_path, fake, chordpro=chordpro), "--song", "Nick Cani - Vikingos veganos",
                     "--url", f"https://youtu.be/{VIKINGOS}", "--sheet")
-    assert result.exit_code == 1
-    assert "No sheet made: Nick Cani - Vikingos veganos already has a sheet." in result.output
-    assert fake.argvs() == []
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[-1].startswith("Done in "), result.output
+    folder = cfg.library_dir / "Nick Cani" / "Vikingos veganos"
+    assert (folder / "sheet.txt").is_file() and (folder / "sheet (auto).txt").is_file()
 
 
 def test_sheet_without_auto_chords_asks_nothing_and_exits_1(tmp_path, fake, conn, sheet_sites, monkeypatch):

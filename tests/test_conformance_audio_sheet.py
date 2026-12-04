@@ -5,8 +5,9 @@
 ``STEPS``, youtube_sheet.py's ``HOLDS`` and ``SITES_ANSWERED``, and every word of the job the phone says as the computer
 does, by its constant: audio_sheet.py's (``SAME_FILE``, ``KEPT_AS``, ``REPLACES``, ``GIVEN_BEFORE``, ``CANT_KEEP``,
 ``THE_UPLOAD``), transcript.py's ``PICKED_NONE`` and ``PICKED_UNREAD`` (the phone's lyrics routes'), lyrics_pick.py's
-``PHONE_NOT_HERE`` and ``PHONE_NOT_DOWNLOADED`` (the phone's pick), youtube_sheet.py's (``IGNORED``, ``HAS_SHEET``,
-``IN_BOOK``, ``NOT_OFFERED``, ``NOT_HERE``, ``NO_AUDIO``), transcript.py's (``PHONE``, ``LYRICS_ARE``),
+``PHONE_NOT_HERE`` and ``PHONE_NOT_DOWNLOADED`` (the phone's pick), youtube_sheet.py's (``IGNORED``,
+``HAS_SHEET``, the phone's lyrics pick's, ``IN_BOOK``, ``NOT_OFFERED``, ``NOT_HERE``, ``NO_AUDIO``), transcript.py's
+(``PHONE``, ``LYRICS_ARE``, ``HUMAN``: the vocals' skip of a song with a human sheet whose lyrics a site gave),
 transcribe_job.py's ``NO_VOCALS``, staged.py's (``LEFT`` with ``StagedRun.MAKING``, ``BUG``, ``UP_TO_DATE``,
 ``NO_SHEET``, ``RELAY_FAILED``) and commands/audio.py's (``NO_CHORDS``, ``REFUSED``).
 
@@ -109,7 +110,7 @@ def audio_sheet_json() -> str:
         "ignored": youtube_sheet.IGNORED, "has_sheet": youtube_sheet.HAS_SHEET, "in_book": youtube_sheet.IN_BOOK,
         "not_offered": youtube_sheet.NOT_OFFERED, "not_here": youtube_sheet.NOT_HERE,
         "no_audio": youtube_sheet.NO_AUDIO,
-        "phone": transcript.PHONE, "lyrics_are": transcript.LYRICS_ARE, "no_vocals": transcribe_job.NO_VOCALS,
+        "phone": transcript.PHONE, "lyrics_are": transcript.LYRICS_ARE, "human": transcript.HUMAN, "no_vocals": transcribe_job.NO_VOCALS,
         "picked_none": transcript.PICKED_NONE, "picked_unread": transcript.PICKED_UNREAD,
         "phone_not_here": lyrics_pick.PHONE_NOT_HERE, "phone_not_downloaded": lyrics_pick.PHONE_NOT_DOWNLOADED,
         "left": staged.LEFT, "making": staged.StagedRun.MAKING, "bug": staged.BUG, "up_to_date": staged.UP_TO_DATE,
@@ -425,7 +426,7 @@ def human_sheet(tmp: Path) -> dict[str, Any]:
     keep_file(w.conn, w.cfg.library_dir, song=song, version_id=vid, name="sheet.txt", data=b"[ch]G[/ch]\nHi", rank=1)
     w.conn.execute("UPDATE files SET created_at = ?", (STAMP,))
     up = staged(w)
-    return job(w, "a song with a human sheet: refused, nothing kept", up, lake_sites())
+    return job(w, "a song with a human sheet: its auto sheet made beside it", up, lake_sites())
 
 
 def again_done(tmp: Path) -> dict[str, Any]:
@@ -555,7 +556,10 @@ def test_the_cases_come_to_what_they_say(made):
     assert none["vocals"] == ["skipped", f"not transcribed here: {transcript.PHONE}"]
     assert none["chords"] == ["done", "chords only, no lyrics"]
     assert _ends(by["an ignored song"])["song"][0] == "failed"
-    assert _ends(by["a song with a human sheet"])["song"] == ["failed", "Calla Lake - River Road already has a sheet"]
+    beside = by["a song with a human sheet"]  # no refusal since the owner's choice of 2026-12-04
+    assert _ends(beside)["song"][0] == "done" and _ends(beside)["chords"] == ["done", "chords over the lyrics"]
+    readable = [e[1] for e in beside["out"]["result"]["progress"] if e[0] == "readable"]
+    assert readable[-1]["sheet"].endswith("/sheet (auto).txt")  # the sheet it made, never the human one
     again = _ends(by["the same job again once it was done"])
     assert again["audio"] == ["done", "has this file's audio already"]
     assert again["chords"][1].startswith("up to date: ")

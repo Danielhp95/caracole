@@ -227,12 +227,15 @@ def kept_sheet(conn, song):
     return next((kept[n] for n in SHEET_FILE_NAMES if n in kept), None)
 
 
-def readable_files(conn, library_dir: Path, song) -> dict[str, str]:
+def readable_files(conn, library_dir: Path, song, *, auto: bool = False) -> dict[str, str]:
     """Where the song's sheet can be read, as paths in the library: ``sheet`` (its text), and ``pdf`` and
-    ``viewer`` (render's HTML viewer) when they are there. Empty without a kept sheet."""
-    from caracole.library import song_dir
+    ``viewer`` (render's HTML viewer) when they are there. Empty without a kept sheet. ``auto``: its auto sheet's,
+    whatever human sheet it has (a staged job's, which made it)."""
+    from caracole.library import kept_files, song_dir
+    from caracole.songs import AUTO_SHEET
 
-    kept = kept_sheet(conn, song)
+    kept = (next((f for f in kept_files(conn, song.id) if f.name == AUTO_SHEET), None) if auto
+            else kept_sheet(conn, song))
     if kept is None:
         return {}
     folder, base, stem = song_dir(library_dir, song), Path(kept.path).parent, Path(kept.name).stem

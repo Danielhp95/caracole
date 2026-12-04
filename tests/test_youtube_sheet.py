@@ -35,7 +35,7 @@ from caracole.db import kv_get
 from caracole.config import AutochordsConfig
 from caracole.get import Progress
 from caracole.health import get_state, is_cooling
-from caracole.library import keep_file, song_dir
+from caracole.library import keep_file, kept_files, song_dir
 from caracole.overrides import load_overrides
 from caracole.songs import find_song, get_song, update_song
 from caracole.versions import upsert_version
@@ -350,7 +350,6 @@ def keep_human_sheet(conn, cfg, song):
 
 
 @pytest.mark.parametrize("case,said", [
-    ("human", "already has a sheet"),
     ("ignored", "is ignored (overrides.toml)"),
     ("purchase", "has its own audio (bought or given); auto-chords uses that"),
     ("given", "has its own audio (bought or given); auto-chords uses that"),
@@ -360,9 +359,7 @@ def test_a_song_youtube_isnt_for_is_refused_and_youtube_is_asked_nothing(setup, 
     from helpers.audio_files import given
 
     song = add_song(conn, "Nick Cani", "Vikingos veganos")
-    if case == "human":
-        keep_human_sheet(conn, setup, song)
-    elif case == "ignored":
+    if case == "ignored":
         setup.overrides_file.parent.mkdir(parents=True, exist_ok=True)
         setup.overrides_file.write_text('[ignore]\nsongs = ["Nick Cani - Vikingos veganos"]\n', encoding="utf-8")
     elif case == "given":  # an audio file you gave it (audio_store.py)
@@ -469,31 +466,67 @@ def test_a_song_removed_as_the_models_let_a_lookup_go_first_ends_the_sheet_as_a_
     assert not (setup.library_dir / "Nick Cani" / "Vikingos veganos" / "sheet (auto).txt").exists()
 
 
-@pytest.mark.parametrize("earlier", [False, True], ids=["no auto sheet before", "an auto sheet before"])
-def test_a_human_sheet_kept_as_the_models_let_a_lookup_go_first_ends_the_sheet_as_a_refusal(setup, conn, fake, sites,
-                                                                                         tmp_path, monkeypatch,
-                                                                                         earlier):
-    # Meanwhile a terminal's `caracole get` kept UG's chords: auto-chords would skip the song, which is no failure of
-    # the sheet's ("made no sheet") nor, over an earlier auto sheet, a Ready. The sheet ends there, a refusal.
+def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it_and_nothing_by_itself_follows(
+        setup, conn, fake, sites, tmp_path):
+    # The owner's widening of 2026-12-04: a sheet from a video the owner chose is made for any song not ignored. The
+    # human sheet stays the song's sheet; the auto sheet is made beside it, its own page; the nightly passes (YouTube's
+    # and auto-chords') still pass over the song.
+    from caracole.autochords.run import autochords_pending
+    from caracole.get import kept_sheet
+
+    from test_render_all import human_sheet
+
+    song = add_song(conn, "Nick Cani", "Vikingos veganos")
+    human_sheet(conn, setup, song)
+    sheet = (song_dir(setup.library_dir, song) / "sheet.txt").read_bytes()
     vikingos(fake, tmp_path)
-    if earlier:
+    result, heard = make(setup)
+    assert result.ok, result
+    ends = heard.ends()
+    assert ends["song"][0] == "done" and ends["audio"][0] == "done"
+    assert ends["chords"] == ("done", "chords over the lyrics")
+    folder = song_dir(setup.library_dir, get_song(conn, song.id))
+    assert (folder / "sheet.txt").read_bytes() == sheet and (folder / "sheet.html").is_file()
+    assert (folder / "sheet (auto).txt").is_file() and (folder / "sheet (auto).html").is_file()
+    files = [e[1] for e in heard.events if e[0] == "files"]
+    assert files[-1]["sheet"] == "Nick Cani/Vikingos veganos/sheet (auto).txt"  # the sheet it made, never the other
+    assert files[-1]["viewer"] == "Nick Cani/Vikingos veganos/sheet (auto).html"
+    assert kept_sheet(conn, get_song(conn, song.id)).name == "sheet.txt"  # still the song's sheet
+    # Nothing caracole does by itself is widened: the nightly YouTube step and auto-chords pass leave it alone.
+    assert yf.songs_for_youtube(conn, load_overrides(setup.overrides_file), NOW) == []
+    stats = autochords_pending(conn, setup, recognizer=Recognizer(), beats_fn=beats, now=NOW)
+    assert stats.generated == 0
+
+
+@pytest.mark.parametrize("earlier", [False, True], ids=["no auto sheet before", "an auto sheet before"])
+def test_a_human_sheet_kept_as_the_models_let_a_lookup_go_first_is_no_refusal(setup, conn, fake, sites, tmp_path,
+                                                                            monkeypatch, earlier):
+    # Meanwhile a terminal's `caracole get` kept UG's chords: the auto sheet is made beside it all the same, the
+    # owner's ask (2026-12-04), the human sheet the song's sheet.
+    from test_render_all import human_sheet
+
+    vikingos(fake, tmp_path)
+    other = "oNOFfl3Hx3s"
+    if earlier:  # its auto sheet made before, and now another video: the models hear it
         assert make(setup)[0].ok
+        fake.video(other, "Vikingos veganos (en directo)", "Nick Cani", 200.0, ext="wav",
+                   copy=str(tmp_path / "audio" / "vikingos.wav"))
     monkeypatch.setattr(_common, "_handoffs", _common.handoffs())  # put back as it was after the test
 
     def hand_over(cfg_, conn_=None) -> bool:
         _common._handoffs += 1
-        keep_human_sheet(conn_, cfg_, find_song(conn_, result_key(conn_)))
+        song = find_song(conn_, result_key(conn_))
+        if not any(f.name == "sheet.txt" for f in kept_files(conn_, song.id)):
+            human_sheet(conn_, cfg_, song)
         return True
 
     monkeypatch.setattr(_common, "hand_over", hand_over)
-    recognizer = Recognizer()
-    result, heard = make(setup, recognizer=recognizer)
-    assert result.bug is None and result.failed is None
-    assert result.refused == "Nick Cani - Vikingos veganos already has a sheet"
+    result, heard = make(setup, url=f"https://youtu.be/{other}" if earlier else PASTED)
+    assert result.ok and result.refused is None, result
     ends = heard.ends()
-    assert ends["song"] == ("failed", result.refused)
-    assert [ends[name][0] for name in ("chords", "pdf", "pages")] == ["skipped"] * 3
-    assert recognizer.calls == []
+    assert [ends[name][0] for name in ("chords", "pdf", "pages")] == ["done"] * 3
+    folder = song_dir(setup.library_dir, find_song(conn, result_key(conn)))
+    assert (folder / "sheet.txt").is_file() and (folder / "sheet (auto).txt").is_file()
 
 
 def test_the_audio_it_has_is_not_asked_for_again(setup, conn, fake, sites, tmp_path):

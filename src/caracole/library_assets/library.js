@@ -518,8 +518,9 @@
     return form;
   };
   // A sheet from a YouTube video (web/youtube_routes.py), in a song's Make a sheet (``makeSheet``), served: for a song
-  // with no human sheet, not ignored and with no purchase linked (the data's ``youtubeSheet``), the video's address and
-  // Make sheet (POST /youtube with the song: caracole youtube --sheet, its audio, its lyrics, its chords, its PDF),
+  // not ignored and with no purchase linked (the data's ``youtubeSheet``; a human sheet no matter since the owner's
+  // choice of 2026-12-04, the auto sheet made beside it), the video's address and Make sheet, or Make auto chords
+  // beside a sheet (POST /youtube with the song: caracole youtube --sheet, its audio, its lyrics, its chords, its PDF),
   // which posts in place, the song's line then saying how it goes; none while a request of the song waits or runs.
   // Where this caracole makes none (``server.youtube``: no auto-chords, no model files, no yt-dlp, or YouTube off),
   // none: the request form says why, once, rather than every card of a song with no sheet. ``row``: its Make a sheet,
@@ -531,7 +532,7 @@
     const asked = jobOfSong(id);
     return !(removing.has(id) || busy.has(id) || (asked && isActive(asked)));
   };
-  const youtubeSheet = (s, row, before) => {
+  const youtubeSheet = (s, row, before, beside) => {
     const form = songForm("youtube-sheet", "/youtube", s);
     const label = el("label", "f");
     label.appendChild(el("span", null, "From a YouTube video"));
@@ -544,18 +545,19 @@
     field.setAttribute("inputmode", "url");
     field.placeholder = "Paste a YouTube link";
     label.appendChild(field);
-    const go = el("button", "btn primary", "Make sheet");
+    const go = el("button", "btn primary", beside ? "Make auto chords" : "Make sheet");
     go.type = "submit";
-    go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
-      " from this video");
+    go.setAttribute("aria-label", (beside ? "Make auto chords of " : "Make the sheet of ") + String(s.title) +
+      " by " + String(s.artist) + " from this video");
     form.append(label, go);
     postInPlace(form, go, s, null, row, before);
     return form;
   };
   // A sheet from an audio file of yours (web/audio_routes.py), served where this caracole makes chords
   // (``server.audio.ok``): the bar's "+" and a dropped file (below, ``openAudio``), and in a song's Make a sheet,
-  // under From a YouTube video, Choose an audio file for a song not ignored and with no human sheet, read from what its
-  // card carries (a purchase or YouTube's audio is no matter: the file replaces it). It closes Make a sheet's dialog
+  // under From a YouTube video, Choose an audio file for a song not ignored, read from what its card carries (a purchase
+  // or YouTube's audio is no matter: the file replaces it; nor a human sheet, the auto sheet made beside it, the owner's
+  // choice of 2026-12-04). It closes Make a sheet's dialog
   // (``before``, which gives the opener back) and opens the file chooser for that song, then the "+"'s dialog, the
   // song's names shown and not to edit; its Make sheet posts this form (POST /audio with the song, its identity and the
   // upload's id) in place, the song's line then saying how it goes.
@@ -563,21 +565,21 @@
     ? server.audio : null;
   let openAudio = null;  // (song, form): the chooser for a song's card; set once the dialog is made
   const HUMAN = ["sheet.txt", "sheet.pdf"];
+  const hasSheet = (s) => listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0);  // a human sheet of its own
   const offersFile = (s) => {
     if (!AUDIO || !openAudio || s.status === "ignored") return false;
-    if (listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0)) return false;
     const id = Number(s.id);
     const asked = jobOfSong(id);
     return !(removing.has(id) || busy.has(id) || (asked && isActive(asked)));
   };
-  const audioSheet = (s, row, before) => {
+  const audioSheet = (s, row, before, beside) => {
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
     const go = el("button", "btn", "Choose an audio file");
     go.prepend(glyph("score"));
     go.type = "button";
-    go.setAttribute("aria-label", "Make the sheet of " + String(s.title) + " by " + String(s.artist) +
-      " from an audio file");
+    go.setAttribute("aria-label", (beside ? "Make auto chords of " : "Make the sheet of ") + String(s.title) +
+      " by " + String(s.artist) + " from an audio file");
     go.addEventListener("click", () => openAudio(s, form, before()));
     form.appendChild(go);
     postInPlace(form, go, s, null, row);
@@ -588,7 +590,10 @@
   // dialog (``dialog.audio-sheet.make-sheet``: a sheet from the bottom on a phone, a box from 720 px, as the "+"'s)
   // holding the video's field and Make sheet, "or", Choose an audio file, and what the sheet is made of. It is a step of
   // the page's history while it is open (``{ make: 1 }``, with search's marker in search mode), so Back closes it, as
-  // ×, Escape and a form sent do. In the card, so that each form's line is its song's (``itemOf``).
+  // ×, Escape and a form sent do. In the card, so that each form's line is its song's (``itemOf``). A song that has a
+  // sheet (``hasSheet``) gets its auto chords beside it (the owner's choice of 2026-12-04): the row Make auto chords,
+  // its line "Beside its sheet, from …", the dialog "Auto chords for <title>", its button Make auto chords; after the
+  // song's own tiles, as every song's row is (cardFor).
   let makingSheet = null;  // the dialog open, {dialog, close}: popstate closes it
   const sheetWords = () => {
     // The lyrics heard from the audio only where a sheet hears them (``server.transcribe.hears``: this caracole
@@ -602,6 +607,8 @@
   const makeSheet = (s) => {
     const video = offersVideo(s), file = offersFile(s);
     if (!video && !file) return null;
+    const beside = hasSheet(s);
+    const from = video && file ? "a YouTube video or an audio file" : video ? "a YouTube video" : "an audio file";
     const row = el("div", "make-sheet");
     const open = el("button", "make-open");
     open.type = "button";
@@ -610,11 +617,11 @@
     plus.setAttribute("aria-hidden", "true");
     plus.appendChild(glyph("plus"));
     const words = el("span", "make-words");
-    words.append(el("span", "make-name", "Make a sheet"), el("span", "make-from", video && file
-      ? "From a YouTube video or an audio file" : video ? "From a YouTube video" : "From an audio file"));
+    words.append(el("span", "make-name", beside ? "Make auto chords" : "Make a sheet"),
+      el("span", "make-from", beside ? "Beside its sheet, from " + from : "From " + from));
     open.append(plus, words);
     const dialog = el("dialog", "audio-sheet make-sheet");
-    const head = el("h2", "audio-head", "Make the sheet of " + String(s.title));
+    const head = el("h2", "audio-head", (beside ? "Auto chords for " : "Make the sheet of ") + String(s.title));
     head.id = "make-head-" + Number(s.id);
     dialog.setAttribute("aria-labelledby", head.id);
     const shut = el("button", "make-close");
@@ -636,9 +643,9 @@
       if (back) history.back();
       return open;
     };
-    if (video) body.appendChild(youtubeSheet(s, row, () => close(false)));
+    if (video) body.appendChild(youtubeSheet(s, row, () => close(false), beside));
     if (video && file) body.appendChild(el("p", "make-or", "or"));
-    if (file) body.appendChild(audioSheet(s, row, () => close(false)));
+    if (file) body.appendChild(audioSheet(s, row, () => close(false), beside));
     body.appendChild(el("p", "hint make-hint", sheetWords()));
     open.addEventListener("click", () => {
       if (dialog.open || !dialog.isConnected) return;
@@ -1012,9 +1019,9 @@
   const offersTranscription = (id) => transcribable.has(Number(id)) && freeToAsk(id);
   const transcribing = (id) => transcribable.delete(Number(id));
   const offeredAny = (id) => transcribable.has(id) || nothingHeard.has(id) || saidUnsung.has(id) || unsung.has(id);
-  // A song that may be offered one once its job is over: its lyrics missing, and a sheet from YouTube for it (no human
-  // sheet, not ignored, no purchase: its card's ``youtubeSheet``), or an auto sheet (a purchase's), as a sheet from a
-  // video or a transcription leaves it.
+  // A song that may be offered one once its job is over: its lyrics missing, and a sheet from YouTube for it (not
+  // ignored, no purchase: its card's ``youtubeSheet``), or an auto sheet (a purchase's), as a sheet from a video or a
+  // transcription leaves it.
   const mayBeOffered = (s) => Boolean(s) && typeof s === "object" && s.lyrics === "missing" &&
     (s.youtubeSheet === true || s.auto === true);
   const songById = (id) => (byIndex.has(Number(id)) ? songs[byIndex.get(Number(id))] : arrived.get(Number(id)) || null);

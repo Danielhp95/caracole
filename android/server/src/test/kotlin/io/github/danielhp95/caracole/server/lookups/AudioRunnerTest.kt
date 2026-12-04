@@ -288,11 +288,10 @@ class AudioRunnerTest {
         assertEquals(JsonPrimitive("river road.m4a"), raw["audio_name"])
     }
 
-    /** The acceptance: a song given a human sheet while the models ran ends the job as a refusal, in the computer's
-     * words, and no auto sheet is kept. The sheet is written from the fake models' own callback: under the yield rule
-     * only another song's lookups run during a yield and no sync or removal runs mid-job, so in practice the guard is
-     * reached only through a re-key or merge another song's lookup makes; it is kept, as the computer's is. */
-    @Test fun aSongGivenAHumanSheetMeanwhileEndsTheJobAsARefusal() {
+    /** The owner's widening of 2026-12-04: a song given a human sheet while the models ran gets its auto sheet beside
+     * it all the same, as the computer's job makes it; the sheet said readable is the auto one, the human sheet staying
+     * the song's sheet. The sheet is written from the fake models' own callback. */
+    @Test fun aSongGivenAHumanSheetMeanwhileGetsItsAutoSheetBesideIt() {
         val phone = phone()
         val models = Models { waiting ->
             phone.database.writeBlocking { db ->
@@ -305,12 +304,14 @@ class AudioRunnerTest {
             waiting()
         }
         val job = run(phone, AudioRunner(phone.parts, models, phone.store, problem = { null }))
-        assertEquals(Job.FAILED, job.state)
+        assertEquals(Job.DONE, job.state, "${job.steps.single().output}")
         val ends = ends(job)
-        assertEquals(Job.FAILED to "$display already has a sheet", ends["song"])
-        assertEquals(Job.SKIPPED to "", ends["chords"])
-        assertEquals("No sheet made: $display already has a sheet.", job.steps.single().output.last().removePrefix("error: "))
-        assertFalse(autoSheet(phone))
+        assertEquals(Job.DONE, ends["song"]?.first)
+        assertEquals(Job.DONE, ends["chords"]?.first)
+        assertTrue(autoSheet(phone))
+        assertEquals("Calla Lake/River Road/sheet (auto).txt", job.files["sheet"])
+        val names = phone.database.read { db -> Kept.keptFiles(db, 1).map { it.name }.toSet() }
+        assertTrue("sheet.txt" in names && "sheet (auto).txt" in names, "$names")
     }
 
     // --- failures told apart -----------------------------------------------------------------------------------------

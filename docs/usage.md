@@ -1526,7 +1526,7 @@ does (see [Audio from YouTube](#audio-from-youtube)). The chords come next, from
 
 | Option | What it does |
 |---|---|
-| `--song "ARTIST - TITLE"` | Takes that song's audio now, even when its search found nothing lately. It refuses a song that has a human sheet, is ignored or has audio of its own (a purchase, or a file you gave it). |
+| `--song "ARTIST - TITLE"` | Takes that song's audio now, even when its search found nothing lately. It refuses a song that has a human sheet, is ignored or has audio of its own (a purchase, or a file you gave it). With `--sheet` a human sheet is no refusal: the auto sheet is made beside it. |
 | `--url URL` | With `--song`. First writes the video under `[youtube]` in overrides.toml, so the song's audio comes from it. |
 | `--none` | With `--song`. Writes `"none"` there and lets go of any audio the song had from YouTube. It asks nothing, so it works with YouTube off, and for a song not in the library yet. |
 | `--sheet` | With `--song`. Does it all now: audio, chords and sheet. See "A sheet from a video, now" under [Audio from YouTube](#audio-from-youtube). |
@@ -1594,9 +1594,10 @@ minutes at most), now:
 
 It needs the flake's `packages.autochords` (auto-chords and its model files; no YouTube, no yt-dlp).
 It exits 0 once the sheet is made, and when a site's block, cooldown, spent budget or error makes
-the lyrics wait. It exits 1 for a song that is ignored or has a human sheet (`No sheet made: …
-already has a sheet.`), for a file caracole doesn't read or auto-chords can't read, and, before it
-reads anything, for a caracole that makes no chords. A removal deletes the song's file in `audio/`.
+the lyrics wait. It exits 1 for a song that is ignored, for a file caracole doesn't read or
+auto-chords can't read, and, before it reads anything, for a caracole that makes no chords. A song
+with a human sheet gets its auto sheet beside it, `sheet (auto).txt` and its own page; the human
+sheet stays the song's sheet. A removal deletes the song's file in `audio/`.
 
 ### When the pages are rewritten
 
@@ -1762,9 +1763,12 @@ one place where caracole asks for pages a site's robots.txt closes.
 
 caracole keeps to these terms:
 
-- It takes audio only for a song with no human sheet: those the buy list would list, or one you
-  name with its video. A purchase in Music/ comes first, and a human sheet found later replaces
-  the auto sheet.
+- By itself it takes audio only for a song with no human sheet: those the buy list would list. A
+  purchase in Music/ comes first, and a human sheet found later replaces the auto sheet. A song you
+  name with its video for a sheet now (`--sheet`, the card's Make a sheet or Make auto chords) may
+  have a human sheet: its auto sheet is made beside it, your choice of 2026-12-04. Nothing caracole
+  does by itself takes more: the nightly step, the phone's own pass and a search's suggested video
+  keep these terms.
 - It takes none for a song whose auto sheet another caracole (the phone) made, since the nightly
   run never makes that sheet again; unless the sheet is chords alone, no lyrics site has the
   words, and words heard here would replace it. By hand, `caracole youtube --song` refuses
@@ -1836,9 +1840,10 @@ model, or `Whisper can't read the audio`) fails its own stage alone and marks no
 the song: the sheet is made with the chords only, and the song's card still offers Transcribe
 the lyrics. It exits 1 when:
 
-- The song has a human sheet, is ignored, has audio of its own (bought or given), or has `"none"`
-  under `[youtube]` and you gave no video. A human sheet kept, or the song ignored, while a lookup
-  went first before the chords counts too.
+- The song is ignored, has audio of its own (bought or given), or has `"none"` under `[youtube]`
+  and you gave no video. The song ignored while a lookup went first before the chords counts too.
+  A song with a human sheet is no refusal: its auto sheet is made beside it, and the human sheet
+  stays its sheet.
 - YouTube won't give the video, or auto-chords can't read the audio.
 - This caracole can't make chords from audio. It says so before it asks anything.
 - Another caracole removed the song meanwhile (`No sheet made: … left the library while its sheet
@@ -3104,10 +3109,13 @@ YouTube not turned off), the request form has a **YouTube video** field. Search 
 Vikingos veganos", press Request, paste `https://www.youtube.com/watch?v=lzN7Thn3FV4`, and
 Request. caracole then makes the sheet from the video instead of a lookup:
 `caracole youtube --sheet --progress` (see A sheet from a video, now, under
-[Audio from YouTube](#audio-from-youtube)). A song you have with no human sheet, not ignored and
-with no purchase linked has **Make a sheet** in its card: it opens a sheet with **From a YouTube
-video** (paste the link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces
-any YouTube audio the song had. ×, Escape or Back close it.
+[Audio from YouTube](#audio-from-youtube)). A song you have, not ignored and with no purchase
+linked, has **Make a sheet** in its card: it opens a sheet with **From a YouTube video** (paste the
+link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces any YouTube
+audio the song had. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
+instead, "Beside its sheet, from a YouTube video or an audio file", after its own tiles: its dialog,
+"Auto chords for …", makes the auto sheet beside the one it has, which stays the song's sheet; the
+card's Auto chords row then opens it.
 
 The line shows a bar of steps: Song, Audio (YouTube), Lyrics, Words, Chords and PDF. Words is the lyrics
 heard from the audio, only when no lyrics site has them and only where this caracole transcribes (the form's
@@ -3123,9 +3131,8 @@ and remakes the sheet with them.
 - **Not made yet**: a block, a cooldown, a spent budget or a network error. Try again.
 - **Failed**: YouTube won't give the video ("can't download this video; try another"), or
   auto-chords can't read the audio.
-- Refused before anything is queued: a song with a human sheet ("… already has a sheet."), an
-  ignored one, one with audio of its own (bought or given), or a link that isn't a YouTube
-  video's.
+- Refused before anything is queued: an ignored song, one with audio of its own (bought or
+  given), or a link that isn't a YouTube video's. A human sheet is no refusal.
 
 One runs at a time per song. Where chords can't be made, the form has no video field and says why
 ("No sheets from YouTube here: auto-chords isn't installed.").
@@ -3134,8 +3141,9 @@ One runs at a time per song. Where chords can't be made, the form has no video f
 
 Where caracole can make chords from audio (`packages.autochords` and its model files; no YouTube, no
 yt-dlp), the search bar has a **+** ("Make a sheet from an audio file"). Press it and choose a file,
-or drop one on the Library. A song you have that isn't ignored and has no human sheet has **Choose
-an audio file** in its card's Make a sheet too, under From a YouTube video, even with a purchase linked.
+or drop one on the Library. A song you have that isn't ignored has **Choose an audio file** in its
+card's Make a sheet (or Make auto chords, beside a sheet it has) too, under From a YouTube video, even
+with a purchase linked.
 
 The dialog shows the upload as it goes ("Uploading “song.mp3” · 3.1 of 8.4 MB"), then the file
 ("song.mp3 · MP3 · 3:18"), Artist and Title filled with the song it names, and "In your library: …"
@@ -3161,8 +3169,8 @@ Audio, Lyrics, Words, Chords and PDF, Audio saying `kept as its audio: MP3, 3:18
 Not made yet read as for a sheet from a YouTube video. One runs at a time per song; asked again
 meanwhile, the one queued is the answer and the second file is deleted.
 
-- Refused before anything is queued: a song with a human sheet ("… already has a sheet.") or an
-  ignored one. A purchase linked is no refusal: the file replaces it as the song's audio.
+- Refused before anything is queued: an ignored song. A purchase linked is no refusal: the file
+  replaces it as the song's audio; nor a human sheet: the auto sheet is made beside it.
 - Refused as it is sent: "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF).",
   "That file is too big: …", "That file is longer than 30 minutes.", "No room to keep it here.".
 - Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.".

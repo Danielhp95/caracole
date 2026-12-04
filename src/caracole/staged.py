@@ -80,6 +80,9 @@ class StagedRun:
     ``now`` the run's time."""
 
     STAGES: tuple[tuple[str, str], ...] = ()
+    # Whether its auto sheet is made beside a human sheet (autochords_pending's ``beside``): a sheet from a YouTube video
+    # or an audio file the owner chose (youtube_sheet.py, audio_sheet.py), never a transcription's or a pick's chords.
+    BESIDE = False
     MAKING = "its sheet was made"  # what the job was doing, for a song that left the library meanwhile
 
     def __init__(self, cfg: Config, progress: Progress, result: StagedResult, *, runner: Callable = subprocess.run,
@@ -129,10 +132,11 @@ class StagedRun:
         self._check_readable()
 
     def _check_readable(self) -> None:
-        """Say the sheet is readable once its auto sheet is kept, and again when its PDF or viewer comes."""
+        """Say the sheet is readable once its auto sheet is kept, and again when its PDF or viewer comes: the auto
+        sheet's files, the one the job made, even beside a human sheet (``BESIDE``)."""
         if self.song is None or self.result.states.get("chords") != "done":
             return
-        files = readable_files(self.conn, self.cfg.library_dir, self.song)
+        files = readable_files(self.conn, self.cfg.library_dir, self.song, auto=True)
         if files and files != self.result.files:
             self.result.files = files
             self.progress.readable(files, self.clock() - self.started)
@@ -229,7 +233,7 @@ class StagedRun:
         if relaid is not None:
             return relaid
         stats = autochords_pending(self.conn, self.cfg, recognizer=self.recognizer, beats_fn=self.beats_fn,
-                                   now=self.now, overrides=self.overrides, only={self.song.id},
+                                   now=self.now, overrides=self.overrides, only={self.song.id}, beside=self.BESIDE,
                                    on_step=lambda said: self._doing("chords", said))
         self._song_again()
         if stats.errors:

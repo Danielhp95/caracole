@@ -57,8 +57,9 @@ import java.util.concurrent.CancellationException
  * same job again past its audio stage): an id that isn't one exits 2, an upload gone 1. Then:
  *
  * - `song`: found by its identity key, or added ([io.github.danielhp95.caracole.core.library.LibraryStore.add], the
- *   file's album and length), get.py's [LookupWords.ADDED]; refused when it is ignored or has a human sheet (an upload
- *   always wins: no audio of its own refuses it), in one write;
+ *   file's album and length), get.py's [LookupWords.ADDED]; refused when it is ignored (an upload always wins: no
+ *   audio of its own refuses it; nor, since the owner's choice of 2026-12-04, a human sheet: the auto sheet is made
+ *   beside it, the human sheet staying the song's sheet), in one write;
  * - `audio`: the staged upload moved into place ([AudioStore.keep]) as the song's audio, "kept as its audio: MP3,
  *   3:18", the file given before named as what it replaces; the same job again goes on by the upload's marker, as
  *   audio_sheet.py's: done whole, "has this file's audio already"; cut off after the move, [AudioStore.adopt]; gone,
@@ -68,8 +69,9 @@ import java.util.concurrent.CancellationException
  *   lookup pace and in get.py's words, where the computer's job asks at the bulk pace in youtube_sheet.py's), asked
  *   with the audio's length (the song's line's, else the file's), in one write;
  * - `vocals` and `words`: skipped, as the phone hears no words: where every lyrics site missed, "not transcribed here:
- *   the phone hears no words" (transcript.PHONE), else the offer's words of the song's lyrics ("not transcribed: its
- *   lyrics are found"); the words "no vocals";
+ *   the phone hears no words" (transcript.PHONE), else the offer's words ("not transcribed: has a human sheet" for a
+ *   song with one, transcript.HUMAN, else of the song's lyrics: "not transcribed: its lyrics are found"); the words
+ *   "no vocals";
  * - `chords`: the lookups queued meanwhile go first, then the song read again and still this job's ([stillOurs]);
  *   a sheet already made of this audio is up to date, or laid out again over its words (Relay.onto) where they
  *   changed; else [ChordModels.hear], holding no write while the models run, its steps said as the stage's running
@@ -85,8 +87,8 @@ import java.util.concurrent.CancellationException
  * Failures, told apart as run.py tells them: audio the phone can't decode ([AudioUnreadable]) fails the chords "audio
  * the phone can't read: …"; the models' setup ([ChordsUnavailable]: missing, their process stopped, too hot, the
  * battery low) fails it in its words; a bug laying out the sheet fails it "a bug in caracole: …"; none records
- * anything against the song, so Try again tries them all again. A refusal (ignored, a human sheet, the song gone or
- * its audio replaced meanwhile) fails the song stage and skips the stages left. The command's last line is the
+ * anything against the song, so Try again tries them all again. A refusal (ignored, the song gone or its audio
+ * replaced meanwhile) fails the song stage and skips the stages left. The command's last line is the
  * computer's ("No sheet made: …." with exit 1, else "Done in N s: …") and its exit status is the computer's: 0 once
  * the sheet is made, or for a site's wait; 1 for a refusal, a failure or a bug.
  */
@@ -314,12 +316,14 @@ class AudioRunner(
             else -> chords.ready()
         }
 
-        /** audio_sheet.py `_unsheeted`'s refusal: [s] ignored (its row, or [overrides]' `ignore`), or with a human
-         * sheet kept, in the audio job's words; null where an auto sheet may be kept over it. The audio job's and the
-         * lyrics pick's check before they keep what the models heard. */
-        fun notOurs(db: Db, s: SongRow, overrides: Overrides): String? = when {
+        /** The refusal of a song whose auto sheet isn't to be kept: [s] ignored (its row, or [overrides]' `ignore`,
+         * audio_sheet.py `_unignored`), or, unless [beside], with a human sheet kept, in the audio job's words; null
+         * where an auto sheet may be kept. The staged jobs' check (StagedSheet: a sheet from an audio file or a video,
+         * [beside], made beside a human sheet since the owner's choice of 2026-12-04) and the lyrics pick's (whose
+         * chords keep to a song with no human sheet, as run.py's) before they keep what the models heard. */
+        fun notOurs(db: Db, s: SongRow, overrides: Overrides, beside: Boolean = false): String? = when {
             s.status == "ignored" || s.key in overrides.ignore -> Words.text("ignored").replace("{display}", s.display)
-            Kept.keptFiles(db, s.id).any { it.name == Versions.SHEET_FILE_NAMES[0] } ->
+            !beside && Kept.keptFiles(db, s.id).any { it.name == Versions.SHEET_FILE_NAMES[0] } ->
                 Words.text("has_sheet").replace("{display}", s.display)
             else -> null
         }

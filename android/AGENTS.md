@@ -1677,9 +1677,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     from this video (the phone-youtube design's §5.2, `SharePage.MAKE`), a form posting the library page's `POST
     /request` with `artist`, `title`, `youtube` and the form token (YouTubeRoutes' `youtube --sheet --url` queued),
     where `YouTubeRoutes.whyNotFromVideo` offers it: the route ready (`Phone.youtubeProblem`, then a cooldown), the
-    names read, the song not ignored, with no human sheet and no audio of its own; first and the page's main button
-    where no site has the song's sheet (`SongLine.sheetOnSites`), else second to Fetch. Otherwise no button and one
-    hint, the route's words ("No sheets from YouTube here: …", "… already has a sheet.", `NO_NAMES`). Nothing
+    names read, the song not ignored and with no audio of its own (a human sheet no matter since the owner's choice
+    of 2026-12-04: the auto sheet made beside it); first and the page's main button where no site has the song's
+    sheet (`SongLine.sheetOnSites`), else second to Fetch. Otherwise no button and one hint, the route's words ("No
+    sheets from YouTube here: …", "… has its own audio …", `NO_NAMES`). Nothing
     downloads before the owner presses it, a share by mistake spends no run; the names come of oEmbed still, the
     page's one request, and Edit's names are the ones the sheet is made under.
 - ShareRoutesTest and SharedLinkTest on the JVM, ShareLinkTest on the device (the WebView's loadUrl of a share and a
@@ -1796,16 +1797,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   here: …", exit 1; the upload read as the command reads it (its staged record, or the kept file its marker names),
   the store's refusal exit 2 (400) or 1, the disk's "can't read the upload: …" exit 1. `--song` is required: the
   routes always give it.
-- song (found or `LibraryStore.add` with the file's album and length, get.py's `ADDED`; refused ignored or with a
-  human sheet), audio (`AudioStore.keep`, `adopt` by the marker, "has this file's audio already" once done), lyrics
+- song (found or `LibraryStore.add` with the file's album and length, get.py's `ADDED`; refused ignored, a human
+  sheet no refusal since the owner's choice of 2026-12-04: the auto sheet made beside it, `AudioRunner.notOurs`'
+  `beside`, the readable files the auto sheet's), audio (`AudioStore.keep`, `adopt` by the marker, "has this file's audio already" once done), lyrics
   (core.lookup's `Lookup.lyrics`: the lookup's three stages alone, LRCLIB and Megalobiz asked with the audio's length,
   `StageContext.length`, at the lookup pace and in get.py's words, where the computer's job asks at the bulk pace in
   youtube_sheet.py's: by design), vocals and words skipped (a site's words or verdict, `SITES_ANSWERED`, in the
-  offer's words, "not transcribed: its lyrics are found"; else, missing or pending after a site's error, "not
+  offer's words, "not transcribed: its lyrics are found", "not transcribed: has a human sheet" for a song with one,
+  `transcript.HUMAN`; else, missing or pending after a site's error, "not
   transcribed here: the phone hears no words", `transcript.PHONE`; "no vocals"),
   chords, pdf and pages (get.py's `NO_PDFS`/`PAGES_MADE`, `LIBRARY_PAGE`, staged.py re-exporting them).
-- chords: the queued lookups go first (`yieldToQueued`), the song read again and still the job's (not ignored, no
-  human sheet, its `audio_path` the file kept, else a refusal that ends the job); a sheet already made of this audio
+- chords: the queued lookups go first (`yieldToQueued`), the song read again and still the job's (not ignored, its
+  `audio_path` the file kept, else a refusal that ends the job; a human sheet kept meanwhile no refusal); a sheet already made of this audio
   is up to date or re-laid (`Relay.onto`); else `ChordModels.hear` holding no write, `yieldToQueued` every second;
   read again; then in one write `SheetHalf.make` and run.py's `_keep` (the song's one auto version, `refreshStatus`,
   info.json, `autochords_mtime` last; info.json failing after the keep fails the stage "the sheet was kept (…), but
@@ -1824,8 +1827,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   stop, its audio kept, no sheet. `ChordModels.forget(audio)`, once the sheet is kept and never before: `:ml`'s
   checkpoints go then (MlChordModels, `forgetHeard`; the sheet kept only once its `autochords_mtime` is written, the
   keep's last write), so a keep that fails leaves them and Try again hears nothing again; `forget` never throws (what
-  letting go throws logged, the folder left); a job refused after a whole hearing (the song got a human sheet
-  meanwhile) never calls it, so its folder waits for the day-old sweep and MlChordModels' entry of it stays for the
+  letting go throws logged, the folder left); a job refused after a whole hearing (the song ignored or its audio
+  replaced meanwhile) never calls it, so its folder waits for the day-old sweep and MlChordModels' entry of it stays for the
   process's life; the start's sweep (`sweepOld`) takes those a day old under the hearings' one turn, none while it is
   held.
 - `ChordModels`, `AudioUnreadable` and `ChordsUnavailable` live in :viewer's viewer.autochords (`:autochords` names
@@ -1898,7 +1901,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - song: found or added (a song by name added with the album and length its request named, `JobSpec.song` read as
   `JobContext.adds`, never the argv, as wanted.txt's line keeps them on the computer: `_the_song(album=,
   duration_ms=)`, so LRCLIB is asked with that length), refused with audio of its own (an upload of `AudioStore`'s, or an `audio_path` that isn't its
-  `youtube:` record's: `_still_ours`) or `[youtube]` "none" with no video given; `--url` noted under `[youtube]`
+  `youtube:` record's: `_still_ours`) or `[youtube]` "none" with no video given, never for a human sheet in a job asked
+  for now (the owner's choice of 2026-12-04: the auto sheet made beside it), an automatic job still refusing any sheet
+  (`HAS_SHEET`, Due.songs' rule); `--url` noted under `[youtube]`
   (`OverrideWriters.addYoutube`, overrides.py's `add_youtube`, vectors/library/overrides_writes.jsonl).
 - audio: `YouTubeAudio.sweep` first; the video's audio kept already, done; the song's auto sheet made here of the
   very video asked for (its version's `raw.youtube.id` the pasted video, else the record's downloaded pick), done in

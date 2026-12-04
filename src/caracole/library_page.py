@@ -192,7 +192,7 @@ no form be sent and nothing be asked.
 
 A sheet from a YouTube video (web/youtube_routes.py): where this caracole makes one (``youtube_fetch.route_problem``,
 the data's ``server.youtube``), the request form has a YouTube video field, whose request makes the song's sheet
-from it in place of a lookup, and a song's card (its ``youtubeSheet``: no human sheet, not ignored, no purchase)
+from it in place of a lookup, and a song's card (its ``youtubeSheet``: not ignored, no purchase)
 has Sheet from a YouTube video under its "⋯" (library.js ``youtubeSheet``), posting ``POST /youtube`` in place;
 elsewhere the form says why in one line, and the cards offer nothing.
 
@@ -220,7 +220,8 @@ served page has it (its LyricsRoutes).
 A sheet from an audio file of yours (web/audio_routes.py): where this caracole makes chords (``audio_member``, the
 data's ``server.audio``), the search bar has a "+" that chooses a file, or takes one dropped on the library, uploads it
 and shows what it names in a dialog, whose Make sheet posts ``POST /audio`` as the request form posts a request; and a
-song's card, not ignored and with no human sheet, has Sheet from an audio file… for that song (library.js). The file
+song's card, not ignored, has Sheet from an audio file… for that song (library.js; beside a human sheet, Make auto
+chords). The file
 on disk and the phone have neither.
 
 Remove stays on the page: one tap and the song's own line says "Removing in 5 s
@@ -1006,8 +1007,9 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
     Pro page of each of its Guitar Pro files, by name (``guitar_pages``). ``ukulele``: its sheet is UG's Ukulele
     Chords version (``ukulele_sheets``), which its sheet's files say. ``autoSheet``: an auto sheet beside its human
     one (``_auto_sheet``), the sheet drawer's auto part. ``purchase``: its audio is a purchase linked from Music/,
-    which auto-chords works from; ``youtubeSheet``, whether a sheet from a YouTube video is for it (no human sheet,
-    not ignored, no purchase: web/youtube_routes.py), which its served card offers.
+    which auto-chords works from; ``youtubeSheet``, whether a sheet from a YouTube video is for it (not ignored, no
+    purchase: web/youtube_routes.py; a human sheet no matter since the owner's choice of 2026-12-04, the auto sheet made
+    beside it), which its served card offers.
     """
     title = clean_title(song.title)
     status = "ignored" if song.key in overrides.ignore else song.status
@@ -1043,7 +1045,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
         "links": links,
         "buy": buy,
         "youtube": None if ignored else youtube,
-        "youtubeSheet": not ignored and not purchase and not human,
+        "youtubeSheet": not ignored and not purchase,
         "lacuerda": _lacuerda_pick(song, overrides, status),
         "lacuerdaVersions": lacuerda or [],
         "lacuerdaSheet": _lacuerda_sheet(song, overrides, status, origins or {},

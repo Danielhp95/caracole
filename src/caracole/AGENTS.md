@@ -339,8 +339,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     (`SITES_ANSWERED`) said first, whatever this caracole can do, the controller's ruling of 2026-11-25 (on a
     caracole that can't transcribe, a sheet whose lyrics were found would read as a fault); `make_sheet(hears=)` True
     passes over the setting and the machine (tests), False is off. After each hand-over the song still one for YouTube
-    (`_still_ours`: `_unsheeted`, not ignored and no human sheet, and no audio of its own, bought or given, else a
-    refusal) and still offered (else that stage skipped, the chords over the lyrics a lookup found).
+    (`_still_ours`: `_unignored`, and no audio of its own, bought or given, else a refusal; a human sheet no refusal
+    since the owner's choice of 2026-12-04, the auto sheet made beside it: `_Sheet.BESIDE`, `autochords_pending`'s
+    `beside`, the job's readable files the auto sheet's, `get.readable_files(auto=True)`; the nightly passes keep
+    to songs with no human sheet) and still offered (else that stage skipped, the chords over the lyrics a lookup found).
     `WORDS_FAIL_THE_JOB` false: a failure to hear fails its own stage alone, the chords made chords-only, the command
     exiting 0, the song still offered Transcribe the lyrics; audio Whisper can't load filed nothing against the chords
     ("Whisper can't read the audio": auto-chords' own reader, the one the vocals read the mix with, gives its verdict as
@@ -354,8 +356,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   (`_AudioSheet`, `make_audio_sheet`, `AudioRequest`).
   - Its stages song, audio ("Your audio file"), lyrics, vocals, words, chords, pdf, pages (`STAGES`): the song found or
     added as the YouTube sheet's (`_Sheet._the_song`, a new line with the file's album and length, so LRCLIB is asked
-    with it), refused ignored or with a human sheet alone (`_still_ours` is `_unsheeted`: an upload always wins, the
-    owner's decision of 2026-11-25, so a purchase or YouTube's audio is no refusal); the audio stage
+    with it), refused ignored alone (`_still_ours` is `_unignored`: an upload always wins, the owner's decision of
+    2026-11-25, so a purchase or YouTube's audio is no refusal; nor, since 2026-12-04, a human sheet, the auto sheet
+    made beside it); the audio stage
     `audio_store.keep` (a file of your own copied, `--upload ID` a staged upload moved), saying which audio it replaces
     as the song's source, "has this file's audio already" for the same file; lyrics, vocals, words and chords the
     YouTube sheet's, the lyrics sites first, the words heard only once every one missed.

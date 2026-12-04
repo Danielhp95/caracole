@@ -15,6 +15,12 @@ proper sheet later, caracole uses that one.
   Make a sheet, Choose an audio file), or `caracole audio FILE`. caracole keeps a copy as the song's audio, in place
   of anything it had, and makes the sheet right away.
 
+A video you choose or a file you give makes a sheet for any song that isn't ignored, even one with a sheet from a
+site: its auto chords are then made beside it (`sheet (auto).html`, the card's **Make auto chords**, then its Auto
+chords row), and the site's sheet stays the song's sheet, in its songbooks and exports. The nightly run never does
+that by itself: it takes audio from YouTube and makes chords only for songs with no sheet. A video for a song with
+audio of its own (a purchase, or a file you gave) is still refused: auto-chords uses that audio.
+
 An MP3 that never says its length (a recorder's, with no Xing or VBRI header) is measured by its frames and heard
 whole, and a sheet an older caracole made from only its first part is made again once, by itself.
 
@@ -114,8 +120,9 @@ one).
 1. In Settings › **Chords from audio**, tap **Download**. The two models, about 55 MB, come once: beat_this's from
    this repository's `models` release on GitHub, BTC's from its authors' own repository. On mobile data it asks
    first. **Remove** deletes them; the sheets you made stay.
-2. Tap the **+** on the library page, or a song's Make a sheet (Choose an audio file), or share an audio file to caracole from
-   another app (one at a time). Check the artist and title, then **Make sheet**.
+2. Tap the **+** on the library page, or a song's Make a sheet (Choose an audio file; Make auto chords for a song
+   with a sheet, made beside it), or share an audio file to caracole from another app (one at a time). Check the
+   artist and title, then **Make sheet**.
 
 As on the computer, it asks the lyrics sites first, then works out the chords and the beats, and lays the chords over
 the words. The phone hears no words: where every lyrics site missed, the sheet is chords only, and the card says that

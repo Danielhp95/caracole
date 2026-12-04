@@ -412,8 +412,8 @@ def human_sheet(tmp: Path) -> dict[str, Any]:
         keep_file(conn, w.cfg.library_dir, song=song, version_id=vid, name="sheet.txt", data=b"[ch]G[/ch]\nHi", rank=1)
 
     plan = plan_of({PASTED: video(w)})
-    return job(w, "a human sheet kept while the job let a lookup go first before its chords: refused there, its audio "
-                  "and lyrics kept", PASTED, plan, at_yield=keep)
+    return job(w, "a human sheet kept while the job let a lookup go first before its chords: its auto sheet made "
+                  "beside it all the same", PASTED, plan, at_yield=keep)
 
 
 def upload_meanwhile(tmp: Path) -> dict[str, Any]:
@@ -580,9 +580,11 @@ def test_the_cases_come_to_what_they_say(made):
                                                    "auto-chords uses that"]
     assert given_audio["out"]["runs"] == [] and given_audio["kw"]["store"]
     human = by["a human sheet kept while the job let a lookup go first before its chords"]
-    assert _ends(human)["song"] == ["failed", f"{ARTIST} - {TITLE} already has a sheet"]
-    assert _ends(human)["audio"][0] == "done" and _ends(human)["chords"][0] == "skipped"
-    assert any(r.get("table") == "files" for r in human["kw"]["at_yield"]["fixture"]) and human["out"]["maker"] is None
+    assert _ends(human)["song"][0] == "done"  # no refusal since the owner's choice of 2026-12-04
+    assert _ends(human)["audio"][0] == "done" and _ends(human)["chords"] == ["done", "chords over the lyrics"]
+    assert any(r.get("table") == "files" for r in human["kw"]["at_yield"]["fixture"]) and human["out"]["maker"]
+    readable = [e[1] for e in human["out"]["result"]["progress"] if e[0] == "readable"]
+    assert readable[-1]["sheet"].endswith("/sheet (auto).txt")  # the sheet it made, never the human one
     meanwhile = by["an audio file of the owner's kept while the job let a lookup go first before its chords"]
     assert _ends(meanwhile)["song"] == ["failed", f"{ARTIST} - {TITLE} has its own audio (bought or given); "
                                                   "auto-chords uses that"]

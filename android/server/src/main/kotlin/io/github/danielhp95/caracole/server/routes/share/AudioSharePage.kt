@@ -109,8 +109,8 @@ internal object AudioSharePage {
                    "autocapitalize=\"sentences\"></label>\n")
         v.song?.let { song ->
             val state = when (v.sheet) {
-                AudioShareView.SHEET_SITES -> "it has a sheet from the sites: a sheet from an audio file is for a song " +
-                    "with none"
+                // The owner's choice of 2026-12-04: its auto chords are made beside the sheet it has.
+                AudioShareView.SHEET_SITES -> "it has a sheet from the sites: its auto chords are made beside it from this file"
                 AudioShareView.SHEET_AUTO -> "its auto sheet is made again from this file"
                 else -> "no sheet yet"
             }
@@ -118,7 +118,8 @@ internal object AudioSharePage {
             REPLACES[v.replaces]?.let { append("<p class=\"message\">${esc(it)}</p>\n") }
         }
         if (v.heard) append("<p class=\"message\">${esc(HEARD)}</p>\n")
-        append("<p class=\"confirm\"><button class=\"btn primary\" type=\"submit\">Make sheet</button></p>\n")
+        val label = if (v.song != null && v.sheet == AudioShareView.SHEET_SITES) "Make auto chords" else "Make sheet"
+        append("<p class=\"confirm\"><button class=\"btn primary\" type=\"submit\">$label</button></p>\n")
         append("</form>\n")
     }
 

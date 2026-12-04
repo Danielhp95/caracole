@@ -20,7 +20,7 @@ from helpers.audio_files import audio, write
 from helpers.azlyrics_site import FakeAzLyrics
 from helpers.megalobiz_site import FakeMegalobiz
 from helpers.rendered import fake_chordpro
-from test_youtube_sheet import Ears, Heard, Lrclib, Ntfy, Recognizer, beats, keep_human_sheet, record, wav
+from test_youtube_sheet import Ears, Heard, Lrclib, Ntfy, Recognizer, beats, record, wav
 
 from caracole import audio_store
 from caracole import youtube_fetch as yf
@@ -265,17 +265,11 @@ def test_the_same_file_again_is_up_to_date(setup, conn, sites, tmp_path):
 # --- refused: nothing kept, nothing asked ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("case,said", [
-    ("human", "Nick Cani - Vikingos veganos already has a sheet"),
-    ("ignored", "Nick Cani - Vikingos veganos is ignored (overrides.toml)"),
-])
-def test_a_song_ignored_or_with_a_human_sheet_is_refused(setup, conn, sites, tmp_path, case, said):
+def test_an_ignored_song_is_refused(setup, conn, sites, tmp_path):
+    said = "Nick Cani - Vikingos veganos is ignored (overrides.toml)"
     song = add_song(conn, *NICK)
-    if case == "human":
-        keep_human_sheet(conn, setup, song)
-    else:
-        setup.overrides_file.parent.mkdir(parents=True, exist_ok=True)
-        setup.overrides_file.write_text('[ignore]\nsongs = ["Nick Cani - Vikingos veganos"]\n', encoding="utf-8")
+    setup.overrides_file.parent.mkdir(parents=True, exist_ok=True)
+    setup.overrides_file.write_text('[ignore]\nsongs = ["Nick Cani - Vikingos veganos"]\n', encoding="utf-8")
     recognizer = Recognizer()
     result, heard = make(setup, AudioRequest(*NICK, file=a_file(tmp_path)), recognizer=recognizer)
     assert not result.ok and result.refused == said
@@ -285,24 +279,42 @@ def test_a_song_ignored_or_with_a_human_sheet_is_refused(setup, conn, sites, tmp
     assert sites.requests == [] and recognizer.calls == []
 
 
-def test_a_human_sheet_kept_as_the_models_let_a_lookup_go_first_ends_the_sheet_as_a_refusal(setup, conn, sites,
-                                                                                         tmp_path, monkeypatch):
-    # Before the chords a waiting lookup goes first; one that kept UG's chords meanwhile ends the sheet there, a
-    # refusal, and the models run on nothing.
-    monkeypatch.setattr(_common, "_handoffs", _common.handoffs())  # put back as it was after the test
+@pytest.mark.parametrize("when", ["before", "meanwhile"])
+def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it(setup, conn, sites, tmp_path, monkeypatch, when):
+    # The owner's widening of 2026-12-04: the file's auto sheet is made beside the human sheet, kept before or by a
+    # lookup that went first before the chords; the human sheet stays the song's sheet.
+    from test_render_all import human_sheet
 
-    def hand_over(cfg_, conn_=None) -> bool:
-        _common._handoffs += 1
-        keep_human_sheet(conn_, cfg_, the_song(conn_))
-        return True
+    from caracole.autochords.run import autochords_pending
+    from caracole.get import kept_sheet
+    from caracole.library import song_dir
 
-    monkeypatch.setattr(_common, "hand_over", hand_over)
-    recognizer = Recognizer()
-    result, heard = make(setup, AudioRequest(*NICK, file=a_file(tmp_path)), recognizer=recognizer)
-    assert result.bug is None and result.failed is None
-    assert result.refused == "Nick Cani - Vikingos veganos already has a sheet"
-    assert [heard.ends()[name][0] for name in ("chords", "pdf", "pages")] == ["skipped"] * 3
-    assert recognizer.calls == []
+    if when == "before":
+        human_sheet(conn, setup, add_song(conn, *NICK))
+    else:
+        monkeypatch.setattr(_common, "_handoffs", _common.handoffs())  # put back as it was after the test
+
+        def hand_over(cfg_, conn_=None) -> bool:
+            _common._handoffs += 1
+            song = the_song(conn_)
+            if kept_sheet(conn_, song) is None or kept_sheet(conn_, song).name != "sheet.txt":
+                human_sheet(conn_, cfg_, song)
+            return True
+
+        monkeypatch.setattr(_common, "hand_over", hand_over)
+    result, heard = make(setup, AudioRequest(*NICK, file=a_file(tmp_path)))
+    assert result.ok and result.refused is None, result
+    ends = heard.ends()
+    assert [ends[name][0] for name in ("song", "audio", "chords", "pdf", "pages")] == ["done"] * 5
+    song = the_song(conn)
+    folder = song_dir(setup.library_dir, song)
+    assert (folder / "sheet.txt").is_file() and (folder / "sheet (auto).txt").is_file()
+    assert (folder / "sheet (auto).html").is_file()
+    files = [e[1] for e in heard.events if e[0] == "files"]
+    assert files[-1]["viewer"] == "Nick Cani/Vikingos veganos/sheet (auto).html"
+    assert kept_sheet(conn, song).name == "sheet.txt"
+    # The nightly auto-chords pass leaves it alone: nothing caracole does by itself is widened.
+    assert autochords_pending(conn, setup, recognizer=Recognizer(), beats_fn=beats, now=NOW).generated == 0
 
 
 # --- what fails ------------------------------------------------------------------------------------------

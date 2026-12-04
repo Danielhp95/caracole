@@ -76,8 +76,9 @@ import java.time.Instant
  * `POST /request` with `youtube` is the first (LibraryRoutes hands it over: [sheetFromYoutube]). Refused as caracole
  * serve refuses, before anything is queued: a link that is no video's (400); where this phone makes no sheet from a
  * video ([problem]: Phone.youtubeProblem, the design's §5.6, 409 "No sheets from YouTube here: …"); a song YouTube
- * isn't for (ignored, a human sheet, audio of its own: an upload of [audio]'s or an `audio_path` that isn't its
- * `youtube:` record's, 409); a pasted video read this month (409), off (409), cooling, the hour's 10 spent or failed
+ * isn't for (ignored, audio of its own: an upload of [audio]'s or an `audio_path` that isn't its
+ * `youtube:` record's, 409; a human sheet no refusal since 2026-12-04, the auto sheet made beside it); a pasted
+ * video read this month (409), off (409), cooling, the hour's 10 spent or failed
  * lately (429); a search of no query or one past 200 characters (400), one with nothing for it (no word, a sheet on
  * the screen, no sheet from a video here: 409), searched this month (409), cooling, spent, failed lately or the network
  * metered (429). The POSTs are form routes, so App's cross-origin check and form token hold; the GET under `/api/` is
@@ -143,7 +144,7 @@ class YouTubeRoutes(
      * Why the share page offers no Make its sheet from this video for the song [names] names (the phone-youtube
      * design's §5.2), in the words this route would refuse it in, null where it offers one: the route not ready now
      * ([offered]: [problem], then YouTube cooling down, "No sheets from YouTube here: …"), no names read ([NO_NAMES]),
-     * or a song of the library it isn't for (ignored, a human sheet, audio of its own: [youtubeIsFor]'s words). Asks
+     * or a song of the library it isn't for (ignored, audio of its own: [youtubeIsFor]'s words). Asks
      * nothing and writes nothing.
      */
     fun whyNotFromVideo(names: Pair<String, String>?): String? {
@@ -165,12 +166,11 @@ class YouTubeRoutes(
         }
     }
 
-    /** youtube_is_for: 409 for a song a sheet from YouTube isn't for, in `caracole youtube --sheet`'s words. */
+    /** youtube_is_for: 409 for a song a sheet from YouTube isn't for, in `caracole youtube --sheet`'s words: ignored,
+     * or with audio of its own. A human sheet is no refusal (the owner's choice of 2026-12-04): the auto sheet is made
+     * beside it. */
     private fun youtubeIsFor(db: Db, song: SongRow, overrides: Overrides) {
         LookupForms.notIgnored(song, overrides)
-        if (db.one("SELECT 1 FROM files WHERE song_id = ? AND name = ?", song.id, HUMAN_SHEET) { true } != null) {
-            throw Refused(409, "Has a sheet", "${song.display} already has a sheet.")
-        }
         val uploaded = audio?.uploaded(song) != null
         if (uploaded || (!song.audioPath.isNullOrEmpty() && YouTubeAudio.youtubeAudio(db, song) == null)) {
             throw Refused(409, "Has its audio", "${song.display} has its own audio (bought or given); auto-chords uses that.")

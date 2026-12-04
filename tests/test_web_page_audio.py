@@ -4,7 +4,7 @@ Where this caracole makes chords (the served data's ``server.audio``), the searc
 dropped on the Library) is sent at once to ``POST /audio/upload`` (its bytes, the form token in its header), and a
 dialog shows what it is and the song it names, Artist and Title filled with that guess; Make sheet posts ``POST /audio``
 as the request form posts a request, a line under the bar then saying how it goes; Cancel drops the file (``POST
-/audio/drop``). A song's card, not ignored and with no human sheet, has Sheet from an audio file, the same chooser and
+/audio/drop``). A song's card, not ignored (a human sheet no matter: Make auto chords), has Sheet from an audio file, the same chooser and
 dialog for that song, its Make sheet posting the song and its identity. The file on disk and the phone have no "+". A
 real ``caracole serve`` serves the page; its queue runs ``FakeAudio``, which says the job's stages and makes nothing.
 """
@@ -400,12 +400,14 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert len(fields["upload"]) == 16
     wait_for(browser, bar_of(line), ["done", "done", "done", "skipped", "running", "waiting"])
     assert made.ran[0][-1] == "--song=Nick Cani - Vikingos veganos"
-    # A song with a human sheet offers none.
+    # A song with a human sheet offers its auto chords beside it (the owner's choice of 2026-12-04).
     other = f'article.line[data-id="{sheeted.id}"]'
     browser.click(cards.name_of(other))
     card = cards.open_card(browser, other)
-    assert browser.wait(f"document.querySelector({json.dumps(card + ' .card-foot, ' + card + ' .tiles')}) !== null")
-    assert browser.js(f"document.querySelector({json.dumps(card + ' form.audio-sheet')})") is None
+    assert browser.wait(f"document.querySelector({json.dumps(card + ' form.audio-sheet')}) !== null")
+    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-name')}).textContent") == "Make auto chords"
+    assert browser.js(f"document.querySelector({json.dumps(card + ' form.audio-sheet button')})"
+                      ".getAttribute('aria-label')") == "Make auto chords of Creep by Radiohead from an audio file"
 
 
 def test_a_cards_entry_says_the_file_replaces_its_audio_from_youtube(able, live, browser, tmp_path):

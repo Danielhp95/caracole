@@ -99,7 +99,7 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick
   or share becomes the song's sheet, worked out on the phone once Settings › Chords from audio
-  has downloaded the models.
+  has downloaded the models; for a song with a sheet already, its auto chords beside it.
 - **Export PDF** opens Android's print dialog, to print or save as PDF.
 - Sharing to caracole from another app: a song from Spotify, Apple Music, TIDAL, YouTube, Deezer
   or Shazam to look it up, or a Guitar Pro file or score to file under its song.
@@ -119,7 +119,9 @@ audio** downloads them.
 Paste the video into the request form's YouTube field, or into a song's card and tap **Make
 sheet**, or share it from the YouTube app and tap **Make its sheet from this video**. The phone
 downloads the audio with yt-dlp, asks the lyrics sites for the words, works out the chords,
-keeps the sheet and deletes the audio. It works on Wi-Fi or mobile data.
+keeps the sheet and deletes the audio. It works on Wi-Fi or mobile data. A song that has a sheet
+already gets its auto chords beside it (the card's **Make auto chords**), and keeps its own as its
+sheet; only an ignored song is refused.
 
 The phone also does it by itself, on Wi-Fi with the battery not low: a few minutes after a lookup
 finds no sheet on the sites, and once a day while charging on a phone that hasn't synced with a
