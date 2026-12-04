@@ -35,7 +35,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   the launch's secret a cookie, `caracole-launch`, set in the WebView, which loads that exact origin alone,
   `mirror.Links`); a pull down at the library page's top (`PullToSync`: the WebView in a SwipeRefreshLayout, the
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
-  `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
+  `touch-action: none`: a songbook song's grip, never once a second finger is down, a pinch's to its end:
+  `PullToSync.held`), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:

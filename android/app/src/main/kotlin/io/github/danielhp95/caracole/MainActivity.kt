@@ -101,6 +101,8 @@ class MainActivity : Activity() {
     private var pullUp: () -> Unit = {}
     @Volatile private var pullable = false
     private var downSeen = false
+    /** A second finger is down: the touch is a pinch's ([pinchToSize]) until it ends, never a pull. */
+    private var pinching = false
     /** The page shown as the WebView's renderer died, which the screen recreated opens again. */
     private var goneAt: String? = null
     /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
@@ -283,7 +285,8 @@ class MainActivity : Activity() {
             pullable = false
         }
         pull.setOnChildScrollUpCallback { _, _ ->
-            (downSeen && !pullable) || !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1))
+            PullToSync.held(downSeen, pullable, pinching) ||
+                !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1))
         }
         pull.setOnRefreshListener {
             // A sync already running (Sync on Wi-Fi's, the sheet's): the spinner follows it, nothing more asked.
@@ -666,7 +669,6 @@ class MainActivity : Activity() {
         })
         detector.isQuickScaleEnabled = false // a double tap held and dragged stays the page's
         detector.isStylusScaleEnabled = false
-        var pinching = false
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pullDown(event)

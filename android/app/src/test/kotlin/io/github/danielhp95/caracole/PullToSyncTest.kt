@@ -52,4 +52,13 @@ class PullToSyncTest {
         assertTrue("document.elementFromPoint(120.5, 40.0)" in script, script)
         assertTrue("dialog[open]" in script && "scrollTop > 0" in script, script)
     }
+
+    @Test
+    fun `a second finger down makes the touch a pinch's, never a pull, until the gesture ends`() {
+        assertTrue(PullToSync.held(downSeen = true, pullable = true, pinching = true))
+        assertTrue(PullToSync.held(downSeen = false, pullable = false, pinching = true))
+        assertFalse(PullToSync.held(downSeen = true, pullable = true, pinching = false))
+        assertTrue(PullToSync.held(downSeen = true, pullable = false, pinching = false))  // the page said no
+        assertFalse(PullToSync.held(downSeen = false, pullable = false, pinching = false))  // the down's own ask
+    }
 }
