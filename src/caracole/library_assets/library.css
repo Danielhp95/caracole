@@ -477,7 +477,7 @@ form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
 .make-open:hover { border-color: var(--control-edge); }
 .make-plus { display: grid; flex: none; place-items: center; width: calc(34 * var(--sp)); height: calc(34 * var(--sp));
   border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent);
-  font-size: calc(18 * var(--sp)); }
+  font-size: 1.1rem; }
 .make-words { display: grid; gap: 1px; min-width: 0; }
 .make-name { font-weight: 600; }
 .make-from { color: var(--muted); font-size: .8rem; }

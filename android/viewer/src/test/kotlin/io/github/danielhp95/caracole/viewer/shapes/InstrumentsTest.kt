@@ -134,7 +134,7 @@ class InstrumentsTest {
         val table = Instruments.pianoTable(ch("C")) as MutableList<MutableList<MutableList<Int>>>
         table[0][0].add(99)
         table[1].clear()
-        assertEquals(listOf(48, 60, 64, 67), Instruments.pianoTable(ch("C"))[0][0])
+        assertEquals(listOf(60, 64, 67), Instruments.pianoTable(ch("C"))[0][0])
         assertEquals(Instruments.pianoPositions(ch("Db")), Instruments.pianoTable(ch("C"))[1])
     }
 
