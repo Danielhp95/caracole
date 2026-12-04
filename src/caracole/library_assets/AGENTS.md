@@ -293,7 +293,7 @@ It is rows.js's, shared by both pages:
   (`caracole:song`, library.js `openSong`: only the app says one, a share's answer, so the page loads again at
   `#song=<id>&open=1`, no search or filter, the card holding what was filed); the address `#song=<id>&open=1` reached
   on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
-  tray rises above it (`body.saying`, `--say-h`). A status region always in the page, never a `<dialog>`
+  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's bar, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names

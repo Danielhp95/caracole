@@ -1,7 +1,9 @@
 /* A message at the foot (message.js, body.html's #say): a dark box over the page's foot, in the middle, as wide as its
    words up to 560 px, the words and one action at most. The region itself lets every tap through; the box takes its
-   own. While it shows, body.saying and --say-h (its height) lift the tray above it (library.css). */
-.say { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 4;
+   own. While it shows, body.saying and --say-h (its height) lift the tray above it (library.css); Select's bar, fixed
+   at the foot too, lifts it by its height (--say-lift, message.js), and it is drawn over the bar. */
+.say { position: fixed; left: 16px; right: 16px; z-index: 11;
+  bottom: calc(16px + max(var(--say-lift, 0px), env(safe-area-inset-bottom)));
   display: flex; justify-content: center; pointer-events: none; }
 .say-box { pointer-events: auto; width: min(560px, 100%); display: flex; align-items: center; gap: 12px;
   min-height: calc(48 * var(--sp)); padding: 4px 4px 4px 16px; border-radius: var(--radius-l); background: var(--text);

@@ -44,6 +44,10 @@
     go.textContent = acts ? String(label) : "";
     if (acts) go.setAttribute("href", href);
     else go.removeAttribute("href");
+    // Over Select's bar, fixed at the page's foot too (songbooks.css .pickbar): the box rises above it.
+    const bar = document.querySelector(".pickbar");
+    const lift = bar && !bar.hidden && bar.getClientRects().length ? bar.getBoundingClientRect().height : 0;
+    region.style.setProperty("--say-lift", lift + "px");
     box.hidden = false;
     document.body.classList.add("saying");
     document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");

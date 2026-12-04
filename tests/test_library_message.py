@@ -216,3 +216,26 @@ def test_open_opens_the_song_whatever_the_box_holds(serve, cfg, conn, tmp_path):
         assert page.wait(f"{expanded(green.id)} && /Greensleeves/.test({card(green.id)})", timeout=15), page.js(
             "[location.hash, document.getElementById('q').value, document.getElementById('list').textContent.slice(0, 200)]")
         assert page.js("document.getElementById('q').value") == ""
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_message_said_while_select_is_on_is_above_the_select_bar(conn, cfg, tmp_path, size):
+    """Select's bar is fixed at the page's foot too: the message is over it, read and pressed."""
+    green = add_song(conn, "Traditional", "Greensleeves").id
+    add_song(conn, "Radiohead", "Creep")
+    url = write_library_page(cfg.library_dir, build_library_page(
+        conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="tab", timers={"say": 60000}))).as_uri()
+    width, height, mobile = size
+    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=mobile) as page:
+        page.open(url)
+        page.js("window.caracoleTabs.show('songbooks')")
+        page.click(".new-book")  # Select: pick the songs of a new songbook
+        assert page.wait("!document.querySelector('.pickbar').hidden")
+        page.js(say("Filed in Greensleeves", "Open", f"#song={green}"))
+        seen = page.js("""(() => { const r = (n) => { const q = n.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+          const go = document.getElementById('say-go'), g = go.getBoundingClientRect();
+          const at = document.elementFromPoint(g.left + g.width / 2, g.top + g.height / 2);
+          return { say: r(document.getElementById('say-box')), bar: r(document.querySelector('.pickbar')),
+            at: at ? (at.id || at.className) : null, hit: at === go }; })()""")
+        assert seen["hit"], seen  # the message's Open is what is at its own middle
+        assert seen["say"][3] <= seen["bar"][1], seen  # above the bar, which it covers nothing of
