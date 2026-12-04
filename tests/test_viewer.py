@@ -936,7 +936,7 @@ def test_the_address_keeps_the_text_size(tmp_path):
     # As fs=, read back on a reload, so the page keeps it where it has no storage (a server's
     # sandbox); the usual size leaves the address alone.
     hashes = run_in_page(build_viewer(UG_CHO), tmp_path, """
-      q("#size").click();
+      q("#more").click();  // the settings' Text line
       q("#bigger").click();
       const bigger = [location.hash, getComputedStyle(q("#sheet")).fontSize];
       q("#smaller").click();
