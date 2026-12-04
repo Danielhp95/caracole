@@ -73,6 +73,12 @@ sheet's; an extra, as the viewer is). kv ``render:files:<song id>`` keeps the SH
 length of each .cho and viewer written (``written_file``), PDF or no PDF: a
 server serves a viewer only while it is still those bytes.
 
+Each page carries the design it is drawn in (viewer/page.py ``PAGES_VERSION``). While the library's pages are in an
+older design than this caracole draws and Redraw isn't answered (pages_design.py), a pass keeps every page whose song
+hasn't changed as it is (``_held``: kv ``render:<song id>:pages``, the SHA-256 of what each page was built from), and
+draws in this design only a page that is new, or whose song changed; ``render_all`` notes the library's design before
+it writes any page (``pages_design.settle``).
+
 A sheet whose words are Chinese (``page.written_script``, its viewer's rule) has its PDF in Simplified characters,
 as its viewer starts, and one in Traditional characters beside it, ``sheet (Traditional).pdf`` (``sheet (auto,
 Traditional).pdf`` for an auto sheet: ``songs.TRADITIONAL_PDFS``), each printed from the same text converted as the
@@ -153,6 +159,7 @@ directory, and the PDF then goes into the song's folder in one rename.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -171,7 +178,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import parse_qsl, quote, unquote
 
-from caracole import progressions
+from caracole import pages_design, progressions
 from caracole.autochords.merge import AUTO_MARKER, youtube_credit
 from caracole.chordpro import to_chordpro
 from caracole.config import Config
@@ -243,6 +250,7 @@ AUTO_OUTPUTS = SHEET_OUTPUTS[AUTO_SHEET]
 STATUS_KEY = "render:status"  # kv: the last pass, for the to-do page
 FILES_KEY = "render:files:"  # kv, then the song's id: each .cho and viewer written (written_file)
 EXPORT_KV = "render:export:"  # kv, then the song's id: {label: the export's PDF and what it was made from}
+PAGES_KV = ":pages"  # kv render:<song id>:pages: {page: the SHA-256 of what it was built from} (_held)
 FONT_HINT = "set cjk_font or CARACOLE_CJK_FONT"
 
 TIMEOUT = 120  # seconds; a sheet renders in about one
@@ -592,6 +600,7 @@ def render_all(
     """
     from caracole.autochords.sheet_lyrics import lyrics_onto_sheets, relay_onto_sheets
 
+    pages_design.settle(conn)  # before any page is written: a library with none takes this design silently
     given = lyrics_onto_sheets(conn, cfg, overrides, only=song_ids)
     handed = False
 
@@ -1018,7 +1027,7 @@ def _render_version(conn: sqlite3.Connection, cfg: Config, song: Song, folder: P
     found = sheet_key(raw, sheet.markup, sheet.capo)
     text = _chordpro_text(sheet.markup, title=clean_title(song.title), artist=song.artist,
                           key=sheet.key, capo=sheet.capo)
-    data = _write_viewer(song, text, folder / page, None, key=(found.key, found.source) if found else (None, None),
+    data = _write_viewer(conn, song, text, folder / page, None, key=(found.key, found.source) if found else (None, None),
                          transpose=0, start=None, export=False, versions=listed, kinds=kinds, guitar=guitar,
                          timed=timed)
     if data is None:
@@ -1075,7 +1084,7 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
     song's sheet viewer, which its ‹ opens (named Chord sheet). Its version line names the song's UG chords versions
     (``listed``, ``_versions_data``, none of them the page's: ``_on_page`` with no tab) and what else it keeps
     (``kinds``, ``_kinds_data``), as its sheet's viewer does. Each page is recorded (``_note_written``) and written
-    only when its bytes change.
+    only when its bytes change, and kept as it is while the library's pages wait for Redraw (``_held``).
 
     The page of a tab no longer kept, or whose text is no longer in the folder (deleted on a synced device), goes
     while it still holds what caracole wrote (``_forget_written``). A page that can't be made or written (its text
@@ -1100,11 +1109,16 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
         pages.add(tab.page)
         version = get_version(conn, kept.version_id)
         raw = version.raw if isinstance(version.raw, dict) else {}
+        given = {"title": clean_title(song.title), "artist": song.artist, "tab_file": tab.name, "url": version.url,
+                 "page_key": tab.key, "harp": tab.harp, "pin": _harmonica_pin(overrides, song, tab), "facts": raw,
+                 "cho": cho, "key": key, "key_source": key_source, "back": back, "versions": _on_page(listed, None),
+                 "kinds": kinds}
+        inputs = _inputs(text, given)
+        if (held := _held(conn, song, folder / tab.page, inputs)) is not None:
+            _note_written(conn, song.id, tab.page, held)
+            continue
         try:
-            html = build_harmonica_viewer(
-                text, title=clean_title(song.title), artist=song.artist, tab_file=tab.name, url=version.url,
-                page_key=tab.key, harp=tab.harp, pin=_harmonica_pin(overrides, song, tab), facts=raw, cho=cho, key=key,
-                key_source=key_source, back=back, versions=_on_page(listed, None), kinds=kinds)
+            html = build_harmonica_viewer(text, **given)
         except Exception:  # a tab the page can't read must never cost the song's other pages
             log.warning("no viewer for %s: cannot build %s", song.display, tab.page, exc_info=True)
             ok = False
@@ -1117,6 +1131,7 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
             ok = False
             continue
         _note_written(conn, song.id, tab.page, data)
+        _note_inputs(conn, song.id, tab.page, inputs)
     left = tuple(name for name in _written(conn, song.id) if HARMONICA_PAGE.fullmatch(name) and name not in pages)
     _forget_written(conn, song.id, left, folder)
     return _Done("pages", viewer_failed=not ok)
@@ -1696,7 +1711,7 @@ def _render_sheet(
 
     def viewer() -> bool:
         page = folder / f"{stem}.html"
-        data = _write_viewer(song, viewer_text or text, page, pdf, key=key, transpose=version.t, start=start,
+        data = _write_viewer(conn, song, viewer_text or text, page, pdf, key=key, transpose=version.t, start=start,
                              export=export, versions=versions, kinds=kinds, guitar=guitar, harmonica=harmonica,
                              twin=twin, video=video, timed=timed)
         if data is not None:
@@ -1863,7 +1878,8 @@ def _printed(text: str, *, key: str | None, capo: int | None, key_source: str | 
     return _as_latin(pdf_text(text, key=viewer_key(text, key, key_source), capo=capo, fonts=fonts))
 
 
-def _write_viewer(song: Song, text: str, page: Path, pdf: Path | None, *, key: tuple[str | None, str | None],
+def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, pdf: Path | None, *,
+                  key: tuple[str | None, str | None],
                   transpose: int, start: str | None, export: bool = True,
                   versions: dict[str, Any] | None = None, kinds: Mapping[str, Any] | None = None,
                   guitar: tuple[str, ...] = (), harmonica: tuple[Mapping[str, Any], ...] = (),
@@ -1879,7 +1895,8 @@ def _write_viewer(song: Song, text: str, page: Path, pdf: Path | None, *, key: t
     PDF's link opens while the viewer shows them, when it is there;
     ``video``, the YouTube video an auto sheet's audio came from, which it draws under its notice; ``timed``, the
     song's timed lyrics (``_timed_lyrics``), which it matches to its lines, lighting the one being sung.
-    A viewer that hasn't changed isn't written again.
+    A viewer that hasn't changed isn't written again, nor, while the library's pages are in an older design than
+    this caracole draws (``pages_design.pending``), one built from what it was built from before (``_held``).
 
     The viewer is an extra: None, logged as "no viewer for", when it can't be built (a bug,
     with its traceback) or written (a link or a FIFO in its place), and the song's PDFs and
@@ -1887,6 +1904,10 @@ def _write_viewer(song: Song, text: str, page: Path, pdf: Path | None, *, key: t
     """
     linked = pdf.name if pdf is not None and pdf.is_file() and not pdf.is_symlink() else None
     traditional = twin.name if linked and twin is not None and twin.is_file() and not twin.is_symlink() else None
+    inputs = _inputs(text, key, transpose, start, linked, export, versions, guitar, harmonica, traditional, video,
+                     kinds, timed)
+    if (kept := _held(conn, song, page, inputs)) is not None:
+        return kept
     try:
         html = build_viewer(text, key=key[0], key_source=key[1], transpose=transpose, start=start, pdf=linked,
                             export=export, versions=versions, guitar=guitar, harmonica=harmonica,
@@ -1900,7 +1921,54 @@ def _write_viewer(song: Song, text: str, page: Path, pdf: Path | None, *, key: t
     except (RenderError, OSError) as e:
         log.warning("no viewer for %s: %s", song.display, e)
         return None
+    _note_inputs(conn, song.id, page.name, inputs)
     return data
+
+
+def _inputs(*parts: Any) -> str:
+    """The SHA-256 of what a page is built from (its song's text and the builder's arguments), never of how this
+    caracole draws it: what tells a page whose song changed from one only a newer design would draw otherwise."""
+    text = json.dumps(parts, ensure_ascii=False, sort_keys=True,
+                      default=lambda o: dict(o) if isinstance(o, Mapping) else repr(o))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _held(conn: sqlite3.Connection, song: Song, page: Path, inputs: str) -> bytes | None:
+    """The page at ``page`` as it is, kept, while this library's pages are in an older design than this caracole
+    draws and Redraw isn't answered (``pages_design.pending``: the spec's "nothing redraws existing pages by
+    itself"): the page caracole wrote there, still as written, built from these ``inputs`` (kv
+    ``render:<song id>:pages``) or from inputs never noted (a page an older caracole wrote, taken as made of the song
+    as it is now: they are noted). None, to build and write it, for a page that is new, changed on disk or made of a
+    song that changed since, and whenever the pages are in this design."""
+    if not pages_design.pending(conn):
+        return None
+    entry = written_entry(_written(conn, song.id).get(page.name))
+    if entry is None or not holds(page, *entry):
+        return None
+    if _pages_inputs(conn, song.id).get(page.name, inputs) != inputs:
+        return None
+    try:
+        data = read_regular(page)
+    except OSError:
+        return None
+    _note_inputs(conn, song.id, page.name, inputs)
+    return data
+
+
+def _pages_inputs(conn: sqlite3.Connection, song_id: int) -> dict[str, str]:
+    """kv ``render:<song id>:pages``: {page: the SHA-256 of what it was built from}, its odd entries left out."""
+    record = kv_get_json(conn, f"render:{song_id}{PAGES_KV}")
+    if not isinstance(record, Mapping):
+        return {}
+    return {name: digest for name, digest in record.items() if isinstance(digest, str)}
+
+
+def _note_inputs(conn: sqlite3.Connection, song_id: int, name: str, inputs: str) -> None:
+    """Note what the page ``name`` was built from (``_inputs``), where it changed."""
+    noted = _pages_inputs(conn, song_id)
+    if noted.get(name) != inputs:
+        noted[name] = inputs
+        kv_set_json(conn, f"render:{song_id}{PAGES_KV}", noted)
 
 
 def written_file(conn: sqlite3.Connection, song_id: int, name: str) -> tuple[str, int] | None:

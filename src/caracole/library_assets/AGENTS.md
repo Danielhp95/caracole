@@ -295,6 +295,11 @@ It is rows.js's, shared by both pages:
   on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
   tray rises above it (`body.saying`, `--say-h`), and it rises above Select's bar, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
+  - `window.caracoleMessage.ask(text, [{label, act}, …])`: a question, a `button.say-go.say-answer` an answer, made
+    with `createElement`, no timer, gone when one is pressed or another message comes. library.js asks one alone: the
+    sheets' design (`server.redraw`: `{sheets, version, here}`, pages_design.py, the phone's PagesDesign), Redraw or
+    Not now, each posted to `/pages/redraw` or `/pages/not-now` with the form token, its words naming `here` ("this
+    phone" adds "You can also do it later in Settings."); the file never asks (test_web_pages_design.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);

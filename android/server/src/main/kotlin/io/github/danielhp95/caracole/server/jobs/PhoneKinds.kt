@@ -26,6 +26,11 @@ object PhoneKinds {
     val RENDER = Kind("render", "render:", "Remake the pages", "The phone's pages", "render" to "Making the pages",
                       "Remaking pages · {done} of {total}", "Pages remade · {n} songs",
                       "Pages not made: {why}", doing = "Remaking the pages")
+    /** The render job a Redraw asked for (the sheets' design, PagesDesign: the library page's Redraw, Settings' Redraw
+     * sheets): the same pass, every song's pages, named as the owner asked them, its count the notification's bar. */
+    val REDRAW = Kind("redraw", "redraw:", "Redraw the sheets", "The sheets", "render" to "Redrawing the sheets",
+                      "Redrawing sheets · {done} of {total}", "Sheets redrawn · {n} songs",
+                      "Sheets not redrawn: {why}", doing = "Redrawing sheets")
     val INBOX = Kind("inbox", "inbox:", "File {name}", "{name}", "file" to "Filing", "Filing {name}…",
                      "Filed · {name} of {song}", "Not filed: {why}", otherwise = "Waiting for its song: {name}",
                      doing = "Filing {name}")
@@ -62,7 +67,7 @@ object PhoneKinds {
      * minute after which it may be asked again. */
     const val LIMITED = Limited.WORDS
 
-    val ALL: Map<String, Kind> = listOf(RENDER, INBOX, BACKUP, RESTORE, CATALOGUES, MODELS).associateBy { it.kind }
+    val ALL: Map<String, Kind> = listOf(RENDER, REDRAW, INBOX, BACKUP, RESTORE, CATALOGUES, MODELS).associateBy { it.kind }
 
     /** Whether [line] is [template] with its `{name}` blanks filled (each blank any text): its words between the blanks,
      * in their order, the first at its start and the last at its end. */

@@ -70,6 +70,22 @@ class SettingsCardsTest {
         }
     }
 
+    /** Your library holds Redraw sheets beside Backups, the sheets' design said under it (PagesDesign). */
+    @Test fun yourLibraryHoldsRedrawSheetsAndSaysTheSheetsDesign() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            val library = on(scenario) { it.findViewById<View>(R.id.card_library) }
+            val redraw = on(scenario) { it.findViewById<TextView>(R.id.pages_redraw) }
+            on(scenario) {
+                assertTrue(inside(redraw, library))
+                assertEquals("Redraw sheets", redraw.text.toString())
+            }
+            val states = setOf("Sheets in this version's design", "Sheets in an older design")
+            waitUntil("the sheets' design said") {
+                on(scenario) { it.findViewById<TextView>(R.id.pages_state).text.toString() } in states
+            }
+        }
+    }
+
     @Test fun theComputerCardOpensWithTheAddressFocused() {
         val intent = Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.CARD, "computer")
         ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->

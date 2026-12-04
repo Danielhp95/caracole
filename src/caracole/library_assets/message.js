@@ -6,6 +6,8 @@
 // the count held while a pointer is over it or the focus is in it, and at once when its action is pressed. #song=ID
 // is no link: "caracole:song" (library.js openSong) opens that song's card. The region is always in the page, a
 // status, so each message is read once; no <dialog>, which the app's pull to sync would read as a layer open.
+// window.caracoleMessage.ask(text, [{label, act}, …]): a question, a button an answer, that waits for one with no
+// timer (library.js asks Redraw or Not now after an upgrade that draws sheets in a new design: server.redraw).
 (() => {
   "use strict";
   const region = document.getElementById("say");
@@ -17,12 +19,18 @@
   let timer = 0;
   let pointed = false;
   let focused = false;
+  let answers = [];  // a question's buttons (ask), while it waits for one
   const stop = () => {
     clearTimeout(timer);
     timer = 0;
   };
+  const unask = () => {
+    for (const b of answers) b.remove();
+    answers = [];
+  };
   const leave = () => {
     stop();
+    unask();
     box.hidden = true;
     text.textContent = "";
     go.textContent = "";
@@ -33,11 +41,12 @@
   };
   const count = () => {
     stop();
-    if (!box.hidden && !pointed && !focused) timer = setTimeout(leave, sayFor);
+    if (!box.hidden && !pointed && !focused && !answers.length) timer = setTimeout(leave, sayFor);
   };
   // An action this page or the app answers: an address of this page's (#…), or the app's (/app/…).
   const ours = (href) => typeof href === "string" && (href.startsWith("#") || href.startsWith("/app/"));
   const say = (words, label, href) => {
+    unask();
     text.textContent = String(words == null ? "" : words);
     const acts = Boolean(label) && ours(href);
     go.hidden = !acts;
@@ -50,6 +59,27 @@
     region.style.setProperty("--say-lift", lift + "px");
     box.hidden = false;
     document.body.classList.add("saying");
+    document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");
+    count();
+  };
+  // A question: the words and a button an answer ({label, act}), which stays until one is pressed (no timer), or
+  // another message takes its place. A press takes the box away, then runs that answer's act.
+  const ask = (words, given) => {
+    say(words, null, null);
+    for (const one of Array.isArray(given) ? given : []) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "say-go say-answer";
+      b.textContent = String(one && one.label ? one.label : "");
+      b.addEventListener("click", () => {
+        pointed = false;
+        focused = false;
+        leave();
+        if (one && typeof one.act === "function") one.act();
+      });
+      box.insertBefore(b, go);
+      answers.push(b);
+    }
     document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");
     count();
   };
@@ -87,5 +117,5 @@
     // as they read it, and the message leaves once they have.
     setTimeout(leave, 0);
   });
-  window.caracoleMessage = Object.freeze({ say, leaveAfter });
+  window.caracoleMessage = Object.freeze({ say, ask, leaveAfter });
 })();

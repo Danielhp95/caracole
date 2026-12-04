@@ -32,6 +32,14 @@ internal object PageConstants {
     val SHEET_CONTROLS: String by lazy { text("_SHEET_CONTROLS") }
     val NOTHING: String by lazy { text("_NOTHING") }
 
+    /** page.PAGES_VERSION: the sheets' design, which every page's head says (PageFrame), and the bytes of a page it is
+     * read in at most (page.PAGES_HEAD). */
+    val PAGES_VERSION: Int by lazy { text("PAGES_VERSION").toInt() }
+    val PAGES_HEAD: Int by lazy { text("PAGES_HEAD").toInt() }
+
+    /** page._PAGES_TAG, a bytes pattern, as [META_POLICY] is. */
+    val PAGES_TAG: Regex by lazy { pattern("_PAGES_TAG") }
+
     /** page._credit_notice(): chords-db's copyright and permission notice, as the footer prints it. */
     val CREDIT_NOTICE: String by lazy { text("credit_notice") }
 

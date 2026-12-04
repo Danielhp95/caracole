@@ -25,6 +25,7 @@ internal object PageFrame {
             append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"referrer\" content=\"same-origin\">\n")
+            append(pagesMeta())
             append("<meta http-equiv=\"Content-Security-Policy\" content=\"").append(policy).append("\">\n")
             append(PageConstants.ICON)
             append("<title").append(PageHtml.zhAttr(title, names)).append('>').append(PyText.escape(title)).append("</title>\n")
@@ -35,6 +36,18 @@ internal object PageFrame {
             scripts.forEach { append("<script>").append(it).append("</script>\n") }
             append("</body>\n</html>\n")
         }
+    }
+
+    /** page.pages_meta: the head's line that says the design a page is drawn in. */
+    fun pagesMeta(): String = "<meta name=\"caracole-pages\" content=\"${PageConstants.PAGES_VERSION}\">\n"
+
+    /** page.pages_version: the design [page] was drawn in, its tag read in its head (its first PAGES_HEAD bytes, before
+     * `</head>`), the bytes read as Latin-1 as [viewerCsp] reads them; 1 for a page without one. */
+    fun pagesVersion(page: ByteArray): Int {
+        val first = String(page, 0, minOf(page.size, PageConstants.PAGES_HEAD), Charsets.ISO_8859_1)
+        val head = first.substringBefore("</head>")
+        val found = PyRe.search(PageConstants.PAGES_TAG, head) ?: return 1
+        return found.groupValues[1].toInt()
     }
 
     /**

@@ -107,6 +107,19 @@ class WorkingTest {
     }
 
     @Test
+    fun `a redraw shows as a sync does, its bar counted per song`() {
+        val kind = PhoneKinds.REDRAW
+        val gate = CompletableDeferred<Unit>()
+        val said = PhoneKinds.fill(kind.running, "done" to 120, "total" to 312)
+        val job = saying(kind.kind, kind.display, listOf(kind.stage), listOf(Triple(kind.stage.first, "running", said)),
+                         gate)
+        runningWith(job.id, said)
+        assertEquals(Working.Shown("Redrawing sheets", "Redrawing sheets · 120 of 312", 120.0 to 312.0),
+                     Working.shownOf(queue.snapshot()))
+        gate.complete(Unit)
+    }
+
+    @Test
     fun `a phone kind that has said nothing yet is starting, and one of fixed words says them`() {
         val catalogues = PhoneKinds.CATALOGUES
         val first = CompletableDeferred<Unit>()

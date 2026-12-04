@@ -12,6 +12,11 @@ a line a minute in the journal).
 ``--mine`` it makes that version the song's own instead (overrides.toml's
 ``[version]``, written once caracole's lock is held, as caracole serve's "Make
 this my version" asks), kept as the key it plays in, then renders the song in it.
+
+``--redraw`` and ``--not-now`` answer the library page's question after an upgrade that draws sheets in a new design
+(pages_design.py, viewer/page.py ``PAGES_VERSION``): every page drawn in it, or the pages left as they are and the
+question not asked again for it. caracole serve queues each from the page's Redraw and Not now (web/pages_routes.py),
+as asked for now.
 """
 
 from __future__ import annotations
@@ -46,6 +51,15 @@ def register(app: typer.Typer) -> None:
             help="With --version: make it the song's own version (overrides.toml \\[version], kept as the key it "
                  "plays in) instead of exporting it; its PDF, its viewer and its songbooks then start there.",
         ),
+        redraw: bool = typer.Option(
+            False, "--redraw",
+            help="Draw every sheet's page in this version's design, as the library page's Redraw does.",
+        ),
+        not_now: bool = typer.Option(
+            False, "--not-now",
+            help="Answer the library page's question Not now: the sheets keep their design, and it isn't asked "
+                 "again for this one. Renders nothing.",
+        ),
     ) -> None:
         """Write sheet.cho and sheet.pdf, in the song's own version as overrides.toml says (\\[version], else
         \\[transpose]), for every sheet (or one song's, with --song); then the files of every songbook that
@@ -58,6 +72,9 @@ def register(app: typer.Typer) -> None:
         in its place plays there too (or it leaves it, when it is where the song plays without one), and the song
         is rendered in it.
 
+        With --redraw, every sheet's page in this version's design, after a newer caracole asked (the library
+        page's question); with --not-now, that question answered Not now, and nothing rendered.
+
         Exits 1 when a sheet or a songbook could not be rendered, or songbooks.toml can't be read; a
         warning says which and why. With --song, only when that song's sheets could not be.
         """
@@ -65,6 +82,11 @@ def register(app: typer.Typer) -> None:
         from caracole.render import render_all, rendering
         from caracole.songbook import render_songbooks
 
+        if (redraw or not_now) and (redraw and not_now or song or version is not None or force):
+            _common.fail("--redraw and --not-now go alone: they answer the question of the whole library.", code=2)
+        if not_now:
+            _not_now(load_cfg(ctx))
+            return
         if version is not None and not song:
             _common.fail("--version needs --song: the version is one song's.", code=2)
         if mine and version is None:
@@ -74,7 +96,11 @@ def register(app: typer.Typer) -> None:
         if version is not None and not mine:
             _export(cfg, overrides, song, version)
             return
-        with exclusive(cfg, "render", interactive=bool(song)), closing(open_db(cfg)) as conn:
+        with exclusive(cfg, "render", interactive=bool(song) or redraw), closing(open_db(cfg)) as conn:
+            if redraw:
+                from caracole import pages_design
+
+                pages_design.accept(conn)
             if mine:
                 _make_mine(conn, cfg, overrides, song, version)
                 overrides = load_ovr(cfg)
@@ -89,12 +115,28 @@ def register(app: typer.Typer) -> None:
             books = render_songbooks(conn, cfg, overrides, force=force and not song)
             write_pages(conn, cfg, overrides, utcnow())
         typer.echo(f"{stats.rendered} rendered, {stats.skipped} up to date, {stats.failed} failed")
+        if redraw:
+            typer.echo(REDRAWN)
         if books.error:
             typer.echo(f"Songbooks: songbooks.toml can't be read: {books.error}")
         elif books.rendered or books.skipped or books.failed:
             typer.echo(f"Songbooks: {songbooks_line(books)}")
         if stats.failed or (not song and (books.failed or books.error)):
             raise typer.Exit(1)
+
+
+REDRAWN = "Sheets drawn in this version's design."
+NOT_NOW = "Not now: the sheets keep their design until you redraw them (caracole render --redraw)."
+
+
+def _not_now(cfg) -> None:
+    """``--not-now``: the question of this design answered Not now (pages_design.py), under caracole's lock as asked
+    for now (caracole serve queues it, from the library page's Not now)."""
+    from caracole import pages_design
+
+    with exclusive(cfg, "render", interactive=True), closing(open_db(cfg)) as conn:
+        pages_design.decline(conn)
+    typer.echo(NOT_NOW)
 
 
 def _make_mine(conn, cfg, overrides, song_name: str, query: str) -> None:

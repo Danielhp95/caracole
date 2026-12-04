@@ -318,6 +318,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlencode
 
+from caracole import pages_design
 from caracole.config import Config
 from caracole.db import kv_get_json, kv_set_json
 from caracole.download_names import download_name
@@ -494,6 +495,8 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
             data["server"]["start"] = dict(controls.start)
         elif controls.sync == "tab":  # caracole serve's Getting started
             data["server"]["start"] = start_member(conn)
+        if (question := pages_design.question(conn)) is not None:  # Redraw your N sheets? (web/pages_routes.py)
+            data["server"]["redraw"] = question
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held
     data["songbooks"] = songbooks_data(conn, cfg, overrides)  # the Songbooks tab's (songbooks.js draws it)
