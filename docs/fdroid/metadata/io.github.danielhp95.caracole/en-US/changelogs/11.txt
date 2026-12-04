@@ -1,0 +1,8 @@
+- Make a sheet: one button on a song's card, from a YouTube video or an audio file
+- Piano chords two a row, easier to read on a phone
+- Little instrument icons in the sheet's menus
+- New sheet design: the app asks before redrawing your sheets
+- Tells you when the app or your computer's caracole is older
+- Looks once a week for newer site catalogues (switch in Settings)
+- Version shown in Settings and on the library page
+- Fixes to sync messages and Getting started

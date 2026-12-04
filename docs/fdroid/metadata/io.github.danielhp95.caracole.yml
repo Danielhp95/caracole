@@ -41,5 +41,13 @@ Description: |-
   It needs a computer running caracole serve to sync from:
   https://github.com/Danielhp95/caracole
 
+# The release its "What's new" belongs to (en-US/changelogs/<versionCode>.txt): F-Droid's index-v2 names a version's
+# whatsNew only for the last build listed here. The APKs are built and signed outside F-Droid (android/README.md,
+# "Release"): replace this entry at each release.
+Builds:
+  - versionName: 1.0.0
+    versionCode: 11
+    commit: 42e0a5bad90891cd6c86edbe7ab28c123f43fc42
+
 AutoUpdateMode: None
 UpdateCheckMode: None

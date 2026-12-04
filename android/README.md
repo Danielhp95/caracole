@@ -178,7 +178,11 @@ A release is a signed APK in the F-Droid repository at `docs/fdroid/`, which Git
 
    Before `fdroid update`, the release's "What's new": a suggested text shown to the owner, and only what they
    approve written as `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500
-   characters at most; the root AGENTS.md, "How work is done here"). F-Droid shows it with the update.
+   characters at most; the root AGENTS.md, "How work is done here"). F-Droid shows it with the update. The newer
+   index (index-v2, which current F-Droid apps read) names a version's "What's new" only for the last build listed in
+   `docs/fdroid/metadata/io.github.danielhp95.caracole.yml`: replace its `Builds:` entry with this release's
+   `versionName`, `versionCode` and the commit it was built from, then check after `fdroid update` that
+   `repo/index-v2.json` holds the text (found at 1.0.0: without the entry only the older index-v1 carried it).
 
    `docs/fdroid/config.yml`'s `archive_older` is 0: `fdroid update` moves no APK out by itself. An old one is taken
    out by hand (`git rm docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk`, then `fdroid update`),
