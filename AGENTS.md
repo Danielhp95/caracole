@@ -373,6 +373,13 @@ nix flake check                    # when what the package is built from or nix/
 - No Claude or AI attribution anywhere: no Co-Authored-By trailer or "Generated with" line, in commits, code or docs.
 - Keep docs/usage.md, docs/deploy.md and docs/install.md in step with behaviour (commands, options, defaults, files,
   messages) in the same commit; no test checks them.
+- **A release's "What's new"**, the owner's rule of 2026-12-04: at every release of the app (android/README.md,
+  "Release"), write a suggested "What's new" and show it to the owner before anything is published: what a person
+  using the app gets in this version, in plain words, 500 characters at most (F-Droid's limit), no commit talk. Only
+  the text they approve goes to F-Droid, as
+  `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt`, written before
+  `fdroid update` and committed with the release. Never publish one they haven't read; a release with none only on
+  their word.
 - A folder's own notes are its AGENTS.md (the table under Layout), which an agent reads with the folder's files:
   a change there keeps it in step, in the same commit; what every change needs stays in this file.
 

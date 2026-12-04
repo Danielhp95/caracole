@@ -169,8 +169,14 @@ A release is a signed APK in the F-Droid repository at `docs/fdroid/`, which Git
        cp android/app/build/outputs/apk/release/app-release.apk docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk
        cd docs/fdroid && nix develop ../../android -c nix shell nixpkgs#fdroidserver -c fdroid update
 
-   `docs/fdroid/config.yml` keeps the last four APKs in the repository (`archive_older: 4`, the older ones moved to
-   `archive/`, which isn't published), so that at about 20 MB an APK the Pages site stays far under its 1 GB.
+   Before `fdroid update`, the release's "What's new": a suggested text shown to the owner, and only what they
+   approve written as `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500
+   characters at most; the root AGENTS.md, "How work is done here"). F-Droid shows it with the update.
+
+   `docs/fdroid/config.yml`'s `archive_older` is 0: `fdroid update` moves no APK out by itself. An old one is taken
+   out by hand (`git rm docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk`, then `fdroid update`),
+   as every APK older than 0.9.9 was on 2026-12-04, the owner's ask; they stay in git's history. At about 29 MB an
+   APK, the Pages site's 1 GB holds some thirty.
 
 5. After a schema bump (`SCHEMA_VERSION`), publish the site catalogues once before releasing the APK, so that the new
    app finds a file of its own schema: update the laptop's service, run `sudo caracole-admin index publish
