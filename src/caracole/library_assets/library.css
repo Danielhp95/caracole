@@ -39,7 +39,7 @@
   .masthead.lib .tabs[data-more] {
     mask-image: linear-gradient(to right, #000 calc(100% - var(--tabs-fade)), transparent); }
   .masthead.lib .tabs::-webkit-scrollbar { display: none; }
-  .masthead.lib .tab { padding: 0 10px; font-size: .9rem; gap: 4px; }
+  .masthead.lib .tab { padding: 0 var(--tab-pad, 10px); font-size: .9rem; gap: 4px; }  /* tabs.js roomForNext */
 }
 .masthead.lib .summary { grid-area: sum; justify-self: end; gap: 8px; margin: 0; }
 .masthead.lib .summary:empty { display: none; }

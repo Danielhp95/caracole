@@ -310,7 +310,9 @@ It is rows.js's, shared by both pages:
   page alone (the phone's has none); from 720 px Library and Songbooks on the left, Sites, Requests and Sync on the
   right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit, ending in a fade
   (`--tabs-fade`, 32 px) while more lies past its trailing edge (`data-more="end"`, tabs.js `fade`), the tab in use
-  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`); from 720 px
+  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`), the next
+  tab's first letters under the fade at rest, the tabs' padding giving up the room where its edge would fall on the
+  next one's padding (`roomForNext`, `--tab-pad`, 10 px down to 4); from 720 px
   they fit and nothing fades (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
 - **The phone's page** (`WebControls.in_app`, `ServerControls.inApp`) ends its tab row in Sync and ⋮ (app-tools.html,
   `library_page._app_tools`, `LibraryPage.served`), 44 px each, in a grid column of their own after the tabs', so the
