@@ -51,7 +51,11 @@
     </style>
 
     <!-- The pages' pill button, and the filled one for a screen's first action. -->
+    <!-- A pill button, inflated with style="@style/Pill" or made in code (Button(context, null, 0, R.style.Pill), which
+         takes nothing of the theme's button style): its words in its middle, in the buttons' type, either way. -->
     <style name="Pill">
+        <item name="android:textAppearance">?android:attr/textAppearanceButton</item>
+        <item name="android:gravity">center</item>
         <item name="android:background">@drawable/pill</item>
         <item name="android:minHeight">44dp</item>
         <item name="android:minWidth">0dp</item>
