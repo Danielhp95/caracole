@@ -179,10 +179,11 @@ internal object PhoneForms {
         return status to (text ?: ByteArray(0)).toString(Charsets.UTF_8)
     }
 
-    /** What the app's notification on the `jobs` channel (the foreground service's, SyncService) says now; null for
-     * none. */
+    /** What the app's notification on the `jobs` channel (the foreground service's, SyncService) says now, its title
+     * (what is happening: "Looking up <its song>", Working.Shown) then its text; null for none. */
     fun jobsNotice(context: Context): String? =
         context.getSystemService(NotificationManager::class.java).activeNotifications
             .firstOrNull { it.notification.channelId == Notifications.JOBS }
-            ?.notification?.extras?.getCharSequence("android.text")?.toString()
+            ?.notification?.extras
+            ?.let { listOfNotNull(it.getCharSequence("android.title"), it.getCharSequence("android.text")).joinToString("\n") }
 }
