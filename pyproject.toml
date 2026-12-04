@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "caracole"
-version = "1.0.0"
+version = "1.0.1"
 description = "Nightly builder of a private library of sing-along chord sheets, lyrics and guitar parts"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,4 +1,4 @@
-{"corpus":"fuzz/token_set","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"fuzz/token_set","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["","béba　 中　　y😀é　y😀é"],"case":"words/mixed","fn":"rapidfuzz.fuzz.token_set_ratio","out":0.0}
 {"args":["acac😀  ac  ac"," acac ac😀  ac"],"case":"words/astral spaces","fn":"rapidfuzz.fuzz.token_set_ratio","out":100.0}
 {"args":["  hfh hfh hfh  add  hfh",""],"case":"words/latin","fn":"rapidfuzz.fuzz.token_set_ratio","out":0.0}

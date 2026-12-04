@@ -1,4 +1,4 @@
-{"corpus":"fuzz/partial_alignment","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"fuzz/partial_alignment","header":true,"made_by":"tests/test_conformance_fuzz.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["bb","😀ba c "],"case":"short/astral spaces","fn":"rapidfuzz.fuzz.partial_ratio_alignment","out":{"dest_end":2,"dest_start":0,"score":50.0,"src_end":2,"src_start":0}}
 {"args":["c"," \nc"],"case":"short/wide spaces","fn":"rapidfuzz.fuzz.partial_ratio_alignment","out":{"dest_end":3,"dest_start":2,"score":100.0,"src_end":1,"src_start":0}}
 {"args":["é😀 zé","yé😀 zbé"],"case":"short/mixed","fn":"rapidfuzz.fuzz.partial_ratio_alignment","out":{"dest_end":5,"dest_start":0,"score":80.0,"src_end":5,"src_start":0}}

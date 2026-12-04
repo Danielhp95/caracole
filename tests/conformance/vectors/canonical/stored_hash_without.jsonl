@@ -1,4 +1,4 @@
-{"corpus":"canonical/stored_hash_without","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"canonical/stored_hash_without","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["{\"b\":1,\"a\":2}"],"fn":"caracole.canonical.stored_hash","kw":{"without":["rating","votes"]},"out":"d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"}
 {"args":[" {\t\"a\" : [ 1 ,\r\n2 ] }\n"],"fn":"caracole.canonical.stored_hash","kw":{"without":["rating","votes"]},"out":"01530d164d479cf08e26d3b1ad9bdba927120d97e2d057a6d792db778780d720"}
 {"args":["{\"a\":[1,2]}"],"fn":"caracole.canonical.stored_hash","kw":{"without":["rating","votes"]},"out":"01530d164d479cf08e26d3b1ad9bdba927120d97e2d057a6d792db778780d720"}

@@ -1,4 +1,4 @@
-{"corpus":"web/queue","header":true,"made_by":"tests/test_conformance_queue.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"web/queue","header":true,"made_by":"tests/test_conformance_queue.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["Radiohead","Creep"],"fn":"caracole.web.jobs.add_steps","kw":{},"out":[["Adding to the library",["add","--","Radiohead","Creep"]]]}
 {"args":["-Ñu-","Song -- 2"],"fn":"caracole.web.jobs.add_steps","kw":{"album":"Pablo Honey","duration_ms":238499,"lacuerda":"ñu/song"},"out":[["Adding to the library",["add","--album=Pablo Honey","--duration=3:58","--lacuerda=ñu/song","--","-Ñu-","Song -- 2"]]]}
 {"args":["A","T"],"fn":"caracole.web.jobs.add_steps","kw":{"album":"","duration_ms":0,"lacuerda":""},"out":[["Adding to the library",["add","--duration=0:00","--","A","T"]]]}

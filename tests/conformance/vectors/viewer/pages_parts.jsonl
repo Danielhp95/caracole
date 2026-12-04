@@ -1,4 +1,4 @@
-{"corpus":"viewer/pages_parts","header":true,"made_by":"tests/test_conformance_viewer_pages.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"viewer/pages_parts","header":true,"made_by":"tests/test_conformance_viewer_pages.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[true,["In F","Los Inventados","In F · Los Inventados"]],"fn":"caracole.viewer.page.names_table","out":null}
 {"args":[true,["In Eb dorian","合成乐队","In Eb dorian · 合成乐队"]],"fn":"caracole.viewer.page.names_table","out":{"simplified":{},"traditional":{"In Eb dorian · 合成乐队":"In Eb dorian · 合成樂隊","合成乐队":"合成樂隊"}}}
 {"args":[true,["In G# dorian","架空バンド","In G# dorian · 架空バンド"]],"fn":"caracole.viewer.page.names_table","out":null}

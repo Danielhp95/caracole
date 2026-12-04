@@ -1,4 +1,4 @@
-{"corpus":"youtube/gate","header":true,"made_by":"tests/test_conformance_youtube.py","versions":{"caracole":"1.0.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"youtube/gate","header":true,"made_by":"tests/test_conformance_youtube.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"events":[],"fn":"gate","gate":{"asked":null,"key":"creep-radiohead","state":"auto","why":""},"given":"Radiohead Creep","kv":{},"now":"2026-11-26T12:00:00Z","on_screen":false,"route":true,"scene":"fresh","youtube":{"key":"creep-radiohead","query":"Radiohead Creep","state":"auto"}}
 {"events":[],"fn":"gate","gate":null,"given":"!!! ...","kv":{},"now":"2026-11-26T12:00:00Z","on_screen":false,"route":true,"scene":"no word","youtube":null}
 {"events":[],"fn":"gate","gate":null,"given":"","kv":{},"now":"2026-11-26T12:00:00Z","on_screen":false,"route":true,"scene":"empty","youtube":null}
