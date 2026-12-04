@@ -3518,8 +3518,12 @@ def test_every_mark_of_a_site_shows_whole_at_every_width(conn, cfg, tmp_path, si
             assert cell[2] - 0.5 <= top and bottom <= cell[3] + 0.5, (title, mark, cell)
             assert not any(_overlap(mark["box"], other["box"]) for other in line["marks"][n + 1:]), (title, mark)
         assert not [p for p in line["parts"] if _overlap(cell, p["box"])], (title, cell, line["parts"])
-    # harptabs.com's icon, whatever the site's state, a pixel inside its square: as big on every line.
-    assert {m["icon"] for line in lines.values() for m in line["marks"] if m["source"] == "harptabs"} == {14}, lines
+    # harptabs.com's icon, whatever the site's state, a pixel inside its square: as big in every card's foot, whose
+    # marks are 22 px (the spec's 4.2), and on every hit's line, whose marks stay 16.
+    def harptabs_icons(titles):
+        return {m["icon"] for t in titles for m in lines[t]["marks"] if m["source"] == "harptabs"}
+    assert harptabs_icons(("Hotel California", "Desperado", "Digging my potato")) == {20}, lines
+    assert harptabs_icons(("Take It Easy",)) == {14}, lines
     # Each in one row: a card's eight beside its label, a hit's five. A card's mark is where it is in every card, so
     # that they line up.
     rows = {title: len({round(m["box"][2]) for m in line["marks"]}) for title, line in lines.items()}
