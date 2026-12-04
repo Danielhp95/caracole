@@ -207,7 +207,8 @@ It is rows.js's, shared by both pages:
   `server.start` (`library_page.start_member` on caracole serve: Look up your first song, Sync with your phone, done
   once kv holds a `sync:base:` or `sync:peer:` key; the phone's writes three, the site catalogues first), each step a
   link where `go` names one (`#…`, or the app's `/app/…`), the song's a button to the box, its circle filled when done
-  (the data, a song on the page, a sync ended `done` here, or the app's `window.caracoleStart.done(name)`); shown where
+  (the data, a song on the page, a sync ended `done` here as the server will count it: the phone's computer step
+  never by a file's import, which writes no `sync:peer:`, or the app's `window.caracoleStart.done(name)`); shown where
   the page loaded with no songs or showed it before (localStorage `caracole-start` `"shown"`), gone for good when all
   are done or Hide is pressed (`"hidden"`, the focus on the box, on a phone on the list's first thing: no search mode). "No songs yet" under it, the box saying "Search or
   add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
