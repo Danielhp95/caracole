@@ -658,6 +658,119 @@ def test_the_tab_draws_every_request_and_fits_a_phone_with_five_tabs_in_light_an
         assert five["wide"] <= shown["page"], five
 
 
+LONG_SONG = "Godspeed You! Black Emperor - Storm (Lift Your Skinny Fists Like Antennas to Heaven)"
+LONG_NAME = "Godspeed You Black Emperor - Lift Your Skinny Fists Like Antennas to Heaven"
+
+
+def lyrics_search(job_id: int, display: str, name: str, *, state: str = "running", said: str = "",
+                  finished: datetime | None = None) -> Job:
+    """A song's lyrics looked up under another name (Search manually on its card): ``said``, its command's last line."""
+    from caracole.web.jobs import lyrics_search_steps
+
+    [(label, args)] = lyrics_search_steps(display, name)
+    return Job(job_id, f"Lyrics under “{name}”", "lyrics-search:x", [
+        Step(label, args, state="running" if state == "running" else "done", output=[said] if said else [])],
+        display=display, state=state, queued_at=(finished or NOW) - timedelta(seconds=30),
+        started_at=(finished or NOW) - timedelta(seconds=20), finished_at=finished)
+
+
+def long_words_feed() -> dict:
+    """The Journal with the longest words its tiles hold, on either side: lyrics looked up under a name, running
+    ("Looking for lyrics under “…”…", the line of a request that runs, a short name's and a long one's) and over with
+    nothing found or not searched for a timeout; a lookup whose sheet and lyrics timed out; one whose lyrics no site
+    had, under the name it asked; and the lines a phone's sync, index merge and YouTube sheet say while they run
+    (outcome.jsonl's: status.py's and the phone's Status, the same words)."""
+    jobs = [
+        lyrics_search(1, LONG_SONG, LONG_NAME),
+        lyrics_search(2, "Radiohead - Creep (Live)", "Radiohead - Creep"),
+        lookup(3, LONG_SONG, {"song": ("done", ""), "match": ("done", ""), "sheet": ("done", ""), "pdf": ("done", ""),
+                              "lyrics": ("running", "")}, state="running"),
+        lyrics_search(4, LONG_SONG, LONG_NAME, state="done", finished=today_at(13, 50),
+                      said=f"Nothing found: LRCLIB, Megalobiz and AZLyrics list nothing for “{LONG_NAME}”."),
+        lyrics_search(5, LONG_SONG, LONG_NAME, state="done", finished=today_at(13, 49),
+                      said="Not searched: LRCLIB failed (lrclib: network error: timed out); waiting out Megalobiz until "
+                           "2026-11-04 11:30 UTC; try again later."),
+        lookup(6, LONG_SONG, {"sheet": ("failed", "Ultimate Guitar failed (ug: network error: timed out); tried again "
+                                                  "tonight"),
+                              "lyrics": ("failed", "LRCLIB failed (lrclib: network error: timed out); tried again "
+                                                   "tonight")}, state="failed", finished=today_at(13, 40)),
+        lookup(7, LONG_SONG, {"lyrics": ("done", f"LRCLIB has none; Megalobiz has no timed ones; AZLyrics has none "
+                                                 f"(asked as “{LONG_NAME}”)")}, finished=today_at(13, 30)),
+    ]
+    facts = {6: SongFacts(), 7: SongFacts(sheet="Godspeed/Storm/sheet.html")}
+    lines = {job.id: job_line(job, facts.get(job.id)) for job in jobs}
+    outcomes = {job.id: outcome(job, lines[job.id], facts.get(job.id), song_id=9) for job in jobs if not job.active}
+    fed = feed(jobs, lines, outcomes=outcomes, facts=facts, now=NOW)
+    now = fed["groups"][0]["requests"]
+    for n, line in enumerate(["Taking 2 changes from http://192.168.1.20:8737…",
+                              "Merging the other caracole's catalogue pages · Ultimate Guitar · 600,000 of 1,367,059 "
+                              "tabs…",
+                              "Getting the audio · downloading the video's audio…"], 8):
+        now.append(dict(now[1], id=n, display="Sync with Desk", says={"tone": "running", "text": line}))
+    return fed
+
+
+# Every part of a request's tile that runs past it or past the screen's edge, or whose words are wider than its box
+# (a screen reader's words, in no box, left out); then how wide the page got.
+OVERFLOWS = """
+(() => {
+  const drawn = () => {
+    if (document.querySelectorAll("#requests li.req").length < 10) return setTimeout(drawn, 50);
+    const edge = document.documentElement.clientWidth;
+    const out = [];
+    for (const tile of document.querySelectorAll("#requests li.req")) {
+      const t = tile.getBoundingClientRect();
+      for (const n of [tile, ...tile.querySelectorAll("*")]) {
+        if (!n.checkVisibility() || n.closest(".visually-hidden")) continue;
+        const r = n.getBoundingClientRect();
+        if (!r.width) continue;
+        const style = getComputedStyle(n);
+        const said = [tile.id, n.tagName.toLowerCase() + "." + n.className, n.textContent.slice(0, 50)];
+        if (n !== tile && (r.right > t.right + 0.5 || r.left < t.left - 0.5)) out.push(said.concat("past its tile"));
+        if (r.right > edge + 0.5) out.push(said.concat("past the screen"));
+        if (style.display !== "inline" && style.textOverflow !== "ellipsis" && n.tagName !== "PRE"
+            && n.scrollWidth > n.clientWidth + 1) out.push(said.concat("words wider than it"));
+      }
+    }
+    document.body.setAttribute("data-over", JSON.stringify(out));
+    __SHORT__
+    __WIDE__
+  };
+  drawn();
+})();
+"""
+
+
+@pytest.mark.parametrize("size", [(360, 780), (390, 844)])
+@in_chromium
+def test_no_tile_runs_past_its_edge_or_the_screens_whatever_its_words(serve, cfg, size):  # noqa: F811
+    """The owner's report of 2026-12-04, on the phone: "the journal when lyrics are being searched or not found, the
+    tile containing that information can overflow, same thing with timeouts". The line of the request that runs is a
+    sentence, which wraps inside its tile; every other word too, on a phone of 360 and 390 px."""
+    script = OVERFLOWS.replace("__SHORT__", noting("data-short", small_targets())).replace(
+        "__WIDE__", noting("data-wide", "document.documentElement.scrollWidth"))
+    url = serve(FakeCaracole(cfg), script, before=with_feed(long_words_feed()), timers=QUICK)
+    dom = browser.dump_dom(url + "#tab=requests", size, mobile=True, touch=True, budget_ms=20000)
+    assert noted(dom, "data-over") == []
+    assert noted(dom, "data-wide") <= size[0]  # no sideways scroll
+    assert noted(dom, "data-short") == []  # every control a thumb's size
+
+
+def test_the_long_words_are_the_ones_each_side_says():
+    """What the test above draws is what feed.py and status.py say of those requests (the phone's Feed and Status
+    are held to them by the corpus): the running search's line in full, the outcomes' words and reasons."""
+    shown = by_id(long_words_feed())
+    assert shown[1]["says"] == {"tone": "running", "text": f"Looking for lyrics under “{LONG_NAME}”…"}
+    assert shown[2]["says"]["text"] == "Looking for lyrics under “Radiohead - Creep”…"
+    assert shown[3]["says"]["text"] == "Fetching lyrics…"
+    assert (shown[4]["says"]["text"], shown[4]["reason"]) == (
+        "Nothing found", f"LRCLIB, Megalobiz and AZLyrics list nothing for “{LONG_NAME}”.")
+    assert (shown[5]["says"]["text"], shown[5]["reason"]) == ("Not searched", "LRCLIB failed.")
+    assert (shown[6]["says"]["text"], shown[6]["reason"]) == (
+        "Failed", "Ultimate Guitar failed (ug: network error: timed out); tried again tonight.")
+    assert any("(asked as “" in step["found"] for step in shown[7]["steps"])
+
+
 class Held:
     """The queue's commands, faked: the first waits until the test lets it go (``go``), one whose song is "Fail -
     Me" fails with an error, the rest are done; each prints a line. (``serve`` counts the page's asks and posts.)"""
