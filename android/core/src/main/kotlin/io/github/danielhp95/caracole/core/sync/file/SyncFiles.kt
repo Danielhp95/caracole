@@ -21,6 +21,7 @@ import io.github.danielhp95.caracole.core.sync.Kept
 import io.github.danielhp95.caracole.core.sync.KeptPair
 import io.github.danielhp95.caracole.core.sync.PeerState
 import io.github.danielhp95.caracole.core.sync.Scope
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.sync.SyncUnit
 import io.github.danielhp95.caracole.core.sync.UnitError
 import io.github.danielhp95.caracole.core.sync.Units
@@ -185,7 +186,9 @@ object SyncFiles {
             var newest = emptyMap<String, String>()
             if (indexes != null) {
                 try {
-                    sites = IndexFile.export(db, indexes, now, version)
+                    // The catalogues' own export names the caracole that writes it, whatever [version] the file is
+                    // said to be of: index_transfer.export's `__version__`, which peer_file.py's export calls.
+                    sites = IndexFile.export(db, indexes, now, SyncEngine.CARACOLE)
                     newest = IndexTransfer.newest(db)
                 } catch (e: FileError) {
                     throw e

@@ -161,8 +161,8 @@ class SyncRoutesTest {
         assertEquals(JsonNull, compared["indexes_skipped"])
         assertEquals(JsonObject(linkedMapOf(
             "address" to JsonPrimitive(computer.address.toString()), "server" to JsonPrimitive(computer.id),
-            "caracole" to JsonPrimitive("0.1.0"), "name" to JsonPrimitive("Desk"), "kind" to JsonPrimitive("computer"),
-            "made" to JsonNull,
+            "caracole" to JsonPrimitive(SyncEngine.CARACOLE), "name" to JsonPrimitive("Desk"),
+            "kind" to JsonPrimitive("computer"), "made" to JsonNull,
         )), compared["peer"])
         assertEquals(JsonNull, compared["synced_before"])
         val digest = computer.state().getValue("song/${creep.key}").digest
