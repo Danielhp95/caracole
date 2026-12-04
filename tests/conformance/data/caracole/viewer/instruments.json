@@ -120,7 +120,7 @@
    "voice": "piano",
    "sounds": 0,
    "offset": 0,
-   "about": "Chords as they sound, capo folded in: root position, 2 inversions, a left-hand bass.",
+   "about": "Chords as they sound, capo folded in: root position and 2 inversions, C4 to B5.",
    "tab": "",
    "layout": "",
    "variants": [],
@@ -353,7 +353,6 @@
    ]
   ]
  },
- "LOW": 53,
- "HIGH": 64,
- "BASS": 41
+ "LOW": 60,
+ "HIGH": 83
 }

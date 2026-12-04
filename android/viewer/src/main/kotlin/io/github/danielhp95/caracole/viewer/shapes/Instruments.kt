@@ -167,10 +167,9 @@ object Instruments {
 
     // --- the piano's ---------------------------------------------------------------------------------------------
 
-    /** The right hand's lowest note and its highest start (F3 to E4), and the left hand's bass (F2 to E3). */
+    /** The keyboard's window, C4 to B5: every note a position plays, as every keyboard draws it. */
     val LOW: Int by lazy { json.getValue("LOW").jsonPrimitive.int }
     val HIGH: Int by lazy { json.getValue("HIGH").jsonPrimitive.int }
-    val BASS: Int by lazy { json.getValue("BASS").jsonPrimitive.int }
 
     /** The chord's intervals as a pianist stacks them up from the root: the third (or a sus chord's second or
      * fourth), the fifth, the seventh or sixth, then what is left above the octave. */
@@ -186,9 +185,10 @@ object Instruments {
         return intervals.sortedWith(compareBy<Int>({ ranks[it] ?: 4 }, { if (it in ranks) it else it + 12 }))
     }
 
-    /** The piano's positions of [chord], each `[bass, *right hand]` as MIDI notes, low to high: root position, then
-     * its first and second inversions, each moved by octaves so its lowest note is from F3 to E4; the bass, the
-     * root or a slash chord's bass, from F2 to E3. */
+    /** The piano's positions of [chord], each the right hand's MIDI notes, low to high, within C4 to B5 ([LOW],
+     * [HIGH]): root position, then its first and second inversions, each moved by octaves so its lowest note is from
+     * C4 to B4; no left hand: a slash chord's bass under the chord where it fits the window ([withBass]), a note past
+     * B5 an octave lower ([inWindow]). */
     fun pianoPositions(chord: Chord): List<List<Int>> {
         val rootPosition = ArrayList<Int>()
         for (interval in stacked(chord)) {
@@ -207,10 +207,23 @@ object Instruments {
             val octaves = -12 * Math.floorDiv(moved[0] - LOW, 12)
             positions += moved.map { it + octaves }
         }
-        val low = chord.bass ?: chord.root
-        val bass = BASS + Math.floorMod(low - BASS, 12)
-        return positions.map { listOf(bass) + it }
+        return positions.map { withBass(chord.bass, inWindow(it)) }
     }
+
+    /** [notes] with a slash chord's [bass] (a pitch class) under them: the nearest below their lowest, where it is in
+     * the window, else under the notes an octave up where they fit; else [notes] as they are. */
+    private fun withBass(bass: Int?, notes: List<Int>): List<Int> {
+        if (bass == null || Math.floorMod(notes[0], 12) == bass) return notes
+        for (moved in listOf(notes, notes.map { it + 12 })) {
+            val under = moved[0] - Math.floorMod(moved[0] - bass, 12).let { if (it == 0) 12 else it }
+            if (under >= LOW && moved.last() <= HIGH) return listOf(under) + moved
+        }
+        return notes
+    }
+
+    /** [notes] with each past [HIGH] an octave lower (or more), once each, low to high. */
+    private fun inWindow(notes: List<Int>): List<Int> =
+        notes.map { if (it > HIGH) it - 12 * ((it - HIGH + 11) / 12) else it }.toSortedSet().toList()
 
     /** Where the page's `voicings` file a chord's piano positions on every root: "piano:", its suffix as shown, "|"
      * and its bass's interval above the root, if any ("piano:m7|", "piano:|4" for C/E). */

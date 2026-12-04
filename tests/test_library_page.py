@@ -802,7 +802,7 @@ def test_with_the_youtube_route_on_a_card_says_where_its_audio_comes_from_and_of
         "text": "No human sheet yet · we take its audio from YouTube next", "video": None}
     assert songs[downloaded.display]["youtube"] == {
         "text": "Audio from YouTube · auto-chords works out the chords next",
-        "video": {"label": "Creep (Radiohead - Topic)", "href": "https://www.youtube.com/watch?v=XFkzRNyygfk"}}
+        "video": {"label": "Creep", "href": "https://www.youtube.com/watch?v=XFkzRNyygfk"}}
     assert songs[missing.display]["youtube"]["text"] == "Nothing on YouTube fits · see the to-do page"
     for s in (queued, downloaded, missing):
         assert songs[s.display]["buy"] == [], s.display
@@ -1307,9 +1307,11 @@ def test_a_lines_youtube_note_links_its_video_in_a_real_browser(conn, cfg, tmp_p
     shown = cards.card_of(dump_opened(path, tmp_path), "Creep")
     note = re.search(r'<p class="youtube">(.*?)</p>', shown, re.S)
     assert note, shown[-2000:]
-    assert note.group(1).startswith("Audio from YouTube · auto-chords works out the chords next · <a")
+    # Its words, then the video on a line of its own, named by its title alone (the owner's pick of 2026-12-04).
+    assert note.group(1).startswith("Audio from YouTube · auto-chords works out the chords next<br><a")
     assert 'href="https://www.youtube.com/watch?v=XFkzRNyygfk"' in note.group(1)
-    assert "Creep (Radiohead - Topic) ↗" in note.group(1) and 'rel="noopener noreferrer"' in note.group(1)
+    assert ">Creep ↗</a>" in note.group(1) and 'rel="noopener noreferrer"' in note.group(1)
+    assert "Radiohead - Topic" not in note.group(1)
 
 
 @in_chromium
@@ -2990,14 +2992,64 @@ def test_an_auto_sheet_from_youtube_audio_shows_where_it_came_from(conn, cfg, tm
     assert "YouTube: has it" in sites.group(1), line  # its words: its name, its hover's and its tap's
     # The video waits behind the line's chevron, with the rest of what a card said; its text says it came from there.
     note = re.search(r'<p class="youtube">(.*?)</p>', cards.card_of(dom, "Creep"), re.S)
-    assert note and note.group(1).startswith("Auto sheet from YouTube audio · <a"), line
+    # "Auto sheet from YouTube", then the video on a line of its own, named by its title alone (no channel).
+    assert note and note.group(1).startswith("Auto sheet from YouTube<br><a"), line
     assert 'href="https://www.youtube.com/watch?v=XFkzRNyygfk"' in note.group(1)
-    assert "Creep (Radiohead - Topic) ↗" in note.group(1)
+    assert ">Creep ↗</a>" in note.group(1) and "Radiohead - Topic" not in note.group(1)
     assert 'aria-label="from YouTube"' in cards.card_of(dom, "Creep")
     zebra = line_without_card(dom, "斑马，斑马")
     assert re.search(r'<a class="play play-sheet auto" ', zebra), zebra
     assert 'aria-label="from your own audio"' in cards.card_of(dom, "斑马，斑马")
     assert [said for _, said in play_links(zebra)] == ["Open the auto chords of 斑马，斑马, from your own audio"]
+
+
+@in_chromium
+def test_holding_the_auto_sheets_video_link_copies_its_address_and_says_so(conn, cfg, tmp_path, monkeypatch):
+    # A long press on the video's link (a finger held half a second, not moved) copies its address, says "Link
+    # copied" in the page's message at the foot, and opens nothing: no link followed, no browser menu. A tap opens it.
+    import time
+
+    from helpers.browser import Browser, BrowserError
+    from helpers.fake_ytdlp import route_on
+
+    on, _ = route_on(cfg, tmp_path, monkeypatch)
+    youtube_auto_sheet(conn, on)
+    path = write_library_page(on.library_dir, page(conn, on))
+    try:
+        phone = Browser(tmp_path / "phone", width=390, height=844, mobile=True)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    try:
+        phone.open(path.as_uri())
+        cards.install(phone)
+        phone.js("(() => { const l = [...document.querySelectorAll('article.line')].find((a) => "
+                 "a.textContent.includes('Creep')); l.id = 'creep'; openCardOf(l); })()")
+        link = "cardOf(document.getElementById('creep')).querySelector('p.youtube a')"
+        assert phone.wait(f"{link} !== null")
+        phone.js("window.copied = []; window.opened = []; window.menus = 0; "
+                 "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => "
+                 "{ window.copied.push(t); return Promise.resolve(); } } }); "
+                 "document.addEventListener('contextmenu', (e) => { if (!e.defaultPrevented) window.menus += 1; }); "
+                 f"{link}.addEventListener('click', (e) => {{ if (!e.defaultPrevented) "
+                 "window.opened.push(e.currentTarget.href); e.preventDefault(); });")
+        x, y = phone.js(f"(() => {{ {link}.scrollIntoView({{block: 'center'}}); "
+                        f"const b = {link}.getBoundingClientRect(); "
+                        "return [b.x + Math.min(20, b.width / 2), b.y + b.height / 2]; })()")
+        phone.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+        time.sleep(0.8)
+        phone.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        assert phone.wait("window.copied.length === 1"), phone.js("window.copied")
+        assert phone.js("window.copied") == ["https://www.youtube.com/watch?v=XFkzRNyygfk"]
+        assert phone.wait("document.getElementById('say-text').textContent === 'Link copied'")
+        time.sleep(0.3)  # a click the long press let through comes in the frames after it
+        assert phone.js("[window.opened, window.menus]") == [[], 0]
+        # A tap still opens it, and copies nothing.
+        phone.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+        phone.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        assert phone.wait("window.opened.length === 1"), phone.js("window.opened")
+        assert phone.js("window.copied.length") == 1
+    finally:
+        phone.close()
 
 
 def layout_of(dom: str) -> dict:

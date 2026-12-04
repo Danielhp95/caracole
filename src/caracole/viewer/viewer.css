@@ -1434,3 +1434,43 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
 .diagram[data-kind="pan"] { width: 150px; }
 .diagram svg.pan { width: 150px; }
 .strip svg.pan { width: 76px; }
+
+/* The piano on a phone (the owner's pick of 2026-12-04): its chords two a row in the pane (pianoPane) and in a chord's
+   card (#alts), every keyboard C4 to B5 (viewer.js PIANO_WINDOW); a wider pane more a row, each at least as wide; under
+   each keyboard its name in bold, then its notes, muted. */
+.pn-grid { grid-template-columns: repeat(auto-fill, minmax(calc(120px * var(--nk)), 1fr)); }
+.pn-chord figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; margin-top: 3px;
+  font-weight: 400; }
+.pn-chord figcaption b { font-weight: 700; }
+.pn-notes { color: var(--muted); font-size: .85em; }
+.card[data-kind="keys"] .alt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.card[data-kind="keys"] .alt .diagram[data-kind="keys"], .card[data-kind="keys"] .alt .diagram[data-kind="keys"] svg {
+  width: 100%; }
+.card[data-kind="keys"] .alt { justify-items: stretch; }
+.card[data-kind="keys"] .alt-name { text-align: center; font-size: .85rem; }
+@media screen and (max-width: 899.98px) {
+  .pn-grid, .card[data-kind="keys"] .alt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* A fretted instrument's card as tall as what it holds (the owner's ask of 2026-12-04: no blank band above the notes
+   line): its rows of shapes, then right under them the shape's note, Play … for every … where it shows (no line kept
+   while it is hidden) and the notes line; at most 75 % of the screen, as another instrument's. A phone's alone: from
+   900 px the card is a popover beside its chord, placed by its height, as it was. */
+@media screen and (max-width: 899.98px) {
+  .card[data-kind="strings"] { grid-template-rows: auto; height: auto; }
+  .card .actions:not(:has(> :not([hidden]))) { display: none; }
+  .sheet-ui.card[data-kind="strings"] { max-height: 75vh; max-height: 75dvh; }
+}
+/* The menus' little icons (overlay.js ICONS, the owner's ask of 2026-12-04): before the name chosen, about the text's
+   height (16 px at least), in its colour. */
+.ov-val { white-space: nowrap; }
+.ov-icon { display: inline-block; width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
+/* The icons' room, so that the pair stays on one line where it was (a 360 px phone's Guitar and Harmonica): the menus
+   8 px apart, their spaces a pixel narrower. */
+.ov-menus { column-gap: 8px; }
+.ov-phrase { word-spacing: -1px; }
+/* In the rail from 1200 px, two menus beside Hide have no room for them: their names alone there (one menu, a
+   harmonica tab's Showing, keeps its icon). */
+@media screen and (min-width: 1200px) {
+  .necks:not([data-sheet]) .ov-menu + .ov-menu .ov-icon,
+  .necks:not([data-sheet]) .ov-menu:has(+ .ov-menu) .ov-icon { display: none; }
+}

@@ -11,6 +11,8 @@ also holds test_library_card.py's title form, ``openCard(title)``, declares each
 ``window.closeCard``, for ``page.js`` and ``page.wait`` (an evaluation can't declare a ``const`` twice).
 ``open_card(page, line_selector)`` opens the line's card and returns ``"#" + its id``, a selector for ``page.click``.
 
+``make_sheet(page, card)``: the card's Make a sheet pressed, its dialog (the video's form, the audio file's) open.
+
 ``card_js(line_selector)``: a self-contained JavaScript expression, the card of the line ``line_selector`` finds (null when
 the line or its card is not there), for ``page.js`` and ``page.wait`` with no ``install``.
 
@@ -89,6 +91,18 @@ def open_card(page, line_selector: str) -> str:
     if not card_id:
         raise AssertionError(f"no card for {line_selector}")
     return "#" + card_id
+
+
+def make_sheet(page, card: str) -> None:
+    """The card's Make a sheet pressed (``card``: a selector of the card), once it shows, and its dialog open."""
+    import json
+
+    opener = json.dumps(card + " button.make-open")
+    if not page.wait(f"document.querySelector({opener}) !== null"):
+        raise AssertionError(f"no Make a sheet in {card}")
+    page.click(card + " button.make-open")
+    if not page.wait(f"document.querySelector({json.dumps(card + ' dialog.make-sheet')}).open"):
+        raise AssertionError(f"Make a sheet's dialog didn't open in {card}")
 
 
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}

@@ -192,7 +192,11 @@ def panel_of(card: str) -> str:
 
 
 def drawn(page, card: str) -> None:
-    """Wait until the card's panel has drawn what GET /api/lyrics/search answered (its ``data-read``)."""
+    """The card's panel opened (a song with no lyrics: its Search manually pressed, as a hand does), then waited for
+    until it has drawn what GET /api/lyrics/search answered (its ``data-read``)."""
+    assert page.wait(f"document.querySelector({panel_of(card)}) !== null")
+    if not page.js(f"document.querySelector({panel_of(card)}).open"):
+        page.click(f"{card} {PANEL} > summary")
     assert page.wait(f"(document.querySelector({panel_of(card)}) || {{dataset: {{}}}}).dataset.read === '1'")
 
 
@@ -233,11 +237,19 @@ def test_a_song_with_no_lyrics_has_the_search_above_transcribe_filled_in(able, l
     browser.open(base)
     card = opened(browser, song)
     assert browser.wait(f"document.querySelector({panel_of(card)}) !== null")
-    drawn(browser, card)
-    # Open, in what needs you, before Transcribe the lyrics: the lyrics sites before Whisper.
+    # A row in what needs you, before Transcribe the lyrics (the lyrics sites before Whisper): "Lyrics not found",
+    # muted, and Search manually, folded; nothing read until it is pressed.
+    summary = f"document.querySelector({panel_of(card)} + ' > summary')"
+    assert browser.js(f"document.querySelector({panel_of(card)}).open") is False
+    assert browser.js(f"[...{summary}.children].map((n) => [n.className, n.textContent])") == [
+        ["lyrics-none", "Lyrics not found"], ["lyrics-manual", "Search manually"]]
+    assert browser.js(f"getComputedStyle({summary}.querySelector('.lyrics-none')).color") == browser.js(
+        "getComputedStyle(document.body).getPropertyValue('--muted').trim() && "
+        "(() => { const p = document.createElement('p'); p.style.color = 'var(--muted)'; document.body.append(p); "
+        "const c = getComputedStyle(p).color; p.remove(); return c; })()")
+    assert not any(t.startswith("/api/lyrics/search") for t in posted.read)
+    drawn(browser, card)  # Search manually pressed: the fields open under the row
     assert browser.js(f"document.querySelector({panel_of(card)}).open") is True
-    assert browser.js(f"document.querySelector({panel_of(card)} + ' > summary').textContent") == (
-        "No lyrics found. Look them up under another name")
     order = browser.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); "
                        f"const t = document.querySelector({json.dumps(card + ' form.transcribe')}); "
                        "return !!t && !!(p.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) "

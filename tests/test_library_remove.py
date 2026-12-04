@@ -552,6 +552,7 @@ def test_a_line_leaving_keeps_another_songs_lyrics_panel_its_text_and_its_focus(
         card = cards.card_js(other)
         field = f"{card}.querySelector('details.lyrics-search input[name=title]')"
         assert page.wait(f"{card} !== null && {field} !== null")
+        page.js(f"{card}.querySelector('details.lyrics-search').open = true")  # its Search manually, pressed
         page.js(f"(() => {{ window.typedIn = {field}; window.typedIn.focus(); window.typedIn.select(); }})()")
         page.type("Air")
         assert page.wait("window.leftAt !== undefined", timeout=10)

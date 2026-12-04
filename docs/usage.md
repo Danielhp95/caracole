@@ -2256,6 +2256,9 @@ same line), say how you are playing the song now. With a capo, Key names the
 shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords it says how far ("F#m
 (+2)"). An auto sheet made from a YouTube video links the video.
 
+A song's card says "Auto sheet from YouTube" and, on a line of its own, the video by its title. Hold a
+finger on that link to copy its address ("Link copied" at the foot); a tap opens it.
+
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.
 The browser's Print gives one column in light colours with a 15 mm margin, without the controls.
@@ -2354,7 +2357,8 @@ tell has chord names only.
 never the song: Guitar (the default),
 Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute,
 Recorder, Tin whistle, Low whistle or Handpan. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
-keys**. The piano shows a keyboard, in root position and two inversions. The flute (concert pitch)
+keys**. The piano shows a keyboard of two octaves, C4 to B5, the right hand alone (a slash chord's
+bass under the chord where it fits), in root position and two inversions. The flute (concert pitch)
 and the soprano recorder show each note's fingering. Their own pane in Instruments, in place of the
 guitar's necks, has the key's scale and each chord's notes, fingered. It switches the note names
 between A–G and Do–Si, and the recorder between baroque and German fingering. With an instrument's
@@ -2415,8 +2419,9 @@ that one from then on. A wind
 or the handpan shows its own pane (above).
 
 The **piano** shows the key's scale on a keyboard, its notes as dots and the tonic in colour, with
-the same choice of the scale or its pentatonic. Under it, every chord of the song on a small
-keyboard of its own: on a sheet for the piano, the inversion picked on the chord's card.
+the same choice of the scale or its pentatonic. Under it, every chord of the song on a keyboard of
+its own, two a row on a phone, its name and its notes under it ("Bm B · D · F#"): on a sheet for the
+piano, the inversion picked on the chord's card, whose chords are two a row too.
 
 **Harmonica** puts the twelve harps on a circle of fifths and marks the ones that play the song's
 chords with their position. Tap one to see what it plays ("Plays A, D and Em; E as Em."), the
@@ -3100,8 +3105,9 @@ Vikingos veganos", press Request, paste `https://www.youtube.com/watch?v=lzN7Thn
 Request. caracole then makes the sheet from the video instead of a lookup:
 `caracole youtube --sheet --progress` (see A sheet from a video, now, under
 [Audio from YouTube](#audio-from-youtube)). A song you have with no human sheet, not ignored and
-with no purchase linked has the same in its card, **From a YouTube video**, whose Make the sheet
-replaces any YouTube audio it had.
+with no purchase linked has **Make a sheet** in its card: it opens a sheet with **From a YouTube
+video** (paste the link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces
+any YouTube audio the song had. ×, Escape or Back close it.
 
 The line shows a bar of steps: Song, Audio (YouTube), Lyrics, Words, Chords and PDF. Words is the lyrics
 heard from the audio, only when no lyrics site has them and only where this caracole transcribes (the form's
@@ -3128,8 +3134,8 @@ One runs at a time per song. Where chords can't be made, the form has no video f
 
 Where caracole can make chords from audio (`packages.autochords` and its model files; no YouTube, no
 yt-dlp), the search bar has a **+** ("Make a sheet from an audio file"). Press it and choose a file,
-or drop one on the Library. A song you have that isn't ignored and has no human sheet has **Sheet
-from an audio file…** in its card too, beside From a YouTube video, even with a purchase linked.
+or drop one on the Library. A song you have that isn't ignored and has no human sheet has **Choose
+an audio file** in its card's Make a sheet too, under From a YouTube video, even with a purchase linked.
 
 The dialog shows the upload as it goes ("Uploading “song.mp3” · 3.1 of 8.4 MB"), then the file
 ("song.mp3 · MP3 · 3:18"), Artist and Title filled with the song it names, and "In your library: …"
@@ -3172,8 +3178,8 @@ the sheet is chords only ([On the phone](autochords.md#on-the-phone)).
 #### Lyrics under another name, from a card
 
 When a song's own name finds no lyrics (a video's decorated title, a transliterated artist), its
-card can look them up under a name you type. A song with no lyrics found has it open, above
-Transcribe the lyrics: "No lyrics found. Look them up under another name". Any other song has
+card can look them up under a name you type. A song with no lyrics found says "Lyrics not found",
+above Transcribe the lyrics, with **Search manually**, which opens the fields under it. Any other song has
 "Lyrics under another name" folded under its foot, to replace the lyrics it has. Ignored songs have
 none, and neither has a song while a request of it waits or runs.
 

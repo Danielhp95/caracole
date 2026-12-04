@@ -300,6 +300,7 @@ def test_a_sheet_from_a_video_that_found_no_lyrics_offers_it_at_once_with_no_rel
     sheet_form = json.dumps(card + " form.youtube-sheet")
     assert browser.wait(f"document.querySelector({sheet_form}) !== null")
     assert browser.js("document.querySelector('form.transcribe')") is None
+    cards.make_sheet(browser, card)
     browser.js(f"document.querySelector({sheet_form} + ' input[name=youtube]').focus()")
     browser.type(PASTED)
     browser.click(card + ' form.youtube-sheet button[type="submit"]')

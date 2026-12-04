@@ -47,8 +47,8 @@ Their shapes, all from the chord's name alone:
   share them: only the 4th string's octave differs. The baritone (DGBE) plays the same shapes a fourth lower
   (``offset``): a ukulele's C shape is its G, as the guitar's top four strings are tuned;
 - the piano's are computed from the chord's notes (``piano_positions``): root position, then two inversions to
-  step through as a guitar's shapes are, the right hand around middle C, and a left-hand bass, the root or a
-  slash chord's bass, lowest.
+  step through as a guitar's shapes are, the right hand alone, in the two octaves from middle C every keyboard
+  draws (C4 to B5), a slash chord's bass under it where it fits there.
 
 ``chord_shapes`` gives the shapes the viewer shows a chord on an instrument (viewer.js ``shapesOf``), for what
 shows the same beside the page; ``page_voicings`` and ``entries`` are what a page's data carries (page.py).
@@ -105,7 +105,7 @@ BARITONE = Instrument("baritone", "Baritone ukulele", "strings", (50, 55, 59, 64
                       easy="baritone", voice="ukulele", offset=5, tab="Baritone",
                       about="D G B E, a guitar's top 4 strings: ukulele shapes, named a 4th lower.")
 PIANO = Instrument("piano", "Piano", "keys", capo=False, shapes="piano:", voice="piano",
-                   about="Chords as they sound, capo folded in: root position, 2 inversions, a left-hand bass.")
+                   about="Chords as they sound, capo folded in: root position and 2 inversions, C4 to B5.")
 
 # Drawn by viewer/winds.js, from harp.py's and winds.py's tables (page.py): none takes a capo.
 HARMONICA = Instrument("harmonica", "Harmonica", "harmonica", capo=False, voice="reed",
@@ -242,8 +242,7 @@ def ukulele_shapes(fingering: str) -> list[list[Position]]:
 
 # --- the piano's -------------------------------------------------------------------------------------------
 
-LOW, HIGH = 53, 64  # the right hand's lowest note, F3 to E4: a chord around middle C
-BASS = 41  # the left hand's bass, F2 to E3, below every right-hand note
+LOW, HIGH = 60, 83  # the keyboard's window, C4 to B5: every note a position plays, as every keyboard draws it
 
 
 def stacked(chord: Chord) -> list[int]:
@@ -261,10 +260,11 @@ def stacked(chord: Chord) -> list[int]:
 
 
 def piano_positions(chord: Chord) -> list[list[int]]:
-    """The piano's positions of a chord, each ``[bass, *right hand]`` as MIDI notes, low to high: root position,
-    then its first and second inversions (fewer for a chord of two notes), each moved by octaves so that its lowest
-    note is from F3 to E4 (``LOW``, ``HIGH``); the bass, the root or a slash chord's bass, from F2 to E3 (``BASS``),
-    below them all. A slash chord's right hand plays the chord's own notes, its bass the left hand's."""
+    """The piano's positions of a chord, each the right hand's MIDI notes, low to high, within C4 to B5 (``LOW``,
+    ``HIGH``): root position, then its first and second inversions (fewer for a chord of two notes), each moved by
+    octaves so that its lowest note is from C4 to B4. No left hand (the owner's pick of 2026-12-04): a slash chord's
+    bass is played under the chord where it fits the window, the chord an octave up if that makes room, else it is
+    left out (``_with_bass``); a note past B5 (a wide chord's ninth or thirteenth) an octave lower (``_in_window``)."""
     root_position = []
     for interval in stacked(chord):
         pc = (chord.root + interval) % 12
@@ -279,9 +279,25 @@ def piano_positions(chord: Chord) -> list[list[int]]:
         moved = sorted(before[1:] + [before[0] + 12])
         octaves = -12 * ((moved[0] - LOW) // 12)
         positions.append([note + octaves for note in moved])
-    low = chord.root if chord.bass is None else chord.bass
-    bass = BASS + (low - BASS) % 12
-    return [[bass, *notes] for notes in positions]
+    return [_with_bass(chord.bass, _in_window(notes)) for notes in positions]
+
+
+def _with_bass(bass: int | None, notes: list[int]) -> list[int]:
+    """``notes`` with a slash chord's ``bass`` (a pitch class) under them: the nearest below their lowest, where it is
+    in the window, else under the notes an octave up where they fit; else ``notes`` as they are."""
+    if bass is None or notes[0] % 12 == bass:
+        return notes
+    for moved in (notes, [n + 12 for n in notes]):
+        under = moved[0] - ((moved[0] - bass) % 12 or 12)
+        if under >= LOW and moved[-1] <= HIGH:
+            return [under, *moved]
+    return notes
+
+
+def _in_window(notes: list[int]) -> list[int]:
+    """``notes`` with each past ``HIGH`` an octave lower (or more), once each, low to high."""
+    folded = {n - 12 * -(-(n - HIGH) // 12) if n > HIGH else n for n in notes}
+    return sorted(folded)
 
 
 def piano_key(chord: Chord) -> str:

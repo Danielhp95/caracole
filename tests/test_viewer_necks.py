@@ -922,7 +922,11 @@ PIANO_PANE = """(() => {
     dots: svg ? [...svg.querySelectorAll('circle.kk-dot')].map((c) => [Number(c.dataset.note), c.getAttribute('r'),
       c.classList.contains('black'), c.classList.contains('tonic')]) : [],
     chords: [...pane.querySelectorAll('.pn-grid > figure.pn-chord')].map((f) => [f.dataset.name,
-      f.querySelector('figcaption').textContent, f.querySelectorAll('svg.kb [data-role]').length]),
+      f.querySelector('figcaption b').textContent, f.querySelectorAll('svg.kb [data-role]').length,
+      f.querySelector('figcaption .pn-notes').textContent,
+      [...f.querySelectorAll('svg.kb rect')].map((r) => Number(r.dataset.note)).sort((a, b) => a - b),
+      f.querySelectorAll('svg.kb [data-role=bass]').length]),
+    columns: getComputedStyle(pane.querySelector('.pn-grid')).gridTemplateColumns.split(' ').length,
     wide: [pane, ...pane.querySelectorAll('.pn-scale, .pn-grid, .pn-chord')].filter((e) => e.scrollWidth > e.clientWidth)
       .map((e) => e.className),
     sheetChords: [...new Set([...document.querySelectorAll('#sheet .c')].sort((a, b) => a.dataset.c - b.dataset.c)
@@ -955,7 +959,13 @@ def test_the_pianos_pane_is_its_scale_over_a_grid_of_keyboards(tmp_path, size):
     assert penta["name"] == "Am minor pentatonic" and penta["dots"] == scale_keys(9, (0, 3, 5, 7, 10))
     names = ["Am", "F", "C", "G", "Dm", "E7"]
     assert [c[0] for c in scale["chords"]] == [c[1] for c in scale["chords"]] == names == scale["sheetChords"]
-    assert all(lit >= 3 for *_, lit in scale["chords"])  # each chord's keys lit, its bass marked
+    assert all(c[2] >= 3 and c[5] == 0 for c in scale["chords"])  # each chord's keys lit, no left-hand bass
+    # Under each keyboard its name in bold, then its notes; every keyboard C4 to B5; two a row (the owner's pick of
+    # 2026-12-04).
+    assert [c[3] for c in scale["chords"]] == ["A · C · E", "F · A · C", "C · E · G", "G · B · D", "D · F · A",
+                                               "E · G# · B · D"]
+    assert all(c[4] == list(range(60, 84)) for c in scale["chords"])
+    assert scale["columns"] == 2
     assert scale["wide"] == [] and penta["wide"] == []
     # The guitar's sheet, the piano shown: the same grid, the sheet the guitar's still
     assert from_guitar["inst"] == "piano" and from_guitar["hashInst"] is None and [c[0] for c in from_guitar["chords"]] == names

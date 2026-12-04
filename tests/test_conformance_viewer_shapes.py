@@ -9,7 +9,7 @@ are viewer/'s own ``voicings.json`` and ``voicings-ukulele.json``, which :viewer
 order), read by Kotlin's ``ViewerData.table(module)``:
 
 - ``data/caracole/viewer/instruments.json``: ``INSTRUMENTS`` (each ``Instrument``'s fields, in the menu's order),
-  ``EASY`` (``{table: [majors, minors]}``), ``LOW``, ``HIGH``, ``BASS``; and ``voicings``, voicings.py's own constants
+  ``EASY`` (``{table: [majors, minors]}``), ``LOW``, ``HIGH`` (the keyboard's window); and ``voicings``, voicings.py's own constants
   (``caracole/viewer/voicings.json`` is chords-db's data, so they can't be a file of that name): ``TUNING``,
   ``MAX_POSITIONS``, ``_FRET_SPAN`` and ``patterns``, ``_FINGERING``, ``_ENTRY``, ``_DEFINE_FRETS``,
   ``_DEFINE_FINGERS`` and ``_DEFINE_BASE`` as Python writes them (``.pattern``, no flags: core.py.PyRegex reads them
@@ -142,7 +142,6 @@ def instruments_constants() -> dict:
         "EASY": {table: [list(majors), list(minors)] for table, (majors, minors) in instruments.EASY.items()},
         "LOW": instruments.LOW,
         "HIGH": instruments.HIGH,
-        "BASS": instruments.BASS,
     }
 
 

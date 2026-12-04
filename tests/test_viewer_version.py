@@ -548,12 +548,12 @@ def test_a_pianos_version_names_the_chords_as_they_sound_and_defines_their_keys(
     assert directives(out, "key") == ["A"] and directives(out, "capo") == []
     defines = directives(out, "define")
     assert len(defines) == len(set(played(out)))
-    first = chord_shapes(PIANO, parse_chord("A/C#"), 0)[0]  # [bass, *right hand], MIDI notes
+    first = chord_shapes(PIANO, parse_chord("A/C#"), 0)[0]  # MIDI notes, C#4 under A4 C#5 E5
     assert f"A/C# keys {' '.join(str(n - (first[0] - 4)) for n in first)}" in defines  # C# 4 above A
-    assert "A keys 0 12 16 19" in defines  # A2, then A3 C#4 E4
+    assert "A keys 0 4 7" in defines  # A4 C#5 E5: no left hand
     # a chosen inversion is its define
     a = parse_sheet(UG).chords.index("G")
-    assert "A keys 0 16 19 24" in directives(applied(UG, Version(at={a: 1}, inst="piano")), "define")
+    assert "A keys 4 7 12" in directives(applied(UG, Version(at={a: 1}, inst="piano")), "define")
     assert version.define_keys([48, 60, 64, 67], 0) == [0, 12, 16, 19]
     assert version.define_keys([52, 60, 64, 67], 0) == [4, 12, 16, 19]  # C/E: E lowest, four above C
 

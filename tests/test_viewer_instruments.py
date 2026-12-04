@@ -160,22 +160,29 @@ def test_the_ukuleles_shapes_come_with_chords_dbs_licence():
 # --- the piano's -------------------------------------------------------------------------------------------
 
 
-def test_a_piano_chord_is_its_root_position_then_two_inversions_with_its_root_in_the_bass():
+def test_a_piano_chord_is_its_root_position_then_two_inversions_in_the_two_octaves_from_c4():
+    # No left hand (the owner's pick of 2026-12-04): each position is what the right hand plays, every note C4 to B5.
     assert piano_positions(parse_chord("C")) == [
-        [48, 60, 64, 67],  # C3; C4 E4 G4
-        [48, 64, 67, 72],  # E4 G4 C5
-        [48, 55, 60, 64],  # G3 C4 E4
+        [60, 64, 67],  # C4 E4 G4
+        [64, 67, 72],  # E4 G4 C5
+        [67, 72, 76],  # G4 C5 E5
     ]
-    assert piano_positions(parse_chord("Am")) == [[45, 57, 60, 64], [45, 60, 64, 69], [45, 64, 69, 72]]
-    assert piano_positions(parse_chord("C5")) == [[48, 60, 67], [48, 55, 60]]  # two notes: one inversion
+    assert piano_positions(parse_chord("Am")) == [[69, 72, 76], [60, 64, 69], [64, 69, 72]]
+    assert piano_positions(parse_chord("C5")) == [[60, 67], [67, 72]]  # two notes: one inversion
+    assert (instruments.LOW, instruments.HIGH) == (60, 83) and not hasattr(instruments, "BASS")
 
 
-def test_a_slash_chords_bass_is_the_lowest_note_and_the_left_hands():
-    c_e = piano_positions(parse_chord("C/E"))
-    assert [p[0] for p in c_e] == [52] * 3  # E3
-    assert [p[1:] for p in c_e] == [p[1:] for p in piano_positions(parse_chord("C"))]
-    am_g = piano_positions(parse_chord("Am/G"))
-    assert am_g[0] == [43, 57, 60, 64]  # G2; A3 C4 E4: the right hand plays the chord's own notes
+def test_a_slash_chords_bass_is_played_under_the_chord_where_it_fits_the_window():
+    # C/E: E under the chord, the chord an octave up where E3 is out of the window; its 1st inversion has E lowest.
+    assert piano_positions(parse_chord("C/E")) == [[64, 72, 76, 79], [64, 67, 72], [64, 67, 72, 76]]
+    assert piano_positions(parse_chord("Am/G"))[0] == [67, 69, 72, 76]  # G4; A4 C5 E5
+    assert piano_positions(parse_chord("D/F#"))[0] == [66, 74, 78, 81]  # F#4; D5 F#5 A5
+
+
+def test_a_wide_chord_folds_its_top_notes_into_the_window():
+    # B13 from B4: its 9th (C#6) and 13th (G#6) an octave down, every note of it still there.
+    b13 = piano_positions(parse_chord("B13"))[0]
+    assert max(b13) <= 83 and b13 == sorted(b13) and {n % 12 for n in b13} == {11, 3, 6, 9, 1, 8}
 
 
 @pytest.mark.parametrize(("name", "stack"), [
@@ -193,22 +200,25 @@ def test_a_slash_chords_bass_is_the_lowest_note_and_the_left_hands():
 ])
 def test_a_pianist_stacks_a_chord_up_from_its_root(name, stack):
     assert stacked(parse_chord(name)) == stack
-    root_position = piano_positions(parse_chord(name))[0][1:]
+    root_position = piano_positions(parse_chord(name))[0]
     assert [(n - 60) % 12 for n in root_position] == stack and root_position == sorted(root_position)
 
 
-def test_every_piano_position_plays_its_chord_in_the_hands_ranges():
+def test_every_piano_position_plays_its_chord_in_the_window():
     for quality in QUALITIES:
         for root in range(12):
             for bass in (None, (root + 4) % 12, (root + 10) % 12):
                 chord = Chord(root, quality, bass)
                 positions = piano_positions(chord)
                 assert len(positions) == min(3, len(chord.intervals)), chord
-                for low, *right in positions:
-                    assert {n % 12 for n in right} == {(root + i) % 12 for i in chord.intervals}, chord
-                    assert right == sorted(right) and len(set(right)) == len(right)
-                    assert 53 <= right[0] <= 64 and 41 <= low <= 52 and low < right[0]
-                    assert low % 12 == (root if bass is None else bass)
+                own = {(root + i) % 12 for i in chord.intervals}
+                for notes in positions:
+                    assert notes == sorted(notes) and len(set(notes)) == len(notes)
+                    assert 60 <= notes[0] and notes[-1] <= 83, (chord, notes)
+                    # A slash chord's bass lowest where it fits the window, else left out: the chord's notes either way.
+                    assert {n % 12 for n in notes} in (own, own | {bass}), chord
+                    if bass is not None and bass not in own and bass in {n % 12 for n in notes}:
+                        assert notes[0] % 12 == bass, (chord, notes)
                 assert len({tuple(p) for p in positions}) == len(positions)
 
 
@@ -226,7 +236,7 @@ def test_an_answer_kept_is_handed_out_as_a_copy():
     keys = easy_keys("ukulele")
     keys["ionian"][0].append("changed")
     keys["aeolian"].clear()
-    assert instruments.piano_table(parse_chord("C"))[0][0] == [48, 60, 64, 67]
+    assert instruments.piano_table(parse_chord("C"))[0][0] == [60, 64, 67]
     assert instruments.piano_table(parse_chord("C"))[1] == piano_positions(parse_chord("Db"))
     assert easy_keys("ukulele")["ionian"][0] == [0, "C"] and easy_keys("ukulele")["aeolian"]
 

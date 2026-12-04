@@ -12,12 +12,11 @@
   //                                     as its frets have characters (six, four), drawn left to right in that order;
   //                                     ``bare`` leaves the fingers out (the strip's, too small to read)
   //   keyboard(position, title, bare, span)
-  //                                     a piano position ([bass, ...right hand], MIDI notes: instruments.py
-  //                                     piano_positions) as a keyboard strip, an <svg>: the right hand's keys lit
-  //                                     (kb-on), the bass marked (kb-bass); the keys from the C or F at or below the
-  //                                     lowest note to the E or B at or above the highest, of the position or of every
-  //                                     position in ``span`` (a list of them), so a card keeps its width from one
-  //                                     inversion to the next
+  //                                     a piano position (the right hand's MIDI notes: instruments.py piano_positions;
+  //                                     no left hand) as a keyboard strip, an <svg>: its keys lit (kb-on); the keys
+  //                                     from the C or F at or below the lowest note to the E or B at or above the
+  //                                     highest, of the position or of every position in ``span`` (a list of them:
+  //                                     the viewer's [[60, 83]], C4 to B5, so every chord's keyboard is one size)
   //   register(id, parts)               draws the instrument ``id`` of the data's list, whose kind the viewer doesn't
   //                                     draw itself (a harmonica, a flute: not "strings" or "keys"); the viewer offers
   //                                     it in the rail's Sheet for and Showing only once registered, and draws the page again
@@ -113,8 +112,8 @@
     return root;
   };
 
-  // A keyboard strip: white keys, the black ones over them, the right hand's keys lit, the bass marked. Each key
-  // carries its MIDI note (data-note); a lit one says what it is (data-role: "on", "bass").
+  // A keyboard strip: white keys, the black ones over them, the position's keys lit. Each key carries its MIDI note
+  // (data-note); a lit one says so (data-role "on").
   const BLACK = [1, 3, 6, 8, 10];  // the black keys' places in an octave from C
   const notesOf = (position) => (Array.isArray(position) ? position.filter((n) => Number.isInteger(n)) : []);
   const keyboard = (position, title, bare, span) => {
@@ -129,12 +128,12 @@
     while (from % 12 !== 0 && from % 12 !== 5) from -= 1;
     let to = high;
     while (to % 12 !== 4 && to % 12 !== 11) to += 1;
-    const bass = shown[0], lit = new Set(shown.slice(1));
+    const lit = new Set(shown);
     const white = 10, height = 42, blackWidth = 6, blackHeight = 26;
     const whites = [];
     for (let n = from; n <= to; n++) if (BLACK.indexOf(n % 12) < 0) whites.push(n);
     root.setAttribute("viewBox", "0 0 " + (whites.length * white + 1) + " " + (height + 1));
-    const role = (n) => (n === bass ? "bass" : lit.has(n) ? "on" : "");
+    const role = (n) => (lit.has(n) ? "on" : "");
     const key = (n, attrs) => {
       const r = role(n);
       const rect = svg("rect", Object.assign(attrs, { "data-note": n }), root);

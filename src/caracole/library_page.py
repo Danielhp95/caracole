@@ -846,7 +846,7 @@ _YOUTUBE_NOTES = {
     QUEUED: "No human sheet yet · we take its audio from YouTube next",
     BLOCKED: "No human sheet yet · YouTube turned us back; its audio waits",
     DOWNLOADED: "Audio from YouTube · auto-chords works out the chords next",
-    CHORDS: "Auto sheet from YouTube audio",
+    CHORDS: "Auto sheet from YouTube",
     MISSING: "Nothing on YouTube fits · see the to-do page",
     UNUSABLE: "The [youtube] video can't be downloaded · see the to-do page",
 }
@@ -964,13 +964,13 @@ def _lacuerda_sheet(song: Song, overrides: Overrides, status: str, origins: Mapp
 
 
 def _youtube_note(state: SongState | None) -> dict[str, Any] | None:
-    """What a song's line says of it on the YouTube route, and the video its audio came from."""
+    """What a song's line says of it on the YouTube route, and the video its audio came from, named by its title alone
+    (no channel: the owner's pick of 2026-12-04), else its address."""
     if state is None or state.state not in _YOUTUBE_NOTES:
         return None
     video = state.video if state.state in (DOWNLOADED, CHORDS) else None
-    name = f"{video.title} ({video.channel})" if video and video.title and video.channel else None
     return {"text": _YOUTUBE_NOTES[state.state],
-            "video": {"label": name or (video.title or video.url), "href": video.url} if video else None}
+            "video": {"label": video.title or video.url, "href": video.url} if video else None}
 
 
 def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | None,
