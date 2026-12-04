@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from caracole import db, index_transfer
+from caracole import __version__, db, index_transfer
 from caracole import peer_sync as sync
 from caracole.songbook import load_songbooks, make_songbook, songbooks_file
 from caracole.ug import index as ug_index
@@ -177,7 +177,7 @@ def test_a_comparison_lists_each_difference_with_its_kind_proposal_and_both_dige
     found = compared(here, "localhost:8737")  # typed with no scheme
     assert asked == [("GET", "/api/peer/state")]
     assert len(found["comparison"]) == 16 and found["synced_before"] is None
-    assert found["peer"] == {"address": THERE, "server": sync.own_id(there.conn), "caracole": "0.1.0",
+    assert found["peer"] == {"address": THERE, "server": sync.own_id(there.conn), "caracole": __version__,
                              "name": there.cfg.library_name, "kind": "server", "made": None}
     mine, theirs = here.units(), there.units()
     assert [(d["label"], d["kind"], d["proposal"], d["why"]) for d in found["differences"]] == [

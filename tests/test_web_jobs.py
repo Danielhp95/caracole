@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import caracole
 from caracole.web.jobs import (
     EXPORTING,
     INTERRUPTED,
@@ -641,7 +642,7 @@ def test_the_runner_runs_the_caracole_command_line(tmp_path, monkeypatch):
     runner = CaracoleRunner(config, python=sys.executable)
     lines = []
     assert runner(["--version"], lines.append) == 0
-    assert lines == ["caracole 0.1.0"]
+    assert lines == [f"caracole {caracole.__version__}"]
     lines.clear()
     assert runner(["fetch", "--song=Nobody - Nothing"], lines.append) == 1
     assert any("No song" in line for line in lines), lines
@@ -695,7 +696,7 @@ def test_the_child_never_imports_a_module_from_the_folder_it_runs_in(tmp_path, m
     runner = CaracoleRunner(None, python=sys.executable)
     lines = []
     assert runner(["--version"], lines.append) == 0, lines
-    assert lines == ["caracole 0.1.0"]
+    assert lines == [f"caracole {caracole.__version__}"]
 
 
 # --- a sheet from a YouTube video ----------------------------------------------------------------------
