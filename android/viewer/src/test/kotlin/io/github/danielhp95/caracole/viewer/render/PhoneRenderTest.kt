@@ -275,6 +275,7 @@ class PhoneRenderTest {
     fun theSongsOwedAreThoseNeverMadeChangedSinceOrMadeByAnotherBuildButNeverAnIgnoredOne() = database().use { database ->
         val render = PhoneRender(database, tmp.newFolder("library"), null, "0.1.0")
         database.writeBlocking { db ->
+            PagesDesign.settle(db) // as the phone's start notes it: no page yet, this design
             val one = song(db, "Soda Stereo", "Persiana Americana", "2026-11-01T00:00:00Z")
             val two = song(db, "Soda Stereo", "Cuando Pase El Temblor", "2026-11-02T00:00:00Z")
             val ignored = song(db, "Soda Stereo", "Ignored", "2026-11-03T00:00:00Z")
@@ -426,13 +427,88 @@ class PhoneRenderTest {
         assertEquals(RenderStats(unchanged = 1), database.writeBlocking { db -> pages.render(db, listOf(1L), null) })
     }
 
-    /** A mirror holding the song's sheet.html at its unit's digest now, as a sync leaves one. */
-    private fun mirror(database: Database): Mirror {
+    // --- the sheets' design (PagesDesign) ---------------------------------------------------------------------------
+
+    @Test
+    fun aMirrorsPageOfAnOlderDesignIsPassedOverAndThePhoneDrawsItsOwn() = database().use { database ->
+        val library = tmp.newFolder("library")
+        load(database, library, "ug_sheet")
+        val folder = File(library, "Soda Stereo/De Música Ligera")
+        // a fresh phone takes this design; the computer's caracole wrote its page before the tag
+        val render = PhoneRender(database, library, mirror(database, UNTAGGED), "0.1.0")
+        database.writeBlocking { db -> render.render(db, listOf(1L), null) }
+        assertEquals(PagesDesign.VERSION.toString(), database.read { db -> db.kvGet(PagesDesign.DESIGN_KEY) })
+        assertTrue("the phone's own page, the newer", File(folder, "sheet.html").isFile)
+        assertEquals(PagesDesign.VERSION, PagesDesign.pageVersion(File(folder, "sheet.html").readBytes()))
+        // a sync's take forgets none of it: the mirror's is still the older
+        database.writeBlocking { db -> render.forgetSuperseded(db) }
+        assertTrue(File(folder, "sheet.html").isFile)
+    }
+
+    @Test
+    fun whileTheQuestionWaitsTheMirrorsOlderPageIsServedAndANewBuildRedrawsNothing() = database().use { database ->
+        val library = tmp.newFolder("library")
+        load(database, library, "own_versions")
+        PhoneRender(database, library, null, "0.1.0").renderStale(between = {})
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") } // the pages of an older design
+        assertTrue(database.read { db -> PagesDesign.pending(db) })
+        assertEquals(PagesDesign.Question(3, PagesDesign.VERSION), database.read { db -> PagesDesign.question(db) })
+        val next = object : PhoneRender(database, library, null, "0.1.0") {
+            override fun build(): String = "another build"
+        }
+        database.writeBlocking { db -> db.kvSet(RenderNames.BUILD_KEY, "an older build") }
+        assertFalse("a new build redraws nothing by itself", next.stale())
+        assertTrue(database.read { db -> next.owed(db).isEmpty() })
+        // a song whose own data changed is owed all the same
+        database.writeBlocking { db -> version(db, 1, "5", "chords") }
+        assertEquals(listOf(1L), database.read { db -> next.owed(db).map { it.id } })
+        // Not now: asked no more, still pending
+        database.writeBlocking { db -> PagesDesign.decline(db) }
+        assertEquals(null, database.read { db -> PagesDesign.question(db) })
+        // Redraw: every song owed, whatever build made it
+        database.writeBlocking { db -> next.redraw(db) }
+        assertFalse(database.read { db -> PagesDesign.pending(db) })
+        assertEquals(null, database.read { db -> db.kvGet(PagesDesign.DECLINED_KEY) })
+        assertTrue(next.stale())
+        assertEquals(3, database.read { db -> next.owed(db).size })
+        next.renderStale(between = {})
+        assertTrue(database.read { db -> next.owed(db).isEmpty() })
+        // Redraw again (Settings' Redraw sheets) owes them again though the build is the same
+        database.writeBlocking { db -> next.redraw(db) }
+        assertEquals(3, database.read { db -> next.owed(db).size })
+    }
+
+    @Test
+    fun whileTheQuestionWaitsTheMirrorsUntaggedPageServesTheSong() = database().use { database ->
+        val library = tmp.newFolder("library")
+        load(database, library, "ug_sheet")
+        val folder = File(library, "Soda Stereo/De Música Ligera")
+        database.writeBlocking { db -> PhoneRender(database, library, null, "0.1.0").render(db, listOf(1L), null) }
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") }
+        val render = PhoneRender(database, library, mirror(database, UNTAGGED), "0.1.0")
+        database.writeBlocking { db -> render.render(db, listOf(1L), null) }
+        assertFalse("the computer's, as before the tag", File(folder, "sheet.html").exists())
+    }
+
+    @Test
+    fun aPagesDesignIsReadFromItsHeadAndAPageWithoutTheTagIsOne() {
+        val tagged = "<!doctype html>\n<html>\n<head>\n<meta name=\"caracole-pages\" content=\"7\">\n</head>"
+        assertEquals(7, PagesDesign.pageVersion(tagged.toByteArray()))
+        assertEquals(1, PagesDesign.pageVersion(UNTAGGED.toByteArray()))
+        assertEquals(1, PagesDesign.pageVersion("<head><meta name=\"caracole-pages\" content=\"0\">".toByteArray()))
+        val past = "<head></head><body>" + "x".repeat(10_000) + "<meta name=\"caracole-pages\" content=\"9\">"
+        assertEquals(1, PagesDesign.pageVersion(past.toByteArray()))
+    }
+
+    /** A mirror holding the song's sheet.html at its unit's digest now, as a sync leaves one: [page], by default a
+     * page of this design. */
+    private fun mirror(database: Database, page: String = "<!doctype html>\n<html>\n<head>\n" +
+        "<meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">\n</head>computer's"): Mirror {
         val mirror = Mirror(tmp.newFolder())
         mirror.blobs.mkdirs()
         val unit = database.read { db -> RenderNames.unitOf(Songs.byId(db, 1)!!.key) }
         val digest = database.read { db -> Units.digestOf(db, unit)!! }
-        val files = listOf(Triple("Soda Stereo/De Música Ligera/sheet.html", "<!doctype html>computer's", unit),
+        val files = listOf(Triple("Soda Stereo/De Música Ligera/sheet.html", page, unit),
                            Triple("index.html", "<!doctype html>start", null))
         val entries = files.map { (path, content, of) ->
             val bytes = content.toByteArray()
@@ -448,5 +524,10 @@ class PhoneRenderTest {
         mirror.manifestFile.writeText(JsonObject(mapOf("format" to JsonPrimitive(1), "start" to JsonPrimitive("index.html"),
                                                        "files" to JsonArray(entries))).toString())
         return mirror
+    }
+
+    private companion object {
+        /** A page an older caracole wrote: no design in its head. */
+        const val UNTAGGED = "<!doctype html>\n<html>\n<head>\n<title>old</title>\n</head>computer's"
     }
 }

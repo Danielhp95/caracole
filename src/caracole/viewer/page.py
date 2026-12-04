@@ -190,6 +190,30 @@ _SOURCES = {"tab": "from the tab", "chords": "guessed from the chords", "audio":
 _OF_THE_SHAPES = frozenset({"chords", "audio"})
 
 
+# The sheets' design: what a page looks like and does for its reader (its layout, its controls, its words), stamped
+# into the head of every page caracole writes (``_page``: a sheet's, a version's, a harmonica tab's, a songbook's) as
+# ``<meta name="caracole-pages" content="N">``, on the phone too (PageFrame.kt reads it from the corpus). Bumped by hand,
+# by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
+# is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
+# phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
+PAGES_VERSION = 2
+PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
+_PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
+
+
+def pages_meta() -> str:
+    """The head's line that says the design a page is drawn in: ``PAGES_VERSION``'s."""
+    return f'<meta name="caracole-pages" content="{PAGES_VERSION}">\n'
+
+
+def pages_version(page: bytes) -> int:
+    """The design ``page`` was drawn in, read from its tag in its head (``pages_meta``, within its first
+    ``PAGES_HEAD`` bytes, before ``</head>``); 1 for a page without one, as every page written before the tag was."""
+    head = page[:PAGES_HEAD].split(b"</head>", 1)[0]
+    found = _PAGES_TAG.search(head)
+    return int(found.group(1)) if found else 1
+
+
 # What a page is made from besides its song: this module, those it imports and the files they read.
 # A module the viewer comes to import goes here too (test_viewer_book.py checks).
 BUILD_FILES = (
@@ -477,7 +501,7 @@ _NOTHING = "sandbox; default-src 'none'; base-uri 'none'; form-action 'none'"
 
 def _page(title: str, body: str, *, styles: tuple[str, ...], scripts: tuple[str, ...],
           names: Mapping[str, Mapping[str, str]] | None = None, head_scripts: tuple[str, ...] = ()) -> str:
-    """A whole page, sheet.html or songbook.html: its head (``title``, the icon, the stylesheets, then
+    """A whole page, sheet.html or songbook.html: its head (its design, ``pages_meta``; ``title``, the icon, the stylesheets, then
     ``head_scripts``, which run before the body is read, and the policy that allows exactly them and the scripts, an
     image from a data: URI, the icon, and nothing to load, no form to send, no base to change), ``body``, then the
     scripts, which run once the page is read, in their order. The policy names the scripts in the page's order, the
@@ -490,7 +514,8 @@ def _page(title: str, body: str, *, styles: tuple[str, ...], scripts: tuple[str,
     return "".join((
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<meta name="color-scheme" content="light dark">\n<meta name="referrer" content="same-origin">\n'
+        '<meta name="color-scheme" content="light dark">\n<meta name="referrer" content="same-origin">\n',
+        pages_meta(),
         f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n',
         PAGE_ICON,
         f"<title{zh_attr(title, names)}>{escape(title)}</title>\n",

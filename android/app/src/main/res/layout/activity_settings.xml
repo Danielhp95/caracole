@@ -366,6 +366,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/backups_hint" />
+
+                <!-- The sheets' design (PagesDesign): its state, and Redraw sheets, whatever the state. -->
+                <Button
+                    android:id="@+id/pages_redraw"
+                    style="@style/Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/pages_redraw" />
+
+                <TextView
+                    android:id="@+id/pages_state"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

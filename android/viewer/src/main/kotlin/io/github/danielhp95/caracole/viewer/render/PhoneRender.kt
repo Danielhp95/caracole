@@ -67,11 +67,12 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
      * inside the caller's write, so it must never yield to the queue (a lookup it ran would wait for that write):
      * [renderStale] is the render job's, which holds none between two songs. */
     override fun render(db: Db, songIds: Collection<Long>, between: (() -> Unit)?): RenderStats {
+        PagesDesign.settle(db)  // before any page is made: a library with none takes this design silently
         store.ensureCurrentKeys(db)
         val given = PlainLyrics.onto(db, libraryDir, Overrides.read(db), only = songIds.toSet())
         val relayed = relayed(db, Overrides.read(db), songIds.toSet())
         var overrides = OwnVersions.upgraded(db, libraryDir, Overrides.read(db))
-        val pass = Pass()
+        val pass = Pass(PagesDesign.design(db))
         val tally = Tally(given.size + relayed.songs.size, relayed.failed)
         for ((n, listed) in songsOf(db, songIds).withIndex()) {
             var song = listed
@@ -103,7 +104,12 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
                 "FROM songs s LEFT JOIN kv ON kv.key = 'render:' || s.id || '${RenderNames.PHONE_KV}' " +
                 "WHERE s.status != ?", RenderNames.IGNORED) { it.text(0)!! to it.text(1) }
             .filter { (key, _) -> key !in overrides.ignore }
-        songs.isNotEmpty() && (db.kvGet(RenderNames.BUILD_KEY) != build() || songs.any { (_, made) -> made != build() })
+        when {
+            songs.isEmpty() -> false
+            // The design question waits: a new build redraws nothing by itself, but a song never made, or one [owe]d.
+            PagesDesign.pending(db) -> db.kvGet(RenderNames.BUILD_KEY) == null || songs.any { (_, made) -> made == null }
+            else -> db.kvGet(RenderNames.BUILD_KEY) != build() || songs.any { (_, made) -> made != build() }
+        }
     }
 
     /** The phone's build stamp: the viewer's assets and data hashed, the APK's code, and the app's [version]
@@ -115,6 +121,21 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
      * in its own write. */
     fun owe(db: Db) {
         db.kvDelete(RenderNames.BUILD_KEY)
+    }
+
+    /** Redraw (the library page's answer, Settings' Redraw sheets): this design taken (PagesDesign.accept) and every
+     * song's pages owed, whatever build made them (each record's build forgotten, its unit and script kept), so the
+     * render job draws every page again, the mirror's served only where it is at least as new. Called in a write;
+     * the caller queues the render job. */
+    fun redraw(db: Db) {
+        PagesDesign.accept(db)
+        val ids = db.query("SELECT key FROM kv WHERE key GLOB 'render:[0-9]*${RenderNames.PHONE_KV}'") { it.text(0)!! }
+            .mapNotNull { it.removePrefix("render:").removeSuffix(RenderNames.PHONE_KV).toLongOrNull() }
+        for (id in ids) {
+            val made = WrittenPages.rendered(db, id) ?: continue
+            WrittenPages.noteRendered(db, id, made.copy(build = ""))
+        }
+        owe(db)
     }
 
     /** Whether the phone made [songId]'s pages and its unit has moved from the digest they were made at since: a
@@ -132,21 +153,24 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
      * nothing (its why in the stats' `failed`). */
     open fun renderStale(between: () -> Unit, progress: (done: Int, total: Int) -> Unit = { _, _ -> }): RenderStats {
         val tally = database.writeBlocking { db ->
+            PagesDesign.settle(db)
             store.ensureCurrentKeys(db)
             val given = PlainLyrics.onto(db, libraryDir, Overrides.read(db))
             val relayed = relayed(db, Overrides.read(db), null)
             OwnVersions.upgraded(db, libraryDir, Overrides.read(db))
             Tally(given.size + relayed.songs.size, relayed.failed)
         }
-        val owed = database.read { db -> owed(db).map { it.id } }
-        val pass = Pass()
+        val (owed, design) = database.read { db -> owed(db).map { it.id } to PagesDesign.design(db) }
+        val pass = Pass(design)
         progress(0, owed.size)
         for ((n, id) in owed.withIndex()) {
             if (n > 0) between()
             database.writeBlocking { db ->
                 val song = Songs.byId(db, id) ?: return@writeBlocking
                 val overrides = OwnVersions.upgraded(db, libraryDir, Overrides.read(db))
-                if (!ignored(song, overrides) && owes(db, song)) tally.count(id, renderSong(db, song, overrides, pass))
+                if (!ignored(song, overrides) && owes(db, song, PagesDesign.pending(db))) {
+                    tally.count(id, renderSong(db, song, overrides, pass))
+                }
             }
             progress(n + 1, owed.size)
         }
@@ -175,7 +199,7 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
      * folder had its pages deleted by the take itself (Removal.phonesWritten), and a song it removed went with them.
      */
     fun forgetSuperseded(db: Db) {
-        val served = served()
+        val served = served(PagesDesign.design(db))
         val songs = db.query("SELECT key FROM kv WHERE key GLOB '${RenderNames.FILES_KEY}[0-9]*'") { it.text(0)!! }
             .mapNotNull { it.removePrefix(RenderNames.FILES_KEY).toLongOrNull() }
         for (id in songs) {
@@ -201,21 +225,25 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
     }
 
     /** The songs the phone owes a pass over, newest added first: every song not ignored whose record
-     * (`render:<song id>:phone`) isn't of its unit's digest now and this [build]. */
+     * (`render:<song id>:phone`) isn't of its unit's digest now and this [build]; while the design question waits
+     * (PagesDesign.pending), a song whose only change is the build is owed nothing. */
     fun owed(db: Db): List<SongRow> {
         val overrides = Overrides.read(db)
-        return Songs.list(db).filter { !ignored(it, overrides) && owes(db, it) }
+        val pending = PagesDesign.pending(db)
+        return Songs.list(db).filter { !ignored(it, overrides) && owes(db, it, pending) }
     }
 
-    /** Whether the song's record is of another unit's digest or another build than now's. */
-    private fun owes(db: Db, song: SongRow): Boolean {
+    /** Whether the song's record is of another unit's digest or (unless the design question waits: [pending]) another
+     * build than now's. */
+    private fun owes(db: Db, song: SongRow, pending: Boolean): Boolean {
         val made = WrittenPages.rendered(db, song.id) ?: return true
-        return made.build != build() || made.unit != Units.digestOf(db, RenderNames.unitOf(song.key))
+        return (!pending && made.build != build()) || made.unit != Units.digestOf(db, RenderNames.unitOf(song.key))
     }
 
-    /** What one pass over songs reads once: the units the mirror serves, and YouTube's mark. */
-    private inner class Pass {
-        val served: Map<String, Set<String>> = served()
+    /** What one pass over songs reads once: the units the mirror serves pages of at least the phone's [design], and
+     * YouTube's mark. */
+    private inner class Pass(design: Int) {
+        val served: Map<String, Set<String>> = served(design)
         private val youtube: JsonObject by lazy { youtubeMark() }
 
         fun mark(): JsonObject = youtube
@@ -292,17 +320,45 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
         song.status == RenderNames.IGNORED || song.key in overrides.ignore
 
     /** Each song unit the mirror holds a page of, with the digests it was made at (each entry's): the computer's
-     * manifest's. A page a `.caracole` file's layer holds (lane sync-phone's Mirror.pageFor) isn't read here yet: once
-     * that lands, a song such a layer serves at its digest is one the phone needn't make (written-pages' to switch). */
-    private fun served(): Map<String, Set<String>> {
+     * manifest's, but a digest any of whose pages is drawn in an older design than [design] (the phone's, PagesDesign:
+     * the newer page wins, a tie the computer's), whose song the phone then draws itself. A page a `.caracole` file's
+     * layer holds (lane sync-phone's Mirror.pageFor) isn't read here yet: once that lands, a song such a layer serves at
+     * its digest is one the phone needn't make (written-pages' to switch). */
+    private fun served(design: Int): Map<String, Set<String>> {
         val entries = mirror?.manifest()?.entries ?: return emptyMap()
         val out = HashMap<String, MutableSet<String>>()
+        val older = HashSet<Pair<String, String>>()
         for (e in entries) {
             val unit = e.unit ?: continue
             val digest = e.digest ?: continue
-            if (e.isPage) out.getOrPut(unit) { HashSet() }.add(digest)
+            if (!e.isPage) continue
+            out.getOrPut(unit) { HashSet() }.add(digest)
+            // design 1 is every page's at least: no page read then
+            if (design > 1 && mirroredDesign(e.path) < design) older.add(unit to digest)
         }
+        for ((unit, digest) in older) out[unit]?.remove(digest)
         return out
+    }
+
+    /** The design the mirror's page at [path] is drawn in (its head's tag, PagesDesign.pageVersion), 1 for one it
+     * can't read. */
+    private fun mirroredDesign(path: String): Int {
+        val file = mirror?.lookup(path)?.file ?: return 1
+        val head = try {
+            file.inputStream().use { input ->  // its first bytes (readNBytes is Android 13's)
+                val bytes = ByteArray(PagesDesign.HEAD)
+                var got = 0
+                while (got < bytes.size) {
+                    val n = input.read(bytes, got, bytes.size - got)
+                    if (n < 0) break
+                    got += n
+                }
+                bytes.copyOf(got)
+            }
+        } catch (_: IOException) {
+            return 1
+        }
+        return PagesDesign.pageVersion(head)
     }
 
     /** icons.page_icon(…, YOUTUBE), as the computer's library page carries it in the mirror (its data's `icons`),

@@ -240,3 +240,47 @@ def test_render_mine_needs_a_version(conn, cfg, chordpro):
     song_in_em(conn, cfg)
     result = render(cfg, chordpro, "--song", "A - T", "--mine")
     assert result.exit_code == 2 and "--mine needs --version" in result.output
+
+
+# --- the sheets' design: Redraw and Not now (pages_design.py) ------------------------------------------------------
+
+
+def test_render_redraw_takes_this_design_and_draws_every_page_in_it(conn, cfg, chordpro):
+    from caracole import pages_design
+    from caracole.db import kv_get, kv_set
+    from caracole.library import song_dir
+    from caracole.viewer import page
+
+    song = song_in_em(conn, cfg)
+    assert render(cfg, chordpro).exit_code == 0
+    sheet = song_dir(cfg.library_dir, song) / "sheet.html"
+    kv_set(conn, pages_design.DESIGN_KEY, "1")  # pages drawn by an older caracole: the question waits
+    kv_set(conn, pages_design.DECLINED_KEY, str(page.PAGES_VERSION))
+    sheet.write_bytes(sheet.read_bytes())  # as written
+    result = render(cfg, chordpro, "--redraw")
+    assert result.exit_code == 0, result.output
+    assert kv_get(conn, pages_design.DESIGN_KEY) == str(page.PAGES_VERSION)
+    assert kv_get(conn, pages_design.DECLINED_KEY) is None
+    assert page.pages_version(sheet.read_bytes()) == page.PAGES_VERSION
+    assert "Sheets drawn in this version's design." in result.output
+
+
+def test_render_not_now_notes_the_design_declined_and_renders_nothing(conn, cfg, chordpro):
+    from caracole import pages_design
+    from caracole.db import kv_get, kv_set
+    from caracole.viewer import page
+
+    song_in_em(conn, cfg)
+    kv_set(conn, pages_design.DESIGN_KEY, "1")
+    result = render(cfg, chordpro, "--not-now")
+    assert result.exit_code == 0, result.output
+    assert kv_get(conn, pages_design.DECLINED_KEY) == str(page.PAGES_VERSION)
+    assert kv_get(conn, pages_design.DESIGN_KEY) == "1"
+    assert kv_get(conn, "render:status") is None  # no pass
+    assert "Not now: the sheets keep their design until you redraw them (caracole render --redraw)." in result.output
+
+
+@pytest.mark.parametrize("args", [("--redraw", "--not-now"), ("--redraw", "--song", "A - T"),
+                                  ("--not-now", "--force")])
+def test_redraw_and_not_now_go_alone(cfg, chordpro, args):
+    assert render(cfg, chordpro, *args).exit_code == 2

@@ -121,6 +121,13 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
 - **A suggested video's thumbnail**: the served library page shows the thumbnail of a YouTube video it suggests for a
   search from caracole serve (`GET /youtube/thumb/<id>.jpg`, youtube_routes.py: a JPEG of caracole's cache, checked by
   its bytes), which its policy allows with `img-src 'self'` alone; the file on disk has none.
+- **The sheets' design, `PAGES_VERSION`** (viewer/page.py; docs/superpowers/specs/2026-12-04-sheet-design-version.md):
+  every page caracole writes says it in its head, `<meta name="caracole-pages" content="N">`, on both sides (the phone
+  reads it from the corpus). Bump it by one, by hand, in a change that alters how a sheet's, a version's, a harmonica
+  tab's or a songbook's page looks or works for its reader (its layout, its controls, its words), and regenerate the
+  corpus with it; never for a change of bytes alone (a fix the reader doesn't see, a refactor, a new data member no
+  control reads). A bump makes the phone pass over the computer's older pages once Redraw is answered, and asks both
+  sides' owners before redrawing anything (pages_design.py, PagesDesign.kt).
 
 
 #### The phone agrees with the computer to the byte
@@ -1148,7 +1155,7 @@ picks one).
   `--choose` through get; so do `caracole lyrics --song --pick`, `--record` and `--clear` (lyrics_pick.py).
 - So does everything else caracole serve queues that the owner asked for just now, so a lookup queued behind it in
   serve's one-at-a-time queue never waits behind the whole run either: `add`, `remove`, `review`, `fetch --song`,
-  `render --song`, `youtube --song` (`--sheet`, `--none`), `youtube --search` and `--video`, `transcribe` and `audio`
+  `render --song` (and `--redraw`, `--not-now`), `youtube --song` (`--sheet`, `--none`), `youtube --search` and `--video`, `transcribe` and `audio`
   (`test_commands_lock.py::test_lookups_take_the_lock_in_the_lane_what_the_owner_asked_for_now_as_a_lookup_and_bulk_work_neither`,
   `test_commands_audio.py::test_it_takes_the_lock_as_asked_for_now`,
   `test_web_jobs.py::test_a_lookup_queued_behind_an_add_never_waits_behind_the_whole_nightly_run`).

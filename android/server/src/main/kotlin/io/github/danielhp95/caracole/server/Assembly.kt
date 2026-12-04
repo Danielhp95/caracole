@@ -83,6 +83,7 @@ import io.github.danielhp95.caracole.server.routes.GuitarRoutes
 import io.github.danielhp95.caracole.server.routes.HarmonicaRoutes
 import io.github.danielhp95.caracole.server.routes.LibraryRoutes
 import io.github.danielhp95.caracole.server.routes.LookupRoutes
+import io.github.danielhp95.caracole.server.routes.PagesRoutes
 import io.github.danielhp95.caracole.server.routes.RequestsRoutes
 import io.github.danielhp95.caracole.server.routes.ReviewRoutes
 import io.github.danielhp95.caracole.server.routes.SearchRoutes
@@ -101,6 +102,7 @@ import io.github.danielhp95.caracole.server.routes.sync.MirrorPages
 import io.github.danielhp95.caracole.server.routes.VersionsRoutes
 import io.github.danielhp95.caracole.server.songbooks.SongbookPagesImpl
 import io.github.danielhp95.caracole.server.songbooks.SongbookRunner
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
 import io.github.danielhp95.caracole.viewer.version.Versions
@@ -372,6 +374,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         youtubeRoutes,
         ShareRoutes(deps.database, search, deps.csrf, libraryName = { config().libraryName.orEmpty() },
                     links = ShareReader(parts), youtube = youtubeRoutes, audio = audioRoutes),
+        PagesRoutes(deps.database, queue, cards, redraw = ::redrawPages, notNow = ::keepPages),
     )
 
     val app: App = App(
@@ -395,6 +398,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * can't be read (OverridesError): the phone starts all the same, so that its Backups can restore a library.
      */
     fun start() {
+        // the design the phone's pages are in, noted before any is made: a phone with none takes this design silently
+        deps.database.writeBlocking { db -> PagesDesign.settle(db) }
         val stale = try {
             render.stale()
         } catch (_: OverridesError) {
@@ -432,7 +437,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         if (job.state == Job.FAILED && !job.quiet) {
             deps.alerts.failed(job.display, JobViews.line(job).text)
         }
-        if (job.state == Job.DONE && job.spec.kind != PhoneKinds.RENDER.kind && deps.database.read { db ->
+        if (job.state == Job.DONE && job.spec.kind != PhoneKinds.RENDER.kind && job.spec.kind != PhoneKinds.REDRAW.kind &&
+            deps.database.read { db ->
                 // its song: the one it named, else the song of its key (a review's, keyed by its song alone)
                 val song = job.songId ?: Songs.byKey(db, job.key)?.id
                 song != null && render.moved(db, song)
@@ -470,6 +476,21 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         return true
     }
 
+    /** Redraw (the library page's answer, Settings' Redraw sheets): this design taken and every song's pages owed
+     * (PhoneRender.redraw), then the render job queued, which draws them, its progress in the Journal. */
+    fun redrawPages(): Job {
+        deps.database.writeBlocking { db -> render.redraw(db) }
+        return renderAgain(PhoneKinds.REDRAW)
+    }
+
+    /** Not now (the library page's answer): the design declined noted, the pages left as they are. */
+    fun keepPages() {
+        deps.database.writeBlocking { db -> PagesDesign.decline(db) }
+    }
+
+    /** Whether the phone's pages are in this build's design (Settings' line): false while the question waits. */
+    fun pagesCurrent(): Boolean = deps.database.read { db -> !PagesDesign.pending(db) }
+
     /**
      * The render job (PhoneKinds' render kind, keyed by the phone's build, its words PhoneKinds'): the pages the phone
      * owes made by this build, the lookups queued meanwhile run first between two songs (JobContext.yieldToQueued), its
@@ -477,8 +498,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * (SongbookPagesImpl.renderOwn); a song whose pages couldn't be made fails the job, with why. One waiting already
      * is joined.
      */
-    fun renderAgain(): Job {
-        val kind = PhoneKinds.RENDER
+    fun renderAgain(kind: PhoneKinds.Kind = PhoneKinds.RENDER): Job {
         val stage = kind.stage.first
         return queue.submit(
             JobSpec(
@@ -497,7 +517,9 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
                         job.stage(stage, "failed", line)
                         throw IllegalStateException(line)
                     }
-                    job.stage(stage, "done", PhoneKinds.fill(kind.done, "n" to made.written))
+                    // a redraw counts every song it drew, whether or not its bytes changed
+                    val n = if (kind == PhoneKinds.REDRAW) made.written + made.unchanged else made.written
+                    job.stage(stage, "done", PhoneKinds.fill(kind.done, "n" to n))
                 },
             ),
         ).first
@@ -511,7 +533,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         val active = queue.snapshot().filter { it.state == "queued" || it.state == "running" }
         val removing = active.filter { it.spec.kind == "remove" }.mapNotNull { it.spec.songId }.toSet()
         val busy = active.filter { it.spec.kind != "remove" }.mapNotNull { it.spec.songId }.toSet()
-        val (held, start) = deps.database.read { db ->
+        val (held, start, redraw) = deps.database.read { db ->
             val overrides = try {
                 Overrides.read(db)
             } catch (_: OverridesError) {
@@ -522,13 +544,15 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             // a sync with a computer: its record (SyncEngine.PEER_KEY), which only a sync's agreement writes
             val synced = db.query("SELECT 1 FROM kv WHERE key >= ? AND key < ? LIMIT 1", SyncEngine.PEER_KEY,
                                   SyncEngine.PEER_KEY.dropLast(1) + ";") { true }.isNotEmpty()
-            held to StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced)
+            Triple(held, StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced),
+                   PagesDesign.question(db))  // the sheets' design question (PagesRoutes answers it)
         }
         return ServerControls(
             csrf = deps.csrf, busy = busy, active = active.size, held = held, removing = removing,
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
             inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
+            redraw = redraw,
         )
     }
 

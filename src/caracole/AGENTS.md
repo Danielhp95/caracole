@@ -441,6 +441,12 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - **chordpro.py**: UG markup to ChordPro; a chord-only line keeps its bar lines, as `[*|]` marks (`sheet.BAR`, which
   the page reads).
 - **render.py**: PDFs.
+  - **The sheets' design** (pages_design.py): `render_all` notes kv `pages:design` first (`settle`: a library with
+    no page takes this design, one with pages design 1); while it is older than `PAGES_VERSION` (`pending`), a page
+    still as written whose inputs are unchanged (`_held`, kv `render:<id>:pages`: the SHA-256 of what each viewer and
+    harmonica page was built from; a page with none noted is kept and noted) is kept as it is; `caracole render
+    --redraw` takes this design (`accept`), `--not-now` notes it declined (test_render_design.py). Songbooks follow
+    their build as before.
   - **First steps**: `render_all` puts lyrics on a chart made before `heard` was kept (sheet_lyrics.py
     `lyrics_onto_sheets`), then lays a sheet that keeps it out again over other words (`relay_onto_sheets`, its
     `between`), both counted in `RenderStats.given`, then renders as ever, those songs' PDFs and pages with the rest.

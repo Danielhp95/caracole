@@ -213,7 +213,7 @@ object JobViews {
     }
 
     /** The phone's kinds that count as they go ("{doing}", "{done} of {total}"): named, their count after. */
-    private val COUNTING = setOf(PhoneKinds.RENDER.kind)
+    private val COUNTING = setOf(PhoneKinds.RENDER.kind, PhoneKinds.REDRAW.kind)
 
     /**
      * What a running job of the phone's own is doing, as a queued line says it, each thing once: a kind that counts its

@@ -196,6 +196,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     search asked anew (its `lyrics` changed: missing, pending now) has its card drawn again (`songAgain`, as a job's
     view's card is, the focus kept by `refill`) and the offers read again, so Transcribe the lyrics goes with no
     reload. A search over 7 days old lists no rows, its asked line alone (test_web_page_lyrics_search.py).
+- **pages_routes.py** is the library page's answers to the sheets' design question (`server.redraw`, pages_design.py):
+  `POST /pages/redraw` queues `caracole render --redraw` (`REDRAW`, "Redraw the sheets"), `POST /pages/not-now`
+  `caracole render --not-now` (`NOT_NOW`), each one at a time, the queue's, as asked for now
+  (test_web_pages_design.py); the phone's PagesRoutes answers both, Not now there written at once.
 - **offline_routes.py** is `GET /api/offline`, the manifest caracole's Android app copies the library by (read-only:
   each file the written index.html links to, as `WebApp._file` sends it now, its bytes' SHA-256 and its headers;
   test_web_offline.py).

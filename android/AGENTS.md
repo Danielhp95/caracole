@@ -947,7 +947,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - the catalogues' line never carries the import's count of tabs (every row of GitHub's file, none of the request's):
     its share is the stage's `done` and `total` (`JobContext.progress`, `Stage.done`), data beside the words, left out
     while there is no total;
-  - PhoneKinds' kinds (render, inbox, backup, restore, catalogues) say §5.3's table's words, the ones their run filled in as
+  - PhoneKinds' kinds (render, redraw, inbox, backup, restore, catalogues) say §5.3's table's words, the ones their run filled in as
     their stage's detail (`context.stage(<its stage>, state, PhoneKinds.fill(…))`, done, running or failed; inbox's
     wait a done detail in `otherwise`'s words: `JobViewsTest.thePhonesOwnKindsSayTheirTablesWordsAsTheirRunFilledThemIn`),
     and the phone's index import "Merging the computer's index…", its merge's words after it (a long stage);
@@ -1462,6 +1462,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   folder (RemovalWrittenTest).
 - PagesServedTest opens one in the WebView: its own policy and an opaque origin, refused once changed on disk or once
   its song's unit moves.
+- **The sheets' design** (viewer/render/PagesDesign.kt, pages_design.py's; the spec of 2026-12-04): every page's head
+  says `PAGES_VERSION` (PageFrame, from page.json); kv `pages:design` noted at `Phone.start` and each pass (`settle`: a
+  phone with no page this design, one with pages design 1).
+  - The newer page wins: PhoneRender's `served` passes over a mirror's song whose pages are older than the phone's
+    design (a tie the computer's), so the phone draws its own (`forgetSuperseded` keeps it).
+  - While the design is older (`pending`), a new build redraws nothing by itself (`stale`, `owed`: a song never made,
+    or changed, alone); the served page's `server.redraw` (`{sheets, version, here: "phone"}`) asks at its foot.
+  - Redraw (`PagesRoutes` `POST /pages/redraw`, Settings' Redraw sheets in Your library: `Phone.redrawPages`) takes
+    the design, forgets each record's build (`PhoneRender.redraw`) and queues the render job as PhoneKinds' `REDRAW`
+    ("Redrawing sheets · 120 of 312", the foreground notification's bar, as a sync's); Not now (`/pages/not-now`,
+    `keepPages`) notes kv `pages:design-declined` at once. A redraw asks no site (PagesDesignRoutesTest).
 
 ### Songbooks, versions and printing on the phone
 

@@ -6321,6 +6321,25 @@
   // the page loads again at #song=ID&open=1, which toSong reads: the Library, no search or filter, the line in the
   // middle of the screen and its card opened, with what was filed in it.
   if (window.caracoleMessage) window.caracoleMessage.leaveAfter(paced("say", 6000));
+  // The sheets' design (pages_design.py, the phone's PagesDesign): after an upgrade that draws sheets in a new design,
+  // the served page asks at its foot (server.redraw: how many songs have pages), Redraw or Not now, each a form its
+  // server queues (web/pages_routes.py, the phone's PagesRoutes); the file asks nothing.
+  const redrawAsked = server && server.redraw && typeof server.redraw === "object" ? server.redraw : null;
+  const toRedraw = redrawAsked ? Math.floor(Number(redrawAsked.sheets)) : 0;
+  if (window.caracoleMessage && toRedraw > 0) {
+    const foot = window.caracoleMessage;
+    const answer = (path, done) => () => postTo(path, new URLSearchParams({ csrf: String(server.csrf || "") })).then(
+      (a) => foot.say(a.ok ? done : String((a.body && a.body.error) || "The answer wasn't taken (" + a.status + ").")),
+      () => foot.say("The answer couldn't be sent. Reload the page."));
+    // All of it is done here, with no request (the owner's words of 2026-12-04); the phone's Settings has it too.
+    const onPhone = redrawAsked.here === "phone";
+    foot.ask("This version draws sheets in a new design. Redraw " +
+             (toRedraw === 1 ? "your sheet?" : "your " + toRedraw.toLocaleString("en-US") + " sheets?") +
+             " It's all done on this " + (onPhone ? "phone" : "computer") + ", no data used." +
+             (onPhone ? " You can also do it later in Settings." : ""),
+             [{ label: "Redraw", act: answer("/pages/redraw", "Redrawing your sheets.") },
+              { label: "Not now", act: answer("/pages/not-now", "Not now: your sheets keep their design.") }]);
+  }
   const openSong = (id) => {
     location.replace("#song=" + id + "&open=1");
     location.reload();

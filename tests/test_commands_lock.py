@@ -464,6 +464,8 @@ ASKED_NOW = [
     ("render", "--song", "Radiohead - Creep"),
     ("render", "--song", "Radiohead - Creep", "--version", "key=G", "--mine"),
     ("render", "--song", "Radiohead - Creep", "--version", "key=G"),
+    ("render", "--redraw"),
+    ("render", "--not-now"),
     ("youtube", "--search=radiohead creep", "--progress"),
     ("youtube", "--video=dQw4w9WgXcQ", "--progress"),
     ("youtube", "--song", "Radiohead - Creep", "--url", VIDEO),

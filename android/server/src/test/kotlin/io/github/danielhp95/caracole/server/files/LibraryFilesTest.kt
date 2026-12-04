@@ -29,6 +29,7 @@ import io.github.danielhp95.caracole.server.testing.json
 import io.github.danielhp95.caracole.server.testing.text
 import io.github.danielhp95.caracole.viewer.pages.SheetPage
 import io.github.danielhp95.caracole.viewer.pages.ViewerInputs
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.serialization.json.JsonArray
@@ -414,7 +415,7 @@ class LibraryFilesTest {
             val before = digestOf(test, unitOf(song))
             val ours = written(test, song, "sheet.html", viewer("the phone's"))
             written(test, other, "sheet.html", viewer("the phone's Eagles"))
-            mirror(Triple("$folder/sheet.html", "<!doctype html>the computer's", unitOf(song)),
+            mirror(Triple("$folder/sheet.html", COMPUTERS, unitOf(song)),
                    digests = mapOf(unitOf(song) to before), into = mirror)
             assertContentEquals(ours, test.get(address("$folder/sheet.html")).bytes, "the phone's, before the mirror's")
 
@@ -435,14 +436,14 @@ class LibraryFilesTest {
             assertTrue("href=\"/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/sheet.txt\"" in stale.text, stale.text)
 
             // The computer rendered the song again at the unit the phone holds now: PhoneGate says SERVE.
-            mirror(Triple("$folder/sheet.html", "<!doctype html>the computer's", unitOf(song)),
+            mirror(Triple("$folder/sheet.html", COMPUTERS, unitOf(song)),
                    digests = mapOf(unitOf(song) to now), into = mirror)
-            assertEquals("<!doctype html>the computer's", test.get(address("$folder/sheet.html")).text)
+            assertEquals(COMPUTERS, test.get(address("$folder/sheet.html")).text)
             val render = PhoneRender(test.database, test.libraryDir, mirror, "0.1.0")
             assertTrue(render.afterSync(), "pages owed: the songs the mirror doesn't serve at their digest")
             assertFalse(File(test.libraryDir, "$folder/sheet.html").exists(), "the phone's superseded page, forgotten")
             assertNull(test.database.read { WrittenPages.written(it, song.id, "sheet.html") })
-            assertEquals("<!doctype html>the computer's", test.get(address("$folder/sheet.html")).text)
+            assertEquals(COMPUTERS, test.get(address("$folder/sheet.html")).text)
             assertTrue(File(test.libraryDir, "Eagles/Hotel California/sheet.html").isFile,
                        "a moved song's page no mirror's stands for stays, for the render job to make again")
             assertTrue(test.database.read { WrittenPages.written(it, other.id, "sheet.html") } != null)
@@ -529,15 +530,15 @@ class LibraryFilesTest {
                 return bytes
             }
             put("Campfire")
-            mirror(Triple(path, "<!doctype html>the computer's book", unit), digests = mapOf(unit to digestOf(test, unit)),
+            mirror(Triple(path, COMPUTERS_BOOK, unit), digests = mapOf(unit to digestOf(test, unit)),
                    into = mirror)
-            assertEquals("<!doctype html>the computer's book", test.get("/$path").text, "the phone wrote none")
+            assertEquals(COMPUTERS_BOOK, test.get("/$path").text, "the phone wrote none")
             val bytes = book("Campfire", viewer("the phone's library"))
             val page = test.get("/$path")
             assertContentEquals(bytes, page.bytes, "the phone's, before the mirror's")
             assertEquals(policyOf(bytes), page.header("Content-Security-Policy"))
             File(test.libraryDir, path).writeText("<!doctype html>THE phone's library")
-            assertEquals("<!doctype html>the computer's book", test.get("/$path").text, "changed on disk: the mirror's")
+            assertEquals(COMPUTERS_BOOK, test.get("/$path").text, "changed on disk: the mirror's")
             File(test.libraryDir, path).writeBytes(bytes)
             assertContentEquals(bytes, test.get("/$path").bytes)
 
@@ -548,9 +549,9 @@ class LibraryFilesTest {
             val stale = test.get("/$path")
             assertEquals(409, stale.status)
             assertTrue("This songbook changed since the phone made its page" in stale.text, stale.text)
-            mirror(Triple(path, "<!doctype html>the computer's book", unit), digests = mapOf(unit to digestOf(test, unit)),
+            mirror(Triple(path, COMPUTERS_BOOK, unit), digests = mapOf(unit to digestOf(test, unit)),
                    into = mirror)
-            assertEquals("<!doctype html>the computer's book", test.get("/$path").text)
+            assertEquals(COMPUTERS_BOOK, test.get("/$path").text)
 
             // Another songbook's page, and one of a folder no songbook has: never current.
             put("Other")
@@ -577,7 +578,14 @@ class LibraryFilesTest {
                 assertNull(db.kvGet("songbook:Nobody"))
                 assertTrue(WrittenPages.songbook(db, "Campfire").isEmpty())
             }
-            assertEquals("<!doctype html>the computer's book", test.get("/$path").text)
+            assertEquals(COMPUTERS_BOOK, test.get("/$path").text)
         }
+    }
+
+    private companion object {
+        /** The computer's pages of this design (PagesDesign: the phone's own are passed over only for a newer one). */
+        val TAG = "<meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">"
+        val COMPUTERS = "<!doctype html>$TAG the computer's"
+        val COMPUTERS_BOOK = "<!doctype html>$TAG the computer's book"
     }
 }
