@@ -12,6 +12,10 @@
   // window.caracoleOverlay:
   //   NECKS                    the browser's name for whether the rail shows ("shown", "hidden"): the screen's
   //                            choice, kept once for every page that has the rail; the sheet has no such choice
+  //   ICONS                    the menus' little icons, each a list of paths on a 24-unit grid, by name (guitar,
+  //                            ukulele, piano, harmonica, flute, recorder, whistle, handpan, harmony); the menus draw
+  //                            the chosen entry's before its name (the guitar's, the ukulele's, the harmonica's
+  //                            rows.js's)
   //   keyNeck(spec)            the key's neck, a <section class="kn">: its scale, or its pentatonic box, across 15
   //                            frets, the tonic marked; ``spec``: {name ("Am"), tonic (its pitch class), tonicName,
   //                            scale and pentatonic (steps above the tonic), pentaName ("minor pentatonic"), tuning
@@ -86,6 +90,47 @@
     b.setAttribute("aria-pressed", pressed ? "true" : "false");
     b.addEventListener("click", onClick);
     return b;
+  };
+  // The menus' little icons (the owner's ask of 2026-12-04): an instrument's silhouette on a 24-unit grid, stroked in
+  // the text's colour, before the name chosen in Sheet for and Showing. The guitar's, the ukulele's and the harmonica's
+  // are the library card's (rows.js GLYPHS, as kinds.js copies them), so caracole has one guitar.
+  const frozen = (paths) => Object.freeze(paths);
+  const ICONS = Object.freeze({
+    guitar: frozen(["M10.4 9.6c-1.6-.7-3.6-.3-4.9 1-.7.7-.9 1.6-1.4 2.1-.5.5-1.5.8-1.9 1.7-.6 1.4.2 3.1 1.5 4.4 1.3 1.3 3 " +
+      "2.1 4.4 1.5.9-.4 1.2-1.4 1.7-1.9.5-.5 1.4-.7 2.1-1.4 1.3-1.3 1.7-3.3 1-4.9",
+    "M7.2 16.8a1.4 1.4 0 1 0 0-2.8a1.4 1.4 0 1 0 0 2.8", "M11 13l8-8", "M17.5 3.5l3 3"]),
+    ukulele: frozen(["M3.8 15a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0-10.4 0", "M7.7 15a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0",
+      "M13 11l7-7", "M18.5 2.5l3 3"]),
+    harmonica: frozen(["M4 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z", "M2 10h20M2 14h20",
+      "M6 10v4M10 10v4M14 10v4M18 10v4"]),
+    // a keyboard's front: its white keys, three black ones
+    piano: frozen(["M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M9 13v6M15 13v6",
+      "M7 5v8h2V5M11 5v8h2V5M15 5v8h2V5"]),
+    // a transverse flute across the grid, its holes along it
+    flute: frozen(["M2.9 17.4L18.3 5.8a1.7 1.7 0 0 1 2 2.7L5 20.1a1.7 1.7 0 0 1-2.1-2.7z", "M9.4 13.3v.01",
+      "M12.2 11.2v.01", "M15 9.1v.01"]),
+    // a recorder upright: its beak, its tube, its bell, its holes
+    recorder: frozen(["M9.3 2.5h5.4l-1 3.6v11.9l2.3 3.5H8l2.3-3.5V6.1z", "M12 9.5v.01M12 12.5v.01M12 15.5v.01"]),
+    // a whistle upright: its straight tube, its mouthpiece, its holes (the tin and the low alike)
+    whistle: frozen(["M9.5 2.5h5v19h-5z", "M9.5 7h5", "M12 10.5v.01M12 13.5v.01M12 16.5v.01"]),
+    // a handpan from above: its rim, its dome, its notes round it
+    handpan: frozen(["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+      "M12 5.8v.01M17.4 9v.01M17.4 15v.01M12 18.2v.01M6.6 15v.01M6.6 9v.01"]),
+    // Harmony, no instrument: a Roman numeral, IV, as the numerals name a chord's place in the key
+    harmony: frozen(["M3.5 5h5M6 5v14M3.5 19h5", "M11.5 5l4.5 14 4.5-14"]),
+  });
+  // Each entry of the menus by its id: the icon it is shown with (the ukuleles one, the whistles one).
+  const ICON_OF = Object.freeze({ guitar: "guitar", ukulele: "ukulele", "ukulele-low-g": "ukulele",
+    baritone: "ukulele", piano: "piano", harmonica: "harmonica", flute: "flute", recorder: "recorder",
+    whistle: "whistle", "low-whistle": "whistle", handpan: "handpan", harmony: "harmony" });
+  const iconOf = (id) => {
+    const name = own.call(ICON_OF, id) ? ICON_OF[id] : null;
+    if (!name) return null;
+    const icon = svg("svg", { class: "ov-icon", viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none",
+      stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round",
+      focusable: "false", "aria-hidden": "true", "data-icon": name });
+    for (const d of ICONS[name]) svg("path", { d }, icon);
+    return icon;
   };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const NECKS = "caracole-viewer-necks";
@@ -559,7 +604,10 @@
       el("span", "ov-lab", phrase, words + ":");
       phrase.appendChild(document.createTextNode(" "));
       const now = menu.items.find((item) => item[0] === menu.now);
-      el("span", "ov-val", phrase, now ? String(now[1]) : "");
+      const val = el("span", "ov-val", phrase);
+      const icon = now ? iconOf(String(now[0])) : null;  // the one chosen, before its name; unheard: the name says it
+      if (icon) val.appendChild(icon);
+      val.appendChild(document.createTextNode(now ? String(now[1]) : ""));
       phrase.appendChild(document.createTextNode(" "));
       el("span", "ov-caret", phrase, "▾").setAttribute("aria-hidden", "true");
       const pick = el("select", "ov-pick", label);
@@ -757,5 +805,5 @@
       landing: () => aside.querySelector('.ov-pick[data-f="showing"]') || aside.querySelector(".ov-handle") || null });
   };
 
-  window.caracoleOverlay = Object.freeze({ NECKS, keyNeck, keyKeys, rail });
+  window.caracoleOverlay = Object.freeze({ NECKS, ICONS, keyNeck, keyKeys, rail });
 })();

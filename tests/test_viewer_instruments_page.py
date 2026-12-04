@@ -20,7 +20,7 @@ from caracole.viewer.instruments import BARITONE, PIANO, UKULELE, UKULELE_LOW_G,
 from caracole.viewer.theory import parse_chord
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import SHEET_FOR, show, viewer as open_viewer, written
+from helpers.viewer_pages import SHEET_FOR, sheet_for, show, viewer as open_viewer, written
 from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
 
 pytestmark = CHROMIUM_MARKS
@@ -214,6 +214,46 @@ def test_a_guitar_chords_card_on_a_phone_has_its_notes_right_under_its_shapes(tm
         assert 0 <= room["gap"] <= 16, room  # the card's gap, no band
         assert room["foot"] <= 24, room  # its padding alone under the notes
     assert abs(g["height"] - c["height"]) <= 90  # as much as their rows of shapes differ, no more
+
+
+# Each of the Instruments sheet's menus: its select's id, the icon before the name chosen (its data-icon), whether it is
+# unheard, drawn in the text's colour, and its height; and the name chosen.
+MENU_ICONS = """[...document.querySelectorAll('#necks .ov-menu')].map((m) => {
+  const svg = m.querySelector('.ov-val svg, .ov-phrase svg');
+  return [m.querySelector('select').dataset.f, svg ? svg.dataset.icon : null,
+    svg ? svg.getAttribute('aria-hidden') : null, svg ? svg.getAttribute('stroke') : null,
+    svg ? Math.round(svg.getBoundingClientRect().height) : 0, m.querySelector('.ov-val').textContent];
+})"""
+
+
+def test_the_instruments_menus_show_a_little_icon_of_the_one_chosen(tmp_path):
+    # The owner's ask of 2026-12-04: before the name chosen in Sheet for and Showing, a small icon of it; it changes
+    # with the choice; the guitar's, the ukulele's and the harmonica's are the library card's drawings.
+    with open_viewer(tmp_path, written(tmp_path, SONG), width=390, height=844, mobile=True) as b:
+        show(b, "piano")
+        seen = [b.js(MENU_ICONS)]
+        for inst in ("flute", "ukulele-low-g", "low-whistle", "handpan", "recorder", "harmonica"):
+            sheet_for(b, inst)
+            seen.append(b.js(MENU_ICONS))
+        show(b, "harmony")
+        seen.append(b.js(MENU_ICONS))
+        same = b.js("['guitar', 'ukulele', 'harmonica'].map((n) => JSON.stringify(caracoleOverlay.ICONS[n]) "
+                    "=== JSON.stringify(caracoleKinds.GLYPHS[n]))")
+    icons = [[(f, icon) for f, icon, *_ in menus] for menus in seen]
+    assert icons == [
+        [("sheet-for", "guitar"), ("showing", "piano")],
+        [("sheet-for", "flute"), ("showing", "flute")],
+        [("sheet-for", "ukulele"), ("showing", "ukulele")],
+        [("sheet-for", "whistle"), ("showing", "whistle")],
+        [("sheet-for", "handpan"), ("showing", "handpan")],
+        [("sheet-for", "recorder"), ("showing", "recorder")],
+        [("sheet-for", "harmonica"), ("showing", "harmonica")],
+        [("sheet-for", "harmonica"), ("showing", "harmony")],
+    ]
+    for menus in seen:
+        for _, _, hidden, stroke, height, name in menus:
+            assert hidden == "true" and stroke == "currentColor" and 14 <= height <= 18 and name, menus
+    assert same == [True, True, True]  # one guitar, not two
 
 
 # --- the capo, folded in on the piano -------------------------------------------------------------------------

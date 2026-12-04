@@ -1460,3 +1460,17 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
   .card .actions:not(:has(> :not([hidden]))) { display: none; }
   .sheet-ui.card[data-kind="strings"] { max-height: 75vh; max-height: 75dvh; }
 }
+/* The menus' little icons (overlay.js ICONS, the owner's ask of 2026-12-04): before the name chosen, about the text's
+   height (16 px at least), in its colour. */
+.ov-val { white-space: nowrap; }
+.ov-icon { display: inline-block; width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
+/* The icons' room, so that the pair stays on one line where it was (a 360 px phone's Guitar and Harmonica): the menus
+   8 px apart, their spaces a pixel narrower. */
+.ov-menus { column-gap: 8px; }
+.ov-phrase { word-spacing: -1px; }
+/* In the rail from 1200 px, two menus beside Hide have no room for them: their names alone there (one menu, a
+   harmonica tab's Showing, keeps its icon). */
+@media screen and (min-width: 1200px) {
+  .necks:not([data-sheet]) .ov-menu + .ov-menu .ov-icon,
+  .necks:not([data-sheet]) .ov-menu:has(+ .ov-menu) .ov-icon { display: none; }
+}

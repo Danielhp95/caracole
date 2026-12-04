@@ -130,6 +130,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - its head two menus, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
     `showing`, the page's alone, reset to the sheet's instrument by each page and by a new Sheet for), every
     instrument, then Harmony; a harmonica tab's page Showing alone, Harmonica and Guitar (test_viewer_overlay.py).
+    The entry chosen has a little icon before its name (overlay.js `ICONS`, `iconOf`: 16 px, currentColor,
+    `aria-hidden`; the guitar's, ukulele's and harmonica's rows.js's paths; the owner's ask of 2026-12-04).
     Each a native select under its phrase ("Sheet for: Guitar ▾", `.ov-menu`, the select `#necks-sheet-for` and
     `#necks-showing` over the whole of it), one line where the pair fits, Showing under Sheet for where it doesn't;
     overlay.js's `page` is `menus()`, `setSheetFor`, `setShowing`, `instrument(id)`. An instrument's pane is its own
