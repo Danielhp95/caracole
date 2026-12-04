@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.health.Alerts
 import io.github.danielhp95.caracole.core.http.Transport
+import io.github.danielhp95.caracole.core.index.TabCounts
 import io.github.danielhp95.caracole.core.index.IndexTransfer
 import io.github.danielhp95.caracole.core.index.MergeProgress
 import io.github.danielhp95.caracole.core.index.MergedIndexes
@@ -74,6 +75,7 @@ import io.github.danielhp95.caracole.server.page.PageRoutes
 import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.page.ServerControls
 import io.github.danielhp95.caracole.server.page.SongbookSection
+import io.github.danielhp95.caracole.server.page.StartCard
 import io.github.danielhp95.caracole.server.routes.AudioRoutes
 import io.github.danielhp95.caracole.server.routes.ExportRoutes
 import io.github.danielhp95.caracole.server.routes.YouTubeRoutes
@@ -503,25 +505,30 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     /** What the served page carries of the queue: the songs with a job that waits or runs, and those jobs; and the
      * songs a review must come first for (library_routes.library's `held`: LookupForms.reviewFirst, as POST /fetch
-     * refuses them), which the page offers no Fetch for. */
+     * refuses them), which the page offers no Fetch for; and the Getting started card ([StartCard]: a site's catalogue
+     * on the phone, a sync with a computer), read in the same read. */
     private fun controls(): ServerControls {
         val active = queue.snapshot().filter { it.state == "queued" || it.state == "running" }
         val removing = active.filter { it.spec.kind == "remove" }.mapNotNull { it.spec.songId }.toSet()
         val busy = active.filter { it.spec.kind != "remove" }.mapNotNull { it.spec.songId }.toSet()
-        val held = deps.database.read { db ->
+        val (held, start) = deps.database.read { db ->
             val overrides = try {
                 Overrides.read(db)
             } catch (_: OverridesError) {
                 null  // the page says what is wrong with them; POST /fetch refuses as it can
             }
-            if (overrides == null) emptySet()
+            val held = if (overrides == null) emptySet()
             else Songs.list(db).filter { LookupForms.reviewFirst(it, overrides) }.mapTo(HashSet()) { it.id }
+            // a sync with a computer: its record (SyncEngine.PEER_KEY), which only a sync's agreement writes
+            val synced = db.query("SELECT 1 FROM kv WHERE key >= ? AND key < ? LIMIT 1", SyncEngine.PEER_KEY,
+                                  SyncEngine.PEER_KEY.dropLast(1) + ";") { true }.isNotEmpty()
+            held to StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced)
         }
         return ServerControls(
             csrf = deps.csrf, busy = busy, active = active.size, held = held, removing = removing,
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
-            inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled,
+            inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
         )
     }
 

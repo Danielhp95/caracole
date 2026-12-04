@@ -143,9 +143,19 @@ def server(active: int) -> dict[str, Any]:
     return server_member(controls)
 
 
-# The phone's controls of the vector's ``server``: a song a request runs for, one a removal waits for, a request.
+def phone_start(catalogues: bool, computer: bool) -> dict[str, Any]:
+    """The phone's Getting started card (``server.start``, library.js ``startCard``; StartCard.kt): stage 4's shape with
+    the phone's three steps, the site catalogues first, each step's done ([catalogues]: a site's catalogue on the
+    phone, [computer]: a sync with a computer), no size before a download has begun, and the app's own links."""
+    return {"steps": ["catalogues", "song", "computer"], "done": {"catalogues": catalogues, "computer": computer},
+            "size": None, "go": {"catalogues": "/app/catalogues", "computer": "/app/settings?card=computer"}}
+
+
+# The phone's controls of the vector's ``server``: a song a request runs for, one a removal waits for, a request, and
+# a new phone's Getting started card.
 SERVER_CONTROLS = WebControls(CSRF, busy=frozenset({3, 1}), active=2, held=frozenset({3}), removing=frozenset({5}),
-                              jobs=({"id": 7, "kind": "lookup", "song": 1, "state": "running"},), lyrics_search=True)
+                              jobs=({"id": 7, "kind": "lookup", "song": 1, "state": "running"},), lyrics_search=True,
+                              start=phone_start(False, False))
 
 
 def server_member(controls: WebControls) -> dict[str, Any]:
@@ -160,7 +170,8 @@ def server_member(controls: WebControls) -> dict[str, Any]:
             "transcribe": {"ok": False, "why": TRANSCRIBE_PROBLEM, "songs": [], "nothing": [], "unsung": [],
                            "transcribed": [], "time": "", "hears": False},
             "audio": {"ok": False, "why": AUDIO_PROBLEM, "limit": 0, "too_big": ""},
-            "lyricsSearch": controls.lyrics_search}
+            "lyricsSearch": controls.lyrics_search,
+            **({"start": dict(controls.start)} if controls.start is not None else {})}
 
 
 def data_objects() -> dict[str, dict[str, Any]]:
@@ -323,8 +334,11 @@ def library_page_json(conn, cfg) -> str:
         "cases": cases,
         "server": {"controls": {"csrf": SERVER_CONTROLS.csrf, "busy": sorted(SERVER_CONTROLS.busy),
                                 "active": SERVER_CONTROLS.active, "held": sorted(SERVER_CONTROLS.held),
-                                "removing": sorted(SERVER_CONTROLS.removing), "jobs": list(SERVER_CONTROLS.jobs)},
+                                "removing": sorted(SERVER_CONTROLS.removing), "jobs": list(SERVER_CONTROLS.jobs),
+                                "start": SERVER_CONTROLS.start},
                    "member": server_member(SERVER_CONTROLS)},
+        "start": [{"catalogues": catalogues, "computer": computer, "start": phone_start(catalogues, computer)}
+                  for catalogues in (False, True) for computer in (False, True)],
         "minimal_cards": minimal_cards(conn, cfg),
         "routes": served_routes(cfg),
     }, corpus="web/library_page", made_by=MADE_BY)
@@ -500,6 +514,23 @@ def test_the_server_member_is_build_library_pages(conn, cfg):
     assert data["server"] == server_member(SERVER_CONTROLS)
     assert list(data["server"]) == list(server_member(SERVER_CONTROLS))
     assert list(data).index("server") == list(data).index("songbooks") - 1
+
+
+def test_the_phones_start_card_is_written_as_its_controls_give_it(conn, cfg):
+    # The phone's server member writes its own Getting started card (StartCard.kt), after the rest of the member;
+    # caracole serve's is start_member's, and a page with neither has none.
+    def server_of(controls):
+        html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+        return json.loads(re.search(r'<script type="application/json" id="songs">(.*?)</script>', html, re.S).group(1))[
+            "server"]
+
+    for catalogues in (False, True):
+        for computer in (False, True):
+            start = phone_start(catalogues, computer)
+            served = server_of(WebControls(CSRF, sync="sheet", in_app=True, start=start))
+            assert served["start"] == start and list(served)[-1] == "start"
+    assert server_of(WebControls(CSRF, sync="tab"))["start"] == library_page.start_member(conn)
+    assert "start" not in server_of(WebControls(CSRF, sync="sheet"))
 
 
 def test_a_minimal_card_is_the_card_build_library_page_writes_of_the_song_but_what_the_phone_lacks(conn, cfg):

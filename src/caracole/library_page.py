@@ -424,17 +424,20 @@ class WebControls:
     ``/jobs.json``, and of ``/requests.json`` while the Requests tab shows a request that waits or runs
     (1500), ``idle``, between two asks of ``/requests.json`` while it shows none (10000), and ``undo``, Remove's
     countdown (5000), ``gone``, how long a removed song's line says Removed before it leaves the list (2000), and
-    ``press``, how long what moves the page waits at most for a pointer still down (3000); the page users get carries
-    none. ``guitar``: whether it shows Guitar Pro files in the browser (it has alphaTab:
+    ``press``, how long what moves the page waits at most for a pointer still down (3000), and ``say``, how long a
+    message at the foot stays (6000: message.js); the page users get carries none. ``guitar``: whether it shows Guitar Pro files in the browser (it has alphaTab:
     web/alphatab.py), so a song's Guitar Pro files offer Open in the browser beside Download. ``badge``: the server's
     badge for a library that isn't the usual one (library_name.py: "Scratch library", ``caracole serve --label``),
     beside the library's name and first in the title; the file never has one. ``sync``: how it syncs with another
     caracole (sync.js): ``"tab"``, caracole serve's, the Sync tab last, after Requests, with its panel and the sync's
     sheet (sync-tab.html, sync-panel.html and sync-sheet.html, put in as they are); ``"sheet"``, the sheet alone, as
     the phone's page has it (the app's sync button opens it); None, neither. ``in_app``: the page is the Android
-    app's, whose own bar names the library, so the page draws no library-name row (the title still names it).
+    app's, whose own bar names the library, so the page draws no library-name row (the title still names it), and
+    its tab row ends in Sync and Settings, links the app answers (app-tools.html).
     ``lyrics_search``: a song's card looks its lyrics up under another name, lists what the lyrics sites have and
     takes one (web/lyrics_routes.py, library.js ``lyricsPanel``): caracole serve's, and the phone's (LyricsRoutes).
+    ``start``: the Getting started card's ``server.start`` as given, the phone's (StartCard.kt: the site catalogues,
+    the first song, a computer); without it caracole serve's (``sync == "tab"``) is ``start_member``'s.
     """
 
     csrf: str
@@ -449,6 +452,7 @@ class WebControls:
     sync: str | None = None
     in_app: bool = False
     lyrics_search: bool = False
+    start: Mapping[str, Any] | None = None
 
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
@@ -486,6 +490,10 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
                           "lyricsSearch": controls.lyrics_search}
         if controls.timers is not None:
             data["server"]["timers"] = dict(controls.timers)
+        if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)
+            data["server"]["start"] = dict(controls.start)
+        elif controls.sync == "tab":  # caracole serve's Getting started
+            data["server"]["start"] = start_member(conn)
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held
     data["songbooks"] = songbooks_data(conn, cfg, overrides)  # the Songbooks tab's (songbooks.js draws it)
@@ -518,6 +526,19 @@ def transcribe_member(conn: sqlite3.Connection, cfg: Config, overrides: Override
                 "hears": False}
     return {"ok": True, "why": None, **offers(conn, cfg, overrides), "time": transcribe_time(cfg),
             "hears": cfg.autochords.transcribe}
+
+
+def start_member(conn: sqlite3.Connection) -> dict[str, Any]:
+    """caracole serve's ``server.start``, the Getting started card's steps (library.js ``startCard``, the spec's 4.4):
+    Look up your first song, done once the page has a song, and Sync with your phone, done once this caracole synced
+    with any other (a kv key of ``peer_sync.BASE_KEY`` or ``peer_push.PEER_KEY``), which leads to the Sync tab. The
+    phone's (LibraryPage.kt ``withServer``) is the same shape, with the site catalogues first."""
+    from caracole.peer_push import PEER_KEY
+    from caracole.peer_sync import BASE_KEY
+
+    synced = conn.execute("SELECT 1 FROM kv WHERE substr(key, 1, ?) IN (?, ?) LIMIT 1",
+                          (len(BASE_KEY), BASE_KEY, PEER_KEY)).fetchone() is not None
+    return {"steps": ["song", "phone"], "done": {"phone": synced}, "size": None, "go": {"phone": "#tab=sync"}}
 
 
 def audio_member(cfg: Config) -> dict[str, Any]:
@@ -560,6 +581,7 @@ def assemble_page(data: Mapping[str, Any], controls: WebControls | None, *, prob
         _HEAD.replace("__CSP__", csp).replace("__ICON__", shown.icon()).replace("__STYLE__", _PAGE_STYLE)
         .replace("__TITLE__", html_text.escape(shown.title()))
         + _BODY.replace("__MARK__", page_mark()).replace("__LIBRARY__", "" if controls is not None and controls.in_app else shown.markup("p"))
+        .replace("__APPTOOLS__", _app_tools(controls))
         .replace("__TABSYNC__", _sync_tab(controls)).replace("__TABREQUESTS__", _requests_tab(controls))
         .replace("__SYNC__", _sync_panel(controls))
         .replace("__REQUESTS__", _requests_panel(controls)).replace("__REQUEST__", _request_form(controls, problem, hears))
@@ -1294,9 +1316,10 @@ def _haystack(texts: list[str]) -> str:
 # is: its __init__.py). BASE_STYLE, PICKER_STYLE, ROWS_STYLE and ROWS_SCRIPT, the ones caracole serve's own
 # pages share, are importable from here too.
 STYLESHEETS = ("base.css", "picker.css", "library.css", "filter.css", "rows.css", "card.css", "steps.css",
-               "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css")
-SCRIPTS = ("rows.js", "card.js", "library.js", "select.js", "tabs.js", "songbooks.js", "sites.js", "sync-words.js",
-           "sync.js", "requests.js", "drawn.js")
+               "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css",
+               "message.css")
+SCRIPTS = ("rows.js", "card.js", "message.js", "library.js", "select.js", "tabs.js", "songbooks.js", "sites.js",
+           "sync-words.js", "sync.js", "requests.js", "drawn.js")
 _SCRIPT = read_asset("library.js")  # the page's own
 _PAGE_STYLE = "".join(read_asset(name) for name in STYLESHEETS)
 _PAGE_SCRIPT = "".join(read_asset(name) for name in SCRIPTS)
@@ -1316,10 +1339,18 @@ _CSP = (
 # posts as a form); requested.html, what caracole serve adds under the bar (the songs just requested,
 # each a line with its request line, and the requests, a short list in a corner); sync-tab.html, sync-panel.html and
 # sync-sheet.html, the Sync tab, its panel and the sync's sheet, put in as they are where the page has them
-# (``WebControls.sync``).
+# (``WebControls.sync``); app-tools.html, Sync and Settings at the tab row's end, the phone's page's alone
+# (``WebControls.in_app``).
 TEMPLATES = ("head.html", "body.html", "request.html", "requested.html", "sync-tab.html", "sync-panel.html",
-             "sync-sheet.html")
-_HEAD, _BODY, _REQUEST, _REQUESTED, _SYNC_TAB, _SYNC_PANEL, _SYNC_SHEET = (read_asset(name) for name in TEMPLATES)
+             "sync-sheet.html", "app-tools.html")
+(_HEAD, _BODY, _REQUEST, _REQUESTED, _SYNC_TAB, _SYNC_PANEL, _SYNC_SHEET,
+ _APP_TOOLS) = (read_asset(name) for name in TEMPLATES)
+
+
+def _app_tools(controls: WebControls | None) -> str:
+    """Sync and Settings at the end of the tab row (app-tools.html), on the phone's page alone (``in_app``): links
+    under ``/app/`` that the app answers itself, never the server; the computer's page and the file have neither."""
+    return _APP_TOOLS if controls is not None and controls.in_app else ""
 
 
 def _sync_tab(controls: WebControls | None) -> str:

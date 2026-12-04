@@ -11,12 +11,9 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.Pages.evaluate
@@ -152,12 +149,14 @@ class PhoneEndToEndTest {
             }
             assertEquals("connections the other port heard", 0, heard.get())
 
-            // A sync from the bar's sync button and its sheet (SyncSheet, sync-app's): the computer's library and
+            // A sync from the tab row's Sync and its sheet (SyncSheet, sync-app's): the computer's library and
             // indexes come to the phone, each song changed on both sides keeping the computer's.
             SyncDevice.mayNotify()
             val syncSheet = SyncSheet { script -> js(script) }
             syncSheet.libraryLoaded()
-            onView(withId(R.id.sync)).perform(click())
+            // tapLink's link, laid over the whole page, taken off: the tab row's Sync is under it.
+            js("document.querySelectorAll('body > a[style*=\"2147483647\"]').forEach((a) => a.remove()); 1")
+            Pages.tapElement(main, "#app-sync")
             val compared = syncSheet.compared()
             record("compared", compared)
             assertTrue("the first sync takes the computer's songs: $compared", compared.getInt("take") > 0)
@@ -295,8 +294,8 @@ class PhoneEndToEndTest {
             // A song removed with its line's Remove: its card gone once the page is loaded again.
             val gone = cards(main).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
                 .first { it.optString("title") == REMOVED.second && it.optString("artist") == REMOVED.first }
-            // The card's foot names it "Remove <title>" (library.js, the card pass of 2026-12-01).
-            val remove = "button[aria-label=${JSONObject.quote("Remove ${REMOVED.second}")}]"
+            // The card's foot's red trash bin, named "Remove <title>" (library.js removeForm, the owner's card pass).
+            val remove = "button.remove[aria-label=${JSONObject.quote("Remove ${REMOVED.second}")}]"
             // The card is built when it is first opened (stage 1d): open the song's card first, by its line's own
             // button for it (the chevron, drawn no more: out of sight, the keyboard's).
             js("""(() => { const line = [...document.querySelectorAll("article.line")]

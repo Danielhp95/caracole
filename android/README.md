@@ -59,8 +59,11 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
        already there);
      - or copy the APK to the phone and open it there. Android asks you to allow installs from that app (Files,
        say) once.
-2. **Open it**: caracole, in the launcher. The first start opens Settings: type the computer's address there, tap
-   **Sync** under it or the bar's sync button ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
+2. **Open it**: caracole, in the launcher. The first start opens the library, empty, with its Getting started card
+   (Download the site catalogues, Look up your first song, Sync with a computer); Settings no longer opens by itself.
+   Its Sync with a computer row (or ⋮ at the end of the tab row) opens Settings at its **Computer** card: type the
+   computer's address there, tap **Sync** under it or Sync at the end of the library page's tab row
+   ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
@@ -95,7 +98,7 @@ and its icon is amber, the logo smaller over a red DEBUG mark. Its server is on 
 8738, so both can run at once.
 
 **Two libraries**: each app keeps its own. A new debug build starts empty: sync it with the computer (Settings, then
-the bar's sync button), or import a file the computer or the other app exported (Settings › Import a file). Both can
+the tab row's Sync), or import a file the computer or the other app exported (Settings › Import a file). Both can
 sync with the same computer, as two phones would.
 
 **An older checkout over a newer one**: a build's database moves forward with its schema, never back. Installing an
@@ -226,18 +229,20 @@ and the usual release, under an hour once yt-dlp has one:
 1. Run `caracole serve` where the phone can reach it, on the LAN or the tailnet:
    `caracole serve --address 0.0.0.0` (see docs/usage.md). It answers to any IP address. To use a name, add it
    with `--allow-host`.
-2. On the phone, open Settings (the first start opens it). Type the address, for example
+2. On the phone, open Settings (⋮ at the end of the tab row, or the Getting started card's Sync with a computer),
+   at its **Computer** card. Type the address, for example
    `http://192.168.1.20:8737`. Without a scheme, `http://` is assumed. An IPv6 address goes in brackets when it
    has a port (`[fd7a:115c::1]:8737`); typed without them, the app adds them.
-3. Tap **Sync** (it opens the same sheet as the bar's sync button, which compares first and says what went wrong:
-   nothing answering at the address, say; with no address it says so in place), or the bar's sync button
+3. Tap **Sync** (it opens the same sheet as the tab row's Sync, which compares first and says what went wrong:
+   nothing answering at the address, say; with no address it says "Type the computer's address first." in place),
+   or Sync at the end of the library page's tab row
    ([below](#sync-from-the-phone)).
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
 to choose ([below](#sync-from-the-phone)). First it checks that caracole answers at the address. When nothing
 answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing and says
-nothing. The library screen's bar has the sync
-button, and its menu (⋮) Library and Settings.
+nothing. The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
+Settings.
 
 The sync is two-way: what you add, remove or change on the phone goes to the computer too, and the computer's pages
 come to the phone with what it changed.
@@ -274,8 +279,8 @@ size goes from 50% to 250%, in steps of 5%, where 100% is the size Android's own
 The text grows or shrinks, and on the library page so do a song's buttons, its line's height, its card's tiles,
 an artist's band and the search bar's buttons, until a song's line fills the screen's width (about 215% on a phone
 412 dp wide): from there the text grows on, each title cut shorter, and the line stays one row with its key on the
-screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings shows it ("Text size: 120%"), and
-**Reset** sets it back to 100%. A sheet's own **Aa** still works, and the two multiply.
+screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings' **Text size** card shows it ("120%"),
+and **Reset** sets it back to 100%. A sheet's own **Aa** still works, and the two multiply.
 
 While the fingers are down, a small label near the top of the page shows the size ("135%"). At a limit it shows
 the limit ("250%", "50%"), so you can see why the text stopped growing. The label fades out about a second after the
@@ -328,7 +333,8 @@ it reads that page from the phone itself, as a pasted link does, and their songs
 
 ## Sync from the phone
 
-The bar's **sync** button (two circular arrows, left of ⋮) opens the library page's sync sheet, from any page: the
+The tab row's **Sync** (two circular arrows, left of ⋮, at the end of the library page's tab row) opens the library
+page's sync sheet: the
 phone and the computer at the address in Settings compared, and each takes what the other changed, as `caracole peer
 sync` syncs two computers. It is the sheet caracole serve's Share tab opens, written once in library_assets; the
 phone's library page has no Share tab.
@@ -342,8 +348,8 @@ phone's library page has no Share tab.
    **Same for the other N**. Above the card, what is to take (↓), to give (↑) and changed on both (⚠). There is no
    Skip: Cancel ends the sync with nothing taken or given.
 3. **The sync** runs in the background, with a notification that keeps the app working while you leave it, gone
-   once it ends. It names the computer, the stage the sync is at and what that stage says ("Sharing logs with studio
-   · Copying the computer's pages · 120 of 640 pages"), its bar filled where the stage counts:
+   once it ends. It is titled by the computer ("Syncing with studio"), its text the stage the sync is at and what that
+   stage says ("Copying the computer's pages · 120 of 640 pages"), its bar filled where the stage counts:
    1. compared again, refused if either side changed since you compared (compare again then);
    2. a backup of the phone's library (`state/backups/`, the last three kept), then what the computer changed taken,
       each file checked by its SHA-256;
@@ -375,13 +381,13 @@ started again.
 **Sync on Wi-Fi** (Settings) is this sync, unattended: every 6 hours on an unmetered network, the three
 parts, every change made on one side taken or given, and each conflict left as it is on both sides, for the next
 sync you start. First it reads the computer's state at the address in Settings; when nothing answers there, or
-something else does (another network's device, a Wi-Fi login page), it does nothing and says nothing. While it runs,
-the bar's line says so and names the stage it is at ("Syncing with the computer · Updating the indexes · …"), and at
-its end what it did for a few seconds ("Up to date · 1
-taken, 2 given"; "2 changed on both sides: tap Sync to choose"; or why it failed, a stage that failed among it, such
-as the copy of the computer's pages). When it left conflicts, a notification on its own channel, Syncs, says so ("2
-songs changed on both sides: tap to choose"), and its tap opens the sheet, whose cards ask; the next one that leaves
-none takes it back. A sync with the computer already on its way (one from the sheet) is left to finish, and this one
+something else does (another network's device, a Wi-Fi login page), it does nothing and says nothing. At its end,
+while the app shows the library page, what it did is a message at the foot of the library page for a few seconds
+("Up to date · 1 taken, 2 given"; or why it failed, a stage that failed among it, such as the copy of the computer's
+pages), with Choose where it left changes on both sides ("2 changed on both sides"), Journal where a unit wasn't
+synced, and Settings where no address is typed. When it left conflicts, a notification on its own channel, Syncs, says so ("2
+songs changed on both sides", the songs' names under it), with two buttons: Choose (or a tap on it) opens the sheet,
+whose cards ask, and Not now takes the notification away; the next sync that leaves none takes it back. A sync with the computer already on its way (one from the sheet) is left to finish, and this one
 does nothing.
 
 The computer needs a caracole that syncs with the phone (sync format 3: `GET /api/peer/state` answers
@@ -464,7 +470,7 @@ emulator's launcher), and point it
 at a computer of its own: `nix develop -c python -m tests.helpers.e2e_library serve DIR PORT --address 127.0.0.1`
 builds a library of 20 songs in DIR with no request and serves it on the host's loopback alone (caracole serve has
 no sign-in: never on the LAN for a test), which the emulator reaches at `http://10.0.2.2:PORT`. Its
-bar's sync button then brings that computer's indexes with the rest, and Settings' Import a file a file pushed to the
+tab row's Sync then brings that computer's indexes with the rest, and Settings' Import a file a file pushed to the
 emulator's Download folder (`adb push indexes.sqlite /sdcard/Download/`). `adb shell pm clear
 io.github.danielhp95.caracole.debug` starts it over, as new. Never PORT 8737 on a machine whose caracole-web listens there.
 
@@ -477,7 +483,7 @@ the text (its buttons, its row and band as far as the screen's width lets them, 
 the chords stay over their syllables.
 LocalServerTest needs no computer: the app's server answers its page only with the launch's cookie, the WebView
 never loads another loopback port, and a first start's database is made whole. SyncSheetTest opens the sheet with
-the bar's sync button and syncs a song changed on both sides, the computer's version kept, then finds nothing that
+the tab row's Sync and syncs a song changed on both sides, the computer's version kept, then finds nothing that
 differs; and opens it from the notification of a Sync on Wi-Fi that left such a conflict. ExportImportTest exports
 from Settings to the share sheet, and imports a file through the picker. They change the computer's library (one
 song's own version), so give them a computer of their own, such as `nix develop -c python -m tests.helpers.e2e_library
@@ -541,8 +547,9 @@ site that refuses or fails is never a miss: the song is added, its stage says wh
 fetched yet", and the next lookup or the computer's nightly run, once synced, tries again. The sites' answers are kept for ever under the app's files
 (`state/cache/http/`), never in a cache Android may clear.
 
-While a lookup runs, the app stays in the foreground, with a notification naming the song and what the lookup does
-now ("Estopa - Tu calorro: …"), gone once nothing waits or runs. Lookups use mobile data too.
+While a lookup runs, the app stays in the foreground, with a notification titled by the song ("Looking up Estopa -
+Tu calorro") and saying what the lookup does now and its step ("Lyrics… · step 5 of 9"), gone once nothing waits or
+runs. Work in progress has no Stop: a request that runs is never stopped halfway. Lookups use mobile data too.
 
 On the emulator, LookupOfflineTest looks a song up with every site refusing, as with no network (the song added, its
 stages failed, the notification while it runs), and NoNetworkTest checks that with no sites set a lookup opens no
@@ -786,9 +793,11 @@ caracole files each one as the computer files what you drop into `_inbox/`:
 - A score is placed by its name alone on the phone: a MusicXML file named "score.musicxml" waits, where the computer
   would read the title and composer inside it.
 
-A toast says how each went, as its line in the Journal does: "Filed · guitar-1.gp5 of Oasis - Wonderwall",
-"Waiting for its song: Somebody - Unknown Song.gp5", or "Not filed: …" (a file of another kind, say: caracole keeps
-Guitar Pro files and scores alone). A file shared with no extension takes the one its bytes or its type tell.
+Each file's answer comes once it is filed (or a minute on): "Filed in Oasis - Wonderwall" (and its file's name),
+"Waiting for its song", "Not filed" and why (a file of another kind, say: caracole keeps Guitar Pro files and scores
+alone), or "Filing …" while it still runs (the Journal says when it's done). With the library page in front it is a
+message at the page's foot, with Open to the song's card; otherwise, the usual case after a share from another app, a
+notification on its own channel, Shared files, with Open the song. A file shared with no extension takes the one its bytes or its type tell.
 
 caracole is offered for files: never to open a PDF (Android's Open with), and never for a text (a music app's song,
 above, is another share). A share of several kinds of file at once (a PDF with a photo, say) offers caracole too, as
@@ -800,27 +809,33 @@ reads a file only from the app that shares it, never a `file:` address another a
 **Alerts** are notifications on their own channel, Alerts (Android's settings for the app list it beside "Work in the
 background"; the app asks for the right to notify once, as the library screen opens):
 
-- **a site that blocked a lookup**: "caracole: LRCLIB blocked", with when its cooldown ends. One a cooldown: a lookup
+Each is titled by what happened (Android prints the app's name above it) and has one button for what comes next.
+
+- **a site that blocked a lookup**: "LRCLIB blocked caracole", "Nothing is asked of it until 28 Nov, 13:00", and Open
+  Sites. One a cooldown: a lookup
   that meets the same cooldown again says nothing more, and the lookups after it ask that site nothing until the
   cooldown is over. On the computer a lookup sends no alert (the nightly run does); the phone has no nightly run to
   tell, so its lookups do.
-- **a request that failed while the app was in the background** (no screen of the app's open): its name and the line
-  the Journal shows for it. One that fails while you are in the app says so there alone.
+- **YouTube audio out of date**: yt-dlp can't read YouTube any more, once a version, and Open Settings.
+- **a request that failed while the app was in the background** (no screen of the app's open): titled by the line
+  the Journal shows for it ("Not imported: GitHub answered 503"), its name under it, and Open the Journal. One that
+  fails while you are in the app says so there alone.
 
 Tapping one opens the library.
 
-**Backups** are in Settings, Open the backups: each backup is a copy of the phone's library, its songs, their versions,
+**Backups** are in Settings' Your library card, **Backups**: a card for each kind (By hand, Daily, Before a sync),
+each backup a line with its date and size, and its ⋯ for Restore and Save a copy. Each backup is a copy of the phone's library, its songs, their versions,
 the songbooks, the picks and overrides made on the phone, and the files it keeps (sheets, tabs, Guitar Pro files), each
 file once however many backups hold it. The indexes aren't backed up: they come again from the computer.
 
-- **Back up now** makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
+- **Back up now**, in the By hand card, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
   one before each sync takes anything from the computer. Three of each kind are kept, the oldest going as a new one is
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
-- **Export…** saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
+- **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
   and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder. It is a copy
   kept outside the phone: the phone can't restore from an exported file yet, only from the backups it lists.
-- **Restore…** (asked first) puts the library back as that backup has it: the songs, versions, songbooks and files
+- **Restore**, under a backup's ⋯ (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone. What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it
   agreed with the computer at the last sync. So the next sync gives the restored library to the computer as the
@@ -829,8 +844,8 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   it too (one the computer changed since is a conflict, yours to choose). The phone's pages are made again after it;
   until then its pages of what the restore changed aren't served.
 - A backup that doesn't hold every file it names (one made before a sync by an older app, which kept the tables
-  alone, or one made while a file was no longer its bytes) says how many in the list ("2 of its files not kept"). It
-  restores only while the phone's files still hold those bytes, and can't be exported; otherwise its Restore says why
+  alone, or one made while a file was no longer its bytes) says how many on its line ("2 of its files not kept"). It
+  restores only while the phone's files still hold those bytes, and has no Save a copy; otherwise its Restore says why
   and changes nothing.
 
 A backup, its daily one and a restore are requests like a lookup, one at a time in the Journal ("Backed up

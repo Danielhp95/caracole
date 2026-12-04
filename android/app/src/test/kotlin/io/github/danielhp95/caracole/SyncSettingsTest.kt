@@ -56,12 +56,12 @@ class SyncSettingsTest {
     @Test
     fun `no settings item text ends in an ellipsis`() {
         val settings = texts(File(res, "layout/activity_settings.xml"), "text")
-        val menu = texts(File(res, "menu/main.xml"), "title")
-        assertTrue(settings.isNotEmpty() && menu.isNotEmpty())
-        for (text in settings + menu) {
+        assertTrue(settings.isNotEmpty())
+        for (text in settings) {
             assertTrue(!text.trimEnd().endsWith("…") && !text.trimEnd().endsWith("..."), "ends in an ellipsis: $text")
         }
-        assertEquals(listOf("Library", "Settings"), menu, "the menu keeps Library and Settings")
+        // No menu left: the library page's ⋮ opens Settings itself (the spec's 9.4).
+        assertTrue(!File(res, "menu/main.xml").exists(), "the bar's menu is gone")
     }
 
     @Test

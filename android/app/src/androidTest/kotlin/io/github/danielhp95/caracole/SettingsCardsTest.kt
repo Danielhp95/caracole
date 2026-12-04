@@ -1,0 +1,102 @@
+package io.github.danielhp95.caracole
+
+import android.content.Intent
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.danielhp95.caracole.Pages.waitUntil
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Settings in four cards under the pages' head (the clean design's 5.2), on the device:
+ *
+ *     android/scripts/device-test.sh SettingsCardsTest
+ *
+ * The cards in their order, each holding its rows; `CARD = "computer"` opens at the computer's card with its address
+ * focused; the head's arrow goes back to the library; a blank address is said without naming Settings.
+ */
+@RunWith(AndroidJUnit4::class)
+class SettingsCardsTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context get() = instrumentation.targetContext
+
+    private fun <T> on(scenario: ActivityScenario<SettingsActivity>, block: (SettingsActivity) -> T): T {
+        var out: T? = null
+        scenario.onActivity { out = block(it) }
+        @Suppress("UNCHECKED_CAST")
+        return out as T
+    }
+
+    /** Whether [child] is [parent] or lies inside it. */
+    private fun inside(child: View, parent: View): Boolean {
+        var at: View? = child
+        while (at != null) {
+            if (at === parent) return true
+            at = at.parent as? View
+        }
+        return false
+    }
+
+    /** Every TextView's text under [view]. */
+    private fun texts(view: View): List<String> = when (view) {
+        is TextView -> listOf(view.text.toString())
+        is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    @Test fun theFourCardsHoldTheirRowsInOrder() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            on(scenario) { activity ->
+                val cards = listOf(R.id.card_computer, R.id.card_offline, R.id.card_text_size, R.id.card_library)
+                    .map { activity.findViewById<View>(it) }
+                cards.forEach { assertEquals(View.VISIBLE, it.visibility) }
+                val tops = cards.map { IntArray(2).also(it::getLocationInWindow)[1] }
+                assertEquals("the cards top to bottom", tops.sorted(), tops)
+                assertTrue(tops.zipWithNext().all { (a, b) -> a < b })
+                val (computer, offline, _, library) = cards
+                assertTrue(inside(activity.findViewById(R.id.open_sync), computer))
+                assertTrue(inside(activity.findViewById(R.id.backups), library))
+                assertTrue(inside(activity.findViewById(R.id.storage), offline))
+                val words = texts(activity.window.decorView)
+                assertTrue(words.toString(), words.none { it.startsWith("Offline, the phone shows") })
+            }
+        }
+    }
+
+    @Test fun theComputerCardOpensWithTheAddressFocused() {
+        val intent = Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.CARD, "computer")
+        ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->
+            waitUntil("the address focused", 10_000) { on(scenario) { it.findViewById<View>(R.id.address).isFocused } }
+            waitUntil("the computer's card on screen", 10_000) {
+                on(scenario) { it.findViewById<View>(R.id.card_computer).getGlobalVisibleRect(Rect()) }
+            }
+        }
+    }
+
+    @Test fun theHeadsArrowGoesBackToTheLibrary() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            on(scenario) { assertEquals(context.getString(R.string.settings), it.findViewById<TextView>(R.id.head_title).text) }
+            val finishing = on(scenario) {
+                it.findViewById<View>(R.id.back).performClick()
+                it.isFinishing
+            }
+            assertTrue("the arrow finishes Settings", finishing)
+        }
+    }
+
+    @Test fun aBlankAddressSaysSoWithoutNamingSettings() {
+        Settings(context).server = ""
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            on(scenario) { it.findViewById<View>(R.id.open_sync).performClick() }
+            val said = on(scenario) { it.findViewById<TextView>(R.id.sync_said).text.toString() }
+            assertEquals("Type the computer's address first.", said)
+        }
+    }
+}

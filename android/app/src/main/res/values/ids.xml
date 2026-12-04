@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Back up now, in the By hand card's head that BackupsActivity makes in code. -->
+    <item name="backup_now" type="id" />
+</resources>

@@ -37,13 +37,15 @@ def test_index_html_is_its_templates_filled_in(conn, cfg):
 
     add_song(conn, "Radiohead", "Creep")
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="tab"))  # every one
-    whole = ("requested.html", "sync-tab.html", "sync-panel.html", "sync-sheet.html")  # put in as they are
+    phone = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="sheet", in_app=True))
+    whole = ("requested.html", "sync-tab.html", "sync-panel.html", "sync-sheet.html", "app-tools.html")  # as they are
     for name in TEMPLATES:
         text = text_of(name)
         pieces = re.split(r"__[A-Z]+__", text)
         assert len(pieces) > 1 or name in whole, name  # the others have a blank to fill
-        assert all(piece in html for piece in pieces), name
-        assert not re.search(r"__[A-Z]+__", html)  # and none is left
+        page = phone if name == "app-tools.html" else html  # the phone's page's alone
+        assert all(piece in page for piece in pieces), name
+        assert not re.search(r"__[A-Z]+__", page)  # and none is left
 
 
 def test_the_sync_tab_is_its_templates_after_requests_and_only_where_the_server_syncs(conn, cfg):

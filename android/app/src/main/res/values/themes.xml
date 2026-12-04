@@ -2,7 +2,9 @@
 <resources>
     <style name="Theme.Caracole" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/bar</item>
-        <item name="android:colorPrimaryDark">@color/bar</item>
+        <item name="android:colorPrimaryDark">@color/page</item>
+        <!-- No title bar: the status bar's area is the page's own (MainActivity, PageTop), the screens' background. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:textColorPrimary">@color/text</item>
@@ -21,5 +23,48 @@
         <item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/opening_fill</item>
         <item name="android:visibility">invisible</item>
+    </style>
+
+    <!-- Settings' and Backups' cards (the pages' cards): the surface, a border, 12dp corners. -->
+    <style name="Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:background">@drawable/card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <!-- A card's name. -->
+    <style name="CardHead">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <!-- A row's few words of help. -->
+    <style name="Hint">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/muted</item>
+    </style>
+
+    <!-- The pages' pill button, and the filled one for a screen's first action. -->
+    <style name="Pill">
+        <item name="android:background">@drawable/pill</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/pill_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PillFilled" parent="Pill">
+        <item name="android:background">@drawable/pill_filled</item>
+        <item name="android:textColor">@color/on_accent</item>
     </style>
 </resources>

@@ -103,6 +103,10 @@ file, and none of it loads anything from the network.
   the newest request that ended Ready of a song its card offers it on (``caracoleLibrary.offeredSong``, which
   library.js reads again from ``GET /transcribe`` once a song's request is over: ``caracoleLibrary.requestOver``).
 
+- message.css and message.js, before library.js: a message at the foot (body.html's ``#say``), what a share or a
+  sync came to, a few seconds, with one action at most, a link to this page or the phone's app's
+  (``window.caracoleMessage.say``); library.js sets its timer and opens a song's card for its Open.
+
 - sync.css, sync-words.js, sync.js, sync-tab.html, sync-panel.html and sync-sheet.html: the sync with another
   caracole, one flow written once for both devices (``WebControls.sync``). On caracole serve's page, the Sync tab
   (``#tab=sync``), the last, after Requests: its panel's three panels, Sync with a computer (its address, Test, the last

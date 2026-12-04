@@ -133,6 +133,11 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- A notification's Not now (the conflicts a sync left): the notification taken away. -->
+        <receiver
+            android:name=".NotNowReceiver"
+            android:exported="false" />
+
         <!-- A file of the library that isn't a page (a PDF, a Guitar Pro file) goes to another app from here. -->
         <provider
             android:name="androidx.core.content.FileProvider"

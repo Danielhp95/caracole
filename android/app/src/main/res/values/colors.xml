@@ -2,14 +2,20 @@
 <resources>
     <!-- caracole's accent (base.css), light and dark. -->
     <color name="accent">#B4441E</color>
+    <!-- The pinch's size pill alone (drawable/size_label.xml): the title bar is gone. -->
     <color name="bar">#B4441E</color>
     <color name="on_bar">#FFFFFF</color>
-    <color name="background">#FFFFFF</color>
-    <color name="text">#1F1B19</color>
-    <color name="muted">#6B625D</color>
-    <color name="status">#F5E9E3</color>
+    <color name="text">#1D1C1A</color>
+    <color name="muted">#645F57</color>
     <!-- The opening screen's step segments, not yet done (OpeningScreen). -->
     <color name="opening_track">#F0E4DC</color>
     <!-- The size label's edge (drawable/size_label.xml): apart from an accent-coloured page under it. -->
     <color name="label_edge">#FFFFFF</color>
+    <!-- The pages' own colours (base.css): the screens' background, Settings' and Backups' cards and pills. -->
+    <color name="page">#F6F5F1</color>
+    <color name="background">@color/page</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="border">#E3DFD6</color>
+    <color name="border_strong">#CDC7BB</color>
+    <color name="on_accent">#FFFFFF</color>
 </resources>

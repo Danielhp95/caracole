@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.PeerClient
 import io.github.danielhp95.caracole.core.sync.PeerError
@@ -33,23 +34,25 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.TimeUnit
 
 /**
- * Sync on Wi-Fi by itself, and Settings' Test. The unattended sync ([run]) is the bar's sync without its sheet: every
+ * Sync on Wi-Fi by itself, and Settings' Test. The unattended sync ([run]) is the tab row's Sync without its sheet: every
  * 6 hours on an unmetered network ([onWifi]), once a caracole answers at the address Settings keeps (the probe: its
  * state read, nothing changed), the phone's own sync job of the three parts (SyncRoutes.alone: each one-sided change
- * taken or given, each conflict left as it is on both sides), awaited, its line what it did ([said]: never "Up to date"
+ * taken or given, each conflict left as it is on both sides), awaited, its message what it did ([said]: never "Up to date"
  * with a unit left, nor where its indexes were of another schema); then a notification only for the conflicts it
- * left ([conflictsLeft], "2 songs changed on both sides: tap to choose"), whose tap opens the sheet, and that
- * notification taken back by a sync that left none. No address, nothing answering there, or something else answering
+ * left ([Notifications.conflictsLeft], "2 songs changed on both sides" and their names, with Choose, which opens the
+ * sheet, and Not now), and that notification taken back by a sync that left none. No address, nothing answering there, or something else answering
  * (a Wi-Fi login page): it does nothing and says nothing. A caracole whose songs are keyed by other rules (OtherKeys)
- * is no silence: its refusal is the outcome, said on the bar.
+ * is no silence: its refusal is the outcome, said at the foot of the library page ([SyncMessage]).
  */
 object Syncs {
     private const val WIFI = "caracole-sync-wifi"
     const val PROBE = "probe"
 
     /** The phone's caracole as the unattended sync asks it: [alone] queues its sync of an address (null: one with that
-     * address waits or runs already), [await] waits for a job's end, and [job] reads it as it goes. */
-    class Unattended(val alone: (String) -> Job?, val await: suspend (Int) -> Job, val job: (Int) -> Job? = { null })
+     * address waits or runs already), [await] waits for a job's end, [job] reads it as it goes, and [name] names a
+     * song of the library by its key (Songs.byKey's display; null for one it hasn't). */
+    class Unattended(val alone: (String) -> Job?, val await: suspend (Int) -> Job, val job: (Int) -> Job? = { null },
+                     val name: (String) -> String? = { null })
 
     /** Syncs every 6 hours on an unmetered network, when caracole answers ([on]), or never by itself. */
     fun onWifi(context: Context, on: Boolean) {
@@ -75,23 +78,26 @@ object Syncs {
         val app = context.applicationContext
         return run(Settings(app), probe, Caracole.http(), phone = {
             val phone = Caracole.phone(app)
-            Unattended(alone = phone.sync::alone, await = phone.queue::await, job = phone.queue::job)
-        }, cleared = { Notifications.noConflictsLeft(app) }) { count, songs -> Notifications.conflictsLeft(app, count, songs) }
+            Unattended(alone = phone.sync::alone, await = phone.queue::await, job = phone.queue::job,
+                       name = { key -> phone.parts.database.read { db -> Songs.byKey(db, key)?.display } })
+        }, cleared = { Notifications.noConflictsLeft(app) }) { count, songs, names ->
+            Notifications.conflictsLeft(app, count, songs, names)
+        }
     }
 
     /**
      * [run]'s own, over [settings]: the probe ([ask], the computer's state read through [http]; a [SyncError] or a
      * [PeerError] when no caracole answers, silent; [OtherKeys] when one answers whose songs are keyed by other rules,
      * a failed outcome in Units.OTHER_KEYS' words, never silent), then the phone's sync ([phone], asked only once one
-     * does) queued and awaited, and [notify] told how many conflicts it left and whether all are songs, when it left
-     * any, else [cleared]. A sync whose job ended done with a stage failed (the copy of the computer's pages, say: the
+     * does) queued and awaited, and [notify] told how many conflicts it left, whether all are songs, and the names of
+     * those that are (Unattended.name), when it left any, else [cleared]. A sync whose job ended done with a stage failed (the copy of the computer's pages, say: the
      * engine goes on past it) is a failed outcome, in that stage's words. While it runs, [Caracole.status] says the
      * stage it is at and what that says (Working.doing), read every [followMs].
      */
     internal suspend fun run(settings: Settings, probe: Boolean, http: Http,
                              ask: (ServerAddress) -> Unit = { PeerClient(it, http).state(null) },
                              phone: () -> Unattended, cleared: () -> Unit = {}, followMs: Long = FOLLOW_MS,
-                             notify: (Int, Boolean) -> Unit): Outcome? {
+                             notify: (Int, Boolean, List<String>) -> Unit): Outcome? {
         val status = Caracole.status
         val address = try {
             val server = ServerAddress.parse(settings.server)
@@ -102,7 +108,9 @@ object Syncs {
         } catch (e: Exception) {
             // No caracole answering is silent; one whose songs are keyed by other rules answered: its refusal said.
             if (probe && (e is SyncError || (e is PeerError && e !is OtherKeys))) return null
-            return ended(settings, Outcome(System.currentTimeMillis(), false, words(e)))
+            // No address: typed in Settings' computer card. Nothing else here ran a job the Journal could tell of.
+            return ended(settings, Outcome(System.currentTimeMillis(), false, words(e),
+                                           next = if (e is SyncError.NoAddress) SETTINGS else null))
         }
         val before = status.value
         status.value = SyncState.Running(null)
@@ -130,13 +138,20 @@ object Syncs {
             }
             if (done.state == Job.DONE) {
                 val (left, songs) = conflictsLeft(done.outcome)
-                if (left > 0) notify(left, songs) else cleared()
+                if (left > 0) {
+                    val ids = conflicts(done.outcome).filter { it.startsWith(SONG) }.map { it.removePrefix(SONG) }
+                    val names = withContext(Dispatchers.IO) { ids.map { side.name(it) ?: it } }
+                    notify(left, songs, names)
+                } else {
+                    cleared()
+                }
                 val failed = done.stages.firstOrNull { it.state == Job.FAILED }
                 if (failed == null) Outcome(System.currentTimeMillis(), true,
-                                            said(done.outcome, Outcomes.indexesSkipped(done.stages)))
-                else Outcome(System.currentTimeMillis(), false, failedStage(failed.label, failed.detail, done.outcome))
+                                            said(done.outcome, Outcomes.indexesSkipped(done.stages)), next(done.outcome))
+                else Outcome(System.currentTimeMillis(), false, failedStage(failed.label, failed.detail, done.outcome),
+                             JOURNAL)
             } else {
-                Outcome(System.currentTimeMillis(), false, failure(done))
+                Outcome(System.currentTimeMillis(), false, failure(done), JOURNAL)
             }
         } catch (e: CancellationException) {
             status.value = SyncState.Idle
@@ -160,42 +175,57 @@ object Syncs {
      * comparison), and whether every one is a song's.
      */
     fun conflictsLeft(outcome: JsonObject?): Pair<Int, Boolean> {
-        val left = (outcome?.get("left") as? JsonArray).orEmpty().mapNotNull { entry ->
+        val left = conflicts(outcome)
+        return left.size to left.all { it.startsWith(SONG) }
+    }
+
+    /** The units of the conflicts [outcome] left ([conflictsLeft]'s), by their ids ("song/<key>", "songbook/…"). */
+    private fun conflicts(outcome: JsonObject?): List<String> =
+        (outcome?.get("left") as? JsonArray).orEmpty().mapNotNull { entry ->
             val pair = entry as? JsonArray ?: return@mapNotNull null
             val id = (pair.getOrNull(0) as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapNotNull null
             val why = (pair.getOrNull(1) as? JsonPrimitive)?.takeIf { it.isString }?.content
             id.takeIf { why == SyncEngine.UNSETTLED }
         }
-        return left.size to left.all { it.startsWith(SONG) }
+
+    /** The conflicts' notification's text: the songs' [names], the first [NAMED] of them, then "and N more" of the
+     * [count] left in all; "Songbooks and removals" where none of them is a song. */
+    fun conflictNames(names: List<String>, count: Int): String {
+        val shown = names.take(NAMED)
+        if (shown.isEmpty()) return "Songbooks and removals"
+        val more = count - shown.size
+        return shown.joinToString(", ") + if (more > 0) " and $more more" else ""
     }
 
+    /** How many songs the conflicts' notification names. */
+    private const val NAMED = 5
+
     /**
-     * What a sync did, in the bar's line's words: "Up to date" when nothing changed, "Up to date · 1 taken, 2 given";
-     * with conflicts left, "1 taken, 2 changed on both sides: tap Sync to choose" (true: the sheet Sync opens compares
-     * afresh and shows a card for each conflict still there); with units left for another reason (a file that won't
-     * come, a unit changed since compared, one the computer's take left), "1 taken · 1 not synced: the Journal says
-     * why" (that sync's entry in the Journal lists each unit left and its why in its Output, SyncRoutes.said; the
-     * sheet, comparing afresh, wouldn't): never
-     * "Up to date" with anything left but a removal
-     * whose song is here (Take.SONG_HERE, the sync's answer). [indexes], why
-     * the index stage took and gave none (the computer's database of another schema, Outcomes.indexesSkipped), said
-     * after the rest in place of "Up to date", and before what to do: the line ends with that.
+     * What a sync did, in the page's message's words: "Up to date" when nothing changed, "Up to date · 1 taken, 2
+     * given"; with conflicts left, "1 taken, 2 changed on both sides" (its action, Choose, opens the sheet, which
+     * compares afresh and shows a card for each conflict still there: [next]); with units left for another reason (a
+     * file that won't come, a unit changed since compared, one the computer's take left), "1 taken · 1 not synced"
+     * (its action, Journal: that sync's entry lists each unit left and its why in its Output, SyncRoutes.said; the
+     * sheet, comparing afresh, wouldn't): never "Up to date" with anything left but a removal whose song is here
+     * (Take.SONG_HERE, the sync's answer). [indexes], why the index stage took and gave none (the computer's database
+     * of another schema, Outcomes.indexesSkipped), said after the rest in place of "Up to date".
      */
     internal fun said(outcome: JsonObject?, indexes: String? = null): String {
         val what = done(outcome)
-        // What to do last, after what it did and why no index went.
-        val ask = when {
-            conflictsLeft(outcome).first > 0 -> TO_CHOOSE
-            notSynced(outcome) > 0 -> TO_SEE_WHY
-            else -> ""
-        }
         val said = listOf(what, indexes.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
         return when {
-            ask.isNotEmpty() -> "$said$ask"
-            indexes != null -> said
+            next(outcome) != null || indexes != null -> said
             what.isEmpty() -> UP_TO_DATE
             else -> "$UP_TO_DATE · $what"
         }
+    }
+
+    /** What a sync that went through leaves to do ([Outcome.next]): choose where it left changes on both sides, else
+     * see in the Journal why a unit wasn't synced, else nothing. */
+    private fun next(outcome: JsonObject?): String? = when {
+        conflictsLeft(outcome).first > 0 -> CHOOSE
+        notSynced(outcome) > 0 -> JOURNAL
+        else -> null
     }
 
     /** The units [outcome] left for another reason than a conflict unsettled: every `left` entry but those
@@ -256,8 +286,9 @@ object Syncs {
 
     private const val SONG = "song/"
     private const val UP_TO_DATE = "Up to date"
-    private const val TO_CHOOSE = ": tap Sync to choose"
-    private const val TO_SEE_WHY = ": the Journal says why"
+    private const val CHOOSE = "choose"
+    private const val JOURNAL = "journal"
+    private const val SETTINGS = "settings"
     /** How the phone's queue says what a failed job threw: its last line of output (JobQueue). */
     private const val ERROR_LINE = "error: "
 }

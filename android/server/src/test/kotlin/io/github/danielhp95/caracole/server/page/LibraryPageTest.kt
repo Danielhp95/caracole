@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.page
 
 import io.github.danielhp95.caracole.core.testing.Corpus
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -94,11 +95,13 @@ class LibraryPageTest {
         val controls = ServerControls(
             csrf = of.getValue("csrf").jsonPrimitive.content, busy = ids("busy"), active = of.getValue("active").jsonPrimitive.int,
             held = ids("held"), removing = ids("removing"), jobs = of.getValue("jobs").jsonArray.map { it.jsonObject },
+            start = StartCard.of(hasIndex = false, synced = false),
         )
+        assertEquals<JsonElement?>(of.getValue("start"), controls.start)
         val member = page.withServer(mirroredData(emptyList()), controls).getValue("server").jsonObject
         assertEquals(server.getValue("member"), member)
         assertEquals(listOf("csrf", "busy", "active", "removing", "jobs", "guitar", "youtube", "transcribe", "audio",
-                            "lyricsSearch"),
+                            "lyricsSearch", "start"),
                      member.keys.toList())
         assertEquals(JsonPrimitive(true), member.getValue("lyricsSearch"))  // lyrics searched under a name: LyricsRoutes
         assertEquals(listOf("ok", "why", "off"), member.getValue("youtube").jsonObject.keys.toList())

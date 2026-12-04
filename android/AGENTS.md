@@ -36,18 +36,25 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `mirror.Links`); a pull down at the library page's top (`PullToSync`: the WebView in a SwipeRefreshLayout, the
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
   `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
-  spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the bar's sync button, the library page's sync sheet
-  (`SheetAddress`, `#sheet=sync`; Settings' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
-  opens it at `#sheet=sync`, a blank address said in place, `Syncs.noAddress`, and Export and Import a file at theirs, the page's file input reaching
+  spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
+  reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
+  the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
+  the page under the status bar, whose area takes the page's own background, read after each load and each tap
+  (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`); the tab row's
+  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (four cards under the pages' head,
+  `screen_head.xml`, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
+  opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
-  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left; its line, Settings'
-  last outcome and the bar's, `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
+  (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
+  on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
+  (`NotNowReceiver`); its words, Settings'
+  last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
-  stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), the line ending with
-  what to do, ": tap Sync to choose" for conflicts (the sheet the tap opens compares afresh and shows each) or ": the
-  Journal says why" for the rest (that sync's entry's Output lists each unit taken and given, then each unit left by
-  its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said, `Feed.SAID`; a fresh
-  comparison wouldn't);
+  stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
+  one action (`Outcome.next`): Choose for conflicts (`#sheet=sync`: the sheet compares afresh and shows each), Journal
+  for the rest and a failed job (`#tab=requests`: that sync's entry's Output lists each unit taken and given, then each
+  unit left by its name and its why: SyncRoutes.said, Feed's step of what a request of the phone's own said,
+  `Feed.SAID`; a fresh comparison wouldn't), Settings for no address (`/app/settings?card=computer`);
   a stage that failed, its words); the queue's work, a
   sync among it, in a foreground service (`SyncService`), whose line names a sync with a computer "Syncing with <its
   name>" (`Working`: the job's display, "Sync with <its name>", made a doing), a file's import its own name.
@@ -411,8 +418,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
   go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
-  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and first-start offer are native
-  (`SiteCatalogues`), the shared library page untouched.
+  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and the library's Getting started card
+  ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
+  page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
+  every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
 - `core.models` (core/models/), the chord models on core.catalogues' code (`download(gzip = false)`, exact sizes;
   `CatalogueSource.Api`'s `tag`): `ModelFiles.carried()`, models.json's `Pins` or null (on the classpath of the
   debug build's `:ml` alone, as BTC's graph: `:core` ships neither; its tests read both), the one probe of a build
@@ -999,10 +1008,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   passed over). Assembly reads it for each lookup's clients and the cards, and the library's `name` for every page
   of the phone's (`AppConfig.libraryName`, ShareRoutes', GuitarRoutes' and the choices' pages: `LibraryName.phone`),
   which names it after caracole's, with the Phone badge.
-- The app's title bar says that name alone on the library page (`BarTitle.of`, MainActivity's `onReceivedTitle`: the
-  parts of the page's title after "caracole", the app's name while there are none), and any other page's own title
-  (the owner's pick 5.a of 2026-12-01; the page's `<title>` keeps its words: BarTitleTest, androidTest's
-  GuitarPageTest).
+- The app has no title bar (the spec's 5.1): the phone's page shows the library's name nowhere, and it stays in the
+  page's `<title>` (Recents, a screen reader; androidTest's GuitarPageTest).
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then
@@ -1035,7 +1042,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The song keys' rules** (peer_sync.py's): `PeerClient.state` refuses a computer whose state names other rules
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
   `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
-  (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words on the bar, never the
+  (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words at the page's foot, never the
   silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
   (`FileError.OTHER_KEYS`, SyncFileRoutes: 409). A computer or a file that names none is read as before.
@@ -1642,8 +1649,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   EXTRA_STREAM (else the share's ClipData), one at a time, read whole while the share's grant holds, at most
   `InboxShare.MAX_BYTES` (64 MiB), with its display name and type, and staged and queued before the next is read, each
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
-  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, and a toast of each
-  file's line, the Requests tab's (`ShareActivity.told`, ShareTest's).
+  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
+  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
+  when it is in front (`PageMessages.offer`, Open to `#song=<id>`), else a notification on channel `shares`
+  (`Notifications.shared`), Filed in {song} with Open the song (`ShareActivity.answered`, ShareTest's).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
   extension under a type that says nothing) shared alone is no inbox file: its stream read once into an upload
   (`AudioRoutes.stageShared`: the store swept, `AudioStore.stage` a chunk at a time, never held whole; refused before a
@@ -1929,13 +1938,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 
 - **Alerts** (the app's `AndroidAlerts`, core.health's `Alerts`, Caracole's from the phone's start), notifications on
   the `alerts` channel:
-  - `blocked`: InteractiveAsk's block of a lookup, once a lookup, titled as `_common.alert_block` titles ntfy's
-    ("caracole: <provider name> blocked", `LookupWords.NAMES`), with the cooldown's end; once a cooldown, the cooldown
+  - each titled by what happened, without the app's name (Android prints it above), with a text and one button
+    (`AndroidAlerts.post`'s action);
+  - `blocked`: InteractiveAsk's block of a lookup, once a lookup, titled "<provider name> blocked caracole"
+    (`LookupWords.NAMES`), its text "Nothing is asked of it until <the cooldown's end>", Open Sites (`LibraryAt`
+    "sites"); once a cooldown, the cooldown
     posted kept in the app's preferences (`AndroidAlerts.PREFS`), so a second block of the same cooldown posts none. On
     the computer a lookup sends none; the phone has no nightly run to tell;
   - `failed`: a job that failed (Assembly's `afterJob`, through `JobQueue.onEnd`) while no screen of the app's is
     started (the activities' lifecycle; one started before the alerts were made counts by the process's importance
-    until a screen stops), titled by the job's display, its text its line (`JobViews.line`);
+    until a screen stops), titled by its line (`JobViews.line`), its text the job's display, Open the Journal
+    (`LibraryAt` "journal"); `outdated`, "YouTube audio out of date", Open Settings;
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
   `before-sync`), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
@@ -1981,8 +1994,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
   songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
-- **The app**: `BackupsActivity` (Settings' Backups row): the list, Back up now, Save a copy through
-  `ACTION_CREATE_DOCUMENT` (`application/zip`), Restore asked first; `BackupWorker`, the daily backup, a periodic
+- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): a card a kind (`BackupCards`: By
+  hand with Back up now in its head, Daily, Before a sync, a fourth for any other label), a line a backup and its ⋯
+  (`MENU_TAG`): Restore, asked first, and Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
+  a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

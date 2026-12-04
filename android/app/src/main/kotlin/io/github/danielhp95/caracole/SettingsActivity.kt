@@ -5,14 +5,17 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -21,10 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.YouTubeRow
 import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
-import io.github.danielhp95.caracole.server.jobs.Job
-import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.QueueFull
-import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -37,14 +37,16 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * The settings: caracole serve's address, the storage the copy takes, Sync (the library page's sync sheet at its sync
+ * The settings, under the pages' head (its arrow back to the library), in four cards by subject: the computer, offline,
+ * text size, your library ([CARD] opens at the computer's, its address focused). caracole serve's address, the storage
+ * the copy takes, Sync (the library page's sync sheet at its sync
  * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
  * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
- * page's sync sheet at that flow, MainActivity's [MainActivity.SHEET]), the text size a pinch left, with Reset, and
+ * page's sync sheet at that flow, [LibraryAt.EXTRA]), the text size a pinch left, with Reset, and
  * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
  * · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of
  * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
- * is tapped, then queues CataloguesRunner's job and says its line as it goes ([followCatalogues]); a job a metered
+ * is tapped, then queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered
  * network stopped is asked about ("52 MB on a metered network?") while the network is still metered, whoever queued
  * it (the Journal's Try again too), Download then the owner's go-ahead, the question kept for the next screen until it
  * is answered (a rotation's). Download asks to show notifications first, the download's own with its bar. A
@@ -74,15 +76,11 @@ class SettingsActivity : Activity() {
     private lateinit var chordsStatus: TextView
     private var scope: CoroutineScope = MainScope()
 
-    /** The catalogues' job followed now, if any. */
-    private var following: kotlinx.coroutines.Job? = null
+    /** The catalogues' download, its line under the button and its metered question ([CataloguesFlow]). */
+    private lateinit var catalogues: CataloguesFlow
 
     /** The question a metered network's stop asks, while it is open (a device test answers it). */
-    internal var asked: AlertDialog? = null
-        private set
-
-    /** The job [asked] is about (SiteCatalogues.keyOf). */
-    private var askedFor: String? = null
+    internal val asked: AlertDialog? get() = catalogues.asked
 
     /** The chord models' job followed now, if any. */
     private var followingChords: kotlinx.coroutines.Job? = null
@@ -94,10 +92,12 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
         setContentView(R.layout.activity_settings)
         fitInsets()
         settings = Settings(this)
+        findViewById<TextView>(R.id.head_title).setText(R.string.settings)
+        findViewById<View>(R.id.back).setOnClickListener { finish() }
 
         address = findViewById(R.id.address)
         syncSaid = findViewById(R.id.sync_said)
@@ -120,7 +120,6 @@ class SettingsActivity : Activity() {
                 syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
             }
         })
-        findViewById<Button>(R.id.open_library).setOnClickListener { finish() }
 
         val wifi = findViewById<Switch>(R.id.wifi)
         wifi.isChecked = settings.syncOnWifi
@@ -143,12 +142,31 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.backups).setOnClickListener { startActivity(Intent(this, BackupsActivity::class.java)) }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
-        findViewById<Button>(R.id.catalogues_download).setOnClickListener { downloadCatalogues(meteredOk = false) }
+        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
+        findViewById<Button>(R.id.catalogues_download).setOnClickListener {
+            askToNotify()  // the download's notification, with its bar
+            catalogues.download(meteredOk = false)
+        }
         chordsDownload.setOnClickListener { askToDownloadChords() }
         chordsRemove.setOnClickListener { askToRemoveChords() }
-        // The first start's Download (MainActivity), which queued the job and opened this screen: asked here, on top.
-        if (savedInstanceState == null && intent.getBooleanExtra(ASK_TO_NOTIFY, false)) askToNotify()
+        if (savedInstanceState == null && intent.getStringExtra(CARD) == COMPUTER) atTheComputer()
     }
+
+    /** The computer's card scrolled to, its address focused with the keyboard up (the page's
+     * `/app/settings?card=computer`). */
+    private fun atTheComputer() {
+        val scroll = findViewById<ScrollView>(R.id.scroll)
+        scroll.post {
+            scroll.smoothScrollTo(0, findViewById<View>(R.id.card_computer).top)
+            if (address.requestFocus()) {
+                getSystemService(InputMethodManager::class.java).showSoftInput(address, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+    }
+
+    /** The system's dark theme: light status icons over the page's dark background. */
+    private fun night() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     override fun onResume() {
         super.onResume()
@@ -156,7 +174,7 @@ class SettingsActivity : Activity() {
         showTextSize()
         showStorage()
         showCatalogues()
-        followCatalogues()
+        catalogues.follow()
         followChords()
         showYouTube()
     }
@@ -240,9 +258,7 @@ class SettingsActivity : Activity() {
     override fun onDestroy() {
         // A rotation, say: the question goes with its window, unanswered (Settings.cataloguesAnswered not written), so
         // the next screen asks it again, and no window is leaked.
-        asked?.let { it.setOnDismissListener(null); it.dismiss() }
-        asked = null
-        askedFor = null
+        catalogues.close()
         chordsAsked?.let { it.setOnDismissListener(null); it.dismiss() }
         chordsAsked = null
         super.onDestroy()
@@ -270,11 +286,11 @@ class SettingsActivity : Activity() {
      * single-task, comes to the front with it, and Settings closes. */
     private fun sheet(flow: String) {
         settings.server = address.text.toString().trim()
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.SHEET, flow))
+        startActivity(Intent(this, MainActivity::class.java).putExtra(LibraryAt.EXTRA, flow))
     }
 
     /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with
-     * none, why nothing opens, in place ([Syncs.noAddress]). */
+     * none, why nothing opens, in place ("Type the computer's address first."). */
     private fun openSync() {
         if (address.text.toString().isNotBlank()) {
             syncSaid.visibility = View.GONE
@@ -282,7 +298,7 @@ class SettingsActivity : Activity() {
             return
         }
         syncSaid.visibility = View.VISIBLE
-        syncSaid.text = Syncs.noAddress()
+        syncSaid.text = getString(R.string.sync_no_address)
     }
 
     /** Android 13 and later show the notification of a sync that left conflicts, and the site catalogues' download's
@@ -293,14 +309,13 @@ class SettingsActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
     }
 
-    /** "Storage used: 41 MB", the copy of the computer's pages; Open the library once there is one. */
+    /** "The computer's pages on the phone · 41 MB", the copy a sync keeps. */
     private fun showStorage() {
         val mirror = Caracole.mirror(this)
         scope.launch {
             val bytes = withContext(Dispatchers.IO) { mirror.storageBytes() }
             storage.text = getString(R.string.storage, Syncs.size(this@SettingsActivity, bytes))
         }
-        findViewById<View>(R.id.open_library).visibility = if (mirror.manifest() != null) View.VISIBLE else View.GONE
     }
 
     /** "Of 24 Nov · 3 weeks old", the catalogues imported last (or, neither imported nor synced, the newest
@@ -336,100 +351,6 @@ class SettingsActivity : Activity() {
             SiteCatalogues.Unit.YEARS -> R.plurals.catalogues_years
         }
         return resources.getQuantityString(plural, age.count, age.count)
-    }
-
-    /** The catalogues' job queued (the go-ahead with [meteredOk]) and followed, asking first to show notifications
-     * (the download's, with its bar). */
-    private fun downloadCatalogues(meteredOk: Boolean) {
-        askToNotify()
-        scope.launch {
-            val phone = phone() ?: return@launch
-            val job = withContext(Dispatchers.IO) { SiteCatalogues.queue(phone, meteredOk) }
-            if (job == null) {
-                say(getString(R.string.catalogues_queue_full))
-            } else {
-                follow(job.id)
-            }
-        }
-    }
-
-    /** The newest catalogues job's line (the first start's Download, the Journal's Try again, a tap before this screen
-     * was left), followed while it waits or runs, then its end ([ended]). */
-    private fun followCatalogues() {
-        scope.launch {
-            val phone = phone() ?: return@launch
-            val job = SiteCatalogues.newestOf(phone.queue.snapshot()) ?: return@launch
-            say(lineOf(phone, job))
-            if (!SiteCatalogues.over(job.state)) follow(job.id) else ended(phone, job)
-        }
-    }
-
-    /** Job [id] followed: its line ("Downloading · 31 of 52 MB") as it goes, then the date again and its end. */
-    private fun follow(id: Int) {
-        following?.cancel()
-        following = scope.launch {
-            val phone = phone() ?: return@launch
-            while (true) {
-                val job = phone.queue.job(id) ?: return@launch
-                say(lineOf(phone, job))
-                if (SiteCatalogues.over(job.state)) {
-                    showCatalogues()
-                    ended(phone, job)
-                    return@launch
-                }
-                delay(FOLLOW_MS)
-            }
-        }
-    }
-
-    /**
-     * [job] over: when it is the newest catalogues job and stopped at the metered step, its file named in kv
-     * `catalogues:asking`, the question, whoever queued it (SiteCatalogues.question), until it is answered, and only
-     * while the network is metered now (Caracole.metered: back on Wi-Fi, the next tap downloads).
-     */
-    private suspend fun ended(phone: Phone, job: Job) {
-        if (SiteCatalogues.newestOf(phone.queue.snapshot())?.id != job.id) return
-        val app = applicationContext
-        val (asking, metered) = withContext(Dispatchers.IO) {
-            guarded("the catalogues' question couldn't be read") {
-                phone.parts.database.read { db -> SiteCatalogues.asking(db.kvGet(CataloguesRunner.ASKING)) }
-            }
-                .getOrNull() to Caracole.metered(app)
-        }
-        val key = SiteCatalogues.keyOf(job.id, job.queuedAt)
-        SiteCatalogues.question(job.state, JobViews.line(job).tone, asking, key, settings.cataloguesAnswered, metered)
-            ?.let { askMetered(key, it) }
-    }
-
-    /** "52 MB on a metered network?": Download, the go-ahead; Not now (or Back) leaves the job's line, waiting for it.
-     * Either answer is kept ([Settings.cataloguesAnswered]) for job [key]; the window going without one (a rotation)
-     * leaves it to ask again. */
-    private fun askMetered(key: String, asking: SiteCatalogues.Asking) {
-        if (askedFor == key && asked?.isShowing == true) return
-        asked?.let { it.setOnDismissListener(null); it.dismiss() }
-        askedFor = key
-        asked = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.catalogues_asking_title, SiteCatalogues.size(asking.bytes)))
-            .setMessage(R.string.catalogues_asking_message)
-            .setPositiveButton(R.string.catalogues_asking_yes) { _, _ ->
-                settings.cataloguesAnswered = key
-                downloadCatalogues(meteredOk = true)
-            }
-            .setNegativeButton(R.string.catalogues_asking_no) { _, _ -> settings.cataloguesAnswered = key }
-            .setOnCancelListener { settings.cataloguesAnswered = key }
-            .setOnDismissListener {
-                asked = null
-                askedFor = null
-            }
-            .show()
-    }
-
-    /** [job]'s line as the Journal says it: queued, the jobs before it and the long job of the phone's own it waits
-     * behind ("Queued · after the sync (Updating the indexes · …)", JobViews.behind). */
-    private fun lineOf(phone: Phone, job: Job): String {
-        val jobs = phone.queue.snapshot()
-        val ahead = if (job.state == Job.QUEUED) jobs.count { it.active && it.id < job.id } else 0
-        return JobViews.line(job, ahead, behind = JobViews.behind(job, jobs)).text
     }
 
     /** What the catalogues' job says, under its button. */
@@ -559,15 +480,15 @@ class SettingsActivity : Activity() {
      * button in the Chords from audio section, after its hint: a debug build with :ml alone (BuildConfig.CHORDS_BENCH,
      * false in a release and in a debug build of another shell, and R8 drops this). */
     private fun addChordsBench() {
-        val backups = findViewById<Button>(R.id.backups)
-        val rows = backups.parent as android.view.ViewGroup
+        val hint = findViewById<View>(R.id.chords_hint)
+        val rows = hint.parent as android.view.ViewGroup
         val button = Button(this).apply {
             text = CHORDS_BENCH
             setOnClickListener {
                 startActivity(Intent().setClassName(this@SettingsActivity, "$PACKAGE.ChordsBenchActivity"))
             }
         }
-        rows.addView(button, rows.indexOfChild(findViewById(R.id.chords_hint)) + 1)  // in the Chords from audio section
+        rows.addView(button, rows.indexOfChild(hint) + 1)  // in the Chords from audio section
     }
 
     /** The debug build's YouTube bench (src/debug's YouTubeBenchActivity, the phone-youtube design's §4.2), a button
@@ -586,17 +507,14 @@ class SettingsActivity : Activity() {
     }
 
     private fun fitInsets() {
-        val bar = findViewById<View>(R.id.bar)
+        // No bar: the page's background under the status bar, the head below it.
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            bar.setPadding(bar.paddingLeft, sys.top + dp(10), bar.paddingRight, bar.paddingBottom)
-            root.setPadding(sys.left, 0, sys.right, maxOf(sys.bottom, ime.bottom))
+            root.setPadding(sys.left, sys.top, sys.right, maxOf(sys.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         /** The debug build's Chords bench row's words (ChordsBenchTest finds it by them). */
@@ -606,8 +524,9 @@ class SettingsActivity : Activity() {
         const val YOUTUBE_BENCH = "YouTube bench"
         private const val PACKAGE = "io.github.danielhp95.caracole"
 
-        /** An extra: ask to show notifications as the screen opens (the first start's Download of the catalogues). */
-        const val ASK_TO_NOTIFY = "io.github.danielhp95.caracole.ASK_TO_NOTIFY"
+        /** An extra: the card to open at; [COMPUTER] scrolls to the computer's and focuses its address. */
+        const val CARD = "io.github.danielhp95.caracole.CARD"
+        const val COMPUTER = "computer"
 
         private const val NOTIFY = 2
         private const val FOLLOW_MS = 400L

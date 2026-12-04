@@ -1,0 +1,17 @@
+/* A message at the foot (message.js, body.html's #say): a dark box over the page's foot, in the middle, as wide as its
+   words up to 560 px, the words and one action at most. The region itself lets every tap through; the box takes its
+   own. While it shows, body.saying and --say-h (its height) lift the tray above it (library.css). */
+.say { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 4;
+  display: flex; justify-content: center; pointer-events: none; }
+.say-box { pointer-events: auto; width: min(560px, 100%); display: flex; align-items: center; gap: 12px;
+  min-height: calc(48 * var(--sp)); padding: 4px 4px 4px 16px; border-radius: var(--radius-l); background: var(--text);
+  color: var(--bg); box-shadow: var(--card-shadow);
+  /* The action in the accent of the other theme, which reads on the box's colour: the dark one's on a dark box. */
+  --say-accent: #f0895c; }
+.say-text { flex: 1 1 auto; min-width: 0; margin: 6px 0; overflow-wrap: anywhere; }
+.say-go { display: inline-flex; flex: none; align-items: center; min-height: calc(44 * var(--sp)); margin-left: auto;
+  padding: 0 12px; border-radius: var(--radius-m); color: var(--say-accent); font-weight: 700; text-decoration: none; }
+.say-go:hover { background: color-mix(in srgb, var(--say-accent) 14%, transparent); }
+@media (prefers-color-scheme: dark) {
+  .say-box { --say-accent: #b4441e; }
+}

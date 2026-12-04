@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import io.github.danielhp95.caracole.core.catalogues.Catalogues
+import io.github.danielhp95.caracole.core.catalogues.Names
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.index.IndexTransfer
 import io.github.danielhp95.caracole.core.index.ListedIndexes
@@ -53,11 +54,12 @@ import kotlin.random.Random
  *
  * GitHub is this test's own server on the device's loopback ([GitHub]: its API's release by its tag and an asset's
  * bytes, as CatalogueSource.Api asks them), which [Caracole.cataloguesForTests] points the job at. On a first start
- * (the app's data cleared, as device-test.sh clears it before each class) with no computer set and no index, the
- * library screen offers the catalogues; Download imports them, and Settings, opened after it, says their date (the
- * file's); a second Download is Up to date. On a metered network the job stops before downloading and Settings asks
- * "… on a metered network?", asked again by the screen a rotation makes; Download there is the go-ahead, which
- * imports. A job queued by no screen of the app's (the Journal's Try again) that stops so is asked about too, once.
+ * (the app's data cleared, as device-test.sh clears it before each class) the library opens, no Settings, its
+ * Getting started card's first row "Download the site catalogues"; tapped, it imports them and its circle fills, and
+ * Settings (the tab row's ⋮) says their date (the file's); a second Download is Up to date. On a metered network the
+ * job stops before downloading and asks "… on a metered network?": Settings, asked again by the screen a rotation
+ * makes, and the library under the card's row alike; Download there is the go-ahead, which imports. A job queued by
+ * no screen of the app's (the Journal's Try again) that stops so is asked about too, once.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -82,32 +84,42 @@ class CataloguesTest {
         github.close()
     }
 
+    /** A file's day as the phone says it, in its own zone (its name's minute: 24 Nov 03:12 UTC is 23 Nov west of
+     * UTC): core.catalogues' Names, SiteCatalogues.day. */
+    private fun dayOf(name: String): String = SiteCatalogues.day(Names.read(name)!!.at)
+
     private fun kv(key: String): String? = Caracole.phone(context).parts.database.read { it.kvGet(key) }
 
     private val first = "indexes-s${Database.SCHEMA_VERSION}-20261124T0312Z.sqlite.gz"
     private val second = "indexes-s${Database.SCHEMA_VERSION}-20261201T0312Z.sqlite.gz"
     private val third = "indexes-s${Database.SCHEMA_VERSION}-20261208T0312Z.sqlite.gz"
+    private val fourth = "indexes-s${Database.SCHEMA_VERSION}-20261215T0312Z.sqlite.gz"
 
-    @Test fun a_theFirstStartOffersThemAndSettingsSaysTheirDate() {
+    @Test fun a_theGettingStartedRowDownloadsThemAndSettingsSaysTheirDate() {
         github.publish(first)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            waitUntil("the first start's offer", 60_000) { onMain { find(scenario).findViewById<View>(R.id.catalogue_offer).isShown } }
-            // Shown once the opening screen is gone: never over the logo, nor live under it.
-            assertEquals(View.GONE, onMain { find(scenario).findViewById<View>(R.id.loading).visibility })
-            assertEquals(listOf<String>(), github.asked)  // no request until Download is tapped
-            onMain { find(scenario).findViewById<View>(R.id.offer_download).performClick() }
-            waitUntil("offered once: its answer recorded") { kv(SiteCatalogues.OFFERED) != null }
-
-            val settings = resumed<SettingsActivity>()
+            // A first start opens the library, its Getting started card first in the list, and no Settings.
+            waitUntil("the card's catalogues row", 60_000) { row(scenario) }
+            assertFalse("no Settings by itself", onMain { resumedScreens() }.any { it is SettingsActivity })
+            assertEquals(listOf<String>(), github.asked)  // no request until the row is tapped
+            Pages.tapElement(scenario, CATALOGUES_ROW)
             waitUntil("the catalogues imported", 60_000) { kv(Catalogues.IMPORTED) == first }
             assertTrue(Caracole.phone(context).parts.database.read { TabCounts.of(it) }.values.any { it > 0 })
+            // The page's circle filled as the download ended (window.caracoleStart.done), its line said at the foot.
+            waitUntil("the step done on the page") {
+                Pages.evaluate(scenario, "document.querySelector('[data-step=catalogues]').dataset.done") == "true"
+            }
+            assertFalse("still no Settings", onMain { resumedScreens() }.any { it is SettingsActivity })
+
+            Pages.tapElement(scenario, "#app-more")
+            val settings = resumed<SettingsActivity>()
             // The file's own date (its name's minute), never the newest read the phone's indexes hold.
-            waitUntil("their date in Settings") { text(settings, R.id.catalogues_date).startsWith("Of 24 Nov · ") }
-            waitUntil("the job's line") { text(settings, R.id.catalogues_status) == "Catalogues of 24 Nov" }
+            waitUntil("their date in Settings") { text(settings, R.id.catalogues_date).startsWith("Of ${dayOf(first)} · ") }
+            waitUntil("the job's line") { text(settings, R.id.catalogues_status) == "Catalogues of ${dayOf(first)}" }
 
             onMain { settings.findViewById<View>(R.id.catalogues_download).performClick() }
             waitUntil("a second tap: up to date") {
-                text(settings, R.id.catalogues_status) == "Up to date: the catalogues of 24 Nov"
+                text(settings, R.id.catalogues_status) == "Up to date: the catalogues of ${dayOf(first)}"
             }
             onMain { settings.finish() }
         }
@@ -127,10 +139,11 @@ class CataloguesTest {
             }
         }
         database.writeBlocking { it.kvSet(Catalogues.IMPORTED, first) }
-        // Offered once: the next start, still with nothing set up, opens Settings as ever and offers nothing.
+        // The next start, still with no computer set, opens no Settings either.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            resumed<SettingsActivity>().let { onMain { it.finish() } }
-            assertFalse(onMain { find(scenario).findViewById<View>(R.id.catalogue_offer).visibility == View.VISIBLE })
+            waitUntil("the library page") { LibraryAt.isLibrary(Pages.url(scenario), Pages.origin()) }
+            Thread.sleep(2_000)  // Settings, were it opened, comes with the page
+            assertFalse(onMain { resumedScreens() }.any { it is SettingsActivity })
         }
     }
 
@@ -152,12 +165,32 @@ class CataloguesTest {
             waitUntil("the question again, after a rotation") { onMain { again.asked }.also { asked = it } != null }
             onMain { asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
             waitUntil("the go-ahead imports", 60_000) { kv(Catalogues.IMPORTED) == second }
-            waitUntil("its line") { text(again, R.id.catalogues_status) == "Catalogues of 1 Dec" }
+            waitUntil("its line") { text(again, R.id.catalogues_status) == "Catalogues of ${dayOf(second)}" }
         }
     }
 
-    @Test fun c_aStopTheAppDidntQueueIsAskedAboutOnce() {
+    @Test fun c_onMobileDataTheCardAsksFirst() {
         github.publish(third)
+        Caracole.meteredForTests = true
+        // The card shows again (a step left), as it does while the page says "shown" or has no songs.
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitUntil("the card's catalogues row", 60_000) { row(scenario) }
+            Pages.tapElement(scenario, CATALOGUES_ROW)
+            var asked: AlertDialog? = null
+            waitUntil("the question over the library", 60_000) {
+                onMain { find(scenario).cataloguesAsked }.also { asked = it } != null
+            }
+            val size = SiteCatalogues.size(SiteCatalogues.asking(kv(CataloguesRunner.ASKING))!!.bytes)
+            assertEquals(context.getString(R.string.catalogues_asking_title, size),
+                         onMain { titleOf(asked!!) })
+            assertFalse("waiting for the go-ahead, nothing imported", kv(Catalogues.IMPORTED) == third)
+            onMain { asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+            waitUntil("the go-ahead imports", 60_000) { kv(Catalogues.IMPORTED) == third }
+        }
+    }
+
+    @Test fun d_aStopTheAppDidntQueueIsAskedAboutOnce() {
+        github.publish(fourth)
         Caracole.meteredForTests = true
         // The Journal's Try again: the plain job queued again, by no screen of the app's.
         val phone = Caracole.phone(context)
@@ -197,7 +230,7 @@ class CataloguesTest {
                 job.stages.joinToString(",") { "${it.name}:${it.state}:${it.detail}" } + " " + job.steps.joinToString { it.output.joinToString("/") }
         }
         val kv = phone.parts.database.read { db ->
-            listOf(SiteCatalogues.OFFERED, Catalogues.IMPORTED, CataloguesRunner.ASKING).associateWith { db.kvGet(it) } to
+            listOf(Catalogues.IMPORTED, CataloguesRunner.ASKING).associateWith { db.kvGet(it) } to
                 TabCounts.of(db)
         }
         var screens = ""
@@ -208,6 +241,21 @@ class CataloguesTest {
         "jobs: $jobs; kv: ${kv.first}; tabs: ${kv.second}; resumed: $screens; asked: ${github.asked}; " +
             "server: «${Settings(context).server}»"
     }.getOrElse { "(${it})" }
+
+    /** The Getting started card's catalogues row, a link to the app's `/app/catalogues`. */
+    private val CATALOGUES_ROW = "#start a[href=\"/app/catalogues\"]"
+
+    /** Whether the library page shows the card's catalogues row. */
+    private fun row(scenario: ActivityScenario<MainActivity>): Boolean =
+        Pages.evaluate(scenario, "!!document.querySelector(${org.json.JSONObject.quote(CATALOGUES_ROW)})") == true
+
+    private fun resumedScreens(): Collection<Activity> =
+        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+
+    /** A dialog's title as its window shows it, where android.R.id.title isn't its view. */
+    private fun titleOf(dialog: AlertDialog): String =
+        dialog.window!!.decorView.findViewById<TextView>(
+            dialog.context.resources.getIdentifier("alertTitle", "id", "android"))?.text?.toString().orEmpty()
 
     private fun <T> onMain(block: () -> T): T {
         var out: Result<T>? = null

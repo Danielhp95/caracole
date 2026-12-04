@@ -161,13 +161,18 @@ a.tile-source:hover { background: var(--raised); }
 .find-elsewhere .card-label { margin: 0; }
 .find-elsewhere .subhead { margin: 0 0 4px; }
 
-/* Its foot (the owner's card pass of 2026-12-01, option B: no ⋯): Fetch again, Add to a songbook and Remove as round
-   icons, 44 px at every pointer, named and titled; Remove red from the start (its glyph and a faint red ring), filled
-   only under the pointer or the focus, never the main thing to do; at the far end every site's mark (sitesOf), each
-   a tap tip as tall as a thumb's target. */
-.foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin: 0; padding-top: 12px;
+/* Its foot (the owner's card pass of 2026-12-01, option B: no ⋯), one row: Fetch again, Add to a songbook and Remove as
+   round icons touching, each its own 44 px at every pointer, named and titled; Remove red from the start (its glyph and
+   a faint red ring), filled only under the pointer or the focus, never the main thing to do; at the far end every
+   site's mark (sitesOf), 22 px at a 24 px pitch, each a tap tip as tall as a thumb's target. Seven marks and the three
+   icons are 298 px, one row from a 360 px phone (the marks' room, below); narrower, the marks drop whole to a row of their own, right-aligned. */
+.foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0; margin: 0; padding-top: 12px;
   border-top: 1px solid var(--border); }
 .foot form, .foot .actions { margin: 0; }
+/* In place the card keeps 8 px on its right (its padding, above), so a 360 px phone's foot is 290: the marks take that
+   padding (their margin box 8 px narrower, their targets still 22 at a 24 px pitch), so the 298 px row fits inside the
+   card's own box, nothing of it past the card's edges. The pane's card (library.css, 14 px a side) has room. */
+.line-panel.song-card:not(#card-pane > *) > .foot > .foot-sites { margin-right: -8px; }
 .foot .btn svg.glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); margin-right: calc(7 * var(--sp)); color: var(--muted); }
 .foot .btn.icon { justify-content: center; width: calc(44 * var(--sp)); min-width: calc(44 * var(--sp));
   height: calc(44 * var(--sp)); min-height: calc(44 * var(--sp)); padding: 0; border-color: transparent;
@@ -176,15 +181,18 @@ a.tile-source:hover { background: var(--raised); }
 .foot .btn.icon svg.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); margin: 0; color: currentColor; }
 .foot .btn.icon.remove { border-color: color-mix(in srgb, var(--failed) 45%, transparent); color: var(--failed); }
 .foot .btn.icon.remove:hover, .foot .btn.icon.remove:focus-visible { border-color: var(--failed); background: var(--failed-bg); }
-.foot-sites { --mark: calc(16 * var(--sp)); --mark-gap: calc(4 * var(--sp)); display: flex; flex-wrap: wrap;
-  align-items: center; margin-left: auto; padding-left: 8px; }
-/* Each mark 24 px wide at least, 4 px a side (WCAG 2.5.8; the review of 2026-12-01), wrapping where a row is short. */
-.foot-sites .site-tip > .tap-tip-btn { display: inline-grid; place-items: center; min-width: 24px;
-  padding: 0 calc(4 * var(--sp)); }
+.foot-sites { --mark: calc(22 * var(--sp)); --mark-gap: calc(2 * var(--sp)); display: flex; flex-wrap: wrap;
+  align-items: center; gap: 0 var(--mark-gap); margin-left: auto; padding-left: 0; }
+/* Each mark's target 22 px wide and 44 tall, 24 from the next one's start (WCAG 2.5.8 by spacing: 24 px circles never
+   cross), wrapping where a row is short; its letters 10 px (no --sp in a font size: the app's text zoom sizes it). */
+.foot-sites .site-tip > .tap-tip-btn { display: inline-grid; place-items: center; min-width: calc(22 * var(--sp));
+  min-height: calc(44 * var(--sp)); padding: 0; }
+.foot-sites span.source { font-size: 10px; }
 .foot-sites .tap-tip-shown { display: grid; place-items: center; }  /* the mark alone, no line box round it */
-.foot-sites .site-tip > .info-tip-text { left: auto; right: 0; }
+/* Its words hidden: 1 px at the mark's right with no -1 px margin, so not even that pixel lies past the card's edge. */
+.foot-sites .site-tip > .info-tip-text { left: auto; right: 0; margin: 0; }
 @media (pointer: coarse) {
-  .foot-sites .site-tip > .tap-tip-btn { min-width: 24px; }  /* 44 px tall, 24 wide: a row beside the icons */
+  .foot-sites .site-tip > .tap-tip-btn { min-width: calc(22 * var(--sp)); padding: 0; }  /* 44 tall, 22 wide */
 }
 
 /* A song's lyrics looked up under another name (library.js lyricsPanel): in what needs you, open, for a song with no

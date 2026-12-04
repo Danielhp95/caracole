@@ -4,8 +4,10 @@ import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,8 +25,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.ImageButton
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -35,13 +35,11 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
-import io.github.danielhp95.caracole.core.index.Stamps
-import io.github.danielhp95.caracole.core.index.TabCounts
-import io.github.danielhp95.caracole.server.Phone
+import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobViews
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -57,23 +55,22 @@ import kotlin.coroutines.resume
 /**
  * The library screen: a WebView showing the phone's own caracole, its server on `http://127.0.0.1:8738` (a debug
  * build's 8739, [Caracole.PORT]; the library page, and the mirror's pages, caracole's own, unchanged, at their paths on
- * caracole serve: [Links]), with a small bar (the page's title; the sync button, which opens the library page's sync
- * sheet; ⋮ with Library and Settings) and the unattended sync's line under it. An intent's [SHEET] (Settings' Export
- * and Import a file, the notification of a sync that left conflicts) opens the sheet at that flow ([SheetAddress]). The
+ * caracole serve: [Links]), with no title bar: the page starts under the status bar, whose area takes the page's own
+ * colour ([PageTop]); Sync and Settings are the library page's, at the end of its tab row, and an unattended sync's
+ * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (Settings' Export and Import a file,
+ * the notification of a sync that left conflicts) opens the library page there ([LibraryAt]).
+ * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
+ * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
- * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start with no computer set and no
- * site's index offers the site catalogues once ([offerCatalogues]), once the opening screen is gone, before Settings
- * opens; until answered (Back is Not now), and gone once a computer is set.
+ * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start opens the library like any
+ * other, whose page shows its Getting started card (StartCard); its `/app/catalogues` downloads the site catalogues
+ * ([catalogues], [CataloguesFlow]), the step marked done on the page when the download ends done.
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private lateinit var status: TextView
-    private lateinit var title: TextView
     private lateinit var opening: OpeningScreen
-    /** The first start's offer of the site catalogues (SiteCatalogues.firstStart): its card, and where it stands
-     * ([CatalogueOffer]: shown once the opening screen is gone, Back its Not now, gone once a computer is set). */
-    private lateinit var offer: View
-    private val offerState = CatalogueOffer()
+    /** The site catalogues' download the page's Getting started card asked for ([catalogues]), while it is followed. */
+    private var cataloguesFlow: CataloguesFlow? = null
     /** Where links go, once the server has started (the WebView's client reads it on its own threads). */
     @Volatile private var links: Links? = null
     /** The server's files read in this process, once it has started (the WebView's client reads it on its own
@@ -93,12 +90,11 @@ class MainActivity : Activity() {
     private var scope: CoroutineScope = MainScope()
     /** The screen's own work, from its creation to its end: the server's start, a file handed off. */
     private val screen: CoroutineScope = MainScope()
-    private var hiding: Job? = null
     private var shown = false
     /** The page an intent asked the screen to show (a song shared to the app: ShareLinkActivity's), until the server
      * has started. */
     private var asked: String? = null
-    /** The sync sheet's flow an intent asked for ([SHEET]), until the server has started. */
+    /** Where on the library page an intent asked to open it ([LibraryAt.EXTRA]), until the server has started. */
     private var askedSheet: String? = null
     /** What a finger going down on the page asks of it ([pullToSync]), and its answer: whether a pull may start. */
     private var pullDown: (MotionEvent) -> Unit = {}
@@ -107,20 +103,19 @@ class MainActivity : Activity() {
     private var downSeen = false
     /** The page shown as the WebView's renderer died, which the screen recreated opens again. */
     private var goneAt: String? = null
+    /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
+    private var pageReady = false
+    private var pendingMessage: PageMessage? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        // Dark icons over the light theme's page until the page shown says its own colour ([pageTop]).
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
         setContentView(R.layout.activity_main)
         web = findViewById(R.id.web)
-        status = findViewById(R.id.status)
-        title = findViewById(R.id.title)
         opening = OpeningScreen(findViewById(R.id.loading))
-        offer = findViewById(R.id.catalogue_offer)
-        findViewById<View>(R.id.offer_download).setOnClickListener { offerState.answer(download = true)?.let(::answered) }
-        findViewById<View>(R.id.offer_not_now).setOnClickListener { offerState.answer(download = false)?.let(::answered) }
         settings = Settings(this)
         alphaTab = AlphaTabAssets(this)
         chooser = FileChooser(this)
@@ -152,10 +147,6 @@ class MainActivity : Activity() {
         pinchToSize()
         web.webViewClient = Client()
         web.webChromeClient = object : WebChromeClient() {
-            override fun onReceivedTitle(view: WebView, text: String?) {
-                title.text = BarTitle.of(text, view.url, getString(R.string.app_name))
-            }
-
             // The page's file input (the sync sheet's Choose a file): Android's picker, its answer back to the page.
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams?): Boolean = chooser.open(callback, params)
@@ -167,17 +158,15 @@ class MainActivity : Activity() {
             if (Exports.isExport(url, origin)) shareExport(url, disposition) else follow(url, download = true)
         }
 
-        findViewById<ImageButton>(R.id.sync).setOnClickListener { showSheet(SYNC) }
         pullToSync()
-        findViewById<ImageButton>(R.id.more).setOnClickListener { menu(it) }
         backCallback()
         screen.launch { start(savedInstanceState) }
     }
 
     /**
      * The phone's caracole started (in this process, once), then the launch's cookie set for its origin, then its
-     * library page, or the history Android saved when it is today's origin's. A first start, with nothing set up
-     * (no copy, no address), opens Settings too.
+     * library page, or the history Android saved when it is today's origin's. A first start opens nothing else: the
+     * library page's Getting started card leads to the catalogues and Settings.
      */
     private suspend fun start(saved: Bundle?) {
         val phone = try {
@@ -194,7 +183,7 @@ class MainActivity : Activity() {
         } catch (e: Throwable) {
             // Anything, an Error among them (the bundled SQLite's native library that won't load, say): said on the
             // screen, never a crash.
-            say(getString(R.string.no_server, e.message ?: e.javaClass.simpleName))
+            opening.failed(getString(R.string.no_server, e.message ?: e.javaClass.simpleName))
             return
         }
         opening.show(OpeningSteps.Step.DRAW)
@@ -204,11 +193,11 @@ class MainActivity : Activity() {
         links = Links(URI(origin)) { Caracole.isFile(this, it) }
         this.origin = origin
         if (!withCookie(origin)) {
-            say(getString(R.string.no_cookie))
+            opening.failed(getString(R.string.no_cookie))
             return
         }
         val page = asked ?: if (saved == null) SharedLink.shown(intent?.getStringExtra(SharedLink.PAGE)) else null
-        val sheet = askedSheet ?: if (saved == null) intent?.getStringExtra(SHEET) else null
+        val sheet = askedSheet ?: if (saved == null) intent?.getStringExtra(LibraryAt.EXTRA) else null
         asked = null
         askedSheet = null
         if (page != null) {
@@ -227,96 +216,15 @@ class MainActivity : Activity() {
         } else {
             showLibrary()
         }
-        val first = saved == null && page == null && sheet == null
-        val setUp = settings.server.isNotBlank() || Caracole.mirror(this).manifest() != null
-        if (saved?.getBoolean(OFFERING) == true) {
-            offerState.restore(saved.getBoolean(OFFER_SETTINGS))
-            showOffer()
-        } else if (first && withContext(Dispatchers.IO) { offerCatalogues(phone) }) {
-            offerState.offer(thenSettings = !setUp)
-            showOffer()
-        } else if (first && !setUp) {
-            openSettings()
-        }
-    }
-
-    /**
-     * Whether the first start offers the site catalogues ([SiteCatalogues.firstStart]: no computer set, never offered,
-     * no site's index, looked at last). kv [SiteCatalogues.OFFERED] is written once it is answered ([answered]), so
-     * a start that ends before (the app swiped away) offers it again; or here, once a site's index is found there
-     * (decided: no later start looks again), so a start counts no table once it is decided. False when the database
-     * can't say.
-     */
-    private fun offerCatalogues(phone: Phone): Boolean = try {
-        val db = phone.parts.database
-        val start = db.read { d ->
-            SiteCatalogues.firstStart(settings.server, d.kvGet(SiteCatalogues.OFFERED)) {
-                TabCounts.of(d).values.any { it > 0 }
-            }
-        }
-        if (start == SiteCatalogues.FirstStart.DECIDED) db.writeBlocking { it.kvSet(SiteCatalogues.OFFERED, Stamps.now()) }
-        start == SiteCatalogues.FirstStart.OFFER
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        false
-    }
-
-    /** The offer shown once the opening screen is gone (never live under the logo, nor drawn over it), Back answering
-     * it Not now. */
-    private fun showOffer() {
-        opening.whenGone {
-            if (!offerState.openingGone()) return@whenGone
-            offer.visibility = View.VISIBLE
-            offerBack(true)
-        }
-    }
-
-    /**
-     * The offer answered ([CatalogueOffer.Answer]): the card gone, kv [SiteCatalogues.OFFERED] written, so no start
-     * offers it again; Download queues the catalogues' job; Settings opened where the answer says (Download's, whose
-     * row follows the job and asks before a download on a metered network; Not now's only where a first start would
-     * have). Download asks to show notifications (from Android 13), so that the download's, with its bar, shows: in
-     * Settings, which it opens, so that the question is never left under it; here when it opens none.
-     */
-    private fun answered(answer: CatalogueOffer.Answer) {
-        val download = answer.download
-        offer.visibility = View.GONE
-        offerBack(false)
-        if (download && !answer.openSettings) askToNotify()
-        val app = applicationContext
-        screen.launch {
-            withContext(Dispatchers.IO) {
-                guarded<Unit>("the catalogues' offer couldn't be answered") {
-                    val phone = Caracole.phone(app)
-                    phone.parts.database.writeBlocking { it.kvSet(SiteCatalogues.OFFERED, Stamps.now()) }
-                    if (download) SiteCatalogues.queue(phone, meteredOk = false)
-                }
-            }
-            if (answer.openSettings) openSettings(askToNotify = download)
-        }
-    }
-
-    /** Back while the offer shows is its Not now (from Android 13 a callback over the WebView's; before, onBackPressed). */
-    private val offerBackCallback: Any? =
-        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { offerState.back()?.let(::answered) } else null
-    private var offerBackRegistered = false
-
-    private fun offerBack(want: Boolean) {
-        if (Build.VERSION.SDK_INT < 33 || want == offerBackRegistered) return
-        val callback = offerBackCallback as OnBackInvokedCallback
-        if (want) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
-        offerBackRegistered = want
     }
 
     /** A song shared to the app while the screen was open (MainActivity is single-task): its page; or the sync sheet
-     * an intent asked for ([SHEET]); either once the server has started. */
+     * an intent asked for ([LibraryAt.EXTRA]); either once the server has started. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val page = SharedLink.shown(intent.getStringExtra(SharedLink.PAGE))
-        val sheet = intent.getStringExtra(SHEET)
+        val sheet = intent.getStringExtra(LibraryAt.EXTRA)
         when {
             page != null -> if (origin != null) showPage(page) else asked = page
             sheet != null -> if (origin != null) showSheet(sheet) else askedSheet = sheet
@@ -336,10 +244,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         pinch.set(settings.textZoom) // as Settings' Reset may have left it
+        PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
-        // A computer set meanwhile (⋮ › Settings while the offer waited): the offer, made to a phone with none, is
-        // moot, and goes, opening nothing.
-        offerState.resumed(settings.server)?.let(::answered)
+    }
+
+    override fun onPause() {
+        PageMessages.taker = null
+        super.onPause()
     }
 
     override fun onStart() {
@@ -351,7 +262,7 @@ class MainActivity : Activity() {
     /**
      * A pull down at the library page's top, on its Library tab ([PullToSync.mayPull]), never from what takes its own
      * touches (a songbook song's grip: [PullToSync.pullableAt]), runs the quiet sync, Sync on Wi-Fi's
-     * ([Syncs.run], `probe` false: no address, or nothing answering, is said on the bar), its spinner shown while a
+     * ([Syncs.run], `probe` false: no address, or nothing answering, is said at the page's foot), its spinner shown while a
      * sync runs ([Caracole.status]); with a dialog open over the page ([PullToSync.OPEN_LAYER_JS]) it syncs nothing.
      */
     private fun pullToSync() {
@@ -403,10 +314,6 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        offerState.saved()?.let { thenSettings ->
-            outState.putBoolean(OFFERING, true)
-            outState.putBoolean(OFFER_SETTINGS, thenSettings)
-        }
         val gone = goneAt
         if (gone != null) {  // the renderer died, its WebView with it: the page it showed, to open again
             outState.putString(SavedScreen.GONE_AT, gone)
@@ -423,7 +330,7 @@ class MainActivity : Activity() {
         // In the opening too (Back, a recreation): its shine stops with the screen, and the start, which goes on in
         // the process, shows nothing on it.
         opening.stop()
-        offerBack(false)
+        cataloguesFlow?.close()
         screen.cancel()
         web.destroy()
         super.onDestroy()
@@ -459,15 +366,15 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The library page's sync sheet at [name]'s flow ([SheetAddress]: sync, export or import; the page alone for any
-     * other word): where the phone and the computer, or a file, compare their libraries and each takes what the other
+     * The library page at [name] ([LibraryAt]: the sync sheet at sync, export or import, a tab, a song's card; the page
+     * alone for any other word): the sheet is where the phone and the computer, or a file, compare their libraries and each takes what the other
      * changed. From the library page itself a change of its address alone (sync.js hears it and opens the sheet);
      * from any other page, the library page with the sheet open.
      */
     private fun showSheet(name: String) {
         val links = links ?: return
         askToNotify()
-        web.loadUrl(SheetAddress.of(links.address(""), name))
+        web.loadUrl(LibraryAt.address(links.address(""), name))
         shown = true
     }
 
@@ -479,47 +386,22 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
     }
 
-    /** Settings; with [askToNotify], asking to show notifications as it opens (SettingsActivity.ASK_TO_NOTIFY). */
-    private fun openSettings(askToNotify: Boolean = false) {
-        offerState.settingsSeen()  // the offer's Not now needn't open it again
-        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.ASK_TO_NOTIFY, askToNotify))
-    }
-
-    private fun menu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menuInflater.inflate(R.menu.main, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.library -> showLibrary()
-                R.id.settings -> openSettings()
-            }
-            true
-        }
-        popup.show()
+    /** Settings, at [card] when one is named (SettingsActivity.CARD: "computer"). */
+    private fun openSettings(card: String? = null) {
+        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.CARD, card))
     }
 
     /**
-     * The unattended sync's line ([Syncs.run], [SyncLine]): nothing while it runs (a pull's spinner says it does); at its
-     * end, for a few seconds, what it came to in its own words ("Up to date: 1 taken", "2 changed on both sides: tap
-     * Sync to choose", or why it failed). A sync from the sheet says how it goes in the sheet.
+     * An unattended sync's end ([Syncs.run]), heard within [SAY_ENDED_MS] of it: what it came to, said as a message at
+     * the foot of the library page with its one action ([SyncMessage]: Choose, Journal, Settings), while the screen
+     * shows the library page; on any other page nothing (a conflict still notifies). Nothing while it runs: a pull's
+     * spinner says it does, and a sync from the sheet says how it goes in the sheet.
      */
     private fun show(state: SyncState) {
-        hiding?.cancel()
-        status.maxLines = 1  // a sync's outcome: one line, never the bar's height changing
-        val now = System.currentTimeMillis()
-        val text = SyncLine.text(state, now)
-        if (text == null) {
-            status.visibility = View.GONE
-            return
-        }
-        status.text = text
-        status.visibility = View.VISIBLE
-        val outcome = (state as SyncState.Ended).outcome
+        val outcome = (state as? SyncState.Ended)?.outcome ?: return
+        if (System.currentTimeMillis() - outcome.at > SAY_ENDED_MS) return
         if (outcome.ok && !shown) showLibrary()
-        hiding = scope.launch {
-            delay(SyncLine.SHOW_ENDED_MS - (now - outcome.at))
-            status.visibility = View.GONE
-        }
+        PageMessages.offer(SyncMessage.of(outcome))
     }
 
     /** The picker's answer, for the page's file input ([chooser]). */
@@ -535,20 +417,27 @@ class MainActivity : Activity() {
         screen.launch { Exports.share(this@MainActivity, files, url, disposition) }
     }
 
-    /** The opening screen (OpeningScreen), shown from the app's start until its first page is drawn or a message is said. */
+    /** The opening screen (OpeningScreen), shown from the app's start until its first page is drawn; what stops the
+     * app from opening is said on it instead ([OpeningScreen.failed]), and it stays. */
     private fun loaded() {
         opening.done()
     }
 
-    /** What stops the app from opening ("Couldn't start · …"), in the status bar whole, on as many lines as it takes:
-     * the bar is one line, ellipsized, for a sync's words alone, which change as it goes. */
-    private fun say(text: String) {
-        loaded()
-        hiding?.cancel()
-        status.maxLines = Int.MAX_VALUE
-        status.text = text
-        status.visibility = View.VISIBLE
+    /**
+     * The status bar's strip and icons as the page shown has its top ([PageTop]): its own background, read after each
+     * load and each tap (a sheet's theme changed there), so a sheet in its own Dark theme in a light system gets a dark
+     * strip and light icons. A page that answers no opaque colour leaves them as they were.
+     */
+    private fun pageTop() {
+        web.evaluateJavascript(PageTop.READ) { answer ->
+            val color = PageTop.of(answer) ?: return@evaluateJavascript
+            window.decorView.setBackgroundColor(color)
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = PageTop.lightIcons(color)
+        }
     }
+
+    private fun night() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /**
      * Where a link the page follows goes ([Links.route]; with [download], one the WebView's download listener heard);
@@ -557,6 +446,11 @@ class MainActivity : Activity() {
      */
     private fun follow(url: String, download: Boolean = false, gesture: Boolean = false): Boolean {
         val links = links ?: return true
+        if (AppLinks.isApp(url, origin)) {
+            if (gesture && !download) AppLinks.of(url, origin)?.let(::act)
+            else Log.i(APP, "an app link with no tap: not answered")
+            return true
+        }
         if (!download && SharedLink.isCancel(url, origin)) {
             leaveShare()
             return true
@@ -572,6 +466,47 @@ class MainActivity : Activity() {
             is Route.Print -> { Printer.print(this, web, route.url); true }
             Route.Ignored -> true
         }
+    }
+
+    /** What a link of the page to the app asks ([AppLinks]), answered on the owner's tap. */
+    private fun act(link: AppLink) {
+        when (link) {
+            AppLink.Sync -> showSheet(SYNC)
+            is AppLink.Settings -> openSettings(card = link.card)
+            AppLink.Catalogues -> catalogues()
+        }
+    }
+
+    /**
+     * The Getting started card's Download the site catalogues: asked as Settings asks it ([CataloguesFlow]: the job
+     * queued, a metered network's question over the library), the download's notification (SyncService, its bar) and
+     * the Journal following it, so nothing more is said as it goes; its end said on the page, the step marked done
+     * where it ended done ("Catalogues of 24 Nov"), else its line with Journal.
+     */
+    private fun catalogues() {
+        askToNotify()
+        val flow = cataloguesFlow ?: CataloguesFlow(this, { screen }, settings, {
+            withContext(Dispatchers.IO) { guarded("the phone's caracole didn't start") { Caracole.phone(applicationContext) } }.getOrNull()
+        }, say = {}) { job ->
+            val line = JobViews.line(job)
+            PageMessages.offer(if (job.state == Job.DONE && line.tone != WAITING) PageMessage(line.text, done = "catalogues")
+                               else PageMessage(line.text, "Journal", "#tab=requests"))
+        }.also { cataloguesFlow = it }
+        flow.download(meteredOk = false)
+    }
+
+    /** The question the catalogues' download asks on a metered network, while it is open over the library (a device
+     * test answers it). */
+    internal val cataloguesAsked: AlertDialog? get() = cataloguesFlow?.asked
+
+    /**
+     * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
+     * page; while the page loads, kept and said once it has finished ([Client.onPageFinished]).
+     */
+    private fun sayOnPage(message: PageMessage): Boolean {
+        if (!LibraryAt.isLibrary(web.url, origin)) return false
+        if (pageReady) web.evaluateJavascript(message.script(), null) else pendingMessage = message
+        return true
     }
 
     /**
@@ -650,9 +585,18 @@ class MainActivity : Activity() {
         // The first page drawn: the logo the app opened with goes.
         override fun onPageCommitVisible(view: WebView, url: String?) = loaded()
 
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            pageReady = false
+        }
+
         override fun onPageFinished(view: WebView, url: String?) {
             loaded()
+            pageTop()
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
+            pageReady = true
+            val pending = pendingMessage ?: return
+            pendingMessage = null
+            if (LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = backCallback()
@@ -687,9 +631,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Android 13 and later use backCallback")
     override fun onBackPressed() {
-        val answer = offerState.back()
         when {
-            answer != null -> answered(answer)
             web.canGoBack() -> web.goBack()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
@@ -728,7 +670,8 @@ class MainActivity : Activity() {
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pullDown(event)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pullUp()
+                MotionEvent.ACTION_UP -> { pullUp(); pageTop() }  // a tap may have changed the page's theme
+                MotionEvent.ACTION_CANCEL -> pullUp()
             }
             detector.onTouchEvent(event)
             if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
@@ -747,7 +690,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The pill near the top of the page that shows the size a pinch is at ([SizeLabel]): "135%", in the bar's colours,
+     * The pill near the top of the page that shows the size a pinch is at ([SizeLabel]): "135%", in caracole's copper,
      * not a Toast, which would queue behind the last one. A screen reader hears the size once, at the pinch's end
      * (`announceForAccessibility`: a live region would read every step).
      */
@@ -788,14 +731,13 @@ class MainActivity : Activity() {
         web.evaluateJavascript(RELAYOUT, null)
     }
 
-    /** Edge to edge: the bar under the status bar, the page above the navigation bar and the keyboard. */
+    /** Edge to edge, with no bar: the page under the status bar (the page, not the status icons, takes the top inset:
+     * the spec's 9.12), above the navigation bar and the keyboard. */
     private fun fitInsets() {
-        val bar = findViewById<View>(R.id.bar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            bar.setPadding(bar.paddingLeft, sys.top, bar.paddingRight, 0)
-            root.setPadding(sys.left, 0, sys.right, maxOf(sys.bottom, ime.bottom))
+            root.setPadding(sys.left, sys.top, sys.right, maxOf(sys.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
     }
@@ -804,20 +746,20 @@ class MainActivity : Activity() {
         WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     companion object {
-        /** The intent's extra that opens the sync sheet at a flow: "sync", "export" or "import" ([SheetAddress]). */
-        const val SHEET = "sheet"
-
-        /** The sheet's network sync, the bar's button's and the notification's. */
+        /** The sheet's network sync, the tab row's Sync's and the notification's. */
         const val SYNC = "sync"
 
-        /** The saved state's: the catalogues' offer still to answer, and whether Settings opens after it. */
-        private const val OFFERING = "catalogues_offering"
-        private const val OFFER_SETTINGS = "catalogues_offer_settings"
+        /** A catalogues job's line's tone while it waits for the go-ahead (a metered network): not done yet. */
+        private const val WAITING = "waiting"
         /** The log's tag for the sync sheet's export, which reaches the app by one way or the other. */
         private const val TAG = "caracole-export"
+        /** The log's tag for the page's links to the app ([AppLinks]). */
+        private const val APP = "caracole-app"
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
         private const val FADE_MS = 250L
+        /** How long after its end an unattended sync's outcome is still said on the page ([show]). */
+        private const val SAY_ENDED_MS = 5_000L
         /** The opening logo's fade, and the most it stays over the screen whatever came of the first page. */
         private const val LOADING_MOST_MS = 15_000L
     }

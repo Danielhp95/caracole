@@ -2881,6 +2881,15 @@ beside the name, and the server prints it when it starts:
 Sheet viewers and songbook pages are files from the library, sent as they are, so they have no
 badge.
 
+#### Getting started
+
+A library with no songs opens on a **Getting started** card at the top of the list, over "No
+songs yet". It has two steps: **Look up your first song**, which puts you in the search box, and
+**Sync with your phone** (optional), which opens the Sync tab. Each step's circle fills once it is
+done: the first when the library has a song, the second once this caracole has synced with
+another. The card goes when both are done, or when you press **Hide**; this browser remembers
+that. The phone's app shows the same card with three steps, downloading the site catalogues first.
+
 #### Searching
 
 The search box filters your songs as you type. From the third letter (the second for Chinese) it
@@ -3314,6 +3323,12 @@ A request still on its way when you reload keeps its line. If the server stops a
 lines say "caracole serve can't be reached; trying again…". Two requests or more also show in a
 folded corner panel ("2 requests · 1 to go") with a link to the Journal. The page asks
 `/jobs.json` every 1.5 seconds while something waits or runs, less often in a background tab.
+
+Some outcomes are said in a message at the foot of the page, which leaves by itself after a few
+seconds (it stays while you point at it or it has the focus), with one action. On the computer
+it says how a sync you started ended once you have closed its sheet: **Choose** when there are
+changes on both sides, otherwise its Journal line with **Journal**. On the phone it also says
+where a share was filed, with **Open**, which opens the song's card.
 
 #### Journal
 
