@@ -181,10 +181,11 @@ class SettingsCardsTest {
      * another address. */
     @Test fun theComputersCardSaysItsVersionForTheAddressASyncLearnedItAt() {
         val phone = Caracole.phone(context)
+        val mine = BuildConfig.VERSION_NAME.substringBefore("-")  // the app's own: the same version, no dot
         phone.parts.database.writeBlocking { db ->
             db.kvSetJson(KnownComputer.KV, JsonObject(linkedMapOf("address" to JsonPrimitive("http://192.0.2.20:8737"),
                                                                   "name" to JsonPrimitive("Desk"),
-                                                                  "caracole" to JsonPrimitive("0.9.9"))))
+                                                                  "caracole" to JsonPrimitive(mine))))
         }
         try {
             Settings(context).server = "192.0.2.20:8737"
@@ -192,7 +193,7 @@ class SettingsCardsTest {
                 val known = on(scenario) { it.findViewById<TextView>(R.id.computer_known) }
                 val row = on(scenario) { it.findViewById<View>(R.id.computer_row) }  // the name and version, its dot
                 waitUntil("the computer's version said") {
-                    on(scenario) { row.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole 0.9.9" }
+                    on(scenario) { row.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole $mine" }
                 }
                 on(scenario) { assertTrue(inside(known, it.findViewById(R.id.card_computer))) }
                 on(scenario) {  // the same version: no dot, no line
