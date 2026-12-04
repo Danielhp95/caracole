@@ -165,6 +165,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   layers docked on the bar (`--dock`):
   - each page opens with it closed, Scroll leaves it at half, the rail's Hide and the bar's `necks-toggle` don't touch it
     (test_viewer_overlay_sheet.py);
+  - its handle (the head's whole strip, `touch-action: none`) is dragged as well as tapped (overlay.js, the owner's
+    ask of 2026-12-04): the sheet's height inline while a finger moves it (`data-drag`), let go at the nearer of half
+    and whole, closed a third of the half height or more below half or flicked down (`FLICK`, 0.5 px a ms), whole
+    flicked up; it settles in a 180 ms animation of its height (none with reduced motion) and only then tells the page
+    (`grow()`, `close()`), so `dock()` measures it at rest; where the finger lets go counts as its last move (a
+    browser hands moves over once a frame, so a quick flick is no tap); its tests stamp each touch with its time
+    (`Finger`), so a loaded machine never slows a flick into a drag; a moved finger's `touchmove` is prevented, so the browser
+    starts no fling that would eat the next tap; a tap, Enter and Space toggle as before (test_viewer_overlay_sheet.py);
   - one control each (D11): the rail's button, `necks-toggle`, takes the neck's place after the key from 1200 px, and
     the strip of shapes has no button in the bar, ⋯'s All chord shapes (`strip-toggle`) its one switch
     (test_viewer_bar.py);

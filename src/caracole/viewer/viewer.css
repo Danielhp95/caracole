@@ -1474,3 +1474,7 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
   .necks:not([data-sheet]) .ov-menu + .ov-menu .ov-icon,
   .necks:not([data-sheet]) .ov-menu:has(+ .ov-menu) .ov-icon { display: none; }
 }
+/* The Instruments sheet's handle dragged (overlay.js; the owner's ask of 2026-12-04): a finger on it moves the sheet,
+   never the song behind (touch-action none) nor a selection. */
+.ov-handle { touch-action: none; -webkit-user-select: none; user-select: none; }
+.necks[data-drag] { -webkit-user-select: none; user-select: none; }

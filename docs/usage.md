@@ -2404,7 +2404,9 @@ the browser's Print does. The `.cho` stays as written.
 #### Instruments
 
 **Instruments** opens an overlay. From 1200 px wide it is a rail left of the song, which
-Instruments shows and hides. On a smaller screen it slides up over half the screen.
+Instruments shows and hides. On a smaller screen it slides up over half the screen. Tap its handle,
+or drag it, to take it to the whole screen and back; drag it well below half, or flick it down, to
+close it.
 
 Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
 Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see

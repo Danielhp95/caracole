@@ -64,8 +64,9 @@
   //     sheet()                null for the rail; "half" or "full" for the phone's sheet, open at half the screen or
   //                            the whole of it: drawn with its handle (half to whole and back) and ✕ in place of
   //                            Hide, and named a dialog ("Instruments", data-sheet: viewer.css)
-  //     grow()                 the sheet's handle pressed
-  //     close()                the sheet's ✕ pressed
+  //     grow()                 the sheet's handle pressed, or dragged and let go nearer the other height
+  //                            (called once the sheet has settled there: the rail's own animation)
+  //     close()                the sheet's ✕ pressed, or its handle dragged well below half or flicked down
   //   The page draws the rail again after each of these (draw()). A step is a note as semitones above the tonic,
   //   named names[(tonic + step) % 12]; a text, a list of strings and steps.
   const NS = "http://www.w3.org/2000/svg";
@@ -756,6 +757,10 @@
         return;
       }
       if (target.closest(".ov-handle")) {
+        if (dragged) {  // the click a drag ends with: the drag said where the sheet goes
+          dragged = false;
+          return;
+        }
         page.grow();
         return;
       }
@@ -777,6 +782,97 @@
         : target.closest("svg.neck") ? nearestPosition(group, e.clientX, e.clientY) : -1;
       if (p >= 0) page.pick(group.dataset.name, p);
     });
+    // The sheet's handle dragged (the owner's ask of 2026-12-04): the sheet's top follows the finger, from the bar to
+    // the whole screen's height, its CSS height held inline meanwhile (data-drag: no animation, nothing selected, the
+    // handle's touch-action none, so the song behind never scrolls). Let go, it settles at the nearer of half and
+    // whole; a third of the half height or more below half, or flicked down, it closes, as ✕ does; flicked up, whole.
+    // It settles in an animation of its height (none with reduced motion), then tells the page (grow(), close()), so
+    // the page docks it at its height. A move under DRAG_SLOP is a tap, the handle's click as ever; Enter and Space
+    // are the button's.
+    const DRAG_SLOP = 6, FLICK = 0.5, SETTLE_MS = 180;  // px; px a ms; ms
+    let drag = null, dragged = false;
+    const heights = () => {  // half and whole, as viewer.css draws them: 54 % of the window, and all of it but 24 px
+      const foot = parseFloat(getComputedStyle(aside).bottom) || 0;
+      return { half: Math.round(window.innerHeight * 0.54), full: Math.round(window.innerHeight - foot - 24) };
+    };
+    const unhold = () => {
+      aside.style.removeProperty("height");
+      aside.style.removeProperty("transition");
+      aside.style.removeProperty("transform");
+      delete aside.dataset.drag;
+    };
+    aside.addEventListener("pointerdown", (e) => {
+      const handle = e.target instanceof Element ? e.target.closest(".ov-handle") : null;
+      dragged = false;
+      if (!handle || !sheetNow() || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (drag && e.pointerId !== drag.id && drag.moving) unhold();  // a drag whose end never came: given up
+      drag = { id: e.pointerId, handle, y: e.clientY, from: aside.getBoundingClientRect().height, moving: false,
+        samples: [[e.timeStamp, e.clientY]] };
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch (err) { /* a pointer the browser won't capture: its moves still bubble here while over the sheet */ }
+    });
+    aside.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y;
+      if (!drag.moving && Math.abs(dy) < DRAG_SLOP) return;
+      if (!drag.moving) {
+        drag.moving = true;
+        aside.dataset.drag = "1";
+        const selection = window.getSelection ? window.getSelection() : null;
+        if (selection) selection.removeAllRanges();
+      }
+      e.preventDefault();
+      drag.samples.push([e.timeStamp, e.clientY]);
+      if (drag.samples.length > 8) drag.samples.shift();
+      aside.style.height = Math.max(0, Math.min(heights().full, drag.from - dy)) + "px";
+    });
+    const release = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const was = drag;
+      drag = null;
+      // Its last moves may come with the release alone (a browser hands moves over once a frame): where it lets go
+      // counts as one, so a quick flick is no tap.
+      if (e.type === "pointerup" && Math.abs(e.clientY - was.y) >= DRAG_SLOP) {
+        was.moving = true;
+        was.samples.push([e.timeStamp, e.clientY]);
+        aside.dataset.drag = "1";
+        aside.style.height = Math.max(0, Math.min(heights().full, was.from - (e.clientY - was.y))) + "px";
+      }
+      if (!was.moving) return;  // a tap: the click toggles
+      dragged = true;  // until the click this release brings, if one comes (a mouse's), in this same task
+      setTimeout(() => { dragged = false; }, 0);
+      const now = aside.getBoundingClientRect().height, { half, full } = heights();
+      // The speed of the last tenth of a second's moves, down more than 0: none for a finger held still before it let go.
+      const recent = was.samples.filter(([t]) => e.timeStamp - t <= 100);
+      const speed = recent.length > 1
+        ? (recent[recent.length - 1][1] - recent[0][1]) / Math.max(1, recent[recent.length - 1][0] - recent[0][0]) : 0;
+      const how = sheetNow();
+      const to = e.type === "pointercancel" ? how
+        : speed > FLICK || now <= half - half / 3 ? null
+          : speed < -FLICK ? "full" : Math.abs(now - full) < Math.abs(now - half) ? "full" : "half";
+      const done = () => {
+        unhold();
+        if (to === null) page.close();
+        else if (to !== sheetNow()) page.grow();
+      };
+      if (calm.matches) {
+        done();
+        return;
+      }
+      aside.style.transition = to === null ? "transform " + SETTLE_MS + "ms ease-in" : "height " + SETTLE_MS + "ms ease-out";
+      void aside.offsetHeight;  // the height held, then the change: an animation from it
+      if (to === null) aside.style.transform = "translateY(100%)";
+      else aside.style.height = (to === "full" ? full : half) + "px";
+      setTimeout(done, SETTLE_MS + 20);
+    };
+    // A finger's moves while it drags are the sheet's alone: no scroll, and no fling the browser would stop with the
+    // next tap, which would then click nothing (the bar's Instruments pressed again after a flick closed the sheet).
+    aside.addEventListener("touchmove", (e) => {
+      if (drag && drag.moving && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    aside.addEventListener("pointerup", release);
+    aside.addEventListener("pointercancel", release);
     const STEPS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
     aside.addEventListener("keydown", (e) => {
       const target = e.target instanceof Element ? e.target : null;
