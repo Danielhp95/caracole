@@ -55,11 +55,17 @@ So nothing can say which of two pages is newer.
     redraw happens. A song that is new, or whose own data changes (a lookup, a sync's take), gets its page in the
     new design: that page is being made anyway;
   - the library page shows a small message at its foot, the pages' existing message box: "This version draws
-    sheets in a new design. Redraw your 312 sheets?", with **Redraw** and **Not now**. On the phone the app says it
+    sheets in a new design. Redraw your 312 sheets? It's all done on this phone, no data used. You can also do it
+    later in Settings.", with **Redraw** and **Not now** (the owner's additions of 2026-12-04: say it is all local,
+    which it is: a redraw sends no request; and say Settings has it. On the computer: "on this computer", and the
+    Settings sentence names `caracole render --redraw` instead, or is left out). On the phone the app says it
     (`window.caracoleMessage.say`); on the computer, caracole serve's library page. The offline `index.html` has no
     server to answer and shows nothing;
   - **Redraw** sets `pages:design` to `PAGES_VERSION` and queues the redraw of every page as a job (the phone's
-    render job, the computer's `caracole render`), its progress where jobs show theirs;
+    render job, the computer's `caracole render`), its progress shown as a sync shows its own (the owner's
+    ask of 2026-12-04, "a progress bar at the top, like when syncing"): on the phone, the foreground notification
+    with its bar ("Redrawing sheets · 120 of 312", Working.Shown's progress counted per song), and whatever the page
+    itself shows at its top while a sync runs, the same for a redraw; on the computer, the served page's job line;
   - **Not now** notes it (kv `pages:design-declined`, the version declined) and the message is not shown again for
     that version. Settings (phone) still offers the redraw.
 - When `pages:design` equals `PAGES_VERSION`, everything is as today: a changed build redraws silently.
