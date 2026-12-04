@@ -131,6 +131,14 @@ class ShareTest {
                             ShareAnswer("Waiting for its song", "Share Test - Not Yet.mscz", null)), said)
         assertEquals(listOf("score-1.pdf"), kept(song))
         assertEquals(listOf("Share Test - Not Yet.mscz"), waiting())
+        // Said once, the share's own notification: how many came to each end, Open the Journal.
+        waitFor("the share's notification", 10) { shared().singleOrNull() }
+        val posted = shared().single().notification
+        assertEquals("1 filed · 1 waiting for its song", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(listOf("Open the Journal"), posted.actions.orEmpty().map { it.title.toString() })
+        // A second share's answer is a notification of its own: the first's stays.
+        share("application/octet-stream", uri("Share Test - Two At Once.gp5", gp5))
+        waitFor("the second share's notification", 10) { shared().takeIf { it.size == 2 } }
         // The song it is of added (an add, as the request form queues one): the file that waited is filed.
         val later = phone.queue.submit(JobSpec("Add Share Test - Not Yet", "share-test/not-yet", "add", emptyList(),
                                                run = {

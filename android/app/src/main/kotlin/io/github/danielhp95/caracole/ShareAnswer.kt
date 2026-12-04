@@ -7,11 +7,15 @@ import io.github.danielhp95.caracole.server.jobs.PhoneKinds
 /**
  * What a file shared to the app came to, as the library page's message ([message]) or a notification
  * (Notifications.shared) says it: [title] what happened ("Filed in Greensleeves"), [text] the file or why, and the
- * song it was filed for ([songId]), which the message's Open and the notification's Open the song lead to.
+ * song it was filed for ([songId]), which the message's Open and the notification's Open the song lead to; or, for a
+ * share of several files ([journal], [ShareAnswers.together]), how many came to each end, the Journal saying each.
  */
-data class ShareAnswer(val title: String, val text: String, val songId: Long?) {
-    /** The page's message: its title, and Open to the song's card where there is a song. */
-    fun message(): PageMessage = PageMessage(title, if (songId != null) "Open" else null, songId?.let { "#song=$it" })
+data class ShareAnswer(val title: String, val text: String, val songId: Long?, val journal: Boolean = false) {
+    /** The page's message: its title, and Open to the song's card where there is a song, or Journal for several. */
+    fun message(): PageMessage = when {
+        journal -> PageMessage(title, "Journal", "#tab=requests")
+        else -> PageMessage(title, if (songId != null) "Open" else null, songId?.let { "#song=$it" })
+    }
 }
 
 /** The answers to a share, one a file: from its filing job (PhoneKinds' inbox kind) or what was said of it before. */
@@ -49,6 +53,24 @@ object ShareAnswers {
             else -> ShareAnswer(NOT_FILED, (job.stages.firstOrNull { it.state == Job.FAILED }?.detail?.ifEmpty { null }
                                             ?: line).removePrefix(NOT_FILED_PREFIX), null)
         }
+    }
+
+    /**
+     * A share's [answers] (a file each) said once: one file's answer as it is; several, how many came to each end,
+     * "2 filed · 1 waiting for its song" (then not filed, then still filing), the files' names, and the Journal.
+     */
+    fun together(answers: List<ShareAnswer>): ShareAnswer {
+        if (answers.size == 1) return answers.single()
+        fun count(prefix: String) = answers.count { it.title.startsWith(prefix) }
+        val waiting = count(WAITING)
+        val title = listOf(
+            count(FILED).let { if (it > 0) "$it filed" else null },
+            if (waiting == 1) "1 waiting for its song" else if (waiting > 1) "$waiting waiting for their songs" else null,
+            count(NOT_FILED).let { if (it > 0) "$it not filed" else null },
+            count(FILING).let { if (it > 0) "$it filing" else null },
+        ).filterNotNull().joinToString(" · ")
+        return ShareAnswer(title, answers.joinToString(", ") { if (it.title.startsWith(FILING)) it.title.removePrefix(FILING) else it.text },
+                           null, journal = true)
     }
 
     /** The inbox kind's failed line before its why: "Not filed: ". */

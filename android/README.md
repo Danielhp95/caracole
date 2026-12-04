@@ -797,7 +797,9 @@ Each file's answer comes once it is filed (or a minute on): "Filed in Oasis - Wo
 "Waiting for its song", "Not filed" and why (a file of another kind, say: caracole keeps Guitar Pro files and scores
 alone), or "Filing …" while it still runs (the Journal says when it's done). With the library page in front it is a
 message at the page's foot, with Open to the song's card; otherwise, the usual case after a share from another app, a
-notification on its own channel, Shared files, with Open the song. A file shared with no extension takes the one its bytes or its type tell.
+notification on its own channel, Shared files, with Open the song. Several files shared at once are said once: how
+many came to each end ("2 filed · 1 waiting for its song"), with the Journal, where each is said; each share its own
+notification, so a second never replaces the first's. A file shared with no extension takes the one its bytes or its type tell.
 
 caracole is offered for files: never to open a PDF (Android's Open with), and never for a text (a music app's song,
 above, is another share). A share of several kinds of file at once (a PDF with a photo, say) offers caracole too, as
