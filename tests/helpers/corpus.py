@@ -26,8 +26,10 @@ A generator test builds its file in memory and calls ``check``:
 
 from __future__ import annotations
 
+import ast
 import base64
 import dataclasses
+import fnmatch
 import json
 import os
 import sqlite3
@@ -42,7 +44,10 @@ VECTORS = CONFORMANCE / "vectors"
 DATA = CONFORMANCE / "data" / "caracole"
 PHONE_SQL = DATA / "schema" / "phone.sql"
 
-REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py"
+# Every test file that writes a file of the corpus (``writers``): the conformance generators, and the two that test
+# this frame and the HTTP scenario helper, whose vectors' names (``made_by``, a record's ``fn``) the Kotlin side reads.
+GENERATORS = ("tests/test_conformance_*.py", "tests/test_corpus_helpers.py", "tests/test_scenario_helper.py")
+REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 " + " ".join(GENERATORS)
 
 # The base tables a fixture holds, parents first; then the phone's (when they exist) and kv.
 FIXTURE_TABLES = (
@@ -154,6 +159,44 @@ def check(path: Path | str, content: str | bytes) -> None:
     old_lines, new_lines = old.split(b"\n"), data.split(b"\n")
     n = next((i for i, (a, b) in enumerate(zip(old_lines, new_lines)) if a != b), min(len(old_lines), len(new_lines)))
     pytest.fail(f"{shown} is stale from line {n + 1} on: regenerate it with {REGENERATE}", pytrace=False)
+
+
+def regenerated(path: Path) -> bool:
+    """Whether ``REGENERATE`` runs the test file at ``path`` (a file of tests/, by its name)."""
+    return any(fnmatch.fnmatchcase(f"tests/{path.name}", pattern) for pattern in GENERATORS)
+
+
+def _calls_check(tree: ast.AST, writer_helpers: set[str]) -> bool:
+    """Whether a module imports ``check`` from helpers.corpus, calls ``corpus.check``, or imports a helper that does."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if module in ("helpers.corpus", "corpus") and any(alias.name == "check" for alias in node.names):
+                return True
+            if module.startswith("helpers.") and module.split(".", 1)[1] in writer_helpers:
+                return True
+            if module == "helpers" and any(alias.name in writer_helpers for alias in node.names):
+                return True
+        elif (isinstance(node, ast.Attribute) and node.attr == "check" and isinstance(node.value, ast.Name)
+              and node.value.id == "corpus"):
+            return True
+    return False
+
+
+def writers(tests: Path) -> list[Path]:
+    """The test files of ``tests`` that write the corpus: they call ``check``, directly or through a helper of
+    ``tests/helpers/`` that does."""
+    def tree(path: Path) -> ast.AST:
+        return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    helpers = sorted(path for path in (tests / "helpers").glob("*.py") if path.name != "corpus.py")
+    writer_helpers: set[str] = set()
+    while True:  # a helper that imports a writing helper writes too
+        found = {path.stem for path in helpers if path.stem not in writer_helpers
+                 and _calls_check(tree(path), writer_helpers)}
+        if not found:
+            break
+        writer_helpers |= found
+    return [path for path in sorted(tests.glob("test_*.py")) if _calls_check(tree(path), writer_helpers)]
 
 
 def fixture_ref(path: str | Path) -> dict[str, str]:

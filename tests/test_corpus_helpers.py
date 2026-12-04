@@ -172,3 +172,34 @@ def test_check_passes_an_equal_file_fails_a_stale_or_missing_one_and_writes_on_d
     with pytest.raises(pytest.fail.Exception, match="stale from line 2"):
         check(path, "one\nthree\n")
     assert path.read_bytes() == b"one\ntwo\n"  # checking writes nothing
+
+
+def test_the_regeneration_command_runs_every_generator():
+    assert corpus.REGENERATE.endswith(" " + " ".join(corpus.GENERATORS))
+    writers = corpus.writers(Path(__file__).resolve().parent)
+    assert "test_scenario_helper.py" in {path.name for path in writers}  # the finder finds one outside the glob
+    left_out = [path.name for path in writers if not corpus.regenerated(path)]
+    assert left_out == [], f"these write the corpus, but {corpus.REGENERATE!r} does not run them"
+
+
+def test_a_test_file_that_writes_the_corpus_is_found_however_it_calls_check(tmp_path):
+    helpers = tmp_path / "helpers"
+    helpers.mkdir()
+    (helpers / "corpus.py").write_text("def check(path, content): ...\n")
+    (helpers / "maker.py").write_text("from helpers.corpus import check\n\ndef make(): check('a', 'b')\n")
+    (helpers / "other.py").write_text("def check(): ...\n")
+    files = {
+        "test_named.py": "from helpers.corpus import VECTORS, check\n",
+        "test_module.py": "from helpers import corpus\n\ndef test_x(): corpus.check('a', 'b')\n",
+        "test_through_a_helper.py": "from helpers.maker import make\n",
+        "test_through_a_helper_module.py": "from helpers import maker\n",
+        "test_reads_only.py": "from helpers.corpus import VECTORS\nfrom helpers import corpus\n\nx = corpus.DATA\n",
+        "test_another_check.py": "from helpers.other import check\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    assert sorted(path.name for path in corpus.writers(tmp_path)) == [
+        "test_module.py", "test_named.py", "test_through_a_helper.py", "test_through_a_helper_module.py"]
+    assert corpus.regenerated(tmp_path / "test_conformance_keys.py")
+    assert corpus.regenerated(tmp_path / "test_scenario_helper.py")
+    assert not corpus.regenerated(tmp_path / "test_named.py")
