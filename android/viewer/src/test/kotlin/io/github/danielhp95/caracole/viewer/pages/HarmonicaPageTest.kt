@@ -78,7 +78,7 @@ class HarmonicaPageTest {
         val facts = Json.parseToJsonElement("""{"difficulty": "Beginner", "views": 224000, "rating": 3.3}""").jsonObject
         val html = page(facts = facts, pageKey = "Bb", back = "sheet (auto).html")
         assertTrue("<p class=\"facts\" id=\"facts\"><span class=\"fact\">Harmonica tab</span><span class=\"fact\"><span class=\"sep\"> · </span><b>Bb harp</b>, as harptabs' key says</span></p>" in html)
-        assertTrue("(<span class=\"b\">4</span> <span class=\"b\">5</span>)</span> together · Beginner · 224k views · 3.3★</p>" in html)
+        assertTrue("(<span class=\"b\">4</span> <span class=\"b\">5</span>)</span> together&nbsp;· Beginner&nbsp;· 224k views&nbsp;· 3.3★</p>" in html)
         assertTrue("<a class=\"back\" href=\"sheet%20%28auto%29.html\" data-sheet aria-label=\"Chord sheet\" title=\"Chord sheet\">‹</a>" in html)
         assertTrue("<p class=\"reading\" id=\"reading-foot\" hidden>" in html)
         assertEquals(JsonPrimitive(10), data(html)["start"])
