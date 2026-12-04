@@ -375,7 +375,9 @@ nix flake check                    # when what the package is built from or nix/
   messages) in the same commit; no test checks them.
 - **A release's "What's new"**, the owner's rule of 2026-12-04: at every release of the app (android/README.md,
   "Release"), write a suggested "What's new" and show it to the owner before anything is published: what a person
-  using the app gets in this version, in plain words, 500 characters at most (F-Droid's limit), no commit talk. Only
+  using the app gets in this version, as a short list of bullets rather than prose (the owner's word: "prefers
+  bullet point lists over just prose"; a line each, begun "- ", plain text, since F-Droid shows it as typed), in
+  plain words, 500 characters at most (F-Droid's limit), no commit talk. Only
   the text they approve goes to F-Droid, as
   `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt`, written before
   `fdroid update` and committed with the release. Never publish one they haven't read; a release with none only on
@@ -581,6 +583,14 @@ picks one).
   `catalogues:not-before`) and nothing is asked before it (one more than two hours ahead of the clock passed over,
   `Catalogues.MOST_AHEAD`, `holdBack`), the job failing in `Limited`'s words, where the chord models' job waits. No
   exception to robots.txt is made.
+- **A weekly look for newer ones**, the owner's choice of 2026-12-04 ("Build option 2, the light check"), told that
+  the app otherwise never learns a newer file was published: once the catalogues were downloaded by a tap, the phone
+  asks the release's listing by itself (`…/releases/tags/indexes`, the download's first request, and that one alone),
+  at most once in 7 days, on an unmetered network, and never the file: the download still waits for a tap. It departs
+  from "at a tap" for that one request. A `Limited` is kept as the download's (`catalogues:not-before`, nothing asked
+  before it), an error is silent and waits for the next week, and Settings' switch turns it off (kv
+  `phone:catalogues-check`, on by default). What it found is said once on the library page and in Settings
+  (docs/superpowers/specs/2026-12-04-catalogues-check.md).
 - The upload script keeps the release a prerelease (made one, or marked one, at each run: `/releases/latest` never
   answers a prerelease, and the phone reads the tag), and uploads again a file GitHub lists with no digest, which
   can't be checked, once it is deleted; one listed otherwise than the sidecar says is never replaced. `caracole index

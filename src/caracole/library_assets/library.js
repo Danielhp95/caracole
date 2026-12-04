@@ -3165,12 +3165,19 @@
         startCard();
       },
     });
-    // A sync this page followed, ended done: the step that syncs is done (a song's job that brought one is drawn).
+    // A sync this page followed, ended done: the step that syncs is done, as the server counts it once the page loads
+    // again (a song's job that brought one is drawn). The computer's "phone" by any sync, a file's import too (its
+    // kv sync:base:); the phone's "computer" by a sync with a computer alone (kv sync:peer:, Assembly.controls),
+    // never a file's import ("Sync with a file from …", its report's kind "file").
     document.addEventListener("caracole:job", (e) => {
       const view = e.detail;
       if (view && view.kind === "sync" && view.state === "done") {
+        const outcome = view.outcome && typeof view.outcome === "object" ? view.outcome : {};
+        const report = outcome.report && typeof outcome.report === "object" ? outcome.report : {};
+        const withWhom = report.with && typeof report.with === "object" ? report.with : {};
+        const file = withWhom.kind ? withWhom.kind === "file" : /^Sync with a file from /.test(String(view.display || ""));
         startMarked.add("phone");
-        startMarked.add("computer");
+        if (!file) startMarked.add("computer");
       }
       startCard();
     });
