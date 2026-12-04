@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -34,9 +35,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
-import io.github.danielhp95.caracole.core.index.Stamps
-import io.github.danielhp95.caracole.core.index.TabCounts
-import io.github.danielhp95.caracole.server.Phone
+import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobViews
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,17 +62,15 @@ import kotlin.coroutines.resume
  * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
- * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start with no computer set and no
- * site's index offers the site catalogues once ([offerCatalogues]), once the opening screen is gone, before Settings
- * opens; until answered (Back is Not now), and gone once a computer is set.
+ * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start opens the library like any
+ * other, whose page shows its Getting started card (StartCard); its `/app/catalogues` downloads the site catalogues
+ * ([catalogues], [CataloguesFlow]), the step marked done on the page when the download ends done.
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var opening: OpeningScreen
-    /** The first start's offer of the site catalogues (SiteCatalogues.firstStart): its card, and where it stands
-     * ([CatalogueOffer]: shown once the opening screen is gone, Back its Not now, gone once a computer is set). */
-    private lateinit var offer: View
-    private val offerState = CatalogueOffer()
+    /** The site catalogues' download the page's Getting started card asked for ([catalogues]), while it is followed. */
+    private var cataloguesFlow: CataloguesFlow? = null
     /** Where links go, once the server has started (the WebView's client reads it on its own threads). */
     @Volatile private var links: Links? = null
     /** The server's files read in this process, once it has started (the WebView's client reads it on its own
@@ -118,9 +116,6 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         web = findViewById(R.id.web)
         opening = OpeningScreen(findViewById(R.id.loading))
-        offer = findViewById(R.id.catalogue_offer)
-        findViewById<View>(R.id.offer_download).setOnClickListener { offerState.answer(download = true)?.let(::answered) }
-        findViewById<View>(R.id.offer_not_now).setOnClickListener { offerState.answer(download = false)?.let(::answered) }
         settings = Settings(this)
         alphaTab = AlphaTabAssets(this)
         chooser = FileChooser(this)
@@ -170,8 +165,8 @@ class MainActivity : Activity() {
 
     /**
      * The phone's caracole started (in this process, once), then the launch's cookie set for its origin, then its
-     * library page, or the history Android saved when it is today's origin's. A first start, with nothing set up
-     * (no copy, no address), opens Settings too.
+     * library page, or the history Android saved when it is today's origin's. A first start opens nothing else: the
+     * library page's Getting started card leads to the catalogues and Settings.
      */
     private suspend fun start(saved: Bundle?) {
         val phone = try {
@@ -221,87 +216,6 @@ class MainActivity : Activity() {
         } else {
             showLibrary()
         }
-        val first = saved == null && page == null && sheet == null
-        val setUp = settings.server.isNotBlank() || Caracole.mirror(this).manifest() != null
-        if (saved?.getBoolean(OFFERING) == true) {
-            offerState.restore(saved.getBoolean(OFFER_SETTINGS))
-            showOffer()
-        } else if (first && withContext(Dispatchers.IO) { offerCatalogues(phone) }) {
-            offerState.offer(thenSettings = !setUp)
-            showOffer()
-        } else if (first && !setUp) {
-            openSettings()
-        }
-    }
-
-    /**
-     * Whether the first start offers the site catalogues ([SiteCatalogues.firstStart]: no computer set, never offered,
-     * no site's index, looked at last). kv [SiteCatalogues.OFFERED] is written once it is answered ([answered]), so
-     * a start that ends before (the app swiped away) offers it again; or here, once a site's index is found there
-     * (decided: no later start looks again), so a start counts no table once it is decided. False when the database
-     * can't say.
-     */
-    private fun offerCatalogues(phone: Phone): Boolean = try {
-        val db = phone.parts.database
-        val start = db.read { d ->
-            SiteCatalogues.firstStart(settings.server, d.kvGet(SiteCatalogues.OFFERED)) {
-                TabCounts.of(d).values.any { it > 0 }
-            }
-        }
-        if (start == SiteCatalogues.FirstStart.DECIDED) db.writeBlocking { it.kvSet(SiteCatalogues.OFFERED, Stamps.now()) }
-        start == SiteCatalogues.FirstStart.OFFER
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        false
-    }
-
-    /** The offer shown once the opening screen is gone (never live under the logo, nor drawn over it), Back answering
-     * it Not now. */
-    private fun showOffer() {
-        opening.whenGone {
-            if (!offerState.openingGone()) return@whenGone
-            offer.visibility = View.VISIBLE
-            offerBack(true)
-        }
-    }
-
-    /**
-     * The offer answered ([CatalogueOffer.Answer]): the card gone, kv [SiteCatalogues.OFFERED] written, so no start
-     * offers it again; Download queues the catalogues' job; Settings opened where the answer says (Download's, whose
-     * row follows the job and asks before a download on a metered network; Not now's only where a first start would
-     * have). Download asks to show notifications (from Android 13), so that the download's, with its bar, shows: in
-     * Settings, which it opens, so that the question is never left under it; here when it opens none.
-     */
-    private fun answered(answer: CatalogueOffer.Answer) {
-        val download = answer.download
-        offer.visibility = View.GONE
-        offerBack(false)
-        if (download && !answer.openSettings) askToNotify()
-        val app = applicationContext
-        screen.launch {
-            withContext(Dispatchers.IO) {
-                guarded<Unit>("the catalogues' offer couldn't be answered") {
-                    val phone = Caracole.phone(app)
-                    phone.parts.database.writeBlocking { it.kvSet(SiteCatalogues.OFFERED, Stamps.now()) }
-                    if (download) SiteCatalogues.queue(phone, meteredOk = false)
-                }
-            }
-            if (answer.openSettings) openSettings(askToNotify = download)
-        }
-    }
-
-    /** Back while the offer shows is its Not now (from Android 13 a callback over the WebView's; before, onBackPressed). */
-    private val offerBackCallback: Any? =
-        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { offerState.back()?.let(::answered) } else null
-    private var offerBackRegistered = false
-
-    private fun offerBack(want: Boolean) {
-        if (Build.VERSION.SDK_INT < 33 || want == offerBackRegistered) return
-        val callback = offerBackCallback as OnBackInvokedCallback
-        if (want) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
-        offerBackRegistered = want
     }
 
     /** A song shared to the app while the screen was open (MainActivity is single-task): its page; or the sync sheet
@@ -332,9 +246,6 @@ class MainActivity : Activity() {
         pinch.set(settings.textZoom) // as Settings' Reset may have left it
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
-        // A computer set meanwhile (⋮ › Settings while the offer waited): the offer, made to a phone with none, is
-        // moot, and goes, opening nothing.
-        offerState.resumed(settings.server)?.let(::answered)
     }
 
     override fun onPause() {
@@ -403,10 +314,6 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        offerState.saved()?.let { thenSettings ->
-            outState.putBoolean(OFFERING, true)
-            outState.putBoolean(OFFER_SETTINGS, thenSettings)
-        }
         val gone = goneAt
         if (gone != null) {  // the renderer died, its WebView with it: the page it showed, to open again
             outState.putString(SavedScreen.GONE_AT, gone)
@@ -423,7 +330,7 @@ class MainActivity : Activity() {
         // In the opening too (Back, a recreation): its shine stops with the screen, and the start, which goes on in
         // the process, shows nothing on it.
         opening.stop()
-        offerBack(false)
+        cataloguesFlow?.close()
         screen.cancel()
         web.destroy()
         super.onDestroy()
@@ -479,12 +386,9 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
     }
 
-    /** Settings; with [askToNotify], asking to show notifications as it opens (SettingsActivity.ASK_TO_NOTIFY); at
-     * [card] when one is named (SettingsActivity.CARD: "computer"). */
-    private fun openSettings(askToNotify: Boolean = false, card: String? = null) {
-        offerState.settingsSeen()  // the offer's Not now needn't open it again
-        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.ASK_TO_NOTIFY, askToNotify)
-                          .putExtra(SettingsActivity.CARD, card))
+    /** Settings, at [card] when one is named (SettingsActivity.CARD: "computer"). */
+    private fun openSettings(card: String? = null) {
+        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.CARD, card))
     }
 
     /**
@@ -569,9 +473,31 @@ class MainActivity : Activity() {
         when (link) {
             AppLink.Sync -> showSheet(SYNC)
             is AppLink.Settings -> openSettings(card = link.card)
-            AppLink.Catalogues -> Log.i(APP, "the site catalogues asked from the page: not yet answered")
+            AppLink.Catalogues -> catalogues()
         }
     }
+
+    /**
+     * The Getting started card's Download the site catalogues: asked as Settings asks it ([CataloguesFlow]: the job
+     * queued, a metered network's question over the library), the download's notification (SyncService, its bar) and
+     * the Journal following it, so nothing more is said as it goes; its end said on the page, the step marked done
+     * where it ended done ("Catalogues of 24 Nov"), else its line with Journal.
+     */
+    private fun catalogues() {
+        askToNotify()
+        val flow = cataloguesFlow ?: CataloguesFlow(this, { screen }, settings, {
+            withContext(Dispatchers.IO) { guarded("the phone's caracole didn't start") { Caracole.phone(applicationContext) } }.getOrNull()
+        }, say = {}) { job ->
+            val line = JobViews.line(job)
+            PageMessages.offer(if (job.state == Job.DONE && line.tone != WAITING) PageMessage(line.text, done = "catalogues")
+                               else PageMessage(line.text, "Journal", "#tab=requests"))
+        }.also { cataloguesFlow = it }
+        flow.download(meteredOk = false)
+    }
+
+    /** The question the catalogues' download asks on a metered network, while it is open over the library (a device
+     * test answers it). */
+    internal val cataloguesAsked: AlertDialog? get() = cataloguesFlow?.asked
 
     /**
      * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
@@ -705,9 +631,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Android 13 and later use backCallback")
     override fun onBackPressed() {
-        val answer = offerState.back()
         when {
-            answer != null -> answered(answer)
             web.canGoBack() -> web.goBack()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
@@ -825,9 +749,8 @@ class MainActivity : Activity() {
         /** The sheet's network sync, the tab row's Sync's and the notification's. */
         const val SYNC = "sync"
 
-        /** The saved state's: the catalogues' offer still to answer, and whether Settings opens after it. */
-        private const val OFFERING = "catalogues_offering"
-        private const val OFFER_SETTINGS = "catalogues_offer_settings"
+        /** A catalogues job's line's tone while it waits for the go-ahead (a metered network): not done yet. */
+        private const val WAITING = "waiting"
         /** The log's tag for the sync sheet's export, which reaches the app by one way or the other. */
         private const val TAG = "caracole-export"
         /** The log's tag for the page's links to the app ([AppLinks]). */

@@ -436,6 +436,8 @@ class WebControls:
     its tab row ends in Sync and Settings, links the app answers (app-tools.html).
     ``lyrics_search``: a song's card looks its lyrics up under another name, lists what the lyrics sites have and
     takes one (web/lyrics_routes.py, library.js ``lyricsPanel``): caracole serve's, and the phone's (LyricsRoutes).
+    ``start``: the Getting started card's ``server.start`` as given, the phone's (StartCard.kt: the site catalogues,
+    the first song, a computer); without it caracole serve's (``sync == "tab"``) is ``start_member``'s.
     """
 
     csrf: str
@@ -450,6 +452,7 @@ class WebControls:
     sync: str | None = None
     in_app: bool = False
     lyrics_search: bool = False
+    start: Mapping[str, Any] | None = None
 
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
@@ -487,7 +490,9 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
                           "lyricsSearch": controls.lyrics_search}
         if controls.timers is not None:
             data["server"]["timers"] = dict(controls.timers)
-        if controls.sync == "tab":  # caracole serve's Getting started; the phone's server member writes its own
+        if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)
+            data["server"]["start"] = dict(controls.start)
+        elif controls.sync == "tab":  # caracole serve's Getting started
             data["server"]["start"] = start_member(conn)
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held

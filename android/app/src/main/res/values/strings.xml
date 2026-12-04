@@ -143,7 +143,7 @@
     <string name="youtube_hint">Audio for a sheet from a video</string>
 
     <!-- The site catalogues (SiteCatalogues, CataloguesRunner's job): Settings' row, the question a metered network
-         leaves, and the first start's offer (MainActivity). -->
+         leaves (CataloguesFlow: Settings' and the library's Getting started card's). -->
     <string name="catalogues_label">Site catalogues</string>
     <string name="catalogues_none">None yet</string>
     <string name="catalogues_date_failed">Couldn\'t read the site catalogues\' date · %1$s</string>
@@ -175,8 +175,4 @@
     <string name="catalogues_asking_message">This network is metered (mobile data, a hotspot, or a Wi-Fi marked metered). Download now, or tap Download again later on a network that isn\'t: nothing downloads by itself.</string>
     <string name="catalogues_asking_yes">Download</string>
     <string name="catalogues_asking_no">Not now</string>
-    <string name="offer_title">Search the sites offline?</string>
-    <string name="offer_text">No computer is set. The site catalogues let you search Ultimate Guitar, LaCuerda, harptabs.com and three more sites without a connection.</string>
-    <string name="offer_download">Download</string>
-    <string name="offer_not_now">Not now</string>
 </resources>

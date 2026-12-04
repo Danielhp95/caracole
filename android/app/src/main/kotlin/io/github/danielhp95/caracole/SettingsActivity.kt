@@ -24,10 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.YouTubeRow
 import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
-import io.github.danielhp95.caracole.server.jobs.Job
-import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.QueueFull
-import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +46,7 @@ import java.time.Instant
  * the phone's backups ([BackupsActivity]), and the site catalogues: the date of the ones imported last ("Of 24 Nov
  * · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of
  * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
- * is tapped, then queues CataloguesRunner's job and says its line as it goes ([followCatalogues]); a job a metered
+ * is tapped, then queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered
  * network stopped is asked about ("52 MB on a metered network?") while the network is still metered, whoever queued
  * it (the Journal's Try again too), Download then the owner's go-ahead, the question kept for the next screen until it
  * is answered (a rotation's). Download asks to show notifications first, the download's own with its bar. A
@@ -79,15 +76,11 @@ class SettingsActivity : Activity() {
     private lateinit var chordsStatus: TextView
     private var scope: CoroutineScope = MainScope()
 
-    /** The catalogues' job followed now, if any. */
-    private var following: kotlinx.coroutines.Job? = null
+    /** The catalogues' download, its line under the button and its metered question ([CataloguesFlow]). */
+    private lateinit var catalogues: CataloguesFlow
 
     /** The question a metered network's stop asks, while it is open (a device test answers it). */
-    internal var asked: AlertDialog? = null
-        private set
-
-    /** The job [asked] is about (SiteCatalogues.keyOf). */
-    private var askedFor: String? = null
+    internal val asked: AlertDialog? get() = catalogues.asked
 
     /** The chord models' job followed now, if any. */
     private var followingChords: kotlinx.coroutines.Job? = null
@@ -149,11 +142,13 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.backups).setOnClickListener { startActivity(Intent(this, BackupsActivity::class.java)) }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
-        findViewById<Button>(R.id.catalogues_download).setOnClickListener { downloadCatalogues(meteredOk = false) }
+        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
+        findViewById<Button>(R.id.catalogues_download).setOnClickListener {
+            askToNotify()  // the download's notification, with its bar
+            catalogues.download(meteredOk = false)
+        }
         chordsDownload.setOnClickListener { askToDownloadChords() }
         chordsRemove.setOnClickListener { askToRemoveChords() }
-        // The first start's Download (MainActivity), which queued the job and opened this screen: asked here, on top.
-        if (savedInstanceState == null && intent.getBooleanExtra(ASK_TO_NOTIFY, false)) askToNotify()
         if (savedInstanceState == null && intent.getStringExtra(CARD) == COMPUTER) atTheComputer()
     }
 
@@ -179,7 +174,7 @@ class SettingsActivity : Activity() {
         showTextSize()
         showStorage()
         showCatalogues()
-        followCatalogues()
+        catalogues.follow()
         followChords()
         showYouTube()
     }
@@ -263,9 +258,7 @@ class SettingsActivity : Activity() {
     override fun onDestroy() {
         // A rotation, say: the question goes with its window, unanswered (Settings.cataloguesAnswered not written), so
         // the next screen asks it again, and no window is leaked.
-        asked?.let { it.setOnDismissListener(null); it.dismiss() }
-        asked = null
-        askedFor = null
+        catalogues.close()
         chordsAsked?.let { it.setOnDismissListener(null); it.dismiss() }
         chordsAsked = null
         super.onDestroy()
@@ -358,100 +351,6 @@ class SettingsActivity : Activity() {
             SiteCatalogues.Unit.YEARS -> R.plurals.catalogues_years
         }
         return resources.getQuantityString(plural, age.count, age.count)
-    }
-
-    /** The catalogues' job queued (the go-ahead with [meteredOk]) and followed, asking first to show notifications
-     * (the download's, with its bar). */
-    private fun downloadCatalogues(meteredOk: Boolean) {
-        askToNotify()
-        scope.launch {
-            val phone = phone() ?: return@launch
-            val job = withContext(Dispatchers.IO) { SiteCatalogues.queue(phone, meteredOk) }
-            if (job == null) {
-                say(getString(R.string.catalogues_queue_full))
-            } else {
-                follow(job.id)
-            }
-        }
-    }
-
-    /** The newest catalogues job's line (the first start's Download, the Journal's Try again, a tap before this screen
-     * was left), followed while it waits or runs, then its end ([ended]). */
-    private fun followCatalogues() {
-        scope.launch {
-            val phone = phone() ?: return@launch
-            val job = SiteCatalogues.newestOf(phone.queue.snapshot()) ?: return@launch
-            say(lineOf(phone, job))
-            if (!SiteCatalogues.over(job.state)) follow(job.id) else ended(phone, job)
-        }
-    }
-
-    /** Job [id] followed: its line ("Downloading · 31 of 52 MB") as it goes, then the date again and its end. */
-    private fun follow(id: Int) {
-        following?.cancel()
-        following = scope.launch {
-            val phone = phone() ?: return@launch
-            while (true) {
-                val job = phone.queue.job(id) ?: return@launch
-                say(lineOf(phone, job))
-                if (SiteCatalogues.over(job.state)) {
-                    showCatalogues()
-                    ended(phone, job)
-                    return@launch
-                }
-                delay(FOLLOW_MS)
-            }
-        }
-    }
-
-    /**
-     * [job] over: when it is the newest catalogues job and stopped at the metered step, its file named in kv
-     * `catalogues:asking`, the question, whoever queued it (SiteCatalogues.question), until it is answered, and only
-     * while the network is metered now (Caracole.metered: back on Wi-Fi, the next tap downloads).
-     */
-    private suspend fun ended(phone: Phone, job: Job) {
-        if (SiteCatalogues.newestOf(phone.queue.snapshot())?.id != job.id) return
-        val app = applicationContext
-        val (asking, metered) = withContext(Dispatchers.IO) {
-            guarded("the catalogues' question couldn't be read") {
-                phone.parts.database.read { db -> SiteCatalogues.asking(db.kvGet(CataloguesRunner.ASKING)) }
-            }
-                .getOrNull() to Caracole.metered(app)
-        }
-        val key = SiteCatalogues.keyOf(job.id, job.queuedAt)
-        SiteCatalogues.question(job.state, JobViews.line(job).tone, asking, key, settings.cataloguesAnswered, metered)
-            ?.let { askMetered(key, it) }
-    }
-
-    /** "52 MB on a metered network?": Download, the go-ahead; Not now (or Back) leaves the job's line, waiting for it.
-     * Either answer is kept ([Settings.cataloguesAnswered]) for job [key]; the window going without one (a rotation)
-     * leaves it to ask again. */
-    private fun askMetered(key: String, asking: SiteCatalogues.Asking) {
-        if (askedFor == key && asked?.isShowing == true) return
-        asked?.let { it.setOnDismissListener(null); it.dismiss() }
-        askedFor = key
-        asked = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.catalogues_asking_title, SiteCatalogues.size(asking.bytes)))
-            .setMessage(R.string.catalogues_asking_message)
-            .setPositiveButton(R.string.catalogues_asking_yes) { _, _ ->
-                settings.cataloguesAnswered = key
-                downloadCatalogues(meteredOk = true)
-            }
-            .setNegativeButton(R.string.catalogues_asking_no) { _, _ -> settings.cataloguesAnswered = key }
-            .setOnCancelListener { settings.cataloguesAnswered = key }
-            .setOnDismissListener {
-                asked = null
-                askedFor = null
-            }
-            .show()
-    }
-
-    /** [job]'s line as the Journal says it: queued, the jobs before it and the long job of the phone's own it waits
-     * behind ("Queued · after the sync (Updating the indexes · …)", JobViews.behind). */
-    private fun lineOf(phone: Phone, job: Job): String {
-        val jobs = phone.queue.snapshot()
-        val ahead = if (job.state == Job.QUEUED) jobs.count { it.active && it.id < job.id } else 0
-        return JobViews.line(job, ahead, behind = JobViews.behind(job, jobs)).text
     }
 
     /** What the catalogues' job says, under its button. */
@@ -624,9 +523,6 @@ class SettingsActivity : Activity() {
         /** The debug build's YouTube bench row's words (YouTubeBenchTest finds it by them). */
         const val YOUTUBE_BENCH = "YouTube bench"
         private const val PACKAGE = "io.github.danielhp95.caracole"
-
-        /** An extra: ask to show notifications as the screen opens (the first start's Download of the catalogues). */
-        const val ASK_TO_NOTIFY = "io.github.danielhp95.caracole.ASK_TO_NOTIFY"
 
         /** An extra: the card to open at; [COMPUTER] scrolls to the computer's and focuses its address. */
         const val CARD = "io.github.danielhp95.caracole.CARD"

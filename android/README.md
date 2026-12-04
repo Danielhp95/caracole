@@ -59,8 +59,11 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
        already there);
      - or copy the APK to the phone and open it there. Android asks you to allow installs from that app (Files,
        say) once.
-2. **Open it**: caracole, in the launcher. The first start opens Settings: type the computer's address there, tap
-   **Sync** under it or Sync at the end of the library page's tab row ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
+2. **Open it**: caracole, in the launcher. The first start opens the library, empty, with its Getting started card
+   (Download the site catalogues, Look up your first song, Sync with a computer); Settings no longer opens by itself.
+   Its Sync with a computer row (or ⋮ at the end of the tab row) opens Settings at its **Computer** card: type the
+   computer's address there, tap **Sync** under it or Sync at the end of the library page's tab row
+   ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
@@ -226,7 +229,8 @@ and the usual release, under an hour once yt-dlp has one:
 1. Run `caracole serve` where the phone can reach it, on the LAN or the tailnet:
    `caracole serve --address 0.0.0.0` (see docs/usage.md). It answers to any IP address. To use a name, add it
    with `--allow-host`.
-2. On the phone, open Settings (the first start opens it), at its **Computer** card. Type the address, for example
+2. On the phone, open Settings (⋮ at the end of the tab row, or the Getting started card's Sync with a computer),
+   at its **Computer** card. Type the address, for example
    `http://192.168.1.20:8737`. Without a scheme, `http://` is assumed. An IPv6 address goes in brackets when it
    has a port (`[fd7a:115c::1]:8737`); typed without them, the app adds them.
 3. Tap **Sync** (it opens the same sheet as the tab row's Sync, which compares first and says what went wrong:

@@ -283,6 +283,22 @@
      "removing": [
       5
      ],
+     "start": {
+      "done": {
+       "catalogues": false,
+       "computer": false
+      },
+      "go": {
+       "catalogues": "/app/catalogues",
+       "computer": "/app/settings?card=computer"
+      },
+      "size": null,
+      "steps": [
+       "catalogues",
+       "song",
+       "computer"
+      ]
+     },
      "transcribe": {
       "hears": false,
       "nothing": [],
@@ -452,7 +468,7 @@
     ]
    },
    "name": "chinese, sync None, badge Phone, app True",
-   "sha256": "f09da1ee4c306a53eefefb98ea8c473a3b4c45efcbd23c09864a0e16686cca0f"
+   "sha256": "d342963bc87e278801e4f7cc70ea9a76b2cbb171b34cd6ae3bbd2a790c0064da"
   },
   {
    "controls": {
@@ -524,6 +540,22 @@
      "removing": [
       5
      ],
+     "start": {
+      "done": {
+       "catalogues": false,
+       "computer": false
+      },
+      "go": {
+       "catalogues": "/app/catalogues",
+       "computer": "/app/settings?card=computer"
+      },
+      "size": null,
+      "steps": [
+       "catalogues",
+       "song",
+       "computer"
+      ]
+     },
      "transcribe": {
       "hears": false,
       "nothing": [],
@@ -693,7 +725,7 @@
     ]
    },
    "name": "chinese, sync sheet, badge Phone, app True",
-   "sha256": "a26bdc5f1f10afaf6adb2f880acb4f4dcf8b95afda9e0e5f8499d1de1aab1626"
+   "sha256": "9ea4fbb81c35dbc50ba8235d71da6c307700874b4328d7c0dc13154b37a17f1d"
   },
   {
    "controls": {
@@ -765,6 +797,22 @@
      "removing": [
       5
      ],
+     "start": {
+      "done": {
+       "catalogues": false,
+       "computer": false
+      },
+      "go": {
+       "catalogues": "/app/catalogues",
+       "computer": "/app/settings?card=computer"
+      },
+      "size": null,
+      "steps": [
+       "catalogues",
+       "song",
+       "computer"
+      ]
+     },
      "transcribe": {
       "hears": false,
       "nothing": [],
@@ -934,7 +982,7 @@
     ]
    },
    "name": "chinese, sync sheet, badge None, app False",
-   "sha256": "fbdb80b74b104bf3d324864a0511018324290ed08ce39cbf757cfb895506ba19"
+   "sha256": "6e2f08aa7388195472b82f47bc184ce4e811329c9138130ab6d9fc687454f840"
   },
   {
    "controls": {
@@ -1006,6 +1054,22 @@
      "removing": [
       5
      ],
+     "start": {
+      "done": {
+       "catalogues": false,
+       "computer": false
+      },
+      "go": {
+       "catalogues": "/app/catalogues",
+       "computer": "/app/settings?card=computer"
+      },
+      "size": null,
+      "steps": [
+       "catalogues",
+       "song",
+       "computer"
+      ]
+     },
      "transcribe": {
       "hears": false,
       "nothing": [],
@@ -1175,7 +1239,7 @@
     ]
    },
    "name": "chinese, sync tab, badge None, app False",
-   "sha256": "bde0aeb658d835f93dc3b97cd1261a2bd310d48ba5601b1cac5852fc1ad0fae6"
+   "sha256": "17746e1cb287db79c10544d07f46187524ce6a5afe632c9375bacfbd56766197"
   },
   {
    "controls": {
@@ -2082,7 +2146,23 @@
    ],
    "removing": [
     5
-   ]
+   ],
+   "start": {
+    "done": {
+     "catalogues": false,
+     "computer": false
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   }
   },
   "member": {
    "active": 2,
@@ -2110,6 +2190,22 @@
    "removing": [
     5
    ],
+   "start": {
+    "done": {
+     "catalogues": false,
+     "computer": false
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   },
    "transcribe": {
     "hears": false,
     "nothing": [],
@@ -2127,6 +2223,88 @@
    }
   }
  },
+ "start": [
+  {
+   "catalogues": false,
+   "computer": false,
+   "start": {
+    "done": {
+     "catalogues": false,
+     "computer": false
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   }
+  },
+  {
+   "catalogues": false,
+   "computer": true,
+   "start": {
+    "done": {
+     "catalogues": false,
+     "computer": true
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   }
+  },
+  {
+   "catalogues": true,
+   "computer": false,
+   "start": {
+    "done": {
+     "catalogues": true,
+     "computer": false
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   }
+  },
+  {
+   "catalogues": true,
+   "computer": true,
+   "start": {
+    "done": {
+     "catalogues": true,
+     "computer": true
+    },
+    "go": {
+     "catalogues": "/app/catalogues",
+     "computer": "/app/settings?card=computer"
+    },
+    "size": null,
+    "steps": [
+     "catalogues",
+     "song",
+     "computer"
+    ]
+   }
+  }
+ ],
  "style_hash": "'sha256-cxQye72/p9/wwwN2XEn4RgP+yRgUwm5fKOvrKq38Sis='",
  "transcribe_problem": "No lyrics site has its words. The computer hears them from its own audio of this song.",
  "youtube_problem": "YouTube isn't on the phone"

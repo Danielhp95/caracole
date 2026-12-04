@@ -418,8 +418,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
   go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
-  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and first-start offer are native
-  (`SiteCatalogues`), the shared library page untouched.
+  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and the library's Getting started card
+  ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
+  page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
+  every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
 - `core.models` (core/models/), the chord models on core.catalogues' code (`download(gzip = false)`, exact sizes;
   `CatalogueSource.Api`'s `tag`): `ModelFiles.carried()`, models.json's `Pins` or null (on the classpath of the
   debug build's `:ml` alone, as BTC's graph: `:core` ships neither; its tests read both), the one probe of a build

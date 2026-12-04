@@ -2,7 +2,6 @@ package io.github.danielhp95.caracole
 
 import io.github.danielhp95.caracole.SiteCatalogues.Age
 import io.github.danielhp95.caracole.SiteCatalogues.Asking
-import io.github.danielhp95.caracole.SiteCatalogues.FirstStart
 import io.github.danielhp95.caracole.SiteCatalogues.Fresh
 import io.github.danielhp95.caracole.SiteCatalogues.Source
 import io.github.danielhp95.caracole.SiteCatalogues.Unit.DAYS
@@ -97,25 +96,6 @@ class SiteCataloguesTest {
         assertEquals(Age(MONTHS, 11), SiteCatalogues.age(now.minusSeconds(364L * 86_400), now))
         assertEquals(Age(YEARS, 1), age("2025-11-24T11:00:00Z"))
         assertEquals(Age(YEARS, 3), age("2023-10-01T11:00:00Z"))
-    }
-
-    @Test
-    fun theFirstStartOffersThemOnceToAPhoneWithNoComputerAndNoIndex() {
-        val none = { false }
-        assertEquals(FirstStart.OFFER, SiteCatalogues.firstStart(server = "", offered = null, holdsIndex = none))
-        assertEquals(FirstStart.OFFER, SiteCatalogues.firstStart(server = "   ", offered = null, holdsIndex = none))
-        // An index there already: nothing offered, and decided for good, so no later start looks again.
-        assertEquals(FirstStart.DECIDED, SiteCatalogues.firstStart(server = "", offered = null, holdsIndex = { true }))
-    }
-
-    @Test
-    fun aStartWithAComputerOrAfterTheOfferCountsNothing() {
-        // The index is looked at only when nothing cheaper has decided: a computer set, or offered (or decided) before.
-        val counted = { error("the index was looked at") }
-        assertEquals(FirstStart.NOTHING, SiteCatalogues.firstStart(server = "http://192.168.1.20:8737", offered = null,
-                                                                   holdsIndex = counted))
-        assertEquals(FirstStart.NOTHING, SiteCatalogues.firstStart(server = "", offered = "2026-11-24T12:00:00Z",
-                                                                   holdsIndex = counted))
     }
 
     @Test

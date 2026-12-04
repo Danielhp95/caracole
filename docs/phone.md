@@ -26,8 +26,8 @@ library's name is the page's title (the computer's, once a sync gave it).
 
 If you have no computer to sync with, search still works. Settings › **Download the site
 catalogues** fetches every site's index, about 80 MB to download and several times that on the
-phone once it is unpacked. The first time you open the app with no computer set, it offers the
-same download. On mobile data it asks first.
+phone once it is unpacked. The library's Getting started card, on an empty library, has the
+same download as its first row. On mobile data it asks first.
 
 The catalogues are made on the author's computer and published once a week, so a download is
 usually a week old at most. Settings shows the date of the ones you have. Tap again to
