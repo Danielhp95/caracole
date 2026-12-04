@@ -74,3 +74,23 @@ def test_list_names_the_gates_of_what_changed_since_main_committed_or_not(tmp_pa
     monkeypatch.chdir(tmp_path)
     assert gates.main(["--list"]) == 0
     assert capsys.readouterr().out == "2 paths changed since main; gates: pytest, e2e, flake\n"
+
+
+def test_every_gate_is_every_one_but_those_another_supersedes():
+    assert [gate.name for gate in gates.every()] == ["pytest", "gradle-ml", "e2e", "release", "autochords", "flake"]
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git (the package build's sandbox has none)")
+def test_all_names_every_gate_even_with_nothing_changed(tmp_path, monkeypatch, capsys):
+    subprocess.run(("git", "init", "-q", "-b", "main"), cwd=tmp_path, check=True)
+    subprocess.run(("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base"),
+                   cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    assert gates.main(["--all", "--list"]) == 0
+    assert capsys.readouterr().out == (
+        "0 paths changed since main; gates: pytest, gradle-ml, e2e, release, autochords, flake\n")
+
+
+def test_all_and_only_are_not_asked_together(capsys):
+    with pytest.raises(SystemExit):
+        gates.main(["--all", "--only", "pytest"])

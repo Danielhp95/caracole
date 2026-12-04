@@ -133,13 +133,16 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
 #### The phone agrees with the computer to the byte
 
 tests/conformance/ is the corpus between the two (its README): `data/caracole/` the phone's runtime data (a resource
-root of `:core`), `vectors/` what the Kotlin tests compare with, both written by `tests/test_conformance_*.py` through
-helpers/corpus.py.
+root of `:core`), `vectors/` what the Kotlin tests compare with, both written by `tests/test_conformance_*.py`,
+tests/test_corpus_helpers.py and tests/test_scenario_helper.py through helpers/corpus.py (its `GENERATORS`: a test
+fails when another test file calls `check`).
 
 - What the Kotlin side ports, Python states as data in the conformance corpus
   (docs/superpowers/specs/2026-11-03-conformance-corpus.md): each `tests/test_conformance_<area>.py` builds its file
   and `helpers.corpus.check`s it against the committed one. Never edit one by hand; regenerate:
-  `CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py`.
+  `CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py` (one process: two generators read a file another writes, so it stays off
+  the workers; and as they run before its writer, a change to `vectors/search/fixtures/` or `data/caracole/page/icon.json`
+  needs the command twice).
 - A change to normalize, search, peer_sync, the schema, library_assets, status.py or outcome.py regenerates the corpus
   in the same commit, and `nix develop ./android -c gradle -p android test` passes before it merges. When a Kotlin
   test breaks on it, the change doesn't merge: it is conformance drift, the Kotlin side's to follow first (the drift
@@ -226,8 +229,10 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 ### Before a change is done
 
 `python3 -m tests.helpers.gates` (from the root, no nix shell) runs the gates below that the change needs since main,
-at once, and says each one's exit and seconds; `--list` names them and stops. Its `GATES` hold each one's paths;
-those that build android/ run one after another (one Gradle project), the rest beside them.
+at once, and says each one's exit and seconds; `--list` names them and stops; `--all` runs every gate whatever the
+change (a release's checks: on main nothing differs from main), the ml shell's Gradle test in the plain one's place.
+Its `GATES` hold each one's paths; those that build android/ run one after another (one Gradle project), the rest
+beside them.
 
 ```
 nix develop -c pytest -q
@@ -315,6 +320,12 @@ nix flake check                    # when what the package is built from or nix/
   port) while it installs and runs, and starts that emulator if it isn't up (each read-only, so several run on the one
   AVD). It builds `--ml`, `--models`, `--data` and the corpus's `autochords` area in the `ml` shell (the debug build
   with `:ml`), every other run in the default one.
+- **The device set**, a release's: `android/scripts/device-set.py [--jobs N] [CLASS...]` (no nix shell) runs every
+  class of app/src/androidTest the default build runs, its `SET` (each class's needs and last measured seconds; its
+  `LEFT_OUT` the others, each with its reason, which tests/test_device_set.py holds complete), building once and then
+  one `device-test.sh --no-build` a free pool emulator, the classes shared out longest first; one line a class at the
+  end, a failure naming its log. It starts the adb server itself and stops it once every run has ended, and passes an
+  interrupt to every run.
 - **Leave nothing running**, the owner's rule of 2026-11-27: "Ensure that emulators are properly killed when using them
   for testing or development. same thing for gradle biuld and adb servers."
   - device-test.sh stops, as it ends on any path (a pass, a failure, an interrupt, a reader gone: an EXIT trap that

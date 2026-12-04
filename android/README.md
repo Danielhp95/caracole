@@ -118,11 +118,15 @@ phone. Its library goes with it; F-Droid's caracole keeps its own.
 A release is a signed APK in the F-Droid repository at `docs/fdroid/`, which GitHub Pages serves from `main`'s
 `docs/` at https://danielhp95.github.io/caracole/fdroid/repo.
 
+Its checks, on the commit it is built from: every gate at once, `python3 -m tests.helpers.gates --all` (from the
+root, no nix shell: the root AGENTS.md, "Before a change is done"), and the device set, `android/scripts/device-set.py`
+([Try it on an emulator](#try-it-on-an-emulator)), then `android/scripts/stop-all.sh --gradle`.
+
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`: F-Droid offers an APK as an update only when
    its `versionCode` is higher. caracole has one version on both sides: raise pyproject.toml's `version` and
    `src/caracole/__init__.py`'s `__version__` and :core's `SyncEngine.CARACOLE` to the same `versionName` in the same commit (tests/test_version.py
    holds the three equal), so the computer's pages and `caracole --version` say it too, and regenerate the
-   conformance corpus (`CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py`), whose
+   conformance corpus (`CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py`), whose
    headers and page data name it.
 2. Build it signed. `~/.gradle/gradle.properties`, outside the repository, names the release key:
 
@@ -539,6 +543,19 @@ can still be killed.
                                                           # PhoneEndToEndTest, each against a computer of its own
     android/scripts/device-test.sh LocalServerTest NoSitesTest SyncSheetTest=/tmp/lib   # classes, one a computer
     android/scripts/device-test.sh --ml --tcpdump /tmp/ml.pcap NoTelemetryTest   # the chord models (below), captured
+
+A release's device tests are one command, `android/scripts/device-set.py`: every class of `app/src/androidTest` the
+default build runs (its `SET`, with what each needs: a computer of its own, the fake sites of `lookups`; the others
+are its `LEFT_OUT`, each with the command that runs it, and a test fails when a new class is in neither). It builds
+once, then runs one `device-test.sh --no-build` on each free emulator of the pool, at most `--jobs N` (the pool's size
+by default; `--jobs 1` is one emulator), the classes shared out by their last measured times, longest first; each
+run's log is `job-<k>.log` in `--out DIR` (a new folder by default), and the end says one line a class and the wall
+time, a failure naming its emulator and log. `--list` shows the sharing-out; `CLASS...` runs those alone. It starts
+the adb server itself before the runs and stops it after the last, and an interrupt reaches every run, which stops
+what it started.
+
+    android/scripts/device-set.py                         # the whole set over the pool's free emulators
+    android/scripts/device-set.py --jobs 1 ShareTest PrintTest
 
 ## Lookups on the phone
 
