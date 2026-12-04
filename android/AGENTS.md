@@ -48,7 +48,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
-  (`NotNowReceiver`); its words, Settings'
+  (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
+  its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
   last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its

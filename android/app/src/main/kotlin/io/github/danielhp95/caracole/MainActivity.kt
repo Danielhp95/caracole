@@ -112,6 +112,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) Answered.cancel(this, intent)  // opened by a notification's button
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // Dark icons over the light theme's page until the page shown says its own colour ([pageTop]).
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
@@ -225,6 +226,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        Answered.cancel(this, intent)
         val page = SharedLink.shown(intent.getStringExtra(SharedLink.PAGE))
         val sheet = intent.getStringExtra(LibraryAt.EXTRA)
         when {

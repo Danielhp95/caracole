@@ -207,6 +207,24 @@ class ShareTest {
         }
     }
 
+    /** A share's Open the song, and the conflicts' Choose, take their notification away (Answered): Android does so
+     * for a tap of its body alone. */
+    @Test fun aNotificationsButtonPressedTakesItAway() {
+        val song = add("Share Test", "Opened From The Shade")
+        ActivityScenario.launch(MainActivity::class.java).use {
+            Notifications.shared(context, Notifications.SHARED, ShareAnswer("Filed in Share Test - Opened From The Shade",
+                                                                            "x.gp5", song.id))
+            waitFor("the share's notification", 10) { shared().singleOrNull() }
+            shared().single().notification.actions.single { it.title.toString() == "Open the song" }.actionIntent.send()
+            waitFor("Open the song taking it away", 10) { if (shared().isEmpty()) true else null }
+            Notifications.conflictsLeft(context, 1, true, listOf("Share Test - Opened From The Shade"))
+            fun conflicts() = manager.activeNotifications.filter { it.id == Notifications.CONFLICTS }
+            waitFor("the conflicts' notification", 10) { conflicts().singleOrNull() }
+            conflicts().single().notification.actions.single { it.title.toString() == "Choose" }.actionIntent.send()
+            waitFor("Choose taking it away", 10) { if (conflicts().isEmpty()) true else null }
+        }
+    }
+
     @Test fun caracoleIsOfferedForFilesAndMixedSharesNeverForATextOrAView() {
         val share = ComponentName(context, ShareActivity::class.java)
         fun offered(intent: Intent): Boolean = context.packageManager
