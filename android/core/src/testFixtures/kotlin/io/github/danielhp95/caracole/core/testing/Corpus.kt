@@ -31,7 +31,8 @@ object Corpus {
     fun text(name: String): String {
         val stream = open(name) ?: throw AssertionError(
             "the conformance vector $name is missing (caracole.conformance=${System.getProperty("caracole.conformance")}): " +
-                "regenerate it with CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py",
+                "regenerate it with CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py " +
+                "tests/test_corpus_helpers.py tests/test_scenario_helper.py",
         )
         return stream.use { it.readBytes().toString(Charsets.UTF_8) }
     }
