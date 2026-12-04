@@ -20,8 +20,8 @@ from caracole.viewer.theory import Key, parse_chord
 from caracole.viewer.winds import FLUTE, RECORDER, chord_notes, chord_steps, fingerings, scale_notes, whistle_fingerings, whistle_note
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import viewer as open_viewer, written
-from test_viewer_instruments_page import SETTINGS, choose, strip
+from helpers.viewer_pages import show, viewer as open_viewer, written
+from test_viewer_instruments_page import choose, settings, strip
 from test_viewer_necks import reload
 
 pytestmark = CHROMIUM_MARKS
@@ -82,14 +82,14 @@ def open_rail(b: Browser, name: str) -> None:
 # --- the harmonica: the harps for the song, under the key line -----------------------------------------------------
 
 
-def test_the_settings_offer_the_harmonica_the_flute_and_the_recorder(tmp_path):
+def test_sheet_for_offers_the_harmonica_the_flute_and_the_recorder(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
         b.click("#more")
-        seen = b.js(SETTINGS)
+        seen = settings(b)
         choose(b, "Recorder")
-        recorder = b.js(SETTINGS)
+        recorder = settings(b)
     assert [c[0] for c in seen["chips"]][5:8] == ["Harmonica", "Flute", "Recorder"]
-    assert recorder["hash"] == "#inst=recorder" and not recorder["capo"] and "octave above" in recorder["hint"]
+    assert recorder["hash"] == "#inst=recorder" and not recorder["capo"]
 
 
 def test_the_harmonica_line_names_the_harps_for_the_song_and_follows_the_key(tmp_path):
@@ -101,9 +101,9 @@ def test_the_harmonica_line_names_the_harps_for_the_song_and_follows_the_key(tmp
         b.click("#t-up")
         up = b.js(FACTS)
     assert [name for name, _ in guitar] == ["tuning", "capo", "key"]
-    assert here == [["key", "G · from the sheet"], ["inst", "G harp (1st position) · C harp (2nd)"]]
+    assert here == [["key", "G"], ["inst", "G harp (1st position) · C harp (2nd)"]]
     assert here[1][1] == harps_of(harp.header_line(G, chords_in(G, CHORDS)))
-    assert up == [["key", "A (+2) · from the sheet"], ["inst", "A harp (1st position) · D harp (2nd)"]]
+    assert up == [["key", "A (+2)"], ["inst", "A harp (1st position) · D harp (2nd)"]]
 
 
 def test_with_a_capo_the_harmonica_plays_the_key_the_song_sounds_in(tmp_path):
@@ -112,7 +112,7 @@ def test_with_a_capo_the_harmonica_plays_the_key_the_song_sounds_in(tmp_path):
         names = b.js("[...document.querySelectorAll('#sheet .c')].map((c) => c.textContent)")
     sounding = Key(6, "aeolian")  # F#m
     assert names == ["F#m", "D", "A", "E"]
-    assert facts == [["key", "F#m · from the sheet"],
+    assert facts == [["key", "F#m"],
                      ["inst", harps_of(harp.header_line(sounding, chords_in(sounding, names)))]]
     assert facts[1][1] == "E harp (3rd position, dorian) · D harp (5th, phrygian) · A harp (4th, aeolian)"
 
@@ -127,8 +127,8 @@ BARE = "[...document.querySelectorAll('#strip svg.hp')].map((s) => [s.dataset.ki
 
 
 def harp_tapped(b: Browser, offset: int) -> None:
-    """The Harmonica tab shown, and the harp ``offset`` semitones above the tonic tapped on its circle."""
-    b.js("document.querySelector('#necks [role=tab][data-tab=harmonica]').click()")
+    """The Harmonica pane shown, and the harp ``offset`` semitones above the tonic tapped on its circle."""
+    show(b, "harmonica")
     assert b.wait("document.querySelector('#necks .hw-harp') !== null")
     b.js(f"document.querySelector('#necks .hw-harp[data-offset=\"{offset}\"]')"
          ".dispatchEvent(new MouseEvent('click', {bubbles: true}))")
@@ -210,14 +210,14 @@ def test_the_flute_tab_fingers_the_keys_scale_and_each_chords_notes(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
         open_rail(b, "Flute")
         letters = b.js(RAIL)
-        tabs = b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+        tabs = tabs_of(b)
         b.js("document.querySelector('[data-wind-chip=\"names-solfege\"]').click()")
         solfege = b.js(RAIL)
         focused = b.js("document.activeElement.dataset.windChip")
         reload(b)
         assert b.wait("document.querySelector('#necks .inst-panel') !== null")
         kept = b.js(RAIL)
-    assert tabs == ["Flute", "Harmonica", "Harmony"]
+    assert tabs == ["Flute", "Flute", "Harmony"]
     assert letters["chips"] == [["A–G", "true"], ["Do–Si", "false"]]
     assert letters["title"] == ["G scale"]
     assert [[n, f] for n, f, _ in letters["scale"]] == fingered(FLUTE, scale_notes(G))
@@ -300,10 +300,10 @@ def test_a_songbooks_song_on_the_flute_reads_the_one_block_of_fingerings(tmp_pat
         facts = b.js(FACTS)
         choose(b, "Harmonica")
         line = b.js(FACTS)
-    assert facts == [["key", "F#m · from the sheet"]] and found["title"] == ["F#m scale"]
+    assert facts == [["key", "F#m"]] and found["title"] == ["F#m scale"]
     assert [[n, f] for n, f, _ in found["scale"]] == fingered(FLUTE, scale_notes(Key(6, "aeolian")))
     harps = harp.header_line(Key(6, "aeolian"), chords_in(Key(6, "aeolian"), ["F#m", "D", "A", "E"]))
-    assert line == [["key", "F#m · from the sheet"], ["inst", harps_of(harps)]]
+    assert line == [["key", "F#m"], ["inst", harps_of(harps)]]
     assert json.dumps(found)  # drawn, from the songbook's one block
 
 
@@ -317,7 +317,9 @@ def whistled(bottom: int, notes: list[int]) -> list[list]:
 
 
 def tabs_of(b: Browser) -> list[str]:
-    return b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+    """Sheet for's and Showing's words, then the last of Showing's entries."""
+    return b.js("""[...[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
+      [...document.getElementById('necks-showing').options].pop().textContent]""")
 
 
 def test_the_whistle_tab_fingers_the_keys_scale_on_six_holes(tmp_path):
@@ -327,7 +329,7 @@ def test_the_whistle_tab_fingers_the_keys_scale_on_six_holes(tmp_path):
         seen = b.js(RAIL)
         holes = b.js("[...document.querySelectorAll('#necks .inst-panel .wd-part svg.wd')].map((s) =>"
                      " [s.querySelectorAll('.wd-key').length, s.querySelector('.wd-over') ? s.querySelector('.wd-over').textContent : null])")
-    assert tabs == ["Whistle", "Harmonica", "Harmony"]
+    assert tabs == ["Tin whistle", "Tin whistle", "Harmony"]
     assert [[n, f] for n, f, _ in seen["scale"]] == [[79, "xxxooo"], [81, "xxoooo"], [83, "xooooo"], [84, "oxxooo"],
                                                      [86, "oxxxxx+"], [88, "xxxxxo+"], [90, "xxxxoo+"], [91, "xxxooo+"]]
     assert [n for n, _ in holes] == [6] * 8
@@ -394,18 +396,17 @@ NO_SCALE = """[document.querySelectorAll('#necks .wd-part').length,
   document.querySelector('#necks .inst-panel .hint').textContent]"""
 
 
-@pytest.mark.parametrize(("inst", "tab"), [("whistle", "Whistle"), ("flute", "Flute")])
-def test_a_sheet_with_no_key_draws_a_winds_tab_with_no_scale_and_each_chords_notes(tmp_path, monkeypatch, inst, tab):
+@pytest.mark.parametrize(("inst", "tab"), [("whistle", "Tin whistle"), ("flute", "Flute")])
+def test_a_sheet_with_no_key_draws_a_winds_pane_with_no_scale_and_each_chords_notes(tmp_path, monkeypatch, inst, tab):
     from caracole.viewer import page
 
     monkeypatch.setattr(page, "estimate_key", lambda chords: None)
     with open_viewer(tmp_path, written(tmp_path, KEYLESS) + "#inst=" + inst, **DESKTOP) as b:
         tabs = tabs_of(b)
         seen = b.js(NO_SCALE)
-        b.js("document.querySelector('#necks [role=tab][data-tab=harmonica]').click()")
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmonica'")
+        show(b, "harmonica")
         none = b.js("document.querySelector('#necks .hw-none') !== null")
-    assert tabs == [tab, "Harmonica"]
+    assert tabs == [tab, tab, "Handpan"]  # Showing's last entry the last instrument: no Harmony
     assert seen == [0, [["G", 3], ["C", 3], ["D7", 4]], False, "No key, so no scale to finger."] and none
 
 

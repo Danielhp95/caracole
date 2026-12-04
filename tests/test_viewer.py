@@ -284,7 +284,7 @@ ARTIST_LOOK = """(() => {
   const muted = getComputedStyle(document.querySelector(".facts")).color;
   return { width: box.width, height: box.height, colour: style.color, muted, line: style.textDecorationLine,
            lineHeight: parseFloat(getComputedStyle(line).lineHeight), tall: line.getBoundingClientRect().height,
-           gap: document.querySelector(".facts").getBoundingClientRect().top - document.querySelector("h1")
+           gap: document.querySelector(".facts").getBoundingClientRect().top - document.querySelector(".title-row")
              .getBoundingClientRect().bottom,
            sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
 })()"""
@@ -319,7 +319,8 @@ def test_the_artists_name_reads_as_before_and_shows_it_is_a_link_under_the_point
     assert look["width"] >= 44 and look["height"] >= 44, look
     lines = round(look["tall"] / look["lineHeight"])
     assert look["tall"] == pytest.approx(lines * look["lineHeight"], abs=1) and lines == (1 if artist == "U2" else 2)
-    assert look["gap"] == pytest.approx(2 + look["tall"] + 10, abs=1)  # its margin, its line(s), the facts' margin
+    # its margin, its line(s), the facts' margin: under the title's row, the title beside ‹ in it
+    assert look["gap"] == pytest.approx(2 + look["tall"] + 10, abs=1)
     assert not look["sideways"]
     assert hovered["line"] == "underline" and hovered["colour"] != look["muted"], hovered
     assert focused["line"] == "underline" and rings == ["none", "solid"], (focused, rings)  # round the name alone
@@ -346,15 +347,14 @@ def test_then_a_key_estimated_from_the_chords():
 
 def test_with_a_capo_the_key_line_says_the_shapes_the_capo_and_the_key_it_sounds_in():
     # "Key Em · Capo 2" read as the song's key; Em is the shapes', and the song sounds in F#m. The Capo line says the
-    # capo, the Key line the shapes and the sound.
-    assert facts_of(build_viewer(WALL)) == {
-        "tuning": "E A D G B E", "capo": "2",
-        "key": '<b>Em</b> shapes · sounds <b>F#m</b> · <span class="from">key guessed from the chords</span>',
-    }
-    assert facts_of(build_viewer(UG_CHO)) == {
-        "tuning": "E A D G B E", "capo": "2",
-        "key": '<b>G</b> shapes · sounds <b>A</b> · <span class="from">key from the sheet</span>',
-    }
+    # capo, the Key line the shapes and the sound; where the key came from is the key list's to say (#key-from, drawn
+    # from the data's "from": test_viewer_key_list.py), never the head's.
+    wall, ug = build_viewer(WALL), build_viewer(UG_CHO)
+    assert facts_of(wall) == {"tuning": "E A D G B E", "capo": "2", "key": "<b>Em</b> shapes · sounds <b>F#m</b>"}
+    assert facts_of(ug) == {"tuning": "E A D G B E", "capo": "2", "key": "<b>G</b> shapes · sounds <b>A</b>"}
+    assert data_of(wall)["key"]["from"] == "guessed from the chords" and data_of(ug)["key"]["from"] == "from the sheet"
+    for html in (wall, ug):
+        assert 'class="from"' not in html and '<p class="hint" id="key-from" hidden></p>' in html
 
 
 def test_a_tabs_key_that_names_the_sound_is_not_taken_for_the_shapes():
@@ -419,8 +419,9 @@ def test_a_chord_legends_lines_are_marked_so_the_script_leaves_their_chords_as_w
 
 
 def test_without_a_capo_the_key_line_names_the_key():
-    assert facts_of(build_viewer(MINOR)) == {
-        "tuning": "E A D G B E", "capo": "none", "key": '<b>Cm</b> · <span class="from">from the sheet</span>'}
+    minor = build_viewer(MINOR)
+    assert facts_of(minor) == {"tuning": "E A D G B E", "capo": "none", "key": "<b>Cm</b>"}
+    assert data_of(minor)["key"]["from"] == "from the sheet"  # the key list's #key-from says it, not the head
     # chords with no key: no Key line; no chords: the Capo line alone, where the sheet names one, else no facts
     assert facts_of(build_viewer("{title: T}\n{artist: A}\n{capo: 3}\n[Xq]Only words\n")) == {
         "tuning": "E A D G B E", "capo": "3"}
@@ -656,7 +657,7 @@ def test_transposing_renames_every_chord(tmp_path):
     assert chord_texts(dom) == {"0": "A", "1": "E", "2": "F#m", "3": "D", "4": "A/C#", "5": "Bm", "6": "G"}
     # The sheet has capo 2: the Capo line says it, the Key line the shapes and the sound, moved.
     assert "<dt>Capo</dt><dd>2</dd>" in dom
-    assert '<dd><b>A</b> shapes (+2) · sounds <b>B</b> · <span class="from">key from the sheet</span></dd>' in dom
+    assert "<dd><b>A</b> shapes (+2) · sounds <b>B</b></dd>" in dom and 'class="from"' not in dom
     dom = dump_dom(build_viewer(UG_CHO), tmp_path, "#t=-4")  # down to Eb: flats
     assert chord_texts(dom)["2"] == "Cm" and chord_texts(dom)["0"] == "Eb"
 
@@ -668,7 +669,7 @@ def test_a_capo_shows_the_shapes_to_play(tmp_path):
     assert "<dt>Capo</dt><dd>3</dd>" in dom
     # The chords you see two up from the sheet's G: the move is the shapes', as the bar's "capo 3 · +2" (the sound
     # moved three)
-    assert '<dd><b>A</b> shapes (+2) · sounds <b>C</b> · <span class="from">key from the sheet</span></dd>' in dom
+    assert "<dd><b>A</b> shapes (+2) · sounds <b>C</b></dd>" in dom and 'class="from"' not in dom
 
 
 @in_chromium
@@ -676,19 +677,23 @@ def test_a_capo_may_come_off(tmp_path):
     out = run_in_page(build_viewer(UG_CHO), tmp_path, """
       const chips = [...document.querySelectorAll("#capo .chip")].map((b) => b.textContent);
       [...document.querySelectorAll("#capo .chip")][0].click();
-      out = [chips, q('#sheet .c[data-c="0"]').textContent, FACTS];
+      const facts = FACTS;
+      q("#key-now").click();
+      out = [chips, q('#sheet .c[data-c="0"]').textContent, facts, q("#key-from").textContent];
     """.replace("FACTS", FACTS), "#t=-2")  # G shapes with capo 2, down two: F shapes, sounding G
-    chips, chord, facts = out
+    chips, chord, facts, said = out
     assert chips == ["No capoG shapes", "Capo 3E shapes"]
-    # The chords as written again (G shapes, no capo, sounding G): nothing moved them
-    assert chord == "G" and facts == [["tuning", "E A D G B E"], ["capo", "none"], ["key", "G · from the sheet"]]
+    # The chords as written again (G shapes, no capo, sounding G): nothing moved them; where the key came from is
+    # the key list's line
+    assert chord == "G" and facts == [["tuning", "E A D G B E"], ["capo", "none"], ["key", "G"]]
+    assert said == "The sheet's key G, from the sheet"
 
 
 @in_chromium
 def test_every_song_has_a_capo_to_move(tmp_path):
     # Em shapes are open already, so no fret is suggested; the capo moves all the same, the chords
     # show the shapes to play with it, and the song keeps sounding in F#m.
-    shown, offered, off, four, back = run_in_page(build_viewer(WALL), tmp_path, """
+    out = run_in_page(build_viewer(WALL), tmp_path, """
       const look = () => [q('#sheet .c[data-c="0"]').textContent, q("#key-full").textContent,
                           q("#capo-at").textContent, location.hash];
       q("#more").click();
@@ -701,12 +706,15 @@ def test_every_song_has_a_capo_to_move(tmp_path):
       for (let i = 0; i < 4; i++) q("#capo-up").click();
       const four = look().concat([q("#mode-hint").textContent]);
       q("#reset-capo").click();
-      out = [shown, offered, off, four, look()];
+      q("#key-now").click();
+      out = [shown, offered, off, four, look(), q("#key-from").textContent];
     """.replace("FACTS", FACTS))
+    shown, offered, off, four, back, said = out
     assert shown and offered == 0
-    # The chords you see moved as the capo did, two frets either way
+    # The chords you see moved as the capo did, two frets either way; where the key came from is the key list's line
     assert off == ["F#m7", "Key F#m · no capo · +2", "0", "#capo=0",
-                   [["tuning", "E A D G B E"], ["capo", "none"], ["key", "F#m (+2) · guessed from the chords"]]]
+                   [["tuning", "E A D G B E"], ["capo", "none"], ["key", "F#m (+2)"]]]
+    assert said == "The sheet's key Em, guessed from the chords"
     assert four == ["Dm7", "Dm shapes (−2) · capo 4 · sounds F#m", "4", "#capo=4", "natural minor"]
     assert back == ["Em7", "Em shapes · capo 2 · sounds F#m", "2", ""]
 
@@ -929,7 +937,7 @@ def test_the_address_keeps_the_text_size(tmp_path):
     # As fs=, read back on a reload, so the page keeps it where it has no storage (a server's
     # sandbox); the usual size leaves the address alone.
     hashes = run_in_page(build_viewer(UG_CHO), tmp_path, """
-      q("#size").click();
+      q("#more").click();  // the settings' Text line
       q("#bigger").click();
       const bigger = [location.hash, getComputedStyle(q("#sheet")).fontSize];
       q("#smaller").click();

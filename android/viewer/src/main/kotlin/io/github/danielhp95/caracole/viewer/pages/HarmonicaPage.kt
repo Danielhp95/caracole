@@ -117,7 +117,7 @@ object HarmonicaPage {
         val article = if (readable) tabHtml(tab, data) else rawHtml(text)
         val placed = readable && tab.rows().any { it.trusted && !it.lyric.isNullOrEmpty() }
         val body = StringBuilder()
-            .append("<aside class=\"necks\" id=\"necks\" hidden aria-label=\"Chord necks\"></aside>\n")
+            .append("<aside class=\"necks\" id=\"necks\" hidden aria-label=\"Instruments\"></aside>\n")
             .append("<div class=\"page\">\n")
             .append(head)
             .append(article)
@@ -274,10 +274,9 @@ object HarmonicaPage {
         }
         val named = title.ifEmpty { "Untitled" }
         val readable = tab.readable
-        return "<header class=\"head\">\n" + link +
-            "<h1${SheetPage.zhAttr(named, names)}>${PyText.escape(named)}</h1>\n" +
-            SheetPage.artistLine(artist, names) +
-            PageConstants.VERSIONS +
+        return "<header class=\"head\">\n<div class=\"title-row\">" + link +
+            "<h1${SheetPage.zhAttr(named, names)}>${PyText.escape(named)}</h1></div>\n" +
+            SheetPage.byline(artist, names) +
             (if (readable) harpLines(choice) else
                 "<p class=\"facts\" id=\"facts\">Harmonica tab, as written. We can't read its notation.</p>\n") +
             (if (readable) readAs(tab.reading, facts) else "") +
@@ -301,7 +300,9 @@ object HarmonicaPage {
         if (choice.why == "record" && choice.named != null && choice.named != choice.harp) {
             bits += "the tab says ${Harp.HARP_KEYS[choice.named]} harp"
         }
-        var html = "<p class=\"facts\" id=\"facts\">${bits.joinToString(" · ")}</p>\n"
+        // each a span.fact, " · " before each but the first in a span.sep (viewer.css: a dot only between two on a line)
+        var html = "<p class=\"facts\" id=\"facts\"><span class=\"fact\">${bits[0]}</span>" +
+            bits.drop(1).joinToString("") { "<span class=\"fact\"><span class=\"sep\"> · </span>$it</span>" } + "</p>\n"
         if (choice.why == "record" && choice.fits.size > 1) {
             val best = choice.fits[0]
             val runner = choice.fits[1]
@@ -419,26 +420,34 @@ object HarmonicaPage {
     private fun rowHtml(row: Row, data: Data): String {
         val groups = data.groups!!
         val first = groups.size
-        val line = if (row.lyric == null) {
+        val line: String
+        val last: String
+        if (row.lyric == null) {
             val lead = if (!row.label.isNullOrEmpty()) "<i class=\"m\">${PyText.escape(row.label)}</i> " else ""
-            "<p class=\"l holes\">$lead${cells(row.groups, data, " ")}"
+            val cells = cells(row.groups, data, " ")
+            val at = cells.lastIndexOf("<span class=\"cell\">")
+            line = "<p class=\"l holes\">$lead" + (if (at >= 0) cells.substring(0, at) else cells)
+            last = if (at >= 0) cells.substring(at) else ""
         } else {
-            val out = StringBuilder()
+            val out = mutableListOf<String>()
             for ((partGroups, text) in row.parts) {
                 val words = SheetPage.words(text).toMutableList()
                 if (partGroups.isNotEmpty()) {
                     val top = "<span class=\"hg\">" + cells(partGroups, data, "") + "</span>"
                     val lead = if (words.isNotEmpty()) PyText.escape(words.removeAt(0)) else ""
-                    out.append("<span class=\"s\">$top<span class=\"y\">$lead</span></span>")
+                    out.add("<span class=\"s\">$top<span class=\"y\">$lead</span></span>")
                 }
-                words.forEach { out.append("<span class=\"w\">${PyText.escape(it)}</span>") }
+                words.forEach { out.add("<span class=\"w\">${PyText.escape(it)}</span>") }
             }
-            "<p class=\"l hl\">$out"
+            last = if (out.isNotEmpty()) out.removeAt(out.size - 1) else ""
+            line = "<p class=\"l hl\">" + out.joinToString("")
         }
         val rows = data.rows!!
         rows.add(JsonArray((first until groups.size).map(::JsonPrimitive)))
-        return "$line<button type=\"button\" class=\"rp\" data-row=\"${rows.size - 1}\" " +
-            "aria-label=\"Play line\" aria-pressed=\"false\">$PLAY_ICON</button></p>"
+        val play = "<button type=\"button\" class=\"rp\" data-row=\"${rows.size - 1}\" " +
+            "aria-label=\"Play line\" aria-pressed=\"false\">$PLAY_ICON</button>"
+        // The line's last column and its ▶ in one span.word, which wraps whole: the ▶ never on a row of its own.
+        return if (last.isNotEmpty()) "$line<span class=\"word\">$last$play</span></p>" else "$line$play</p>"
     }
 
     /** _cells: a row's groups in their order, [space] between two, none between two run together; in a row played

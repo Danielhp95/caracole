@@ -17,14 +17,14 @@ from caracole.viewer.book import BookSong, build_songbook, songbook_csp
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.viewer_pages import back, viewer as open_viewer
 from test_viewer_harmony_tab import SONG as PROG_SONG
-from test_viewer_instruments_page import IN_E, SETTINGS, SONG, THREE, choose
+from test_viewer_instruments_page import IN_E, SONG, THREE, choose, settings
 from test_viewer_necks import reload, served, to_song
 
 pytestmark = CHROMIUM_MARKS  # every test here opens a page in Chromium
 
 DESKTOP = {"width": 1280, "height": 800, "mobile": False}
 READY = "document.documentElement.dataset.ready === '1'"
-SAID = "[location.hash.split('=')[0], document.querySelector('#key-now .d').textContent]"  # the bar's word under its key
+SAID = "[location.hash.split('=')[0], (document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', '')]"  # the move the bar's key says in brackets
 
 
 def _songbook(tmp_path, songs) -> str:
@@ -110,11 +110,11 @@ def test_a_reload_on_a_song_on_its_own_instrument_keeps_the_players_for_the_song
         with open_viewer(tmp_path, page + "#song-1") as b:
             choose(b, "Piano")  # the player's instrument
             to_song(b, 2)  # its own: the ukulele
-            two = b.js(SETTINGS)
+            two = settings(b)
             reload(b)
-            again = b.js(SETTINGS)
+            again = settings(b)
             to_song(b, 3)
-            three = b.js(SETTINGS)
+            three = settings(b)
     assert two["chips"][1][1] == "true" and again["chips"][1][1] == "true"  # the ukulele, its own
     assert three["chips"][4][1] == "true", three["hash"]  # the piano: the player's
 
@@ -140,7 +140,7 @@ def test_back_closes_a_songs_layer_and_stays_on_the_song(tmp_path, where):
             back(b)
             assert b.wait("document.getElementById('panel').hidden")
             time.sleep(0.5)
-            seen = b.js("[window.marker, document.querySelector('#key-now .d').textContent, location.hash]")
+            seen = b.js("[window.marker, (document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', ''), location.hash]")
     assert seen[0] == 1, seen
     assert seen[1] == "+1" and "t=1" in seen[2], seen
 
@@ -170,6 +170,6 @@ def test_a_songbook_song_set_on_a_whistle_in_c_opens_on_it_and_the_next_on_the_p
         pressed = b.js("[...document.querySelectorAll('#necks [data-wind-chip^=\"var-\"]')]"
                        ".filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild.textContent)")
         to_song(b, 2)
-        tabs = b.js("[...document.querySelectorAll('#necks [role=tab]')].map((t) => t.textContent)")
+        tabs = b.js("[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent)")
     assert pressed == ["C"]
-    assert tabs[0] == "Guitar"
+    assert tabs == ["Guitar", "Guitar"]

@@ -452,7 +452,7 @@ SHOTS = (
     ), None),
     ("harmony", "Frederic%20Weatherly/Danny%20Boy/sheet.html#nm=both", SHORTER, (
         ("wait", "document.querySelector('#sheet .c') !== null"),
-        ("click", "#necks [role=tab][data-tab=harmony]"),
+        ("js", "(() => { const s = document.getElementById('necks-showing'); s.value = 'harmony'; s.dispatchEvent(new Event('change', {bubbles: true})); })()"),
         ("wait", "document.querySelector('#harmony .prog') !== null"),
         ("js", "document.activeElement.blur()"),
     ), None),

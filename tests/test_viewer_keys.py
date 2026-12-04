@@ -3,7 +3,7 @@ when I am on Caracole ... Remove the keybindings that caracole takes entirely", 
 now scrolls the page as the browser does). Space, Enter, the page keys, the arrows and Vimium's letters reach the
 browser untouched on a sheet, a songbook and a harmonica tab's page: no autoscroll started, no song changed, no version.
 The keys of caracole's own controls stay theirs: a chord's Space opens its card, a focused button presses itself, the
-rail's tabs take their arrows, Escape closes what is open. A pointer's press on a button that steers autoscroll takes no
+rail's shapes take their arrows, Escape closes what is open. A pointer's press on a button that steers autoscroll takes no
 focus (screen.js ``steer``), so that no button the bar hides holds the next key. These tests drive the pages on real
 time in Chromium (helpers/browser.py's ``Browser``).
 """
@@ -133,15 +133,15 @@ def test_its_own_controls_keep_their_keys(tmp_path):
     assert scroll == [[["Enter", False]], "counting"]  # the button's own press
 
 
-def test_the_rails_tabs_keep_their_arrows_on_a_laptop(tmp_path):
+def test_the_rails_shapes_keep_their_arrows_on_a_laptop(tmp_path):
     with opened(tmp_path, written(tmp_path, LONG), **LAPTOP) as b:
         b.js(HEARD)
-        assert b.wait("document.querySelector('#necks [role=tab]') !== null")
-        b.js("document.querySelector('#necks [role=tab]').focus()")
+        assert b.wait("document.querySelector('#necks .nk [role=radio]') !== null")
+        b.js("document.querySelector('#necks .nk [role=radio][aria-checked=true]').focus()")
         for name in ("PageDown", "ArrowDown"):
             press(b, name)
         heard, state = b.js("heard"), b.js(STATE)
-    # The tabs' own arrows go from tab to tab, and no further; PageDown is the browser's.
+    # The shapes' own arrows go from shape to shape, and no further; PageDown is the browser's.
     assert heard == [["PageDown", False]] and state == "off", (heard, state)
 
 

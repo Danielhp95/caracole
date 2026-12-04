@@ -481,7 +481,7 @@ def test_from_1200_px_the_pill_keeps_no_room_at_the_foot_so_the_columns_stay_whi
         for button in ("scroll", "go", "go"):  # counting, running, paused: the pill shows, under the toolbar
             tab.eval(f"document.getElementById('{button}').click()")
         paused = tab.eval("[document.getElementById('pill').dataset.state, document.documentElement.dataset.pill]")
-        for button in ("size", "bigger", "smaller"):  # laid out again at 19 px, then at 18 px again
+        for button in ("bigger", "smaller"):  # laid out again at 19 px, then at 18 px again
             tab.eval(f"document.getElementById('{button}').click()")
         tab.wait_for("document.getElementById('fs-now').textContent === '18 px'")
         seen = tab.eval(COLUMNS)

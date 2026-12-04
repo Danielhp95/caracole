@@ -63,7 +63,7 @@ written ``\\u003c``:
   (``solo``, ``altSolo``, ``scaleWords``, ``scales``), the key's scale (``keyScale``, ``pentatonic``) and
   each section's progression (``progressions``): harmony_tables.py says how;
 - ``library``: the library's index.html, relative to the page;
-- ``versions``: UG's chords versions of the song, for the version line under the artist and the list it
+- ``versions``: UG's chords versions of the song, for the version line beside the artist and the list it
   opens (``_VERSIONS``, ``_VERSION_LIST``, kinds.js), or null for none: ``sheet_versions.as_data``'s ``{"total",
   "list"}``, each entry's ``this`` saying whether it is this page's, ``sheet``, the provider of the
   sheet the title opens ("ug", "lacuerda", "auto"), and ``pinned``, whether a ``[pin]`` of yours chooses it:
@@ -296,7 +296,7 @@ def _layers() -> str:
 
 @lru_cache(maxsize=1)
 def _kinds() -> str:
-    """kinds.js: the version line under the artist, an icon for each kind the song keeps to play from, the library
+    """kinds.js: the version line beside the artist, an icon for each kind the song keeps to play from, the library
     card's glyphs, and the list it opens (``window.caracoleKinds``), inlined after layers.js and before viewer.js,
     which attaches it, in a sheet.html and a kept version's page, and before harptab.js in a harmonica tab's page
     (harptab_page.py); never in a songbook (book.py), whose songs have no versions."""
@@ -730,8 +730,8 @@ def facts_html(key: Key | None, origin: str | None, capo: int, tuning: str | Non
     Tuning: ``tuning``, the one the sheet's notes name (``sheet.split_preamble``, the PDF's rule), else the guitar's
     strings (``GUITAR_STRINGS``). Capo: "none", or its fret. Key, where the sheet has one: with no capo the key
     ("Am"), with one the key of the shapes played and the key the song sounds in, as Cifra Club's key line says it
-    ("Em shapes · sounds F#m"): "Key Em" alone would read as the song's key; each says where the key came from
-    (``origin``). A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone, where it
+    ("Em shapes · sounds F#m"): "Key Em" alone would read as the song's key. Where the key came from (``origin``) is
+    the key list's to say (``_KEY_LIST``'s ``#key-from``), not the head's, which keeps to one line. A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone, where it
     names a capo (the fret its tab is played at, "2"), else no facts: "".
     """
     if not chords:
@@ -741,12 +741,10 @@ def facts_html(key: Key | None, origin: str | None, capo: int, tuning: str | Non
     if not rows:
         return ""
     if chords and key is not None:
-        source = escape(origin or "")
         if not capo:
-            said = f"<b>{escape(key_name(key))}</b>" + (f' · <span class="from">{source}</span>' if source else "")
+            said = f"<b>{escape(key_name(key))}</b>"
         else:
-            said = (f"<b>{escape(key_name(key))}</b> shapes · sounds <b>{escape(key_name(sounding(key, capo)))}</b>"
-                    + (f' · <span class="from">key {source}</span>' if source else ""))
+            said = f"<b>{escape(key_name(key))}</b> shapes · sounds <b>{escape(key_name(sounding(key, capo)))}</b>"
         rows.append(("key", "Key", said))
     return (f'<dl class="facts" id="facts{suffix}">\n'
             + "".join(f'<div class="fact" data-fact="{fact}"><dt>{label}</dt><dd>{value}</dd></div>\n'
@@ -772,11 +770,10 @@ def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: st
           credit: bool = False) -> str:
     pdf_link = pdf_line([(pdf, "PDF", pdf_traditional)]) if pdf else ""
     return (
-        '<div class="page">\n<header class="head">\n'
+        '<div class="page">\n<header class="head">\n<div class="title-row">'
         f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n'
-        f"<h1{zh_attr(title, names)}>{escape(title)}</h1>\n"
-        + artist_line(sheet.artist, names)
-        + _VERSIONS
+        f"<h1{zh_attr(title, names)}>{escape(title)}</h1></div>\n"
+        + byline(sheet.artist, names)
         + facts_html(key, origin, sheet.capo or 0, tuning, chords=bool(sheet.chords))
         + "</header>\n"
         + _song_html(sheet, credit=credit)
@@ -794,6 +791,13 @@ def pdf_line(files: list[tuple[str, str, str | None]]) -> str:
     return "".join(f'<a class="pdf" href="{escape(quote(name))}"'
                    + (f' data-trad="{escape(quote(twin))}"' if twin else "") + f">{label}</a>\n"
                    for name, label, twin in files)
+
+
+def byline(artist: str, names: Mapping[str, Mapping[str, str]] | None = None) -> str:
+    """The head's second line, on sheet.html, a kept version's page and a harmonica tab's page: the artist
+    (``artist_line``) and the version line (``_VERSIONS``) side by side, a dot between them where both show
+    (viewer.css ``.byline``)."""
+    return '<div class="byline">' + artist_line(artist, names) + _VERSIONS + "</div>\n"
 
 
 def artist_line(artist: str, names: Mapping[str, Mapping[str, str]] | None = None) -> str:
@@ -821,7 +825,7 @@ def _song_html(sheet: Sheet, suffix: str = "", named: str = "", *, credit: bool 
     return (
         (_NOTICE if sheet.auto else "")
         + (_CREDIT if credit else "")
-        + f'<aside class="necks" id="necks{suffix}" hidden aria-label="Chord necks"></aside>\n'
+        + f'<aside class="necks" id="necks{suffix}" hidden aria-label="Instruments"></aside>\n'
         + f'<div class="strip" id="strip{suffix}" hidden></div>\n'
         + f'<article class="sheet" id="sheet{suffix}"{lang}>\n{_sheet_html(sheet)}</article>\n'
     )
@@ -995,12 +999,12 @@ def _words(text: str) -> list[str]:
 # keys a tap away; disabled on a sheet with no key); right after it, the rail of necks shown or hidden (from
 # 1200 px, where there is a rail: pressed while it shows, as the rail's own Hide says; a sidebar, drawn as a path),
 # or in its place a neck, the overlay's sheet opened or closed (below 1200 px, where there is no rail: a dialog that
-# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); Aa, the text size in a box
-# beside it; an arrow down to a line in a disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on
-# (counting down, scrolling or paused: viewer.js); ⋯, the rest of the settings, where All chord shapes is the strip's
-# one switch. Each of those after the key has its word under its icon (``bw``: Shapes, Text, Scroll, More), which
-# its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
-# titles; Aa and Scroll keep a name that holds their word (Text size, Auto-scroll).
+# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); an arrow down to a line in a
+# disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on (counting down, scrolling or paused:
+# viewer.js); ⋯, the settings, the text size and the theme first (their Text line), where All chord shapes is the
+# strip's one switch. Each of those after the key has its word under its icon (``bw``: Instruments, Scroll, More),
+# which its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
+# titles; Scroll keeps a name that holds its word (Auto-scroll).
 # The pill steers the scroll once it starts, above the bar's place, the bar out of the way while the song moves: its
 # first button counts down (a ring and the seconds), pauses (❚❚) and resumes (▶); the status line says so to a screen
 # reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
@@ -1014,15 +1018,16 @@ def _words(text: str) -> list[str]:
 # The settings, top to bottom (the owner's pick of 2026-12-01, option A): the head, "Settings", then Hide controls
 # (``_FULL_OPEN``, full screen), on a sheet Export PDF (``_EXPORT_ROW``: served a link to the PDF, from a file a button
 # that unfolds the command under the head, ``_EXPORT_FILE``; the version's words in its title) and ×, each an icon
-# named and titled; four sections, each under a small heading: Key (Capo, a stepper with a Reset by its label while
+# named and titled; four sections, each under a small heading, which stays under the head while its rows are in
+# view (viewer.css, --panel-head): Text (the size and the theme), Key (Capo, a stepper with a Reset by its label while
 # its value differs; the easier capos and an instrument's easy keys; Mode, a menu of the modes, the song's own said
 # in it, what the mode played sounds like its title and description), Show (the chord names, Chords, + Numerals,
 # Numerals, why there are no numerals for a song with no key, and a switch for each thing on or off, a toggle button
 # pressed while it is on: Role colours, its legend in its title and description, All chord shapes, the strip's one
 # switch, the song's Guitar Pro files where the version list has no Guitar Pro group, ``_GUITAR_ROW`` after
 # ``_GUITAR_AFTER``, and on a sheet with Chinese its characters, Simplified or Traditional, each named in its own
-# characters too, then Pinyin), Sound (the instrument, a menu, and the strum's loudness, four speakers, on one line: an
-# instrument's own pictures are the rail's, instruments.js), Screen (Keep the screen on, the minutes the screen stays on after
+# characters too, then Pinyin, then Strum volume, its label and four speakers on one line: the instrument is the
+# rail's Sheet for), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
 # draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
@@ -1070,11 +1075,13 @@ _EXPORT_FILE = """<div class="export-file" id="export-file" hidden><p class="hin
 
 # The key list, which the bar's key opens: the twelve keys in the song's mode, the key as written first (on an
 # instrument with no capo, the key the song sounds in), across its row, the one played pressed; a tap on one transposes
-# the song there (viewer.js drawKeyList, chooseKey). A dialog that is not modal, as the settings are: docked on the bar
+# the song there (viewer.js drawKeyList, chooseKey). Under its head, where the key came from ("The sheet's key Am,
+# from the tab": #key-from, which the head's Key line no longer says). A dialog that is not modal, as the settings are: docked on the bar
 # on a phone, the right-hand rail in the settings' place from 900 px. The harmonica tab's page has none.
 _KEY_LIST = """<section class="sheet-ui panel keylist" id="key-list" hidden role="dialog" aria-labelledby="key-list-title">
 <header class="ui-head"><h2 id="key-list-title" tabindex="-1">Key</h2>
 <button type="button" class="x" data-close aria-label="Close">×</button></header>
+<p class="hint" id="key-from" hidden></p>
 <div class="keys12" id="key-items" role="group" aria-labelledby="key-list-title"></div>
 </section>
 """
@@ -1087,23 +1094,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <button type="button" class="now" id="key-now" aria-haspopup="dialog" aria-controls="key-list" aria-expanded="false"><span class="k" aria-hidden="true"></span><span class="d" aria-hidden="true"></span><span class="vh" id="key-full"></span></button>
 <button type="button" class="step" id="t-up" aria-label="Up a semitone">+</button>
 </span>
-<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Chord necks" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Shapes</span></button>
-<button type="button" class="tool necks-open" id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Shapes</span></button>
-<span class="size-box" id="size-box">
-<button type="button" class="tool" id="size" aria-label="Text size" aria-expanded="false" aria-controls="sizes"><span class="ic" aria-hidden="true">Aa</span><span class="bw">Text</span></button>
-<span class="sizes" id="sizes" hidden>
-<span class="size-row" role="group" aria-label="Text size">
-<button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>
-<output id="fs-now">18 px</output>
-<button type="button" id="bigger" aria-label="Bigger text" aria-disabled="false">A+</button>
-</span>
-<span class="seg theme" id="theme" role="group" aria-label="Theme">
-<button type="button" id="theme-auto" aria-pressed="true">Auto</button>
-<button type="button" id="theme-light" aria-pressed="false">Light</button>
-<button type="button" id="theme-dark" aria-pressed="false">Dark</button>
-</span>
-</span>
-</span>
+<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
+<button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">""" + _SCROLL_ICON + """</span><span class="bw">Scroll</span></button>
 <button type="button" class="tool" id="more" title="Settings" aria-haspopup="dialog" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13.5" cy="8" r="1.6"/></svg><span class="bw">More</span></button>
 </div>
@@ -1120,6 +1112,18 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <section class="sheet-ui panel" id="panel" hidden role="dialog" aria-labelledby="panel-title">
 <header class="ui-head"><h2 id="panel-title" tabindex="-1">Settings</h2>
 <span class="head-acts">""" + _FULL_OPEN + """<button type="button" class="x" data-close aria-label="Close">×</button></span></header>
+<div class="set" id="set-text" role="group" aria-labelledby="set-text-head"><h3 class="set-head" data-hint id="set-text-head">Text</h3><div class="text-line" id="text-line">
+<span class="size-row" role="group" aria-label="Text size">
+<button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>
+<output id="fs-now">18 px</output>
+<button type="button" id="bigger" aria-label="Bigger text" aria-disabled="false">A+</button>
+</span>
+<span class="seg theme" id="theme" role="group" aria-label="Theme">
+<button type="button" id="theme-auto" aria-pressed="true">Auto</button>
+<button type="button" id="theme-light" aria-pressed="false">Light</button>
+<button type="button" id="theme-dark" aria-pressed="false">Dark</button>
+</span>
+</div></div>
 <div class="set" id="set-key" role="group" aria-labelledby="set-key-head"><h3 class="set-head" data-hint id="set-key-head">Key</h3>
 <div class="num" id="capo-row"><div class="num-top"><span id="capo-lab">Capo</span>
 <button type="button" class="undo" id="reset-capo" hidden aria-label="Reset capo">""" + _UNDO + """Reset</button></div>
@@ -1138,11 +1142,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 """ + _GUITAR_AFTER + """<div id="hanzi-row" hidden><div class="seg" id="hanzi" role="group" aria-label="Chinese characters"><button type="button" id="hanzi-s" aria-pressed="true" aria-controls="sheet"><span>Simplified <span class="zh" lang="zh-Hans">简体</span></span></button>
 <button type="button" id="hanzi-t" aria-pressed="false" aria-controls="sheet"><span>Traditional <span class="zh" lang="zh-Hant">繁體</span></span></button></div></div>
 <div id="pinyin-row" hidden><button type="button" class="switch" id="pinyin-chip" aria-pressed="false" aria-controls="sheet" aria-describedby="pinyin-hint">Pinyin</button>
-<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div></div>
-<div class="set" id="set-sound" role="group" aria-labelledby="set-sound-head"><h3 class="set-head" data-hint id="set-sound-head">Sound</h3>
-<div class="duo" id="inst-line"><span class="inst-pick" id="inst-row" hidden><select id="insts" aria-label="Instrument"></select></span>
-<span id="sound-row" hidden><span class="seg icons" id="volumes" role="group" aria-label="Strum volume" aria-describedby="strum-hint"></span>
-<span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></span></div></div>
+<p class="hint" id="pinyin-hint">Each character's reading, above it.</p></div>
+<div class="duo" id="sound-row" hidden><span id="vol-lab">Strum volume</span><span class="seg icons" id="volumes" role="group" aria-labelledby="vol-lab" aria-describedby="strum-hint"></span><span class="vh" id="strum-hint">Tap a chord or its shape to hear it.</span></div></div>
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
@@ -1169,8 +1170,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <noscript><p class="noscript">Turn on JavaScript to transpose, change mode and see chord shapes.</p></noscript>
 """
 
-# A sheet viewer's version line (its data's ``versions`` and ``kinds``), under the artist, hidden until kinds.js fills
-# it in: which of the song's versions this page is, its kind first and its rating last ("Chords · Ver 3 of 13 · ★ 4.86
+# A sheet viewer's version line (its data's ``versions`` and ``kinds``), beside the artist (``byline``), hidden until
+# kinds.js fills it in: which of the song's versions this page is, its kind first and its rating last ("Chords · Ver 3 of 13 · ★ 4.86
 # (408)"), then an icon for each kind of thing the song keeps to play from, with how many of it; it opens the list, a
 # dialog that is not modal, like the settings (a sheet from the bottom on a phone, a popover under the line from 900 px
 # wide, beside the settings): a group a kind in #kind-groups, which kinds.js draws, Chords first (every version UG has,
@@ -1227,5 +1228,5 @@ _EXPORT_ASK = """<dialog class="ask" id="export-ask" aria-labelledby="ask-title"
 # The sheet viewer's controls: the shared ones, Export PDF in the settings' head after Hide controls (its command's
 # box under the head), and its question. The songbook has none: no song owns it.
 _SHEET_CONTROLS = (_CONTROLS.replace(_FULL_OPEN, _FULL_OPEN + _EXPORT_ROW, 1)
-                   .replace('</span></header>\n<div class="set" id="set-key"',
-                            '</span></header>\n' + _EXPORT_FILE + '<div class="set" id="set-key"', 1)) + _EXPORT_ASK
+                   .replace('</span></header>\n<div class="set" id="set-text"',
+                            '</span></header>\n' + _EXPORT_FILE + '<div class="set" id="set-text"', 1)) + _EXPORT_ASK

@@ -1,5 +1,6 @@
-"""The overlay (overlay.js): from 1200 px, the rail on the left with three tabs, Guitar, Harmonica and Harmony, on a
-chord sheet (viewer.js) and a songbook's song. Guitar is the rail of necks (test_viewer_necks.py's tests); Harmony,
+"""The overlay (overlay.js): from 1200 px, the rail on the left, headed by two menus, Sheet for (the instrument the
+sheet is drawn for) and Showing (the pane open: every instrument, then Harmony), on a chord sheet (viewer.js) and a
+songbook's song. A neck's pane is the rail of necks (test_viewer_necks.py's tests); Harmony,
 the key's neck and each section's progression (test_viewer_harmony_tab.py's); Harmonica, the circle
 of fifths that picks the harp, the key on that harp, each chord's holes on it, and the slim bar once the circle has
 scrolled out of the rail. A harmonica tab's page has it too (test_viewer_harptab_browser.py); narrower, the phone's
@@ -15,7 +16,8 @@ from caracole.viewer.book import BookSong, build_songbook
 
 from helpers.browser import in_chromium
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, key, viewer as open_viewer, written
+from helpers.viewer_pages import click_at, key, sheet_for, show, viewer as open_viewer, written
+from test_viewer_harmony_tab import NO_KEY
 from test_viewer_necks import contrast, reload, reopen, to_song
 
 SHAPES = ["Am", "E7", "G", "D", "F", "C", "Dm", "E"]
@@ -34,7 +36,9 @@ OVERLAY = """(() => {
   const slim = q('.ov-slim'), head = q('.nk-head');
   return {
     shown: !rail.hidden,
-    tabs: all('[role=tab]').map((t) => [t.textContent, t.getAttribute('aria-selected')]),
+    tabs: all('[role=tab]').map((t) => [t.textContent, t.getAttribute('aria-selected')]),  // none: two menus
+    menus: all('.ov-menu').map((m) => [...m.childNodes].filter((n) => n.nodeName !== 'SELECT')
+      .map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim()),
     pane: q('.ov-pane') && q('.ov-pane').dataset.tab,
     necks: all('.nk-name').map((n) => n.textContent),
     centre: text('.hw-key'),
@@ -69,8 +73,7 @@ def seen(b) -> dict:
 
 
 def harmonica(b) -> None:
-    b.click("#necks [role=tab][data-tab=harmonica]")
-    assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmonica'")
+    show(b, "harmonica")
 
 
 def harp(b, name: str) -> None:
@@ -79,18 +82,30 @@ def harp(b, name: str) -> None:
     assert b.wait(f"document.querySelector('#necks .hw-name').textContent === '{name} harp'")
 
 
-# --- the tabs -----------------------------------------------------------------------------------------------------
+# --- the two menus ------------------------------------------------------------------------------------------------
+
+# Each menu's box, and the options of Showing.
+MENU_BOXES = """(() => [...document.querySelectorAll('#necks .ov-menu')].map((m) => {
+  const r = m.getBoundingClientRect();
+  return {top: Math.round(r.top), bottom: Math.round(r.bottom), height: r.height};
+}))()"""
+SHOWING_ITEMS = "[...document.getElementById('necks-showing').options].map((o) => o.textContent)"
+SHEET = """({chords: [...document.querySelectorAll('#sheet .c')].map((c) => c.textContent),
+  facts: document.getElementById('facts').textContent,
+  kept: (() => { try { return localStorage.getItem('caracole-viewer-instrument'); } catch (e) { return 'none'; } })(),
+  hash: location.hash})"""
 
 
 @in_chromium
-def test_a_sheet_opens_on_guitar_and_harmonica_is_a_tab_away_and_not_kept(tmp_path):
+def test_the_rail_opens_showing_the_sheets_instrument_and_showing_is_not_kept(tmp_path):
     url = written(tmp_path, SONG)
     with open_viewer(tmp_path, url, **DESKTOP) as b:
         first = seen(b)
+        boxes = b.js(MENU_BOXES)
         harmonica(b)
         shown = seen(b)
-        b.click("#necks [role=tab][data-tab=guitar]")
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'guitar'")
+        focus = b.js("document.activeElement.id")
+        show(b, "guitar")
         back = seen(b)
         harmonica(b)
         reload(b)
@@ -98,23 +113,75 @@ def test_a_sheet_opens_on_guitar_and_harmonica_is_a_tab_away_and_not_kept(tmp_pa
         harmonica(b)
         reopen(b, written(tmp_path, IN_C, name="Other"))
         other = seen(b)
-    assert first["shown"] and first["tabs"] == [["Guitar", "true"], ["Harmonica", "false"], ["Harmony", "false"]]
+    assert first["shown"] and first["menus"] == ["Sheet for: Guitar ▾", "Showing: Guitar ▾"] and first["tabs"] == []
+    assert boxes[0]["top"] == boxes[1]["top"]  # on one line
     assert first["pane"] == "guitar" and first["necks"] == SHAPES and first["name"] is None
-    assert shown["tabs"] == [["Guitar", "false"], ["Harmonica", "true"], ["Harmony", "false"]]
-    assert shown["pane"] == "harmonica"
-    assert shown["necks"] == [] and shown["centre"] == "Bm" and shown["focus"] == "Harmonica"
+    assert shown["menus"] == ["Sheet for: Guitar ▾", "Showing: Harmonica ▾"] and shown["pane"] == "harmonica"
+    assert shown["necks"] == [] and shown["centre"] == "Bm" and focus == "necks-showing"
     assert back["pane"] == "guitar" and back["necks"] == SHAPES
-    # Each page opens on its own tab: neither a reload nor another sheet keeps Harmonica.
+    # Each page opens on the sheet's instrument: neither a reload nor another sheet keeps Harmonica.
     assert reloaded["pane"] == "guitar" and other["pane"] == "guitar" and other["necks"] == ["C", "G", "Am", "F"]
 
 
 @in_chromium
-def test_the_arrows_go_from_tab_to_tab_and_round_the_circle(tmp_path):
+def test_showing_another_instrument_never_changes_the_sheet(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
-        b.js("document.querySelector('#necks [role=tab][data-tab=guitar]').focus()")
-        key(b, "ArrowRight", 39)
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmonica'")
-        on_tab = seen(b)
+        before = b.js(SHEET)
+        show(b, "ukulele")
+        uke = seen(b)
+        strings = b.js("[...document.querySelectorAll('#necks .nk svg.neck')].map((n) => n.querySelectorAll('.nk-string').length)")
+        during = b.js(SHEET)
+        show(b, "piano")
+        piano = seen(b)
+        after = b.js(SHEET)
+    assert before == during == after and before["kept"] is None and "inst=" not in before["hash"]
+    assert uke["menus"] == ["Sheet for: Guitar ▾", "Showing: Ukulele ▾"] and uke["pane"] == "ukulele"
+    assert strings and set(strings) == {4}
+    assert piano["menus"] == ["Sheet for: Guitar ▾", "Showing: Piano ▾"] and piano["pane"] == "piano"
+
+
+@in_chromium
+def test_sheet_for_draws_the_sheet_for_its_instrument_and_showing_follows(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        show(b, "harmonica")
+        sheet_for(b, "piano")
+        now = seen(b)
+        sheet = b.js(SHEET)
+    assert "inst=piano" in sheet["hash"] and sheet["kept"] == "piano"
+    assert now["menus"] == ["Sheet for: Piano ▾", "Showing: Piano ▾"] and now["pane"] == "piano"
+    assert "Tuning" not in sheet["facts"]
+
+
+@in_chromium
+def test_showing_lists_every_instrument_then_harmony(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        items = b.js(SHOWING_ITEMS)
+        sheet = b.js("[...document.getElementById('necks-sheet-for').options].map((o) => o.textContent)")
+    with open_viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs"), **DESKTOP) as b:
+        bare = b.js(SHOWING_ITEMS)
+    every = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
+             "Tin whistle", "Low whistle", "Handpan"]
+    assert items == every + ["Harmony"] and sheet == every
+    assert bare == every
+
+
+@in_chromium
+def test_a_long_pair_puts_showing_under_sheet_for(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), width=1200, height=800, mobile=False) as b:
+        sheet_for(b, "baritone")
+        show(b, "harmonica")
+        menus = seen(b)["menus"]
+        boxes = b.js(MENU_BOXES)
+        whole = b.js("""[...document.querySelectorAll('#necks .ov-menu')].every((m) => m.scrollWidth <= m.clientWidth
+          && m.getBoundingClientRect().right <= document.getElementById('necks').getBoundingClientRect().right)""")
+    assert menus == ["Sheet for: Baritone ukulele ▾", "Showing: Harmonica ▾"]
+    assert boxes[1]["top"] >= boxes[0]["bottom"] and whole
+
+
+@in_chromium
+def test_the_arrows_go_round_the_circle(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        harmonica(b)
         b.js("document.querySelector('#necks .hw-harp[aria-checked=true]').focus()")
         key(b, "ArrowRight", 39)  # the next position round the circle: the 4th
         assert b.wait("document.querySelector('#necks .hw-name').textContent === 'D harp'")
@@ -124,22 +191,8 @@ def test_the_arrows_go_from_tab_to_tab_and_round_the_circle(tmp_path):
         assert b.wait("document.querySelector('#necks .hw-name').textContent === 'E harp'")
         b.press("Enter")
         again = seen(b)
-        b.js("document.querySelector('#necks [role=tab][data-tab=harmonica]').focus()")
-        key(b, "ArrowRight", 39)
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmony'")
-        harmony = seen(b)
-        key(b, "ArrowRight", 39)  # round again, to the first
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'guitar'")
-        round_again = seen(b)
-        key(b, "ArrowLeft", 37)
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'harmony'")
-        back = seen(b)
-    assert on_tab["focus"] == "Harmonica" and on_tab["tabs"][1] == ["Harmonica", "true"]
     assert next_one["focus"] == "D harp, 4th position, aeolian" and next_one["chosen"] == [next_one["focus"]]
     assert again["chosen"] == ["E harp, 2nd position, mixolydian"] and again["focus"] == again["chosen"][0]
-    assert harmony["focus"] == "Harmony" and harmony["tabs"][2] == ["Harmony", "true"]
-    assert round_again["focus"] == "Guitar" and round_again["necks"] == SHAPES
-    assert back["focus"] == "Harmony"  # ← from the first, round to the last
 
 
 # --- the circle, and the harp chosen --------------------------------------------------------------------------
@@ -365,7 +418,7 @@ def test_a_songbook_song_has_the_overlay_too(tmp_path):
         second = seen(b)
         harmonica(b)
         harmonicas = seen(b)
-    assert first["tabs"] == [["Guitar", "true"], ["Harmonica", "false"], ["Harmony", "false"]]
+    assert first["menus"] == ["Sheet for: Guitar ▾", "Showing: Guitar ▾"] and first["pane"] == "guitar"
     assert first["necks"] == ["C", "G", "Am", "F"]
     assert second["pane"] == "guitar" and second["necks"] == SHAPES  # each song opens on its own
     assert harmonicas["centre"] == "Bm" and harmonicas["name"] == "A harp"

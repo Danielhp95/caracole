@@ -126,7 +126,7 @@
     } catch (err) { /* the viewer says so */ }
     notePlayer();
     document.addEventListener("change", (e) => {
-      if (!(e.target instanceof HTMLSelectElement && e.target.id === "insts")) return;
+      if (!(e.target instanceof HTMLSelectElement && e.target.id === "necks-sheet-for")) return;  // the rail's Sheet for
       player = e.target.value;
       notePlayer();
     });
@@ -227,7 +227,7 @@
   const go = (to) => {
     if (to) location.hash = "song-" + to.dataset.n;
   };
-  // The settings, the key list, a card or the overlay's sheet (its Harmony tab among them) open, or a progression
+  // The settings, the key list, a card or the overlay's sheet (its Harmony pane among them) open, or a progression
   // playing from the rail's Harmony tab (viewer.js marks it data-playing): a swipe stays with them. No key goes from
   // song to song: the page takes none (screen.js), its contents' and the pagers' links do.
   const busy = () => ["panel", "key-list", "card"].some((id) => {

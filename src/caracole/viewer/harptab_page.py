@@ -16,7 +16,7 @@ in the page's style, and its page says so; never an error.
 
 The header names the harp the page starts on and why (harpfit.py ``choose``: with the record, as the tab says,
 harptabs.com's key, for the song's key, or the usual C harp), and the position it plays the song in when the song's
-sheet has a key. The bar at the foot is the viewer's (Aa, Scroll scrolling by itself with its pill), with the harp a
+sheet has a key. The bar at the foot is the viewer's (Scroll scrolling by itself with its pill, More), with the harp a
 semitone down or up in place of the transposition (the holes stay: the sound and the notes' names change) and ♪,
 Notes, each hole's note on that harp in its place. The song's title and its artist's name follow the sheet viewer's
 Chinese characters where its chord sheet is Chinese (page.py ``names_table``: a ``song-names`` block), read from
@@ -25,7 +25,7 @@ end plays it hole by hole, a hole a beat, lighting each (``caracoleSound.play``)
 back to the song's viewer (named Library, to the library, for a song with none), and the tab's text is a tap away at
 the foot.
 
-Under the artist, the song's version line, as on its sheet's viewer (page.py ``_VERSIONS``, kinds.js): its kind,
+Beside the artist, the song's version line, as on its sheet's viewer (page.py ``byline``, kinds.js): its kind,
 Harmonica, and which of the song's tabs this is ("Harmonica · Tab 1 of 2"), then an icon for each kind the song keeps
 to play from; it opens the list (``_VERSION_LIST``), every one of UG's chords versions of the song, none of them this
 page, and each other kind it keeps, this tab ticked in its group.
@@ -79,12 +79,12 @@ from caracole.viewer.harmony_tables import page_name
 from caracole.viewer.harptab import Gap, Group, Hole, Legend, Notation, Prose, Row, Section, Tab, Words, parse, pinned
 from caracole.viewer.instruments import GUITAR, chord_shapes
 from caracole.viewer.page import (
+    _CONTROLS,
     HERE,
     LIBRARY_PAGE,
     _HANDLE,
     _SCROLL_ICON,
     _VERSION_LIST,
-    _VERSIONS,
     _assets,
     _kinds,
     _layers,
@@ -93,7 +93,7 @@ from caracole.viewer.page import (
     _screen,
     _sound,
     _words,
-    artist_line,
+    byline,
     is_chinese,
     names_table,
     shapes_of,
@@ -168,7 +168,7 @@ def build_harmonica_viewer(
     style, _ = _assets()
     own_style, script = _own_assets()
     body = (
-        '<aside class="necks" id="necks" hidden aria-label="Chord necks"></aside>\n'
+        '<aside class="necks" id="necks" hidden aria-label="Instruments"></aside>\n'
         + '<div class="page">\n'
         + head
         + article
@@ -286,11 +286,10 @@ def _header(title: str, artist: str, tab: Tab, choice: harpfit.Choice, facts: Ma
     link = (f'<a class="back" href="{escape(quote(back))}" data-sheet aria-label="Chord sheet" title="Chord sheet">‹</a>\n' if back
             else f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n')
     return (
-        '<header class="head">\n'
+        '<header class="head">\n<div class="title-row">'
         + link
-        + f"<h1{zh_attr(title or 'Untitled', names)}>{escape(title or 'Untitled')}</h1>\n"
-        + artist_line(artist, names)
-        + _VERSIONS
+        + f"<h1{zh_attr(title or 'Untitled', names)}>{escape(title or 'Untitled')}</h1></div>\n"
+        + byline(artist, names)
         + (_harp_lines(choice) if tab.readable else
            '<p class="facts" id="facts">Harmonica tab, as written. We can\'t read its notation.</p>\n')
         + (_read_as(tab, facts) if tab.readable else "")
@@ -310,7 +309,9 @@ def _harp_lines(choice: harpfit.Choice) -> str:
     bits = ["Harmonica tab", said]
     if choice.why == "record" and choice.named is not None and choice.named != choice.harp:
         bits.append(f"the tab says {harp.HARP_KEYS[choice.named]} harp")
-    html = f'<p class="facts" id="facts">{" · ".join(bits)}</p>\n'
+    # each a span.fact, " · " before each but the first in a span.sep (viewer.css: a dot only between two on a line)
+    html = ('<p class="facts" id="facts">' + f'<span class="fact">{bits[0]}</span>'
+            + "".join(f'<span class="fact"><span class="sep"> · </span>{bit}</span>' for bit in bits[1:]) + "</p>\n")
     if choice.why == "record" and len(choice.fits) > 1:
         best, runner = choice.fits[0], choice.fits[1]
         html += (f'<p class="why">{best.share:.0%} of the sung notes fit the sheet\'s chords on '
@@ -420,7 +421,9 @@ def _row_html(row: Row, data: dict[str, Any]) -> str:
     if row.lyric is None:
         lead = f'<i class="m">{escape(row.label)}</i> ' if row.label else ""
         cells = _cells(row.groups, data, " ")
-        line = f'<p class="l holes">{lead}{cells}'
+        at = cells.rfind('<span class="cell">')
+        line, last = (f'<p class="l holes">{lead}{cells[:at]}', cells[at:]) if at >= 0 else (
+            f'<p class="l holes">{lead}{cells}', "")
     else:
         out = []
         for groups, text in row.parts:
@@ -430,10 +433,13 @@ def _row_html(row: Row, data: dict[str, Any]) -> str:
                 lead = escape(words.pop(0)) if words else ""
                 out.append(f'<span class="s">{top}<span class="y">{lead}</span></span>')
             out += [f'<span class="w">{escape(w)}</span>' for w in words]
+        last = out.pop() if out else ""
         line = f'<p class="l hl">{"".join(out)}'
     data["rows"].append(list(range(first, len(data["groups"]))))
-    return (f'{line}<button type="button" class="rp" data-row="{len(data["rows"]) - 1}" '
-            f'aria-label="Play line" aria-pressed="false">{_PLAY_ICON}</button></p>')
+    play = (f'<button type="button" class="rp" data-row="{len(data["rows"]) - 1}" '
+            f'aria-label="Play line" aria-pressed="false">{_PLAY_ICON}</button>')
+    # The line's last column and its ▶ in one span.word, which wraps whole: the ▶ never on a row of its own.
+    return f'{line}<span class="word">{last}{play}</span></p>' if last else f"{line}{play}</p>"
 
 
 def _cells(groups: list[Group], data: dict[str, Any], space: str) -> str:
@@ -505,13 +511,18 @@ def _footer(tab_file: str, url: str | None, *, placed: bool, change: bool = Fals
     )
 
 
+# The sheet's ⋯ (page.py's More), More's icon here too.
+_MORE_ICON = _CONTROLS[_CONTROLS.index("<svg", _CONTROLS.index('id="more"')):
+                       _CONTROLS.index("</svg>", _CONTROLS.index('id="more"')) + len("</svg>")]
+
 # The bar, hidden until the script runs, in the order a keyboard reaches it: the harp a semitone down or up, its name
 # and why it was chosen between them; right after it, the overlay shown or hidden (from 1200 px, as the viewer's:
 # page.py's _CONTROLS), or in its place the neck, the overlay's sheet opened or closed (below 1200 px, as the
-# viewer's); ♪, each hole's note on it in its place (pressed while it shows); Aa, the text size and the theme in a box beside it;
-# the viewer's arrow down to a line (page.py's _SCROLL_ICON), scrolling by itself, pressed while it is on. Each after
-# the harp has its word under its icon, as the viewer's: Shapes, Notes, Text, Scroll. A tab shown as written has the
-# overlay's buttons, Aa and Scroll alone.
+# viewer's); ♪, each hole's note on it in its place (pressed while it shows); the viewer's arrow down to a line
+# (page.py's _SCROLL_ICON), scrolling by itself, pressed while it is on; last, the sheet's ⋯, More, the page's one
+# setting, a small box over it headed Text with the text size and the theme on one line (the page has no settings
+# panel). Each after the harp has its word under its icon, as the viewer's: Instruments, Notes, Scroll, More. A tab
+# shown as written has the overlay's buttons, Scroll and More alone.
 _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-label="Controls">
 <div class="bar-in">
 <span class="keys" id="harps" role="group" aria-label="Harp">
@@ -519,12 +530,11 @@ _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-labe
 <output class="now" id="harp-now" for="h-down h-up"><span class="k" id="harp-name"></span><span class="d" id="harp-why"></span></output>
 <button type="button" class="step" id="h-up" aria-label="Harp up a semitone">+</button>
 </span>
-<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Chord necks" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Shapes</span></button>
-<button type="button" class="tool necks-open" id="necks-open" hidden title="Necks and harps" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Shapes</span></button>
+<button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
+<button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool notes" id="notes" aria-pressed="false"><span class="ic" aria-hidden="true">♪</span><span class="bw">Notes</span></button>
-<span class="size-box" id="size-box">
-<button type="button" class="tool" id="size" aria-label="Text size" aria-expanded="false" aria-controls="sizes"><span class="ic" aria-hidden="true">Aa</span><span class="bw">Text</span></button>
-<span class="sizes" id="sizes" hidden>
+<button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">""" + _SCROLL_ICON + """</span><span class="bw">Scroll</span></button>
+<span class="size-box" id="size-box"><button type="button" class="tool" id="more" aria-expanded="false" aria-controls="sizes">""" + _MORE_ICON + """<span class="bw">More</span></button><span class="sizes" id="sizes" hidden role="group" aria-labelledby="sizes-head"><span class="set-head" id="sizes-head">Text</span><span class="text-line">
 <span class="size-row" role="group" aria-label="Text size">
 <button type="button" id="smaller" aria-label="Smaller text" aria-disabled="false">A−</button>
 <output id="fs-now">18 px</output>
@@ -535,15 +545,14 @@ _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-labe
 <button type="button" id="theme-light" aria-pressed="false">Light</button>
 <button type="button" id="theme-dark" aria-pressed="false">Dark</button>
 </span>
-</span>
-</span>
-<button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">""" + _SCROLL_ICON + """</span><span class="bw">Scroll</span></button>
+</span></span></span>
 </div>
 </div>
 """
 _BAR_RAW = (_BAR.replace(_BAR[_BAR.index('<span class="keys"'):_BAR.index('<button type="button" class="tool necks-toggle"')],
                          "", 1)
-            .replace(_BAR[_BAR.index('<button type="button" class="tool notes"'):_BAR.index('<span class="size-box"')], "", 1))
+            .replace(_BAR[_BAR.index('<button type="button" class="tool notes"'):_BAR.index('<button type="button" class="tool play"')],
+                     "", 1))
 
 # Auto-scroll, as the viewer's (page.py's _CONTROLS): the pill that steers it, above the bar's place.
 _PILL = """<div class="pill" id="pill" role="group" aria-label="Auto-scroll" hidden>

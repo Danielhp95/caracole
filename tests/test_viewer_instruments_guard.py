@@ -23,7 +23,7 @@ from caracole.viewer.book import BookSong, build_songbook
 
 from helpers.browser import Browser, in_chromium
 from helpers.viewer_guard import GUARD, capture, held, settled
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import show, viewer as open_viewer, written
 
 from test_viewer_harmony_tab import NO_KEY
 from test_viewer_instruments_page import SONG
@@ -66,8 +66,7 @@ def _card(i: int) -> Callable[[Browser], None]:
 
 def _tab(name: str) -> Callable[[Browser], None]:
     def step(b: Browser) -> None:
-        b.js(f"document.querySelector('#necks [role=tab][data-tab={name}]').click()")
-        assert b.wait(f"document.querySelector('#necks .ov-pane').dataset.tab === '{name}'")
+        show(b, name)
     return step
 
 

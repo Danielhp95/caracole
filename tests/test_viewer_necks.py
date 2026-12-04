@@ -23,7 +23,7 @@ from caracole.viewer.voicings import load_voicings
 
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, harmony_tab, key, viewer as open_viewer, written
+from helpers.viewer_pages import click_at, harmony_tab, key, sheet_for, show, viewer as open_viewer, written
 
 pytestmark = CHROMIUM_MARKS
 
@@ -61,8 +61,9 @@ RAIL = """(() => {
       const radios = [...g.querySelectorAll('[role=radio]')];
       return {name: g.querySelector('.nk-name').textContent, label: svg ? svg.getAttribute('aria-label') : null,
               legend: radios.map((r) => r.getAttribute('aria-label')),
-              line: g.querySelector('.nk-legend') ? g.querySelector('.nk-legend').textContent : null,
-              alike: radios.map((r) => (r.classList.contains('alike') ? getComputedStyle(r).textDecorationColor : null)),
+              line: g.querySelector('.nk-legend') ? radios.map((r) => r.textContent).join(' · ') : null,
+              sw: radios.map((r) => [...r.querySelectorAll('.nk-sw')].map((d) => d.className)),
+              swatch: radios.map((r) => { const d = r.querySelector('.nk-sw'); return d && getComputedStyle(d).backgroundColor; }),
               checked: radios.findIndex((r) => r.getAttribute('aria-checked') === 'true'),
               dots: svg ? [...svg.querySelectorAll('circle[data-p]')].map((c) => [Number(c.dataset.p),
                 Number(c.dataset.fret), c.classList.contains('nk-open') ? 'open' : 'dot']) : []};
@@ -274,8 +275,8 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
       const radio = q('.nk [role=radio]');
       return {neck: w(q('.nk svg.neck')), name: px(q('.nk-name'), 'fontSize'), legend: px(radio, 'fontSize'),
               button: radio.getBoundingClientRect().height,
-              title: px(q('.ov-tabs [role=tab]'), 'fontSize'),
-              tabHeight: q('.ov-tabs [role=tab]').getBoundingClientRect().height}; })()"""
+              title: px(q('.ov-menu'), 'fontSize'),
+              tabHeight: q('.ov-menu').getBoundingClientRect().height}; })()"""
     key_sizes = """(() => { const rail = document.getElementById('necks'), q = (s) => rail.querySelector(s);
       const px = (el, p) => parseFloat(getComputedStyle(el)[p]), w = (el) => el.getBoundingClientRect().width;
       return {key: w(q('.kn svg.neck')), keyName: px(q('.kn-name'), 'fontSize'),
@@ -294,8 +295,8 @@ def test_the_rail_and_everything_in_it_is_fifteen_percent_larger_than_it_was(tmp
            "chipHeight": 44}
     for what, size in was.items():
         assert seen[what] == pytest.approx(size * 1.15, abs=1), (what, seen)
-    # The rail's own heading too: its tabs, Guitar, Harmonica and Harmony (the overlay), a finger's target and more.
-    assert seen["title"] == pytest.approx(0.8 * 16 * 1.15, abs=0.5) and seen["tabHeight"] >= 43.5, seen
+    # The rail's own heading too: its menus, Sheet for and Showing (the overlay), a finger's target and more.
+    assert seen["title"] == pytest.approx(0.72 * 16 * 1.15, abs=0.5) and seen["tabHeight"] >= 43.5, seen
 
 
 # --- showing and hiding the rail -----------------------------------------------------------------------
@@ -323,10 +324,10 @@ def test_the_bars_button_hides_the_rail_and_the_song_takes_the_whole_width(tmp_p
         b.click("#necks-toggle")
         again = [b.js(RAIL), toggles(b)]
     assert shown[0]["rail"]["width"] == 345 and shown[0]["padding"] == "345px"
-    assert shown[1]["button"] and shown[1]["pressed"] == "true" and shown[1]["named"] == "Chord necks"
-    assert shown[1]["word"] == "Shapes"  # its name, what it says under its icon
+    assert shown[1]["button"] and shown[1]["pressed"] == "true" and shown[1]["named"] == "Instruments"
+    assert shown[1]["word"] == "Instruments"  # its name, what it says under its icon
     assert shown[1]["hide"] and shown[1]["necks"] is None
-    assert shown[1]["railNamed"] == "Chord necks"  # the rail by the name its heading and its toggles give it
+    assert shown[1]["railNamed"] == "Instruments"  # the rail by the name its heading and its toggles give it
     rail, said = hidden
     assert rail["rail"] is None and rail["padding"] == "0px"  # the song has the whole width
     assert rail["bar"]["left"] == rail["sheet"]["left"] and rail["bar"]["right"] <= rail["page"]["right"]  # its column
@@ -347,7 +348,7 @@ def test_the_rails_own_hide_button_at_its_top_hides_it_and_the_bars_button_bring
         b.press("Enter")  # the focus is on the bar's button now: Enter brings the rail back
         back = [b.js(RAIL), toggles(b)]
     assert 0 <= top[0] <= 8 and top[2] <= 345 and top[3] >= 44 * 1.15 - 1 and top[4] >= 44 * 1.15 - 1
-    assert top[5] == "Hide necks"
+    assert top[5] == "Hide instruments"
     assert hidden[0]["rail"] is None and hidden[1]["pressed"] == "false" and hidden[1]["focus"] == "necks-toggle"
     assert back[0]["rail"]["width"] == 345 and back[1]["pressed"] == "true"
 
@@ -469,15 +470,26 @@ def test_a_neck_draws_every_position_at_its_frets(tmp_path):
     assert not any(cls is None for *_, cls in circles)
 
 
-def test_the_chosen_position_is_drawn_bolder(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LEGEND) + "#at=1.2", **DESKTOP) as b:
-        dots = b.js("""Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle.nk-dot'),
-          (c) => [Number(c.dataset.p), c.classList.contains('chosen')])""")
+# Each dot of the G's neck: its position, whether it is the chosen one's, and its opacity as drawn.
+G_OPACITY = """Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle[data-p]'),
+  (c) => [Number(c.dataset.p), c.classList.contains('chosen'), getComputedStyle(c).opacity])"""
+
+
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_the_shape_in_use_is_solid_and_the_others_faint(tmp_path, size):
+    with open_viewer(tmp_path, written(tmp_path, LEGEND) + "#at=1.2", **size) as b:
+        show(b, "guitar")
+        dots = b.js(G_OPACITY)
         tabs = set(b.js("""Array.from(document.querySelectorAll('#necks svg[aria-label^="G:"] circle.tabs'),
           (c) => Number(c.dataset.p))"""))
         checked = b.js(RAIL)["chords"][1]["checked"]
-    assert {p for p, chosen in dots if chosen} == {2} and checked == 2
+        b.click('#necks .nk:nth-of-type(2) [role=radio][data-p="1"]')
+        assert b.wait("""document.querySelector('#necks svg[aria-label^="G:"] circle.chosen[data-p="1"]') !== null""")
+        picked = b.js(G_OPACITY)
+    assert {p for p, chosen, _ in dots if chosen} == {2} and checked == 2
     assert tabs == {0}
+    assert all(opacity == ("1" if p == 2 else "0.35") for p, _, opacity in dots), dots
+    assert all(opacity == ("1" if p == 1 else "0.35") for p, _, opacity in picked), picked
 
 
 def test_the_necks_follow_transposition_and_mode(tmp_path):
@@ -514,13 +526,16 @@ def test_chords_shown_by_one_name_share_one_neck(tmp_path):
     assert picked["at"] == "0.1,1.1" and picked["chords"][0]["checked"] == 1  # both of its places
 
 
-def test_every_legend_names_its_shapes_apart(tmp_path):
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_every_legend_names_its_shapes_apart(tmp_path, size):
     # Numbered as the card counts them ("2 of 4") in their names, so two shapes at one fret, or three open ones, are
     # told apart by a screen reader; by sight each is a fret of the line, in its place, the one played in the text's
-    # colour.
-    with open_viewer(tmp_path, written(tmp_path, SAME_PLACES), **DESKTOP) as b:
+    # colour, with a dot of its shape's colour.
+    with open_viewer(tmp_path, written(tmp_path, SAME_PLACES), **size) as b:
+        show(b, "guitar")
         seen = b.js(RAIL)
         heard = radio_names(b)
+        alike = b.js("document.querySelectorAll('#necks .alike').length")
     legends = [c["legend"] for c in seen["chords"]]
     assert [c["name"] for c in seen["chords"]] == ["F", "Em7", "Am7", "A7"]
     assert legends == [["1 · fret 1", "2 · fret 1", "3 · fret 3", "4 · fret 5"],
@@ -531,13 +546,11 @@ def test_every_legend_names_its_shapes_apart(tmp_path):
     assert all(len(set(names)) == len(names) for names in heard)
     assert [c["line"] for c in seen["chords"]] == ["1 · 1 · 3 · 5", "open · 12 · open · open", "open · open · 5 · 5",
                                                    "open · open · 5 · 7"]
-    # Words the line says alike are told apart by sight too: each underlined in its own shape's dot colour (M5); a word
-    # said once is left plain.
-    marked = [[k for k, colour in enumerate(c["alike"]) if colour] for c in seen["chords"]]
-    assert marked == [[0, 1], [0, 2, 3], [0, 1, 2, 3], [0, 1]]
+    # Every word carries a dot of its shape's colour, as on the neck, every time, alike or not (the spec's 1.6).
     for chord in seen["chords"]:
-        colours = [colour for colour in chord["alike"] if colour]
-        assert len(set(colours)) == len(colours), chord  # each its own colour
+        assert chord["sw"] == [[f"nk-sw p{p % 4}"] for p in range(len(chord["legend"]))], chord
+        assert len(set(chord["swatch"])) == len(chord["swatch"]), chord  # each its own colour
+    assert alike == 0
 
 
 @pytest.mark.parametrize("size", [{"width": 1280, "height": 800, "mobile": False}, {"width": 390, "height": 844}])
@@ -853,7 +866,7 @@ def test_the_harmony_tabs_first_neck_is_the_keys_scale_with_its_tonic_marked(tmp
         b.click("#necks .kn .chip:nth-of-type(2)")
         box = b.js(KEY_NECK)
         focus = b.js("document.activeElement.textContent")
-        b.click("#necks [role=tab][data-tab=guitar]")
+        show(b, "guitar")
         guitar = [b.js(KEY_NECK), b.js(RAIL)["chords"]]
     assert scale["first"] and scale["name"] == "C scale"
     assert scale["switch"] == [["Scale", "true"], ["Major pentatonic", "false"]]
@@ -889,6 +902,65 @@ def test_a_song_with_no_key_has_no_keys_neck(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, "{title: T}\n{comment: V}\n[N.C.]made [Xq]up\n"), **DESKTOP) as b:
         seen = b.js(KEY_NECK)
     assert seen is None
+
+
+# --- the piano's pane ---------------------------------------------------------------------------------
+
+IN_AM = ("{title: In Am}\n{artist: Synthetic}\n{key: Am}\n{comment: Verse}\n"
+         "[Am]Made up [F]words to [C]sing a[G]long\n[Dm]more made [E7]up words [Am]here\n")
+MINOR = (0, 2, 3, 5, 7, 8, 10)
+# The piano's pane: its tab and instrument, its first child's class, the scale's name, its keyboard's keys and dots
+# (note, radius, black, tonic), each chord's figure (its name, its keyboard's lit keys), and whether it overflows.
+PIANO_PANE = """(() => {
+  const pane = document.querySelector('#necks .ov-pane');
+  const scale = pane.querySelector('.pn-scale'), svg = scale && scale.querySelector('svg.kb.scale');
+  return {tab: pane.dataset.tab, inst: pane.dataset.inst || null, first: pane.firstElementChild.className,
+    name: scale ? scale.querySelector('.kn-name').textContent : null,
+    label: svg ? svg.getAttribute('aria-label') : null, box: svg ? svg.getAttribute('viewBox') : null,
+    whites: svg ? svg.querySelectorAll('rect.kb-white').length : 0,
+    blacks: svg ? svg.querySelectorAll('rect.kb-black').length : 0,
+    dots: svg ? [...svg.querySelectorAll('circle.kk-dot')].map((c) => [Number(c.dataset.note), c.getAttribute('r'),
+      c.classList.contains('black'), c.classList.contains('tonic')]) : [],
+    chords: [...pane.querySelectorAll('.pn-grid > figure.pn-chord')].map((f) => [f.dataset.name,
+      f.querySelector('figcaption').textContent, f.querySelectorAll('svg.kb [data-role]').length]),
+    wide: [pane, ...pane.querySelectorAll('.pn-scale, .pn-grid, .pn-chord')].filter((e) => e.scrollWidth > e.clientWidth)
+      .map((e) => e.className),
+    sheetChords: [...new Set([...document.querySelectorAll('#sheet .c')].sort((a, b) => a.dataset.c - b.dataset.c)
+      .map((c) => c.textContent))],
+    hashInst: new URLSearchParams(location.hash.slice(1)).get('inst')};
+})()"""
+
+
+def scale_keys(tonic: int, steps: tuple[int, ...]) -> list[list]:
+    """The keys of a scale from C4 to B5 as PIANO_PANE reads its dots."""
+    return [[n, "4.5" if n % 12 in (1, 3, 6, 8, 10) else "5.5", n % 12 in (1, 3, 6, 8, 10), (n - tonic) % 12 == 0]
+            for n in range(60, 84) if (n - tonic) % 12 in steps]
+
+
+@pytest.mark.parametrize("size", [DESKTOP, {"width": 390, "height": 844, "mobile": True}], ids=["1280", "390"])
+def test_the_pianos_pane_is_its_scale_over_a_grid_of_keyboards(tmp_path, size):
+    with open_viewer(tmp_path, written(tmp_path, IN_AM) + "#inst=piano", **size) as b:
+        show(b, "piano")
+        scale = b.js(PIANO_PANE)
+        b.click("#necks .pn-scale .chip:nth-of-type(2)")
+        penta = b.js(PIANO_PANE)
+        sheet_for(b, "guitar")
+        show(b, "piano")
+        from_guitar = b.js(PIANO_PANE)
+    assert scale["tab"] == "piano" and scale["inst"] == "piano" and scale["hashInst"] == "piano" and scale["first"] == "kn pn-scale"
+    assert scale["name"] == "Am scale" and scale["label"] == "Am scale, tonic A marked"
+    assert scale["box"] == "0 0 281 49" and scale["whites"] == 14 and scale["blacks"] == 10
+    assert scale["dots"] == scale_keys(9, MINOR)  # every key of the scale, two octaves
+    assert [d[0] for d in scale["dots"] if d[3]] == [69, 81]
+    assert penta["name"] == "Am minor pentatonic" and penta["dots"] == scale_keys(9, (0, 3, 5, 7, 10))
+    names = ["Am", "F", "C", "G", "Dm", "E7"]
+    assert [c[0] for c in scale["chords"]] == [c[1] for c in scale["chords"]] == names == scale["sheetChords"]
+    assert all(lit >= 3 for *_, lit in scale["chords"])  # each chord's keys lit, its bass marked
+    assert scale["wide"] == [] and penta["wide"] == []
+    # The guitar's sheet, the piano shown: the same grid, the sheet the guitar's still
+    assert from_guitar["inst"] == "piano" and from_guitar["hashInst"] is None and [c[0] for c in from_guitar["chords"]] == names
+    assert from_guitar["name"] == "Am minor pentatonic" and from_guitar["wide"] == []
+    assert from_guitar["sheetChords"] == names
 
 
 # --- in a songbook --------------------------------------------------------------------------------------

@@ -30,15 +30,15 @@ class HarmonicaPageTest {
 
     @Test fun theHarpWithTheRecordAndHowWellItFits() {
         val choice = Choice(2, "record", listOf(Fit(2, 1.0, 24), Fit(5, 1.0 / 3, 24)), null, 0, 11)
-        assertEquals("<p class=\"facts\" id=\"facts\">Harmonica tab · <b>D harp</b> with the record (4th position, aeolian)</p>\n" +
+        assertEquals("<p class=\"facts\" id=\"facts\"><span class=\"fact\">Harmonica tab</span><span class=\"fact\"><span class=\"sep\"> · </span><b>D harp</b> with the record (4th position, aeolian)</span></p>\n" +
                          "<p class=\"why\">100% of the sung notes fit the sheet's chords on a D harp, 33% on an F harp</p>\n",
                      HarmonicaPage.harpLines(choice))
-        assertEquals("<p class=\"facts\" id=\"facts\">Harmonica tab · <b>A harp</b>, as the tab says</p>\n",
+        assertEquals("<p class=\"facts\" id=\"facts\"><span class=\"fact\">Harmonica tab</span><span class=\"fact\"><span class=\"sep\"> · </span><b>A harp</b>, as the tab says</span></p>\n",
                      HarmonicaPage.harpLines(Choice(9, "tab", named = 9, page = 4)))
-        assertEquals("<p class=\"facts\" id=\"facts\">Harmonica tab · <b>G harp</b> for the song's key (1st position)</p>\n",
+        assertEquals("<p class=\"facts\" id=\"facts\"><span class=\"fact\">Harmonica tab</span><span class=\"fact\"><span class=\"sep\"> · </span><b>G harp</b> for the song's key (1st position)</span></p>\n",
                      HarmonicaPage.harpLines(Choice(7, "song", tonic = 7)))
         assertTrue(HarmonicaPage.harpLines(Choice(2, "record", listOf(Fit(2, 1.0, 24)), 9, null, null))
-                       .contains(" · the tab says A harp</p>"))
+                       .contains("<span class=\"fact\"><span class=\"sep\"> · </span>the tab says A harp</span></p>"))
     }
 
     @Test fun theFootLinksTheTabsTextAndWhereItCameFrom() {
@@ -77,7 +77,7 @@ class HarmonicaPageTest {
     @Test fun aTabInHarptabsComsOwnNotationHasItsLegendAndWhatHarptabsComSaysOfIt() {
         val facts = Json.parseToJsonElement("""{"difficulty": "Beginner", "views": 224000, "rating": 3.3}""").jsonObject
         val html = page(facts = facts, pageKey = "Bb", back = "sheet (auto).html")
-        assertTrue("<p class=\"facts\" id=\"facts\">Harmonica tab · <b>Bb harp</b>, as harptabs' key says</p>" in html)
+        assertTrue("<p class=\"facts\" id=\"facts\"><span class=\"fact\">Harmonica tab</span><span class=\"fact\"><span class=\"sep\"> · </span><b>Bb harp</b>, as harptabs' key says</span></p>" in html)
         assertTrue("(<span class=\"b\">4</span> <span class=\"b\">5</span>)</span> together · Beginner · 224k views · 3.3★</p>" in html)
         assertTrue("<a class=\"back\" href=\"sheet%20%28auto%29.html\" data-sheet aria-label=\"Chord sheet\" title=\"Chord sheet\">‹</a>" in html)
         assertTrue("<p class=\"reading\" id=\"reading-foot\" hidden>" in html)

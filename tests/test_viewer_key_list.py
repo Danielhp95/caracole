@@ -171,14 +171,14 @@ def test_a_key_chosen_moves_the_song_there_the_nearest_way_and_the_list_closes(t
         settled(b)
         chosen(b, 11)  # a semitone down, the nearest way, never eleven up
         eleven = b.js(SAID)
-    assert four == ["Em", "+4", "#t=4", "key-now"]
+    assert four == ["Em (+4)", "minor", "#t=4", "key-now"]
     assert [p for _, p in again] == ["false"] * 4 + ["true"] + ["false"] * 7
-    assert written_again[:3] == ["Cm", "key", ""]
-    assert eleven == ["Bm", "−1", "#t=-1", "key-now"]
+    assert written_again[:3] == ["Cm", "minor", ""]
+    assert eleven == ["Bm (−1)", "minor", "#t=-1", "key-now"]
     with viewer(tmp_path, written(tmp_path, UG_CHO, name="Capo")) as b:  # G shapes, capo 2
         chosen(b, 2)
         capo = b.js(SAID) + [b.js("document.querySelector('#capo-at').textContent")]
-    assert capo == ["A", "capo 2 · +2", "#t=2", "key-now", "2"]  # the capo stays where it was
+    assert capo == ["A (+2)", "major", "#t=2", "key-now", "2"]  # the capo stays where it was
 
 
 @in_chromium
@@ -193,7 +193,7 @@ def test_on_the_piano_the_list_starts_at_the_key_the_song_sounds_in(tmp_path):
         up = b.js(SAID)
     assert shown[0] == [names[(7 + 2) % 12] + " · as written", "true"]
     assert [t for t, _ in shown[1:]] == [names[(7 + 2 + k) % 12] for k in range(1, 12)]
-    assert up[:3] == [names[(7 + 3) % 12], "+1", "#inst=piano&t=1"]
+    assert up[:3] == [names[(7 + 3) % 12] + " (+1)", "major", "#inst=piano&t=1"]
 
 
 @in_chromium
@@ -269,7 +269,7 @@ def test_served_in_its_sandbox_with_no_storage_a_key_chosen_is_kept_by_the_addre
         reload(b)
         kept = b.js(SAID)
     assert storage is False
-    assert kept[:3] == ["Dm", "+2", "#t=2"]
+    assert kept[:3] == ["Dm (+2)", "minor", "#t=2"]
 
 
 @in_chromium
@@ -287,3 +287,24 @@ def test_in_a_songbook_the_arrows_stay_with_the_open_list(tmp_path):
         seen = b.js("[location.hash.split('=')[0], window.before === true, "
                     "!document.querySelector('#key-list').hidden]")
     assert seen == ["#song-1", True, True], seen
+
+
+@in_chromium
+def test_the_key_list_says_where_the_key_came_from(tmp_path):
+    am = "{title: T}\n{artist: A}\n[Am]la [F]la [C]la [G]la\n"
+    with viewer(tmp_path, written(tmp_path, am, key="Am", key_source="tab")) as b:
+        b.click("#key-now")
+        assert b.wait(OPEN)
+        said = b.js("[document.querySelector('#key-from').textContent, document.querySelector('#key-from').hidden,"
+                    " document.querySelector('#key-from').getClientRects().length > 0]")
+    assert said == ["The sheet's key Am, from the tab", False, True]
+    # A key whose source the data doesn't name (every key page.py finds has one): no line.
+    page_ = tmp_path / "Artist" / "Unsaid" / "sheet.html"
+    page_.parent.mkdir(parents=True)
+    page_.write_text(build_viewer(MINOR).replace('"from":"from the sheet"', '"from":""'), encoding="utf-8")
+    with viewer(tmp_path, page_.as_uri()) as b:
+        b.click("#key-now")
+        assert b.wait(OPEN)
+        hidden = b.js("[document.querySelector('#key-from').hidden, document.querySelector('#key-from')"
+                      ".getClientRects().length]")
+    assert hidden == [True, 0]

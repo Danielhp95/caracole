@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser
+from helpers.viewer_pages import sheet_for, show
 
 from caracole.viewer.harptab_page import build_harmonica_viewer
 from caracole.viewer.page import HERE
@@ -94,7 +95,8 @@ def test_no_sideways_scroll_on_a_phone(tmp_path, stem):
 def test_a_hole_tapped_sounds_its_note_on_the_harp_chosen_and_the_harps_plus_moves_it(tmp_path):
     with opened(tmp_path, written(tmp_path, tab("588_hotel-california"))) as b:
         assert b.js("document.getElementById('harp-name').textContent") == "D harp"
-        assert b.js("document.getElementById('harp-why').textContent") == "harptabs' key"
+        # The harp's second line is its position alone, and a tab with no sheet has none: harptabs' key is the header's.
+        assert b.js("document.getElementById('harp-why').textContent") == ""
         b.click('#sheet .h[data-i="0"]')  # 8 blown
         assert b.wait("document.documentElement.dataset.heard === '%s'" % F_SHARP_6)
         lit = b.js("document.querySelector('#sheet .h[data-i=\"0\"]').classList.contains('on')")
@@ -131,7 +133,7 @@ def test_the_address_keeps_the_harp_notes_and_text_size(tmp_path):
     with opened(tmp_path, written(tmp_path, tab("588_hotel-california")) + "#harp=A&notes=1&fs=22") as b:
         found = b.js("[document.getElementById('harp-name').textContent, document.querySelector('#sheet .h').textContent,"
                      " getComputedStyle(document.documentElement).getPropertyValue('--fs')]")
-        b.click("#size")
+        b.click("#more")
         b.click("#bigger")
         address = b.js("location.hash")
     assert found == ["A harp", "C#6", "22px"]
@@ -213,7 +215,7 @@ def test_a_tab_caracole_cant_read_is_its_text_with_aa_and_scrolling_alone(tmp_pa
           Boolean(document.getElementById('h-up')), Boolean(document.getElementById('notes')),
           getComputedStyle(document.getElementById('scroll')).display !== 'none',
           document.documentElement.scrollWidth]""")
-        b.click("#size")
+        b.click("#more")
         b.click("#bigger")
         size = b.js("getComputedStyle(document.documentElement).getPropertyValue('--fs')")
     assert found == ["ARMONICA C", 0, False, False, False, True, 390]
@@ -258,16 +260,15 @@ def test_on_a_wide_screen_the_overlay_opens_on_harmonica_on_the_pages_harp(tmp_p
         rail = b.js("[document.getElementById('necks').getBoundingClientRect().width, "
                     "document.getElementById('sheet').getBoundingClientRect().left, "
                     "document.getElementById('bar').getBoundingClientRect().left]")
-        b.click("#necks [role=tab][data-tab=guitar]")
-        assert b.wait("document.querySelector('#necks .ov-pane').dataset.tab === 'guitar'")
+        show(b, "guitar")
         guitar = seen(b)
         keyneck = b.js("document.querySelector('#necks .kn-name').textContent")
-    assert first["tabs"] == [["Harmonica", "true"], ["Guitar", "false"]] and first["pane"] == "harmonica"
+    assert first["menus"] == ["Showing: Harmonica ▾"] and first["pane"] == "harmonica"
     assert first["centre"] == "Bm" and first["chosen"] == ["D harp, 4th position, aeolian"]
     assert (first["name"], first["tag"]) == ("D harp", "the tab's") and bar == "D harp"
     assert first["plays"] == "Plays A, D and Em; E as Em." and first["card"] == "Bm on a D harp4th position, aeolian"
     # the bar a toolbar in the tab's column, beside the rail (test_viewer_toolbar.py)
-    assert named == "Chord necks" and rail[0] == 345 and rail[1] >= 345 + 16 and rail[2] == rail[1]
+    assert named == "Instruments" and rail[0] == 345 and rail[1] >= 345 + 16 and rail[2] == rail[1]
     assert guitar["necks"] == SHAPES and keyneck == "Am scale"  # the sheet's chords as written, on the guitar
 
 
@@ -290,7 +291,7 @@ def test_a_harp_tapped_on_the_circle_is_the_one_the_page_plays_and_its_bar_moves
     assert stepped[0]["chosen"] == ["Bb harp, 8th position"] and stepped[1] == "Bb harp" and heard
 
 
-def test_a_song_with_no_sheet_has_no_guitar_tab_and_shows_the_pages_harp(tmp_path):
+def test_a_song_with_no_sheet_has_no_guitar_to_show_and_shows_the_pages_harp(tmp_path):
     from test_viewer_harptab_page import TAB_D
     from test_viewer_overlay import seen
 
@@ -300,7 +301,7 @@ def test_a_song_with_no_sheet_has_no_guitar_tab_and_shows_the_pages_harp(tmp_pat
         b.click("#h-up")
         assert b.wait("document.querySelector('#necks .hk-name').textContent === 'Eb harp'")
         up = seen(b)
-    assert first["tabs"] == [] and title == "Harmonica" and first["pane"] == "harmonica"
+    assert first["menus"] == [] and title == "Harmonica" and first["pane"] == "harmonica"
     assert first["none"].startswith("No chord sheet, so no key") and first["centre"] is None and first["chords"] == []
     assert first["card"] == "D harp" and [n for n, _ in first["blow"]] == "D F# A D F# A D F# A D".split()
     assert {role for _, role in first["blow"] + first["draw"]} == {"plain"}
@@ -351,10 +352,8 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
             Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), **WIDE_SCREEN) as b:
         b.open(site + folder + "sheet.html#py=1&trad=1")
         assert b.wait("document.documentElement.dataset.ready === '1'")
+        sheet_for(b, "harmonica")
         b.click("#necks .nk-hide")
-        b.js("(() => { document.getElementById('more').click(); const m = document.getElementById('insts');"
-             " m.value = 'harmonica'; m.dispatchEvent(new Event('change')); })()")
-        b.js("document.querySelector('#panel [data-close]').click()")
         b.click("#ver-now")
         assert b.wait("!document.querySelector('#version-list').hidden")
         row = "#version-list .kind-group[data-kind=harmonica] a"
@@ -366,12 +365,12 @@ def test_served_with_no_storage_the_screens_choices_go_to_the_tabs_page_and_back
         b.js("window.before = true; document.querySelector('a.back').click()")
         assert b.wait(ready)
         home = [b.js("location.pathname.endsWith('sheet.html')"), b.js("document.getElementById('necks').hidden"),
-                b.js("document.getElementById('insts').value"), b.js("location.hash")]
+                b.js("location.hash")]
     assert link == "harmonica-1.html#necks=0&py=1&trad=1&inst=harmonica"
     assert there == [True, True]
     assert back == "sheet.html#necks=0&py=1&trad=1&inst=harmonica"
-    assert home[:3] == [True, True, "harmonica"]
-    assert all(part in home[3] for part in ("necks=0", "py=1", "trad=1", "inst=harmonica"))
+    assert home[:2] == [True, True]
+    assert all(part in home[2] for part in ("necks=0", "py=1", "trad=1", "inst=harmonica"))
 
 
 def test_the_window_narrowed_with_the_focus_in_the_rail_puts_it_on_the_bar(tmp_path):
@@ -475,10 +474,96 @@ def test_the_harmonica_pages_corner_buttons_reach_the_screens_edge(tmp_path):
         sizes = b.js("[...document.querySelectorAll('#bar button')].filter((e) => e.getClientRects().length)"
                      ".map((e) => [e.id, e.getBoundingClientRect().width, e.getBoundingClientRect().height])")
         beside = b.js("""(() => { const hit = (x, y) => { const e = document.elementFromPoint(x, y);
-          const t = e && e.closest('button, output'); return t ? t.id : null; };
+          const t = e && e.closest('button, .keys'); return t ? t.id : null; };
           const y = innerHeight - 30, d = document.querySelector('#h-down').getBoundingClientRect(),
             s = document.querySelector('#scroll').getBoundingClientRect();
-          return [hit(d.right + 1, y), hit(s.left - 1, y)]; })()""")
-    assert corners == ["h-down", "scroll"]
-    assert beside == ["harp-now", "size"]  # the harp's name right of -, Aa left of Scroll
+          const u = document.querySelector('#h-up').getBoundingClientRect();
+          return [hit(d.right + 1, y), hit(s.left - 1, y), hit(d.right - 1, y), hit(u.left + 1, y)]; })()""")
+    assert corners == ["h-down", "more"]
+    # right of − the harp's group, no button (its name lets a touch through to − and +, over whose sides it reaches);
+    # Notes left of Scroll; − and + whole to their inner edges, under the name
+    assert beside == ["harps", "notes", "h-down", "h-up"]
     assert all(w >= 48 and h >= 48 for _, w, h in sizes), sizes
+
+
+@pytest.mark.parametrize("size", [{"width": 360, "height": 800, "mobile": True},
+                                  {"width": 1280, "height": 800, "mobile": False}], ids=["360", "1280"])
+def test_the_harp_button_says_the_harp_over_its_position(tmp_path, size):
+    from test_viewer_harpfit import a_sheet, a_tab
+
+    with opened(tmp_path, written(tmp_path, a_tab(), cho=a_sheet("G", key="G"), page_key="C"), **size) as b:
+        seen = b.js("""['#harp-name', '#harp-why .long', '#facts'].map((s) => document.querySelector(s).textContent)
+          .concat([document.getElementById('harp-name').getBoundingClientRect().bottom
+                   <= document.getElementById('harp-why').getBoundingClientRect().top + 1])""")
+    assert seen[:2] == ["G harp", "1st position"], seen
+    assert "with the record" in seen[2] and seen[3], seen  # the why stays in the header's line; the name over it
+
+
+# The harp's two lines as laid out: its name and whether it shows whole, the position as a screen reader hears it
+# (#harp-why's text, the short form aria-hidden) and as shown (its parts drawn: what the width shows), and whether the
+# shown text fits its box (to the fraction of a pixel, as fitHarp measures the name: scrollWidth rounds).
+HARP_LINES = """(() => {
+  const name = document.getElementById('harp-name'), why = document.getElementById('harp-why');
+  // the text of el within box's sides, box not scrolling sideways
+  const fits = (el, box = el) => { const text = document.createRange(); text.selectNodeContents(el);
+    const t = text.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return t.left >= b.left - 0.01 && t.right <= b.right + 0.01 && box.scrollWidth <= box.clientWidth; };
+  // shown: a part drawn wider than a pixel (a screen reader's alone is one pixel, clipped)
+  const parts = why.children.length ? [...why.children] : [why];
+  const shown = parts.filter((s) => s.getBoundingClientRect().width > 1);
+  const heard = [...why.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
+    .map((n) => n.textContent).join('');
+  return {name: name.textContent, nameWhole: fits(name), heard, shown: shown.map((s) => s.textContent).join(''),
+          whole: shown.length > 0 && shown.every((s) => fits(s, why))};
+})()"""
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+def test_the_harps_position_is_never_cut_short(tmp_path, width):
+    # Every harp up from the G in turn, every position from 1st to 12th: at 360 px and wider the second line whole
+    # ("12th position"); at 320 whole, or its short form ("12th pos."), never an ellipsis in the middle of a word,
+    # the long form still what a screen reader hears; the harp's name whole.
+    from test_viewer_harpfit import a_sheet, a_tab
+
+    seen = {}
+    with opened(tmp_path, written(tmp_path, a_tab(), cho=a_sheet("G", key="G"), page_key="C"), width=width,
+                height=800) as b:
+        for _ in range(12):
+            now = b.js(HARP_LINES)
+            seen[now["heard"].split()[0]] = now
+            b.click("#h-up")
+            assert b.wait(f"document.getElementById('harp-name').textContent !== {now['name']!r}")
+    assert {"1st", "4th", "10th", "12th"} <= set(seen), seen
+    for nth in ("1st", "4th", "10th", "12th"):
+        now = seen[nth]
+        assert now["heard"] == f"{nth} position" and now["whole"] and now["nameWhole"], (width, now)
+        assert now["shown"] in ({f"{nth} position"} if width >= 360 else {f"{nth} position", f"{nth} pos."}), \
+            (width, now)
+
+
+def test_more_opens_the_text_line(tmp_path):
+    with opened(tmp_path, written(tmp_path, tab("588_hotel-california"))) as b:
+        b.click("#more")
+        assert b.wait("!document.getElementById('sizes').hidden")
+        seen = b.js("""(() => { const q = (s) => document.querySelector(s), r = (s) => q(s).getBoundingClientRect();
+          const mid = (e) => (e.top + e.bottom) / 2;
+          return {head: q('#sizes-head').textContent, expanded: q('#more').getAttribute('aria-expanded'),
+                  line: Math.abs(mid(r('.sizes .size-row')) - mid(r('#theme'))) <= 2,
+                  under: r('#sizes-head').bottom <= r('.sizes .size-row').top + 1,
+                  inside: r('#sizes').left >= 0 && r('#sizes').right <= innerWidth}; })()""")
+        b.press("Escape")
+        assert b.wait("document.getElementById('sizes').hidden")
+        after = b.js("[document.activeElement.id, document.getElementById('more').getAttribute('aria-expanded')]")
+    assert seen == {"head": "Text", "expanded": "true", "line": True, "under": True, "inside": True}, seen
+    assert after == ["more", "false"]
+
+
+def test_a_lines_play_button_never_wraps_alone(tmp_path):
+    # At 360 px a line's ▶ goes with its last column (span.word): never at the start of a row of its own.
+    with opened(tmp_path, written(tmp_path, tab("588_hotel-california")), width=360, height=800) as b:
+        seen = b.js("""[...document.querySelectorAll('#sheet .rp')].filter((rp) => rp.getClientRects().length).map((rp) => {
+          const word = rp.closest('.word'), col = rp.previousElementSibling;
+          if (!word || !col) return null;
+          const p = rp.getBoundingClientRect(), c = col.getBoundingClientRect();
+          return p.top < c.bottom && p.left >= c.right - 1; })""")
+    assert seen and all(seen), seen

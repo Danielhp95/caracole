@@ -116,8 +116,8 @@ class SheetPageTest {
         assertEquals("<dl class=\"facts\" id=\"facts\">\n" +
                      "<div class=\"fact\" data-fact=\"tuning\"><dt>Tuning</dt><dd>E A D G B E</dd></div>\n" +
                      "<div class=\"fact\" data-fact=\"capo\"><dt>Capo</dt><dd>none</dd></div>\n" +
-                     "<div class=\"fact\" data-fact=\"key\"><dt>Key</dt><dd><b>Am</b> · " +
-                     "<span class=\"from\">from the tab</span></dd></div>\n</dl>\n",
+                     "<div class=\"fact\" data-fact=\"key\"><dt>Key</dt><dd><b>Am</b>" +
+                     "</dd></div>\n</dl>\n",  // where the key came from is the key list's to say
                      SheetPage.factsHtml(Key(9, "aeolian"), "from the tab", 0, null, chords = true))
         val capo = SheetPage.factsHtml(Key(4, "aeolian"), null, 2, "Drop <D>", chords = true, suffix = "-3")
         assertTrue(capo.startsWith("<dl class=\"facts\" id=\"facts-3\">\n"), capo)

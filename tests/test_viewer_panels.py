@@ -18,9 +18,9 @@ import pytest
 from helpers import viewer_pages as pages
 from helpers.browser import Browser, in_chromium
 from helpers.targets import small_targets
-from helpers.viewer_pages import click_at, drag, rest, tab, tap_at
+from helpers.viewer_pages import click_at, drag, rest, sheet_for, tab, tap_at
 
-from caracole.viewer import build_viewer
+from caracole.viewer import build_viewer, page as viewer_page
 from caracole.viewer.book import BookSong, build_songbook
 
 FIXTURES = Path(__file__).parent / "fixtures" / "chordpro"
@@ -195,7 +195,7 @@ RESETS = """(() => { const q = (s) => document.querySelector(s);
   const shown = (el) => !el.hidden && el.getClientRects().length > 0;
   return {capo: shown(q('#reset-capo')), capoMarked: q('#capo-up').closest('.stepper').classList.contains('changed')}; })()"""
 # The bar's word under its key ("capo 2 · +1", "key").
-SHIFT = "document.querySelector('#key-now .d').textContent"
+SHIFT = "(document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', '')"  # the move the bar's key says in brackets ("+2"), "" for none
 # The settings' sections shown, each its heading and the ids of its rows shown.
 SECTIONS = """[...document.querySelectorAll('#panel .set')].filter((s) => s.getClientRects().length > 0).map((s) =>
   [s.querySelector('.set-head').textContent, [...s.children].filter((r) => !r.classList.contains('set-head')
@@ -210,18 +210,86 @@ def mode(b: Browser, name: str) -> None:
 
 
 @in_chromium
-def test_the_settings_are_key_show_sound_and_screen_under_their_headings(tmp_path):
+def test_the_settings_are_text_key_show_and_screen_under_their_headings(tmp_path):
     with viewer(tmp_path, with_files(tmp_path, ZH).as_uri()) as b:  # Guitar Pro files, Chinese
         b.click("#more")
         guitar = b.js(SECTIONS)
     with viewer(tmp_path, written(tmp_path, NO_KEY, name="Riffs") + "#inst=piano") as b:
         b.click("#more")
         bare = b.js(SECTIONS)
-    assert guitar == [["Key", ["capo-row", "mode-row"]],
-                      ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row"]],
-                      ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
-    # No key, no capo: no Key section; the names' hint says why there are no numerals.
-    assert bare == [["Show", ["names", "names-hint", "strip-toggle"]], ["Sound", ["inst-line"]], ["Screen", ["awake-row"]]]
+    assert guitar == [["Text", ["text-line"]], ["Key", ["capo-row", "mode-row"]],
+                      ["Show", ["names", "roles", "strip-toggle", "guitar-row", "hanzi-row", "pinyin-row", "sound-row"]],
+                      ["Screen", ["awake-row"]]]
+    # No key, no capo: no Key section; the names' hint says why there are no numerals. Strum volume is Show's last
+    # row: no Sound section.
+    assert bare == [["Text", ["text-line"]], ["Show", ["names", "names-hint", "strip-toggle", "sound-row"]],
+                    ["Screen", ["awake-row"]]]
+    assert all("set-sound" not in html for html in (viewer_page._CONTROLS, viewer_page._SHEET_CONTROLS))
+
+
+# The settings' head and a heading where the panel is scrolled: their boxes, what the eye sees at the head's middle and
+# 2 px inside each of its ends (on the head, or a row over it), and the heading shown right under the head.
+STUCK = """(() => { const q = (s) => document.querySelector(s), panel = q('#panel'), head = q('#panel .ui-head');
+  const p = panel.getBoundingClientRect(), h = head.getBoundingClientRect(), mid = (h.top + h.bottom) / 2;
+  const points = [[(h.left + h.right) / 2, mid], [h.left + 2, mid], [h.right - 2, mid],
+                  [(h.left + h.right) / 2, h.top + 2], [(h.left + h.right) / 2, h.bottom - 2]];
+  const crossing = [...document.querySelectorAll('#panel .set')].filter((e) => e.getClientRects().length > 0)
+    .find((e) => e.getBoundingClientRect().top <= h.bottom + 1 && e.getBoundingClientRect().bottom > h.bottom + 1);
+  const under = [...document.querySelectorAll('#panel .set-head')].filter((e) => e.getClientRects().length > 0)
+    .find((e) => Math.abs(e.getBoundingClientRect().top - h.bottom) <= 1);
+  return {panel: p.top, top: h.top, bottom: h.bottom, onHead: points.map(([x, y]) => head.contains(document.elementFromPoint(x, y))),
+          under: under ? under.textContent : null, crossing: crossing ? crossing.querySelector('.set-head').textContent : null,
+          scrolled: panel.scrollTop, heads: [...document.querySelectorAll('#panel .set-head')]
+            .map((e) => [e.textContent, Math.round(e.getBoundingClientRect().top)])}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [PHONE, DESKTOP, {**DESKTOP, "height": 560}], ids=["phone", "desktop", "short"])
+def test_the_settings_head_and_the_heading_in_view_stay(tmp_path, size):
+    # The spec's 1.7: the panel's heading and its buttons stay as the rows scroll, no row over them or round them; the
+    # small heading whose rows are in view stays under it. A rail 800 px tall scrolls this sheet's settings 53 px
+    # alone, short of Show's rows: a window 560 px tall scrolls them there.
+    with viewer(tmp_path, with_files(tmp_path, ZH).as_uri(), **size) as b:
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
+        b.js("(() => { const p = document.getElementById('panel'); p.scrollTop = p.scrollHeight; })()")
+        end = b.js(STUCK)
+        # Show's rows filling the panel: its first row right under the head, the panel scrolled past its heading.
+        b.js("""(() => { const p = document.getElementById('panel'), h = p.querySelector('.ui-head');
+          const row = document.getElementById('roles');
+          p.scrollTop += row.getBoundingClientRect().top - h.getBoundingClientRect().bottom; })()""")
+        show = b.js(STUCK)
+    for seen in (end, show):
+        assert abs(seen["top"] - seen["panel"]) <= 1 and all(seen["onHead"]), (size, seen)
+    # Scrolled to its end: the heading under the head is the one whose rows are there (Screen's only where the
+    # panel scrolls that far), never a heading out of place.
+    assert end["under"] is not None and end["under"] == end["crossing"], (size, end)
+    if size["height"] != 800:
+        assert show["scrolled"] > 0 and show["under"] == "Show", (size, show)
+
+
+@in_chromium
+def test_the_headings_are_larger_and_darker(tmp_path):
+    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+        b.click("#more")
+        seen = b.js("""[...document.querySelectorAll('#panel .set-head')].filter((e) => e.getClientRects().length > 0)
+          .map((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).color])
+          .concat([[null, getComputedStyle(document.getElementById('panel-title')).color]])""")
+    title = seen.pop()[1]
+    assert seen and all(size == "12.5px" and colour == title for size, colour in seen), (seen, title)
+
+
+@in_chromium
+def test_strum_volume_is_a_row_of_show(tmp_path):
+    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+        b.click("#more")
+        seen = b.js("""(() => { const r = (id) => document.getElementById(id).getBoundingClientRect();
+          const lab = r('vol-lab'), vol = r('volumes');
+          return [document.getElementById('vol-lab').textContent, (lab.top + lab.bottom) / 2, (vol.top + vol.bottom) / 2,
+                  lab.right <= vol.left, document.getElementById('sound-row').closest('.set').id,
+                  document.getElementById('volumes').getAttribute('aria-labelledby')]; })()""")
+    assert seen[0] == "Strum volume" and abs(seen[1] - seen[2]) <= 2 and seen[3], seen  # on one line, the label first
+    assert seen[4:] == ["names-row", "vol-lab"], seen
 
 
 @in_chromium
@@ -302,8 +370,8 @@ def test_reset_all_and_the_key_list_bring_the_transposition_back(tmp_path):
         b.click("#more")
         b.click("#reset-all")
         back = b.js(SHIFT)
-    # G shapes with the sheet's capo 2: the capo, then how far the PDF moved them
-    assert pdf == "capo 2 · +2" and written_key == "capo 2" and back == "capo 2 · +2"
+    # G shapes with the sheet's capo 2: how far the PDF moved them
+    assert pdf == "+2" and written_key == "" and back == "+2"
 
 
 @in_chromium
@@ -327,7 +395,7 @@ def test_an_instrument_without_a_capo_has_no_capo_row(tmp_path):
     with viewer(tmp_path, written(tmp_path) + "#inst=piano") as b:
         b.click("#more")
         seen = b.js(SECTIONS)
-    assert seen[0] == ["Key", ["mode-row"]]
+    assert seen[1] == ["Key", ["mode-row"]]  # after Text
 
 
 # Mode's menu: its tag, its options (value, words), the one chosen, its title and the description it is read with.
@@ -356,7 +424,7 @@ def test_mode_is_a_menu_the_songs_own_said_in_it(tmp_path):
                                 ["locrian", "Locrian"]]
     assert major["value"] == "ionian" and major["title"] == major["said"] == "bright, settled"
     assert dorian[0]["value"] == "dorian" and dorian[0]["title"] == dorian[0]["said"] == "minor, brighter 6th"
-    assert "mode=dorian" in dorian[1] and dorian[2] == "key"  # transposes nothing: the key's word only
+    assert "mode=dorian" in dorian[1] and dorian[2] == ""  # transposes nothing: no move in brackets
     assert "mode=" not in back and not major["written"]
 
 
@@ -430,39 +498,14 @@ def test_the_names_hint_shows_only_without_a_key(tmp_path):
     assert [offered for *_, offered in unknown[1]] == [True, False, False]  # the chords alone, the others greyed
 
 
-# The instrument's menu: its tag, its options (name, value) and the one chosen, its title; and where the page is.
-MENU = """(() => { const menu = document.getElementById('insts');
-  let kept = null;
-  try { kept = localStorage.getItem('caracole-viewer-instrument'); } catch (err) { /* none */ }
-  return {tag: menu.tagName, options: [...menu.options].map((o) => [o.textContent, o.value]), value: menu.value,
-          title: menu.title, named: menu.getAttribute('aria-label'), hash: location.hash, kept,
-          strings: [...document.querySelectorAll('#strip svg')].map((s) => s.querySelectorAll('[data-string]').length)}; })()"""
 # The strum's loudness: each button's name and title, whether it is pressed, its picture and its words (none).
 VOLUME = """[...document.querySelectorAll('#volumes > button')].map((v) => [v.getAttribute('aria-label'), v.title,
   v.getAttribute('aria-pressed'), v.querySelectorAll('svg path').length, v.textContent])"""
 
 
-def instrument(b: Browser, value: str) -> None:
-    """The instrument ``value`` chosen in the settings' menu, as a hand picks it."""
-    b.js(f"(() => {{ const m = document.getElementById('insts'); m.value = {value!r}; "
-         "m.dispatchEvent(new Event('change', {bubbles: true})); })()")
-
-
-@in_chromium
-def test_the_instrument_is_a_select_that_switches_the_instrument(tmp_path):
-    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
-        b.click("#more")
-        b.js("(() => { const s = document.getElementById('strip'); if (s.hidden) document.getElementById('strip-toggle').click(); })()")  # the strip, from its one switch (shown already on a phone)
-        guitar = b.js(MENU)
-        instrument(b, "ukulele")
-        uke = b.js(MENU)
-    names = ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano", "Harmonica", "Flute", "Recorder",
-             "Tin whistle", "Low whistle", "Handpan"]
-    assert guitar["tag"] == "SELECT" and [n for n, _ in guitar["options"]] == names and guitar["named"] == "Instrument"
-    assert guitar["value"] == "guitar" and guitar["title"] == "Standard tuning, E A D G B E." and guitar["hash"] == ""
-    assert set(guitar["strings"]) == {6}
-    assert uke["value"] == "ukulele" and uke["title"] == "G C E A, high G."
-    assert uke["hash"] == "#inst=ukulele" and uke["kept"] == "ukulele" and set(uke["strings"]) == {4}  # as the chips did
+def test_the_settings_have_no_instrument_menu():
+    # Sheet for, the rail's and the phone's sheet's (test_viewer_overlay.py), is where the instrument is chosen.
+    assert all(f'id="{name}"' not in viewer_page._CONTROLS for name in ("insts", "inst-row", "inst-line"))
 
 
 @in_chromium
@@ -484,22 +527,19 @@ def test_loudness_is_four_named_icon_buttons(tmp_path):
 
 @in_chromium
 @pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
-def test_the_instrument_and_the_strum_share_a_line_and_no_instrument_adds_rows(tmp_path, size):
-    line = """(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect();
-        return {top: b.top, bottom: b.bottom, left: b.left, right: b.right}; };
-      return {menu: r('#insts'), strum: r('#volumes'), switches: r('#strip-toggle').bottom,
-              panel: document.getElementById('inst-panel') === null,
-              page: document.documentElement.scrollWidth}; })()"""
+def test_no_instrument_adds_rows_to_the_settings(tmp_path, size):
+    line = """(() => ({strum: document.getElementById('volumes').getClientRects().length > 0,
+      panel: document.getElementById('inst-panel') === null, page: document.documentElement.scrollWidth}))()"""
     with viewer(tmp_path, written(tmp_path, IN_E) + "#inst=baritone", **size) as b:
         b.click("#more")
         uke = b.js(line)
-        instrument(b, "harmonica")
-        assert b.wait("document.getElementById('insts').value === 'harmonica'")
+        b.press("Escape")
+        sheet_for(b, "harmonica")
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
         harp = b.js(line)
     for seen in (uke, harp):
-        assert abs((seen["menu"]["top"] + seen["menu"]["bottom"]) - (seen["strum"]["top"] + seen["strum"]["bottom"])) <= 2
-        assert seen["menu"]["right"] <= seen["strum"]["left"] and seen["menu"]["top"] >= seen["switches"]
-        assert seen["page"] <= size["width"]
+        assert seen["strum"] and seen["page"] <= size["width"]
     assert uke["panel"] is True and harp["panel"] is True  # the harmonica's harp is the rail's: no row of its own
 
 
@@ -565,12 +605,12 @@ def test_reset_everything_is_last_and_quiet(tmp_path):
           const shown = [...q('#panel').querySelectorAll('a[href], button, select')].filter((e) => e.getClientRects().length);
           const r = reset.getBoundingClientRect(), panel = q('#panel').getBoundingClientRect();
           return {last: shown[shown.length - 1] === reset, centred: Math.abs((r.left + r.right) - (panel.left + panel.right)) <= 2,
-                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#set-key-head')).color,
+                  quiet: getComputedStyle(reset).color === getComputedStyle(q('#pinyin-hint')).color,
                   ruled: getComputedStyle(reset.parentElement).borderTopStyle === 'solid'}; })()""")
         b.click("#reset-all")
         after = [b.js(SHIFT), b.js("location.hash"), b.js(SAID)]
     assert seen == {"last": True, "centred": True, "quiet": True, "ruled": True}
-    assert after == ["key", "", "Export PDF: E Major"]
+    assert after == ["", "", "Export PDF: E Major"]
 
 
 @in_chromium
@@ -582,7 +622,7 @@ def test_the_songbook_has_the_same_panel_without_export(tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
     parts = """(() => { const shown = (id) => { const e = document.getElementById(id); return Boolean(e) && e.getClientRects().length > 0; };
-      return ['capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'insts', 'volumes', 'full-open',
+      return ['capo-row', 'mode-row', 'names', 'roles', 'strip-toggle', 'volumes', 'full-open',
               'export', 'export-fold', 'reset-all'].filter(shown); })()"""
     with viewer(tmp_path, path.as_uri() + "#song-1") as b:
         b.click("#more")
@@ -590,7 +630,7 @@ def test_the_songbook_has_the_same_panel_without_export(tmp_path):
         to_song(b, 2)
         b.click("#more")
         second = [b.js(parts), b.js("document.querySelector('#key-now .k').textContent")]
-    every = ["capo-row", "mode-row", "names", "roles", "strip-toggle", "insts", "volumes", "full-open", "reset-all"]
+    every = ["capo-row", "mode-row", "names", "roles", "strip-toggle", "volumes", "full-open", "reset-all"]
     assert first == [every, "G"]
     assert second == [every, "E"]  # the key follows the song shown
 
@@ -762,6 +802,39 @@ def test_a_chords_card_lists_its_notes_and_the_scale_for_a_solo_over_it(tmp_path
     assert tried["name"] != "Em7" and tried["notes"] and tried["notes"] != em7["notes"] and tried["scale"]
     assert dm7["box"] == em7["box"] == tried["box"]  # the card holds still from chord to chord
     assert targets == []
+
+
+# A card's pictures: how many chords its row has, whether each lies inside the row's box and the card's (the whole of
+# what the card scrolls), whether the row has more than it shows, whether the card does, its height and kind.
+PICTURES = """(() => { const card = document.getElementById('card'), alts = document.getElementById('alts');
+  const inside = (r, o) => r.top >= o.top - 1 && r.bottom <= o.bottom + 1 && r.left >= o.left - 1 && r.right <= o.right + 1;
+  const all = [...alts.querySelectorAll('.alt')], c = card.getBoundingClientRect(), a = alts.getBoundingClientRect();
+  const whole = {top: c.top - card.scrollTop, bottom: c.top - card.scrollTop + card.scrollHeight, left: c.left, right: c.right};
+  return {alts: all.length, inside: all.every((b) => inside(b.getBoundingClientRect(), a) && inside(b.getBoundingClientRect(), whole)),
+          rowCut: alts.scrollHeight > alts.clientHeight + 1, cardCut: card.scrollHeight > card.clientHeight + 1,
+          height: Math.round(c.height), kind: card.dataset.kind}; })()"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [PHONE, DESKTOP], ids=["phone", "desktop"])
+@pytest.mark.parametrize("inst", ["guitar", "piano", "flute", "whistle", "handpan", "harmonica"])
+def test_a_cards_pictures_show_whole_on_every_instrument(tmp_path, inst, size):
+    # The spec's 1.4: on any instrument but a fretted one the card grows to fit its pictures, the chord and all eight
+    # alternatives, never a row scrolling in it; on a phone up to 75 % of the screen, past which the card scrolls whole
+    # (the plan's ruling). A guitar's keeps its 320 px on a phone, a long row scrolling in it.
+    with viewer(tmp_path, written(tmp_path) + "#inst=" + inst, **size) as b:
+        b.js("document.querySelector('#sheet .c[data-c=\"5\"]').click()")  # Am's shapes (Bm as it sounds)
+        assert b.wait("!document.getElementById('card').hidden && document.querySelectorAll('#alts .alt').length > 0")
+        seen = b.js(PICTURES)
+    assert seen["alts"] == 9, seen
+    if inst == "guitar":
+        assert seen["kind"] == "strings"
+        if size is PHONE:
+            assert seen["height"] == 320
+        return
+    assert seen["inside"] and not seen["rowCut"], seen
+    if seen["cardCut"]:  # taller than 75 % of a phone's screen: the card scrolls, whole
+        assert size is PHONE and seen["height"] == round(0.75 * size["height"]), seen
 
 
 # The card's row: each chord's button [its name, pressed, written, its picture drawn, its count, its name for a screen
@@ -1110,9 +1183,8 @@ def test_reading_settings_are_no_change(tmp_path):
     with served({SHEET_PATH: (build_viewer(IN_E), viewer_csp)}) as site, \
             viewer(tmp_path, site + SHEET_PATH, **DESKTOP) as b:
         b.js(STOP_LINKS)
-        b.click("#size")
-        b.click("#bigger")
         b.click("#more")
+        b.click("#bigger")
         b.js("[...document.querySelectorAll('#names > button')][1].click()")  # + Numerals
         b.js("document.querySelectorAll('#volumes > button')[0].click()")  # the strum Off
         b.click("#necks-toggle")  # the rail of necks hidden, by the bar's button

@@ -91,9 +91,12 @@ def system(b, scheme: str) -> None:
 
 
 def choose(b, theme: str) -> None:
-    """Aa opened (unless it is), and ``theme`` chosen there: Auto, Light or Dark."""
-    if b.js("document.getElementById('sizes').hidden"):
-        b.click("#size")
+    """The theme's control shown (the settings' Text line on a sheet, More's box on a harmonica tab's page), and
+    ``theme`` chosen there: Auto, Light or Dark."""
+    if b.js("Boolean(document.getElementById('sizes')) && document.getElementById('sizes').hidden"):
+        b.click("#more")
+    elif b.js("Boolean(document.getElementById('panel')) && document.getElementById('panel').hidden"):
+        b.click("#more")
     b.click(f"#theme-{theme}")
     assert b.wait(f"document.getElementById('theme-{theme}').getAttribute('aria-pressed') === 'true'")
 
@@ -160,11 +163,11 @@ def test_the_theme_is_the_pages_before_its_body_is(tmp_path, kind):
 
 
 @in_chromium
-def test_aa_offers_auto_light_and_dark_and_the_choice_holds_for_every_page(tmp_path):
+def test_the_text_line_offers_auto_light_and_dark_and_the_choice_holds_for_every_page(tmp_path):
     url, other = written(tmp_path, SONG), written(tmp_path, OTHER, name="Other")
     with viewer(tmp_path, url) as b:
         system(b, "light")
-        b.click("#size")
+        b.click("#more")
         offered = b.js("[...document.querySelectorAll('#theme > button')].map((e) => e.textContent)")
         group = b.js("[document.getElementById('theme').getAttribute('role'),"
                      " document.getElementById('theme').getAttribute('aria-label')]")
@@ -252,8 +255,7 @@ def test_a_link_to_another_page_of_the_song_takes_the_theme(tmp_path):
 def test_reset_all_leaves_the_theme(tmp_path):
     with viewer(tmp_path, written(tmp_path, SONG) + "#t=2") as b:
         system(b, "light")
-        choose(b, "dark")
-        b.click("#more")
+        choose(b, "dark")  # in the settings, open
         assert b.wait("!document.getElementById('panel').hidden")
         b.click("#reset-all")
         assert b.wait("!location.hash.includes('t=2')")
@@ -263,28 +265,28 @@ def test_reset_all_leaves_the_theme(tmp_path):
 
 
 @in_chromium
-def test_the_aa_box_is_whole_on_a_320_px_phone(tmp_path):
+def test_the_text_line_is_whole_on_a_320_px_phone(tmp_path):
     with viewer(tmp_path, written(tmp_path, SONG), width=320, height=640) as b:
-        b.click("#size")
-        assert b.wait("!document.getElementById('sizes').hidden")
-        box = b.js("""(() => { const r = document.getElementById('sizes').getBoundingClientRect();
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
+        box = b.js("""(() => { const r = document.getElementById('text-line').getBoundingClientRect();
           return {left: r.left, right: r.right, page: document.documentElement.scrollWidth,
             coarse: matchMedia('(pointer: coarse)').matches,
-            heights: [...document.querySelectorAll('#sizes button')].map((e) => e.getBoundingClientRect().height)};
+            heights: [...document.querySelectorAll('#text-line button')].map((e) => e.getBoundingClientRect().height)};
           })()""")
     assert box["coarse"] and box["left"] >= 0 and box["right"] <= 320 and box["page"] <= 320, box
-    # A finger's 48 px, every button of the box alike (5d's), the theme's too
-    assert len(box["heights"]) == 5 and min(box["heights"]) >= 48, box
+    # A finger's 44 px, every button of the line alike, the theme's too
+    assert len(box["heights"]) == 5 and min(box["heights"]) >= 44, box
 
 
 @in_chromium
 def test_the_text_size_is_as_it_was(tmp_path):
-    """D5 A: Aa's text size is today's, A− and A+ stepping 13 to 30 px by 2 from 18 px."""
+    """D5 A: the text size is today's, A− and A+ stepping 13 to 30 px by 2 from 18 px."""
     said = ("[document.getElementById('fs-now').textContent, location.hash,"
             " document.getElementById('smaller').getAttribute('aria-disabled'),"
             " document.getElementById('bigger').getAttribute('aria-disabled')]")
     with viewer(tmp_path, written(tmp_path, SONG)) as b:
-        b.click("#size")
+        b.click("#more")
         start = b.js(said)
         up = []
         for _ in range(7):
@@ -329,7 +331,7 @@ def test_the_harmonica_tabs_page_offers_the_theme_and_takes_it_back_to_the_sheet
         named = b.js(STATE)
     assert named["theme"] == "light" and named["bg"] == LIGHT, named
     with viewer(tmp_path, url, width=320, height=640) as b:
-        b.click("#size")
+        b.click("#more")
         assert b.wait("!document.getElementById('sizes').hidden")
         box = b.js("""(() => { const r = document.getElementById('sizes').getBoundingClientRect();
           return {left: r.left, right: r.right, page: document.documentElement.scrollWidth,

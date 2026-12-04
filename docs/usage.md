@@ -2231,17 +2231,20 @@ wrote.
 
 #### What the page shows
 
-Under the title, the artist's name links to the library page's search for them
-(`index.html#by=Soda%20Stereo`). Tuning, Capo and Key say how you are playing the song now. With
-a capo, Key names the shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords
-it says how far ("F#m (+2)"). An auto sheet made from a YouTube video links the video.
+The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
+page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
+Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
+same line), say how you are playing the song now. With a capo, Key names the
+shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords it says how far ("F#m
+(+2)"). An auto sheet made from a YouTube video links the video.
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.
 The browser's Print gives one column in light colours with a 15 mm margin, without the controls.
 
 The key comes from the tab, or is estimated from the chords, or for an auto sheet heard in the
-audio (see [The song's key](#the-songs-key)). The Key line says which. When a tab with a capo
+audio (see [The song's key](#the-songs-key)). The key list says which, under its head ("The sheet's
+key Am, from the tab"). When a tab with a capo
 names the key the song sounds in, the viewer takes the chords as the shapes ("C shapes · capo 6 ·
 sounds F#").
 
@@ -2253,9 +2256,8 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 | Control | What it does |
 |---|---|
 | **−** and **+** | Move every chord and the key a semitone. |
-| The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. Under the key, the bar says what differs from the sheet as written ("capo 2 · +1"). |
-| **Shapes** | Opens the necks, the harps and Harmony (below). |
-| **Text** (Aa) | The text size, and the theme: Auto (your system's), Light or Dark. |
+| The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. The key, with how far you moved it ("Bb (+2)"), over its mode ("mixolydian"), or over the capo while it differs from the sheet's. |
+| **Instruments** | Opens the necks, the harps and Harmony (below). |
 | **Scroll** | Scrolls the song by itself (below). |
 | **More** (⋯) | Opens the settings. |
 
@@ -2282,7 +2284,9 @@ Tap a chord to hear it and open its card. The card has:
   to solo over it (Dm7 in C: D Dorian, its notes in the tooltip).
 - **Circle & keyboard**, an icon by ×: its notes on a circle of the twelve notes, or on a keyboard.
 
-On a piano, a harmonica or a wind instrument, each diagram is that instrument's own picture.
+On a piano, a harmonica, a wind instrument or the handpan, each diagram is that instrument's own
+picture, and the card grows to show them all whole. On a phone it takes at most 75 % of the screen
+and scrolls past that.
 
 A sheet gives a shape in the tab's chord legend (`Cadd9 (x32033)`) or in a ChordPro `{define}`.
 It counts only for the chord as written. Once you transpose or move the capo, you get
@@ -2296,10 +2300,12 @@ set to silent may stay silent.
 #### The settings
 
 The settings' head has **Hide controls** (four corners) and, on a sheet, **Export PDF** (an arrow
-into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections.
+into a tray, its tooltip naming the key and capo it exports), then ×. Under it are four sections. The head, and the heading of the section you are in, stay
+in view as the settings scroll.
 
 | Section | Setting | What it does |
 |---|---|---|
+| Text | **Size** and **theme** | A− and A+ step the text size from 13 to 30 px; the theme is Auto (your system's), Light or Dark, for every page. |
 | Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
 | Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
 | Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
@@ -2307,7 +2313,7 @@ into a tray, its tooltip naming the key and capo it exports), then ×. Under it 
 | Show | **All chord shapes** | A strip of every chord's shape above the song. It is on by default below 1200 px. |
 | Show | **Guitar Pro tab ↗** | Only on a page whose list of versions has no Guitar Pro group (an auto sheet kept beside a human one): one row for each of the song's Guitar Pro files. With `caracole serve` the file opens in the browser; from the folder it downloads. |
 | Show | **Simplified 简体 · Traditional 繁體**, **Pinyin** | For Chinese lyrics (below). |
-| Sound | **Instrument** | How chords are drawn and heard (below), and the strum's loudness. |
+| Show | **Strum volume** | Last in Show. How loud a chord sounds when you tap it, from off to loud. |
 | Screen | **Keep the screen on** | The screen stays on until 10 minutes after your last touch, and while the song scrolls by itself. Set the minutes from Off to 60, in steps of 5. |
 
 **Export PDF**, with `caracole serve`, downloads a PDF of the song as you play it now, on the
@@ -2326,18 +2332,19 @@ purple. Dots under a chord mean it is from outside the key. Tap a numeral, or ho
 what it means and the chord's notes on a circle or a keyboard. A sheet whose key caracole can't
 tell has chord names only.
 
-**Instrument** changes how chords are drawn and heard, never the song: Guitar (the default),
+**Sheet for**, at the top of [Instruments](#instruments), changes how chords are drawn and heard,
+never the song: Guitar (the default),
 Ukulele (G C E A, high G), Ukulele low G, Baritone ukulele (D G B E), Piano, Harmonica, Flute,
 Recorder, Tin whistle, Low whistle or Handpan. The ukuleles get four-string boxes from chords-db, keep the capo and offer **Easy
 keys**. The piano shows a keyboard, in root position and two inversions. The flute (concert pitch)
-and the soprano recorder show each note's fingering. Their own tab, first in the rail (and in the
-phone's sheet) in place of the guitar's necks, has the key's scale and each chord's notes,
-fingered. It switches the note names between A–G and Do–Si, and the recorder between baroque and
-German fingering. With an instrument's own tab, the guitar's key neck heads the Harmony tab.
+and the soprano recorder show each note's fingering. Their own pane in Instruments, in place of the
+guitar's necks, has the key's scale and each chord's notes, fingered. It switches the note names
+between A–G and Do–Si, and the recorder between baroque and German fingering. With an instrument's
+own pane, the guitar's key neck heads Harmony.
 
 The tin whistle and the low whistle come in several keys, a whistle being named by its lowest note:
 the tin whistle in C, D, Eb, F or G (an octave above middle C) or A or Bb (below the D whistle), the
-low whistle in C, D, Eb, E, F or G, D the default of both. Their tab's **Key** chips choose one, and
+low whistle in C, D, Eb, E, F or G, D the default of both. Their pane's **Key** chips choose one, and
 mark "fits" on each whistle whose easy keys hold the song's (its own key and the fourth above, and
 their relative minors). The key chosen is kept for every page, for each whistle apart, and the
 address names it (`var=c`) while it isn't D. Every note is fingered on six holes from the whistle's
@@ -2345,16 +2352,16 @@ lowest; a "+" marks an overblown note, and a note past two octaves is "out of ra
 "hard"). Easy keys count from the whistle chosen.
 
 The handpan is a D Kurd 10: the ding D3 in the centre, and A3 B♭3 C4 D4 E4 F4 G4 A4 C5 round it,
-D minor's seven notes. Its tab draws it from above as it sits on your lap, A3 nearest you, B♭3 lower
+D minor's seven notes. Its pane draws it from above as it sits on your lap, A3 nearest you, B♭3 lower
 left, A4 farthest and C5 just right of it, each field smaller as its note rises. It lights the
 key's notes and says how many of the scale the pan has ("Dm: every note on the pan", "E: 2 of 7
 on the pan · no F#, G#, B, C#, D#"), then each chord's notes in every octave, saying the ones the
 pan lacks ("no G#, B", "not on the pan"). **Easy keys** offers D minor and F major. A handpan has
-no keys to choose and nothing to tap in its tab; its card and strip show the chord's pan.
+no keys to choose and nothing to tap in its pane; its card and strip show the chord's pan.
 
 The harmonica is a 10-hole diatonic harp in Richter tuning. The facts under the title name the
 harps that play the song, best first, each with its position. The harp played is the one tapped
-on the rail's Harmonica circle (at first the one the song's harmonica tab plays on, else the
+on the Harmonica pane's circle (at first the one the song's harmonica tab plays on, else the
 best): each chord's card and the strip show its holes on it, "draw 2–5", "blow 1–3 (as C)" where
 the harp has only the plain chord, or "not on this harp". The song's harmonica tabs are in the
 versions list. No instrument draws anything in the settings.
@@ -2372,20 +2379,33 @@ Traditional).pdf` for an auto sheet, `songbook (Traditional).pdf` for a songbook
 song). The page's PDF link and Export PDF follow the characters on screen. No PDF has pinyin, but
 the browser's Print does. The `.cho` stays as written.
 
-#### Necks, harps and Harmony
+#### Instruments
 
-**Shapes** opens an overlay with up to three tabs. From 1200 px wide it is a rail left of the
-song, which Shapes shows and hides. On a smaller screen it slides up over half the screen.
+**Instruments** opens an overlay. From 1200 px wide it is a rail left of the song, which
+Instruments shows and hides. On a smaller screen it slides up over half the screen.
 
-**Guitar** draws a neck for each chord of the song, with every shape of the chord in a colour of
-its own. Click a shape to play that one from then on.
+Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
+Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see
+Sheet for, above), kept for every page. **Showing** is what the overlay shows: any instrument, then
+Harmony. It starts on the sheet's instrument on each page, and looking at another never changes
+the sheet: show a friend the harmonica's part while the sheet stays a guitar's.
+
+A **guitar** or a ukulele shows a neck for each chord of the song, with every shape of the chord in
+a colour of its own: the shape in use solid, the others faint. Beside the chord's name, each shape's
+fret (or "open", "tab") with a dot of its colour. On the sheet's instrument, click a shape to play
+that one from then on. A wind
+or the handpan shows its own pane (above).
+
+The **piano** shows the key's scale on a keyboard, its notes as dots and the tonic in colour, with
+the same choice of the scale or its pentatonic. Under it, every chord of the song on a small
+keyboard of its own: on a sheet for the piano, the inversion picked on the chord's card.
 
 **Harmonica** puts the twelve harps on a circle of fifths and marks the ones that play the song's
 chords with their position. Tap one to see what it plays ("Plays A, D and Em; E as Em."), the
 key's scale on its ten holes and the holes for each chord. Transposing moves every harp, and a
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
-**Harmony** is there when caracole can tell the song's key. It shows the key's scale on a neck,
+**Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
 then each section's progression in numerals with how often it is played ("I–V–vi–IV ×4"), how the
 section ends (an authentic, plagal, half or deceptive cadence) and its name when it has a common
 one. caracole knows more than twenty named progressions, among them the pop progression
@@ -2398,7 +2418,7 @@ page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
-The line under the artist says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
+The line beside the artist, with no box round it, says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
 (1,204)", or "Chords · LaCuerda's sheet". Tap it for the list.
 
 **Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
@@ -2476,16 +2496,17 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 
 | Control | What it does |
 |---|---|
-| **−** and **+** | Change the harp a semitone. The holes stay. The sound and the notes' names change. |
-| **Shapes** | Opens the sheet viewer's overlay on its Harmonica tab. Its harp is the page's. |
+| **−** and **+** | Between them, the harp and the position it plays the song in ("G harp" over "1st position"; "1st pos." on the narrowest phones). Change the harp a semitone. The holes stay. The sound and the notes' names change. |
+| **Instruments** | Opens the sheet viewer's overlay showing Harmonica, its harp the page's. **Showing** has the song's sheet on the Guitar too. |
 | **Notes** (♪) | Shows each hole's note on that harp ("F#6"). |
-| **Text**, **Scroll** | As in the sheet viewer. |
+| **Scroll** | As in the sheet viewer. |
+| **More** (⋯) | The text size and the theme: Auto (your system's), Light or Dark. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |
 | **‹** by the title | Goes back to the song's sheet, or to the library for a song with none. |
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |
 | **Tab as text**, at the foot | Opens `harmonica-1.txt`. |
 
-The page has no settings. A double tap beside the tab hides the controls, as on a sheet, and the
+Its More holds the text size and the theme alone. A double tap beside the tab hides the controls, as on a sheet, and the
 screen stays on for the minutes you set there. The address keeps the harp, Notes, the text size
 and the scroll speed (`harmonica-1.html#harp=A&notes=1&fs=20`), and `theme=` and `awake=` as a
 sheet's does.
@@ -3495,7 +3516,7 @@ working after an upgrade.
 A Guitar Pro file caracole keeps (`guitar-N.gp3`, `.gp4`, `.gp5`, `.gpx` or `.gp`, from `_inbox/`
 or gtptabs.com) is a row of the Guitar Pro tile's drawer in the song's card: tap it to open it in the
 browser, or its ⬇ to download it. A served sheet viewer lists it under **Guitar Pro** in its list of
-versions (the line under the artist), and a songbook's set list has a guitar after the title.
+versions (the line beside the artist), and a songbook's set list has a guitar after the title.
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:

@@ -9,26 +9,27 @@ the song's folder and works offline.
 
 - Change the key with − and + in the bar, or tap the key to pick one. Capo and mode are under ⋯.
 - If the key is awkward, **Easier shapes** suggests a capo.
-- Pick your instrument under ⋯: guitar, ukulele (high G, low G, baritone), piano, harmonica, flute, recorder, tin
-  whistle, low whistle or handpan. The first tab of the rail (or the phone's sheet) is its own picture: the necks,
-  or a wind's fingerings, a whistle in the key you choose, the handpan's notes lit.
+- Pick your instrument in **Instruments**, under **Sheet for**: guitar, ukulele (high G, low G, baritone), piano,
+  harmonica, flute, recorder, tin whistle, low whistle or handpan. **Showing** opens any instrument's picture without
+  changing the sheet: the necks, the piano's keyboards under its scale, the harps, a wind's fingerings, a whistle in the key you choose, the handpan's notes
+  lit.
 - Tap a chord to hear it and see its shapes, its notes, a scale to solo over, and chords to play instead.
 - **Scroll** scrolls the song after a 3-second count. Touch the screen to pause. If the song has
   timed lyrics, the line being sung is lit.
-- **Chord names** adds Roman numerals. The Harmony tab lists each section's progression and plays it.
+- **Chord names** adds Roman numerals. **Showing: Harmony** lists each section's progression and plays it.
 - Chinese songs can show pinyin, in Simplified or Traditional characters.
-- **Aa** sets the text size and the theme. **Hide controls**, at the top of ⋯, gives the song the whole screen.
+- **Text**, first in ⋯, sets the text size and the theme. **Hide controls**, at the top of ⋯, gives the song the whole screen.
 - **Reset all** undoes your changes.
 
 The page takes no keyboard shortcuts, so a page-turner pedal scrolls it like any other page.
 More in the manual: [the sheet viewer](usage.md#the-sheet-viewer).
 
-![The Harmony tab beside a song: the key's neck and each section's progression in Roman numerals](screenshots/harmony.png)
+![Harmony beside a song: the key's neck and each section's progression in Roman numerals](screenshots/harmony.png)
 
 ## Versions
 
 - Ultimate Guitar often has several versions of a song. caracole picks one as the sheet and keeps two more.
-- The line under the artist says which one you are reading ("Chords · Ver 7 of 13 · ★ 4.80").
+- The line beside the artist says which one you are reading ("Chords · Ver 7 of 13 · ★ 4.80").
   Tap it to see them all and open a kept one.
 - With `caracole serve` you can keep another version, or make one the sheet, from that list.
   Without it, use [`caracole versions`](usage.md#caracole-versions).

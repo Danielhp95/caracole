@@ -936,7 +936,7 @@ def test_a_tab_with_no_sheet_and_nothing_else_has_no_line(tmp_path):
         pages = harmonica_pages(tmp_path / str(n), None, kinds)
         with viewer(tmp_path / str(n), pages["harmonica-1.html"].as_uri()) as b:
             shown = seen(b)
-            b.click("#size")  # the page works as ever
+            b.click("#more")  # the page works as ever
             assert b.wait("!document.querySelector('#sizes').hidden")
             errors = thrown(b)
         assert not shown["nav"] and not shown["list"] and errors == [], kinds

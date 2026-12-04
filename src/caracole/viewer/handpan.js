@@ -13,7 +13,7 @@
   // data.keyScale[mode]); and the drawing: where a field sits, from its row, and how big, from its place between the
   // pan's lowest and highest fields (1 at the lowest, 0.62 at the highest), as the owner's approved mockup draws it.
   //
-  //   rail(view, pane, ui)   the rail's first tab: the instrument's line, the key's pan with its scale lit and what
+  //   rail(view, pane, ui)   its pane in the rail: the instrument's line, the key's pan with its scale lit and what
   //                          of it the pan has ("Dm: every note on the pan", "E: 2 of 7 on the pan · no F#, G#, B,
   //                          C#, D#"), then a pan a chord and what it lacks ("no G#, B", "not on the pan"); with no
   //                          key, a hint in the key's pan's place. No control: nothing in it takes the focus

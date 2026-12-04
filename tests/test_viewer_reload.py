@@ -15,7 +15,7 @@ from caracole.viewer import build_viewer
 from caracole.viewer.book import BookSong, build_songbook
 
 from helpers.browser import CHROMIUM_MARKS
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import sheet_for, viewer as open_viewer, written
 from test_viewer_harmony_tab import SONG
 from test_viewer_necks import reload
 from test_viewer_panels import LONG
@@ -23,7 +23,7 @@ from test_viewer_panels import LONG
 pytestmark = CHROMIUM_MARKS  # every test here opens a page in Chromium
 
 IN_E = "{title: In E}\n{artist: Synthetic}\n{key: E}\n{comment: Verse}\n[E]la la [A]la la [B7]la la [E]la\n"
-SAID = "[location.hash, document.querySelector('#key-now .d').textContent]"  # the bar's word under its key
+SAID = "[location.hash, (document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', '')]"  # the move the bar's key says in brackets
 DESKTOP = {"width": 1280, "height": 800, "mobile": False}
 
 
@@ -62,23 +62,20 @@ def test_a_songbook_song_whose_setting_changed_opens_in_it_after_a_reload(tmp_pa
     assert again[1] == "−2", again
 
 
-PICK = """(() => { const s = document.getElementById('insts'); s.value = %s;
-  s.dispatchEvent(new Event('change', {bubbles: true})); })()"""
 READY = "!window.before && document.documentElement?.dataset.ready === '1'"
 
 
 def test_the_instrument_kept_for_every_page_is_the_one_a_sheet_comes_back_on(tmp_path):
     a, other = written(tmp_path, SONG, "A"), written(tmp_path, LONG, "B")
     with open_viewer(tmp_path, a, **DESKTOP) as b:
-        b.click("#more")
-        b.js(PICK % json.dumps("ukulele"))  # on sheet A: the ukulele, for every page
+        sheet_for(b, "ukulele")  # on sheet A: the ukulele, for every page
         b.js(f"window.before = true; location.href = {json.dumps(other)}")  # on to sheet B
         assert b.wait(READY)
-        on_b = b.js("document.getElementById('insts').value")
-        b.js(PICK % json.dumps("guitar"))  # on sheet B: the guitar, for every page
+        on_b = b.js("document.getElementById('necks-sheet-for').value")
+        sheet_for(b, "guitar")  # on sheet B: the guitar, for every page
         b.js("window.before = true; history.back()")  # back to sheet A, its address saying the ukulele
         assert b.wait(READY)
-        back = b.js("document.getElementById('insts').value")
+        back = b.js("document.getElementById('necks-sheet-for').value")
     assert on_b == "ukulele"
     assert back == "guitar"  # the one kept for every page
 

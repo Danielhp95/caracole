@@ -25,7 +25,7 @@ from caracole.viewer.harptab_page import build_harmonica_viewer
 
 from helpers.browser import Browser, in_chromium
 from helpers.version_pages import WONDERWALL, folder
-from helpers.viewer_pages import (back, click_at, drag, entries, forward, rest, tap, tap_at, viewer as open_viewer,
+from helpers.viewer_pages import (back, click_at, drag, entries, forward, rest, tap_at, viewer as open_viewer,
                                   written)
 from test_viewer_necks import reload, served
 from test_viewer_panels import DESKTOP, IN_E, LONG, PHONE, SHEET_PATH, STOP_LINKS, chord
@@ -235,7 +235,7 @@ OPENER = {
     "necks sheet": "document.activeElement === document.getElementById('necks-open')",
     "versions": "document.activeElement === document.getElementById('ver-now')",
 }
-SHIFT = "document.querySelector('#key-now .d').textContent"  # the bar's word: "capo 2 · +1"
+SHIFT = "(document.querySelector('#key-now .k').textContent.split(' (')[1] || '').replace(')', '')"  # the move the bar's key says in brackets: "+1"
 SHEET = "/Artist/Title/sheet.html"  # where caracole serve serves a song's sheet
 
 
@@ -337,7 +337,7 @@ def test_a_change_made_with_a_layer_open_stays_after_back(tmp_path):
         assert b.wait(HIDDEN["settings"])
         assert until(b, (1, 3)) == (1, 3)
         assert b.wait("location.hash === '#t=1'")  # written into the page's own entry too
-        assert b.js(SHIFT) == "capo 2 · +1"
+        assert b.js(SHIFT) == "+1"
 
 
 @in_chromium
@@ -358,7 +358,7 @@ def test_a_change_made_with_a_layer_open_stays_once_it_closes_and_after_a_reload
         assert until(b, (1, 3)) == (1, 3)
         assert b.wait("location.hash === '#t=1'")
         reload(b)
-        assert b.js(f"[location.hash, {SHIFT}]") == ["#t=1", "capo 2 · +1"]
+        assert b.js(f"[location.hash, {SHIFT}]") == ["#t=1", "+1"]
 
 
 @in_chromium
@@ -427,45 +427,11 @@ def test_in_caracole_serves_sandbox_back_closes_a_layer(tmp_path):
         assert b.js("[window.marker, String(window.origin)]") == [1, "null"]  # the same document, in its sandbox
 
 
-# --- Aa and the question -------------------------------------------------------------------------------------------
+# --- the question ----------------------------------------------------------------------------------------------------
 
 SIZES_SHOWN = "!document.getElementById('sizes').hidden"
 SIZES_HIDDEN = "document.getElementById('sizes').hidden"
 AA_EXPANDED = "document.getElementById('size').getAttribute('aria-expanded')"
-
-
-@in_chromium
-def test_aa_is_a_layer(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG), **PHONE) as b:
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert until(b, (2, 3)) == (2, 3)
-        back(b)
-        assert b.wait(SIZES_HIDDEN)
-        assert b.js(AA_EXPANDED) == "false"
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert b.js(AA_EXPANDED) == "true"
-        tap(b, "#sheet .w")  # a tap on the song's words closes it, and its entry goes
-        assert b.wait(SIZES_HIDDEN)
-        assert until(b, (1, 3)) == (1, 3)
-        open_layer(b, "settings", PHONE)
-        b.click("#size")
-        assert b.wait(f"{SIZES_SHOWN} && {HIDDEN['settings']}")  # Aa in the settings' place
-        assert until(b, (2, 3)) == (2, 3)
-
-
-@in_chromium
-def test_aa_beside_the_settings_rail_and_back_closes_aa_first(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
-        open_layer(b, "settings", DESKTOP)
-        b.click("#size")
-        assert b.wait(SIZES_SHOWN)
-        assert until(b, (3, 4)) == (3, 4)
-        back(b)
-        assert b.wait(SIZES_HIDDEN)
-        assert b.js(SHOWN["settings"]) is True
-        assert until(b, (2, 4)) == (2, 4)
 
 
 @in_chromium
@@ -494,13 +460,13 @@ def test_back_closes_the_question_and_leaves_the_settings_under_it(tmp_path):
 # --- a harmonica tab's page ---------------------------------------------------------------------------------------
 
 @in_chromium
-def test_on_a_harmonica_page_aa_and_the_necks_sheet_are_one_entry_each(tmp_path):
+def test_on_a_harmonica_page_more_and_the_necks_sheet_are_one_entry_each(tmp_path):
     from test_viewer_harptab_browser import opened, with_sheet
 
     with opened(tmp_path, with_sheet(tmp_path), **PHONE) as b:
         base = entries(b)
         assert base[0] == base[1] - 1
-        b.click("#size")
+        b.click("#more")
         assert b.wait(SIZES_SHOWN)
         assert until(b, (base[0] + 1, base[1] + 1)) == (base[0] + 1, base[1] + 1)
         back(b)
@@ -515,10 +481,10 @@ def test_on_a_harmonica_page_aa_and_the_necks_sheet_are_one_entry_each(tmp_path)
         assert until(b, (base[0], base[1] + 1)) == (base[0], base[1] + 1)
         b.click("#necks-open")
         assert b.wait("!document.getElementById('necks').hidden")
-        b.click("#size")  # Aa takes the sheet's place
+        b.click("#more")  # More takes the sheet's place
         assert b.wait(f"{SIZES_SHOWN} && {HIDDEN['necks sheet']}")
         assert until(b, (base[0] + 1, base[1] + 1)) == (base[0] + 1, base[1] + 1)
-        b.click("#size")
+        b.click("#more")
         assert b.wait(SIZES_HIDDEN)
         b.click("#necks-open")
         assert b.wait("!document.getElementById('necks').hidden")

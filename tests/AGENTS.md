@@ -43,7 +43,7 @@ How the tests are laid out, browser tests, and the programs and models they need
 ## The instruments guard
 
 - test_viewer_instruments_guard.py holds how the guitar, the ukuleles, the piano and the harmonica draw: nineteen
-  scenes (the rail's tabs, the strip, a card, the header's facts, a songbook, a harmonica tab's page, the phone's
+  scenes (the rail's panes, the strip, a card, the header's facts, a songbook, a harmonica tab's page, the phone's
   sheet), each root's HTML, boxes and computed styles (helpers/viewer_guard.py) against tests/fixtures/viewer/guard/,
   viewer.css's rules as they were, and the instruments' entries of before, each member in its place.
 - Its fixtures are written again (`CARACOLE_VIEWER_GUARD=write nix develop -c pytest -q -n 0

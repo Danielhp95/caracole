@@ -1,12 +1,13 @@
 (() => {
   "use strict";
-  // The overlay: the rail on the left of a wide screen (from 1200 px, viewer.css), with its tabs, Guitar and
-  // Harmonica, and Harmony on a sheet whose key the page can tell, for the sheet viewer and a songbook (viewer.js) and
-  // a harmonica tab's page (harptab.js, no Harmony), which inline it before their own script; narrower, the phone's
-  // sheet, the same overlay slid up from the bar (its neck button) over half the screen, or the whole of it, a dialog
-  // that is not modal. Every element is made with createElement, createElementNS and textContent; nothing is loaded,
-  // nothing sounds, and nothing here computes music theory: each page hands it what Python made (page.py, harp.py,
-  // harptab_page.py), looked up for where the song is played; the Harmony tab the page draws itself.
+  // The overlay: the rail on the left of a wide screen (from 1200 px, viewer.css), headed by two menus, Sheet for (the
+  // instrument the sheet is drawn for) and Showing (the pane open: every instrument, then Harmony on a sheet whose key
+  // the page can tell), for the sheet viewer and a songbook (viewer.js) and a harmonica tab's page (harptab.js: Showing
+  // alone, Harmonica and Guitar), which inline it before their own script; narrower, the phone's sheet, the same overlay
+  // slid up from the bar (its neck button) over half the screen, or the whole of it, a dialog that is not modal. Every
+  // element is made with createElement, createElementNS and textContent; nothing is loaded, nothing sounds, and nothing
+  // here computes music theory: each page hands it what Python made (page.py, harp.py, harptab_page.py), looked up for
+  // where the song is played; the Harmony pane the page draws itself.
   //
   // window.caracoleOverlay:
   //   NECKS                    the browser's name for whether the rail shows ("shown", "hidden"): the screen's
@@ -16,27 +17,31 @@
   //                            scale and pentatonic (steps above the tonic), pentaName ("minor pentatonic"), tuning
   //                            (each open string, low first), box (the pentatonic shown), onSwitch(which): "scale"
   //                            or "penta", pressed}
-  //   rail(aside, page)        draws the overlay into ``aside`` (the page's <aside class="necks">) on each draw(),
-  //                            the tab shown kept from one draw to the next, the first by default, as the rail or
-  //                            as the sheet (page.sheet()); the page shows or hides the aside itself. Returns
-  //                            {draw(), tab() (the tab shown), empty() (nothing in it, the rail's again: as the
-  //                            page hides it), landing() (where the focus goes as the sheet opens: the tab shown,
-  //                            else its handle)}. ``page``:
-  //     first                  "guitar" or "harmonica": the tab a page opens on, first in the control too, the
-  //                            other after it
-  //     guitar()               the Guitar tab, or null for none (a harmonica tab's page with no sheet): {name (the
-  //                            instrument whose necks, in short: "Guitar", "Ukulele", "Baritone"), strings, key (a
-  //                            keyNeck spec, or null),
+  //   keyKeys(spec)            the key's keyboard, the piano's pane's head, a <section class="kn pn-scale">: its scale,
+  //                            or its pentatonic, as dots on the keys from C4 to B5, the tonic marked; ``spec`` as
+  //                            keyNeck's, its tuning unused
+  //   rail(aside, page)        draws the overlay into ``aside`` (the page's <aside class="necks">) on each draw(), the
+  //                            pane Showing names, as the rail or as the sheet (page.sheet()), its scroll kept unless
+  //                            Showing changed; the page shows or hides the aside itself. Returns {draw(), empty()
+  //                            (nothing in it, the rail's again: as the page hides it), landing() (where the focus
+  //                            goes as the sheet opens: Showing, else its handle)}. ``page``:
+  //     menus()                the head's two menus: {sheetFor: {now, items} or null (none: a harmonica tab's page),
+  //                            showing: {now, items}}, each ``items`` a list of [id, name] and ``now`` the id chosen;
+  //                            each a native select under its phrase ("Sheet for: Guitar ▾"), the whole phrase its
+  //                            target, shown where it offers more than one; with neither, Showing's name alone
+  //     setSheetFor(id)        Sheet for chosen: the sheet drawn for the instrument ``id``
+  //     setShowing(id)         Showing chosen: the pane ``id`` open, the sheet as it was
+  //     instrument(id)         the pane of the instrument ``id`` (any Showing's id but "harmonica" and "harmony"), or
+  //                            null for none: its necks, {name, strings, key (a keyNeck spec, or null),
   //                            chords: [{name, list (its positions: voicings.py), mine (how many are the sheet's),
   //                            chosen (the one played)}], each chord shown once, in the order it first comes};
-  //                            or, where the instrument played draws the tab itself (instruments.js ``rail``),
-  //                            {own: true, inst (its id), name (the tab's), full (its name), draw(pane) (fills the
-  //                            tab's div.ov-pane, marked data-inst)}: the tab keeps its id, "guitar", and the rail,
-  //                            the sheet and Hide are named for what they hold ("Flute and harps", "Hide flute and
-  //                            harps")
-  //     harmonica()            the Harmonica tab: {key: null, none (a line: why there is no harp), plain (or null: a
-  //                            harp to show the notes of, {name, tonic, names, holes})}, or the song's key as it sounds,
-  //                            the harp tables (harp.py) for the mode played, the chords and the harp chosen:
+  //                            or, where the instrument draws its pane itself (instruments.js ``rail``),
+  //                            {own: true, inst (its id), name, full (its name), draw(pane) (fills the pane's
+  //                            div.ov-pane, marked data-inst)}; the rail and the sheet are "Instruments", Hide
+  //                            "Hide instruments", whatever they hold
+  //     harmonica()            Showing's "harmonica": {key: null, none (a line: why there is no harp), plain (or null:
+  //                            a harp to show the notes of, {name, tonic, names, holes})}, or the song's key as it
+  //                            sounds, the harp tables (harp.py) for the mode played, the chords and the harp chosen:
   //                              key ("Bm"), tonic (its pitch class), names (each pitch class's name in that key),
   //                              harpKeys (each harp's name, by its key's pitch class), ring (harpRing), holes
   //                              (harpHoles), scales (harpScales[mode]), outside (harpOutside[mode]), choices
@@ -45,17 +50,16 @@
   //                              (the 12 harps' entries, by offset: harpForms), notes (its notes, as steps)}]), chosen
   //                              (the harp's offset above the tonic), tabs (the offsets of the harps the song's
   //                              harmonica tabs play on)
-  //     harmony(pane)          optional: the Harmony tab, always the last, which the page draws into ``pane`` (the
-  //                            tab's div.ov-pane) on each draw while it is the tab shown, each of its controls with a
-  //                            data-f that the focus comes back to as it is drawn anew; absent, no Harmony tab
-  //     left(tab)              optional: the tab ``tab`` no longer shown, another one pressed or reached by the
-  //                            arrows, told before that one is drawn
-  //     pick(name, p)          position ``p`` of the chord ``name`` picked, on its neck or in its legend
+  //     harmony(pane)          optional: Showing's "harmony", always its last entry, which the page draws into ``pane``
+  //                            (the div.ov-pane) on each draw while it shows, each of its controls with a data-f that
+  //                            the focus comes back to as it is drawn anew
+  //     pick(name, p)          position ``p`` of the chord ``name`` picked, on its neck or in its legend, in the pane
+  //                            Showing names
   //     chooseHarp(offset)     a harp tapped on the circle
   //     hide()                 the rail's Hide pressed
   //     sheet()                null for the rail; "half" or "full" for the phone's sheet, open at half the screen or
   //                            the whole of it: drawn with its handle (half to whole and back) and ✕ in place of
-  //                            Hide, and named a dialog ("Necks and harps", data-sheet: viewer.css)
+  //                            Hide, and named a dialog ("Instruments", data-sheet: viewer.css)
   //     grow()                 the sheet's handle pressed
   //     close()                the sheet's ✕ pressed
   //   The page draws the rail again after each of these (draw()). A step is a note as semitones above the tonic,
@@ -110,7 +114,7 @@
   // ukulele), frets 0 to ``frets``, the first string (the high e) on top: each position's dots
   // at absolute frets (a position's fret n is n + base - 1 up the neck), in its own colour (p0 to p3,
   // round again after four; the first ``mine`` are the tab's own, marked), open strings as rings at the nut, muted strings nothing. ``chosen``
-  // is drawn bolder, last. Every dot carries its position (data-p) and fret (data-fret).
+  // is drawn bolder, last, and solid, the others faint (viewer.css). Every dot carries its position (data-p) and fret (data-fret).
   // A note several positions play is a smaller dot for each, side by side along the string in the order of
   // the positions (the first on the left), so none hides another and each is its own to click: inside its
   // fret's cell, shrunk to fit for three or more, their outlines thinner (few); at the nut, left of it, the neck
@@ -190,8 +194,8 @@
   const topFret = (position) => Math.max(0, ...Array.from(String(position[0])).filter((c) => c !== "x" && c !== "0")
     .map((c) => Number(c) + (Number(position[2]) || 1) - 1));
   // The key's neck: its scale, or its pentatonic box, across the frets, the tonic marked. In the key of the shapes
-  // played: with a capo, the frets count from it, as the chords' necks do. The Harmony tab's first (viewer.js draws it
-  // there), or the Guitar tab's where there is no Harmony tab (a harmonica tab's page). Scale or the pentatonic
+  // played: with a capo, the frets count from it, as the chords' necks do. The Harmony pane's first (viewer.js draws it
+  // there), or a neck's pane's where Harmony is not (a harmonica tab's page). Scale or the pentatonic
   // switches it.
   const keyNeck = (spec) => {
     const box = Boolean(spec.box);
@@ -219,7 +223,51 @@
     }
     return group;
   };
-  // The Guitar tab: the key's neck (where the page gives it), then each chord, its name and beside it the line of its
+  // The key's keyboard, the piano's pane's head (viewer.js): its scale, or its pentatonic, on two octaves from C4 (MIDI
+  // 60 to 83), a dot on each of its keys, as on the neck: larger and dark on a white key, smaller and light on a black
+  // one, the tonic's in the accent's colour with a thin ring. ``spec`` as keyNeck's (its tuning unused); the same
+  // switch.
+  const keyKeys = (spec) => {
+    const box = Boolean(spec.box);
+    const steps = (box ? spec.pentatonic : spec.scale) || [];
+    const group = el("section", "kn pn-scale");
+    const penta = String(spec.pentaName || "pentatonic");
+    const head = el("p", "kn-name", group, spec.name + " " + (box ? penta : "scale"));
+    const chips = el("div", "chips kn-switch", group);
+    chips.dataset.f = "kn";
+    chips.appendChild(chip("Scale", !box, () => spec.onSwitch("scale")));
+    chips.appendChild(chip(penta.charAt(0).toUpperCase() + penta.slice(1), box, () => spec.onSwitch("penta")));
+    const BLACK = [1, 3, 6, 8, 10], white = 20, height = 48, blackWidth = 12, blackHeight = 30;
+    const root = svg("svg", { class: "kb scale", viewBox: "0 0 " + (14 * white + 1) + " " + (height + 1), role: "img",
+      "aria-label": head.textContent + ", tonic " + spec.tonicName + " marked" }, group);
+    const at = {};  // each key's middle and whether it is black
+    let k = 0;
+    for (let n = 60; n <= 83; n++) {
+      if (BLACK.indexOf(n % 12) >= 0) continue;
+      svg("rect", { class: "kb-white", x: k * white + 0.5, y: 0.5, width: white, height, rx: 1.2, "data-note": n }, root);
+      at[n] = { x: k * white + 0.5 + white / 2, black: false };
+      k += 1;
+    }
+    k = 0;
+    for (let n = 60; n <= 83; n++) {
+      if (BLACK.indexOf(n % 12) < 0) {
+        k += 1;
+        continue;
+      }
+      svg("rect", { class: "kb-black", x: k * white + 0.5 - blackWidth / 2, y: 0.5, width: blackWidth,
+        height: blackHeight, rx: 1, "data-note": n }, root);
+      at[n] = { x: k * white + 0.5, black: true };
+    }
+    for (let n = 60; n <= 83; n++) {
+      const step = mod12(n - spec.tonic);
+      if (steps.indexOf(step) < 0) continue;
+      const black = at[n].black;
+      svg("circle", { class: "kk-dot" + (black ? " black" : "") + (step === 0 ? " tonic" : ""), cx: at[n].x,
+        cy: black ? 22 : 38, r: black ? 4.5 : 5.5, "data-note": n }, root);
+    }
+    return group;
+  };
+  // An instrument's necks: the key's neck (where the page gives it), then each chord, its name and beside it the line of its
   // positions' frets, with every position of it along a neck.
   // The line is a group of radio buttons: one Tab stop a chord, on the shape played, and the arrows go from shape to
   // shape; a tap on a shape on the neck picks it too.
@@ -242,12 +290,13 @@
       legend.setAttribute("aria-label", chord.name);
       legend.dataset.f = "nk:" + chord.name;
       const labels = neckLabels(chord.list, chord.mine);
-      // Two shapes the line would say alike ("1 · 1", "tab · tab"): each such word underlined in its shape's dot colour
-      // (p0–p3, as on the neck), so the eye tells them apart without a tap (the review of 2026-12-01, M5).
-      const seen = labels.reduce((n, [, word]) => n.set(word, (n.get(word) || 0) + 1), new Map());
+      // Each word with a dot of its shape's colour before it (p0–p3, as on the neck), every time, so the eye finds a
+      // shape's dots without a tap, and tells apart two the line says alike ("1", "1"; "tab", "tab"); the dots part
+      // the words, where a " · " did, so the line keeps beside the chord's name in the rail.
       labels.forEach(([name, word], p) => {
-        if (p) el("span", "nk-sep", legend, " · ").setAttribute("aria-hidden", "true");
-        const b = el("button", seen.get(word) > 1 ? "alike p" + (p % 4) : "", legend, word);
+        const b = el("button", "", legend);
+        el("span", "nk-sw p" + (p % 4), b).setAttribute("aria-hidden", "true");
+        b.appendChild(document.createTextNode(word));
         b.type = "button";
         b.setAttribute("role", "radio");
         b.setAttribute("aria-label", name);
@@ -425,7 +474,7 @@
     return s;
   };
 
-  // The Harmonica tab: the circle and the harp chosen beside it, the key on that harp, a card per chord.
+  // Harmonica's pane: the circle and the harp chosen beside it, the key on that harp, a card per chord.
   const harpPane = (pane, m, ui) => {
     if (!m.key) {
       el("p", "hw-none", pane, m.none || "");
@@ -478,7 +527,7 @@
     item("k-bent", "bent");
     el("p", "hk-out", card, textOf(m, m.outside[chosen]));
 
-    // A card per chord, in the order the Guitar tab lists them.
+    // A card per chord, in the order the necks list them.
     for (const c of m.chords) {
       const entry = c.entries ? c.entries[chosen] : null;
       const tones = new Set(c.notes || []);
@@ -495,27 +544,37 @@
   };
 
   // --- the rail, or the phone's sheet -------------------------------------------------------------------------------
-  const SHEET = "Necks and harps";  // the sheet's name, as the bar's neck button's title says it
+  const SHEET = "Instruments";  // the sheet's name, as the bar's neck button's title says it
+  const MENUS = [["sheet-for", "Sheet for", "sheetFor"], ["showing", "Showing", "showing"]];
   const rail = (aside, page) => {
-    const ui = { tab: page.first === "harmonica" ? "harmonica" : "guitar", hk: 0, draw: () => draw() };
-    const railName = aside.getAttribute("aria-label") || "Chord necks";
+    const ui = { hk: 0, draw: () => draw() };
+    const railName = aside.getAttribute("aria-label") || "Instruments";
     const sheetNow = () => (typeof page.sheet === "function" ? page.sheet() : null);
-    let slim = null, circle = null, head = null;
-    // What the rail and the sheet hold, by name, while the first tab is the instrument played's own drawing ("Flute
-    // and harps"); null while it is a neck's: the rail is "Chord necks", the sheet "Necks and harps", Hide "Hide necks".
-    let held = null;
-    // The tabs, in the page's order: Guitar named for the instrument whose necks it shows, then Harmony, the page's.
-    const tabsOf = (guitar) => {
-      const both = [["guitar", guitar ? guitar.name || "Guitar" : null], ["harmonica", "Harmonica"]]
-        .filter((t) => t[1]);
-      const tabs = page.first === "harmonica" ? both.reverse() : both;
-      if (typeof page.harmony === "function") tabs.push(["harmony", "Harmony"]);
-      return tabs;
+    let slim = null, circle = null, head = null, shown = null;  // shown: Showing's id, as last drawn
+    // A menu of the head, as plain text: its phrase, the one chosen in the accent, ▾; over the whole of it, unseen, a
+    // native select (the phone's own picker, a select's own arrows), so the phrase is the target.
+    const menuOf = (parent, f, words, menu) => {
+      const label = el("label", "ov-menu", parent);
+      const phrase = el("span", "ov-phrase", label);  // one line of text, its spaces kept
+      el("span", "ov-lab", phrase, words + ":");
+      phrase.appendChild(document.createTextNode(" "));
+      const now = menu.items.find((item) => item[0] === menu.now);
+      el("span", "ov-val", phrase, now ? String(now[1]) : "");
+      phrase.appendChild(document.createTextNode(" "));
+      el("span", "ov-caret", phrase, "▾").setAttribute("aria-hidden", "true");
+      const pick = el("select", "ov-pick", label);
+      pick.id = aside.id + "-" + f;
+      pick.dataset.f = f;
+      pick.autocomplete = "off";  // never the browser's restored choice on Back: the page's own
+      pick.setAttribute("aria-label", words);
+      for (const [id, name] of menu.items) el("option", "", pick, String(name)).value = id;
+      pick.value = menu.now;
     };
-    // The rail's head, kept at its top as it scrolls: the tabs (or, with one, its name) and Hide; under it, once the
-    // circle has scrolled out of the rail, the slim bar naming the harp, with Change harp. The sheet's has its handle
-    // across its top, which reaches down under the tabs' row (viewer.css), and ✕ in place of Hide.
-    const headOf = (tabs, m, how) => {
+    // The rail's head, kept at its top as it scrolls: the two menus (a long pair on two lines, viewer.css), or, with
+    // nothing to choose, the pane's name, and Hide; under it, once the circle has scrolled out of the rail, the slim
+    // bar naming the harp, with Change harp. The sheet's has its handle across its top, which reaches down under the
+    // menus' row (viewer.css), and ✕ in place of Hide.
+    const headOf = (menus, m, how) => {
       const box = el("header", "nk-head");  // not a div: the chords' necks are the rail's divs
       if (how) {
         const handle = el("button", "ov-handle", box);
@@ -526,23 +585,13 @@
         el("span", "ov-grip", handle).setAttribute("aria-hidden", "true");
       }
       const row = el("div", "nk-row", box);
-      if (tabs.length > 1) {
-        const control = el("div", "seg ov-tabs", row);
-        control.setAttribute("role", "tablist");
-        control.setAttribute("aria-label", "Instruments");
-        control.dataset.f = "tabs";
-        for (const [id, words] of tabs) {
-          const b = el("button", "", control, words);
-          b.type = "button";
-          b.id = aside.id + "-tab-" + id;
-          b.dataset.tab = id;
-          b.setAttribute("role", "tab");
-          b.setAttribute("aria-selected", id === ui.tab ? "true" : "false");
-          b.setAttribute("aria-controls", aside.id + "-pane");
-          b.tabIndex = id === ui.tab ? 0 : -1;
-        }
+      const offered = MENUS.filter(([, , key]) => menus[key] && menus[key].items.length > 1);
+      if (offered.length) {
+        const list = el("div", "ov-menus", row);
+        for (const [f, words, key] of offered) menuOf(list, f, words, menus[key]);
       } else {
-        el("p", "nk-title", row, tabs.length ? tabs[0][1] : "");
+        const now = menus.showing.items.find((item) => item[0] === menus.showing.now);
+        el("p", "nk-title", row, now ? String(now[1]) : "");
       }
       if (how) {
         const close = el("button", "x ov-close", row, "×");
@@ -551,11 +600,11 @@
       } else {
         const hide = el("button", "nk-hide", row);
         hide.type = "button";
-        hide.setAttribute("aria-label", held ? "Hide " + held.charAt(0).toLowerCase() + held.slice(1) : "Hide necks");
+        hide.setAttribute("aria-label", "Hide instruments");
         hide.setAttribute("aria-controls", aside.id);
         svg("path", { d: SIDEBAR, "fill-rule": "evenodd" }, svg("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, hide));
       }
-      if (ui.tab === "harmonica" && m && m.key) {
+      if (shown === "harmonica" && m && m.key) {
         const clip = el("div", "ov-clip", box);
         slim = el("div", "ov-slim", clip);
         slim.inert = true;
@@ -583,51 +632,48 @@
     // sheet's, each of the rail's or the sheet's head standing for the other's as the window crosses 1200 px.
     const OWN = { hide: ".nk-hide", close: ".ov-close", handle: ".ov-handle" };
     const ownOf = (node) => Object.keys(OWN).find((k) => node.matches(OWN[k])) || null;
-    // Drawn anew: the focus goes back to the control it was on (its group's checked one: the shape, the harp or the
-    // tab now chosen), and the rail stays where it was scrolled to, unless the tab changed.
-    const draw = (fresh) => {
+    // Drawn anew: the focus goes back to the control it was on (its group's checked one: the shape or the harp now
+    // chosen; a menu), and the rail stays where it was scrolled to, unless Showing changed.
+    const draw = () => {
       const active = aside.contains(document.activeElement) ? document.activeElement : null;
       const holder = active && active.closest("[data-f]");
       const back = holder ? holder.dataset.f : active && ownOf(active) ? ownOf(active)
         : active && active.classList.contains("ov-change") ? "ring" : null;
       const scrolled = aside.scrollTop;
-      const guitar = page.guitar();
-      held = guitar && guitar.own ? guitar.full + " and harps" : null;
-      const tabs = tabsOf(guitar);
-      if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs[0][0];
-      const m = ui.tab === "harmonica" ? page.harmonica() : null;
+      const menus = page.menus();
+      const tab = String(menus.showing.now), moved = tab !== shown;
+      shown = tab;
+      const m = tab === "harmonica" ? page.harmonica() : null;
       const how = sheetNow();
       if (how) {
         aside.dataset.sheet = how;
         aside.setAttribute("role", "dialog");
-        aside.setAttribute("aria-label", held || SHEET);
+        aside.setAttribute("aria-label", SHEET);
       } else {
         unmark();
       }
       slim = circle = null;
       aside.textContent = "";
-      head = aside.appendChild(headOf(tabs, m, how));
+      head = aside.appendChild(headOf(menus, m, how));
       const pane = el("div", "ov-pane", aside);
       pane.id = aside.id + "-pane";
-      pane.dataset.tab = ui.tab;
-      if (tabs.length > 1) {
-        pane.setAttribute("role", "tabpanel");
-        pane.setAttribute("aria-labelledby", aside.id + "-tab-" + ui.tab);
+      pane.dataset.tab = tab;
+      if (tab === "harmonica") harpPane(pane, m, ui);
+      else if (tab === "harmony" && typeof page.harmony === "function") page.harmony(pane);
+      else {
+        const model = page.instrument(tab);
+        if (model && model.own) {  // the instrument's own drawing, its script's (viewer.js ownRail)
+          pane.dataset.inst = model.inst;
+          model.draw(pane);
+        } else if (model) guitarPane(pane, model);
       }
-      if (ui.tab === "guitar") {
-        if (guitar && guitar.own) {  // the instrument played's own drawing, its script's (viewer.js ownRail)
-          pane.dataset.inst = guitar.inst;
-          guitar.draw(pane);
-        } else guitarPane(pane, guitar);
-      } else if (ui.tab === "harmony") page.harmony(pane);
-      else harpPane(pane, m, ui);
       circle = pane.querySelector(".hw");
-      aside.scrollTop = fresh ? 0 : scrolled;
+      aside.scrollTop = moved ? 0 : scrolled;
       slide();
       if (back) {
         const to = own.call(OWN, back) ? aside.querySelector(OWN[back]) || aside.querySelector(".nk-hide, .ov-close")
           : aside.querySelector('[data-f="' + (window.CSS && CSS.escape ? CSS.escape(back) : back) + '"]');
-        const one = to && (to.querySelector('[aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]') || to);
+        const one = to && (to.querySelector('[aria-checked="true"], [aria-pressed="true"]') || to);
         if (one && typeof one.focus === "function") one.focus({ preventScroll: true });
       }
     };
@@ -635,21 +681,21 @@
     const unmark = () => {
       delete aside.dataset.sheet;
       aside.removeAttribute("role");
-      aside.setAttribute("aria-label", held || railName);
+      aside.setAttribute("aria-label", railName);
     };
     const empty = () => {
       slim = circle = head = null;
       aside.textContent = "";
       unmark();
     };
-    const showTab = (id) => {
-      if (id === ui.tab) return;
-      const was = ui.tab;
-      ui.tab = id;
-      if (typeof page.left === "function") page.left(was);
-      draw(true);
-    };
     aside.addEventListener("scroll", slide, { passive: true });
+    // A menu chosen: Sheet for or Showing, by its data-f; the page draws the rail again.
+    aside.addEventListener("change", (e) => {
+      const pick = e.target instanceof Element ? e.target.closest(".ov-pick") : null;
+      if (!pick) return;
+      if (pick.dataset.f === "sheet-for") page.setSheetFor(pick.value);
+      else page.setShowing(pick.value);
+    });
     aside.addEventListener("click", (e) => {
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
@@ -663,11 +709,6 @@
       }
       if (target.closest(".ov-handle")) {
         page.grow();
-        return;
-      }
-      const tab = target.closest("[role=tab]");
-      if (tab) {
-        showTab(tab.dataset.tab);
         return;
       }
       if (target.closest(".ov-change")) {
@@ -699,17 +740,11 @@
         return;
       }
       if (!own.call(STEPS, e.key)) return;
-      const tab = target.closest("[role=tab]");
       const radio = target.closest(".nk [role=radio]");
-      if (!tab && !radio && !harp) return;
+      if (!radio && !harp) return;
       e.preventDefault();
       e.stopPropagation();  // in a songbook the arrows go from song to song (book.js), but not from here
-      if (tab) {
-        const all = Array.from(tab.parentElement.children);
-        showTab(all[(all.indexOf(tab) + STEPS[e.key] + all.length) % all.length].dataset.tab);
-        const to = aside.querySelector('[role=tab][aria-selected="true"]');
-        if (to) to.focus({ preventScroll: true });
-      } else if (radio) {
+      if (radio) {
         const all = radio.parentElement.querySelectorAll("[role=radio]").length;
         page.pick(radio.closest(".nk").dataset.name, (Number(radio.dataset.p) + STEPS[e.key] + all) % all);
       } else {
@@ -718,9 +753,9 @@
         page.chooseHarp(Number(next.dataset.offset));
       }
     });
-    return Object.freeze({ draw: () => draw(false), tab: () => ui.tab, empty,
-      landing: () => aside.querySelector('[role=tab][aria-selected="true"]') || aside.querySelector(".ov-handle") || null });
+    return Object.freeze({ draw, empty,
+      landing: () => aside.querySelector('.ov-pick[data-f="showing"]') || aside.querySelector(".ov-handle") || null });
   };
 
-  window.caracoleOverlay = Object.freeze({ NECKS, keyNeck, rail });
+  window.caracoleOverlay = Object.freeze({ NECKS, keyNeck, keyKeys, rail });
 })();
