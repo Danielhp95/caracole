@@ -183,8 +183,8 @@ def test_a_comparison_lists_each_difference_with_its_kind_proposal_and_both_dige
     assert [(d["label"], d["kind"], d["proposal"], d["why"]) for d in found["differences"]] == [
         ("Estopa - Tu Calorro", "song", "theirs", "only in theirs"),
         ("Muse - Hysteria", "song", "mine", "only in our book"),
-        ("Oasis - Wonderwall", "song", "conflict", "in both books, different, never shared"),
-        ("Radiohead - Creep", "song", "conflict", "in both books, different, never shared")]
+        ("Oasis - Wonderwall", "song", "conflict", "in both libraries, different, never shared"),
+        ("Radiohead - Creep", "song", "conflict", "in both libraries, different, never shared")]
     creep = by_label(found)["Radiohead - Creep"]
     assert creep["id"] == unit["Radiohead - Creep"]
     assert (creep["here"], creep["there"]) == (mine[creep["id"]].digest, theirs[creep["id"]].digest)
@@ -775,9 +775,9 @@ def test_a_syncs_view_while_it_runs_is_its_running_stage_and_once_over_what_it_d
         "The caracole at http://192.168.1.20:8737 answered 500.")
     stale = peer_job("sync", "failed", {"compare": ("failed", sync_routes.STALE)},
                      output=["error: " + sync_routes.STALE])
-    assert view(stale, [stale], None, None)["line"]["text"] == "Both books changed since that comparison."
+    assert view(stale, [stale], None, None)["line"]["text"] == "Both libraries changed since that comparison."
     taken = peer_job("peer-push", "done", {"check": ("done", "3 changes from Phone"), "take": ("done", "took 3"),
-                                           "render": ("done", ""), "agree": ("done", "12 units the books agree on")},
+                                           "render": ("done", ""), "agree": ("done", "12 units the libraries agree on")},
                      units=[("song/a/b", "taken", ""), ("song/c/d", "taken", ""), ("songbook/e", "taken", "")])
     seen = view(taken, [taken], None, None)
     assert (seen["kind"], seen["line"]["text"]) == ("peer-push", "Taken")

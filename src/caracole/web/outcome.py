@@ -559,7 +559,7 @@ def _peer_outcome(job: Job, kind: str, line: Line) -> Outcome:
     left = len(changes_left(job))
     parts = [f"{plural(taken, 'change')} taken"] if taken or kind != "sync" else []
     gave = [f"{plural(given, 'change')} given"] if given else []
-    said = (", ".join(parts + gave)).capitalize() + "." if parts or gave else "Nothing changed in either book."
+    said = (", ".join(parts + gave)).capitalize() + "." if parts or gave else "Nothing changed in either library."
     kept = f" {plural(left, 'change')} left as {'it was' if left == 1 else 'they were'}." if left else ""
     # Changes taken or given, then a failure (any stage after them: the give, a push of several, the agreement, the
     # phone's copy of the pages, the indexes; or the server stopping it): what was shared said first, as the Sync

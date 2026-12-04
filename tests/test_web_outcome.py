@@ -1025,7 +1025,7 @@ def test_a_sync_whose_indexes_were_of_another_schema_says_so_after_what_it_share
     took = [("song/oasis/wonderwall", "taken", ""), ("song/muse/hysteria", "given", "")]
     left = took + [("song/radiohead/creep", "left", "skipped, as chosen")]
     done = {"compare": ("done", "4 differences"), "take": ("done", "took 1"), "give": ("done", "gave 1"),
-            "agree": ("done", "12 units the books agree on")}
+            "agree": ("done", "12 units the libraries agree on")}
 
     def said(index, units=took):
         job = peer_job("sync", "done", dict(done, index=index), units=units)
@@ -1036,7 +1036,7 @@ def test_a_sync_whose_indexes_were_of_another_schema_says_so_after_what_it_share
         "ready", "Synced", f"1 change taken, 1 change given. {INDEXES_NEWER}.")
     assert said(("skipped", INDEXES_OLDER), left) == (
         "waiting", "Synced", f"1 change taken, 1 change given. 1 change left as it was. {INDEXES_OLDER}.")
-    assert said(("skipped", INDEXES_NEWER), [])[2] == f"Nothing changed in either book. {INDEXES_NEWER}."
+    assert said(("skipped", INDEXES_NEWER), [])[2] == f"Nothing changed in either library. {INDEXES_NEWER}."
     for ordinary in (NO_INDEX, INDEXES_LEFT_OUT):
         assert said(("skipped", ordinary)) == ("ready", "Synced", "1 change taken, 1 change given.")
 
@@ -1053,7 +1053,7 @@ def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journa
     answered = ("removed/oasis/wonderwall", "left", SONG_HERE)
     took = [("song/a/one", "taken", ""), ("song/b/two", "taken", ""), ("song/c/three", "taken", "")]
     done = {"compare": ("done", "4 differences"), "take": ("done", "took 3"), "give": ("done", "gave 0"),
-            "agree": ("done", "12 units the books agree on")}
+            "agree": ("done", "12 units the libraries agree on")}
 
     def said(units):
         job = peer_job("sync", "done", done, units=units)
@@ -1063,13 +1063,13 @@ def test_a_removal_left_because_its_song_is_here_is_no_change_left_in_the_journa
 
     for others in ([], took):  # nothing else, or three taken: as the same sync without the removal
         assert said(others + [answered]) == said(others)
-    assert said([answered]) == (("ready", "Synced"), ("ready", "Synced", "Nothing changed in either book."), [])
+    assert said([answered]) == (("ready", "Synced"), ("ready", "Synced", "Nothing changed in either library."), [])
     assert said(took + [answered])[1] == ("ready", "Synced", "3 changes taken.")
     # A real leftover beside it: one left, not two.
     real = ("song/radiohead/creep", "left", "it changed here since the comparison")
     assert said([real, answered]) == (
         ("waiting", "Synced · 1 change left as it was"),
-        ("waiting", "Synced", "Nothing changed in either book. 1 change left as it was."),
+        ("waiting", "Synced", "Nothing changed in either library. 1 change left as it was."),
         [["song/radiohead/creep", "it changed here since the comparison"]])
 
 
@@ -1081,7 +1081,7 @@ def test_a_sync_whose_indexes_or_pages_failed_after_its_changes_says_what_it_sha
 
     took = [("song/oasis/wonderwall", "taken", ""), ("song/muse/hysteria", "given", "")]
     done = {"compare": ("done", "4 differences"), "take": ("done", "took 1"), "give": ("done", "gave 1"),
-            "agree": ("done", "12 units the books agree on")}
+            "agree": ("done", "12 units the libraries agree on")}
     index = "Couldn't download the computer's indexes: the connection was reset"
     pages = "No answer from http://192.168.1.20:8737: timed out"
 

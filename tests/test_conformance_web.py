@@ -1146,12 +1146,12 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
     left = took + [("song/radiohead/creep", "left", "skipped, as chosen")]
     jobs = []
     for kind, done in (("sync", {"compare": ("done", "4 differences"), "take": ("done", "took 1"),
-                                 "give": ("done", "gave 1"), "agree": ("done", "12 units the books agree on")}),
+                                 "give": ("done", "gave 1"), "agree": ("done", "12 units the libraries agree on")}),
                        ("peer-push", {"check": ("done", "1 change"), "take": ("done", "took 1"),
-                                      "render": ("skipped", ""), "agree": ("done", "12 units the books agree on")}),
+                                      "render": ("skipped", ""), "agree": ("done", "12 units the libraries agree on")}),
                        ("index-merge", {"merge": ("done", "merged 12 pages: ug, lacuerda")}),
                        ("import", {"check": ("done", "2 differences with Desk's file"), "take": ("done", "took 1"),
-                                   "render": ("done", ""), "agree": ("done", "12 units the books agree on, 1 kept here"),
+                                   "render": ("done", ""), "agree": ("done", "12 units the libraries agree on, 1 kept here"),
                                    "index": ("done", "1 catalogue merged")})):
         first = next(iter(done))
         jobs += [
@@ -1171,7 +1171,7 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
     jobs += [
         ("sync, its indexes saying what they do", peer_job("sync", "running", {
             "compare": ("done", "4 differences"), "take": ("done", "took 1"), "give": ("done", "gave 1"),
-            "agree": ("done", "12 units the books agree on"), "index": ("running", "taking 2, giving 1")}),
+            "agree": ("done", "12 units the libraries agree on"), "index": ("running", "taking 2, giving 1")}),
          None, 0, None, None),
         ("peer-push, its pages saying what they do", peer_job("peer-push", "running", {
             "check": ("done", "1 change"), "take": ("done", "took 1"), "render": ("running", "12 of 20 songs")}),
@@ -1189,7 +1189,7 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
     from caracole.web.sync_routes import INDEXES_NEWER, INDEXES_OLDER
 
     shared = {"compare": ("done", "4 differences"), "take": ("done", "took 1"), "give": ("done", "gave 1"),
-              "agree": ("done", "12 units the books agree on")}
+              "agree": ("done", "12 units the libraries agree on")}
     for note, words, units in (("of a newer caracole", INDEXES_NEWER, took),
                                ("of an older caracole, one left", INDEXES_OLDER, left),
                                ("nothing newer", NO_INDEX, took), ("left out", INDEXES_LEFT_OUT, took)):
@@ -1248,14 +1248,14 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
     gone = [("song/oasis/wonderwall", "left", "the file names it but doesn't hold it: it was left out as it was "
                                               "exported (a file it keeps had changed there, or was too big for it)")]
     checked = {"check": ("done", "4 differences with Desk's file")}
-    after = {"render": ("done", ""), "agree": ("done", "3 units the books agree on")}
+    after = {"render": ("done", ""), "agree": ("done", "3 units the libraries agree on")}
     merged = "The disk is full"
     for note, state, stages, units in (
             ("took 3 and left 1", "done", dict(checked, take=("done", "took 3, left 1"), **after,
                                                index=("skipped", "")), three + gone),
             ("took nothing and left 1", "done", {"check": ("done", "1 difference with Desk's file"),
                                                  "take": ("done", "took 0, left 1"), "render": ("done", ""),
-                                                 "agree": ("done", "0 units the books agree on"),
+                                                 "agree": ("done", "0 units the libraries agree on"),
                                                  "index": ("skipped", "")}, gone),
             ("left 1, its indexes not merged: the computer's, failed", "failed",
              dict(checked, take=("done", "took 3, left 1"), **after, index=("failed", merged)), three + gone),
@@ -1266,7 +1266,7 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
         jobs.append((f"import, {note}", peer_job("import", state, stages, units=units), None, 0, None, None))
     # A sync's agree stage counted in another script's digits, as Python's \d and int() read them.
     jobs.append(("sync, done, its count in Arabic-Indic digits", peer_job("sync", "done", {
-        "compare": ("done", ""), "agree": ("done", " ١٢ units the books agree on\n")}, units=took),
+        "compare": ("done", ""), "agree": ("done", " ١٢ units the libraries agree on\n")}, units=took),
         None, 0, None, None))
     return jobs
 

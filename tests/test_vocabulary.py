@@ -37,7 +37,8 @@ LINES = PAGES + ("src/caracole/get.py", "src/caracole/versions_cmd.py", "src/car
 SYNC_SAYERS = LINES + ("src/caracole/peer_push.py", "src/caracole/peer_sync.py", "android/mirror/src/main/kotlin/**/*.kt")
 
 RULES: dict[str, tuple[str, tuple[str, ...]]] = {
-    "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
+    "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b|\b(?:the|both|either) books?\b"
+                r"|\bComparing books\b", SAID),
     "journal": (r"\bRequests tab\b|\bYour requests\b|\bSee requests\b|^Requests$",
                 PAGES + ("src/caracole/commands/peer.py",)),
     "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b|^Shared$"

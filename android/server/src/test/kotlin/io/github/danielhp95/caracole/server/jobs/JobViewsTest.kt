@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 class JobViewsTest {
     private val sync = listOf("compare" to "Comparing", "take" to "Taking what changed there",
                               "give" to "Giving what changed here", "mirror" to "Copying the computer's pages",
-                              "agree" to "Noting where the books agree", "index" to "Updating the site catalogues")
+                              "agree" to "Noting where the libraries agree", "index" to "Updating the site catalogues")
 
     private fun TestScope.queue() = JobQueue(backgroundScope)
 
@@ -237,7 +237,7 @@ class JobViewsTest {
             gate.await()
         }).first
         runCurrent()
-        assertEquals(listOf("running", "Comparing books…", null), line(JobViews.view(queue.job(job.id)!!, queue)))
+        assertEquals(listOf("running", "Comparing libraries…", null), line(JobViews.view(queue.job(job.id)!!, queue)))
         step.complete(Unit)
         runCurrent()
         assertEquals("Taking their entries…", JobViews.line(queue.job(job.id)!!).text)  // between two stages

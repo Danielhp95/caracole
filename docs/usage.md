@@ -4398,7 +4398,7 @@ difference with the side it would come from:
     3 differences, 1 conflict:
       Songs:
         theirs comes here  Estopa - Tu Calorro  (only in theirs)
-        CONFLICT           Oasis - Wonderwall  (in both books, different, never shared)
+        CONFLICT           Oasis - Wonderwall  (in both libraries, different, never shared)
         ours goes there    Radiohead - Creep  (only in our book)
 
 It changes nothing on either side and takes no lock. `--json` prints the comparison as data.

@@ -456,7 +456,7 @@ object Outcomes {
         if (taken > 0 || kind != "sync") parts += "${Status.plural(taken, "change")} taken"
         val gave = if (given > 0) listOf("${Status.plural(given, "change")} given") else emptyList()
         val said = if (parts.isNotEmpty() || gave.isNotEmpty()) capitalize((parts + gave).joinToString(", ")) + "."
-                   else "Nothing changed in either book."
+                   else "Nothing changed in either library."
         val kept = if (left > 0) " ${Status.plural(left, "change")} left as ${if (left == 1) "it was" else "they were"}."
                    else ""
         // Changes taken or given, then a failure (any stage after them, or the server stopping it): what was shared

@@ -52,7 +52,7 @@ class CompareTest {
 
     @Test fun decideLeavesAConflictNobodyChoseAndTakesAnEmptyChoiceAsNone() {
         val conflict = Difference("song/a", "a", SyncUnit("song/a", "a", "1"), SyncUnit("song/a", "a", "2"),
-                                  "conflict", "both books changed it since the last share")
+                                  "conflict", "both libraries changed it since the last share")
         assertEquals(emptyList<Difference>() to emptyList(), Compare.decide(listOf(conflict)))
         assertEquals(listOf(conflict) to emptyList(), Compare.decide(listOf(conflict), "theirs") { "" })
         assertEquals(emptyList<Difference>() to listOf(conflict), Compare.decide(listOf(conflict), null) { "mine" })
@@ -129,6 +129,6 @@ class CompareTest {
         assertEquals(theirs["song/a"], found[0].theirs)
         assertEquals("here's", found[0].label)
         assertEquals(listOf("conflict", "theirs"), found.map { it.proposal })
-        assertEquals(listOf("both books changed it since the last share", "new there since the last share"), found.map { it.why })
+        assertEquals(listOf("both libraries changed it since the last share", "new there since the last share"), found.map { it.why })
     }
 }

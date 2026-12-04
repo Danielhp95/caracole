@@ -140,7 +140,7 @@ def test_diff_lists_the_songs_each_side_has_alone_and_changes_nothing(two):
     assert "3 differences, 1 conflict:" in out
     assert "ours goes there Radiohead - Creep (only in our book)" in out
     assert "theirs comes here Estopa - Tu Calorro (only in theirs)" in out
-    assert "CONFLICT Oasis - Wonderwall (in both books, different, never shared)" in out
+    assert "CONFLICT Oasis - Wonderwall (in both libraries, different, never shared)" in out
     assert sync.base_of(here.conn, sync.own_id(there.conn)) is None  # nothing written
 
 

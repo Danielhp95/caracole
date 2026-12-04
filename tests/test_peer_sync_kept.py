@@ -36,12 +36,12 @@ def test_after_a_kept_answer_a_change_on_the_choosers_side_is_the_choosers_and_o
 
 def test_a_unit_kept_here_then_changed_there_alone_is_a_conflict_for_the_owner_never_theirs():
     # An import answered "keep mine" (record_kept's entry, no agreement since); the other side changes its own after:
-    # its version still lacks what the owner kept, so both books changed it since they last agreed.
+    # its version still lacks what the owner kept, so both libraries changed it since they last agreed.
     kept = sync.merged_kept(None, {"song/b": ("bh", "bt", T1)}, None, {})
     [d] = sync.compare({"song/b": U("song/b", "bh")}, {"song/b": U("song/b", "bt2")}, None, kept=kept)
-    assert (d.proposal, d.why) == (sync.CONFLICT, "both books changed it since the last share")
+    assert (d.proposal, d.why) == (sync.CONFLICT, "both libraries changed it since the last share")
     [gone] = sync.compare({"song/b": U("song/b", "bh")}, {}, None, kept=kept)
-    assert (gone.proposal, gone.why) == (sync.CONFLICT, "both books changed it since the last share")
+    assert (gone.proposal, gone.why) == (sync.CONFLICT, "both libraries changed it since the last share")
 
 
 def test_a_change_on_the_choosers_side_after_a_kept_answer_says_so_in_the_usual_words():

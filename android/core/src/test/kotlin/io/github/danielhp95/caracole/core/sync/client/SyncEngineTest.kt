@@ -318,7 +318,7 @@ class SyncEngineTest {
         val c = engine.compare(computer.address.toString())
         onComputer("Radiohead", "Karma Police")
         val refused = assertFailsWith<SyncFailed> { apply(c) }
-        assertEquals("Both books changed since that comparison. Compare again, then choose again.", refused.message)
+        assertEquals("Both libraries changed since that comparison. Compare again, then choose again.", refused.message)
         assertEquals(SyncEngine.STALE, stages.last().third)
         assertEquals("failed", ended()["compare"])
         assertEquals(setOf("compare"), ended().keys)
@@ -764,7 +764,7 @@ class SyncEngineTest {
         assertEquals(1, outcome.agreed)
         assertEquals(PyJson.dumps(FakeComputer.SETTINGS), settingsHeld())
         assertEquals(SyncEngine.STAGES.map { it.first }, stages.map { it.first }.distinct())
-        assertEquals("1 unit the books agree on", stages.last { it.first == "agree" }.third)
+        assertEquals("1 unit the libraries agree on", stages.last { it.first == "agree" }.third)
         assertEquals(emptyList(), engine.compare(computer.address.toString()).differences, "settings are no unit")
     }
 
@@ -1333,7 +1333,7 @@ class SyncEngineTest {
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'the computer''s, later' WHERE key = ?", here.key) }
 
         val c = engine.compare(computer.address.toString())
-        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both books changed it since the last share")),
+        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both libraries changed it since the last share")),
                      c.differences.map { Triple(it.id, it.proposal, it.why) })
         val outcome = apply(c, conflicts = Conflicts.LEAVE)  // Sync on Wi-Fi's
         assertEquals(listOf(unit to SyncEngine.UNSETTLED), outcome.left)

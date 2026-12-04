@@ -71,9 +71,9 @@ def said_records() -> list[dict[str, Any]]:
                     "gone here since the last share")
     book = _d("songbook/campfire", "songbook Campfire", "m", "t", sync.THEIRS, "changed there since the last share")
     book_gone = _d("songbook/wedding", "songbook Wedding", "m", None, sync.THEIRS, "gone there since the last share")
-    both = _d("song/blur/song-2", "Blur - Song 2", "m", "t", sync.CONFLICT, "both books changed it since the last share")
+    both = _d("song/blur/song-2", "Blur - Song 2", "m", "t", sync.CONFLICT, "both libraries changed it since the last share")
     other = _d("song/pulp/disco-2000", "Pulp - Disco 2000", "m", "t", sync.CONFLICT,
-               "both books changed it since the last share")
+               "both libraries changed it since the last share")
     spaced = _d("songbook/wedding-set", "songbook Wedding\n set", "m", "t", sync.THEIRS)
     over = peer.DONE_MOST + 1
     many = [_d(f"song/band/song-{n:02d}", f"Band - Song {n:02d}", None, "t", sync.THEIRS) for n in range(1, over + 1)]

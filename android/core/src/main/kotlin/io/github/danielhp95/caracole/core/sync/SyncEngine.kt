@@ -334,7 +334,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             done.at = at
             after
         }
-        stage(AGREE, DONE, "${plural(done.agreed, "unit")} the books agree on")
+        stage(AGREE, DONE, "${plural(done.agreed, "unit")} the libraries agree on")
 
         // 6. index
         val skipped = indexesSkipped(after.schema)
@@ -1063,7 +1063,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * (jobs.PEER_SYNC_STAGES), and the phone's mirror and index between and after them. */
         val STAGES = listOf(
             COMPARE to "Comparing", TAKE to "Taking what they wrote", GIVE to "Giving what we wrote",
-            MIRROR to "Copying the computer's pages", AGREE to "Noting where the books agree",
+            MIRROR to "Copying the computer's pages", AGREE to "Noting where the libraries agree",
             INDEX to "Updating the site catalogues",
         )
 
@@ -1136,7 +1136,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * (jobs.PEER_IMPORT_STAGES), the phone's mirror of the file's pages in place of its render. */
         val FILE_STAGES = listOf(
             CHECK to "Reading the file", TAKE to "Taking what they wrote", MIRROR to "Keeping the file's pages",
-            AGREE to "Noting where the books agree", INDEX to "Merging the site catalogues",
+            AGREE to "Noting where the libraries agree", INDEX to "Merging the site catalogues",
         )
 
         /** kv: a computer synced with, by its id: {address, name, synced_at}. */
@@ -1242,7 +1242,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
 
         /** Why a unit is left, in commands/peer.py's and peer_sync.py's words. */
         const val SKIPPED = "skipped, as you chose"
-        const val UNSETTLED = "both books changed it: choose one"
+        const val UNSETTLED = "both libraries changed it: choose one"
         const val CHANGED_HERE = "changed here since compared"
         const val FILE_CHANGED = "a file it keeps changed here since we kept it"
 
@@ -1251,7 +1251,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         const val TAKEN_STAY = "The pushes taken there stay taken; the next sync gives the rest."
 
         /** sync_routes.STALE (and commands/peer.py's): the two changed since the comparison. */
-        const val STALE = "Both books changed since that comparison. Compare again, then choose again."
+        const val STALE = "Both libraries changed since that comparison. Compare again, then choose again."
         const val NO_BACKUP = "Nothing taken: no backup first (not enough room)."
 
         /** sync_routes.apply's refusal of a conflict settled neither way. */

@@ -1322,12 +1322,12 @@ def test_every_unit_kind_compare_case_and_take_rule_is_in_the_vectors(corpus):
     rows = {(r["case"], tuple((d["proposal"], d["why"]) for d in r["out"])) for r in corpus.records("compare")}
     for row in [("changed here alone: mine", (("mine", "changed here since the last share"),)),
                 ("changed there alone: theirs", (("theirs", "changed there since the last share"),)),
-                ("both changed, differently: a conflict", (("conflict", "both books changed it since the last share"),)),
+                ("both changed, differently: a conflict", (("conflict", "both libraries changed it since the last share"),)),
                 ("new here since", (("mine", "new here since the last share"),)),
                 ("new there since", (("theirs", "new there since the last share"),)),
                 ("gone here since", (("mine", "gone here since the last share"),)),
                 ("gone there since", (("theirs", "gone there since the last share"),)),
-                ("gone here, changed there: a conflict", (("conflict", "both books changed it since the last share"),)),
+                ("gone here, changed there: a conflict", (("conflict", "both libraries changed it since the last share"),)),
                 ("same on both, as agreed: nothing", ()), ("both changed, the same way: nothing", ()),
                 ("gone on both: nothing", ())]:
         assert row in rows, row

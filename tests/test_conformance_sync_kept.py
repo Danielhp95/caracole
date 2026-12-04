@@ -429,8 +429,8 @@ def in_scope_records() -> list[dict]:
         ("a listed song gone on a side, in a sync of the songbooks: never removed, given, taken or asked",
          [_d("song/x/a", theirs=None, proposal="theirs", why="gone there since the last sync"),
           _d("song/x/b", mine=None, proposal="mine", why="gone here since the last sync"),
-          _d("song/x/c", mine=None, proposal="conflict", why="both books changed it since the last share"),
-          _d("song/x/d", theirs=None, proposal="conflict", why="both books changed it since the last share"),
+          _d("song/x/c", mine=None, proposal="conflict", why="both libraries changed it since the last share"),
+          _d("song/x/d", theirs=None, proposal="conflict", why="both libraries changed it since the last share"),
           _d("song/x/e", proposal="conflict"), _d(BOOK, theirs=None, proposal="theirs")],
          ["songbooks"], {f"song/x/{n}": [BOOK] for n in "abcde"}, None),
         ("a listed song gone on a side, the library asked too: as the library's",
@@ -610,7 +610,7 @@ def test_the_vectors_show_what_the_design_says(conn):
         ["song/a", sync.THEIRS, sync.KEPT_THERE]]
     assert kept["compare", "kept, alike on both sides now: no difference"] == []
     assert kept["compare", "kept here, changed there since: a conflict"] == [
-        ["song/a", sync.CONFLICT, "both books changed it since the last share"]]
+        ["song/a", sync.CONFLICT, "both libraries changed it since the last share"]]
     assert kept["compare", "kept here, changed here since: this side's, as usual"] == [
         ["song/a", sync.MINE, "changed here since the last share"]]
     assert kept["answered_by_its_song", "the song settled here, its removal in the take: answered with it"] == [
@@ -640,7 +640,7 @@ def test_the_vectors_show_what_the_design_says(conn):
     assert kept["compare", "kept with no base, beside units compared as a first sync: only here, only there, never "
                            "synced"] == [["song/a", sync.MINE, sync.KEPT_HERE], ["song/c", sync.MINE, "only in our book"],
                                          ["song/d", sync.THEIRS, "only in theirs"],
-                                         ["song/e", sync.CONFLICT, "in both books, different, never shared"]]
+                                         ["song/e", sync.CONFLICT, "in both libraries, different, never shared"]]
     scope = {(r["fn"], r["case"]): r["out"] for r in scope_records() if r["fn"] != "names_of"}
     assert scope["in_scope", "a file of the songbooks alone never reads a song it lacks as removed"] == [OTHER, BOOK]
     assert scope["in_scope", "a file of the indexes alone removes nothing"] == [OTHER, BOOK2]

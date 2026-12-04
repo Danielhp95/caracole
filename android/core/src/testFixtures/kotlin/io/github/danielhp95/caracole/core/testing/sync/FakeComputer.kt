@@ -158,7 +158,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
                      else linkedMapOf("check" to Stage("What changed since compared"),
                                       "take" to Stage("Taking what changed there"),
                                       "render" to Stage("Rendering what was taken"),
-                                      "agree" to Stage("Noting where the books agree"))
+                                      "agree" to Stage("Noting where the libraries agree"))
         val units = CopyOnWriteArrayList<Triple<String, String, String>>()
         val over = CountDownLatch(1)
         @Volatile var polls = 0
