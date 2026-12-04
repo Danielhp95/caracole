@@ -1,0 +1,5 @@
+- Make auto chords for any song, beside its sheet, from a YouTube video or an audio file
+- Filter: "On device" shows only what is downloaded; searching then stays in your library
+- Handpan chords two a row; harmonica chords on two rows, draw above blow
+- Drag the Instruments sheet up and down, as well as tapping it
+- Journal: long lines stay inside their tile, and a running request says its line once
