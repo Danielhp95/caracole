@@ -125,6 +125,15 @@
                     android:textColor="@color/text"
                     android:textSize="15sp" />
 
+                <!-- "Newer ones are out (1 Dec · 52 MB)": what the weekly look noted (CataloguesCheck), while it is. -->
+                <TextView
+                    android:id="@+id/catalogues_newer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
                 <Button
                     android:id="@+id/catalogues_download"
                     style="@style/Pill"
@@ -148,6 +157,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/catalogues_hint" />
+
+                <!-- The weekly look for newer site catalogues (CataloguesWorker), on by default. -->
+                <Switch
+                    android:id="@+id/catalogues_check"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:text="@string/catalogues_check"
+                    android:textColor="@color/text"
+                    android:textSize="15sp" />
 
                 <!-- Chords from audio (ChordModelsRow, ModelsRunner's job): "Not downloaded · 54 MB" or "Ready · 54 MB
                      on the phone", Download (54 MB) and Remove; what they say under them. -->

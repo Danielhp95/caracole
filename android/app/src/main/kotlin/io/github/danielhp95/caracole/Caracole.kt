@@ -198,6 +198,8 @@ object Caracole {
             // a phone with no computer.
             phone.onNoSheet = { guarded("asking YouTube's pass for soon") { YouTubeWorker.soon(context, phone) } }
             guarded("scheduling YouTube's daily pass") { YouTubeWorker.schedule(context, phone) }
+            // The weekly look for newer site catalogues (CataloguesWorker), while its switch is on.
+            guarded("scheduling the weekly look for newer site catalogues") { CataloguesWorker.schedule(context, phone) }
             // A hearing's checkpoints a killed app left a day ago; a failure logged, the start going on.
             guarded("sweeping the chord models' old checkpoints") { PhoneChords.sweep(context, state) }
             return phone

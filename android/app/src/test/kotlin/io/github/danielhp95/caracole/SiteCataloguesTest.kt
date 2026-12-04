@@ -155,4 +155,15 @@ class SiteCataloguesTest {
         assertEquals("52 MB", SiteCatalogues.size(52_000_000))
         assertEquals("1.2 GB", SiteCatalogues.size(1_200_000_000))
     }
+
+    @Test
+    fun aNewerFileIsSaidByItsDayAndSizeAndThePagesMessageDownloadsIt() {
+        val newer = io.github.danielhp95.caracole.server.lookups.CataloguesCheck.Newer(
+            "indexes-s17-20261201T0312Z.sqlite.gz", 52_000_000L, Instant.parse("2026-12-01T03:12:00Z"))
+        val at = Instant.parse("2026-12-04T12:00:00Z")
+        assertEquals("1 Dec · 52 MB", SiteCatalogues.newerWords(newer, at, ZoneOffset.UTC))
+        // The library page's message at its foot: its one action Download, Settings' flow (`/app/catalogues`).
+        assertEquals(PageMessage("Newer site catalogues are out (1 Dec · 52 MB)", "Download", "/app/catalogues"),
+                     SiteCatalogues.newerOnPage(newer, at, ZoneOffset.UTC))
+    }
 }

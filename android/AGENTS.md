@@ -425,6 +425,21 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
   page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
   every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
+- The weekly look for newer ones (docs/superpowers/specs/2026-12-04-catalogues-check.md, the root AGENTS.md's
+  Invariant): server/lookups' `CataloguesCheck.look`, run by the app's `CataloguesWorker` (WorkManager, daily, an
+  unmetered network and the battery not low, unique work `catalogues-check`, cancelled while the switch is off). It
+  asks nothing with kv `phone:catalogues-check` "false", no `catalogues:imported`, kv `catalogues:looked` within 7 days
+  (one ahead of the clock passed over), `catalogues:not-before` to come (holdBack's rule), a metered network or a
+  catalogues job waiting or running; else it writes `catalogues:looked`, asks the release's listing alone (one request,
+  never an asset) and notes this schema's newest file in kv `catalogues:newer` (`{"name", "bytes"}`) when its stamp is
+  later than `SiteCatalogues.fresh` (the app's `fresh` lambda), forgetting it otherwise; an error is silent (no note,
+  no alert, the note it had kept), a `Limited` kept in `catalogues:not-before`. A download that ends done and the
+  switch turned off forget the note. Settings says it under the date ("Newer ones are out (1 Dec · 52 MB)",
+  `catalogues_newer`) with the switch "Look for newer ones weekly" under the row; MainActivity's
+  `sayNewerCatalogues` says it once a file at the library page's foot (`SiteCatalogues.newerOnPage`: "Newer site
+  catalogues are out (1 Dec · 52 MB)", Download to `/app/catalogues`), kv `catalogues:newer-said` written once the
+  page took it. `phone:catalogues-check` is in OwnRecords' KEYS, the rest under `catalogues:`. CataloguesCheckTest on
+  the JVM, SettingsCardsTest on the device.
 - `core.models` (core/models/), the chord models on core.catalogues' code (`download(gzip = false)`, exact sizes;
   `CatalogueSource.Api`'s `tag`): `ModelFiles.carried()`, models.json's `Pins` or null (on the classpath of the
   debug build's `:ml` alone, as BTC's graph: `:core` ships neither; its tests read both), the one probe of a build
@@ -1993,8 +2008,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     restored library is the phone's change at the next sync: §11 Q11's default), `phone:settings`, `phone:schema`, the
     index push's notes and every index's progress records, what the whole exports it merged read (`index:merged`,
     which a sync asks the computer by), the site catalogues' (`catalogues:`: the file the index
-    tables took last, GitHub's ask-again time, a download waiting for a go-ahead, the offer made: a restore never
-    touches those tables, so a tap after one says Up to date exactly when they hold the newest file), the chord
+    tables took last, GitHub's ask-again time, a download waiting for a go-ahead, the offer made, the weekly look's
+    time, note and the file the page said: a restore never touches those tables, so a tap after one says Up to date
+    exactly when they hold the newest file) and `phone:catalogues-check`, the weekly look's switch, the chord
     models' (`models:`: what was installed, a note beside files no backup holds and a restore never touches, and
     GitHub's ask-again time), and each song's
     records that gate a request (`SONGS`:

@@ -71,7 +71,8 @@ import java.time.Instant
  * Its words while it runs come at most once a second of [ticks] within a step, each step's first and last at once
  * (Paced: the last before each yield and the end). [chunk] is IndexTransfer.merge's (a test's fewer rows a chunk).
  * Whatever came of it, the folder `stateDir/cache/catalogues/` is emptied, a file a killed job left among it, and
- * [sweep] empties it as the phone starts. A [Limited] anywhere keeps its time in kv [Catalogues.NOT_BEFORE]. Failed,
+ * [sweep] empties it as the phone starts. Ended done (imported, or up to date), it forgets the weekly look's note of a
+ * newer file (kv [CataloguesCheck.NEWER]). A [Limited] anywhere keeps its time in kv [Catalogues.NOT_BEFORE]. Failed,
  * its words are "Not imported: WHY" (its kind's), the command's exit 1.
  *
  * Each run asks GitHub with caracole's user agent as the phone's settings say it then (PhoneConfig.read: the
@@ -139,7 +140,10 @@ class CataloguesRunner(
         val take = when (val choice = choose(source.list(), Database.SCHEMA_VERSION, imported)) {
             is Choice.Take -> choice
             is Choice.UpToDate -> {
-                parts.database.write { db -> db.kvDelete(ASKING) }
+                parts.database.write { db ->
+                    db.kvDelete(ASKING)
+                    db.kvDelete(CataloguesCheck.NEWER)  // the weekly look's note, as any download that ends
+                }
                 val day = Names.read(choice.name)?.let { date(it, clock()) } ?: choice.name
                 context.stage(STAGE, "done", PhoneKinds.fill(UP_TO_DATE, "date" to day))
                 return
@@ -179,6 +183,7 @@ class CataloguesRunner(
                 MergedIndexes.record(db, merged)  // what the file read: a sync asks the computer only for newer
                 db.kvSet(Catalogues.IMPORTED, take.file.name)
                 db.kvDelete(ASKING)
+                db.kvDelete(CataloguesCheck.NEWER)  // the weekly look's note of a newer file
                 // As the merge read the file's META, its guard on: the file is never attached again after it.
                 merged.listed.filter { it !in IndexTransfer.SITES }
             }
