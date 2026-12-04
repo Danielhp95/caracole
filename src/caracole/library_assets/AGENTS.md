@@ -384,7 +384,9 @@ It is rows.js's, shared by both pages:
   Over while its sheet is closed, it is said at the foot (message.js, sync.js `showJob`): its changes left on both
   sides (`W.bothSides`, kept.jsonl's `UNSETTLED`) with Choose, `#sheet=sync`, which compares afresh (the sync over
   forgotten, as Done leaves it), else its line with Journal, `#tab=requests&job=<id>`; nothing while the sheet is
-  open, whose done view says it.
+  open, whose done view says it. One sayer a sync, by who started it: the phone's unattended sync (Sync on Wi-Fi, a
+  pull's quiet sync; its view's `appSays`, JobSpec.appSays) is the app's to say (`SyncMessage`), followed by a page
+  loaded mid-sync for all else, its end unsaid there and forgotten as Choose's is (test_sync_sheet.py).
 - **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
   and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's
