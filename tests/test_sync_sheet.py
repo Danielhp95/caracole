@@ -357,19 +357,20 @@ class FakeSync:
 
 @pytest.fixture
 def served(cfg, monkeypatch):
-    """``served(fake, script="", sync="tab", jobs=())``: caracole serve on a free port, its library page with the
-    sync as ``sync`` says (``"tab"``: the computer's; ``"sheet"``: the phone's), ``script`` after its own, the sync's
-    routes ``fake``'s, ``jobs`` among the requests the page loads with; returns the page's address."""
+    """``served(fake, script="", sync="tab", jobs=(), **more)``: caracole serve on a free port, its library page with
+    the sync as ``sync`` says (``"tab"``: the computer's; ``"sheet"``: the phone's), ``script`` after its own, the
+    sync's routes ``fake``'s, ``jobs`` among the requests the page loads with, ``more`` the page's other controls
+    (``in_app``, ``start``: the phone's); returns the page's address."""
     import caracole.library_page as library_page
 
     started = []
     real = library_page.build_library_page  # each start's page its own, the last start's settings
 
-    def start(fake: FakeSync, script: str = "", *, sync: str = "tab", jobs: tuple[dict, ...] = ()) -> str:
+    def start(fake: FakeSync, script: str = "", *, sync: str = "tab", jobs: tuple[dict, ...] = (), **more) -> str:
         def build(*args, controls=None, **kwargs):
             if controls is not None:
                 controls = dataclasses.replace(controls, sync=sync, jobs=tuple(controls.jobs) + tuple(jobs),
-                                               badge="Phone" if sync == "sheet" else controls.badge)
+                                               badge="Phone" if sync == "sheet" else controls.badge, **more)
             page = real(*args, controls=controls, **kwargs)
             return with_script(page, script) if script else page
 
@@ -1299,6 +1300,74 @@ def test_a_sync_whose_sheet_is_open_says_nothing_at_the_foot(served, tmp_path):
         fake.at = 3
         at_view(page, "done", timeout=15)
         assert not page.wait("!document.getElementById('say-box').hidden", 1)
+
+
+# The phone's Getting started card as its server writes it for a phone with no catalogue that never synced with a
+# computer (StartCard.of(false, false): Assembly.controls counts a kv `sync:peer:` key alone, which a file's import
+# never writes).
+PHONE_START = {"steps": ["catalogues", "song", "computer"], "done": {"catalogues": False, "computer": False},
+               "size": None, "go": {"catalogues": "/app/catalogues", "computer": "/app/settings?card=computer"}}
+# A file's import on the phone, as /jobs.json gives it: kind "sync", "Sync with a file from Phone", a file's report.
+FILE_VIEWS = [sync_view(v["state"], {s["name"]: (s["state"], s["detail"]) for s in v.get("steps", [])},
+                        name="a file from Phone") for v in VIEWS[:-1]] + [
+    sync_view("done", {"compare": ("done", "6 differences"), "take": ("done", "took 6"),
+                       "agree": ("done", "300 units the two agree on")},
+              [u for u in TAKEN_GIVEN if u[1] == "taken"], FILE_REPORT)]
+STEP_DONE = "document.querySelector('#start li[data-step=\"computer\"]').dataset.done"
+
+
+@pytest.mark.parametrize(("views", "ticked"), [(PHONE_VIEWS, "true"), (FILE_VIEWS, "false")],
+                         ids=["a sync with a computer", "a file's import"])
+@in_chromium
+def test_the_phones_computer_step_is_ticked_by_a_sync_with_a_computer_never_by_a_files_import(served, tmp_path, views,
+                                                                                                 ticked):
+    """Getting started's "Sync with a computer" on the phone: a sync with a computer that ends done here ticks it, as
+    the server will say once the page loads again (its kv `sync:peer:`); a file's import, which the phone's server
+    never counts, leaves it as the server says it, so the card never says done and then, reloaded, not done."""
+    fake = FakeSync(state=PHONE_STATE, views=views)
+    fake.at = 1
+    url = served(fake, sync="sheet", jobs=(views[1],), in_app=True, start=PHONE_START)
+    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
+        assert page.wait("document.getElementById('start') !== null"), page.js("document.getElementById('list').textContent")
+        assert page.js(STEP_DONE) == "false"
+        fake.at = len(views) - 1
+        assert page.wait("!document.getElementById('say-box').hidden", 15)  # over, sync.js says at the foot
+        assert page.js(STEP_DONE) == ticked
+
+
+# What the page said at its foot, each message once: every text message.js shows, as it shows it.
+SAYS_NOTED = """(() => {
+  window.said = [];
+  const text = document.getElementById('say-text');
+  new MutationObserver(() => { if (text.textContent) window.said.push(text.textContent); })
+    .observe(text, { childList: true, characterData: true, subtree: true });
+})();"""
+
+
+def app_says(text: str, done: str | None = None) -> str:
+    """The script the app runs on the library page to say [text] at its foot (PageMessage.script, SyncMessage.of an
+    unattended sync's outcome: MainActivity.show), each argument a JSON literal as it writes them."""
+    say = f"window.caracoleMessage&&window.caracoleMessage.say({json.dumps(text)},null,null);"
+    return say if done is None else f"{say} window.caracoleStart&&window.caracoleStart.done({json.dumps(done)});"
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "two sayers of one outcome: sync.js follows a sync on its way as the page loads and says its end at the foot, "
+    "and the app says an unattended sync's end there too (MainActivity.show, SyncMessage); which one yields is a "
+    "choice no ruling makes yet"))
+@in_chromium
+def test_an_unattended_sync_on_its_way_as_the_phones_page_loads_is_said_once_at_its_end(served, tmp_path):
+    """The phone's page loaded while the unattended sync runs (Sync on Wi-Fi's, a pull's; its job a sync with the
+    computer, the sheet closed): its end said at the foot once, whoever says it."""
+    fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
+    fake.at = 1
+    url = served(fake, SAYS_NOTED, sync="sheet", jobs=(PHONE_VIEWS[1],), in_app=True)
+    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
+        assert page.wait("Array.isArray(window.said)")
+        fake.at = 3
+        page.js(app_says("4 taken · 3 given", done="computer"))  # the app, at the job's end (Syncs.said's words)
+        assert page.wait("window.said.length >= 1")
+        assert not page.wait("window.said.length >= 2", 3), page.js("window.said")
 
 
 @in_chromium
