@@ -202,6 +202,24 @@ def test_a_sheet_without_chords_keeps_the_text_size_and_the_scrolling(tmp_path):
     assert not re.search(r'id="more"[^>]*hidden', dom) and not re.search(r'id="scroll"[^>]*hidden', dom)
 
 
+
+WORDS_ALONE = ("{title: Words Alone}\n{artist: Nobody}\n\n{start_of_verse: Verse 1}\nAre you going to Scarborough Fair\n"
+               "Parsley, sage, rosemary and thyme\n{end_of_verse}\n")
+SHOWN_SETTINGS = """(() => [...document.querySelectorAll('#panel .set, #panel .set > *')]
+  .filter((n) => n.checkVisibility() && !n.matches('h3')).map((n) => n.id).filter(Boolean))()"""
+
+
+@in_chromium
+def test_a_sheet_without_chords_offers_only_the_settings_that_act_on_it(tmp_path):
+    """Text and Screen; never Key (Capo, Easy shapes, the mode), Show's chord names or Strum's volume, which do
+    nothing there."""
+    with pages.viewer(tmp_path, pages.written(tmp_path, WORDS_ALONE, "Words Alone"), width=360, height=780) as b:
+        b.js("document.getElementById('more').click()")
+        assert b.wait("!document.getElementById('panel').hidden")
+        shown = b.js(SHOWN_SETTINGS)
+        assert {"set-text", "set-screen"} <= set(shown), shown
+        assert not {"set-key", "capo-row", "easy-row", "mode-row", "names-row", "names", "roles", "strip-toggle", "sound-row"} & set(shown), shown
+
 # --- what it does ------------------------------------------------------------------------------------
 
 

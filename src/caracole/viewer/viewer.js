@@ -1192,6 +1192,11 @@
     drawNames();
     drawInstruments();
     $("sound-row").hidden = !sound || count === 0;
+    // A sheet with no chords: Key's rows, and Show's chord names, role colours and shapes, act on nothing there (Text
+    // and Screen stay, and Show's rows for the words).
+    if (count === 0) {
+      for (const id of ["capo-row", "easy-row", "mode-row", "names", "roles", "strip-toggle"]) $(id).hidden = true;
+    }
     if (sound) sound.setVolume(VOLUMES[state.vol][1]);
     refill($("volumes"), sound ? VOLUMES.map(([name], v) => {
       const level = button("", state.vol === v, () => {
