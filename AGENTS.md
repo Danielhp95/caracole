@@ -709,8 +709,12 @@ picks one).
 - Provider `youtube` (youtube.py) is the one place caracole runs yt-dlp, and only on these terms, for:
   - a song with no human sheet (`todo.songs_to_buy`);
   - or one the owner names with the video to take (`caracole youtube --song`, and its `--sheet`, which the library
-    page's sheet from a YouTube video queues as a command: the owner chooses the video and starts it from the page; a
-    song with no human sheet, not ignored, no purchase linked, `youtube_sheet.py`);
+    page's Make a sheet queues as a command: the owner chooses the video and starts it from the page; any song not
+    ignored, whatever sheet or audio it has, since the owner's choice of 2026-12-04 ("allow making a sheet from audio
+    for all songs" and, asked whether from a YouTube video too, "I want that for both ways. The new sheet would
+    indeed live besides it as auto chords"): the auto sheet beside the human one, which stays the song's sheet. Until
+    that day only a song with no human sheet and no purchase linked. Nothing caracole does by itself is widened by
+    it: the nightly step, the phone's own pass and a search's suggested video keep their terms; `youtube_sheet.py`);
   - or the first video of a search on the served library page, the owner's explicit choice of 2026-10-29
     (`youtube_search.py`, `caracole youtube --search`, a queued job, never `caracole get`):
     - metadata alone (`ytsearch1:`, `--flat-playlist --dump-single-json`, the query after `--`, `make_youtube`'s
