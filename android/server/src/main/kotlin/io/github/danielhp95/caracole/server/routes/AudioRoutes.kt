@@ -69,7 +69,8 @@ import java.time.Instant
  * Refused as caracole serve refuses, in its words: a phone that makes no sheet from audio (409, "No sheets from audio
  * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too); the
  * store's refusals with its statuses (400, 413, 415, 422, 507; an upload not staged 400 or 404); a song an audio
- * sheet isn't for (409: ignored, a human sheet); a drop while a job names the upload (409).
+ * sheet isn't for (409: ignored; a human sheet no refusal, the auto sheet made beside it); a drop while a job names
+ * the upload (409).
  *
  * The store's lock (AudioStore.held) is held as caracole serve holds audio_store's: Make sheet from what it reads of
  * the upload to the job queued, a drop from its check of the queue to the drop, and an upload reads the jobs'
@@ -229,10 +230,10 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         return if (record.audio != null && record.audio == path && record.video != null) "youtube" else "purchase"
     }
 
-    /** audio_is_for: refused (409) for a song an audio sheet isn't for, in `caracole audio`'s words. */
-    private fun audioIsFor(db: Db, song: SongRow, overrides: Overrides) {
+    /** audio_is_for: refused (409) for a song an audio sheet isn't for, in `caracole audio`'s words: ignored. A human
+     * sheet is no refusal (the owner's choice of 2026-12-04): the auto sheet is made beside it. */
+    private fun audioIsFor(song: SongRow, overrides: Overrides) {
         LookupForms.notIgnored(song, overrides)
-        if (hasSheet(db, song)) throw Refused(409, "Has a sheet", "${song.display} already has a sheet.")
     }
 
     /** sheet_from_audio: the song's auto sheet from the staged upload, queued. */
@@ -256,7 +257,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
                 val overrides = LookupForms.overrides(db)
                 LookupForms.song(db, asked).also { song ->
                     LookupForms.sameSong(song, form)
-                    audioIsFor(db, song, overrides)
+                    audioIsFor(song, overrides)
                 }
             }
             song.display to song.key
@@ -266,7 +267,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
             if (artist.isNotEmpty() && title.isNotEmpty()) {  // one the library has: refused before anything else
                 parts.database.read { db ->
                     val overrides = LookupForms.overrides(db)
-                    Songs.byKey(db, Normalize.identityKey(artist, title))?.let { audioIsFor(db, it, overrides) }
+                    Songs.byKey(db, Normalize.identityKey(artist, title))?.let { audioIsFor(it, overrides) }
                 }
             }
             val fields = LinkedHashMap(form)

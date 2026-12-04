@@ -433,7 +433,8 @@ class ShareRoutesTest {
         assertFalse(make in other || "from YouTube" in other, shown(other))
     }
 
-    @Test fun `a song with a human sheet has no button, its hint the route's words`() {
+    /** The owner's widening of 2026-12-04: a song with a human sheet is no refusal, its auto sheet made beside it. */
+    @Test fun `a song with a human sheet has its button`() {
         val phone = phone(sites = eagles, youtube = true)
         phone.parts.database.writeBlocking { db ->
             val song = phone.parts.store.add(db, "Eagles", "Hotel California", now = "2026-11-27T12:00:00Z")
@@ -443,8 +444,8 @@ class ShareRoutesTest {
                           1, "2026-11-27T12:00:00Z")
         }
         val html = unescape(page(phone.get(share("text" to eaglesVideo))))
-        assertFalse(make in html)
-        assertEquals(1, html.split("Eagles - Hotel California already has a sheet.").size - 1, shown(html))
+        assertTrue(make in html, shown(html))
+        assertFalse("already has a sheet" in html, shown(html))
     }
 
     /** The one hint of a ready phone where the song named isn't one a sheet from a video is for, in the route's words. */

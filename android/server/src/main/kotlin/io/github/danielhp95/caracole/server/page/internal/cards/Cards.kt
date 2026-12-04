@@ -207,7 +207,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             "links" to JsonArray(links),
             "buy" to JsonArray(buy),
             "youtube" to JsonNull,  // no song is on YouTube's route on the phone (`_youtube_note` of no state)
-            "youtubeSheet" to JsonPrimitive(!ignored && !purchase && !human),
+            "youtubeSheet" to JsonPrimitive(!ignored && !purchase),  // a human sheet no matter since 2026-12-04
             "lacuerda" to lacuerdaPick(song, status),
             "lacuerdaVersions" to JsonArray(lacuerda),
             "lacuerdaSheet" to lacuerdaSheet(song, status, origins,

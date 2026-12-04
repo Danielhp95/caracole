@@ -173,7 +173,8 @@ class AudioSharePageTest {
         assertEquals("Its sheet now has words heard on the computer. A sheet made here has words only where a lyrics " +
                          "site has them.", AudioSharePage.HEARD)
 
-        // A sheet of the sites: said, and Make sheet under those names refused as caracole audio refuses it.
+        // A sheet of the sites: said, and Make auto chords under those names queued, the auto sheet made beside it (the
+        // owner's choice of 2026-12-04).
         app.database.writeBlocking { db ->
             val v = Versions.upsert(db, "ug", "1", song.id, "sheet", "chords", 4.5, 10, 1, null, "https://x/1",
                                     JsonObject(emptyMap()), "2026-11-27T00:00:00Z")
@@ -181,9 +182,10 @@ class AudioSharePageTest {
         }
         val up = shared()
         html = page(app.get("/share/audio?upload=${up.id}"))
-        assertTrue("· it has a sheet from the sites: a sheet from an audio file is for a song with none." in html, html)
-        val refused = app.post("/audio", form(html, "/audio").drop(1))
-        assertEquals(409, refused.status, refused.text)
+        assertTrue("· it has a sheet from the sites: its auto chords are made beside it from this file." in html, html)
+        assertTrue(">Make auto chords</button>" in html, html)
+        val queued = app.post("/audio", form(html, "/audio").drop(1))
+        assertTrue(queued.status in setOf(200, 303), "${queued.status} ${queued.text}")
     }
 
     @Test fun `where the phone makes no sheet, the page says why and nothing is staged`() {

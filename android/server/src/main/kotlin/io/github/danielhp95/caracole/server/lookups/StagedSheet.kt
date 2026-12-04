@@ -40,8 +40,9 @@ import java.util.concurrent.CancellationException
  * ([audio]), whose the song still is ([stillOursHere]), what the song stage notes ([found]), and who made the sheet
  * ([maker], [source], [video]).
  *
- * The shared stages: `song`, found by its identity key or added ([album], [duration]), refused ignored or with a
- * human sheet (and as [stillOurs] says), in one write; `lyrics`, the lookup's lyrics stage asked with the audio's
+ * The shared stages: `song`, found by its identity key or added ([album], [duration]), refused ignored (and as
+ * [stillOurs] says; a human sheet no refusal since the owner's choice of 2026-12-04, the auto sheet made beside it), in
+ * one write; `lyrics`, the lookup's lyrics stage asked with the audio's
  * length (the song's line's, else [keptLength]); `vocals` and `words` skipped, as the phone hears no words; `chords`,
  * the lookups queued meanwhile first, then the song read again and still this job's, a sheet of this audio up to date
  * or laid out again over its words, else [ChordModels.hear] holding no write, yielding each second, then the sheet kept
@@ -216,8 +217,8 @@ internal abstract class StagedSheet(
     }
 
     private fun readableFiles(db: Db, song: SongRow): Map<String, String> {
-        val kept = Kept.keptFiles(db, song.id).associateBy { it.name }
-        val sheet = Versions.SHEET_FILE_NAMES.firstNotNullOfOrNull { kept[it] } ?: return emptyMap()
+        // The auto sheet's, the one the job made, whatever human sheet the song has (get.readable_files' `auto`).
+        val sheet = Kept.keptFiles(db, song.id).firstOrNull { it.name == Versions.SHEET_FILE_NAMES[1] } ?: return emptyMap()
         val folder = parts.store.folderOf(song)
         val base = sheet.path.substringBeforeLast('/', "")
         val stem = sheet.name.substringBeforeLast('.')
@@ -261,10 +262,11 @@ internal abstract class StagedSheet(
         return now
     }
 
-    /** `_still_ours`: `_unsheeted` (not ignored, with no human sheet); then the job's own rule ([stillOursHere]);
-     * and, once the audio stage kept a file, the song's audio still that file (the design's §3.2). */
+    /** `_still_ours`: `_unignored` (a human sheet no refusal: the auto sheet is made beside it); then the job's own
+     * rule ([stillOursHere]); and, once the audio stage kept a file, the song's audio still that file (the design's
+     * §3.2). */
     private fun stillOurs(db: Db, s: SongRow) {
-        AudioRunner.notOurs(db, s, overrides)?.let { throw Stop(it) }
+        AudioRunner.notOurs(db, s, overrides, beside = true)?.let { throw Stop(it) }
         stillOursHere(db, s)
         val kept = kept ?: return
         if (s.audioPath != kept.path) throw Stop(AudioRunner.AUDIO_CHANGED.replace("{display}", s.display))
@@ -309,14 +311,18 @@ internal abstract class StagedSheet(
     }
 
     /** The phone hears no words: the vocals' skip in the offer's words where a site gave words or its verdict
-     * (SITES_ANSWERED), else the phone's reason (lyrics missing, or pending after a site's error, block or spent
-     * budget), as youtube_sheet.py's `_why_not_heard` orders them. */
+     * (SITES_ANSWERED: transcript.why_not_offered's, a human sheet said before the lyrics, transcript.HUMAN), else the
+     * phone's reason (lyrics missing, or pending after a site's error, block or spent budget), as youtube_sheet.py's
+     * `_why_not_heard` orders them. */
     private fun vocals(): Pair<String, String> {
         if (states["audio"] != "done") return "skipped" to Words.text("no_audio")
         val status = song!!.lyricsStatus
         if (status in Words.sitesAnswered) {  // youtube_sheet.SITES_ANSWERED: said first, whatever the phone does
-            return "skipped" to Words.text("not_offered")
-                .replace("{why}", Words.text("lyrics_are").replace("{status}", status))
+            val human = parts.database.read { db ->
+                Kept.keptFiles(db, song!!.id).any { it.name == Versions.SHEET_FILE_NAMES[0] }
+            }
+            val why = if (human) Words.text("human") else Words.text("lyrics_are").replace("{status}", status)
+            return "skipped" to Words.text("not_offered").replace("{why}", why)
         }
         return "skipped" to Words.text("not_here").replace("{reason}", Words.text("phone"))
     }

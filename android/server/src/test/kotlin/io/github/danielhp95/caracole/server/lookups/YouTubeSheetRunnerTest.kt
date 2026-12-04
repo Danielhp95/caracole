@@ -469,6 +469,36 @@ class YouTubeSheetRunnerTest {
         assertEquals(emptyList(), told)
     }
 
+    /** The owner's widening of 2026-12-04: a sheet from a video asked for now is made for a song with a human sheet,
+     * beside it, the sheet said readable the auto one; an automatic job still takes no audio for such a song (Due.songs'
+     * rule: nothing caracole does by itself is widened). */
+    @Test fun aJobAskedForNowMakesTheAutoSheetBesideAHumanSheetWhereAnAutomaticOneTakesNoAudio() {
+        val phone = phone()
+        phone.database.writeBlocking { db ->
+            val song = Songs.byKey(db, "calla-lake/river-road")!!
+            val id = Versions.upsert(db, "ug", "101", song.id, "sheet", "chords", 4.8, 120, 1, null,
+                                     "https://tabs.ultimate-guitar.com/tab/x", JsonObject(emptyMap()), Stamps.now())
+            Kept.keepFile(db, phone.parts.store, song, id, "sheet.txt", "[ch]G[/ch]\nHi".toByteArray(), 1, Stamps.now())
+        }
+        val itself = Downloader()
+        phone.runners[YouTubeSheetRunner.COMMAND] = runner(phone, itself)
+        val automatic = runBlocking {
+            withTimeout(60_000) {
+                phone.queue.await(phone.queue.submit(YouTubeAuto.spec(display, "calla-lake/river-road")).first.id)
+            }
+        }
+        assertEquals(0, itself.ran.size, "the automatic job ran yt-dlp; its stages: ${ends(automatic)}")
+        assertEquals(Job.FAILED to YouTubeSheetRunner.HAS_SHEET.replace("{display}", display), ends(automatic)["song"])
+        val ytdlp = Downloader()
+        val job = run(phone, runner(phone, ytdlp))
+        assertEquals(Job.DONE, job.state, "${job.steps.single().output}")
+        assertEquals(1, ytdlp.ran.size)
+        assertEquals("Calla Lake/River Road/sheet (auto).txt", job.files["sheet"])
+        assertEquals(Job.SKIPPED to "not transcribed: has a human sheet", ends(job)["vocals"])
+        val names = phone.database.read { db -> Kept.keptFiles(db, 1).map { it.name }.toSet() }
+        assertTrue("sheet.txt" in names && "sheet (auto).txt" in names, "$names")
+    }
+
     /** Byoutube-4. An automatic job checks again, as it reads its song, that the song keeps no sheet (Due.songs' rule,
      * R1 as amended: "never for a song with any auto sheet"): one whose song got another caracole's auto sheet between
      * the pass's pick and the job's run (a sync's take queued before it) is refused in its song stage, no yt-dlp run,
