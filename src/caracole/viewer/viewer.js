@@ -919,6 +919,17 @@
       return null;  // its script's fault: the chord has no picture
     }
   };
+  // The instrument's line on how to read its pictures of a chord (the harmonica's which row is which), or null.
+  const legendBy = () => {
+    const parts = partsOf();
+    if (!parts || typeof parts.legend !== "function") return null;
+    try {
+      const el = parts.legend(view());
+      return el instanceof Element ? el : null;
+    } catch (err) {
+      return null;
+    }
+  };
   const notesBy = (i, rep) => {
     const parts = partsOf();
     if (!parts || typeof parts.notes !== "function" || !rep) return null;
@@ -1995,6 +2006,8 @@
     const had = Array.prototype.indexOf.call(row.children, document.activeElement);
     const scrolled = row.scrollTop;  // a long row scrolls in a phone's card: a tap leaves it where it was
     row.textContent = "";
+    const key = legendBy();  // the instrument's one line on how to read its pictures, across the row's top
+    if (key) row.appendChild(key).classList.add("alt-legend");
     [-1].concat(list.map((_, j) => j)).forEach((j) => {
       const chord = j >= 0 ? list[j] : base(i);
       const named = label(i, chord);
@@ -2093,7 +2106,7 @@
   $("alts").addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
-    const all = Array.from($("alts").children);
+    const all = Array.from($("alts").querySelectorAll(":scope > .alt"));
     const at = all.indexOf(document.activeElement);
     if (at < 0) return;
     e.preventDefault();

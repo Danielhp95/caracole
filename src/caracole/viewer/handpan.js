@@ -15,8 +15,10 @@
   //
   //   rail(view, pane, ui)   its pane in the rail: the instrument's line, the key's pan with its scale lit and what
   //                          of it the pan has ("Dm: every note on the pan", "E: 2 of 7 on the pan · no F#, G#, B,
-  //                          C#, D#"), then a pan a chord and what it lacks ("no G#, B", "not on the pan"); with no
-  //                          key, a hint in the key's pan's place. No control: nothing in it takes the focus
+  //                          C#, D#"), then a pan a chord and what it lacks ("no G#, B", "not on the pan"), the
+  //                          chords in a grid (div.pan-grid: two a row on a phone, as many as fit wider, each pan
+  //                          as wide as its column); with no key, a hint in the key's pan's place. No control:
+  //                          nothing in it takes the focus
   //   diagram(view, chord, bare)
   //                          the card's: the chord's pan and what it lacks; the strip's (bare): the pan alone
   //   notes(view, chord)     the pan's notes the chord lights, low to high
@@ -150,10 +152,11 @@
           : (key.size - key.lacks.length) + " of " + key.size + " on the pan · no " + key.lacks.join(", ")));
         head.appendChild(draw(view, pan, key, view.key + " on the " + String(pan.name), false));
       }
+      const grid = el("div", "pan-grid", box);  // two a row on a phone, as many as fit wider (viewer.css)
       for (const chord of view.chords) {
         const on = chordOn(view, pan, chord);
         if (!on) continue;
-        const part = el("section", "pan-chord", box);
+        const part = el("section", "pan-chord", grid);
         part.dataset.chord = chord.name;
         el("p", "pan-title", part, chord.name);
         part.appendChild(draw(view, pan, on, chord.name + " on the " + String(pan.name), false));

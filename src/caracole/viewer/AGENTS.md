@@ -386,6 +386,15 @@ instrument's own picture is in the rail (and the phone's sheet), never in Settin
 variants through one mechanism (the whistles' keys); the guitar, the ukuleles, the piano and the harmonica draw as
 they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
 
+- **The owner's picks of 2026-12-04** ("5A. 6A.", docs/superpowers/specs/2026-12-04-handpan-harmonica-drag.md), each
+  look in one place to change: the handpan's pane lists its chords in `div.pan-grid`, two a row, each its name in bold,
+  its pan as wide as its column up to 150 px and its line muted, left-aligned (viewer.css's `.pan-grid` rules alone;
+  test_viewer_handpan_page.py); a chord on the harp is winds.js `holes()` alone, two rows of ten square boxes, draw on
+  top, blow below, the holes played filled in their breath's colour as the pane has them (`--away`, the accent), the
+  card's numbered under them, the strip's not, and the card's one line at its top, `legend` (an optional part of an
+  instrument, instruments.js, drawn by viewer.js `legendBy` across the top of `#alts`, `.alt-legend`: the arrows go
+  along its `.alt`s alone): "top row: draw", "bottom row: blow" with a swatch each (test_viewer_winds_page.py).
+
 - **Another instrument or variant of a family** (another ukulele tuning, an alto recorder, another whistle key,
   another handpan scale): one row of instruments.py's `INSTRUMENTS` (its `kind`, `layout`, `variants` and
   `variant`, `voice`, `sounds`, `tab` only where its name is too long for the rail at 1200 px, an `EASY` table if
