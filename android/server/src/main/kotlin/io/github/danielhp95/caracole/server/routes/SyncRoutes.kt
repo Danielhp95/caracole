@@ -197,13 +197,14 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
      * each conflict left as it is on both sides (Conflicts.LEAVE: never refused, never settled); its outcome's
      * `left` names each conflict left ([SyncEngine.UNSETTLED]). Null, queueing nothing, when a sync with that
      * address waits or runs already. A computer that can't be asked fails the job's compare stage, in its words.
+     * Its end is the app's to say (JobSpec.appSays: SyncMessage), never the page's too.
      */
     fun alone(address: String): Job? {
         val known = database.read { db -> SyncJson.peers(db) }.mapNotNull { it as? JsonObject }
             .firstOrNull { (it["address"] as? JsonPrimitive)?.contentOrNull == address }
         val named = (known?.get("name") as? JsonPrimitive)?.contentOrNull?.let(Py::strip).orEmpty()
         val shown = "Sync with ${Py.slice(named.ifEmpty { address }, null, 120)}"
-        val (job, new) = queue.submitOrRefuse(syncJob(shown, address) { stage ->
+        val (job, new) = queue.submitOrRefuse(syncJob(shown, address, appSays = true) { stage ->
             val c = try {
                 engine.compare(address)
             } catch (e: Exception) {
@@ -223,10 +224,11 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
 
     /** A sync's job (kind `sync`, under `sync:<address>`, SyncEngine's stages): [sync] run with the stages told to
      * the job, what it took, gave and left said in its Output ([say]); its outcome the view's, or on a failure what it did until then, the stages after the one that failed
-     * skipped, as the computer's queue ends them; [afterSync] whatever came of it. */
-    private fun syncJob(shown: String, address: String,
+     * skipped, as the computer's queue ends them; [afterSync] whatever came of it. [appSays]: the unattended sync's. */
+    private fun syncJob(shown: String, address: String, appSays: Boolean = false,
                         sync: suspend (stage: (String, String, String) -> Unit) -> SyncOutcome): JobSpec = JobSpec(
         title = shown, key = SYNCING + address, kind = "sync", stages = SyncEngine.STAGES, display = shown,
+        appSays = appSays,
         run = { context: JobContext ->
             val told = HashSet<String>()
             try {

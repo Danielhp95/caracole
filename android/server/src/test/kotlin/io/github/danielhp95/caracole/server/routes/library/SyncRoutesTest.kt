@@ -443,6 +443,7 @@ class SyncRoutesTest {
         val job = routes.alone(address)
         assertTrue(job != null)
         assertEquals("sync", job.spec.kind)
+        assertTrue(job.spec.appSays, "its end the app's to say, never the page's too")
         assertNull(routes.alone(address), "one sync with that computer at a time")
         computer.holdTakes!!.countDown()
         computer.holdTakes = null

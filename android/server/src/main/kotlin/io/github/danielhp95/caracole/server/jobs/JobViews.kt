@@ -112,6 +112,8 @@ object JobViews {
             "line" to shown.asJson(),
             "details" to JsonPrimitive(if (kind == "sync") SYNC_TAB else detailsHref(job.id)),
         )
+        // One sayer a sync: the unattended one's end is the app's to say (sync.js says nothing of it at the foot).
+        if (job.spec.appSays) seen["appSays"] = JsonPrimitive(true)
         val staged = if (shape.own) kind in STAGED else shape.peer in listOf("sync", "peer-push", Status.INDEX_MERGE_KIND)
         if (staged) {
             seen["steps"] = JsonArray(job.stages.map { stage ->
