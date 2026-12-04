@@ -25,6 +25,13 @@ class SyncMessageTest {
     }
 
     @Test
+    fun `a sync that found one side behind opens Settings at the computer's card with Details`() {
+        val text = "Up to date. Desk's caracole is older (0.9.0). Update it."
+        assertEquals(PageMessage(text, "Details", "/app/settings?card=computer", done = "computer"),
+                     SyncMessage.of(Outcome(1L, true, text, next = "details")))
+    }
+
+    @Test
     fun `no address is typed in Settings' computer card`() {
         val text = "No computer's address yet. Type it in Settings."
         assertEquals(PageMessage(text, "Settings", "/app/settings?card=computer"),

@@ -158,8 +158,8 @@ class SyncEngineTest {
         assertEquals(JsonPrimitive(computer.address.toString()), peer["address"])
         assertEquals(JsonPrimitive("Desk"), peer["name"])
         assertEquals(JsonPrimitive(computer.now), peer["synced_at"])
-        // Its name and version, which Settings says in the computer's card ("Desk · caracole 0.1.0").
-        assertEquals(KnownComputer.Known("Desk", "0.1.0"), phone.read { KnownComputer.at(it, computer.address.toString()) })
+        // Its name and version, which Settings says in the computer's card ("Desk · caracole 0.9.9").
+        assertEquals(KnownComputer.Known("Desk", SyncEngine.CARACOLE), phone.read { KnownComputer.at(it, computer.address.toString()) })
         val again = engine.compare(computer.address.toString())
         assertEquals(computer.now, again.syncedBefore, "when the two last agreed")
         assertEquals(emptyList(), again.differences)

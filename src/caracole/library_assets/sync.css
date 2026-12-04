@@ -79,6 +79,10 @@ label.btn { cursor: pointer; }
 .sync-title .sync-name { color: var(--accent); }
 .sync-sub { margin: 2px 0 0; color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
 .sync-sub:empty { display: none; }
+/* One side behind (sync.js `drawWhat`): the sentence at the sheet's top, why Sync carries its dot. */
+.sync-behind { margin: 4px 0 0; color: var(--text); font-size: .9rem; overflow-wrap: anywhere; }
+.sync-behind::before { content: ""; display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%;
+  background: var(--accent); margin-inline-end: 8px; vertical-align: middle; }
 .sync-sheet:has(#sync-done:not([hidden])) .sync-title { font-weight: 450; }
 .sync-title .sync-name { font-weight: 700; }
 /* Where it is: Compared, Your choice, then each part synced. */

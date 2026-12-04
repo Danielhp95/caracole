@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.core.sync
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.py.Py
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,7 +26,7 @@ object KnownComputer {
 
     /** What [state], read at [address] (a [SyncEngine.peerAddress]), says of the computer, kept. */
     fun take(db: Db, address: String, state: PeerState) {
-        val version = state.caracole.takeIf { it.isNotBlank() && it != UNNAMED }
+        val version = state.caracole.takeIf { Py.strip(it).isNotEmpty() && it != UNNAMED }
         db.kvSetJson(KV, JsonObject(linkedMapOf(
             "address" to JsonPrimitive(address), "name" to JsonPrimitive(state.name),
             "caracole" to (version?.let(::JsonPrimitive) ?: JsonNull),
@@ -35,12 +36,12 @@ object KnownComputer {
     /** What the last sync learned of the computer at [typed] (an address as typed, read as peer_address reads it);
      * null for none, another address, or one that isn't an address. */
     fun at(db: Db, typed: String): Known? {
-        val address = runCatching { SyncEngine.peerAddress(typed.trim()) }.getOrNull() ?: return null
+        val address = runCatching { SyncEngine.peerAddress(Py.strip(typed)) }.getOrNull() ?: return null
         val kept = runCatching { db.kvGetJson(KV) }.getOrNull() as? JsonObject ?: return null
         val at = (kept["address"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         if (at != address) return null
         val name = (kept["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-        val version = (kept["caracole"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.ifBlank { null }
+        val version = (kept["caracole"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { Py.strip(it).isNotEmpty() }
         return Known(name, version)
     }
 

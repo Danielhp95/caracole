@@ -77,6 +77,9 @@
   const title = byId("sync-title");
   const sub = byId("sync-sub");
   const check = byId("sync-check");
+  const behindLine = byId("sync-behind");
+  // The phone's: its version and the computer's differ (core.sync.Behind's words), none on caracole serve's page.
+  const behind = server && server.behind && typeof server.behind === "object" ? server.behind : null;
   const chips = byId("sync-chips");
   const counts = byId("sync-counts");
   const status = byId("sync-status");
@@ -301,6 +304,9 @@
   const drawWhat = () => {
     const sides = sidesNow();
     check.hidden = true;
+    // One side behind, at the top of a sync with the computer: why the Sync button carries its dot.
+    behindLine.textContent = behind ? String(behind.said || "") : "";
+    behindLine.hidden = !behind || !behind.said || flow === "export" || isFile();
     partsBox.hidden = flow === "import" && !compared;
     if (flow === "export") {
       title.textContent = "Export this library";
@@ -746,6 +752,10 @@
     const appSays = job.appSays === true;
     if (!foot && !appSays) return;
     const both = W.bothSides(objOf(job.outcome) || {});
+    // One side behind (the phone's sync that first found that pair of versions: its outcome's `behind`), a sentence
+    // after the outcome; Details opens the app's Settings at the computer's card, where Choose isn't needed.
+    const behind = typeof (objOf(job.outcome) || {}).behind === "string" ? job.outcome.behind : "";
+    const after = (text) => (behind ? text + ". " + behind : text);
     if (both || appSays) {
       // Choose is a sync again, compared afresh, where those changes are cards to choose on: this one is over, as
       // the sheet's Done leaves it.
@@ -753,8 +763,9 @@
       sent = null;
       letGo();
       if (!posting) reset();
-      if (!appSays) foot.say(both, "Choose", "#sheet=sync");
-    } else if (line.text) foot.say(String(line.text), "Journal", "#tab=requests&job=" + Number(job.id));
+      if (!appSays) foot.say(after(both), "Choose", "#sheet=sync");
+    } else if (line.text && behind) foot.say(after(String(line.text)), "Details", "/app/settings?card=computer");
+    else if (line.text) foot.say(String(line.text), "Journal", "#tab=requests&job=" + Number(job.id));
   };
   const follow = (job) => {
     following = Number(job.id);

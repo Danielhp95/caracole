@@ -117,7 +117,7 @@ A release is a signed APK in the F-Droid repository at `docs/fdroid/`, which Git
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`: F-Droid offers an APK as an update only when
    its `versionCode` is higher. caracole has one version on both sides: raise pyproject.toml's `version` and
-   `src/caracole/__init__.py`'s `__version__` to the same `versionName` in the same commit (tests/test_version.py
+   `src/caracole/__init__.py`'s `__version__` and :core's `SyncEngine.CARACOLE` to the same `versionName` in the same commit (tests/test_version.py
    holds the three equal), so the computer's pages and `caracole --version` say it too, and regenerate the
    conformance corpus (`CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py`), whose
    headers and page data name it.

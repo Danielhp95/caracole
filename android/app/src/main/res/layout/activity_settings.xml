@@ -58,13 +58,40 @@
                     android:minHeight="48dp" />
 
                 <!-- What the last sync learned of the computer at this address (KnownComputer): "Desk · caracole
-                     0.9.9", "Desk · an older caracole"; none before a sync, or for another address. -->
-                <TextView
-                    android:id="@+id/computer_known"
-                    style="@style/Hint"
+                     0.9.9", "Desk · an older caracole"; none before a sync, or for another address. While its version
+                     and the app's differ (Behind), an accent dot before it and one short line under it. -->
+                <LinearLayout
+                    android:id="@+id/computer_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textIsSelectable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <View
+                        android:id="@+id/computer_dot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/dot"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/computer_known"
+                        style="@style/Hint"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textIsSelectable="true" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/computer_behind"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text"
+                    android:textSize="13sp"
                     android:visibility="gone" />
 
                 <!-- Sync: the library page's sync sheet for that address, which says whether a caracole answers

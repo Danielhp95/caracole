@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.page
 
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
@@ -25,14 +26,16 @@ import kotlinx.serialization.json.longOrNull
  * settings (`server.youtube.off`). [audio]: why the phone makes no sheet from an audio file (Phone.audioProblem), null
  * where it does: `server.audio`. [start]: the Getting started card (`server.start`, [StartCard]), none where null.
  * [redraw]: the sheets' design question (PagesDesign.question: `server.redraw`, library.js asks Redraw or Not now at
- * the page's foot, PagesRoutes answers), none where null. */
+ * the page's foot, PagesRoutes answers), none where null. [behind]: the phone's version and the computer's differ
+ * (core.sync.Behind): `server.behind`, its sentence (`said`, the Sync sheet's top) and the Sync button's dot's name
+ * (`named`), none where null. */
 data class ServerControls(
     val csrf: String, val busy: Set<Long> = emptySet(), val active: Int = 0, val held: Set<Long> = emptySet(),
     val removing: Set<Long> = emptySet(), val jobs: List<JsonObject> = emptyList(),
     val timers: Map<String, Int>? = null, val badge: String? = MessagePage.PHONE_BADGE, val sync: Boolean = false,
     val guitar: Boolean = false, val inApp: Boolean = false, val youtube: String? = LibraryPage.YOUTUBE_PROBLEM,
     val youtubeOff: Boolean = true, val audio: String? = LibraryPage.AUDIO_PROBLEM, val start: JsonObject? = null,
-    val redraw: PagesDesign.Question? = null,
+    val redraw: PagesDesign.Question? = null, val behind: Behind? = null,
 )
 
 /**
@@ -112,6 +115,9 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                 put("redraw", JsonObject(linkedMapOf("sheets" to JsonPrimitive(it.sheets),
                                                      "version" to JsonPrimitive(it.version),
                                                      "here" to JsonPrimitive("phone"))))
+            }
+            controls.behind?.let {  // one side behind (library_page.py's member): the sheet's top, Sync's dot
+                put("behind", JsonObject(linkedMapOf("said" to JsonPrimitive(it.said), "named" to JsonPrimitive(it.named))))
             }
         })
         val out = LinkedHashMap<String, JsonElement>()

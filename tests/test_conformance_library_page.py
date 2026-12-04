@@ -151,11 +151,14 @@ def phone_start(catalogues: bool, computer: bool) -> dict[str, Any]:
             "size": None, "go": {"catalogues": "/app/catalogues", "computer": "/app/settings?card=computer"}}
 
 
-# The phone's controls of the vector's ``server``: a song a request runs for, one a removal waits for, a request, and
-# a new phone's Getting started card.
+# The phone's controls of the vector's ``server``: a song a request runs for, one a removal waits for, a request,
+# a new phone's Getting started card, and a computer whose caracole is older (core.sync.Behind's words for the phone
+# at 1.0.0 and "Studio" at 0.9.0).
 SERVER_CONTROLS = WebControls(CSRF, busy=frozenset({3, 1}), active=2, held=frozenset({3}), removing=frozenset({5}),
                               jobs=({"id": 7, "kind": "lookup", "song": 1, "state": "running"},), lyrics_search=True,
-                              start=phone_start(False, False))
+                              start=phone_start(False, False),
+                              behind={"said": "Studio's caracole is older (0.9.0). Update it.",
+                                      "named": "The computer's caracole is older"})
 
 
 def server_member(controls: WebControls) -> dict[str, Any]:
@@ -171,7 +174,8 @@ def server_member(controls: WebControls) -> dict[str, Any]:
                            "transcribed": [], "time": "", "hears": False},
             "audio": {"ok": False, "why": AUDIO_PROBLEM, "limit": 0, "too_big": ""},
             "lyricsSearch": controls.lyrics_search,
-            **({"start": dict(controls.start)} if controls.start is not None else {})}
+            **({"start": dict(controls.start)} if controls.start is not None else {}),
+            **({"behind": dict(controls.behind)} if controls.behind is not None else {})}
 
 
 def data_objects() -> dict[str, dict[str, Any]]:
@@ -336,7 +340,7 @@ def library_page_json(conn, cfg) -> str:
         "server": {"controls": {"csrf": SERVER_CONTROLS.csrf, "busy": sorted(SERVER_CONTROLS.busy),
                                 "active": SERVER_CONTROLS.active, "held": sorted(SERVER_CONTROLS.held),
                                 "removing": sorted(SERVER_CONTROLS.removing), "jobs": list(SERVER_CONTROLS.jobs),
-                                "start": SERVER_CONTROLS.start},
+                                "start": SERVER_CONTROLS.start, "behind": SERVER_CONTROLS.behind},
                    "member": server_member(SERVER_CONTROLS)},
         "start": [{"catalogues": catalogues, "computer": computer, "start": phone_start(catalogues, computer)}
                   for catalogues in (False, True) for computer in (False, True)],

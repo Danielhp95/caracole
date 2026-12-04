@@ -16,6 +16,7 @@ import io.github.danielhp95.caracole.core.sync.Applied
 import io.github.danielhp95.caracole.core.sync.Compare
 import io.github.danielhp95.caracole.core.sync.PeerClient
 import io.github.danielhp95.caracole.core.sync.PeerError
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.sync.SyncUnit
 import io.github.danielhp95.caracole.core.sync.Take
 import io.github.danielhp95.caracole.core.sync.UnitSource
@@ -103,6 +104,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
     @Volatile var schema: Int? = Database.SCHEMA_VERSION
     @Volatile var indexes: Map<String, String>? = null
     @Volatile var settings: JsonObject? = null
+    @Volatile var caracole: String? = SyncEngine.CARACOLE  // its version, as its state names it (the phone's by default); null: none
     @Volatile var index: (List<String>?) -> ByteArray = { ByteArray(0) }
     @Volatile var newer: ((JsonObject) -> ByteArray)? = null
     @Volatile var newerRefusal: Int? = null
@@ -310,7 +312,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
         return JsonObject(linkedMapOf(*listOfNotNull(
             "format" to JsonPrimitive(Units.FORMAT),
             "server" to JsonPrimitive(id),
-            "caracole" to JsonPrimitive("0.1.0"),
+            caracole?.let { "caracole" to JsonPrimitive(it) },
             schema?.let { "schema" to JsonPrimitive(it) },
             "name" to JsonPrimitive(name),
             "now" to JsonPrimitive(now),

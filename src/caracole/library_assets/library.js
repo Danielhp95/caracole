@@ -77,6 +77,15 @@
     const set = server && server.timers && typeof server.timers === "object" ? Number(server.timers[name]) : NaN;
     return set > 0 && set < Infinity ? set : ms;
   };
+  // The phone's: while its version and the computer's differ (core.sync.Behind), its Sync carries an accent dot, named
+  // for a screen reader; the sheet it opens says why at its top (sync.js).
+  const behind = server && server.behind && typeof server.behind === "object" ? server.behind : null;
+  const appSync = document.getElementById("app-sync");
+  if (behind && appSync && behind.named) {
+    appSync.classList.add("behind");
+    appSync.setAttribute("aria-label", "Sync · " + String(behind.named));
+    appSync.title = "Sync · " + String(behind.named);
+  }
 
   // The same folding as caracole's normalize.fold: NFKD, no accents, a few letters spelled out, lowercase.
   // An accent is a mark with a canonical combining class (unicodedata.combining), not every \p{Mn}: a Devanagari

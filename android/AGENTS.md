@@ -1018,7 +1018,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   it under the address typed while it is that one ("Desk · caracole 0.9.9", "Desk · an older caracole":
   `KnownComputer.at`, another address forgets it), and a restore keeps it (OwnRecords). The screen's foot says the
   app's whole versionName ("caracole 0.9.9-debug+abc1234"), selectable; the phone's library page names the app's
-  without a debug build's suffix (`PhonePageData.shownVersion`, the data's `caracole`). Nothing compares versions yet.
+  without a debug build's suffix (`PhonePageData.shownVersion`, the data's `caracole`).
+- **One side behind** (core.sync.Behind, the behind spec): the app's versionName and the computer's as KnownComputer
+  holds it, each its leading dotted numbers, compared number by number; a computer naming none is older; one that
+  can't be read, or equal ones, say nothing. Its words are Behind's alone: `said` (the sync's sentence, the Sync
+  sheet's top), `line` (Settings' card, under the accent dot) and `named` (the Sync button's dot, for a screen
+  reader). SyncRoutes' sync job puts `said` in its outcome as `behind` (SyncJson.outcome) the first time a sync that
+  failed no stage finds that pair (`Behind.once`, kv `phone:behind-said`, kept by a restore); its two sayers add it
+  after the outcome's words: the app's for an unattended sync (`Syncs.said`, Details: `SyncMessage`'s "details",
+  where nothing else is to do) and sync.js's for one the sheet started. Assembly's controls give the page
+  `server.behind` (`ServerControls.behind`, library_page.WebControls.behind) while the two differ.
 - It is no unit: a take changes no unit's digest and no other record (SettingsTest), and the phone sends no settings
   back. Nothing of either side's politeness crosses (Two caracoles, each its own politeness, the root AGENTS.md).
 - `SettingsReplay` (area `settings`) replays vectors/sync/settings.jsonl (each caracole.toml's document taken, then

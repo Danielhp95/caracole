@@ -26,7 +26,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * - its identity and what it agreed with the computer (`sync:`: its id, each base and kept answer, the peer and index
  *   records), so the restored library is the phone's own change, given to the computer at the next sync;
  * - the computer's settings (`phone:settings`) and what a sync learned of it (`phone:computer`: its name and
- *   version, KnownComputer), the phone's own schema record, and its indexes' progress and the
+ *   version, KnownComputer, and the pair of versions a sync last said one side behind of, Behind's), the phone's
+ *   own schema record, and its indexes' progress and the
  *   pages it read for them (`phone:read:`, `phone:pushed:`, each site's sitemaps, `:index:`, `:keys` records, UG's
  *   artist directory's listings and keys, `ug:directory:`), and the newest read of the whole exports it merged
  *   (`index:merged`, MergedIndexes, which a sync asks the computer by): the index tables are no backup's, so their
@@ -45,7 +46,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object OwnRecords {
     /** Records kept by their whole key. */
     val KEYS: Set<String> = setOf(
-        "phone:settings", "phone:computer", "phone:schema", "lacuerda:search-failed", "ug:link-failed", MergedIndexes.KEY,
+        "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed", MergedIndexes.KEY,
         "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
         "ug:sitemaps", "gtptabs:sitemaps", "musescore:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps",
     )

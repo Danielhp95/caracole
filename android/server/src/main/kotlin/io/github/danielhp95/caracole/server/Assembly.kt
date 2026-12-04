@@ -72,6 +72,8 @@ import io.github.danielhp95.caracole.server.page.LibraryAssets
 import io.github.danielhp95.caracole.server.page.LibraryPage
 import io.github.danielhp95.caracole.server.page.MirrorPageData
 import io.github.danielhp95.caracole.server.page.PageRoutes
+import io.github.danielhp95.caracole.core.sync.Behind
+import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.page.ServerControls
 import io.github.danielhp95.caracole.server.page.SongbookSection
@@ -140,7 +142,7 @@ import io.github.danielhp95.caracole.mirror.SyncEngine as MirrorSync
  */
 data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir: File, val mirror: Mirror?,
                      val scope: CoroutineScope, val settings: SyncSettings, val secret: String, val csrf: String,
-                     val transport: (provider: String) -> Transport, val version: String = "0.1.0",
+                     val transport: (provider: String) -> Transport, val version: String = SyncEngine.CARACOLE,
                      val alerts: Alerts = Alerts.NONE, val pacing: Pacing = Pacing.REAL,
                      val searchesLacuerda: Boolean = true,
                      val catalogues: (Http) -> CatalogueSource = { CatalogueSource.Api(it) },
@@ -547,12 +549,14 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             Triple(held, StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced),
                    PagesDesign.question(db))  // the sheets' design question (PagesRoutes answers it)
         }
+        // One side behind: the app's version and the computer's as the last sync learned it (Behind, KnownComputer).
+        val behind = deps.database.read { db -> Behind.of(deps.version, KnownComputer.at(db, deps.settings.address.orEmpty())) }
         return ServerControls(
             csrf = deps.csrf, busy = busy, active = active.size, held = held, removing = removing,
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
             inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
-            redraw = redraw,
+            redraw = redraw, behind = behind,
         )
     }
 

@@ -142,8 +142,41 @@ class SettingsCardsTest {
                     on(scenario) { known.visibility == View.VISIBLE && known.text.toString() == "Desk · caracole 0.9.9" }
                 }
                 on(scenario) { assertTrue(inside(known, it.findViewById(R.id.card_computer))) }
+                on(scenario) {  // the same version: no dot, no line
+                    assertEquals(View.GONE, it.findViewById<View>(R.id.computer_dot).visibility)
+                    assertEquals(View.GONE, it.findViewById<View>(R.id.computer_behind).visibility)
+                }
                 on(scenario) { it.findViewById<TextView>(R.id.address).setText("192.0.2.21:8737") }
                 waitUntil("another address knows none") { on(scenario) { known.visibility == View.GONE } }
+            }
+        } finally {
+            phone.parts.database.writeBlocking { db -> db.kvDelete(KnownComputer.KV) }
+            Settings(context).server = ""
+        }
+    }
+
+    /** While the computer's caracole is older than the app, its card puts an accent dot before its name and version
+     * and says so in one short line under them (the behind spec's C). */
+    @Test fun theComputersCardSaysWhenItsCaracoleIsOlder() {
+        val phone = Caracole.phone(context)
+        phone.parts.database.writeBlocking { db ->
+            db.kvSetJson(KnownComputer.KV, JsonObject(linkedMapOf("address" to JsonPrimitive("http://192.0.2.20:8737"),
+                                                                  "name" to JsonPrimitive("Desk"),
+                                                                  "caracole" to JsonPrimitive("0.0.1"))))
+        }
+        try {
+            Settings(context).server = "192.0.2.20:8737"
+            ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+                val line = on(scenario) { it.findViewById<TextView>(R.id.computer_behind) }
+                val mine = BuildConfig.VERSION_NAME.substringBefore("-")
+                waitUntil("the computer said older") {
+                    on(scenario) { line.visibility == View.VISIBLE && line.text.toString() == "Older than this phone's ($mine). Update it." }
+                }
+                on(scenario) {
+                    assertEquals("Desk · caracole 0.0.1", it.findViewById<TextView>(R.id.computer_known).text.toString())
+                    assertEquals(View.VISIBLE, it.findViewById<View>(R.id.computer_dot).visibility)
+                    assertTrue(inside(line, it.findViewById(R.id.card_computer)))
+                }
             }
         } finally {
             phone.parts.database.writeBlocking { db -> db.kvDelete(KnownComputer.KV) }

@@ -387,6 +387,12 @@ It is rows.js's, shared by both pages:
   open, whose done view says it. One sayer a sync, by who started it: the phone's unattended sync (Sync on Wi-Fi, a
   pull's quiet sync; its view's `appSays`, JobSpec.appSays) is the app's to say (`SyncMessage`), followed by a page
   loaded mid-sync for all else, its end unsaid there and forgotten as Choose's is (test_sync_sheet.py).
+- **One side behind** (the phone's alone, the behind spec): `server.behind` (`WebControls.behind`, `said` and
+  `named`, core.sync.Behind's words; caracole serve's page never has it) puts an accent dot on the app's Sync
+  (`#app-sync.behind`, its aria-label "Sync · <named>", library.js) and `said` at the sheet's top for a sync with
+  the computer (`#sync-behind`, sync.js `drawWhat`); a sheet-started sync whose outcome names `behind` adds it after
+  its words at the foot ("Synced. Desk's caracole is older (0.9.0). Update it."), Details opening the app's Settings
+  at the computer's card where it would say Journal; Choose keeps its action (test_sync_sheet.py).
 - **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
   and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's
