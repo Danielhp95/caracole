@@ -86,7 +86,7 @@ internal abstract class StagedSheet(
     /** The job's own rule of whose the song still is, after `_unsheeted`: a [Stop] to end the job there. */
     protected open fun stillOursHere(db: Db, s: SongRow) {}
 
-    /** What the song stage says once [s] is found ([said]: in the book, or added), in the job's write; a [Stop] to
+    /** What the song stage says once [s] is found ([said]: in the library, or added), in the job's write; a [Stop] to
      * refuse it. */
     protected open fun found(db: Db, s: SongRow, said: String): String = said
 

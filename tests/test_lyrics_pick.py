@@ -317,7 +317,7 @@ def test_a_search_over_a_week_old_is_refused(cfg, conn, song, sites, kept, said)
 
 def test_a_song_not_in_the_book_is_refused(cfg, conn, sites):
     result, _ = pick(cfg, n=1)
-    assert result.refused == "Nick Cani - Vikingos veganos (Video Oficial) isn't in the book"
+    assert result.refused == "Nick Cani - Vikingos veganos (Video Oficial) isn't in the library"
 
 
 def test_pick_n_is_the_nth_row(cfg, conn, song, sites):

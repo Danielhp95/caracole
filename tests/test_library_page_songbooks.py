@@ -112,7 +112,7 @@ def test_a_song_gone_from_the_library_is_missing_with_no_id(conn, cfg):
     make_songbook(songbooks_file(cfg.library_dir), "Gig", ["Radiohead - Creep", "Pixies - Debaser"])
     debaser = books_of(page(conn, cfg))[0]["set"][1]
     assert (debaser["title"], debaser["artist"], debaser["id"], debaser["missing"], debaser["get"]) == (
-        "Debaser", "Pixies", None, "not in the logbook", False)
+        "Debaser", "Pixies", None, "not in the library", False)
     assert debaser["key"] == "pixies/debaser"  # its entry's
 
 
@@ -646,22 +646,22 @@ def test_on_a_phone_the_select_bar_is_one_line_that_opens_its_name_field_and_its
     assert out["started"]["fields"] == [True, True, True] and out["started"]["focus"], out["started"]
     assert out["started"]["expanded"] == "true"
     # One line: the way out, the count and the button that names the songbook, each a thumb's target.
-    assert folded["said"] == ["2 selected", "Make songbook…"]
+    assert folded["said"] == ["2 selected", "Make songbook"]
     assert max(folded["line"]) - min(folded["line"]) <= 2 and folded["height"] <= 66, folded
     assert all(w >= 44 and h >= 44 for w, h in folded["targets"]), folded["targets"]
     assert folded["names"] == ["Leave Select", True]
     assert folded["fields"] == [False, False, False] and folded["expanded"] == "false"
-    assert folded["primary"] == ["Make songbook…"]
+    assert folded["primary"] == ["Make songbook"]
     # Tapped, it opens the songbook menu and the name field, ready to type in; its own button folds to a caret,
     # so the bar's one primary button is the one that makes the songbook.
     assert opened["fields"] == [True, True, True] and opened["expanded"] == "true" and opened["focus"]
-    assert opened["primary"] == ["Make songbook"] and opened["caret"] == [44, "Make songbook…"]
+    assert opened["primary"] == ["Make songbook"] and opened["caret"] == [44, "Make songbook"]
     assert opened["height"] > folded["height"]
     assert opened["slash"] == [True, False]
     # Escape folds it back, and the focus goes back to the button.
     assert back["fields"] == [False, False, False] and back["expanded"] == "false" and back["focus"]
     assert back["height"] == folded["height"]
-    assert out["adds"] == "Add to Campfire…"  # it says what it will do
+    assert out["adds"] == "Add to Campfire"  # it says what it will do
     assert out["scroll"] <= out["page"]
 
 

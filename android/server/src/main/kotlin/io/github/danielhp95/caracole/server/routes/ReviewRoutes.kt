@@ -81,7 +81,7 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         }
         if (pick == null) throw Refused(409, NOTHING, "${song.display} needs no review. Nothing to pick.")
         if (pick.choices.isEmpty()) {
-            throw Refused(409, NOTHING, "Nothing close to ${song.display} in UG's index.")
+            throw Refused(409, NOTHING, "Nothing close to ${song.display} in UG's catalogue.")
         }
         val html = page(pick, csrf, LibraryName.phone(libraryName()))
         return Response(200, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
@@ -162,7 +162,7 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
          * song not found's, with what `caracole search` finds for it. */
         fun page(pick: Pick, csrf: String, name: LibraryName): String {
             val lede = if (pick.search) {
-                "<p class=\"lede\">Nothing in UG's index matched ${esc(pick.display)} closely. These are what " +
+                "<p class=\"lede\">Nothing in UG's catalogue matched ${esc(pick.display)} closely. These are what " +
                     "<code>caracole search</code> finds for its artist and title: pick one only if it's the song, and " +
                     "we note it under <code>[match]</code>.</p>"
             } else {

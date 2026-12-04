@@ -215,7 +215,8 @@ def test_the_page_loads_nothing_and_links_only_beside_itself():
     page = build_viewer(UG_CHO, pdf="sheet.pdf")
     assert page.count(LINK) == 1  # its icon, inline: a data: URI loads nothing
     html = page.replace(LINK, "")
-    assert "<link" not in html and "@import" not in html and "url(" not in html
+    # The folds' chevron is a mask of a data: URI (viewer.css), which loads nothing either.
+    assert "<link" not in html and "@import" not in html and not re.search(r'url\((?!"data:image/svg\+xml,)', html)
     assert not re.search(r"\ssrc=", html)
     hrefs = re.findall(r'href="([^"]*)"', html)
     assert "sheet.pdf" in hrefs and "../../index.html" in hrefs

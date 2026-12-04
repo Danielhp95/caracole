@@ -168,7 +168,7 @@ def test_an_artist_whose_page_caracole_never_read_is_read_on_asking_then_listed_
     assert browser.js(GROUPS) == ["Joaquín Sabina · LaCuerda 241"]
     mark = browser.js("(() => { const c = document.querySelector('#bar-counts li[data-state=partial]'); "
                       "return [c.dataset.source, c.firstElementChild.getAttribute('aria-label'), c.title]; })()")
-    assert mark[:2] == ["lacuerda", "1 on LaCuerda · index in part, E, J only"] and "being read" in mark[2]
+    assert mark[:2] == ["lacuerda", "1 on LaCuerda · catalogue in part, E, J only"] and "being read" in mark[2]
     assert "E, J read whole" in mark[2]
     assert "241 songs" in browser.js("document.querySelector('#results .read-page').textContent")
     assert queue.snapshot() == []  # the search asks nothing: reading their page is a button of its own

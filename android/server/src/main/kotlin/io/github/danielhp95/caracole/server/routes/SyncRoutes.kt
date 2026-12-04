@@ -95,7 +95,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         Route("POST", "/sync/compare", "compare with the computer", post = PostAnswer { _, form -> compare(form) }),
         Route("GET", "/api/sync/unit", "a compared unit's two documents", scriptOnly = true,
               get = GetAnswer { request -> unit(PyUrl.query(request.target)) }),
-        Route("GET", "/api/sync/indexes", "each site's index here: its newest read and its tabs",
+        Route("GET", "/api/sync/indexes", "each site's catalogue here: its newest read and its tabs",
               get = GetAnswer { indexes() }),
         Route("POST", "/sync/apply", "take and give what a comparison found", limit = APPLY_LIMIT,
               post = PostAnswer { _, form -> apply(form) }),
@@ -179,7 +179,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
             engine.forget(made)
             throw Refused(409, "Compare again", SyncEngine.STALE)
         }
-        val shown = "Share with ${Py.slice(Py.strip(kept.peer.name).ifEmpty { kept.address }, null, 120)}"
+        val shown = "Sync with ${Py.slice(Py.strip(kept.peer.name).ifEmpty { kept.address }, null, 120)}"
         val (job, new) = queue.submitOrRefuse(syncJob(shown, kept.address) { stage ->
             engine.apply(kept, choices, prefer, parts ?: Scope.PARTS, Conflicts.ASK, stage)
         })
@@ -202,7 +202,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
         val known = database.read { db -> SyncJson.peers(db) }.mapNotNull { it as? JsonObject }
             .firstOrNull { (it["address"] as? JsonPrimitive)?.contentOrNull == address }
         val named = (known?.get("name") as? JsonPrimitive)?.contentOrNull?.let(Py::strip).orEmpty()
-        val shown = "Share with ${Py.slice(named.ifEmpty { address }, null, 120)}"
+        val shown = "Sync with ${Py.slice(named.ifEmpty { address }, null, 120)}"
         val (job, new) = queue.submitOrRefuse(syncJob(shown, address) { stage ->
             val c = try {
                 engine.compare(address)
@@ -251,7 +251,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
     private fun <T> asking(ask: () -> T): T = try {
         ask()
     } catch (e: SameCaracole) {
-        throw Refused(409, "The same scribe", e.message ?: "")
+        throw Refused(409, "The same caracole", e.message ?: "")
     } catch (e: OtherKeys) {
         throw Refused(409, "Update both first", e.message ?: "")
     } catch (e: SyncError.BadAddress) {

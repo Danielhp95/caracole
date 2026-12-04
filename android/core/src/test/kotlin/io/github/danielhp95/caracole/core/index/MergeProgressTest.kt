@@ -144,7 +144,7 @@ class MergeProgressTest {
     }
 
     @Test fun eachStepIsSaidInThePhonesWords() {
-        assertEquals("Comparing with the phone's index…", MergeProgress("", MergeProgress.PLANNING, 0, 6).words())
+        assertEquals("Comparing with the phone's catalogues…", MergeProgress("", MergeProgress.PLANNING, 0, 6).words())
         assertEquals("Importing · Ultimate Guitar", MergeProgress("ug", "", 0, 6).words())
         assertEquals("Importing · Ultimate Guitar", MergeProgress("ug", "sitemap", 0, 41).words())
         assertEquals("Importing · Ultimate Guitar · 600,000 of 1,521,145 tabs",
@@ -159,7 +159,7 @@ class MergeProgressTest {
         // the rows checked, never "Importing" as if every row were new; a site it held none of, the catalogues' words.
         val words = MergeProgress.Updating(setOf("ug"))
         assertEquals(listOf(
-            "Comparing with the phone's index…", "Ultimate Guitar", "Ultimate Guitar · 3 sitemaps newer on the computer",
+            "Comparing with the phone's catalogues…", "Ultimate Guitar", "Ultimate Guitar · 3 sitemaps newer on the computer",
             "Ultimate Guitar · 3 sitemaps newer on the computer · 50,000 of 117,701 tabs checked",
             "Ultimate Guitar · 12 tabs of its artist pages newer on the computer",
             "Ultimate Guitar · 1 artist of its directory newer on the computer",

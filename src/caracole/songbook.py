@@ -638,7 +638,7 @@ RECORD_KEY = "songbook:"  # kv, then the songbook's folder name: what its files 
 CONTENTS_TEMPLATE = "contents.cho"  # the title page, then the contents' heading (chordpro's ToC template)
 BOOK_CONFIG_NAME = "songbook.json"
 MISSING_SHEET = "no sheet yet"
-MISSING_SONG = "not in the logbook"
+MISSING_SONG = "not in the library"
 PER_SONG_TIMEOUT = 10  # seconds of chordpro's time per song, on top of render.TIMEOUT
 
 # What chordpro adds to caracole's look (render.STYLE_FILE) for a songbook: one table of contents, in
@@ -705,7 +705,7 @@ def songbook_entries(conn: sqlite3.Connection, library_dir: Path, overrides: Ove
 def songs_to_get(entries: Iterable[Entry], overrides: Overrides) -> list[Song]:
     """The songs of a songbook's entries a lookup could get a sheet for now (caracole serve's Get the missing
     songs now): those the library has with no sheet yet, in the songbook's order, once each, but those
-    overrides.toml ignores. A song "not in the logbook" is no one's to look up."""
+    overrides.toml ignores. A song "not in the library" is no one's to look up."""
     songs: dict[int, Song] = {}
     for e in entries:
         song = e.song

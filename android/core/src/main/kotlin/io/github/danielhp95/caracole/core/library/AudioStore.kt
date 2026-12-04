@@ -333,7 +333,7 @@ class AudioStore(
      * hex><ext>`, whatever it had (an upload always wins), its hash read streamed from the file; the song's row names
      * it ([named]'s order of writes). The marker is written before the data's move, and the staged record goes only
      * once the row names the kept file, so the same job asked again finishes at every point of a kill. AudioError:
-     * a song no longer in the book (404, nothing read or moved), a file that isn't a staged upload's regular file
+     * a song no longer in the library (404, nothing read or moved), a file that isn't a staged upload's regular file
      * (404), one caracole doesn't read (415) or past [MAX_SECONDS] (422). Called inside the job's write.
      */
     fun keep(db: Db, song: SongRow, staged: Staged): File {

@@ -4,7 +4,7 @@ Where this caracole makes chords (the served data's ``server.audio``), the searc
 dropped on the Library) is sent at once to ``POST /audio/upload`` (its bytes, the form token in its header), and a
 dialog shows what it is and the song it names, Artist and Title filled with that guess; Make sheet posts ``POST /audio``
 as the request form posts a request, a line under the bar then saying how it goes; Cancel drops the file (``POST
-/audio/drop``). A song's card, not ignored and with no human sheet, has Sheet from an audio file…, the same chooser and
+/audio/drop``). A song's card, not ignored and with no human sheet, has Sheet from an audio file, the same chooser and
 dialog for that song, its Make sheet posting the song and its identity. The file on disk and the phone have no "+". A
 real ``caracole serve`` serves the page; its queue runs ``FakeAudio``, which says the job's stages and makes nothing.
 """
@@ -63,7 +63,7 @@ class FakeAudio:
         def stage(name, state, detail=""):
             emit(PROGRESS_PREFIX + json.dumps({"stage": name, "state": state, "detail": detail}))
 
-        for name, detail in (("song", "in the book"), ("audio", "kept as its audio: MP3, 3:18"),
+        for name, detail in (("song", "in the library"), ("audio", "kept as its audio: MP3, 3:18"),
                              ("lyrics", "found, timed")):
             stage(name, "running")
             stage(name, "done", detail)
@@ -374,7 +374,7 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     card = cards.open_card(browser, line)
     entry = card + " form.audio-sheet button"
     assert browser.wait(f"document.querySelector({json.dumps(entry)}) !== null")
-    assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Sheet from an audio file…"
+    assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Sheet from an audio file"
     browser.click(entry)
     choose(browser, mp3(tmp_path, "anything.mp3"))  # a name that points to no song: the card's song is the one
     assert browser.wait(f"{SAID} === 'anything.mp3 · MP3 · 3:18'"), browser.js(SAID)

@@ -51,7 +51,7 @@ def picker(app: WebApp, song_field: str) -> Response:
     if pick is None:
         raise Refused(409, "Nothing to pick", f"{song.display} needs no review. Nothing to pick.")
     if not pick.choices:
-        raise Refused(409, "Nothing to pick", f"Nothing close to {song.display} in UG's index.")
+        raise Refused(409, "Nothing to pick", f"Nothing close to {song.display} in UG's catalogue.")
     return html_response(200, pages.review_page(pick, app.csrf, library_name=app.library_name))
 
 

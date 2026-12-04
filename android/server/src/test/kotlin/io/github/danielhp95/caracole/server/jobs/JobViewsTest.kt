@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 class JobViewsTest {
     private val sync = listOf("compare" to "Comparing", "take" to "Taking what changed there",
                               "give" to "Giving what changed here", "mirror" to "Copying the computer's pages",
-                              "agree" to "Noting where the books agree", "index" to "Updating the indexes")
+                              "agree" to "Noting where the books agree", "index" to "Updating the site catalogues")
 
     private fun TestScope.queue() = JobQueue(backgroundScope)
 
@@ -97,12 +97,12 @@ class JobViewsTest {
         runCurrent()
         val taking = CompletableDeferred<Unit>()
         val syncing = CompletableDeferred<Unit>()
-        val sync = queue.submit(JobSpec("Sharing logs with studio", "sync:http://pc:8737", "sync", sync,
-                                        display = "Sharing logs with studio") { context ->
+        val sync = queue.submit(JobSpec("Syncing with studio", "sync:http://pc:8737", "sync", sync,
+                                        display = "Syncing with studio") { context ->
             context.stage("take", "running", "2 of 5 changes")
             taking.await()
             context.stage("take", "done", "took 5")
-            context.stage("index", "running", "Downloading the computer's indexes · 120 of 274 MB")
+            context.stage("index", "running", "Downloading the computer's catalogues · 120 of 274 MB")
             syncing.await()
         }).first
         runCurrent()
@@ -114,7 +114,7 @@ class JobViewsTest {
         taking.complete(Unit)
         runCurrent()
         // A long stage's line says its words already (Status.LONG_STAGES): said once.
-        assertEquals("Queued · after the sync (Updating the indexes · Downloading the computer's indexes · 120 of 274 MB)",
+        assertEquals("Queued · after the sync (Updating the site catalogues · Downloading the computer's catalogues · 120 of 274 MB)",
                      waits())
         syncing.complete(Unit)
         runCurrent()
@@ -126,16 +126,16 @@ class JobViewsTest {
     @Test fun aSyncTidyingTheDatabaseSaysOneEllipsis() = runTest {
         val queue = queue()
         val gate = CompletableDeferred<Unit>()
-        val sync = queue.submit(JobSpec("Sharing logs with studio", "sync:http://pc:8737", "sync", sync,
-                                        display = "Sharing logs with studio") { context ->
+        val sync = queue.submit(JobSpec("Syncing with studio", "sync:http://pc:8737", "sync", sync,
+                                        display = "Syncing with studio") { context ->
             context.stage("index", "running", SyncEngine.detail(MergeProgress.TIDYING))
             gate.await()
         }).first
         runCurrent()
-        assertEquals("Updating the indexes · Tidying the database…", JobViews.line(queue.job(sync.id)!!).text)
+        assertEquals("Updating the site catalogues · Tidying the database…", JobViews.line(queue.job(sync.id)!!).text)
         val after = queue.submit(JobSpec("Get Muse - Uprising", "muse/uprising", "song", emptyList(),
                                          commands = JobCommands.lookupSteps("Muse", "Uprising"), fetching = true)).first
-        assertEquals("Queued · after the sync (Updating the indexes · Tidying the database)",
+        assertEquals("Queued · after the sync (Updating the site catalogues · Tidying the database)",
                      JobViews.line(queue.job(after.id)!!, 1,
                                    behind = JobViews.behind(queue.job(after.id)!!, queue.snapshot())).text)
         for (words in listOf(SyncEngine.COPYING_THERE, SyncEngine.COPYING_OUT, MergeProgress.COMPARING,
@@ -199,7 +199,7 @@ class JobViewsTest {
         fun spec(kind: PhoneKinds.Kind, display: String) =
             JobSpec(kind.title, kind.key + display, kind.kind, listOf(kind.stage), display = display) {}
         val backup = PhoneKinds.BACKUP
-        assertEquals("Queued · after backing up the book", behind(spec(backup, "A backup (daily)"), backup.running))
+        assertEquals("Queued · after backing up the library", behind(spec(backup, "A backup (daily)"), backup.running))
         val inbox = PhoneKinds.INBOX
         assertEquals("Queued · after filing song.gp5",
                      behind(spec(inbox, "song.gp5"), PhoneKinds.fill(inbox.running, "name" to "song.gp5")))
@@ -267,14 +267,14 @@ class JobViewsTest {
         assertEquals(Line("added", "Added: the computer's next run fetches it."),
                      JobViews.line(run("add", "Added: the computer's next run fetches it.")))
         assertEquals(Line("removed", "Removed"), JobViews.line(run("remove")))
-        assertEquals(Line("ready", "Shared"), JobViews.line(run("sync") {
+        assertEquals(Line("ready", "Synced"), JobViews.line(run("sync") {
             it.outcome(Json.parseToJsonElement("""{"taken":[],"given":[],"left":[],"agreed":3,"indexed":[]}""").jsonObject)
         }))
         val left = run("sync") {
             it.outcome(Json.parseToJsonElement(
                 """{"taken":[],"given":[],"left":[["song/a/b","changed here"]],"agreed":2,"indexed":[]}""").jsonObject)
         }
-        assertEquals(Line("waiting", "Shared · 1 change left as it was", details = "#tab=requests&job=${left.id}"),
+        assertEquals(Line("waiting", "Synced · 1 change left as it was", details = "#tab=requests&job=${left.id}"),
                      JobViews.line(left))
         // A failure: its failed stage's first sentence, else its error line's, else its command's (an add's stage's
         // label, a staged job's title).
@@ -334,11 +334,11 @@ class JobViewsTest {
         runCurrent()
         val view = JobViews.view(queue.job(job.id)!!, queue)
         assertEquals(Json.parseToJsonElement("""{"id":1,"display":"Sync with Laptop","songId":null,"kind":"sync",
-            "state":"done","fetching":false,"line":{"tone":"ready","text":"Shared","link":null,"details":null},
+            "state":"done","fetching":false,"line":{"tone":"ready","text":"Synced","link":null,"details":null},
             "details":"#tab=sync","steps":[{"name":"compare","label":"Compare","state":"done","detail":""},
             {"name":"take","label":"Take","state":"done","detail":""},{"name":"give","label":"Give","state":"done","detail":""},
             {"name":"mirror","label":"Copy","state":"done","detail":""},{"name":"agree","label":"Agree","state":"done","detail":""},
-            {"name":"index","label":"Indexes","state":"skipped","detail":"no index newer"}],"count":null,
+            {"name":"index","label":"Catalogues","state":"skipped","detail":"no index newer"}],"count":null,
             "outcome":{"taken":["song/a/b"],"given":[],"left":[],"agreed":12,"indexed":[]}}"""), view)
         // queued, its stages waiting and no outcome yet
         val next = queue.submit(JobSpec("Sync with Laptop", "sync:http://laptop:8737", "sync", sync) {
@@ -375,7 +375,7 @@ class JobViewsTest {
             "agreed":12,"indexed":[]}"""
         for (stage in listOf("mirror", "index")) {
             val done = over(stage, took)
-            assertEquals(Outcome("waiting", "Shared", "1 change taken, 1 change given. 1 change left as it was. " +
+            assertEquals(Outcome("waiting", "Synced", "1 change taken, 1 change given. 1 change left as it was. " +
                                  "No answer from http://laptop:8737: timed out.", Outcomes.COMPARE_AGAIN),
                          Outcomes.outcome(done, JobViews.line(done), null, null), stage)
         }
@@ -510,7 +510,7 @@ class JobViewsTest {
             CompletableDeferred<Unit>().await()
         }
         runCurrent()
-        assertEquals(Line("running", "Backing up the book…"), JobViews.line(queue.job(backing.id)!!))
+        assertEquals(Line("running", "Backing up the library…"), JobViews.line(queue.job(backing.id)!!))
     }
 
     @Test fun theSiteCataloguesSayWhatTheyDoTheirDateAndWhyNot() = runTest {
@@ -639,7 +639,7 @@ class JobViewsTest {
             context.outcome(Json.parseToJsonElement("""{"changed":true,"sites":["ug"]}""").jsonObject)
         }).first
         runCurrent()
-        assertEquals(Line("running", "Merging the computer's index…"), JobViews.line(queue.job(job.id)!!))
+        assertEquals(Line("running", "Merging the computer's catalogues…"), JobViews.line(queue.job(job.id)!!))
         gate.complete(Unit)
         runCurrent()
         val over = queue.job(job.id)!!
@@ -677,7 +677,7 @@ class JobViewsTest {
         assertEquals(listOf(Chip("Match", "done", "Ultimate Guitar", "accepted"), Chip("Sheet", "failed", "LaCuerda")),
                      Outcomes.steps(cut).subList(1, 3))
         // The song new to the library, its song stage adds it, as caracole add would.
-        assertEquals("Adding to the book…", Status.jobLine(fakeRunningSong(queue.job(job.id)!!), null).text)
+        assertEquals("Adding to the library…", Status.jobLine(fakeRunningSong(queue.job(job.id)!!), null).text)
         gate.complete(Unit)
     }
 
@@ -685,7 +685,7 @@ class JobViewsTest {
         val held = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         val commands = Commands(mapOf("get" to CommandRunner { _, context ->
-            context.stage("song", "running", "waiting for the book (pid 42: run); a fetch goes first at its next pause")
+            context.stage("song", "running", "waiting for the library (pid 42: run); a fetch goes first at its next pause")
             held.await()
             context.stage("song", "done")
             context.stage("match", "running")
@@ -698,7 +698,7 @@ class JobViewsTest {
         runCurrent()
         val now = queue.job(job.id)!!.startedAt!!.plusSeconds(5)
         val view = JobViews.view(queue.job(job.id)!!, queue, facts = SongFacts(), now = now)
-        assertEquals("Waiting for the book…", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals("Waiting for the library…", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(listOf("at", "count", "waits"), view.keys.filter { it in setOf("at", "count", "waits") })
         assertEquals(JsonPrimitive("1 of 7"), view["count"])
         assertEquals(JsonPrimitive(true), view["waits"])

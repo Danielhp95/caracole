@@ -104,7 +104,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         val text = PyUrl.query(request.target)["song"].orEmpty()
         val id = Py.strip(text).toLongOrNull() ?: throw Refused(400, "Not a song", "Which song? The address names none.")
         val (song, youtube) = parts.database.read { db ->
-            val song = Songs.byId(db, id) ?: throw Refused(404, "No such song", "That song isn't in the logbook.")
+            val song = Songs.byId(db, id) ?: throw Refused(404, "No such song", "That song isn't in the library.")
             song to (song.audioPath?.let { it in youtubeAudios(db) } ?: false)
         }
         val file = song.audioPath?.takeIf { it.isNotEmpty() && !youtube }?.let(::File)?.takeIf { it.isFile }

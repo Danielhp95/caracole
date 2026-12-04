@@ -186,12 +186,12 @@ class PeerClient(val address: ServerAddress, http: Http = Http()) : UnitSource {
             }
         }
         if (answer.status == 404) {
-            throw PeerError("$address takes no index pages: its caracole may be older than the app.", 404)
+            throw PeerError("$address takes no catalogue pages: its caracole may be older than the app.", 404)
         }
         if (answer.status != 202 && answer.status != 200) throw refused(answer)
         val job = (answer.json() as? JsonObject)?.get("job")
         return (job as? JsonPrimitive)?.takeIf { !it.isString }?.contentOrNull?.toIntOrNull()
-            ?: throw PeerError("$address took the index pages but named no request to merge them.", answer.status)
+            ?: throw PeerError("$address took the catalogue pages but named no request to merge them.", answer.status)
     }
 
     /** GET /api/peer/index ([sites]: those alone, every one when null), streamed into [to], [INDEX_TIMEOUT_MS] at
@@ -270,16 +270,16 @@ class PeerClient(val address: ServerAddress, http: Http = Http()) : UnitSource {
     fun indexes(): Map<String, IndexCount> {
         val answer = get(SYNC_INDEXES_PATH)
         if (answer.status == 404) {
-            throw PeerError("The caracole at $address doesn't count its indexes: it may be older than the app.", 404)
+            throw PeerError("The caracole at $address doesn't count its catalogues: it may be older than the app.", 404)
         }
         if (answer.status != 200) throw refused(answer)
         val sites = ((answer.json() as? JsonObject)?.get("indexes") as? JsonObject)
-            ?: throw PeerError("The caracole at $address answered its indexes with something the phone can't read.", 200)
+            ?: throw PeerError("The caracole at $address answered its catalogues with something the phone can't read.", 200)
         return sites.entries.associateTo(LinkedHashMap()) { (site, value) ->
             val counted = value as? JsonObject
             val tabs = (counted?.get("tabs") as? JsonPrimitive)?.takeIf { !it.isString }?.contentOrNull?.toLongOrNull()
             if (counted == null || tabs == null) {
-                throw PeerError("The caracole at $address answered its indexes with something the phone can't read.", 200)
+                throw PeerError("The caracole at $address answered its catalogues with something the phone can't read.", 200)
             }
             site to IndexCount(Documents.text(counted["read"]), tabs)
         }

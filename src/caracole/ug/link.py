@@ -362,7 +362,7 @@ def known_line(conn: sqlite3.Connection, was: Known) -> str:
         return f"Read: UG's page of {names.artist or 'the artist'} lists {plural(tabs, 'tab')}."
     song = f"{names.title} by {names.artist}" if names.title and names.artist else f"tab {link.tab_id}"
     if was.tab is None:
-        return f"Read: {song}, in UG's index; nothing asked."
+        return f"Read: {song}, in UG's catalogue; nothing asked."
     their = (f"their page lists {plural(tabs, 'tab')}" if was.read_at is not None else
              "their page isn't read yet" if was.page else "it links to no artist page")
     return f"Read: {song}, {_KIND_WORDS.get(was.tab.type, was.tab.type)}; {their}."

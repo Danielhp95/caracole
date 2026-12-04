@@ -106,7 +106,7 @@ object LaCuerdaCommands {
         }
         Rekey.ensure(db, Stamps.of(now))  // songs.ensure_current_keys, which search_library's list_songs runs first
         if (LaCuerdaSearch.answered(db, query)) {  // what the page's gate saw may be older than the index now
-            return end("Found already: $shownQuery is in your book or LaCuerda's index. No ask sent.", "done")
+            return end("Found already: $shownQuery is in your library or LaCuerda's catalogue. No ask sent.", "done")
         }
         val config = PhoneConfig.read(db)
         val p = config.provider(PROVIDER)
@@ -149,7 +149,7 @@ object LaCuerdaCommands {
                 } else {
                     "${plural(answer.songs.size.toLong(), "song")} for $shownQuery,"
                 }
-                end("Searched: $NAME has $some in the index.", "done")
+                end("Searched: $NAME has $some in the catalogue.", "done")
             }
             answer.artists.isNotEmpty() ->
                 end("Searched: $NAME names ${plural(answer.artists.size.toLong(), "artist")} for $shownQuery.", "done")

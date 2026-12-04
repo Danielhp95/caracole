@@ -6,7 +6,7 @@ A record is named only by an id caracole saw in a kept search (lyrics_search.py 
 one built from the argument alone. The job's stages are reported as a lookup's (staged.py), under caracole's lock as
 asked for now (as ``versions --keep`` holds it), its client a lookup's, at a lookup's pace:
 
-- ``song``: the song, by its identity key, and the row: refused for a song not in the book or ignored, no search kept
+- ``song``: the song, by its identity key, and the row: refused for a song not in the library or ignored, no search kept
   ("search … first"), a search over ``PICKABLE_FOR`` old, or a record its last search didn't list.
 - ``lyrics``: the record read. LRCLIB's from the search's cached answer (its ``/api/search``, or its ``/api/get`` of
   the name and the audio's length), no request, else ``/api/get/{id}``, one; Megalobiz's ``/lrc/{id}``, AZLyrics' lyrics
@@ -58,7 +58,7 @@ STAGES = (
     ("lyrics", "Lyrics"),
     ("chords", "Chords from the audio"),
     ("pdf", "PDF"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
 )
 NO_NEW = "no new lyrics"
 # The chords stage's words for a sheet another caracole made whose ``heard`` this caracole can't read (a newer
@@ -143,7 +143,7 @@ class _Pick(StagedRun):
         key = identity_key(req.artist, req.title)
         song = find_song(self.conn, key)
         if song is None:
-            raise _Stop(f"{req.display} isn't in the book")
+            raise _Stop(f"{req.display} isn't in the library")
         if song.status == "ignored" or key in self.overrides.ignore:
             raise _Stop(f"{song.display} is ignored (overrides.toml)")
         search = last_search(self.conn, song.id, self.now)
@@ -162,7 +162,7 @@ class _Pick(StagedRun):
         self.song, self.search, self.row = song, search, row
         self.result.song_id, self.result.display = song.id, song.display
         self.progress.song(song.id, song.display)
-        return f"in the book; its last search's {row.record}"
+        return f"in the library; its last search's {row.record}"
 
     # --- lyrics -------------------------------------------------------------------------------------------------
 

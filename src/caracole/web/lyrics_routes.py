@@ -37,7 +37,7 @@ it asks under, and, when that isn't the name just typed, ``said`` says so ("A se
 refused (409, "A pick of this song is on its way: lrclib:1. …"), never dropped silently; a clear asked again is the
 clear on its way.
 
-Refused, with nothing queued (``pages.Refused``): a song not in the book (404), another song's ``identity`` (409,
+Refused, with nothing queued (``pages.Refused``): a song not in the library (404), another song's ``identity`` (409,
 ``app.same_song``), an ignored one (409, ``app.not_ignored``), a full queue or lane (503); a search's name of no
 artist or title, or one past 200 characters (400 "Which name? …"), an artist's name holding " - " (400), a name that
 cleans to nothing (400); a pick of a record that isn't a row of the song's kept search, or of a search over a week old

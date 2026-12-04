@@ -612,7 +612,7 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
                    audio=_auto_audio(s, from_youtube.get(s.audio_path or ""), given.get(s.id)))
              for s in library]
     _add_picks(conn, library, cards)
-    _add_sites(conn, cfg, library, cards, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
+    _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
     played = library_progressions(conn)  # each song's, as its last render read its sheet
     chinese = chinese_songs(conn)
     for song, card in zip(library, cards, strict=True):
@@ -689,7 +689,8 @@ def _add_picks(conn: sqlite3.Connection, library: list[Song], songs: list[dict[s
             card["notFound"] = True  # not for the sheet picked on LaCuerda, still to come: that is the song's
 
 
-def _add_sites(conn: sqlite3.Connection, cfg: Config, library: list[Song], cards: list[dict[str, Any]], *,
+def _add_sites(conn: sqlite3.Connection, cfg: Config, library: list[Song], cards: list[dict[str, Any]],
+               now: datetime, *,
                origins: Mapping[int, Mapping[str, str]], lacuerda: Mapping[int, list[Any]],
                musescore: Mapping[int, list[Any]], youtube: Mapping[int, SongState]) -> None:
     """Give each song's data its ``sites``: which sites have it, which had nothing and which weren't asked yet, its
@@ -704,7 +705,7 @@ def _add_sites(conn: sqlite3.Connection, cfg: Config, library: list[Song], cards
         card["sites"] = song_sites(song, sites, origins=origins.get(song.id, {}), checks=checks,
                                    lacuerda=bool(lacuerda.get(song.id)),
                                    musescore=bool(musescore.get(song.id)) if "musescore" in sites else None,
-                                   musescore_read=read, youtube=state.state if state else None)
+                                   musescore_read=read, youtube=state.state if state else None, now=now)
 
 
 _TAB_KINDS = {"chords": "Chords", "tabs": "Tabs", "ukulele": "Ukulele Chords"}
@@ -743,7 +744,7 @@ def pages_written(conn: sqlite3.Connection, library_dir: Path, parts: tuple[str,
 
 
 # What a server says for a library page it won't send (web/offline_routes.py): the Android app asks for it first.
-PAGE_REFUSED = ("This logbook page isn't the one we last wrote here (changed on a synced device, or not recorded "
+PAGE_REFUSED = ("This library page isn't the one we last wrote here (changed on a synced device, or not recorded "
                 "yet), so it isn't sent. caracole todo writes it again.")
 
 

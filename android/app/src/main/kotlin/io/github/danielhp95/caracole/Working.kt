@@ -74,8 +74,11 @@ internal class Working(
     companion object {
         const val TICK_MS = 1_000L
 
-        /** How a sync with a computer is named (SyncRoutes'): "Share with <its name>". */
-        private const val SHARE_WITH = "Share with "
+        /** How a sync with a computer is named (SyncRoutes'): "Sync with <its name>". */
+        private const val SYNC_WITH = "Sync with "
+
+        /** How a file's import is named (SyncFileRoutes'): "Sync with a file from <its name>", said as itself. */
+        private const val SYNC_WITH_A_FILE = "Sync with a file from "
 
         /** The kind of an index import, which the service isn't kept going for (Phone.importIndex). */
         private const val INDEX = "index"
@@ -122,9 +125,9 @@ internal class Working(
                     }
                 }
                 job.spec.kind == "sync" -> {
-                    // a sync with a computer ("Share with <its name>"); a file's import says its own name
-                    val named = if (job.display.startsWith(SHARE_WITH)) {
-                        "Sharing logs with ${job.display.removePrefix(SHARE_WITH)}"
+                    // a sync with a computer ("Sync with <its name>"); a file's import says its own name
+                    val named = if (job.display.startsWith(SYNC_WITH) && !job.display.startsWith(SYNC_WITH_A_FILE)) {
+                        "Syncing with ${job.display.removePrefix(SYNC_WITH)}"
                     } else {
                         job.display
                     }
@@ -166,7 +169,7 @@ internal class Working(
         private val COUNT = Regex("(?:^|· )([0-9][0-9,]*(?:[.][0-9]+)?) of ([0-9][0-9,]*(?:[.][0-9]+)?)" +
                                   "(?=$|[\\s…·),;:]|[.](?:$|\\s))")
 
-        /** A job named as a request: "Share with Daniel's library", "Add Estopa - Tu calorro", a lookup by its title
+        /** A job named as a request: "Sync with Daniel's library", "Add Estopa - Tu calorro", a lookup by its title
          * ("Fetch Estopa - Tu calorro", "Search LaCuerda for “corazón”"). */
         private fun what(job: Job): String = when {
             isLookup(job) -> job.spec.title

@@ -200,7 +200,7 @@ LACUERDA_SONGS = 1000  # a LaCuerda artist's songs /api/artist gives: all of the
 CACHE_SIZE, CACHE_SECONDS = 128, 300.0  # the offline index's answers kept
 _SLUG = re.compile(r"[a-z0-9_]{1,200}")  # the slug of a LaCuerda artist's page
 _HARP_ARTIST = re.compile(r"artist/\d{1,9}/[a-z0-9-]{1,200}")  # the path of a harptabs.com artist's page
-UG_EMPTY = "Our copy of UG's index is empty. Run caracole index build once (about 4 minutes)."
+UG_EMPTY = "Our copy of UG's catalogue is empty. Run caracole index build once (about 4 minutes)."
 SEARCH_CHECK_STEPS = 20_000  # SQLite steps between two looks for a newer search, a millisecond or so
 _BOX = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a search box's id, as its page makes it
 BOXES = 256  # the search boxes whose newest search the server keeps: those that asked last
@@ -275,7 +275,7 @@ def lookup_request(app: WebApp, form: dict[str, str]) -> tuple[dict[str, Any], s
     found = _library_song(app, form, ug)
     if found is not None:  # the song as your library has it: no second song, and no new source for it
         artist, title, album, duration_ms, key = found.artist, found.title, None, None, found.key
-        note, display = f"In your book as {found.display}.", found.display
+        note, display = f"In your library as {found.display}.", found.display
     else:
         line, note = wanted_line(app, form)
         artist, title, album, duration_ms, key = line.artist, line.title, line.album, line.duration_ms, line.identity
@@ -792,9 +792,9 @@ def _skipped(app: WebApp, conn: sqlite3.Connection) -> tuple[list[dict[str, str]
         elif conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None:
             continue
         elif source == "musescore" and get_state(conn, source).strikes:
-            why = "MuseScore turned us back: its index is empty"
+            why = "MuseScore turned us back: its catalogue is empty"
         else:
-            why = "its index is empty: tonight's run reads its sitemaps"
+            why = "its catalogue is empty: tonight's run reads its sitemaps"
         left.append({"source": source, "name": name, "why": why})
     partial: list[dict[str, str]] = []
     lacuerda = lacuerda_left_out(conn)
@@ -817,7 +817,7 @@ def _harptabs_left_out(app: WebApp, conn: sqlite3.Connection) -> tuple[str, str]
     if not app.cfg.provider("harptabs").enabled:
         return "off", "off in caracole.toml"
     if conn.execute("SELECT 1 FROM harptabs_index LIMIT 1").fetchone() is None:
-        return "empty", "its index is empty: tonight's run reads its sitemap"
+        return "empty", "its catalogue is empty: tonight's run reads its sitemap"
     state = index_state(conn)
     if state.read >= state.artists:
         return None
@@ -841,7 +841,7 @@ def _looked(app: WebApp, conn: sqlite3.Connection, skipped: list[dict[str, str]]
     ug_empty = conn.execute("SELECT 1 FROM ug_index LIMIT 1").fetchone() is None
     looked.append({"source": "ug", "name": "Ultimate Guitar", "state": "empty" if ug_empty else "done",
                    "label": "UG: empty" if ug_empty else "UG ✓",
-                   "detail": UG_EMPTY if ug_empty else "UG: our copy of its index, searched whole."})
+                   "detail": UG_EMPTY if ug_empty else "UG: our copy of its catalogue, searched whole."})
     for source, name in (("gtptabs", "gtptabs.com"), ("lacuerda", "LaCuerda"), ("musescore", "MuseScore"),
                          ("harptabs", "harptabs.com")):
         s = said.get(source)
@@ -855,7 +855,7 @@ def _looked(app: WebApp, conn: sqlite3.Connection, skipped: list[dict[str, str]]
                            "detail": f"{name}'s {why.removeprefix('its ')}."})
             continue
         if s is None:
-            state, label, detail = "done", f"{name} ✓", f"{name}: our copy of its index, searched whole."
+            state, label, detail = "done", f"{name} ✓", f"{name}: our copy of its catalogue, searched whole."
         elif why.startswith("off "):
             state, label, detail = "off", f"{name}: off", f"{name} is off in caracole.toml."
         elif "turned us back" in why:
@@ -890,14 +890,14 @@ def _gametabs_looked(app: WebApp, conn: sqlite3.Connection) -> dict[str, str]:
         return {**mark, "state": "off", "label": f"{name}: off", "detail": f"{name} is off in caracole.toml."}
     if conn.execute("SELECT 1 FROM gametabs_index LIMIT 1").fetchone() is None:
         return {**mark, "state": "empty", "label": f"{name}: empty",
-                "detail": f"{name}'s index is empty: tonight's run reads its sitemaps."}
+                "detail": f"{name}'s catalogue is empty: tonight's run reads its sitemaps."}
     state = index_state(conn)
     if state.read < state.pages:
         return {**mark, "state": "partial", "label": f"{name}: {state.read:,} of {state.pages:,} games",
                 "detail": f"{name}'s game pages are being read: {state.read:,} of {state.pages:,} so far; "
                           "caracole gametabs --index reads the rest."}
     return {**mark, "state": "done", "label": f"{name} ✓",
-            "detail": f"{name}: our copy of its index, searched whole."}
+            "detail": f"{name}: our copy of its catalogue, searched whole."}
 
 
 def _ireal_read(conn: sqlite3.Connection) -> bool:
@@ -1024,7 +1024,7 @@ def api_lacuerda_artist(app: WebApp, slug: str, *, name: str = "") -> Response:
             with closing(app.connect()) as conn:
                 named = lacuerda_artist(conn, slug) if slug else lacuerda_artist_named(conn, name)
                 if named is None:
-                    return json_response(404, {"error": "LaCuerda's index has no such artist."})
+                    return json_response(404, {"error": "LaCuerda's catalogue has no such artist."})
                 songs = list_songs(conn)
                 theirs = [LibraryHit(s, 100.0, "artist") for s in library_by_artist(songs, named.artist)]
                 library, _ = _rows(app, conn, theirs, [], songs)
@@ -1051,7 +1051,7 @@ def api_harptabs_artist(app: WebApp, path: str) -> Response:
             with closing(app.connect()) as conn:
                 named = harptabs_artist(conn, path) if _HARP_ARTIST.fullmatch(path) else None
                 if named is None:
-                    return json_response(404, {"error": "harptabs' index has no such artist."})
+                    return json_response(404, {"error": "harptabs' catalogue has no such artist."})
                 read = conn.execute("SELECT 1 FROM harptabs_artists WHERE path = ?", (path,)).fetchone() is not None
                 songs = list_songs(conn)
                 theirs = [LibraryHit(s, 100.0, "artist") for s in library_by_artist(songs, named.artist)]
@@ -1076,7 +1076,7 @@ def harptabs_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
     with app.db() as conn:
         named = harptabs_artist(conn, path)
     if named is None:
-        raise Refused(404, "No such artist", "harptabs' index has no such artist.")
+        raise Refused(404, "No such artist", "harptabs' catalogue has no such artist.")
     job, _ = app.submit(f"Read {named.artist}'s page on harptabs", HARPTABS_ARTIST + path,
                         harptabs_artist_steps(path, named.artist), display=f"{named.artist} on harptabs")
     with app._searching:
@@ -1106,7 +1106,7 @@ def lacuerda_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
         with app.db() as conn:
             named = lacuerda_artist(conn, slug)
         if named is None:
-            raise Refused(404, "No such artist", "LaCuerda's index has no such artist.")
+            raise Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
         display, key, who = named.artist, LACUERDA_ARTIST + slug, slug
     job, _ = app.submit(f"Read {display}'s page on LaCuerda", key, lacuerda_artist_steps(who, display),
                         display=f"{display} on LaCuerda")
@@ -1169,11 +1169,11 @@ def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> R
         mine = search_library(conn, q, LIBRARY_HITS)
         said = _lacuerda_search_gate(app, conn, q, artists, songs, mine) if app.searches_lacuerda else None
     if said is None:
-        raise Refused(409, "Found already", f"Your logbook or LaCuerda's index has “{q}” already: no search "
+        raise Refused(409, "Found already", f"Your library or LaCuerda's catalogue has “{q}” already: no search "
                                             "needed.")
     if said["state"] == "asked":
         raise Refused(409, "Searched already", f"LaCuerda was asked for “{q}” within 30 days: its answer is in "
-                                               "the index.")
+                                               "the catalogue.")
     if said["state"] == "spent":
         raise Refused(429, "Not now", "LaCuerda turned us back, or no more asks this hour. Ask again later.")
     if said["state"] == "failed" and not by_hand:
@@ -1196,7 +1196,7 @@ def _artist_songs(app: WebApp, conn: sqlite3.Connection, key: str, offset: int) 
 
     named = index_artist(conn, key)
     if named is None:
-        return json_response(404, {"error": "UG's index has no such artist."})
+        return json_response(404, {"error": "UG's catalogue has no such artist."})
     hits, total = artist_songs(conn, key, limit=ARTIST_PAGE, offset=offset)
     songs = list_songs(conn)
     theirs = [LibraryHit(s, 100.0, "artist") for s in library_by_artist(songs, named.artist, key)]

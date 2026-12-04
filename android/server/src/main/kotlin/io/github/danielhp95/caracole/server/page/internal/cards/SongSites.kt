@@ -2,11 +2,15 @@ package io.github.danielhp95.caracole.server.page.internal.cards
 
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * song_sites.py: which sites have a song, had nothing for it or weren't asked yet, its card's marks (`sites`), each
@@ -63,9 +67,10 @@ internal object SongSites {
     /** song_sites.musescore_read: whether MuseScore's index holds anything. */
     fun musescoreRead(db: Db): Boolean = db.one("SELECT 1 FROM musescore_index LIMIT 1") { true } ?: false
 
-    /** song_sites.song_sites: the song's marks, a site each of [sites]. */
+    /** song_sites.song_sites: the song's marks, a site each of [sites]; a day looked said as of [now] in [zone]. */
     fun songSites(song: SongRow, sites: List<String>, origins: Map<String, String>, checks: Map<String, Map<Long, String>>,
-                  lacuerda: Boolean, musescore: Boolean?, musescoreRead: Boolean, youtube: String?): List<JsonObject> {
+                  lacuerda: Boolean, musescore: Boolean?, musescoreRead: Boolean, youtube: String?, now: Instant,
+                  zone: ZoneId = ZoneId.systemDefault()): List<JsonObject> {
         val came = origins.values.toSet()
         val marks = ArrayList<JsonObject>()
         for (site in sites) {
@@ -89,14 +94,14 @@ internal object SongSites {
             }
             if (site == "ireal" && state == UNASKED) continue  // asked only for a song the sheet sites left without one
             marks += JsonObject(linkedMapOf("source" to JsonPrimitive(site), "state" to JsonPrimitive(state),
-                                            "said" to JsonPrimitive(said(site, state, looked, song))))
+                                            "said" to JsonPrimitive(said(site, state, looked, song, now, zone))))
         }
         return marks
     }
 
-    private fun said(site: String, state: String, looked: String?, song: SongRow): String {
+    private fun said(site: String, state: String, looked: String?, song: SongRow, now: Instant, zone: ZoneId): String {
         val name = NAMES.getValue(site)
-        val when_ = if (!looked.isNullOrEmpty()) " · looked ${day(looked)}" else ""
+        val when_ = if (!looked.isNullOrEmpty()) " · looked ${day(looked, now, zone)}" else ""
         return when {
             state == HAVE && site == "lrclib" && song.lyricsStatus == "instrumental" -> "$name: instrumental, no words"
             state == HAVE && site == "musescore" -> "$name: maybe, by its title"
@@ -108,20 +113,10 @@ internal object SongSites {
         }
     }
 
-    /** song_sites._day: a stored time's day ("2026-10-18T03:30:00Z") as the pages write one, "18/10/26"; anything
-     * else as its first ten code points. */
-    private fun day(stamp: String): String {
-        val year = Py.slice(stamp, 0, 4)
-        val month = Py.slice(stamp, 5, 7)
-        val dd = Py.slice(stamp, 8, 10)
-        val digits = year + month + dd
-        val isDigit = digits.isNotEmpty() && digits.codePoints().allMatch { PyUnicode.isDigit(it) }
-        return if (Py.slice(stamp, 4, 5) == "-" && Py.slice(stamp, 7, 8) == "-" && isDigit) {
-            "$dd/$month/${Py.slice(year, 2, null)}"
-        } else {
-            Py.slice(stamp, 0, 10)
-        }
-    }
+    /** song_sites._day: a stored time's day ("2026-10-18T03:30:00Z") as the pages say one, in [zone]: "18 Oct"
+     * (stamps.said_day of stamps.parse, core.web.Dates); anything else as its first ten code points. */
+    private fun day(stamp: String, now: Instant, zone: ZoneId): String =
+        Stamps.parse(stamp)?.let { Dates.day(Stamps.instant(it), now, zone) } ?: Py.slice(stamp, 0, 10)
 
     /** text[:n], in code points. */
     private fun prefix(text: String, n: Int): String {

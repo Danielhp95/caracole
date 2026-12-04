@@ -336,7 +336,7 @@ def test_lyrics_the_song_had_are_kept(setup, conn, fake, sites, tmp_path):
     vikingos(fake, tmp_path)
     result, heard = make(setup)
     assert result.ok and heard.ends()["lyrics"] == ("done", "already there") and lrclib.requests == []
-    assert heard.ends()["song"][1].startswith("in the book")
+    assert heard.ends()["song"][1].startswith("in the library")
 
 
 # --- refused: asked nothing -----------------------------------------------------------------------------
@@ -459,7 +459,7 @@ def test_a_song_removed_as_the_models_let_a_lookup_go_first_ends_the_sheet_as_a_
     result, heard = make(setup, recognizer=recognizer)
 
     assert result.bug is None and result.failed is None
-    assert result.refused == ("Nick Cani - Vikingos veganos left the book while its sheet was made (removed, or "
+    assert result.refused == ("Nick Cani - Vikingos veganos left the library while its sheet was made (removed, or "
                               "merged into a song of the same name)")
     ends = heard.ends()
     assert ends["song"] == ("failed", result.refused)

@@ -38,7 +38,7 @@ class JobQueueTest {
     private val clock = { now.also { now = now.plusSeconds(1) } }
 
     private fun spec(key: String, kind: String = "add", join: Boolean = true,
-                     stages: List<Pair<String, String>> = listOf("add" to "Adding to the book"),
+                     stages: List<Pair<String, String>> = listOf("add" to "Adding to the library"),
                      run: suspend (JobContext) -> Unit = {}) =
         JobSpec(title = "Add $key", key = key, kind = kind, stages = stages, display = key, join = join, run = run)
 
@@ -63,7 +63,7 @@ class JobQueueTest {
         assertEquals(Json.parseToJsonElement("""{"id":1,"title":"Add radiohead/creep","display":"radiohead/creep",
             "state":"done","active":false,"note":"","queued_at":"2026-11-03T12:00:00Z",
             "started_at":"2026-11-03T12:00:01Z","finished_at":"2026-11-03T12:00:02Z",
-            "steps":[{"name":"add","label":"Adding to the book","state":"done","detail":"added"}],"commands":[],
+            "steps":[{"name":"add","label":"Adding to the library","state":"done","detail":"added"}],"commands":[],
             "song":{"id":7,"display":"Radiohead - Creep"},"files":{},"seconds_to_sheet":null,"units":[]}"""),
             over.asJson())
         // A stage it names that its spec didn't is one more, named by itself.
@@ -444,7 +444,7 @@ class JobQueueTest {
                 ran += args
                 context.stage("song", "running")
                 context.say("get: Radiohead - Creep is in the library")
-                context.stage("song", "done", "in the book")
+                context.stage("song", "done", "in the library")
                 context.readable(mapOf("sheet" to "Radiohead/Creep/sheet.txt"), 2.5)
             },
             "versions" to CommandRunner { args, _ -> ran += args; throw CommandExit(2, "No such version.") },

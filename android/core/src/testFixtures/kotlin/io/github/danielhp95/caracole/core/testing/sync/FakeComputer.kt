@@ -154,7 +154,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
     private inner class Job(val id: Int, val key: String, val title: String, val count: Int,
                             val merging: String? = null) {
         @Volatile var state = "queued"
-        val stages = if (merging != null) linkedMapOf("merge" to Stage("Merging the other scribe's index pages"))
+        val stages = if (merging != null) linkedMapOf("merge" to Stage("Merging the other caracole's catalogue pages"))
                      else linkedMapOf("check" to Stage("What changed since compared"),
                                       "take" to Stage("Taking what changed there"),
                                       "render" to Stage("Rendering what was taken"),
@@ -177,7 +177,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
                     "state" to JsonPrimitive(stage.state), "detail" to JsonPrimitive(stage.detail))
             }),
             "commands" to JsonArray(listOf(obj(
-                "label" to JsonPrimitive(if (merging != null) "Merging the other scribe's index pages"
+                "label" to JsonPrimitive(if (merging != null) "Merging the other caracole's catalogue pages"
                                          else "Taking $count ${if (count == 1) "change" else "changes"}"),
                 "args" to JsonArray((if (merging != null) listOf("index", "merge", "--delete", "--progress", "--", merging)
                                      else listOf("peer", "take", "--progress", "--", "push")).map(::JsonPrimitive)),
@@ -367,7 +367,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
     private fun indexNewer(exchange: HttpExchange) {
         val doc = body(exchange) as? JsonObject ?: throw Refusal(400, "the request is no object")
         newerAsked.add(doc)
-        newerRefusal?.let { throw Refusal(it, "Couldn't copy the indexes: the disk is full") }
+        newerRefusal?.let { throw Refusal(it, "Couldn't copy the site catalogues: the disk is full") }
         send(exchange, 200, newer!!(doc), "application/vnd.sqlite3")
     }
 
@@ -534,7 +534,7 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
             val name = "index-${hex(8)}.sqlite"
             val file = File(staging, name).apply { writeBytes(bytes) }
             indexPushes.add(bytes)
-            Job(nextJob++, "index-merge:$name", "Index pages from another scribe", 1, merging = file.path)
+            Job(nextJob++, "index-merge:$name", "Catalogue pages from another caracole", 1, merging = file.path)
                 .also { jobs[it.id] = it } to file
         }
         worker.execute { merge(job, file) }

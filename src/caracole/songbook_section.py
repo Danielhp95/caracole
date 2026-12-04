@@ -10,7 +10,7 @@ Every text is data, which the script puts in the page with ``textContent``.
 ``songbooks_data`` gives:
 
 - ``books``: each songbook, in songbooks.toml's order: its ``name``; ``songs``, how many; ``missing``, how
-  many have no sheet in it (not in the logbook, or no sheet yet); ``changed``, the day (UTC) caracole last
+  many have no sheet in it (not in the library, or no sheet yet); ``changed``, the day (UTC) caracole last
   wrote one of its files, None before it made any; ``files``, those it made, as links relative to
   index.html, percent-encoded (``label``: "PDF", "Phone page", "ChordPro", in that order; of the files a caracole
   makes, its ``files`` argument: the computer's ``FILES``, the phone's its page alone); and ``set``, its

@@ -935,7 +935,7 @@ def test_a_merges_words_say_each_step_and_a_syncs_say_what_is_newer_of_a_site_th
     words = transfer.MergeWords()
     assert [words("", transfer.PLANNING, 0, 2), words("ug", "", 0, 2), words("ug", "sitemap", 0, 41),
             words("ug", transfer.UG_TABS, 600_000, 1_367_059), words("harptabs", "artist page", 0, 1)] == [
-        "Comparing with this database's indexes", "Ultimate Guitar", "Ultimate Guitar · 41 sitemaps",
+        "Comparing with this database's catalogues", "Ultimate Guitar", "Ultimate Guitar · 41 sitemaps",
         "Ultimate Guitar · 41 sitemaps · 600,000 of 1,367,059 tabs", "harptabs.com · 1 artist page"]
     # A sync's, of the sites this side held rows of before it: what is newer there, and the rows checked; a site it
     # held none of as any merge says it.

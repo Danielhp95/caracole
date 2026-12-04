@@ -73,7 +73,7 @@ ROUTES = (
 )
 
 _NOT_AN_ADDRESS = Refused(400, "Not an address", "Can't read that address.")
-_NO_SHEET = Refused(404, "Not found", "No such sheet in the book.")
+_NO_SHEET = Refused(404, "Not found", "No such sheet in the library.")
 _SOURCES = {"lacuerda": "LaCuerda's sheet", "auto": "the auto-chords sheet"}
 
 

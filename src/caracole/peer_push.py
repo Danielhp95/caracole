@@ -190,7 +190,7 @@ def needed(conn: sqlite3.Connection | None, library_dir: Path, files: Sequence[s
 
 def _not_from_here(sender: str, own: str | None) -> None:
     if own is not None and sender == own:
-        raise PushError("That push comes from this same scribe (same id): its database is a copy of ours. "
+        raise PushError("That push comes from this same caracole (same id): its database is a copy of ours. "
                         "Give one a new id: caracole peer new-id.")
 
 

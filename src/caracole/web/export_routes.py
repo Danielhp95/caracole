@@ -54,7 +54,7 @@ ROUTES = (
 _NOT_AN_ADDRESS = Refused(400, "Not an address", "Can't read that address.")
 _NOT_A_VERSION = Refused(400, "Not a version", "Can't read that version.")
 _BESIDE = ("This is the auto-chords sheet kept beside the song's own. A PDF in another version comes from the "
-           "song's own sheet: open that from the book and export it.")
+           "song's own sheet: open that from the library and export it.")
 _VERSION = ("This is a version kept beside the song's own. A PDF in another version comes from the song's own "
             "sheet: make this one the one first (Make this the one, under Versions), then export from the song's "
             "sheet.")
@@ -107,7 +107,7 @@ def _version(app: WebApp, sheet: str, query: str) -> tuple[Song, Version]:
 
     parts = tuple(sheet.split("/"))
     if len(parts) < 2 or not sheet or any(p in ("", ".", "..") for p in parts) or written_page(parts[-1]) is None:
-        raise Refused(404, "Not found", "No such sheet in the book.")
+        raise Refused(404, "Not found", "No such sheet in the library.")
     overrides = app.overrides()
     library = app.cfg.library_dir
     with app.db() as conn:
@@ -115,13 +115,13 @@ def _version(app: WebApp, sheet: str, query: str) -> tuple[Song, Version]:
                      if song_dir(library, s).relative_to(library).parts == parts[:-1]
                      and written_file(conn, s.id, parts[-1]) is not None), None)
         if song is None:
-            raise Refused(404, "Not found", "No such sheet in the book.")
+            raise Refused(404, "Not found", "No such sheet in the library.")
         if parts[-1] != export_viewer(conn, song):
             if parts[-1] == AUTO_OUTPUTS[2]:  # beside the human sheet, whose PDF an export would be
                 raise Refused(409, "Not this sheet", _BESIDE)
             if version_page_tab(parts[-1]) is not None:  # another sheet's chords, the human sheet's PDF
                 raise Refused(409, "Not this sheet", _VERSION)
-            raise Refused(404, "Not found", "No such sheet in the book.")
+            raise Refused(404, "Not found", "No such sheet in the library.")
         try:
             return song, export_version(query, export_sheet(conn, app.cfg, song).own(overrides))
         except RenderError as e:

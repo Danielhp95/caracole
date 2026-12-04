@@ -6,11 +6,11 @@ library knows of its song (``SongFacts``), never from which commands the job
 ran. So a job of other commands reads the same way:
 
 - **Queued**: "Queued…", or "Queued · 2 requests ahead…".
-- **Running**: its running step's label, as "Adding to the book…". A
+- **Running**: its running step's label, as "Adding to the library…". A
   step's label is written to be this line. A lookup, one ``caracole get``,
   says its running stage's line instead (``STAGE_LINES``), as "Fetching from
   UG…" ("Fetching from LaCuerda…" while its sheet stage says it
-  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the book…"
+  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the library…"
   while its lock is held by a nightly run that lets it go first at its next
   pause. A stage that takes minutes (``LONG_STAGES``: a sheet from a YouTube
   video's audio and chords, a transcription's vocals, words and chords, a
@@ -74,9 +74,9 @@ ran. So a job of other commands reads the same way:
   its step's label, then its command's one line ("Cleared the record you picked
   for …"), and for a song with no record picked "Nothing to clear: …", an answer,
   never a failure.
-  A sync with another caracole (``caracole peer sync``, the Sync tab's: sync_routes.py) says "Shared", and a push
+  A sync with another caracole (``caracole peer sync``, the Sync tab's: sync_routes.py) says "Synced", and a push
   another caracole sent taken (``caracole peer take``, peer_routes.py) or a pull of its units "Taken"; with a unit
-  left as it was (the owner skipped it, or it changed on a side since the comparison), "Shared · 2 changes left as
+  left as it was (the owner skipped it, or it changed on a side since the comparison), "Synced · 2 changes left as
   they were", a wait; and a stage that failed though the command ended (a take with no backup first), in that stage's
   words, a wait too. While one runs, its running stage's line (``STAGE_LINES``: "Taking their entries…").
   Another caracole's index pages merged (``caracole index merge --progress``) say "Merged".
@@ -139,7 +139,7 @@ STAGE_LINES = {
     "gtptabs": "Fetching from gtptabs",
     "harptabs": "Fetching from harptabs",
     "gametabs": "Fetching from gametabs",
-    "pages": "Writing the logbook page",
+    "pages": "Writing the library page",
     "songbooks": "Remaking its songbooks",
     "search": "Searching LaCuerda",  # caracole lacuerda --search's (jobs.SEARCH_STAGES)
     "audio": "Getting the audio",  # caracole youtube --sheet's (youtube_sheet.STAGES)
@@ -155,17 +155,17 @@ STAGE_LINES = {
     "give": "Sharing our entries",
     "mirror": "Copying the computer's pages",  # the phone's alone
     "agree": "Noting where the books agree",
-    "index": "Updating the indexes",  # caracole peer sync's and import's, and the phone's
+    "index": "Updating the site catalogues",  # caracole peer sync's and import's, and the phone's
     "check": "Checking for changes since the compare",  # caracole peer take's and import's (jobs.PEER_TAKE_STAGES)
     "render": "Making pages of what was taken",
-    "merge": "Merging the other scribe's index pages",  # caracole index merge --progress's (jobs.INDEX_MERGE_STAGES)
+    "merge": "Merging the other caracole's catalogue pages",  # caracole index merge --progress's (jobs.INDEX_MERGE_STAGES)
 }
 # What a sync's or a take's command is (its first step's ``caracole peer`` subcommand), as the page names its kind.
 PEER_KINDS = {"sync": "sync", "take": "peer-push", "pull": "peer-pull", "import": "sync"}  # import: a file's sync
 INDEX_MERGE_KIND = "index-merge"  # ``caracole index merge --progress``: another caracole's index pages merged
 # How each says it is done.
-_PEER_DONE = {"sync": "Shared", "peer-push": "Taken", "peer-pull": "Taken", INDEX_MERGE_KIND: "Merged"}
-_WAITING = "waiting for the book"  # how get.py's song stage begins while the lock is held
+_PEER_DONE = {"sync": "Synced", "peer-push": "Taken", "peer-pull": "Taken", INDEX_MERGE_KIND: "Merged"}
+_WAITING = "waiting for the library"  # how get.py's song stage begins while the lock is held
 # The stages that take minutes and say how far they are while they run: their line says it after its words, and
 # for a song's job the library page's bar beside the step (outcome.py ``progress``'s ``doing``). A sheet from a
 # YouTube video's audio and chords and a transcription's vocals, words and chords (staged.py ``_doing``); and a sync's
@@ -428,7 +428,7 @@ def changes_left(job: Job) -> list[tuple[str, str]]:
 
 
 def _peer_done(job: Job, kind: str, details: str) -> Line:
-    """A sync, a take or a pull that is done: "Shared" or "Taken"; with a unit left as it was (``changes_left``), how
+    """A sync, a take or a pull that is done: "Synced" or "Taken"; with a unit left as it was (``changes_left``), how
     many, a wait; a stage that failed though its command ended (``caracole peer take`` with no backup first), its
     words."""
     failed = _stage_failure(job.stages)
@@ -460,9 +460,9 @@ def _stage_line(stages: list[Stage], *, new: bool = False) -> str:
     if stage is None:
         return "Running…"
     if stage.state == "running" and stage.detail.startswith(_WAITING):
-        return "Waiting for the book…"
+        return "Waiting for the library…"
     if stage.name == "song" and new:
-        return "Adding to the book…"
+        return "Adding to the library…"
     if stage.state == "running" and stage.name == "sheet" and stage.detail in _SHEET_LINES:
         return f"{_SHEET_LINES[stage.detail]}…"
     if stage.state == "running" and stage.name == "songbooks" and stage.detail:
@@ -474,7 +474,7 @@ def _stage_line(stages: list[Stage], *, new: bool = False) -> str:
 
 def doing(stage: Stage) -> bool:
     """Whether ``stage`` is a long one (``LONG_STAGES``) that says what it does while it runs, and not that it waits
-    for the book."""
+    for the library."""
     return (stage.state == "running" and stage.name in LONG_STAGES and bool(stage.detail)
             and not stage.detail.startswith(_WAITING))
 

@@ -1,0 +1,153 @@
+{"corpus":"web/dates","header":true,"made_by":"tests/test_conformance_dates.py","versions":{"caracole":"0.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 00:30","tz":"UTC"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"UTC"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 01:30","tz":"UTC"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"UTC"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 00:30","tz":"UTC"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"UTC"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 01:30","tz":"UTC"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"UTC"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec, 23:30","tz":"UTC"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec","tz":"UTC"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan 2027, 00:10","tz":"UTC"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"UTC"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 12:00","tz":"UTC"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"UTC"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"UTC"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"UTC"}
+{"args":["2026-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct","tz":"UTC"}
+{"args":["2025-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"UTC"}
+{"args":["2027-01-01","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"UTC"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 00:30","tz":"UTC"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"UTC"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 01:30","tz":"UTC"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"UTC"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 00:30","tz":"UTC"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"UTC"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 01:30","tz":"UTC"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"UTC"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec 2026, 23:30","tz":"UTC"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec 2026","tz":"UTC"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan, 00:10","tz":"UTC"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"UTC"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 12:00","tz":"UTC"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"UTC"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"UTC"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"UTC"}
+{"args":["2026-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2026","tz":"UTC"}
+{"args":["2025-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"UTC"}
+{"args":["2027-01-01","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"UTC"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 01:30","tz":"Europe/Madrid"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"Europe/Madrid"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 03:30","tz":"Europe/Madrid"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"Europe/Madrid"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 02:30","tz":"Europe/Madrid"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"Europe/Madrid"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 02:30","tz":"Europe/Madrid"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"Europe/Madrid"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan 2027, 00:30","tz":"Europe/Madrid"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Europe/Madrid"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan 2027, 01:10","tz":"Europe/Madrid"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Europe/Madrid"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 14:00","tz":"Europe/Madrid"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"Europe/Madrid"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"Europe/Madrid"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"Europe/Madrid"}
+{"args":["2026-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct","tz":"Europe/Madrid"}
+{"args":["2025-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"Europe/Madrid"}
+{"args":["2027-01-01","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Europe/Madrid"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 01:30","tz":"Europe/Madrid"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"Europe/Madrid"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 03:30","tz":"Europe/Madrid"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"Europe/Madrid"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 02:30","tz":"Europe/Madrid"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"Europe/Madrid"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 02:30","tz":"Europe/Madrid"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"Europe/Madrid"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan, 00:30","tz":"Europe/Madrid"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Europe/Madrid"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan, 01:10","tz":"Europe/Madrid"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Europe/Madrid"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 14:00","tz":"Europe/Madrid"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"Europe/Madrid"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"Europe/Madrid"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"Europe/Madrid"}
+{"args":["2026-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2026","tz":"Europe/Madrid"}
+{"args":["2025-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"Europe/Madrid"}
+{"args":["2027-01-01","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Europe/Madrid"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"28 Mar, 20:30","tz":"America/New_York"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"28 Mar","tz":"America/New_York"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"28 Mar, 21:30","tz":"America/New_York"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"28 Mar","tz":"America/New_York"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"24 Oct, 20:30","tz":"America/New_York"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"24 Oct","tz":"America/New_York"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"24 Oct, 21:30","tz":"America/New_York"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"24 Oct","tz":"America/New_York"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec, 18:30","tz":"America/New_York"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec","tz":"America/New_York"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec, 19:10","tz":"America/New_York"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec","tz":"America/New_York"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 08:00","tz":"America/New_York"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"America/New_York"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"America/New_York"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"America/New_York"}
+{"args":["2026-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct","tz":"America/New_York"}
+{"args":["2025-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"America/New_York"}
+{"args":["2027-01-01","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"America/New_York"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"28 Mar, 20:30","tz":"America/New_York"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"28 Mar","tz":"America/New_York"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"28 Mar, 21:30","tz":"America/New_York"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"28 Mar","tz":"America/New_York"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"24 Oct, 20:30","tz":"America/New_York"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"24 Oct","tz":"America/New_York"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"24 Oct, 21:30","tz":"America/New_York"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"24 Oct","tz":"America/New_York"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec, 18:30","tz":"America/New_York"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec","tz":"America/New_York"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"31 Dec, 19:10","tz":"America/New_York"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"31 Dec","tz":"America/New_York"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 08:00","tz":"America/New_York"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"America/New_York"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"America/New_York"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"America/New_York"}
+{"args":["2026-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct","tz":"America/New_York"}
+{"args":["2025-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"America/New_York"}
+{"args":["2027-01-01","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"America/New_York"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 06:15","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar, 07:15","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 06:15","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T00:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct, 07:15","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T01:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct","tz":"Asia/Kathmandu"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan 2027, 05:15","tz":"Asia/Kathmandu"}
+{"args":["2026-12-31T23:30:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan 2027, 05:55","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01T00:10:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Asia/Kathmandu"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 17:45","tz":"Asia/Kathmandu"}
+{"args":["2025-06-01T12:00:00Z","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"Asia/Kathmandu"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"Asia/Kathmandu"}
+{"args":[null,"2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"Asia/Kathmandu"}
+{"args":["2026-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct","tz":"Asia/Kathmandu"}
+{"args":["2025-10-16","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01","2026-12-03T12:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan 2027","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 06:15","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"29 Mar 2026, 07:15","tz":"Asia/Kathmandu"}
+{"args":["2026-03-29T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"29 Mar 2026","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 06:15","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T00:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"25 Oct 2026, 07:15","tz":"Asia/Kathmandu"}
+{"args":["2026-10-25T01:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"25 Oct 2026","tz":"Asia/Kathmandu"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan, 05:15","tz":"Asia/Kathmandu"}
+{"args":["2026-12-31T23:30:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jan, 05:55","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01T00:10:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Asia/Kathmandu"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"1 Jun 2025, 17:45","tz":"Asia/Kathmandu"}
+{"args":["2025-06-01T12:00:00Z","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jun 2025","tz":"Asia/Kathmandu"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said","out":"","tz":"Asia/Kathmandu"}
+{"args":[null,"2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"","tz":"Asia/Kathmandu"}
+{"args":["2026-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2026","tz":"Asia/Kathmandu"}
+{"args":["2025-10-16","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"16 Oct 2025","tz":"Asia/Kathmandu"}
+{"args":["2027-01-01","2027-01-01T00:00:00Z"],"fn":"caracole.stamps.said_day","out":"1 Jan","tz":"Asia/Kathmandu"}

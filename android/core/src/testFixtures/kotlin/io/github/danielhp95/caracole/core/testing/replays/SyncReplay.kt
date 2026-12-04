@@ -80,6 +80,8 @@ object SyncReplay : AreaReplay {
     const val DOCUMENTS = "sync/documents.jsonl"
     const val TAKE = "sync/take.jsonl"
     const val NOW = "2026-10-31T00:00:00Z"
+    /** test_conformance_sync_file.NOW: the time an import's comparison says an older file's day against. */
+    private val IMPORT_NOW: java.time.Instant = java.time.Instant.parse("2026-11-03T21:10:00Z")
     const val STALE = "stale" // test_conformance_sync.py's digest that no longer is the unit's
     const val UNIT_VALUE = "caracole.peer_sync.unit_value"
     const val UNIT_DOCUMENT = "caracole.peer_sync.unit_document"
@@ -732,7 +734,7 @@ object SyncReplay : AreaReplay {
         val parts = r.extra.getValue("parts").jsonArray.map(::text)
         FileSource(sf, p.database, p.library).use { source ->
             val compared = try {
-                p.database.read { db -> SyncFiles.compareFile(db, sf, source, id, ZoneOffset.UTC) }
+                p.database.read { db -> SyncFiles.compareFile(db, sf, source, id, ZoneOffset.UTC, IMPORT_NOW) }
             } catch (e: FileError) {
                 return@phone differs(r, canonical(r.out), canonical(JsonObject(mapOf("error" to JsonPrimitive(e.message)))))
             }

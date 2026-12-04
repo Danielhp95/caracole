@@ -409,7 +409,7 @@ def test_keep_refuses_a_song_no_longer_in_the_book(conn, cfg, tmp_path):
     song = add_song(conn, "Radiohead", "Creep")
     conn.execute("DELETE FROM songs WHERE id = ?", (song.id,))
     said = refused(404, keep, cfg, conn, song, write(tmp_path / "creep.mp3", "MP3"), move=False)
-    assert str(said) == "Radiohead - Creep isn't in the book any more."
+    assert str(said) == "Radiohead - Creep isn't in the library any more."
     up = stage(cfg, audio("MP3"), "creep.mp3", named=())
     refused(404, keep, cfg, conn, song, up.path, move=True)
     assert staged(cfg, up.id) == up  # the upload left where it was

@@ -135,7 +135,7 @@ def test_a_push_new_that_isnt_one_is_refused(served, cfg, conn):
         assert status == 400 and "error" in json.loads(body), doc
     own = sync.own_id(conn)
     status, answer = served.new([], sender=own)
-    assert status == 400 and "this same scribe" in answer["error"]
+    assert status == 400 and "this same caracole" in answer["error"]
     assert pushes(cfg) == []
 
 

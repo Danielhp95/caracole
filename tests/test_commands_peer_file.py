@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from caracole import db, index_transfer, peer_file, peer_import, site_index
+from caracole import db, index_transfer, peer_file, peer_import, site_index, stamps
 from caracole.commands.peer import CONFLICT_LEFT, LEFT, PEER_IMPORT_STAGES
 from caracole import peer_sync as sync
 from caracole.config import load_config
@@ -197,7 +197,7 @@ def test_a_second_import_of_the_same_file_is_refused_as_no_newer(libraries, tmp_
     assert run(studio, "peer", "import", "--yes", str(f)).exit_code == 0
     before = db.kv_get(studio.conn, sync.BASE_KEY + desk.id())
     again = run(studio, "peer", "import", "--yes", str(f))
-    day = datetime.now(UTC).strftime("%d/%m/%y")
+    day = stamps.said_day(datetime.now(UTC), datetime.now(UTC))  # today, as the refusal says a day
     assert again.exit_code == 2 and f"Nothing in this file is newer than your sync with Desk on {day}." in again.output
     assert db.kv_get(studio.conn, sync.BASE_KEY + desk.id()) == before
 
@@ -435,7 +435,7 @@ def test_a_file_an_import_killed_after_its_take_took_whole_is_no_newer_the_next_
     assert out.exit_code == 1 and studio.units() == desk.units()
     monkeypatch.setattr("caracole.render.render_all", lambda conn, cfg, overrides, **kw: None)
     again = run(studio, "peer", "import", "--yes", str(f))
-    day = datetime.now(UTC).strftime("%d/%m/%y")
+    day = stamps.said_day(datetime.now(UTC), datetime.now(UTC))  # today, as the refusal says a day
     assert again.exit_code == 2 and f"Nothing in this file is newer than your sync with Desk on {day}." in again.output
 
 
@@ -525,7 +525,7 @@ def test_an_import_with_indexes_merges_them_and_reports_each_site(libraries, tmp
     assert report["indexes"] == [{"site": "gtptabs", "title": "gtptabs.com", "direction": "taken", "before": 0,
                                   "after": 2, "new": 2, "checked": 2, "read": "2026-11-02T08:00:00Z"}]
     said = [e["detail"] for e in events(out.output) if e.get("stage") == "index" and e["state"] == "running"]
-    assert said[:4] == ["", "Copying the file's indexes out", "Comparing with this database's indexes",
+    assert said[:4] == ["", "Copying the file's catalogues out", "Comparing with this database's catalogues",
                         "Backing up the database first"]
     assert "gtptabs.com · 1 sitemap" in said
     assert not list((studio.cfg.cache_dir / "peer").iterdir())  # the indexes' copy gone
@@ -564,7 +564,7 @@ def test_indexes_that_cant_be_merged_say_so_and_the_import_exits_1(libraries, tm
     monkeypatch.setattr(index_transfer, "merge", refused)
     out = run(studio, "peer", "import", "--yes", "--progress", str(f))
     # Appended mid-sentence, its first letter lower.
-    assert out.exit_code == 1 and "The file's indexes weren't merged: the disk is full" in out.output
+    assert out.exit_code == 1 and "The file's catalogues weren't merged: the disk is full" in out.output
     assert ("index", "failed") in [(e["stage"], e["state"]) for e in events(out.output) if "stage" in e]
     [report] = [e["report"] for e in events(out.output) if e.get("event") == "report"]
     assert report["indexes"] == [] and studio.units() == desk.units()  # its units taken all the same
@@ -614,10 +614,10 @@ def test_an_index_file_is_merged_and_records_no_agreement(libraries, tmp_path):
         ("check", "running"), ("check", "done"), ("take", "skipped"), ("render", "skipped"), ("agree", "skipped")]
     # The merge says how far it has got as the index stage's running detail, which the Sync sheet shows.
     assert [(e["state"], e["detail"]) for e in events(out.output) if e.get("stage") == "index"] == [
-        ("running", ""), ("running", "Comparing with this database's indexes"),
+        ("running", ""), ("running", "Comparing with this database's catalogues"),
         ("running", "Backing up the database first"), ("running", "Ultimate Guitar"), ("running", "LaCuerda"),
         ("running", "gtptabs.com"), ("running", "gtptabs.com · 1 sitemap"), ("running", "MuseScore"),
-        ("running", "harptabs.com"), ("running", "gametabs.net"), ("done", "1 index merged")]
+        ("running", "harptabs.com"), ("running", "gametabs.net"), ("done", "1 catalogue merged")]
     [report] = [e["report"] for e in events(out.output) if e.get("event") == "report"]
     assert report["with"] == {"name": "i.sqlite", "kind": "file", "address": None}
     assert report["parts"] == ["indexes"] and [i["site"] for i in report["indexes"]] == ["gtptabs"]
@@ -805,7 +805,7 @@ def a_file_of_four(desk: Lib, tmp_path: Path, *, left: bool, taken: bool = True,
 WONDERWALL_LEFT = (f"{LEFT}: Oasis - Wonderwall: the file names it but doesn't hold it: it was left out as it was "
                    "exported (a file it keeps had changed there, or was too big for it)")
 TOOK_THREE = "From Desk's file: Took 3 changes; 2 songs rendered again."
-NOT_MERGED = "The file's indexes weren't merged: the disk is full"
+NOT_MERGED = "The file's catalogues weren't merged: the disk is full"
 
 
 @pytest.mark.parametrize("note, left, taken, indexes, status, ended", [
@@ -924,7 +924,7 @@ def test_a_song_kept_here_against_the_files_removal_answers_its_removal_too(libr
     assert sync.kept_of(studio.conn, desk.id()) == {song: (studio.units()[song].digest, None, made),
                                                     removal: (None, removed_there, made)}
     again = run(studio, "peer", "import", "--yes", str(f))
-    day = datetime.now(UTC).strftime("%d/%m/%y")
+    day = stamps.said_day(datetime.now(UTC), datetime.now(UTC))  # today, as the refusal says a day
     assert again.exit_code == 2 and f"Nothing in this file is newer than your sync with Desk on {day}." in again.output
     assert find_song(studio.conn, "oasis/wonderwall") is not None
 

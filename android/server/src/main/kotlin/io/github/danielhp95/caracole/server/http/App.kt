@@ -157,7 +157,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
 
     // --- routing --------------------------------------------------------------------------------------------------
 
-    private fun notThisApp(): Response = Response(403, Body.Bytes("Not this app's scribe.\n".toByteArray()),
+    private fun notThisApp(): Response = Response(403, Body.Bytes("Not this app's caracole.\n".toByteArray()),
                                                   mutableListOf("Content-Type" to TEXT))
 
     private fun misdirected(): Response = Response(421, Body.Bytes(MISDIRECTED.toByteArray()),
@@ -273,7 +273,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
 
     /** A library file (LibraryFiles: the phone's folder, then the mirror), else 404. */
     private fun file(path: String): Response =
-        files.serve(path) ?: message(404, "Not found", "No such page or file in the book.")
+        files.serve(path) ?: message(404, "Not found", "No such page or file in the library.")
 
     private fun wantsJson(request: Request): Boolean =
         "application/json" in PyText.lower(request.headers["accept"] ?: "")

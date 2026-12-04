@@ -657,7 +657,7 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     add("its song stage, a song of the library", in_state(look, "running", {"song": ("running", "")}),
         facts=_status.SongFacts())
     add("waiting for another caracole", in_state(look, "running", {"song": (
-        "running", "waiting for the book (pid 4242); a fetch goes first at its next pause")}),
+        "running", "waiting for the library (pid 4242); a fetch goes first at its next pause")}),
         facts=_status.SongFacts())
     add("its match stage", in_state(look, "running", {"song": ("done", ""), "match": ("running", "")}),
         facts=_status.SongFacts())
@@ -736,7 +736,7 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     add("interrupted before it ran", _interrupted(look), None)
     # Cut off as it asked Ultimate Guitar for the sheet: what it said while it ran is no finding.
     add("interrupted as it asked for the sheet", _interrupted(in_state(look, "running", {
-        "song": ("done", "in the book"), "match": ("done", "matched to radiohead/creep"),
+        "song": ("done", "in the library"), "match": ("done", "matched to radiohead/creep"),
         "sheet": ("running", SHEET_FROM["ug"])})), facts=_status.SongFacts())
     first = in_state(look, "running", {"song": ("done", ""), "match": ("running", "")})
     first.started_at = V_NOW  # at the records' ``now`` it has run 0 s: no steps
@@ -778,8 +778,8 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
           "Done, somehow"]),
         (queued_job("Search LaCuerda for “de musica ligera”", _jobs.LACUERDA_SEARCH + "de-ligera-musica",
                     _jobs.lacuerda_search_steps("de musica ligera", auto=True)),
-         ["Searched: LaCuerda has 3 songs for “de musica ligera”, in the index.",
-          "Found already: “de musica ligera” is in your book or LaCuerda's index. No ask sent.",
+         ["Searched: LaCuerda has 3 songs for “de musica ligera”, in the catalogue.",
+          "Found already: “de musica ligera” is in your library or LaCuerda's catalogue. No ask sent.",
           "Nothing found: LaCuerda has no song for “de musica ligera”.",
           "Not searched: this hour's 20 automatic searches are spent. Ask LaCuerda asks anyway."]),
         (queued_job("Read the page of Bob Dylan on harptabs.com", _jobs.HARPTABS_ARTIST + "/artist/bob-dylan",
@@ -897,8 +897,8 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     youtube = queued_job(f"YouTube sheet {V_DISPLAY}", _jobs.YOUTUBE_SHEET + V_KEY,
                          _jobs.youtube_sheet_steps(V_DISPLAY, "https://www.youtube.com/watch?v=XFkzRNyygfk"),
                          display=V_DISPLAY)
-    add("a sheet from YouTube, waiting for the book", in_state(youtube, "running", {"song": (
-        "running", "waiting for the book (pid 9: run)")}), facts=ready)
+    add("a sheet from YouTube, waiting for the library", in_state(youtube, "running", {"song": (
+        "running", "waiting for the library (pid 9: run)")}), facts=ready)
     add("a sheet from YouTube, its audio", in_state(youtube, "running", {"song": ("done", ""),
                                                                         "audio": ("running", "")}), facts=ready)
     # A long stage says what it does as it runs (status.LONG_STAGES): its line and the bar's ``doing``; any other's
@@ -939,26 +939,26 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     # A song's lyrics transcribed from its audio (caracole transcribe: transcribe_job.STAGES).
     transcription = queued_job(f"Lyrics from the audio: {V_DISPLAY}", _jobs.TRANSCRIBE + V_KEY,
                                _jobs.transcribe_steps(V_DISPLAY), display=V_DISPLAY)
-    heard = {"song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+    heard = {"song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
              "words": ("done", "212 words in 31 lines (en), 3 dropped")}
-    add("a transcription, waiting for the book", in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("running", "waiting for the book (pid 9: run)")}),
+    add("a transcription, waiting for the library", in_state(transcription, "running", {
+        "song": ("done", "in the library"), "vocals": ("running", "waiting for the library (pid 9: run)")}),
         facts=_status.SongFacts())
     add("a transcription, its words", in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+        "song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
         "words": ("running", "")}), facts=_status.SongFacts())
     add("a transcription, separating its voice", in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("running", "2 of ~12 min")}),
+        "song": ("done", "in the library"), "vocals": ("running", "2 of ~12 min")}),
         facts=_status.SongFacts())
     add("a transcription, Whisper part of the way", in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+        "song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
         "words": ("running", "1:20 of 3:45")}), facts=_status.SongFacts())
     add("a transcription, its chords' step", in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+        "song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
         "words": ("done", "212 words in 31 lines (es), 3 dropped"), "chords": ("running", "finding the beats")}),
         facts=_status.SongFacts())
     add("a transcription cut off as Whisper heard it", _interrupted(in_state(transcription, "running", {
-        "song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+        "song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
         "words": ("running", "1:20 of 3:45")})), facts=_status.SongFacts())
     add("a transcription, ready", in_state(transcription, "done", heard | {
         "chords": ("done", "chords over the transcribed lyrics"), "pdf": ("done", "made"),
@@ -967,15 +967,15 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
         "chords": ("done", "up to date: chords over the transcribed lyrics"), "pdf": ("done", "up to date"),
         "pages": ("done", "")}), facts=ready)
     add("a transcription, no singing heard", in_state(transcription, "failed", {
-        "song": ("done", "in the book"), "vocals": ("done", "no singing found"),
+        "song": ("done", "in the library"), "vocals": ("done", "no singing found"),
         "words": ("failed", "no singing heard"), "chords": ("skipped", "no transcript"),
         "pdf": ("skipped", "no sheet")}, code=1), facts=_status.SongFacts())
     add("a transcription, the GPU failed", in_state(transcription, "failed", {
-        "song": ("done", "in the book"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
+        "song": ("done", "in the library"), "vocals": ("done", "sung from 9.3 s, 4 stretches"),
         "words": ("failed", "the GPU failed: CUDA out of memory"), "chords": ("skipped", "no transcript"),
         "pdf": ("skipped", "no sheet")}, code=1), facts=_status.SongFacts())
     add("a transcription, the separator can't run", in_state(transcription, "failed", {
-        "song": ("done", "in the book"), "vocals": ("failed", "the separator can't run here (no GPU adapter)"),
+        "song": ("done", "in the library"), "vocals": ("failed", "the separator can't run here (no GPU adapter)"),
         "words": ("skipped", "no vocals"), "chords": ("skipped", "no transcript"),
         "pdf": ("skipped", "no sheet")}, code=1), facts=_status.SongFacts())
     add("a transcription, refused: no longer offered", in_state(transcription, "failed", {
@@ -986,15 +986,15 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     unsung = queued_job(f"Not sung, chords only: {V_DISPLAY}", _jobs.TRANSCRIBE + V_KEY,
                         _jobs.transcribe_steps(V_DISPLAY, none=True), display=V_DISPLAY)
     add("a transcription the owner said isn't sung, ready", in_state(unsung, "done", {
-        "song": ("done", "in the book"), "vocals": ("skipped", "you said nothing is sung"),
+        "song": ("done", "in the library"), "vocals": ("skipped", "you said nothing is sung"),
         "words": ("done", "transcript dropped"), "chords": ("done", _YOUTUBE_HOLDS["said"]), "pdf": ("done", "made"),
         "pages": ("done", "_todo.md and index.html rewritten")}), facts=ready)
     # A sheet from an audio file you gave (caracole audio: audio_sheet.STAGES), its Audio step naming no site.
     from_file = queued_job(f"Sheet from an audio file: {V_DISPLAY}", _jobs.AUDIO_SHEET + V_KEY,
                            _jobs.audio_sheet_steps(V_DISPLAY, "0123456789abcdef"), display=V_DISPLAY)
-    kept = {"song": ("done", "in the book"), "audio": ("done", "kept as its audio: MP3, 3:18")}
+    kept = {"song": ("done", "in the library"), "audio": ("done", "kept as its audio: MP3, 3:18")}
     add("a sheet from an audio file, its audio", in_state(from_file, "running", {
-        "song": ("done", "in the book"), "audio": ("running", "")}), facts=_status.SongFacts())
+        "song": ("done", "in the library"), "audio": ("running", "")}), facts=_status.SongFacts())
     add("a sheet from an audio file, its words running", in_state(from_file, "running", kept | {
         "lyrics": ("done", "LRCLIB has none"), "vocals": ("running", "2 of ~12 min")}), facts=_status.SongFacts())
     add("a sheet from an audio file, ready over the lyrics found", in_state(from_file, "done", kept | {
@@ -1012,14 +1012,14 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     add("a sheet from an audio file, refused: a human sheet", in_state(from_file, "failed", {
         "song": ("failed", f"{V_DISPLAY} already has a sheet")}, code=1), facts=ready)
     add("a sheet from an audio file, its upload gone", in_state(from_file, "failed", {
-        "song": ("done", "in the book"), "audio": ("failed", "that upload is gone: it was left over an hour, or "
+        "song": ("done", "in the library"), "audio": ("failed", "that upload is gone: it was left over an hour, or "
                                                             "another file was chosen since. Choose it again")},
         code=1), facts=_status.SongFacts())
     # A record of a song's lyrics search picked (caracole lyrics --record: lyrics_pick.STAGES).
     pick = queued_job(f"Lyrics for {V_DISPLAY} (Live)", _jobs.LYRICS_PICK + V_KEY,
                       _jobs.lyrics_pick_steps(f"{V_DISPLAY} (Live)", "lrclib:28399373"),
                       display=f"{V_DISPLAY} (Live)", join=False)
-    taken = {"song": ("done", "in the book; its last search's lrclib:28399373"),
+    taken = {"song": ("done", "in the library; its last search's lrclib:28399373"),
              "lyrics": ("done", f"timed lyrics from LRCLIB: {V_DISPLAY} (Pablo Honey, 3:58); in place of AZLyrics' "
                                 "plain lyrics"),
              "chords": ("done", "chords over the lyrics"), "pdf": ("done", "made"),
@@ -1152,7 +1152,7 @@ def peer_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | No
                        ("index-merge", {"merge": ("done", "merged 12 pages: ug, lacuerda")}),
                        ("import", {"check": ("done", "2 differences with Desk's file"), "take": ("done", "took 1"),
                                    "render": ("done", ""), "agree": ("done", "12 units the books agree on, 1 kept here"),
-                                   "index": ("done", "1 index merged")})):
+                                   "index": ("done", "1 catalogue merged")})):
         first = next(iter(done))
         jobs += [
             (f"{kind}, queued", peer_job(kind, "queued"), None, 0, None, None),
@@ -1407,7 +1407,7 @@ def test_outcome_jsonl_is_what_the_requests_tab_says_of_each_job():
         assert {f"{waits} until tonight.", f"{waits} until 2026-11-04 11:30 UTC."} <= {
             reason.partition(". ")[2] for reason in reasons}, name
     assert {"Ready", "Not found", "Not fetched yet", "Needs your pick", "Failed", "Cancelled", "Interrupted",
-            "Removed", "Shared", "Taken", "Merged"} <= words
+            "Removed", "Synced", "Taken", "Merged"} <= words
     assert any(r["out"]["outcome"] and r["out"]["outcome"]["also"] for r in records)
     check(WEB / "outcome.jsonl", jsonl([tables, *records], corpus="web/outcome", made_by=MADE_BY))
 
@@ -1675,17 +1675,17 @@ def song_of_cases() -> list[tuple]:
                                                             lacuerda_checked_at=before),
          lookup(in_state(plain, "done")), True),
         # What the local indexes have elsewhere (outcome.elsewhere).
-        ("LaCuerda's index has it", lacuerda_row(), lookup(done), True),
-        ("LaCuerda's index has it, asked this month", lacuerda_row(lacuerda_checked_at="2026-10-20T00:00:00Z"),
+        ("LaCuerda's catalogue has it", lacuerda_row(), lookup(done), True),
+        ("LaCuerda's catalogue has it, asked this month", lacuerda_row(lacuerda_checked_at="2026-10-20T00:00:00Z"),
          lookup(done), True),
-        ("LaCuerda's index has it, asked last month", lacuerda_row(lacuerda_checked_at="2026-10-01T00:00:00Z"),
+        ("LaCuerda's catalogue has it, asked last month", lacuerda_row(lacuerda_checked_at="2026-10-01T00:00:00Z"),
          lookup(done), True),
-        ("LaCuerda's index has it, the song in review", lacuerda_row(review=True), lookup(done), True),
-        ("LaCuerda's index has it, a lookup running", lacuerda_row(), lookup(running), True),
-        ("LaCuerda's index has a page with no chords", lambda lib: (
+        ("LaCuerda's catalogue has it, the song in review", lacuerda_row(review=True), lookup(done), True),
+        ("LaCuerda's catalogue has it, a lookup running", lacuerda_row(), lookup(running), True),
+        ("LaCuerda's catalogue has a page with no chords", lambda lib: (
             song(lib, **accepted, ug_checked_at=after),
             _insert(lib, "lacuerda_index", LACUERDA_ROW | {"acordes": 0}))[0], lookup(done), True),
-        ("LaCuerda's index has its third version", lambda lib: (
+        ("LaCuerda's catalogue has its third version", lambda lib: (
             song(lib, **accepted, ug_checked_at=after),
             _insert(lib, "lacuerda_index", LACUERDA_ROW | {"acordes": 3}))[0], lookup(done), True),
         ("gtptabs.com's index lists it", gtptabs_row(), lookup(done), True),

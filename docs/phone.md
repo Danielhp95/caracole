@@ -38,7 +38,7 @@ wait for new catalogues. Your own songs, sheets and lookups don't depend on them
 ## Sync
 
 The sync button compares the two libraries, and each side takes what the other changed. You
-choose what to include: your songs, your songbooks, and the site indexes that search needs.
+choose what to include: your songs, your songbooks, and the site catalogues that search needs.
 If a song changed on both sides, you pick which one to keep. The phone backs up its library
 before it takes anything.
 
@@ -72,14 +72,14 @@ update both to the same version, then sync."
 If the phone can't reach the computer, **Export** in Settings writes the library to a
 `.caracole` file and **Import a file** reads one. Two computers sync the same way, with
 [`caracole peer`](usage.md#two-caracoles-the-phones-and-the-computers). An import that left
-something reads the same on both: "Shared · 1 change left as it was", its Output naming each and why.
+something reads the same on both: "Synced · 1 change left as it was", its Output naming each and why.
 
 ## What works on the phone
 
 - Reading, offline: sheets with all their tools, kept versions, harmonica tabs, Guitar Pro files
   and songbooks.
 - Search across your songs and the sites, offline, once a sync or the catalogues download has brought
-  the site indexes.
+  the site catalogues.
 - **Fetch**: the phone looks a song up itself, over Wi-Fi or mobile data.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
@@ -123,14 +123,14 @@ sync.
 
 ## What stays on the computer
 
-The nightly run, building the site indexes, hearing the words of a song, PDF files and iReal Pro
+The nightly run, building the site catalogues, hearing the words of a song, PDF files and iReal Pro
 charts. A song you add on the phone without fetching it is picked up by the computer's next
 nightly run, after a sync.
 
 | | Computer | Phone |
 |---|---|---|
 | Nightly run over your song list | Yes | No |
-| Build the site indexes | Yes | No, gets them by sync or one tap |
+| Build the site catalogues | Yes | No, gets them by sync or one tap |
 | Search, offline | Yes | Yes, once synced or downloaded |
 | Fetch one song now | Yes | Yes |
 | Sheets, songbooks, versions, Guitar Pro | Yes | Yes |

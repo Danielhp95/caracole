@@ -550,7 +550,7 @@ gets one request at a time.
 
 A lookup exits 1 and fetches nothing for a song ignored in overrides.toml or one wanted.txt can't
 hold. It also exits 1 when another caracole removes or merges the song meanwhile (`Nothing fetched:
-Radiohead - Creep left the book during this fetch …`).
+Radiohead - Creep left the library during this fetch …`).
 
 A song the matcher isn't sure of gets everything but its Ultimate Guitar sheet. Pick its UG song
 with `--ug`, with Fetch on the page of `caracole serve`, or with `caracole review`.
@@ -622,7 +622,7 @@ on every device. It leaves:
   made none. The command names each one.
 - The audio you bought, in Music/.
 - The song's entries in overrides.toml, which apply again if you ask for the song again.
-- Its place in a [songbook](#songbooks). The songbook lists it as "not in the logbook" until you
+- Its place in a [songbook](#songbooks). The songbook lists it as "not in the library" until you
   take it out (`caracole songbook remove`, or × on `caracole serve`) or ask for the song again.
 
 The song then stays out: the nightly run and `caracole sync` don't bring it back. To bring it back,
@@ -975,7 +975,7 @@ Then it asks Megalobiz for the songs LRCLIB left, and AZLyrics for those still w
 Lists what the three sites have under a name you type, for a song whose own name finds nothing
 there (a video's decorated title, a transliterated artist). caracole serve's library page does the
 same from the song's card (see [Lyrics under another name, from a
-card](#lyrics-under-another-name-from-a-card)). The song must be in the book and not
+card](#lyrics-under-another-name-from-a-card)). The song must be in the library and not
 ignored. The name is noted first as the song's `[lyrics]` `as`, so later nights ask under it too;
 typing the song's own name takes it out. Then each site is asked once, now, at a lookup's pace:
 LRCLIB's search (and its exact match, with the audio's length, when nothing it lists fits),
@@ -1000,7 +1000,7 @@ never `Nothing found`. A site turned off is said and left out: the others answer
 `Nothing found`. The list is kept for 7 days to pick from, until the song's next search. After
 that only the name asked and the day are kept (the nightly run drops the rows), so the card says
 `Asked as “…” on DD/MM/YY: over a week ago. Search again to pick one.`
-`--song` and `--as` go together (exit 2); a song not in the book or ignored exits 1. A name that
+`--song` and `--as` go together (exit 2); a song not in the library or ignored exits 1. A name that
 changes the one kept is a new question for a song with no answer yet: a song pending or missing has
 the sites' earlier misses forgotten and is pending again, so no transcription is offered until every
 site has answered under the new name. Found lyrics and an instrumental verdict stay as they are; a
@@ -1025,7 +1025,7 @@ run makes it (a chart already made takes the words as plain lyrics meanwhile). A
 
 A record with no lyrics now keeps nothing. A site cooling down, out of its asks, blocking or failing
 keeps nothing and changes nothing: the song, its `[lyrics]` and its records stay as they were, and it
-exits 0 (`No lyrics kept: …`). A refusal (the song not in the book or ignored, no search, one over a
+exits 0 (`No lyrics kept: …`). A refusal (the song not in the library or ignored, no search, one over a
 week old, a record it didn't list) exits 1, and so does a failure here: overrides.toml that can't be
 written or lyrics that can't be (nothing is then changed, though lyric files that couldn't be put
 back are said to hold the new words), an info.json, a chords failure or a PDF that can't be made (the
@@ -1674,7 +1674,7 @@ one ntfy message. A page that won't read never removes an artist. Only a 404 fro
 does.
 
 The directory travels with UG's index (about 25 MB) in `caracole index export` and `merge`, in a
-`.caracole` file and in a sync's Site indexes. The phone reads no listing.
+`.caracole` file and in a sync's Site catalogues. The phone reads no listing.
 
 ## Lyrics from LRCLIB, Megalobiz and AZLyrics
 
@@ -1823,7 +1823,7 @@ the lyrics. It exits 1 when:
   went first before the chords counts too.
 - YouTube won't give the video, or auto-chords can't read the audio.
 - This caracole can't make chords from audio. It says so before it asks anything.
-- Another caracole removed the song meanwhile (`No sheet made: … left the book while its sheet
+- Another caracole removed the song meanwhile (`No sheet made: … left the library while its sheet
   was made`).
 
 Its last line then says why (`No sheet made: can't download this video; try another.`).
@@ -1884,7 +1884,7 @@ It exits 0 once the sheet is made, and 1 otherwise:
 | It says | What happened | The song afterwards |
 |---|---|---|
 | `caracole transcribes nothing here: …` | This caracole can't transcribe: no Whisper, auto-chords, demucs-rs or model file, or a CUDA build on a machine that doesn't see the GPU. YouTube and yt-dlp aren't needed. | Unchanged. |
-| `No transcript made: …` | The song isn't offered one or isn't in the book. Or, during the job, its lyrics were found, it got a human sheet or was ignored, its audio changed or it was removed. | Unchanged. |
+| `No transcript made: …` | The song isn't offered one or isn't in the library. Or, during the job, its lyrics were found, it got a human sheet or was ignored, its audio changed or it was removed. | Unchanged. |
 | `Transcript kept; no sheet made: …` | The words were heard and kept, but before the chords the song got a human sheet, was ignored or found its lyrics, or the chords then failed. | Its transcript is kept, unused while it has a human sheet or lyrics; after a failure, Try again makes the sheet over it. |
 | `Transcript and sheet kept: a bug in caracole …` | The sheet over the transcript was made, then caracole hit a bug. | Both are kept. |
 | `Words: failed: no singing heard.` | Less than 10 seconds of singing, so Whisper didn't run, or too few words in it (under 8, or under 20 a minute). Nothing is kept. | Not offered until its audio changes. |
@@ -2012,7 +2012,7 @@ The header shows the library's name. That is `name` in caracole.toml (one line o
 most), or else the name of the library folder.
 
 The tabs are **Library**, [**Songbooks**](#the-songbooks-tab) and [**Sites**](#the-sites-tab).
-Served, there are also **Journal**, which lists your requests, and [**Share**](#the-share-tab).
+Served, there are also **Journal**, which lists your requests, and [**Sync**](#the-sync-tab).
 
 #### The list of songs
 
@@ -2050,7 +2050,7 @@ From top to bottom, a card has:
 2. What needs you: a review's candidates, or where the song stands when caracole takes its audio
    from YouTube.
 3. A tile for each thing to play from, and one for the lyrics.
-4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook…** and, served,
+4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook** and, served,
    **Remove** (the red bin). At its end, a mark for each site: in colour where the site has the song,
    grey where caracole asked and it had nothing, faint where caracole hasn't asked yet; hover or tap
    a mark for which.
@@ -2151,7 +2151,7 @@ plays it inside a longer section counts too.
 #### Select songs for a songbook
 
 Select picks the songs of a songbook. **+ New songbook** in the Songbooks tab turns it on, and so
-does **Add to a songbook…** in a card.
+does **Add to a songbook** in a card.
 
 Tick the songs in the order they go in the songbook. A tap anywhere on a line ticks it, and you
 can search, filter and sort between ticks. Then name the songbook and press **Make songbook**, or
@@ -2190,7 +2190,7 @@ and the day its files were last made (`3 songs · 1 without a sheet · changed 2
 Open one to see its files and its set list. The files are **PDF**, **Phone page**
 (`songbook.html`) and **ChordPro**. In the set list, a song's title opens its sheet. Its chip says
 the key the songbook plays it in. That is its setting there ("G Dorian", "E Minor, capo 2"), or
-else the song's own key. A song with no sheet says why ("No sheet yet", "Not in the logbook"). A
+else the song's own key. A song with no sheet says why ("No sheet yet", "Not in the library"). A
 small guitar after a title opens or downloads the song's Guitar Pro file.
 
 From the folder, the tab changes nothing. It lists the commands that do (`caracole songbook add`,
@@ -2208,8 +2208,8 @@ gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics), Scores (MuseScore) and Audi
 
 | Column | What it counts |
 |---|---|
-| Indexed | The songs in caracole's copy of the site's index, counted as songs, not versions. LaCuerda's count is the songs caracole knows so far, not the site's total. LRCLIB and YouTube have no index. |
-| In your logbook | What caracole keeps from the site for your songs, and the share of your songs that is. |
+| Catalogued | The songs in caracole's copy of the site's catalogue, counted as songs, not versions. LaCuerda's count is the songs caracole knows so far, not the site's total. LRCLIB and YouTube have no catalogue. |
+| In your library | What caracole keeps from the site for your songs, and the share of your songs that is. |
 | Last run | The requests the last nightly run sent, out of the site's budget (for YouTube, yt-dlp runs). Lookups and commands run by hand aren't counted. |
 | Status | **OK**, **Indexing** (the index isn't read whole yet), **Waiting out** (blocked, with until when and why), **Errors** (nothing has worked since the last error) or **Off** (`enabled = false` in caracole.toml, or YouTube without auto-chords). |
 
@@ -2927,8 +2927,8 @@ A site turned off in caracole.toml shows nothing.
 Under the box, a row of marks says what each site found: your songs first, then each site with
 results, by its icon (or UG, GT, LC, MS, HT, GM) and a count, then one quiet mark for the rest ("0
 on 4 more"). Hover a mark for details. An amber mark with a pie cut means caracole has read only
-part of that site's index so far ("7 on LaCuerda · index in part, up to C"). The rest mark's
-tooltip lists every site at 0 and why ("index empty", "turned us back", "off"). On a wide screen
+part of that site's catalogue so far ("7 on LaCuerda · catalogue in part, up to C"). The rest mark's
+tooltip lists every site at 0 and why ("catalogue empty", "turned us back", "off"). On a wide screen
 each site is named in full while the row fits. iReal Pro gets a mark once caracole has read its
 sitemaps or a thread. When nothing is found anywhere, the row is gone.
 
@@ -3009,7 +3009,7 @@ under its line. It goes into wanted.txt under the site's names, and the nightly 
 A LaCuerda-only song is added as `caracole add --lacuerda …`. UG's `misc-…` names belong to no
 one, so request those by name.
 
-A song you removed that the query matches shows as "Removed 2026-10-20" with **Add again**. That
+A song you removed that the query matches shows as "Removed 20 Oct" with **Add again**. That
 writes its line back into wanted.txt (see [caracole remove](#caracole-remove)) and looks it up.
 
 ##### The lookup page
@@ -3126,7 +3126,7 @@ the sheet is chords only ([On the phone](autochords.md#on-the-phone)).
 When a song's own name finds no lyrics (a video's decorated title, a transliterated artist), its
 card can look them up under a name you type. A song with no lyrics found has it open, above
 Transcribe the lyrics: "No lyrics found. Look them up under another name". Any other song has
-"Lyrics under another name…" folded under its foot, to replace the lyrics it has. Ignored songs have
+"Lyrics under another name" folded under its foot, to replace the lyrics it has. Ignored songs have
 none, and neither has a song while a request of it waits or runs.
 
 - Artist and Title are filled in with the name you last asked under, else the song's own. Only
@@ -3257,7 +3257,7 @@ what goes, with Remove it and Keep.
 A request leaves you where you are. The song's line says how it goes. A song new to the library
 gets a "Just requested" line under the search box. From two requests, a list in the corner
 ("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued…" (or "Queued · 2 requests
-ahead…"), then what runs: "Adding to the book…" for a request without Fetch, or a lookup's stage
+ahead…"), then what runs: "Adding to the library…" for a request without Fetch, or a lookup's stage
 ("Finding the song…", "Fetching from UG…", "Making the PDF…", "Fetching lyrics…"). "Waiting for
 the book…" means a nightly run holds the lock until its next pause.
 
@@ -3316,10 +3316,10 @@ the outcome, the reason, a lookup's steps, the time and a next step:
   wait for tonight's run.").
 - **Needs your pick** · **Pick**, which opens `/review?song=ID`. Without candidates it says
   **Open in the library**.
-- **Not on the sites**: "UG has no chords for it", or "Not in UG's index under this name". When a
+- **Not on the sites**: "UG has no chords for it", or "Not in UG's catalogue under this name". When a
   local index has the song elsewhere (a LaCuerda sheet, a gtptabs.com page), **Fetch from there**
   looks it up there. A site that is cooling down, or that was already asked this month, isn't
-  offered. Otherwise it offers **Search the index** (for an unmatched song) or **Ask by name**,
+  offered. Otherwise it offers **Search the catalogue** (for an unmatched song) or **Ask by name**,
   which fills in the request form (`/#q=Artist - Title`).
 - **Not fetched yet** (with why) and **Failed** (with the error): **Try again** queues the same
   commands (`POST /jobs/again`). A removal's Try again asks what goes first.
@@ -4321,7 +4321,7 @@ works alone, and a sync brings the two together.
 
 Every command talks to the `caracole serve` at ADDRESS, such as `http://192.168.1.20:8737`
 (`http://` is assumed if you leave it out). Start that server with `--address 0.0.0.0` so that it
-can be reached ([caracole serve](#caracole-serve)). [The Share tab](#the-share-tab) does the same
+can be reached ([caracole serve](#caracole-serve)). [The Sync tab](#the-sync-tab) does the same
 from a browser, and [phone.md](phone.md) is the short tour of the phone's side.
 
 A sync compares units. Each unit is taken whole or not at all:
@@ -4352,7 +4352,7 @@ Both sides must also name songs by the same rules. A caracole whose rules change
 can spell a song's key otherwise) would see each of the other's songs as one removed and one added.
 So a comparison, a pull, a push and an import between two such caracoles are refused before
 anything changes: "This caracole and the other name songs by different rules: update both to the
-same version, then sync." The Share tab answers it with a 409, and the commands exit 1 (an import,
+same version, then sync." The Sync tab answers it with a 409, and the commands exit 1 (an import,
 2). A caracole older than this check says nothing of its rules and is read as before, so update
 both sides.
 
@@ -4471,7 +4471,7 @@ and choose again.
 
 A unit that changed on either side since the comparison is left, with the reason. That doesn't
 fail the sync (exit 0). The sync then records what the two agree on and the other side's address,
-which the Share tab lists. `--progress` prints the stages (compare, take, give, agree, index),
+which the Sync tab lists. `--progress` prints the stages (compare, take, give, agree, index),
 each unit and a final report as JSON lines for caracole serve; while the take renders the songs
 taken, it says which it is at ("12 of 20 songs").
 
@@ -4506,7 +4506,7 @@ Import refuses a file, before changing anything (exit 2), when the file:
 - is cut short or damaged ("That file can't be read whole (…): export it again.");
 - is this library's own export (`caracole backup` keeps copies to go back to);
 - holds nothing newer than your last sync with its caracole ("Nothing in this file is newer than
-  your sync with horde_logbook on 03/11/26."). Importing the same whole file twice ends this way.
+  your sync with horde_logbook on 3 Nov."). Importing the same whole file twice ends this way.
 
 Otherwise it backs the database up (`…-before-sync.sqlite`) and takes each unit as `peer pull`
 does. A conflict goes by `--choose`, else `--prefer`, else you are asked, else it is left. A song
@@ -4537,7 +4537,7 @@ exits 2 for a file refused or an option it can't take (a `--choose` that names n
 now). It exits 1 when the library changed since the comparison, you answer no to "Go on?",
 overrides.toml or songbooks.toml can't be read, it took nothing for want of a backup, its indexes
 weren't merged, or for a bug. Otherwise it exits 0. A unit left is no failure, as for `peer sync`:
-the Journal says "Shared · 1 change left as it was", as the phone's does, and its Output names the
+the Journal says "Synced · 1 change left as it was", as the phone's does, and its Output names the
 unit and why.
 
 ### Syncing parts, and the indexes
@@ -4557,11 +4557,11 @@ stage). Whichever side read a site more recently gives that index to the other:
   `caracole peer import`. The sync waits up to ten minutes for it. The other side must run this
   version of caracole or a later one.
 
-If neither side is newer, nothing is sent ("no index is newer on either side"). If the other
+If neither side is newer, nothing is sent ("no site catalogue is newer on either side"). If the other
 side's database is of another schema, no index goes either way, since its merge would refuse the
-file once downloaded: the stage says which side to update ("The indexes there are of a newer
-caracole: update this one to take them"), and so do the Sync sheet's **Site indexes** line, its
-summary once the sync is over, the Journal's outcome after what it shared, and the phone's Sync on
+file once downloaded: the stage says which side to update ("The site catalogues there are of a newer
+caracole: update this one to take them"), and so do the Sync sheet's **Site catalogues** line, its
+summary once the sync is over, the Journal's outcome after what it synced, and the phone's Sync on
 Wi-Fi line. The units still sync. If the stage fails, the sync says why and exits 1, and the units stay
 synced.
 
@@ -4569,10 +4569,10 @@ The copies of an index being taken, given or merged live in `cache_dir/peer/` an
 done. A copy left by a sync or import that was killed is deleted an hour later, when the next
 `peer sync` or `peer import` starts, or when caracole serve is next asked for its indexes.
 
-### The Share tab
+### The Sync tab
 
-The library page from `caracole serve` has a **Share** tab, the last one, with three panels:
-**Sync with a server**, **Export** and **Import a file**. Each opens the same sheet as the phone's
+The library page from `caracole serve` has a **Sync** tab, the last one, with three panels:
+**Sync with a computer**, **Export** and **Import a file**. Each opens the same sheet as the phone's
 sync button.
 
 To sync, type the other server's address. The last one you used is filled in. **Sync** opens the
@@ -4580,14 +4580,14 @@ sheet:
 
 1. It compares first, changing nothing. An address nothing answers at is said there ("No answer
    at http://…"), with **Compare again**. Otherwise it shows three ticked parts: **Library**, **Songbooks**
-   and **Site indexes**. Each says what waits in it. The top counts ↓ to take, ↑ to give and ⚠
+   and **Site catalogues**. Each says what waits in it. The top counts ↓ to take, ↑ to give and ⚠
    changed on both.
 2. Changes made on one side only go through by themselves. A song or songbook changed on both
    sides gets a card that shows how the versions differ. Pick **This computer** or the other
    side's name. Tick **Same for the other N** first to answer the rest the same way. There is no
    skip: **Cancel** ends the sync with nothing taken or given.
 3. A summary lists what was taken and given, whose version each conflict kept, and what each
-   index brought: its new tabs ("+231 new tabs · 1,503,236 in all"), "up to date", or "all new
+   catalogue brought: its new tabs ("+231 new tabs · 1,503,236 in all"), "up to date", or "all new
    here" for a site this side had none of.
 
 The sync runs as a request in the Journal. Behind it is
@@ -4597,7 +4597,7 @@ comparison that is past. Its Output names each unit left and why, as the phone's
 If the libraries changed after the comparison, Sync is refused and the sheet compares again,
 keeping your choices.
 
-**Export** shows each part's size. Library and Songbooks are ticked. Site indexes is not, because
+**Export** shows each part's size. Library and Songbooks are ticked. Site catalogues is not, because
 it is big. The browser saves `<library name>-dd-mm-yy.caracole`
 ([Export and import](#export-and-import-peer-export-peer-import)). The server sends the file once,
 so export again for another copy.

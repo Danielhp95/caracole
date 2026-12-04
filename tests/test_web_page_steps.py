@@ -80,14 +80,14 @@ AFTER_THE_SHEET = [stage("lyrics", "done", "found"), stage("ug", "running"), sta
                    stage("songbooks", "running"), stage("songbooks", "skipped", "in no songbook")]
 # A song Ultimate Guitar has: its sheet from there; the test holds it while the sheet is asked for, then while the
 # lyrics are.
-FROM_UG = [stage("song", "running"), stage("song", "done", "in the book"), stage("match", "running"),
+FROM_UG = [stage("song", "running"), stage("song", "done", "in the library"), stage("match", "running"),
            stage("match", "done", "matched to it"), stage("sheet", "running"),
            stage("sheet", "running", SHEET_FROM["ug"]), HOLD, kept_from("ug"),
            stage("sheet", "done", "tab 1 from Ultimate Guitar"), stage("pdf", "running"), stage("pdf", "done", "made"),
            stage("lyrics", "running"), HOLD, *AFTER_THE_SHEET]
 # A song Ultimate Guitar's index lacks, whose sheet LaCuerda fails to give: held while LaCuerda is asked.
 LACUERDA_FAILS = "LaCuerda failed (lacuerda: 503: https://acordes.lacuerda.net/x: HTTP 503); the nightly run tries again"
-NOT_ON_UG = [stage("song", "running"), stage("song", "done", "in the book"), stage("match", "running"),
+NOT_ON_UG = [stage("song", "running"), stage("song", "done", "in the library"), stage("match", "running"),
              not_matched, stage("match", "done", MATCH_NOT_FOUND), stage("sheet", "running"),
              stage("sheet", "running", SHEET_FROM["lacuerda"]), HOLD, stage("sheet", "failed", LACUERDA_FAILS),
              stage("pdf", "running"), stage("pdf", "skipped", "no sheet yet"), stage("lyrics", "running"),
@@ -100,10 +100,10 @@ NOT_ON_UG = [stage("song", "running"), stage("song", "done", "in the book"), sta
 LYRICS = NOT_ON_UG.index(stage("lyrics", "running")) + 1
 NOT_ON_UG_HELD = [*NOT_ON_UG[:LYRICS], HOLD, *NOT_ON_UG[LYRICS:]]
 
-# A song whose lookup waits for the book (a nightly run holds caracole's lock, get.py's words) until the test lets it
+# A song whose lookup waits for the library (a nightly run holds caracole's lock, get.py's words) until the test lets it
 # go on; then FROM_UG's, held as it asks Ultimate Guitar for the sheet.
 WAITS_FOR_THE_BOOK = [stage("song", "running"),
-                      stage("song", "running", "waiting for the book (pid 42: run); a fetch goes first at its next "
+                      stage("song", "running", "waiting for the library (pid 42: run); a fetch goes first at its next "
                                                "pause"), HOLD, *FROM_UG[1:]]
 
 
@@ -365,7 +365,7 @@ def test_a_lookup_that_ends_otherwise_keeps_its_bar_frozen_under_its_line(cfg, l
         assert page.js(f"document.querySelector('{line} .step-list').getAttribute('aria-label')") == "Steps"
         # Each step a line, what it found beside it; over, those skipped fold into one last line.
         assert page.js(steps_of(line)) == [
-            ["done", "✓", "Song", "in the book"], ["plain", "✓", "Match · not on UG", ""],
+            ["done", "✓", "Song", "in the library"], ["plain", "✓", "Match · not on UG", ""],
             ["failed", "!", "Sheet · LaCuerda", LACUERDA_FAILS], ["done", "✓", "Lyrics", "found"],
             ["failed", "!", "Extras", "asked already, for the sheet: " + LACUERDA_FAILS],
             ["skipped-all", "–", "Skipped: PDF, Songbooks", ""]]
@@ -403,7 +403,7 @@ def test_on_a_laptop_the_selected_lines_steps_are_listed_in_the_pane(cfg, live, 
         assert page.wait("Boolean(document.querySelector('#card-pane .song-card'))")
         assert page.js(shown("#card-pane", ".step-list")) is True
         assert page.js(steps_of("#card-pane")) == [
-            ["done", "✓", "Song", "in the book"], ["plain", "✓", "Match · not on UG", ""],
+            ["done", "✓", "Song", "in the library"], ["plain", "✓", "Match · not on UG", ""],
             ["failed", "!", "Sheet · LaCuerda", LACUERDA_FAILS], ["done", "✓", "Lyrics", "found"],
             ["failed", "!", "Extras", "asked already, for the sheet: " + LACUERDA_FAILS],
             ["skipped-all", "–", "Skipped: PDF, Songbooks", ""]]
@@ -428,7 +428,7 @@ def test_the_open_cards_list_follows_a_running_lookup_and_folds_away_once_ready(
         # Asking Ultimate Guitar for the sheet: the list says the step that runs, those before it ticked with what
         # they found, those to come waiting; the bar stays on the line's row, over the list.
         wait_for(page, steps_of(line), [
-            ["done", "✓", "Song", "in the book"], ["done", "✓", "Match · Ultimate Guitar", "matched to it"],
+            ["done", "✓", "Song", "in the library"], ["done", "✓", "Match · Ultimate Guitar", "matched to it"],
             ["running", "◐", "Sheet · Ultimate Guitar", ""], ["waiting", "○", "PDF", ""], ["waiting", "○", "Lyrics", ""],
             ["waiting", "○", "Extras", ""], ["waiting", "○", "Songbooks", ""]])
         current = f"[...document.querySelectorAll('{line} .step-list > [aria-current]')]"
@@ -461,12 +461,12 @@ def test_a_lookup_waiting_for_the_book_says_so_on_its_bar(cfg, live, tmp_path):
         page.open(base)
         page.click(cards.name_of(line))  # its card open, which lists the steps as the bar draws them
         page.click(f"{line} .line-action form.fetch button")
-        # A nightly run holds the book: the bar says so in place of the step's name, its place kept, and the step in
+        # A nightly run holds the library: the bar says so in place of the step's name, its place kept, and the step in
         # hand drawn waiting, unlit and steady, as nothing moves.
         wait_for(page, bar_of(line), ["waiting"] * 7)
-        wait_for(page, words_of(line), ["Waiting for the book", " · 1 of 7"])
+        wait_for(page, words_of(line), ["Waiting for the library", " · 1 of 7"])
         p = f"document.querySelector('{line} .progress')"
-        assert page.js(f"{p}.textContent") == "Waiting for the book · 1 of 7"  # what a screen reader hears
+        assert page.js(f"{p}.textContent") == "Waiting for the library · 1 of 7"  # what a screen reader hears
         song = f"getComputedStyle(document.querySelector('{line} .seg'))"
         assert page.js(f"{song}.animationName") == "none"
         assert page.js(f"{song}.backgroundColor") != page.js(ACCENT)
@@ -474,7 +474,7 @@ def test_a_lookup_waiting_for_the_book_says_so_on_its_bar(cfg, live, tmp_path):
         wait_for(page, f"{steps_of(line)}[0]", ["waiting", "○", "Song", ""])
         assert page.js(f"document.querySelector('{line} .step-list > [aria-current]')") is None
         runner.go()
-        # The book its own: the song found, the sheet asked of Ultimate Guitar, the step's name again.
+        # The library its own: the song found, the sheet asked of Ultimate Guitar, the step's name again.
         wait_for(page, bar_of(line), ["done", "done", "running", "waiting", "waiting", "waiting", "waiting"])
         wait_for(page, words_of(line), ["Sheet · Ultimate Guitar", " · 3 of 7"])
         wait_for(page, f"{steps_of(line)}[2]", ["running", "◐", "Sheet · Ultimate Guitar", ""])

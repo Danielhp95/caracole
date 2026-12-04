@@ -53,7 +53,7 @@ class FakeGet:
         try:
             stage("song", "running")
             sync_wanted(conn, self.cfg.wanted_file, datetime.now(UTC))
-            stage("song", "done", "in the book")
+            stage("song", "done", "in the library")
             stage("sheet", "running")
             time.sleep(0.3)  # long enough for the page to show it
             song = find_song(conn, override_key(f"{args[-2]} - {args[-1]}"))
@@ -543,7 +543,7 @@ OFFERS = ("((a) => { const more = a.querySelector('.line-more'); more.click(); "
 
 
 def test_a_song_get_it_brought_offers_no_songbook_until_the_page_is_loaded_again(cfg, live, browser):
-    # Select knows the songs the page was loaded with: on a song Get it brought, Add to a songbook… would do nothing,
+    # Select knows the songs the page was loaded with: on a song Get it brought, Add to a songbook would do nothing,
     # so its lines leave it out until the page is loaded again; a song of yours among the results has it.
     base, queue, _ = live
     sites(cfg, **WONDERWALL)
@@ -556,15 +556,15 @@ def test_a_song_get_it_brought_offers_no_songbook_until_the_page_is_loaded_again
     assert browser.wait("!!document.querySelector('#results .progress')")
     assert browser.wait(f"{line}.querySelector('.progress').dataset.tone === 'ready'", timeout=20)
     assert browser.wait(f"{line}.querySelector('.line-plays .play-sheet') !== null")  # the song's line now
-    assert "Add to a songbook…" not in browser.js(f"{OFFERS}({line})")
+    assert "Add to a songbook" not in browser.js(f"{OFFERS}({line})")
     oasis = ("[...document.querySelectorAll('#results section.artist')].find((g) => "
              "g.querySelector('.artist-name').textContent === 'Oasis').querySelector('article.line')")
-    assert "Add to a songbook…" in browser.js(f"{OFFERS}({oasis})")
+    assert "Add to a songbook" in browser.js(f"{OFFERS}({oasis})")
     browser.js("document.getElementById('q').focus()")
     browser.press("Escape")  # in the box: its line under the bar, as the new song's
     assert browser.wait("!document.getElementById('requested').hidden && "
                         "document.querySelector('#requested article h3').textContent === 'Wonderwall'")
-    assert "Add to a songbook…" not in browser.js(f"{OFFERS}(document.querySelector('#requested article'))")
+    assert "Add to a songbook" not in browser.js(f"{OFFERS}(document.querySelector('#requested article'))")
 
 
 def test_a_newer_answer_keeps_the_line_whose_request_runs_and_its_request_line(cfg, live, browser):
@@ -649,7 +649,8 @@ def test_a_removed_song_shows_among_the_results_and_add_again_brings_it_back(cfg
     assert browser.wait(f"{answer_to('radiohead')} && !!document.querySelector('#results .removed-hit')")
     assert browser.js(LINES) == [["Radiohead", [["Creep", ""], ["Karma Police", "ug"]]]]  # its artist's group
     line = "#results .removed-hit"
-    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == "Removed 20/10/26"
+    assert browser.js(f"document.querySelector('{line} .line-status').textContent") == (
+        "Removed 20 Oct" + ("" if datetime.now().year == 2026 else " 2026"))
     assert browser.js(f"document.querySelector('{line} .line-action button.line-fetch').getAttribute('aria-label')"
                       ) == "Add Radiohead - Creep again"  # the download glyph, named for what it does
     browser.press("Enter")  # never what Enter acts on: it moves to the first result, and asks for nothing
@@ -766,7 +767,7 @@ def test_a_song_of_yours_keeps_its_buttons_and_a_removed_songs_name_asks_for_not
 
 # What each line of the results looks like, read from the page: whether it is a song you have, its name's colour and
 # weight against the page's own (--text, --muted), the wash behind it and the edge (--accent at --have-tint), and the
-# width of its "In your logbook" pill, which a song you have shows to a screen reader alone.
+# width of its "In your library" pill, which a song you have shows to a screen reader alone.
 HAVE = """
 (() => {
   const probe = (css) => { const p = document.createElement('i'); p.style.cssText = css; document.body.appendChild(p);
@@ -1253,7 +1254,7 @@ def test_a_query_that_finds_nothing_is_one_line_under_a_quiet_band_its_request_w
     search(browser, "lynrd")
     assert browser.wait(f"{answer_to('lynrd')} && !!document.querySelector('{NOTHING}')")
     # Its band says so in words, and its line has no marks of its own.
-    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the sites' indexes", "query": "lynrd",
+    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the site catalogues", "query": "lynrd",
                                 "request": ["Request", "Request “lynrd” by name"], "marks": 0}
     # A line of the list's, in the groups' box where an artist's band would be; no result of the sites.
     assert browser.js(f"document.querySelector('{NOTHING}').parentElement.matches('#results .groups')")
@@ -1266,7 +1267,7 @@ def test_a_query_that_finds_nothing_is_one_line_under_a_quiet_band_its_request_w
     assert browser.js("document.getElementById('request-box').checkVisibility()") is False
     assert browser.js(BACK) is True and browser.js(BACK_ROW) is False
     # No row, so the words say the block: a screen reader hears it, as the rest's mark would have said it.
-    assert browser.js(STATUS) == "Nothing in your songs or the sites' indexes · MuseScore turned us back"
+    assert browser.js(STATUS) == "Nothing in your songs or the site catalogues · MuseScore turned us back"
     assert browser.js(WORDS_SHOWN) is False
     assert browser.js(NO_SEARCHED_LINE)
     assert browser.js(OLD_NOTES) == 0 and browser.js("document.querySelector('#results .did-you-mean')") is None
@@ -1310,7 +1311,7 @@ def test_a_query_that_finds_nothing_says_where_it_looked_and_request_is_the_one_
         search(page, "zzzqqq")
         assert page.wait(f"{answer_to('zzzqqq')} && !!document.querySelector('{NOTHING}')")
         assert page.js(f"document.querySelector('{NOTHING} > h2').textContent") == \
-            "Nothing for “zzzqqq” in your songs or the sites' indexes"
+            "Nothing for “zzzqqq” in your songs or the site catalogues"
         title = page.js(f"(() => {{ const h = document.querySelector('{NOTHING} article h3'), s = getComputedStyle(h);"
                         " return [h.textContent, s.fontStyle, s.color]; })()")
         assert title == ["zzzqqq", "normal", css_colour(page, "var(--text)")]
@@ -1339,7 +1340,7 @@ def test_nothing_on_the_sites_but_a_song_of_yours_says_the_sites_indexes_alone(c
     into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && !!document.querySelector('{NOTHING}')")
     assert browser.js(f"document.querySelector('{NOTHING} > h2').textContent") == \
-        "Nothing for “creep” in the sites' indexes"
+        "Nothing for “creep” in the site catalogues"
 
 
 def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_dont_reach(cfg, live, browser):
@@ -1396,22 +1397,22 @@ def test_what_each_site_found_is_its_mark_and_count_under_the_box_and_no_line_un
     # Each mark's name, for a screen reader: its count on its site, and how far its index has got; its detail in its
     # tooltip, after the name, and its description.
     words = browser.js(COUNT_WORDS)
-    assert [w[0] for w in words[:2]] == ["1 of your songs", "5 on gametabs.net · index in part, 2 of 7 games"]
+    assert [w[0] for w in words[:2]] == ["1 of your songs", "5 on gametabs.net · catalogue in part, 2 of 7 games"]
     assert words[0] == ["1 of your songs", "1 of your songs", None]
     assert words[1][1:] == [
-        "5 on gametabs.net · index in part, 2 of 7 games\ngametabs.net's game pages are being read: 2 of 7 so far; "
+        "5 on gametabs.net · catalogue in part, 2 of 7 games\ngametabs.net's game pages are being read: 2 of 7 so far; "
         "caracole gametabs --index reads the rest.",
         "gametabs.net's game pages are being read: 2 of 7 so far; caracole gametabs --index reads the rest."]
     # The rest: the sites at 0 in that order, a blocked one's among them, named for a screen reader, each one's count
     # and state in its tooltip.
     rest = browser.js(COUNT_MARKS)[-1]
     assert rest[1:4] == ["0", "0 on 5 more",
-                         "0 on 5 more: Ultimate Guitar; gtptabs.com · index empty; LaCuerda · index in part, up to C; "
-                         "MuseScore · turned us back; harptabs.com · index in part, 2 of 3 artists"]
+                         "0 on 5 more: Ultimate Guitar; gtptabs.com · catalogue empty; LaCuerda · catalogue in part, up to C; "
+                         "MuseScore · turned us back; harptabs.com · catalogue in part, 2 of 3 artists"]
     assert [lines[0] for lines in tooltip(rest[4])] == [
-        "0 on Ultimate Guitar", "0 on gtptabs.com · index empty", "0 on LaCuerda · index in part, up to C",
-        "0 on MuseScore · turned us back", "0 on harptabs.com · index in part, 2 of 3 artists"]
-    assert tooltip(rest[4])[3][1] == "MuseScore turned us back: its index is empty."  # each one's detail too
+        "0 on Ultimate Guitar", "0 on gtptabs.com · catalogue empty", "0 on LaCuerda · catalogue in part, up to C",
+        "0 on MuseScore · turned us back", "0 on harptabs.com · catalogue in part, 2 of 3 artists"]
+    assert tooltip(rest[4])[3][1] == "MuseScore turned us back: its catalogue is empty."  # each one's detail too
     assert tooltip(rest[4])[4][1] == ("harptabs.com's artist pages are being read: 2 of 3 artists so far; caracole "
                                       "harptabs --index reads the rest.")
     assert browser.js("document.getElementById('bar-counts').getAttribute('aria-label')") == "Found"
@@ -1528,12 +1529,12 @@ def test_the_row_shows_yours_then_the_sites_that_found_some_then_the_rest_in_one
     assert rest[1] == "0" and rest[2] == "0 on 4 more"
     # Each one's state in its words for a screen reader, in the order caracole searches them; its count, state and
     # detail in its tooltip.
-    assert rest[3] == ("0 on 4 more: LaCuerda · index in part, up to C; MuseScore · turned us back; harptabs.com · "
-                       "index empty; gametabs.net · index empty")
+    assert rest[3] == ("0 on 4 more: LaCuerda · catalogue in part, up to C; MuseScore · turned us back; harptabs.com · "
+                       "catalogue empty; gametabs.net · catalogue empty")
     assert [lines[0] for lines in tooltip(rest[4])] == [
-        "0 on LaCuerda · index in part, up to C", "0 on MuseScore · turned us back", "0 on harptabs.com · index empty",
-        "0 on gametabs.net · index empty"]
-    assert tooltip(rest[4])[1][1] == "MuseScore turned us back: its index is empty."
+        "0 on LaCuerda · catalogue in part, up to C", "0 on MuseScore · turned us back", "0 on harptabs.com · catalogue empty",
+        "0 on gametabs.net · catalogue empty"]
+    assert tooltip(rest[4])[1][1] == "MuseScore turned us back: its catalogue is empty."
     assert "1 artist so far, with #, A–C read whole" in tooltip(rest[4])[0][1]
     # The words the box is described by say the block too.
     words = STATUS if where == "library" else LOOKUP_STATUS
@@ -1563,7 +1564,7 @@ def test_a_search_whose_every_count_is_0_has_no_count_row(cfg, live, phone, wher
     assert phone.js(COUNTS) == [] and phone.js(NO_ROW)
     # In words, a screen reader's alone, for the line the box is described by: MuseScore's block too, which no mark
     # says now.
-    assert phone.js(status) == "Nothing in your songs or the sites' indexes · MuseScore turned us back"
+    assert phone.js(status) == "Nothing in your songs or the site catalogues · MuseScore turned us back"
     shown = WORDS_SHOWN if where == "library" else LOOKUP_WORDS_SHOWN
     assert phone.js(shown) is False
 
@@ -1580,12 +1581,12 @@ def test_a_site_turned_off_or_empty_is_named_in_the_rest(cfg, live, browser):
     marks = browser.js(COUNT_MARKS)
     assert [m[0] for m in marks] == ["library", "ug", "rest"]  # none of yours: your mark at 0
     assert marks[0][1] == "0" and marks[-1][2] == "0 on 5 more"
-    assert marks[-1][3] == ("0 on 5 more: gtptabs.com · index empty; LaCuerda · index empty; MuseScore · index "
-                            "empty; harptabs.com · index empty; gametabs.net: off")
+    assert marks[-1][3] == ("0 on 5 more: gtptabs.com · catalogue empty; LaCuerda · catalogue empty; MuseScore · catalogue "
+                            "empty; harptabs.com · catalogue empty; gametabs.net: off")
     assert tooltip(marks[-1][4])[-1] == ["gametabs.net: off", "gametabs.net is off in caracole.toml."]
     assert [lines[0] for lines in tooltip(marks[-1][4])[:-1]] == [
-        "0 on gtptabs.com · index empty", "0 on LaCuerda · index empty", "0 on MuseScore · index empty",
-        "0 on harptabs.com · index empty"]
+        "0 on gtptabs.com · catalogue empty", "0 on LaCuerda · catalogue empty", "0 on MuseScore · catalogue empty",
+        "0 on harptabs.com · catalogue empty"]
     # A site turned off is the owner's own choice: the rest's words say it, the words under the box don't.
     assert browser.js(STATUS) == "1 on Ultimate Guitar"
 
@@ -1684,7 +1685,7 @@ def test_a_typo_is_an_artist_band_first_whose_row_lists_their_songs_then_the_mis
     their = "#results section.meant .their-songs"
     assert browser.js(f"document.querySelector('{their}').textContent") == "Their 5 songs on UG›"
     assert browser.js(f"document.querySelector('{their} [aria-hidden=true]').textContent") == "›"
-    assert browser.js(STATUS) == "Nothing in your songs or the sites' indexes · did you mean Lynyrd Skynyrd?"
+    assert browser.js(STATUS) == "Nothing in your songs or the site catalogues · did you mean Lynyrd Skynyrd?"
     assert browser.js(DID_YOU_MEAN) is None and browser.js(HITS) == 0 and browser.js(BACK_ROW) is False
     searched = len(asked)
     browser.click(their)  # their songs, in their band, as an artist's are
@@ -1721,12 +1722,12 @@ def test_the_lookup_page_shows_the_same_band_and_line(cfg, live, browser):
     sites(cfg, ug=[("radiohead", "creep", 4)])
     browser.open(base + "lookup?q=lynrd")
     assert browser.wait(f"!!document.querySelector('{NOTHING}')")
-    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the sites' indexes", "query": "lynrd",
+    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the site catalogues", "query": "lynrd",
                                 "request": ["Look up", "Look up “lynrd” by name"], "marks": 0}
     assert browser.js(f"document.querySelector('{NOTHING} article').matches('.row:not(.hit)')")
     # As the library page's: every count 0, no row of marks under its box at all, and the words a screen reader's.
     assert browser.js(COUNTS) == [] and browser.js(NO_ROW)
-    assert browser.js(LOOKUP_STATUS) == "Nothing in your songs or the sites' indexes"
+    assert browser.js(LOOKUP_STATUS) == "Nothing in your songs or the site catalogues"
     assert browser.js(LOOKUP_WORDS_SHOWN) is False
     assert browser.js(NO_SEARCHED_LINE)
     assert browser.js("document.getElementById('by-name-box').checkVisibility()") is False  # one Look up
@@ -1752,10 +1753,10 @@ def test_the_lookup_page_says_what_each_site_found_as_the_library_page_does(cfg,
     browser.open(base + "lookup?q=hollow%20knight")
     assert browser.wait(f"{HITS} >= 1 && {COUNTS_SHOWN}")
     assert browser.js(COUNTS) == [["library", "done", 1], ["gametabs", "partial", 5], ["rest", None, 0]]
-    assert [w[0] for w in browser.js(COUNT_WORDS)][1] == "5 on gametabs.net · index in part, 2 of 7 games"
+    assert [w[0] for w in browser.js(COUNT_WORDS)][1] == "5 on gametabs.net · catalogue in part, 2 of 7 games"
     assert browser.js(COUNT_MARKS)[-1][3] == (
-        "0 on 5 more: Ultimate Guitar; gtptabs.com · index empty; LaCuerda · index in part, up to C; MuseScore · "
-        "turned us back; harptabs.com · index in part, 2 of 3 artists")
+        "0 on 5 more: Ultimate Guitar; gtptabs.com · catalogue empty; LaCuerda · catalogue in part, up to C; MuseScore · "
+        "turned us back; harptabs.com · catalogue in part, 2 of 3 artists")
     place = browser.js("(() => { const c = document.getElementById('bar-counts').getBoundingClientRect(); return "
                        "[document.querySelector('.search').contains(document.getElementById('bar-counts')), "
                        "c.top >= document.getElementById('q').getBoundingClientRect().bottom, "
@@ -1810,7 +1811,7 @@ def test_a_title_spelled_close_is_a_line_in_its_artists_band_whose_get_it_looks_
     assert browser.js(LINES) == [["Eagles", [["Hotel California", "ug"]]]]
     assert browser.js("[...document.querySelectorAll('#results .groups > section')].map((s) => s.className)") == [
         "artist meant", "nothing"]
-    assert browser.js(STATUS) == "Nothing in your songs or the sites' indexes · did you mean Hotel California by Eagles?"
+    assert browser.js(STATUS) == "Nothing in your songs or the site catalogues · did you mean Hotel California by Eagles?"
     assert browser.js(f"document.querySelector('{MEANT_LINE} .line-facts').textContent") == "chords ×6"
     assert browser.js(f"document.querySelector('{MEANT_LINE} .line-action button.line-fetch').getAttribute("
                       "'aria-label')") == "Fetch Eagles - Hotel California from UG"
@@ -1848,7 +1849,7 @@ def test_a_title_spelled_close_that_you_have_is_your_own_line_in_its_band(cfg, l
                       ".getAttribute('href')").endswith("sheet.pdf")
     # Your song is among the results: the words say it first, as the marks do.
     assert browser.js(STATUS) == (
-        "1 of your songs · nothing in the sites' indexes · did you mean Hotel California by Eagles?")
+        "1 of your songs · nothing in the site catalogues · did you mean Hotel California by Eagles?")
     assert browser.js(COUNTS) == [["library", "done", 1], ["rest", None, 0]]  # yours: the row, the sites at 0
     assert queue.snapshot() == []
 
@@ -1859,14 +1860,14 @@ def test_the_lookup_page_suggests_a_title_as_a_row_whose_get_it_looks_it_up(cfg,
     browser.open(base + "lookup?q=hotl%20califronia")
     assert browser.wait("!!document.querySelector('#results .did-you-mean .hit')")
     assert browser.js("[...document.querySelectorAll('#results h2.group')].map(h => h.textContent)") == [
-        "Did you mean", "Nothing for “hotl califronia” in your songs or the sites' indexes"]
+        "Did you mean", "Nothing for “hotl califronia” in your songs or the site catalogues"]
     row = "#results .did-you-mean .hit"
     assert browser.js(f"[document.querySelector('{row} .row-title').textContent, document.querySelector('{row} "
                       f".row-artist').textContent, document.querySelector('{row} .source').dataset.source, "
                       f"document.querySelector('{row} .row-action button').textContent]") == [
         "Hotel California", "Eagles", "ug", "Fetch"]
     assert browser.js(LOOKUP_STATUS) == (
-        "Nothing in your songs or the sites' indexes · did you mean Hotel California by Eagles?")
+        "Nothing in your songs or the site catalogues · did you mean Hotel California by Eagles?")
     assert browser.js(LOOKUP_WORDS_SHOWN) is False and browser.js(NO_ROW)  # a suggestion is no count of a site's
     browser.click(f"{row} .row-action button")
     args = posted(queue)

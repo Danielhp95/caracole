@@ -734,7 +734,7 @@ def _import_records(corpus: FileCorpus) -> list[dict]:
         f = peer_file.read_file(path, name=member)
         with peer_file.FileSource(f, lib.conn, lib.cfg.library_dir) as source:
             try:
-                compared = peer_file.compare_file(lib.conn, lib.overrides(), lib.books(), f, source)
+                compared = peer_file.compare_file(lib.conn, lib.overrides(), lib.books(), f, source, NOW)
             except peer_file.FileError as e:
                 records.append({"fn": "import", "case": case, "here": here, "id": given["id"], "kv": kv,
                                 "file": f"files/{given['file']}.caracole", "parts": parts, "choices": choices,
@@ -857,7 +857,7 @@ def test_the_vectors_show_what_each_case_says(made):
     rest = imports["the songbooks agreed on since the file was made are left out, and the rest of it taken"]
     assert "songbook/campfire" not in rest["scoped"] and CREEP in rest["taken"]
     assert imports["every unit agreed on since the file was made: nothing left to take, refused as no newer"] == {
-        "error": peer_file.OLDER.format(name="Desk", day="03/11/26")}
+        "error": peer_file.OLDER.format(name="Desk", day="3 Nov")}
     kept, taken, unanswered = (imports[case] for case in (
         "a conflict kept here is remembered, and the file's kept answer read with its sides swapped",
         "the same conflict taken from the file", "a conflict left unanswered is left, and nothing of it remembered"))

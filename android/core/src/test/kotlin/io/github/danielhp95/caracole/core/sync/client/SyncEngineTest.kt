@@ -524,7 +524,7 @@ class SyncEngineTest {
         val outcome = apply(engine.compare(computer.address.toString()))
 
         assertEquals("failed", ended()["index"])
-        assertEquals("1 page read here kept for the next share · ${computer.address} answered 409: " +
+        assertEquals("1 page read here kept for the next sync · ${computer.address} answered 409: " +
                          "The index export was exported at schema version 16, and this caracole's database is at 15.",
                      stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted())
@@ -547,7 +547,7 @@ class SyncEngineTest {
             FakeComputer.json(exchange, 404, FakeComputer.obj("error" to JsonPrimitive("Not found")))
         }
         apply(engine.compare(computer.address.toString()))
-        assertEquals("1 page read here kept for the next share · ${computer.address} takes no index " +
+        assertEquals("1 page read here kept for the next sync · ${computer.address} takes no catalogue " +
                          "pages: its caracole may be older than the app.", stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted())
     }
@@ -560,7 +560,7 @@ class SyncEngineTest {
         val outcome = apply(engine.compare(computer.address.toString()))
 
         assertEquals("failed", ended()["index"])
-        assertEquals("1 page read here kept for the next share · ${computer.address} didn't merge it: its " +
+        assertEquals("1 page read here kept for the next sync · ${computer.address} didn't merge it: its " +
                          "Journal entry 1 ended failed.", stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted(), "never merged there: kept here")
         assertNull(held())
@@ -585,7 +585,7 @@ class SyncEngineTest {
         apply(waiting.compare(computer.address.toString()), on = waiting)
 
         assertEquals("failed", ended()["index"])
-        assertEquals("1 page read here kept for the next share · ${computer.address} hasn't merged it yet: its " +
+        assertEquals("1 page read here kept for the next sync · ${computer.address} hasn't merged it yet: its " +
                          "Journal entry 1 goes on.", stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted())
         assertNull(held(), "nothing of the computer's held")
@@ -825,7 +825,7 @@ class SyncEngineTest {
         val refused = assertFailsWith<io.github.danielhp95.caracole.core.sync.SameCaracole> {
             engine.compare(computer.address.toString())
         }
-        assertEquals("The scribe at ${computer.address} is this one (same id, $phoneId): its database is a " +
+        assertEquals("The caracole at ${computer.address} is this one (same id, $phoneId): its database is a " +
                      "copy of ours. Give one a new id: caracole peer new-id.", refused.message)
     }
 
@@ -1180,22 +1180,22 @@ class SyncEngineTest {
         val said = stages.filter { it.first == "index" && it.second == "running" }.map { it.third }
         val bytes = export.length()
         // Each step's words as the stage's detail, one "…" at their end left off: its line puts its own after them
-        // (Status.stageLine, "Updating the indexes · Tidying the database…").
-        val steps = listOf("gtptabs, musescore", "The computer is copying its indexes",
-                           "Downloading the computer's indexes · ${CataloguesSizes.of(0, bytes)}",
-                           "Comparing with the phone's index",
+        // (Status.stageLine, "Updating the site catalogues · Tidying the database…").
+        val steps = listOf("gtptabs, musescore", "The computer is copying its catalogues",
+                           "Downloading the computer's catalogues · ${CataloguesSizes.of(0, bytes)}",
+                           "Comparing with the phone's catalogues",
                            "Importing · gtptabs.com", "Importing · MuseScore", "Tidying the database")
         var at = 0
         for (line in said) if (at < steps.size && line == steps[at]) at++
         assertEquals(steps.size, at, said.joinToString("\n"))
         assertTrue(said.none { it.endsWith("…") }, said.joinToString("\n"))
-        assertTrue(said.any { it == "Downloading the computer's indexes · ${CataloguesSizes.of(bytes, bytes)}" },
+        assertTrue(said.any { it == "Downloading the computer's catalogues · ${CataloguesSizes.of(bytes, bytes)}" },
                    said.joinToString("\n"))
         assertEquals("0.0 of 0.1 MB", CataloguesSizes.of(0, 100_000))
         // An answer of no Content-Length: the bytes come so far, no total, no 0.1 MB floor.
-        assertEquals("Downloading the computer's indexes · 0.0 MB so far", SyncEngine.downloading(40_000, -1))
-        assertEquals("Downloading the computer's indexes · 3.4 MB so far", SyncEngine.downloading(3_400_000, -1))
-        assertEquals("Downloading the computer's indexes · 120 MB so far", SyncEngine.downloading(120_000_000, -1))
+        assertEquals("Downloading the computer's catalogues · 0.0 MB so far", SyncEngine.downloading(40_000, -1))
+        assertEquals("Downloading the computer's catalogues · 3.4 MB so far", SyncEngine.downloading(3_400_000, -1))
+        assertEquals("Downloading the computer's catalogues · 120 MB so far", SyncEngine.downloading(120_000_000, -1))
         assertEquals("merged gtptabs, musescore", stages.last { it.first == "index" }.third)
     }
 

@@ -77,7 +77,7 @@ class FakeTranscribe:
 
         emit(PROGRESS_PREFIX + json.dumps({"song": {"id": self.song.id, "display": self.song.display}}))
         if args[0] == "youtube":
-            for name, detail in (("song", "in the book"), ("audio", "downloaded")):
+            for name, detail in (("song", "in the library"), ("audio", "downloaded")):
                 stage(name, "running")
                 stage(name, "done", detail)
             self._in_the_book(lambda conn, song: update_song(conn, song.id, lyrics_status="missing",
@@ -93,7 +93,7 @@ class FakeTranscribe:
                 for said in self.vocals_said:
                     stage(name, "running", said)
                     self.vocals_go.acquire(timeout=30)
-            stage(name, "done", "in the book" if name == "song" else "sung from 9.3 s, 4 stretches")
+            stage(name, "done", "in the library" if name == "song" else "sung from 9.3 s, 4 stretches")
         stage("words", "running")
         for said in self.words_said:
             stage("words", "running", said)

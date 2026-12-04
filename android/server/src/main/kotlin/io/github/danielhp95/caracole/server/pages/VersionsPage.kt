@@ -57,7 +57,7 @@ internal object VersionsPage {
     /** versions_routes.MAX_TAB: digits (UG's tab ids are seven or eight). */
     const val MAX_TAB = 12
 
-    private val NO_SHEET get() = Refused(404, "Not found", "No such sheet in the book.")
+    private val NO_SHEET get() = Refused(404, "Not found", "No such sheet in the library.")
 
     /** songs.SHEET_OUTPUTS' viewers: render.HUMAN_OUTPUTS[2] and AUTO_OUTPUTS[2]. */
     private val VIEWERS = setOf(RenderNames.HUMAN_OUTPUTS[2], RenderNames.AUTO_OUTPUTS[2])

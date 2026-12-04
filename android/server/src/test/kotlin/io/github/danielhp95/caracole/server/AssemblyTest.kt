@@ -327,7 +327,7 @@ class AssemblyTest {
             }
         }
         val ran = start("db1") { phone ->
-            val job = phone.queue.submit(JobSpec("Back up the book", "backup:by-hand", "backup",
+            val job = phone.queue.submit(JobSpec("Back up the library", "backup:by-hand", "backup",
                                                  listOf("backup" to "Backing up"),
                                                  run = { it.stage("backup", "done", "done") })).first
             runBlocking { phone.queue.await(job.id) }
@@ -335,7 +335,7 @@ class AssemblyTest {
         assertEquals(Job.DONE, ran.state)
         assertTrue(File(state, "requests.jsonl").isFile, "the phone's history: stateDir/requests.jsonl")
         start("db2") { phone ->
-            assertEquals(listOf(ran.id to "Back up the book"), phone.queue.snapshot().map { it.id to it.title })
+            assertEquals(listOf(ran.id to "Back up the library"), phone.queue.snapshot().map { it.id to it.title })
             val next = phone.queue.submit(JobSpec("Something", "something", "add", listOf("add" to "Adding"),
                                                   run = { it.stage("add", "done", "done") })).first
             assertTrue(next.id > ran.id, "the ids go on after the history's: ${next.id} after ${ran.id}")

@@ -165,7 +165,7 @@ const ICONS = (() => {
 })();
 const rowKit = caracoleRows(ICONS, {searchArtist: (name) => searchArtist(name)});
 // LaCuerda's own search, sent by itself once the query settles, by Enter or by its button (ROWS_SCRIPT's): once it
-// is over, the search again, for the rows it put into LaCuerda's index; an artist's songs open meanwhile stay, and
+// is over, the search again, for the rows it put into lacuerda_index; an artist's songs open meanwhile stay, and
 // All results asks it again (``lcChanged``).
 const searcher = rowKit.lacuerdaSearcher(csrf, typedText, (asked) => {
   if (typedText() !== asked) return;
@@ -277,8 +277,8 @@ function show(data, text) {
   say(rowKit.countsSaid(data, data.library.length) +
       (meant && first ? " · did you mean " + rowKit.meantName(first) + "?" : ""), true);
   if (meant) results.append(meant);
-  if (data.library.length) results.append(...group("In your logbook", data.library.map(librarySong)));
-  // LaCuerda's: its artists, then its songs (the index holds every artist, and the songs of the pages caracole read);
+  if (data.library.length) results.append(...group("In your library", data.library.map(librarySong)));
+  // LaCuerda's: its artists, then its songs (its catalogue holds every artist, and the songs of the pages caracole read);
   // first when it alone has the artist the query names ("andres calamaro": lacuerda_leads).
   const lcGroup = lcArtists.length || lc.length ?
     group("On LaCuerda", [...lcArtists.map(siteArtistRow), ...lc.map(lcSong)]) : [];
@@ -299,7 +299,7 @@ function show(data, text) {
   // iReal Pro's forum's: its charts of standards, the composer the artist, a Get it keeping one as the sheet.
   if (ir.length) results.append(...group("On iReal Pro", ir.map(htSong)));
   // What the search says beside its results, as the library page says it (ROWS_SCRIPT's): nothing found, a band,
-  // "Nothing for “…” in your songs or the sites' indexes", over one row: the query, and Look up (the form by name) where a row's Get it is; under its
+  // "Nothing for “…” in your songs or the site catalogues", over one row: the query, and Look up (the form by name) where a row's Get it is; under its
   // "⋯", Ask LaCuerda for a name under a letter its listings aren't read to yet, whose page may say, and why it may not
   // see an artist. Else those two in a line under the results (notesLine). Where it looked is the marks under the box.
   const unlisted = data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object" ? data.lacuerda_unlisted : null;
@@ -390,7 +390,7 @@ function suggestedSong(s) {
 }
 
 // An artist's name on a row, pressed: the search for them, as typing their name runs it (their row first, as an artist
-// named whole leads), the focus in the box. It asks no site: the indexes alone.
+// named whole leads), the focus in the box. It asks no site: the site catalogues alone.
 function searchArtist(name) {
   enterFor = null;
   expand();
@@ -555,14 +555,14 @@ function librarySong(s) {
 // draws it (ROWS_SCRIPT's row); a song your library has, under its own names maybe, is looked up as that song.
 function ugSong(h) { return rowKit.ugHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A song of LaCuerda's index, with its mark: Get it looks it up and keeps that LaCuerda sheet (ROWS_SCRIPT's row).
+// A song of lacuerda_index, with its mark: Get it looks it up and keeps that LaCuerda sheet (ROWS_SCRIPT's row).
 function lcSong(h) { return rowKit.siteHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A song of harptabs.com's index: Get it looks it up and keeps that harmonica tab, its other tabs under "⋯"; a tab by
+// A song of harptabs.com's catalogue: Get it looks it up and keeps that harmonica tab, its other tabs under "⋯"; a tab by
 // its title alone, a link to open (ROWS_SCRIPT's row).
 function htSong(h) { return rowKit.siteHit(h, (pick, display) => lookUp(pick, display)); }
 
-// A LaCuerda or harptabs.com artist: Songs lists those the index holds, or offers to read their page (ROWS_SCRIPT's
+// A LaCuerda or harptabs.com artist: Songs lists those the catalogue holds, or offers to read their page (ROWS_SCRIPT's
 // rows).
 function siteArtistRow(a) { return rowKit.siteArtist(a, () => openSiteArtist(a, true)); }
 
@@ -763,7 +763,7 @@ function progress(job) {
          + (running ? "; still getting: " + running.label.toLowerCase() : "") : "Done.");
   } else if (job.active) {
     said(job.state === "queued" ? "Waiting for the one before…" : (running ? doing(running) : "Working…"));
-  } else if (job.state === "cancelled") {  // in the Requests tab, before it ran
+  } else if (job.state === "cancelled") {  // in the Journal, before it ran
     said("Cancelled before it ran. Look it up again to get it.");
   } else {
     const failed = job.steps.filter(s => s.detail && s.state !== "done").map(s => s.label + ": " + s.detail);
@@ -804,12 +804,12 @@ function sheet(path) {
 }
 
 function read(display, files) {
-  openReader(display, "From your logbook.");
+  openReader(display, "From your library.");
   links(files);
   sheet(files.sheet);
 }
 
-// --- by name, for a song the index doesn't know -----------------------------------------------
+// --- by name, for a song the catalogue doesn't know -------------------------------------------
 
 document.getElementById("by-name").addEventListener("submit", e => {
   e.preventDefault();

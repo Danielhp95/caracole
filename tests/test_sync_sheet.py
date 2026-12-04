@@ -21,6 +21,7 @@ import dataclasses
 import json
 import re
 import threading
+from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -38,6 +39,9 @@ from test_web_page import with_script
 QUICK = {"poll": 100, "undo": 500, "idle": 300}  # the page's timers, for a test on real time
 JOB = 41  # the sync's request
 ADDRESS = "http://10.0.0.7:8737"
+# A day of November 2026 as the pages say it (rows.js caracoleDay, in Madrid's zone here): "3 Nov", its year when the
+# clock's isn't 2026.
+Y = "" if date.today().year == 2026 else " 2026"
 MIB = 1024 * 1024
 
 STATE = {"server": "a1b2c3d4e5f60718", "name": "Laptop", "device": "computer", "address": ADDRESS,
@@ -487,11 +491,11 @@ def test_the_tab_syncs_with_a_server_and_says_when_it_last_synced_with_it(served
         page.click("#tab-sync")
         assert page.wait(f"document.getElementById('sync-address').value === '{ADDRESS}'")
         assert len(fake.gets("/api/sync")) == 1 and page.js("location.hash") == "#tab=sync"
-        assert page.js("document.getElementById('sync-last').textContent") == "Last synced with Studio 02/11/26, 22:04"
+        assert page.js("document.getElementById('sync-last').textContent") == f"Last synced with Studio 2 Nov{Y}, 22:04"
         assert page.js("Array.from(document.querySelectorAll('#sync-peers option')).map((o) => o.value)") == [
             ADDRESS, "http://192.168.1.20:8737"]
         assert page.js("Array.from(document.querySelectorAll('#sync .sync-panel-head')).map((h) => h.textContent)") == [
-            "Sync with a server", "Export", "Import a file"]
+            "Sync with a computer", "Export", "Import a file"]
         assert page.js("document.getElementById('sync-test')") is None
         # Another address: never synced with it; Sync says no caracole answers there.
         page.js("document.getElementById('sync-address').select()")
@@ -609,16 +613,16 @@ def test_the_sheet_asks_what_to_sync_with_every_part_ticked_and_says_whats_waiti
         start_on_the_laptop(page)
         assert fake.posted("/sync/compare") == [{"csrf": ["tok"], "address": [ADDRESS]}]
         assert page.js("document.getElementById('sync-title').textContent") == "Sync with Studio"
-        assert page.js("document.getElementById('sync-sub').textContent").startswith(ADDRESS + " · last synced 02/11/26,")
+        assert page.js("document.getElementById('sync-sub').textContent").startswith(ADDRESS + f" · last synced 2 Nov{Y},")
         assert page.js(PARTS_SAID) == [
             ["Library · Your songs, their sheets and pages, both ways · 5 changed on Studio, 4 changed on this "
              "computer", True, False],
             ["Songbooks · Your songbooks and their set lists, both ways · 2 changed on Studio", True, False],
-            ["Site indexes · For searching offline · newer on Studio: Ultimate Guitar (read today) and 1 more",
+            ["Site catalogues · For searching offline · newer on Studio: Ultimate Guitar (read today) and 1 more",
              True, False]]
         assert page.js(COUNTS) == [["take", "5 to take"], ["give", "2 to give"], ["both", "2 changed on both"]]
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""],
-                                  ["Indexes", ""]]
+                                  ["Catalogues", ""]]
         assert page.js("[document.getElementById('sync-cancel').textContent, "
                        "document.getElementById('sync-go').textContent]") == ["Cancel", "Sync"]
         # Escape before Sync is Cancel: nothing sent.
@@ -636,7 +640,7 @@ def test_the_sheet_asks_what_to_sync_with_every_part_ticked_and_says_whats_waiti
             "Library · Your songs, their sheets and pages, both ways · 5 changed on the computer, 4 changed on the "
             "phone",
             "Songbooks · Your songbooks and their set lists, both ways · 2 changed on the computer",
-            "Site indexes · For searching offline · newer on the computer: Ultimate Guitar (read today) and 1 more"]
+            "Site catalogues · For searching offline · newer on the computer: Ultimate Guitar (read today) and 1 more"]
         assert fake.posted("/sync/compare") == [{"csrf": ["tok"], "address": [ADDRESS]}]
 
 
@@ -1066,14 +1070,14 @@ def test_the_summary_draws_each_kind_of_change_closed_and_opens_on_its_chevron(s
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert page.js("document.getElementById('sync-sub').textContent") == "03/11/26, 19:42"
+        assert page.js("document.getElementById('sync-sub').textContent") == f"3 Nov{Y}, 19:42"
         assert page.js("Array.from(document.querySelectorAll('#sync-devs .sync-dev')).map((d) => d.textContent)") == [
             "This computer", "Studio"]
         summary = page.js(SUMMARY)
         assert [(s["kind"], s["said"], s["way"]) for s in summary] == [
             ("taken", "3 songs taken", "left"), ("given", "1 song and 1 other change given", "right"),
             ("conflicts", "2 conflicts · mixed", "left right"), ("songbooks", "2 songbooks taken", "left"),
-            ("indexes", "2 indexes taken · +12,340 new tabs", "left")]
+            ("indexes", "2 catalogues taken · +12,340 new tabs", "left")]
         assert all(s["open"] == "false" and s["hidden"] for s in summary)  # each starts closed
         assert [s["rows"] for s in summary] == [
             [["Let It Be – The Beatles"], ["Mononoke – Pomme"], ["Creep – Radiohead"]],
@@ -1083,9 +1087,9 @@ def test_the_summary_draws_each_kind_of_change_closed_and_opens_on_its_chevron(s
                                            "UG · tab 1234567"],
              ["Wonderwall – Oasis", "Studio's version kept: its lyrics, found"]],
             [["Campfire", "3 songs added"], ["Wedding set", "12 songs"]],
-            [["Ultimate Guitar · ", "+12,340 new tabs", "1,515,576 in all · read by Studio on 03/11/26"],
+            [["Ultimate Guitar · ", "+12,340 new tabs", f"1,515,576 in all · read by Studio on 3 Nov{Y}"],
              ["LaCuerda · ", "−210 tabs", "22,895 in all · its listings no longer name them, so they would not have "
-                                         "opened · read by Studio on 02/11/26"]]]
+                                         f"opened · read by Studio on 2 Nov{Y}"]]]
         page.click(".sync-section[data-kind=indexes] .sync-lane")
         assert page.js(SUMMARY)[4]["open"] == "true" and page.js(SUMMARY)[4]["hidden"] is False
         assert page.js("document.querySelector('.sync-section[data-kind=taken] .sync-rows').hidden") is True
@@ -1124,7 +1128,7 @@ def test_a_removal_left_because_its_song_is_here_is_never_listed_as_left(served,
     over = sync_view("done", {"compare": ("done", "10 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the books agree on")},
                      units, REPORT)
-    assert over["outcome"]["left"] == [] and over["line"]["text"] == "Shared"
+    assert over["outcome"]["left"] == [] and over["line"]["text"] == "Synced"
     fake = FakeSync(views=VIEWS[:-1] + [over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
@@ -1135,7 +1139,7 @@ def indexes_done(report: dict) -> FakeSync:
     """A FakeSync whose sync ends with ``report``."""
     over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
-                              "index": ("done", "took 3 indexes, gave 1 index")}, TAKEN_GIVEN, report)
+                              "index": ("done", "took 3 catalogues, gave 1 catalogue")}, TAKEN_GIVEN, report)
     return FakeSync(views=VIEWS[:-1] + [over])
 
 
@@ -1160,12 +1164,12 @@ def test_each_index_says_what_its_merge_really_added_and_the_headline_counts_new
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
         # Taken and given: each side's new tabs apart; each row says which way it went.
-        assert (indexes["said"], indexes["way"]) == ("4 indexes taken or given · +1,434 new here · +40 on Studio",
+        assert (indexes["said"], indexes["way"]) == ("4 catalogues taken or given · +1,434 new here · +40 on Studio",
                                                      "left right")
         assert indexes["rows"] == [
-            ["Ultimate Guitar · ", "+231 new tabs", "taken from Studio · 1,503,236 in all · read by Studio on 03/11/26"],
-            ["LaCuerda · ", "up to date", "taken from Studio · read by Studio on 02/11/26"],
-            ["gtptabs.com · ", "1,203 tabs, all new here", "taken from Studio · read by Studio on 01/11/26"],
+            ["Ultimate Guitar · ", "+231 new tabs", f"taken from Studio · 1,503,236 in all · read by Studio on 3 Nov{Y}"],
+            ["LaCuerda · ", "up to date", f"taken from Studio · read by Studio on 2 Nov{Y}"],
+            ["gtptabs.com · ", "1,203 tabs, all new here", f"taken from Studio · read by Studio on 1 Nov{Y}"],
             ["Ultimate Guitar · ", "up to date", "given to Studio"],
             ["MuseScore · ", "+40 new tabs", "given to Studio · 340 in all on Studio"]]
         ug = [r for r in indexes["rows"] if r[0] == "Ultimate Guitar · "]
@@ -1185,7 +1189,7 @@ def test_indexes_taken_with_nothing_new_say_up_to_date_and_an_older_report_its_t
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "2 indexes taken · up to date"
+        assert indexes["said"] == "2 catalogues taken · up to date"
         assert [r[1] for r in indexes["rows"]] == ["up to date", "up to date"]
 
 
@@ -1197,7 +1201,7 @@ def test_an_index_that_fell_is_red_and_says_why(served, tmp_path):
         page.click(".sync-section[data-kind=indexes] .sync-lane")
         rows = page.js(SUMMARY)[4]["rows"]
         assert rows[1] == ["LaCuerda · ", "−210 tabs", "22,895 in all · its listings no longer name them, so they would "
-                                                      "not have opened · read by the computer on 02/11/26"]
+                                                      f"not have opened · read by the computer on 2 Nov{Y}"]
         colours = page.js("""['.sync-up', '.sync-down', '.sync-section[data-kind=indexes]'].map((s) =>
           getComputedStyle(document.querySelector('#sync-done ' + s)).color)""")
         found, failed = page.js("['--found', '--failed'].map((v) => { const p = document.createElement('p');"
@@ -1218,7 +1222,7 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries…"
         assert page.js("document.getElementById('sync-title').textContent") == "Syncing with Studio"
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", "now"],
-                                  ["Songbooks", "now"], ["Indexes", ""]]
+                                  ["Songbooks", "now"], ["Catalogues", ""]]
         # Hidden, it goes on; opened again, it is that sync, never another.
         page.click("#sync-go")
         assert page.wait(f"!{SHEET}.open")
@@ -1231,14 +1235,14 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         summary = page.js(SUMMARY)
         assert [(s["kind"], s["said"]) for s in summary] == [
             ("taken", "4 songs taken"), ("given", "2 songs and 1 other change given"), ("songbooks", "2 songbooks taken"),
-            ("indexes", "2 indexes taken · +12,340 new tabs")]
+            ("indexes", "2 catalogues taken · +12,340 new tabs")]
         # Names from the library's own cards where it has them, else the song's key.
         assert summary[0]["rows"][0] == ["let it be – the beatles"]
 
 
 @in_chromium
 def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_under_it(served, tmp_path):
-    # A long stage's line ends with what it is doing ("Updating the indexes · Ultimate Guitar · …"): the step's
+    # A long stage's line ends with what it is doing ("Updating the site catalogues · Ultimate Guitar · …"): the step's
     # detail isn't said again under it. A short one's line is its name alone ("Taking their entries…"), its detail
     # under it.
     merging = sync_view("running", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
@@ -1252,7 +1256,7 @@ def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_un
         assert page.js(going) == ["Taking their entries…", "6 changes"]
         fake.at = 1
         assert page.wait("document.getElementById('sync-going-line').textContent.startsWith('Updating')", 15)
-        assert page.js(going) == ["Updating the indexes · Ultimate Guitar · 600,000 of 1,367,059 tabs…", ""]
+        assert page.js(going) == ["Updating the site catalogues · Ultimate Guitar · 600,000 of 1,367,059 tabs…", ""]
 
 
 @in_chromium
@@ -1263,7 +1267,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
     # The two caracoles' databases of different schemas: no index waits, and the comparison says why in the words of
     # the server that compared (the phone's: SyncEngine.INDEXES_NEWER).
     words = (sync_routes.INDEXES_NEWER if device == "computer"
-             else "The computer's indexes are of a newer caracole: update the app to take them")
+             else "The computer's site catalogues are of a newer caracole: update the app to take them")
     over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
                               "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
                               "index": ("skipped", words)}, TAKEN_GIVEN,
@@ -1274,7 +1278,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
     with opened(tmp_path, url, width=390 if device == "phone" else 1280, height=844, mobile=device == "phone") as page:
         at_view(page, "what")
         assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert page.js(PARTS_SAID)[2] == [f"Site indexes · For searching offline · {words}", True, False]
+        assert page.js(PARTS_SAID)[2] == [f"Site catalogues · For searching offline · {words}", True, False]
         assert page.js(f"{STATUS}") == ""  # no failure: the units sync as ever
         sync_through(page, fake)
         assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
@@ -1282,7 +1286,7 @@ def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure
         # Once over, its summary says it too, as its indexes row (the report's indexes_skipped): never silent.
         summary = page.js(SUMMARY)
         assert [s["kind"] for s in summary] == ["taken", "given", "conflicts", "songbooks", "indexes"]
-        assert (summary[4]["said"], summary[4]["rows"]) == ("Indexes not synced", [["Site indexes", words]])
+        assert (summary[4]["said"], summary[4]["rows"]) == ("Catalogues not synced", [["Site catalogues", words]])
 
 
 @in_chromium
@@ -1295,7 +1299,7 @@ def test_a_report_missing_draws_the_summary_from_the_outcome_alone(served, tmp_p
         sync_through(page, fake)
         assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
         assert [s["kind"] for s in page.js(SUMMARY)] == ["taken", "given", "conflicts", "songbooks"]  # no indexes
-        assert re.fullmatch(r"\d\d/\d\d/\d\d, \d\d:\d\d", page.js("document.getElementById('sync-sub').textContent"))
+        assert re.fullmatch(r"\d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d\d:\d\d", page.js("document.getElementById('sync-sub').textContent"))
 
 
 # What the sheet shows at a width: what to sync, a card, then what it did, every section open; how wide it got and
@@ -1364,10 +1368,10 @@ def test_export_offers_the_parts_with_their_sizes_indexes_unticked_and_downloads
         assert page.wait("!document.getElementById('sync-go').disabled")
         assert page.js("[document.getElementById('sync-title').textContent, "
                        "document.getElementById('sync-sub').textContent]") == ["Export this library",
-                                                                               "Laptop · 111 songs · 03/11/26"]
+                                                                               f"Laptop · 111 songs · 3 Nov{Y}"]
         assert page.js(PARTS_SAID) == [["Library · Your songs, their sheets and pages · 34 MB", True, False],
                                        ["Songbooks · 2 songbooks", True, False],
-                                       ["Site indexes · For searching offline · 207 MB", False, False]]
+                                       ["Site catalogues · For searching offline · 207 MB", False, False]]
         assert page.js("document.getElementById('sync-counts').hidden && document.getElementById('sync-chips').hidden")
         assert page.js("document.getElementById('sync-go').textContent") == "Export"
         page.click("#sync-go")
@@ -1447,11 +1451,11 @@ def test_import_sends_the_file_in_parts_then_syncs_as_with_a_file_with_no_arrow_
         assert page.js("document.getElementById('sync-title').textContent") == "Sync with a file from Phone"
         assert page.js("document.querySelector('#sync-title .sync-name').textContent") == "Phone"
         assert page.js("document.getElementById('sync-sub').textContent").startswith(
-            "Phone-03-11-26.caracole · exported 03/11/26, 21:10")
+            f"Phone-03-11-26.caracole · exported 3 Nov{Y}, 21:10")
         assert page.js(PARTS_SAID) == [
             ["Library · Its songs, sheets and pages · it takes nothing back · 5 changed in the file", True, False],
             ["Songbooks · Its songbooks and their set lists · 2 changed in the file", True, False],
-            ["Site indexes · Not in this file", False, True]]
+            ["Site catalogues · Not in this file", False, True]]
         assert page.js(COUNTS) == [["take", "5 to take"], ["both", "2 changed on both"]]  # no arrow out
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""]]
         fake.auto = True
@@ -1515,7 +1519,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
                 assert page.wait(f"!{SHEET}.open")
                 assert len(fake.awaited("/sync/import/drop", 3)) == 3
         # A file refused at its comparison is deleted there: the next one is sent right after.
-        older = OLDER.format(name="horde_logbook", day="03/11/26")
+        older = OLDER.format(name="horde_logbook", day="3 Nov")
         fake.refuse["/sync/import/compare"] = [(409, older)]
         page.js("location.hash = '#sheet=import'")
         at_view(page, "what")
@@ -1528,7 +1532,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
 
 @in_chromium
 def test_a_file_refused_says_its_words(served, tmp_path):
-    older = "Nothing in this file is newer than your sync with horde_logbook on 03/11/26."
+    older = "Nothing in this file is newer than your sync with horde_logbook on 3 Nov."
     fake = FakeSync()
     fake.refuse["/sync/import/compare"] = [(409, older)]
     picked = tmp_path / "horde_logbook-01-11-26.caracole"
@@ -1537,7 +1541,7 @@ def test_a_file_refused_says_its_words(served, tmp_path):
         at_view(page, "what")
         assert page.js("[document.getElementById('sync-title').textContent, document.getElementById('sync-sub')"
                        ".textContent, document.getElementById('sync-go').textContent]") == [
-            "Import a file", "A file a phone or a server exported, synced as if its caracole were here", "Choose a file"]
+            "Import a file", "A file a phone or a computer exported, synced as if its caracole were here", "Choose a file"]
         assert page.js("document.getElementById('sync-parts').hidden") is True
         choose_file(page, picked)
         assert page.wait(f"{STATUS} === {json.dumps(older)}")
@@ -1553,7 +1557,7 @@ def test_the_phones_settings_open_the_sheet_at_export_and_import_by_its_address(
     url = served(fake, sync="sheet")
     with opened(tmp_path, url + "#sheet=export", width=390, height=844, mobile=True) as page:
         at_view(page, "what")
-        assert page.wait("document.getElementById('sync-sub').textContent === 'Phone · 111 songs · 03/11/26'")
+        assert page.wait(f"document.getElementById('sync-sub').textContent === 'Phone · 111 songs · 3 Nov{Y}'")
         assert page.js("document.getElementById('sync-title').textContent") == "Export this library"
         assert page.js("location.hash") in ("", "#")
         page.click("#sync-cancel")
@@ -1625,7 +1629,7 @@ def test_a_sync_queued_behind_the_catalogues_import_says_its_share_never_the_imp
         assert said == ["Syncing with Studio", line, ""]
         assert "tabs" not in said[1]
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", ""], ["Songbooks", ""],
-                                  ["Indexes", ""]]
+                                  ["Catalogues", ""]]
 
 
 INDEX_FAILED = "Couldn't download the computer's indexes: the connection was reset"
@@ -1664,7 +1668,7 @@ def test_a_sync_whose_indexes_or_pages_failed_says_so_with_no_tick_and_a_row_of_
                                                 "pages" if mirror else "indexes"]
         assert (summary[4]["said"], summary[4]["rows"]) == (
             ("Pages not brought up to date", [["Copy", words]]) if mirror
-            else ("Indexes not brought up to date", [["Indexes", words]]))
+            else ("Catalogues not brought up to date", [["Catalogues", words]]))
 
 
 @in_chromium
@@ -1708,7 +1712,7 @@ def test_indexes_given_with_nothing_new_say_so_plainly(served, tmp_path):
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
         indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "1 index given · nothing new for Studio"
+        assert indexes["said"] == "1 catalogue given · nothing new for Studio"
 
 
 @in_chromium
