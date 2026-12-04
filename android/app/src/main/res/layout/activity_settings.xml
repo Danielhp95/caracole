@@ -1,24 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Settings (SettingsActivity): the pages' head, then four cards by subject, as the Share tab has them: the computer,
+     offline, text size, your library. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/page"
     android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/bar"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp"
-        android:text="@string/settings"
-        android:textColor="@color/on_bar"
-        android:textSize="18sp" />
+    <include layout="@layout/screen_head" />
 
     <ScrollView
+        android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -27,320 +20,353 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:labelFor="@+id/address"
-                android:text="@string/address_label"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <EditText
-                android:id="@+id/address"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:autofillHints="url"
-                android:hint="@string/address_hint"
-                android:imeOptions="actionDone"
-                android:importantForAutofill="no"
-                android:inputType="textUri"
-                android:maxLines="1"
-                android:minHeight="48dp" />
-
-            <!-- Sync: the library page's sync sheet for that address, as the bar's sync button opens it; the sheet says
-                 whether a caracole answers there. With no address, why nothing opens is said under it. -->
-            <Button
-                android:id="@+id/open_sync"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/sync" />
-
-            <TextView
-                android:id="@+id/sync_said"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/text"
-                android:textIsSelectable="true"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/storage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <Switch
-                android:id="@+id/wifi"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:minHeight="48dp"
-                android:text="@string/wifi_sync"
-                android:textColor="@color/text"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/wifi_sync_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <!-- Export and Import a file: the library page's sync sheet at that flow (MainActivity's SHEET extra), its
-                 file to the share sheet or from Android's file picker. -->
-            <Button
-                android:id="@+id/export"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/export" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/export_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/import_file"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/import_file_row" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/import_file_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/text_size_label"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <!-- "120%", and Reset to the pages' own size. -->
+            <!-- The computer: its address, Sync and Sync on Wi-Fi. -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:id="@+id/card_computer"
+                style="@style/Card">
 
                 <TextView
-                    android:id="@+id/text_size"
-                    android:layout_width="0dp"
+                    style="@style/CardHead"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:text="@string/card_computer" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:labelFor="@+id/address"
+                    android:text="@string/address_label"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="url"
+                    android:hint="@string/address_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:minHeight="48dp" />
+
+                <!-- Sync: the library page's sync sheet for that address, which says whether a caracole answers
+                     there. With no address, why nothing opens is said under it. -->
+                <Button
+                    android:id="@+id/open_sync"
+                    style="@style/Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/sync" />
+
+                <TextView
+                    android:id="@+id/sync_said"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/text"
+                    android:textIsSelectable="true"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <Switch
+                    android:id="@+id/wifi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:minHeight="48dp"
+                    android:text="@string/wifi_sync"
+                    android:textColor="@color/text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/wifi_sync_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wifi_sync_hint" />
+            </LinearLayout>
+
+            <!-- Offline: the site catalogues, chords from audio, YouTube audio, and the storage the copy takes. -->
+            <LinearLayout
+                android:id="@+id/card_offline"
+                style="@style/Card">
+
+                <TextView
+                    style="@style/CardHead"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_offline" />
+
+                <!-- The site catalogues (SiteCatalogues): "Of 3 Nov 2026 · 3 weeks old" or "None yet", and Download,
+                     which queues CataloguesRunner's job; what the job says under it. -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/catalogues_label"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/catalogues_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/catalogues_none"
                     android:textColor="@color/text"
                     android:textSize="15sp" />
 
                 <Button
-                    android:id="@+id/reset_text_size"
+                    android:id="@+id/catalogues_download"
+                    style="@style/Pill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:contentDescription="@string/reset_text_size"
-                    android:text="@string/reset" />
-            </LinearLayout>
+                    android:layout_marginTop="8dp"
+                    android:text="@string/catalogues_download" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/text_size_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <!-- The site catalogues (SiteCatalogues): the newest of the sites' indexes, "Of 3 Nov 2026 · 3 weeks old"
-                 or "None yet", and Download, which queues CataloguesRunner's job; what the job says under it. -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/catalogues_label"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/catalogues_date"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/catalogues_none"
-                android:textColor="@color/text"
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/catalogues_download"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/catalogues_download" />
-
-            <TextView
-                android:id="@+id/catalogues_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:textColor="@color/text"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/catalogues_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <!-- Chords from audio (ChordModelsRow, ModelsRunner's job): the models' line, "Not downloaded · 54 MB" or
-                 "Ready · 54 MB on the phone", Download (54 MB) and Remove; what they say under them. -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/chords_label"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/chords_line"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:textColor="@color/text"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/chords_download"
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/catalogues_status"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/text"
+                    android:textSize="13sp"
                     android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/chords_remove"
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/catalogues_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/chords_remove"
-                    android:visibility="gone" />
-            </LinearLayout>
+                    android:text="@string/catalogues_hint" />
 
-            <TextView
-                android:id="@+id/chords_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityLiveRegion="polite"
-                android:textColor="@color/text"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/chords_hint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/chords_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <!-- YouTube audio (YouTubeRow, the phone-youtube design's §7): what sheets from a YouTube video stand on
-                 now, "On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours"; gone in a build that carries no yt-dlp. -->
-            <LinearLayout
-                android:id="@+id/youtube_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
+                <!-- Chords from audio (ChordModelsRow, ModelsRunner's job): "Not downloaded · 54 MB" or "Ready · 54 MB
+                     on the phone", Download (54 MB) and Remove; what they say under them. -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:text="@string/youtube_label"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="16dp"
+                    android:text="@string/chords_label"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/youtube_line"
+                    android:id="@+id/chords_line"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:accessibilityLiveRegion="polite"
                     android:textColor="@color/text"
                     android:textSize="15sp" />
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/youtube_hint"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                    android:orientation="horizontal">
 
-                <!-- The automatic pass's switch (kv phone:youtube-auto, YouTubeAuto.SWITCH): on by default. -->
-                <Switch
-                    android:id="@+id/youtube_auto"
+                    <Button
+                        android:id="@+id/chords_download"
+                        style="@style/Pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/chords_remove"
+                        style="@style/Pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/chords_remove"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/chords_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:minHeight="48dp"
-                    android:text="@string/youtube_auto"
+                    android:accessibilityLiveRegion="polite"
                     android:textColor="@color/text"
-                    android:textSize="15sp" />
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
                 <TextView
+                    android:id="@+id/chords_hint"
+                    style="@style/Hint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/youtube_auto_hint"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                    android:text="@string/chords_hint" />
+
+                <!-- YouTube audio (YouTubeRow): what sheets from a YouTube video stand on now, "On · yt-dlp
+                     2026.11.23 · 2 of 50 runs in the last 24 hours"; gone in a build that carries no yt-dlp. -->
+                <LinearLayout
+                    android:id="@+id/youtube_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/youtube_label"
+                        android:textColor="@color/text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/youtube_line"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        style="@style/Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/youtube_hint" />
+
+                    <!-- The automatic pass's switch (kv phone:youtube-auto, YouTubeAuto.SWITCH): on by default. -->
+                    <Switch
+                        android:id="@+id/youtube_auto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:text="@string/youtube_auto"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        style="@style/Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/youtube_auto_hint" />
+                </LinearLayout>
+
+                <!-- "The computer's pages on the phone · 41 MB": the copy a sync keeps. -->
+                <TextView
+                    android:id="@+id/storage"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" />
             </LinearLayout>
 
-            <!-- The phone's backups (BackupsActivity), apart from the sync's rows. -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/backups_label"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
+            <!-- Text size: "120%", as the last pinch left it, and Reset to the pages' own size. -->
+            <LinearLayout
+                android:id="@+id/card_text_size"
+                style="@style/Card">
 
-            <Button
-                android:id="@+id/backups"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/backups_open" />
+                <TextView
+                    style="@style/CardHead"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_text_size" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/backups_hint"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/open_library"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/open_library" />
+                    <TextView
+                        android:id="@+id/text_size"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/offline_note"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
+                    <Button
+                        android:id="@+id/reset_text_size"
+                        style="@style/Pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/reset_text_size"
+                        android:text="@string/reset" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/text_size_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/text_size_hint" />
+            </LinearLayout>
+
+            <!-- Your library: Export and Import a file (the library page's sync sheet at that flow, LibraryAt.EXTRA),
+                 and the phone's backups (BackupsActivity). -->
+            <LinearLayout
+                android:id="@+id/card_library"
+                style="@style/Card">
+
+                <TextView
+                    style="@style/CardHead"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_library" />
+
+                <Button
+                    android:id="@+id/export"
+                    style="@style/Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/export" />
+
+                <TextView
+                    android:id="@+id/export_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/export_hint" />
+
+                <Button
+                    android:id="@+id/import_file"
+                    style="@style/Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/import_file_row" />
+
+                <TextView
+                    android:id="@+id/import_file_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/import_file_hint" />
+
+                <Button
+                    android:id="@+id/backups"
+                    style="@style/Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/backups_open" />
+
+                <TextView
+                    android:id="@+id/backups_hint"
+                    style="@style/Hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/backups_hint" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

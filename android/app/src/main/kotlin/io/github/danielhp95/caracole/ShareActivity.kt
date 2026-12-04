@@ -9,12 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
-import android.widget.Toast
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.jobs.Job
-import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
 import io.github.danielhp95.caracole.server.lookups.InboxShare
 import kotlinx.coroutines.Dispatchers
@@ -38,9 +36,11 @@ import java.io.IOException
  * `state/audio/` (never held whole: AudioRoutes.stageShared), and the library screen opens its page
  * (`/share/audio?upload=ID`: the guess, Make sheet, Cancel), the share's other files the inbox's; each audio file of
  * a share of several audio files is answered [ONE_AT_A_TIME].
- * Once each job is over (or [WAIT_MS] on), a toast says how each went, its line on the Requests tab: "Filed as
- * guitar-1.gp5 of Oasis - Wonderwall", "Waiting for a song that fits: …" (tried again after each sync and lookup, for
- * 30 days), "Not filed: …", a line a file.
+ * Once each job is over (or [WAIT_MS] on), each file is answered ([ShareAnswers]: "Filed in Oasis - Wonderwall",
+ * "Waiting for its song" (tried again after each sync and lookup, for 30 days), "Not filed", "Filing …"): on the
+ * library page, a message at its foot with Open to the song, when the library screen is in front showing it
+ * ([PageMessages]), else a notification with Open the song (Notifications.shared), the usual case after a share from
+ * another app.
  */
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +49,7 @@ class ShareActivity : Activity() {
         val app = applicationContext
         if (streams.isEmpty()) {
             finish()
-            tell(app, NOTHING)
+            Caracole.background.launch { answer(app, listOf(ShareAnswers.NOTHING)) }
             return
         }
         val type = intent?.type
@@ -72,13 +72,13 @@ class ShareActivity : Activity() {
             } finally {
                 withContext(Dispatchers.Main) { finish() }
             }
-            val said = queued.mapNotNull { q ->
-                val job = q.job ?: return@mapNotNull q.said
+            val answers = queued.mapNotNull { q ->
+                val job = q.job ?: return@mapNotNull q.said?.let { ShareAnswers.of(null, it) }
                 val phone = q.phone!!
                 val over = withTimeoutOrNull(WAIT_MS) { phone.queue.await(job.id) }
-                JobViews.line(over ?: phone.queue.job(job.id) ?: job).text
+                ShareAnswers.of(over ?: phone.queue.job(job.id) ?: job, null)
             }
-            tell(app, said.joinToString("\n"))
+            answer(app, answers)
         }
     }
 
@@ -189,8 +189,6 @@ class ShareActivity : Activity() {
         /** The page the last audio file shared opened (ShareAudioTest reads it). */
         @Volatile var opened: String? = null
 
-        /** What a share with no file says. */
-        const val NOTHING = "Nothing to file: the app shared no file"
 
         /**
          * Why the file at [uri] is never read: an address that isn't a content provider's (a `file:` path, which
@@ -207,8 +205,8 @@ class ShareActivity : Activity() {
         /** PhoneKinds' line for a file not filed, and [why]. */
         private fun notFiled(why: String): String = PhoneKinds.fill(PhoneKinds.INBOX.failed, "why" to why)
 
-        /** The last toast a share showed (ShareTest reads it). */
-        @Volatile var told: String? = null
+        /** The last share's answers, a file each, set once each is said (ShareTest reads them). */
+        @Volatile var answered: List<ShareAnswer>? = null
 
         /** Each file of a SEND (EXTRA_STREAM) or SEND_MULTIPLE (its EXTRA_STREAM list), else the share's ClipData. */
         fun streams(intent: Intent?): List<Uri> {
@@ -236,13 +234,14 @@ class ShareActivity : Activity() {
             (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
              else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)).orEmpty().filterNotNull()
 
-        /** [text] as a toast, on the main thread, however the share ended. */
-        private fun tell(context: Context, text: String) {
-            told = text
-            if (text.isEmpty()) return  // an audio file's page opened: nothing else to say
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        /** Each of [answers] said: on the library page when the library screen in front shows it, else as a
+         * notification of its own (an audio file whose page opened has none: its page says the rest). */
+        private suspend fun answer(context: Context, answers: List<ShareAnswer>) {
+            for ((index, answer) in answers.withIndex()) {
+                val taken = withContext(Dispatchers.Main) { PageMessages.offer(answer.message()) }
+                if (!taken) Notifications.shared(context, Notifications.SHARED + index, answer)
             }
+            answered = answers  // once each is said
         }
     }
 }

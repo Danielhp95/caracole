@@ -310,6 +310,12 @@ It is rows.js's, shared by both pages:
   (`--tabs-fade`, 32 px) while more lies past its trailing edge (`data-more="end"`, tabs.js `fade`), the tab in use
   kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`); from 720 px
   they fit and nothing fades (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
+- **The phone's page** (`WebControls.in_app`, `ServerControls.inApp`) ends its tab row in Sync and ⋮ (app-tools.html,
+  `library_page._app_tools`, `LibraryPage.served`), 44 px each, in a grid column of their own after the tabs', so the
+  row's scroll and its fade stay the tabs' alone: links to `/app/sync` and `/app/settings` ("Settings" to a screen
+  reader), which the app answers itself on a tap and the server never sees (android/AGENTS.md, `AppLinks`). The
+  computer's page and the file never have them (test_library_tabs.py
+  `test_the_phones_page_ends_its_tab_row_in_sync_and_settings`).
 - **Back** returns to Library from any other tab: leaving Library is one entry of tabs.js's own, `{ tab: 1 }` (with
   `search: (Number(history.state && history.state.search) || 0) + 1` beside it while `body.search-mode` is on),
   remembered as `fromLibrary` (popstate sets it again from that marker, so Forward to the step makes Library Back

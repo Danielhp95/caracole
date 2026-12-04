@@ -87,7 +87,7 @@ class ShareAudioTest {
     private fun clip(): ByteArray = instrumentation.context.assets.open("fixtures/autochords/hearing.mp3").use { it.readBytes() }
 
     private fun share(type: String, vararg uris: Uri) {
-        ShareActivity.told = null
+        ShareActivity.answered = null
         ShareActivity.opened = null
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -165,9 +165,10 @@ class ShareAudioTest {
     @Test fun twoAudioFilesSharedTogetherAreAnsweredOneAtATimeAndAPdfStillGoesToTheInbox() {
         share("*/*", uri("A - One.mp3", clip()), uri("A - Two.flac", clip()), uri("Share Audio - A Score.pdf",
                                                                                      "%PDF-1.4 score".toByteArray()))
-        val said = waitForToast()
-        assertEquals(listOf(ShareActivity.ONE_AT_A_TIME, ShareActivity.ONE_AT_A_TIME,
-                            "Waiting for its song: Share Audio - A Score.pdf"), said.lines())
+        val said = waitForAnswers()
+        assertEquals(listOf(ShareAnswer("Not filed", ShareActivity.ONE_AT_A_TIME, null),
+                            ShareAnswer("Not filed", ShareActivity.ONE_AT_A_TIME, null),
+                            ShareAnswer("Waiting for its song", "Share Audio - A Score.pdf", null)), said)
         assertEquals(emptyList<String>(), staged())
         assertNull(ShareActivity.opened)
         assertTrue("Share Audio - A Score.pdf" in InboxShare.folder(phone.parts).waiting())
@@ -179,7 +180,7 @@ class ShareAudioTest {
         share("*/*", uri("Calla Lake - With A Score.mp3", clip()), uri("Share Audio - Beside.pdf", "%PDF-1.4 s".toByteArray()))
         shownAt("the audio file's page", "/share/audio?upload=")
         assertEquals(1, staged().size)
-        assertEquals("Waiting for its song: Share Audio - Beside.pdf", waitForToast())
+        assertEquals(listOf(ShareAnswer("Waiting for its song", "Share Audio - Beside.pdf", null)), waitForAnswers())
         InboxShare.folder(phone.parts).drop("Share Audio - Beside.pdf")
     }
 
@@ -187,8 +188,8 @@ class ShareAudioTest {
         val private = File(context.filesDir, "Calla Lake - Private.mp3").apply { writeBytes(clip()) }
         try {
             share("audio/mpeg", Uri.fromFile(private))
-            assertEquals("Not filed: caracole reads a shared file from the app that shares it alone, never a file: " +
-                             "address", waitForToast())
+            assertEquals(listOf(ShareAnswer("Not filed", "caracole reads a shared file from the app that shares it alone, " +
+                                            "never a file: address", null)), waitForAnswers())
             assertEquals(emptyList<String>(), staged())
             assertNull(ShareActivity.opened)
         } finally {
@@ -207,12 +208,12 @@ class ShareAudioTest {
         assertEquals(emptyList<String>(), staged())
     }
 
-    private fun waitForToast(): String {
+    private fun waitForAnswers(): List<ShareAnswer> {
         val until = System.nanoTime() + 60_000_000_000L
         while (System.nanoTime() < until) {
-            ShareActivity.told?.let { return it }
+            ShareActivity.answered?.let { return it }
             Thread.sleep(50)
         }
-        throw AssertionError("no toast in 60 s")
+        throw AssertionError("no answer in 60 s")
     }
 }

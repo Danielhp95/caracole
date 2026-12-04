@@ -23,9 +23,10 @@ import kotlinx.coroutines.launch
  * The foreground service (a data sync) that keeps the phone's caracole alive while its job queue works: a sync from
  * the Sync tab, an add, a removal, a lookup on the sites (Fetch, Fetch again, an artist's Songs, LaCuerda's own search,
  * Fetch them; the site catalogues, the phone's pages, a backup) ([Working]). Its notification, on the `jobs` channel,
- * names the job that runs and what it is doing ("Syncing with Daniel's library · Copying the computer's pages ·
- * 120 of 640 pages", "The site catalogues · Downloading · 31 of 52 MB", "Estopa - Tu calorro · Looking up the
- * lyrics…"), its bar filled as far as the job counts ([bar]), else moving; a tap on it opens the library. Started as the queue gets
+ * is titled by what is happening ("Syncing with Daniel's library", "Downloading the site catalogues", "Looking up
+ * Greensleeves"), its text where that is at ("Copying the computer's pages · 120 of 640 pages", "Downloading · 31 of
+ * 52 MB", "Lyrics… · step 5 of 9"), its bar filled as far as the job counts ([bar]), else moving; a tap on it opens
+ * the library. It has no button: a job that runs is never stopped halfway (JobQueue.cancel takes only one waiting). Started as the queue gets
  * such a job, it stops itself once none waits or runs. An index import has none: its worker is in the foreground with
  * its own notification.
  *
@@ -95,9 +96,9 @@ class SyncService : Service() {
         val filled = bar(shown.progress)
         return NotificationCompat.Builder(this, Notifications.JOBS)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(shown.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(shown.text))  // the whole line, the shade pulled down
+            .setContentTitle(shown.title)
+            .apply { if (shown.text.isNotEmpty()) setContentText(shown.text) }
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shown.text))  // the whole text, the shade pulled down
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -109,10 +110,10 @@ class SyncService : Service() {
     companion object {
         private const val TAG = "CaracoleSync"
 
-        /** What a start shows with the queue's [line] now, and whether it stops after: [working]'s words and true when
+        /** What a start shows with the queue's [line] now, and whether it stops after: titled [working], and true, when
          * there is none, the work over before this start came. */
         internal fun atStart(line: Working.Shown?, working: String): Pair<Working.Shown, Boolean> =
-            (line ?: Working.Shown(working)) to (line == null)
+            (line ?: Working.Shown(working, "")) to (line == null)
         private const val NOTIFICATION = 3
 
         /** The bar's whole: a thousandth of the job a step. */

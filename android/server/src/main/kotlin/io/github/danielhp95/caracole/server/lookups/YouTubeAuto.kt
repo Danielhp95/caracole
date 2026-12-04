@@ -50,8 +50,10 @@ class YouTubeAuto(
     enum class Stop { NOTHING_DUE, SWITCHED_OFF, NOT_OFFERED, COOLING, OUTDATED, METERED, FEW_RUNS, TIME, QUEUE_FULL,
                       OVERRIDES }
 
-    /** One pass, a song at a time; returns once it stops. */
-    suspend fun pass(): Ended {
+    /** One pass, a song at a time; returns once it stops. [onSong] is told each song before its job is queued: its
+     * name, how many songs this pass has taken with it ([at]) and how many it would take in all ([of]: those and the
+     * songs still due after it), the worker's notification's "Shenandoah · song 1 of 3". */
+    suspend fun pass(onSong: suspend (display: String, at: Int, of: Int) -> Unit = { _, _, _ -> }): Ended {
         val started = monotonic()
         val tried = HashSet<Long>()
         val jobs = ArrayList<Int>()
@@ -62,6 +64,7 @@ class YouTubeAuto(
             next.stopped?.let { return Ended(jobs, it, next.left) }
             val song = next.song ?: return Ended(jobs, Stop.NOTHING_DUE)
             tried += song.id
+            onSong(song.display, tried.size, tried.size + next.left)
             val job = try {
                 parts.queue.submit(spec(song.display, song.key)).first
             } catch (_: QueueFull) {

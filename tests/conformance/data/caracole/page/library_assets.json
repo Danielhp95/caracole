@@ -35,6 +35,7 @@
   "requested.html",
   "sync-tab.html",
   "sync-panel.html",
-  "sync-sheet.html"
+  "sync-sheet.html",
+  "app-tools.html"
  ]
 }

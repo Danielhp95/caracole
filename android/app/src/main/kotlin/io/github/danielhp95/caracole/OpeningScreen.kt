@@ -11,7 +11,7 @@ import androidx.core.content.ContextCompat
  * The opening screen (activity_main's `loading`): caracole's logo, a segment a step (OpeningSteps), the steps done
  * filled in the accent and the current one with a moving shine, and under them what is happening; a step slower than
  * [SLOW_MS] adds that it is still working. Gone, faded, once the first page is drawn ([done]), and what waited for it
- * then shown ([whenGone]). Stopped with its screen ([stop]): its shine never runs on for a screen gone, nor starts
+ * then shown ([whenGone]); or kept, with what stopped the app from opening in its words' place ([failed]). Stopped with its screen ([stop]): its shine never runs on for a screen gone, nor starts
  * again for a step the start still tells. On the UI thread alone.
  */
 class OpeningScreen(private val root: View) {
@@ -23,6 +23,7 @@ class OpeningScreen(private val root: View) {
     private var shine: ValueAnimator? = null
     private val slow = Runnable { more.visibility = View.VISIBLE }
     private var stopped = false
+    private var stuck = false
     private val afterGone = ArrayList<() -> Unit>()
 
     /** Whether its shine runs (a device test's). */
@@ -30,7 +31,7 @@ class OpeningScreen(private val root: View) {
 
     /** The step [step] is at, and what it says; [updating]: the library is upgraded first (OpeningSteps.updating). */
     fun show(step: OpeningSteps.Step, updating: Boolean = false) {
-        if (stopped || root.visibility != View.VISIBLE) return
+        if (stopped || stuck || root.visibility != View.VISIBLE) return
         said.setText(when (step) {
             OpeningSteps.Step.OPEN -> if (updating) R.string.opening_update else R.string.opening_open
             OpeningSteps.Step.START -> R.string.opening_start
@@ -57,9 +58,29 @@ class OpeningScreen(private val root: View) {
         root.postDelayed(slow, SLOW_MS)
     }
 
-    /** The first page drawn, or a message said: the screen fades out, once, then what waited for it is shown. */
+    /**
+     * What stops the app from opening ("Couldn't start · {why}"; the spec's 9.7): the shine stopped, the segments
+     * hidden, [text] in place of the step's words on as many lines as it takes, the slow step's words hidden; the
+     * screen stays, never [done]: no page came.
+     */
+    fun failed(text: String) {
+        if (stopped) return
+        stuck = true
+        shine?.cancel()
+        shine = null
+        root.removeCallbacks(slow)
+        root.animate().cancel()
+        root.alpha = 1f
+        root.visibility = View.VISIBLE
+        root.findViewById<View>(R.id.opening_steps).visibility = View.INVISIBLE
+        said.maxLines = Int.MAX_VALUE
+        said.text = text
+        more.visibility = View.INVISIBLE
+    }
+
+    /** The first page drawn: the screen fades out, once, then what waited for it is shown; never once it [failed]. */
     fun done() {
-        if (stopped || root.visibility != View.VISIBLE || root.alpha < 1f) return
+        if (stopped || stuck || root.visibility != View.VISIBLE || root.alpha < 1f) return
         root.removeCallbacks(slow)
         root.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
             shine?.cancel()

@@ -10,45 +10,92 @@ import androidx.core.app.NotificationManagerCompat
 
 /**
  * The app's notification channels but the alerts' (AndroidAlerts'): [JOBS], for the work the phone's caracole does in
- * the foreground (its job queue's: SyncService), and [SYNCS], the unattended sync's word of the conflicts it left
- * ([conflictsLeft]).
+ * the foreground (its job queue's: SyncService), [SYNCS], the unattended sync's word of the conflicts it left
+ * ([conflictsLeft]), and [SHARES], what a file shared to the app came to while the library page wasn't in front
+ * ([shared]).
  */
 object Notifications {
     const val JOBS = "jobs"
     const val SYNCS = "syncs"
+    const val SHARES = "shares"
+
+    /** The first of the shares' notifications: a share's files are SHARED, SHARED + 1, … */
+    const val SHARED = 6000
 
     /** The conflicts' notification: one, replaced by the next sync's, taken back by one that left none. */
     const val CONFLICTS = 4
+
+    /** The request codes of the conflicts' Choose (and tap) and Not now. */
+    private const val CHOOSE = 41
+    private const val NOT_NOW = 42
 
     /** The [JOBS] channel, made once. */
     fun channel(context: Context) = made(context, JOBS, R.string.jobs_channel, NotificationManager.IMPORTANCE_LOW)
 
     /**
      * Sync on Wi-Fi's [count] conflicts left (each a unit changed on both sides, left as it is on both), on [SYNCS]:
-     * "2 songs changed on both sides: tap to choose" ([songs]: every one a song's; else "2 changes on both sides…"). Its
-     * tap opens the library page's sync sheet (MainActivity's [MainActivity.SHEET], "sync"), where the cards ask.
+     * titled "2 songs changed on both sides" ([songs]: every one a song's; else "2 changes on both sides"), its text
+     * the songs' [names] (Syncs.conflictNames). Its tap and its Choose open the library page's sync sheet
+     * ([LibraryAt.EXTRA] "sync"), where the cards ask; its Not now takes it away ([NotNowReceiver]).
      * Nothing when the owner took the right to notify back.
      */
-    fun conflictsLeft(context: Context, count: Int, songs: Boolean) {
+    fun conflictsLeft(context: Context, count: Int, songs: Boolean, names: List<String>) {
         made(context, SYNCS, R.string.syncs_channel, NotificationManager.IMPORTANCE_DEFAULT)
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
-        val text = context.resources.getQuantityString(
-            if (songs) R.plurals.conflicts_left else R.plurals.conflicts_left_changes, count, count)
-        val sheet = PendingIntent.getActivity(context, CONFLICTS,
-            Intent(context, MainActivity::class.java).putExtra(MainActivity.SHEET, MainActivity.SYNC)
+        val title = context.resources.getQuantityString(
+            if (songs) R.plurals.conflicts_title else R.plurals.conflicts_title_changes, count, count)
+        val text = Syncs.conflictNames(names, count)
+        val sheet = PendingIntent.getActivity(context, CHOOSE,
+            Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, MainActivity.SYNC)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, SYNCS)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(context.getString(R.string.app_name))
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(sheet)
+            .addAction(0, context.getString(R.string.choose), sheet)
+            .addAction(0, context.getString(R.string.not_now), NotNowReceiver.intent(context, CONFLICTS, NOT_NOW))
             .setAutoCancel(true)
             .build()
         try {
             manager.notify(CONFLICTS, notification)
+        } catch (_: SecurityException) {
+            // The right to notify taken back meanwhile: nothing is said.
+        }
+    }
+
+    /**
+     * A file shared to the app answered ([answer]: "Filed in Greensleeves", its file's name) as notification [id], on
+     * [SHARES]; where it was filed for a song, its button Open the song opens the library page at the song's card
+     * ([LibraryAt.EXTRA] "song:<id>"). A tap elsewhere opens the library. Nothing when the owner took the right to
+     * notify back.
+     */
+    fun shared(context: Context, id: Int, answer: ShareAnswer) {
+        made(context, SHARES, R.string.shares_channel, NotificationManager.IMPORTANCE_DEFAULT)
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val library = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val builder = NotificationCompat.Builder(context, SHARES)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(answer.title)
+            .setContentText(answer.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(answer.text))
+            .setContentIntent(library)
+            .setAutoCancel(true)
+        answer.songId?.let { song ->
+            val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
+                .putExtra(LibraryAt.EXTRA, "song:$song")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            builder.addAction(0, context.getString(R.string.open_song), open)
+        }
+        try {
+            manager.notify(id, builder.build())
         } catch (_: SecurityException) {
             // The right to notify taken back meanwhile: nothing is said.
         }

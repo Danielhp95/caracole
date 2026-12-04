@@ -136,6 +136,19 @@ class YouTubeWorkerTest {
         assertEquals(YouTubeAuto.Stop.SWITCHED_OFF, YouTubeWorker.lastForTests?.stopped)
     }
 
+    /** The worker's notification while the pass takes a song: "Finding audio on YouTube", its text the song and how
+     * far the pass is. (The forced pass above takes none on an emulator with no chord models: the notification is the
+     * one the worker sets for a song.) */
+    @Test fun theNotificationSaysTheSongThePassTakes() {
+        val shown = YouTubeWorker.foregroundInfo(context, YouTubeWorker.songText(context, "Calla Lake - Shenandoah", 1, 3))
+            .notification
+        assertEquals(context.getString(R.string.youtube_auto_working),
+                     shown.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString())
+        val text = shown.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+        assertTrue(text, Regex("^.+ · song \\d+ of \\d+$").matches(text))
+        assertEquals("Calla Lake - Shenandoah · song 1 of 3", text)
+    }
+
     /** The daily work's run on a phone that synced since it was scheduled lets itself go, running no pass. (A periodic
      * work forced before its period WorkManager defers, so its run is called as doWork calls it.) */
     @Test fun theDailyWorkLetsItselfGoOncePaired() {

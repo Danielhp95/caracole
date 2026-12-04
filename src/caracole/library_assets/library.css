@@ -43,6 +43,21 @@
 }
 .masthead.lib .summary { grid-area: sum; justify-self: end; gap: 8px; margin: 0; }
 .masthead.lib .summary:empty { display: none; }
+/* The phone's page (app-tools.html, `in_app`): Sync and Settings, 44 px each, at the tab row's end, in a column of
+   their own after the tabs', so the row's scroll and fade stay the tabs' alone. Links the app answers itself; a page
+   without them keeps its grid as it was. */
+.app-tools { display: flex; flex: none; }
+.app-tool { inline-size: 44px; block-size: 44px; display: grid; place-items: center; color: var(--text);
+  border-radius: var(--radius-pill); text-decoration: none; font-size: 1.4rem; line-height: 1; }
+.app-tool svg { width: 24px; height: 24px; }
+.app-tool:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.masthead.lib .app-tools { grid-area: tools; }
+.masthead.lib:has(.app-tools) { grid-template-columns: auto auto auto auto minmax(0, 1fr);
+  grid-template-areas: "app name tabs tools sum"; }
+@media (max-width: 719px) {
+  .masthead.lib:has(.app-tools) { grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "app name tabs tools" "sum sum sum sum"; }
+}
 /* The page's tabs, in the masthead (tabs.js): each shows its panel; a count beside its name (songbooks, requests that
    wait or run), none when there are none. */
 .tabs { display: flex; gap: 2px; margin: 2px 0 0; border-bottom: 1px solid var(--border); }

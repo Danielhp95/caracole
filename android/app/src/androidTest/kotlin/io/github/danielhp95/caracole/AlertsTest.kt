@@ -16,6 +16,7 @@ import io.github.danielhp95.caracole.core.http.TransportError
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobSpec
+import io.github.danielhp95.caracole.server.jobs.JobViews
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -33,10 +34,11 @@ import java.net.URI
  *
  *     android/scripts/device-test.sh io.github.danielhp95.caracole.AlertsTest
  *
- * A lookup that a site blocks posts one notification, titled as the computer's ntfy alert ("caracole: LRCLIB
- * blocked"), and none for a second block of the same cooldown, nor for the next lookup (the site cools down, asked
- * nothing); a job that fails while a screen of the app's is open posts none, and one that fails with the app in the
- * background posts one, by its line.
+ * A lookup that a site blocks posts one notification, titled by what happened ("LRCLIB blocked caracole"), saying
+ * until when nothing is asked of it, with one button, Open Sites; none for a second block of the same cooldown, nor for
+ * the next lookup (the site cools down, asked nothing); a job that fails while a screen of the app's is open posts
+ * none, and one that fails with the app in the background posts one, titled by its line, its text the job's name,
+ * its button Open the Journal.
  */
 @RunWith(AndroidJUnit4::class)
 class AlertsTest {
@@ -83,7 +85,11 @@ class AlertsTest {
 
         val first = lookUp("Matador")
         assertEquals(first.asJson().toString(), Job.DONE, first.state)
-        waitUntil("the block's notification", 30_000) { posted() == listOf("caracole: LRCLIB blocked") }
+        waitUntil("the block's notification", 30_000) { posted() == listOf("LRCLIB blocked caracole") }
+        val blocked = mine().single().notification
+        val text = blocked.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        assertTrue(text, text.startsWith("Nothing is asked of it until "))
+        assertEquals(listOf("Open Sites"), blocked.actions.orEmpty().map { it.title.toString() })
         val until = Caracole.phone(context).parts.database.read { db -> Health.state(db, "lrclib").cooldownUntil }
         assertNotNull("LRCLIB cools down", until)
 
@@ -93,7 +99,7 @@ class AlertsTest {
         val second = lookUp("Vasos vacíos")
         assertEquals(Job.DONE, second.state)
         Thread.sleep(1_000)
-        assertEquals(listOf("caracole: LRCLIB blocked"), posted())
+        assertEquals(listOf("LRCLIB blocked caracole"), posted())
         // A cooldown of its own (another block, once this one is over) is told again, in the same notification's place.
         val at = mine().single().postTime
         Thread.sleep(50)
@@ -118,8 +124,14 @@ class AlertsTest {
             assertEquals(emptyList<String>(), posted())
         }
         waitUntil("the app in the background", 10_000) { !alerts.inForeground() }
-        assertEquals(Job.FAILED, fail("In the background").state)
-        waitUntil("the failure's notification", 30_000) { posted() == listOf("In the background") }
+        val failedJob = fail("In the background")
+        assertEquals(Job.FAILED, failedJob.state)
+        waitUntil("the failure's notification", 30_000) { posted().size == 1 }
+        val failed = mine().single().notification
+        val line = failed.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        assertEquals(JobViews.line(failedJob).text, line)
+        assertEquals("In the background", failed.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(listOf("Open the Journal"), failed.actions.orEmpty().map { it.title.toString() })
         assertFalse(alerts.inForeground())
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pill's words: the text's colour, muted while the button is off (Reset at 100%). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="@color/muted" />
+    <item android:color="@color/text" />
+</selector>

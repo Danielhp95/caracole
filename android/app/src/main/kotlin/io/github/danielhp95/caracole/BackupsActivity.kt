@@ -4,12 +4,16 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -32,20 +36,26 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * The phone's backups, from Settings' Backups row: each listed, newest first (its label, when, its size, and how many
- * of its kept files it doesn't hold: a copy of the tables alone, say), Back up now (a backup by hand), each one's
- * Export (the document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo,
- * which refuses one that doesn't hold them all) and Restore (asked first; refused, nothing changed, when it can't put
- * every kept file's bytes back). A backup and a restore are the phone's queued jobs
+ * The phone's backups, from Settings' Backups row, under the pages' head (its arrow back to Settings): one line, "Three
+ * of each kind are kept. How backups work ›" (a dialog), then a card for each kind ([BackupCards]): By hand, with Back
+ * up now in its head, Daily, "While the phone is idle", and Before a sync. Each backup is a line, newest first (when,
+ * its size, and how many of its kept files it doesn't hold: a copy of the tables alone, say), and its ⋯: Restore
+ * (asked first; refused, nothing changed, when it can't put every kept file's bytes back) and Save a copy (the
+ * document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo, which refuses
+ * one that doesn't hold them all). A backup and a restore are the phone's queued jobs
  * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; once a restore is done, the
  * copy of the computer's library is read again, the search's answers forgotten and the phone's pages made again by
  * the render job ([afterRestore]).
  */
 class BackupsActivity : Activity() {
-    private lateinit var list: LinearLayout
-    private lateinit var none: TextView
+    private lateinit var cards: LinearLayout
     private lateinit var status: TextView
-    private lateinit var backupNow: Button
+
+    /** Back up now, in the By hand card's head, once the backups are listed. */
+    private var backupNow: Button? = null
+
+    /** A backup by hand queued and not over: Back up now off. */
+    private var working = false
     private var scope: CoroutineScope = MainScope()
 
     /** The backup an export is under way for, while the picker is open (its file's name). */
@@ -58,15 +68,24 @@ class BackupsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
         setContentView(R.layout.activity_backups)
         fitInsets()
-        list = findViewById(R.id.backups_list)
-        none = findViewById(R.id.backups_none)
+        findViewById<TextView>(R.id.head_title).setText(R.string.backups_label)
+        findViewById<View>(R.id.back).apply {
+            contentDescription = getString(R.string.settings)
+            setOnClickListener { finish() }
+        }
+        findViewById<View>(R.id.backups_how).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.backups_about)
+                .setPositiveButton(R.string.backups_about_done, null)
+                .show()
+        }
+        cards = findViewById(R.id.backups_cards)
         status = findViewById(R.id.backups_status)
-        backupNow = findViewById(R.id.backup_now)
         exporting = savedInstanceState?.getString(EXPORTING)
-        backupNow.setOnClickListener { backUp() }
         refresh()
     }
 
@@ -95,59 +114,119 @@ class BackupsActivity : Activity() {
     }
 
     private fun show(backups: List<Backup>) {
-        list.removeAllViews()
-        none.visibility = if (backups.isEmpty()) View.VISIBLE else View.GONE
-        for (backup in backups) list.addView(row(backup))
+        cards.removeAllViews()
+        for (card in BackupCards.of(backups)) cards.addView(card(card))
     }
 
-    /** A backup's row: what it is, then its Export and Restore. */
-    private fun row(backup: Backup): View {
-        val name = backup.file.name
-        val row = LinearLayout(this).apply {
+    /** A kind's card: its head, then a line a backup, or "None yet". */
+    private fun card(card: BackupCards.Card): View {
+        val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            tag = name
-            setPadding(0, dp(8), 0, dp(8))
+            setBackgroundResource(R.drawable.card)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                                                     LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
-        row.addView(TextView(this).apply {
-            val said = getString(R.string.backup_row, labelOf(this@BackupsActivity, backup.label),
-                                 BackupRunner.date(backup.at), Syncs.size(this@BackupsActivity, backup.size))
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(44)
+        }
+        head.addView(TextView(this, null, 0, R.style.CardHead).apply { text = labelOf(this@BackupsActivity, card.label) })
+        when (card.label) {
+            Backups.BY_HAND -> {
+                head.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+                head.addView(Button(this, null, 0, R.style.PillFilled).apply {
+                    id = R.id.backup_now
+                    text = getString(R.string.backup_now)
+                    isEnabled = !working
+                    setOnClickListener { backUp() }
+                }.also { backupNow = it })
+            }
+            Backups.DAILY -> head.addView(TextView(this, null, 0, R.style.Hint).apply {
+                text = getString(R.string.backups_daily_hint)
+                setPadding(dp(8), 0, 0, 0)
+            })
+        }
+        view.addView(head)
+        if (card.backups.isEmpty()) {
+            view.addView(TextView(this, null, 0, R.style.Hint).apply {
+                text = getString(R.string.backups_none)
+                setPadding(0, dp(4), 0, dp(4))
+            })
+        }
+        for (backup in card.backups) view.addView(line(backup))
+        return view
+    }
+
+    /** A backup's line: its date, its size (and the files it doesn't hold), then its ⋯. */
+    private fun line(backup: Backup): View {
+        val name = backup.file.name
+        val date = BackupRunner.date(backup.at)
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            tag = name
+        }
+        line.addView(TextView(this).apply {
+            val said = getString(R.string.backup_line, date, Syncs.size(this@BackupsActivity, backup.size))
             text = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
             setTextColor(getColor(R.color.text))
             textSize = 15f
-        })
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(Button(this).apply {
-            text = getString(R.string.backup_export)
-            tag = EXPORT_TAG + name
-            isEnabled = backup.missing == 0  // a backup that lacks files can't be exported (Backups.exportTo)
-            setOnClickListener { export(backup) }
-        })
-        buttons.addView(Button(this).apply {
-            text = getString(R.string.backup_restore)
-            tag = RESTORE_TAG + name
-            setOnClickListener { askToRestore(backup) }
-        })
-        row.addView(buttons)
-        return row
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(ImageButton(this).apply {
+            setImageResource(R.drawable.ic_more_line)
+            imageTintList = getColorStateList(R.color.text)
+            background = getDrawable(selectable())
+            contentDescription = getString(R.string.backup_more, date)
+            tag = MENU_TAG + name
+            setOnClickListener { more(it, backup) }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        return line
+    }
+
+    /** The theme's borderless ripple, for a line's ⋯. */
+    private fun selectable(): Int {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, value, true)
+        return value.resourceId
+    }
+
+    /** A line's ⋯: Restore, and Save a copy where the backup holds every file. */
+    private fun more(anchor: View, backup: Backup) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, RESTORE, 0, R.string.backup_restore)
+        popup.menu.add(0, SAVE_COPY, 1, R.string.backup_save_copy).isEnabled = BackupCards.canSaveCopy(backup)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                RESTORE -> askToRestore(backup)
+                SAVE_COPY -> saveCopy(backup)
+            }
+            true
+        }
+        popup.show()
     }
 
     /** A backup made by hand, as a queued job; the list again once it is over. */
     private fun backUp() {
         status.text = getString(R.string.backup_working)
-        backupNow.isEnabled = false
+        working = true
+        backupNow?.isEnabled = false
         scope.launch {
             val over = guarded("a backup by hand couldn't be queued") {
                 queued { phone -> BackupRunner(phone.parts).backup(Backups.BY_HAND) }
             }
-            backupNow.isEnabled = true
+            working = false
+            backupNow?.isEnabled = true
             over.onFailure { failed(R.string.backup_failed, it); return@launch }
             status.text = over.getOrNull()?.let { JobViews.line(it).text } ?: getString(R.string.backup_queue_full)
             refresh()
         }
     }
 
-    /** The document picker asked for where [backup]'s export goes. */
-    private fun export(backup: Backup) {
+    /** Save a copy: the document picker asked for where [backup]'s copy goes. */
+    private fun saveCopy(backup: Backup) {
         exporting = backup.file.name
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
@@ -222,11 +301,10 @@ class BackupsActivity : Activity() {
     private fun phone(): Phone = Caracole.phone(this)
 
     private fun fitInsets() {
-        val bar = findViewById<View>(R.id.bar)
+        // No bar: the page's background under the status bar, the head below it.
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            bar.setPadding(bar.paddingLeft, sys.top + dp(10), bar.paddingRight, bar.paddingBottom)
-            root.setPadding(sys.left, 0, sys.right, sys.bottom)
+            root.setPadding(sys.left, sys.top, sys.right, sys.bottom)
             WindowInsetsCompat.CONSUMED
         }
     }
@@ -236,8 +314,10 @@ class BackupsActivity : Activity() {
     companion object {
         const val EXPORT = 1
         const val ZIP = "application/zip"
-        const val EXPORT_TAG = "export:"
-        const val RESTORE_TAG = "restore:"
+        /** A backup line's ⋯ is tagged this and the backup's file name. */
+        const val MENU_TAG = "more:"
+        private const val RESTORE = 1
+        private const val SAVE_COPY = 2
         private const val EXPORTING = "exporting"
         private const val RESTORE_KIND = "restore"
 

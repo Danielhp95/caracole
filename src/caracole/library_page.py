@@ -432,9 +432,12 @@ class WebControls:
     caracole (sync.js): ``"tab"``, caracole serve's, the Sync tab last, after Requests, with its panel and the sync's
     sheet (sync-tab.html, sync-panel.html and sync-sheet.html, put in as they are); ``"sheet"``, the sheet alone, as
     the phone's page has it (the app's sync button opens it); None, neither. ``in_app``: the page is the Android
-    app's, whose own bar names the library, so the page draws no library-name row (the title still names it).
+    app's, whose own bar names the library, so the page draws no library-name row (the title still names it), and
+    its tab row ends in Sync and Settings, links the app answers (app-tools.html).
     ``lyrics_search``: a song's card looks its lyrics up under another name, lists what the lyrics sites have and
     takes one (web/lyrics_routes.py, library.js ``lyricsPanel``): caracole serve's, and the phone's (LyricsRoutes).
+    ``start``: the Getting started card's ``server.start`` as given, the phone's (StartCard.kt: the site catalogues,
+    the first song, a computer); without it caracole serve's (``sync == "tab"``) is ``start_member``'s.
     """
 
     csrf: str
@@ -449,6 +452,7 @@ class WebControls:
     sync: str | None = None
     in_app: bool = False
     lyrics_search: bool = False
+    start: Mapping[str, Any] | None = None
 
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
@@ -486,7 +490,9 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
                           "lyricsSearch": controls.lyrics_search}
         if controls.timers is not None:
             data["server"]["timers"] = dict(controls.timers)
-        if controls.sync == "tab":  # caracole serve's Getting started; the phone's server member writes its own
+        if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)
+            data["server"]["start"] = dict(controls.start)
+        elif controls.sync == "tab":  # caracole serve's Getting started
             data["server"]["start"] = start_member(conn)
         for song in songs:
             song["fetchable"] = song["id"] not in controls.held
@@ -575,6 +581,7 @@ def assemble_page(data: Mapping[str, Any], controls: WebControls | None, *, prob
         _HEAD.replace("__CSP__", csp).replace("__ICON__", shown.icon()).replace("__STYLE__", _PAGE_STYLE)
         .replace("__TITLE__", html_text.escape(shown.title()))
         + _BODY.replace("__MARK__", page_mark()).replace("__LIBRARY__", "" if controls is not None and controls.in_app else shown.markup("p"))
+        .replace("__APPTOOLS__", _app_tools(controls))
         .replace("__TABSYNC__", _sync_tab(controls)).replace("__TABREQUESTS__", _requests_tab(controls))
         .replace("__SYNC__", _sync_panel(controls))
         .replace("__REQUESTS__", _requests_panel(controls)).replace("__REQUEST__", _request_form(controls, problem, hears))
@@ -1332,10 +1339,18 @@ _CSP = (
 # posts as a form); requested.html, what caracole serve adds under the bar (the songs just requested,
 # each a line with its request line, and the requests, a short list in a corner); sync-tab.html, sync-panel.html and
 # sync-sheet.html, the Sync tab, its panel and the sync's sheet, put in as they are where the page has them
-# (``WebControls.sync``).
+# (``WebControls.sync``); app-tools.html, Sync and Settings at the tab row's end, the phone's page's alone
+# (``WebControls.in_app``).
 TEMPLATES = ("head.html", "body.html", "request.html", "requested.html", "sync-tab.html", "sync-panel.html",
-             "sync-sheet.html")
-_HEAD, _BODY, _REQUEST, _REQUESTED, _SYNC_TAB, _SYNC_PANEL, _SYNC_SHEET = (read_asset(name) for name in TEMPLATES)
+             "sync-sheet.html", "app-tools.html")
+(_HEAD, _BODY, _REQUEST, _REQUESTED, _SYNC_TAB, _SYNC_PANEL, _SYNC_SHEET,
+ _APP_TOOLS) = (read_asset(name) for name in TEMPLATES)
+
+
+def _app_tools(controls: WebControls | None) -> str:
+    """Sync and Settings at the end of the tab row (app-tools.html), on the phone's page alone (``in_app``): links
+    under ``/app/`` that the app answers itself, never the server; the computer's page and the file have neither."""
+    return _APP_TOOLS if controls is not None and controls.in_app else ""
 
 
 def _sync_tab(controls: WebControls | None) -> str:

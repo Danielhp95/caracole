@@ -273,3 +273,38 @@ def test_where_the_browser_refuses_back_the_library_tab_shows_the_library_all_th
         page.click("#tab-sites")  # and the next press isn't held for a Back that never came
         page.click("#tab-library")
         assert page.wait(f"{CURRENT} === 'library'")
+
+
+APP_TOOLS = """(() => { const box = (el) => { const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+  const sync = document.getElementById('app-sync'), more = document.getElementById('app-more');
+  const tabs = document.querySelector('.masthead .tabs'), all = [...tabs.querySelectorAll('[role=tab]')];
+  return { sync: box(sync), more: box(more), tabs: box(tabs), library: box(document.getElementById('tab-library')),
+    songbooks: box(document.getElementById('tab-songbooks')), last: box(all[all.length - 1]),
+    hrefs: [sync.getAttribute('href'), more.getAttribute('href')],
+    names: [sync.getAttribute('aria-label'), more.getAttribute('aria-label')],
+    page: document.documentElement.scrollWidth <= innerWidth }; })()"""
+
+
+def test_the_phones_page_ends_its_tab_row_in_sync_and_settings(conn, cfg, tmp_path):
+    add_song(conn, "Radiohead", "Creep")
+
+    def page(in_app):
+        return write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(
+            csrf="tok", badge="Phone", sync="sheet", in_app=in_app))).as_uri()
+
+    with browser.Browser(tmp_path / "chrome", width=360, height=740, mobile=True) as phone:
+        phone.open(page(True))
+        seen = phone.js(APP_TOOLS)
+        for tool in (seen["sync"], seen["more"]):
+            assert round(tool["width"]) == 44 and round(tool["height"]) == 44, seen
+            middle = (seen["library"]["top"] + seen["library"]["bottom"]) / 2  # on the tabs' row
+            assert tool["top"] - 2 <= middle <= tool["bottom"] + 2, seen
+            assert tool["left"] >= seen["tabs"]["right"] - 0.5 and tool["right"] <= 360.5, seen  # right of the row's clip
+        assert seen["sync"]["right"] <= seen["more"]["left"] + 0.5, seen  # Sync, then ⋮
+        for tab in (seen["library"], seen["songbooks"]):  # Library and Songbooks whole on screen
+            assert tab["right"] <= seen["tabs"]["right"] + 0.5, seen
+        assert seen["hrefs"] == ["/app/sync", "/app/settings"] and seen["names"] == ["Sync", "Settings"], seen
+        assert seen["page"], seen  # the page never sideways
+        phone.open(page(False))  # the computer's page, or any but the app's: neither
+        assert phone.js("document.getElementById('app-sync') === null && document.querySelector('.app-tools') === null")

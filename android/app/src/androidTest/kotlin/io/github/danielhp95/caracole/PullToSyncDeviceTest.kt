@@ -78,7 +78,7 @@ class PullToSyncDeviceTest {
             pull(scenario)
             waitUntil("a sync queued by the pull") { syncs() == before + 1 }
             // Pulled again while it runs: nothing more queued, the spinner still on (it follows the sync).
-            waitUntil("the bar saying it syncs") { Caracole.status.value is SyncState.Running }
+            waitUntil("the sync running") { Caracole.status.value is SyncState.Running }
             pull(scenario)
             if (Caracole.status.value is SyncState.Running) {
                 var spinning = false

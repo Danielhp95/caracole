@@ -16,18 +16,18 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 2. On the computer, run `caracole serve --address 0.0.0.0`. It has no sign-in, so do this only
    on a network you trust.
 3. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`.
-4. Tap **Sync** under it, or the sync button in the top bar. It compares first, and says so if
-   nothing answers at that address.
+4. Tap **Sync** under it, or **Sync** at the end of the library page's tabs. It compares first,
+   and says so if nothing answers at that address.
 
-On the library page the top bar says the library's name alone (the computer's, once a sync gave
-it; "caracole" before); on any other page, the page's own title.
+The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the
+library's name is the page's title (the computer's, once a sync gave it).
 
 ## Without a computer
 
 If you have no computer to sync with, search still works. Settings › **Download the site
 catalogues** fetches every site's index, about 80 MB to download and several times that on the
-phone once it is unpacked. The first time you open the app with no computer set, it offers the
-same download. On mobile data it asks first.
+phone once it is unpacked. The library's Getting started card, on an empty library, has the
+same download as its first row. On mobile data it asks first.
 
 The catalogues are made on the author's computer and published once a week, so a download is
 usually a week old at most. Settings shows the date of the ones you have. Tap again to
@@ -53,7 +53,7 @@ the sync says how many tabs each index brought that the phone didn't have ("+231
 or "up to date".
 
 **Pull down** at the top of the library page to sync now as Sync on Wi-Fi does (below): a spinner while it
-runs, then its line in the bar. A pull with the filter panel or the sync sheet open does nothing, and so does one
+runs, then what it did as a message at the foot of the page. A pull with the filter panel or the sync sheet open does nothing, and so does one
 on another tab than Library (dragging a song in a songbook never syncs).
 
 **Sync on Wi-Fi**, in Settings, does this every 6 hours. It leaves conflicts for you and sends a

@@ -22,15 +22,12 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * What the app says and decides of the site catalogues (CataloguesRunner's job, Settings' row and the first start's
- * card), apart from Android, so that a JVM test holds it: the date Settings shows ([fresh], [day], [age]), whether the
- * first start offers them ([firstStart]), and the question a metered network leaves ([asking], [question]). Its
+ * What the app says and decides of the site catalogues (CataloguesRunner's job, Settings' row and the library's
+ * Getting started card, both through CataloguesFlow), apart from Android, so that a JVM test holds it: the date
+ * Settings shows ([fresh], [day], [age]) and the question a metered network leaves ([asking], [question]). Its
  * words are the app's strings.xml; the ones it makes here are the job's ([size]) and core.catalogues' ([day]).
  */
 object SiteCatalogues {
-    /** kv: when the first start offered the catalogues (or found a site's index there already), so it decides once. */
-    const val OFFERED = "catalogues:offered"
-
     /** kv: the computer's indexes' stamps as the phone merged them last, a record a computer (SyncEngine.INDEX_KEY). */
     const val COMPUTERS = "sync:index:"
 
@@ -107,21 +104,6 @@ object SiteCatalogues {
         }
     }
 
-    /** What a start does of the offer: [OFFER] it (recorded once answered), record it [DECIDED] (a site's index is
-     * there already: no later start need look again), or [NOTHING]. */
-    enum class FirstStart { OFFER, DECIDED, NOTHING }
-
-    /**
-     * Whether the start offers the catalogues: no computer set ([server] blank), never offered nor decided before
-     * ([offered], kv [OFFERED]), and no site's index holding a tab ([holdsIndex]), which is asked only once both
-     * cheaper checks leave the offer open, so a start with a computer set, or after the offer, counts no table.
-     */
-    fun firstStart(server: String, offered: String?, holdsIndex: () -> Boolean): FirstStart = when {
-        server.isNotBlank() || offered != null -> FirstStart.NOTHING
-        holdsIndex() -> FirstStart.DECIDED
-        else -> FirstStart.OFFER
-    }
-
     /** The file a metered network left waiting for the owner's go-ahead (kv `catalogues:asking`). */
     data class Asking(val name: String, val bytes: Long)
 
@@ -140,7 +122,7 @@ object SiteCatalogues {
     /**
      * The question to ask after the newest catalogues job, [job] by its key ([keyOf]), ended [state] with its line's
      * [tone]: the file waiting, when the job stopped for a metered network (done, its line a wait: the kind's
-     * otherwise) and [asking] names it, whoever queued it (Settings' Download, the first start's, the Journal's Try
+     * otherwise) and [asking] names it, whoever queued it (Settings' Download, the Getting started card's, the Journal's Try
      * again), until it is [answered] (Settings.cataloguesAnswered, the last job's key answered), and only while the
      * network is [metered] now: on Wi-Fi again, nothing is asked, and the next tap downloads; none else.
      */
