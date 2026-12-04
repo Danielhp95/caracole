@@ -20,7 +20,7 @@ from caracole.viewer.instruments import BARITONE, PIANO, UKULELE, UKULELE_LOW_G,
 from caracole.viewer.theory import parse_chord
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import SHEET_FOR, viewer as open_viewer, written
+from helpers.viewer_pages import SHEET_FOR, show, viewer as open_viewer, written
 from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
 
 pytestmark = CHROMIUM_MARKS
@@ -283,6 +283,25 @@ RAIL = """(() => ({ shown: !document.getElementById('necks').hidden,
   menus: [...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
   names: [...document.querySelectorAll('#necks .nk-name')].map((n) => n.textContent) }))()"""
 
+
+GRACE = ("{title: Amazing Grace}\n{artist: John Newton}\n{key: A}\n\n{start_of_verse: Verse 1}\n"
+         "[A]Amazing [A7]grace, how [D]sweet the [A]sound\nThat saved a [F#m]wretch like [E]me\n{end_of_verse}\n")
+
+
+def test_the_pianos_grid_draws_every_chord_on_a_keyboard_of_one_size(tmp_path):
+    """The spec's 1.3, a grid of the song's chords on small keyboards: one span of keys for all, so every keyboard is
+    as tall as the next and the names stand on one line a row."""
+    with open_viewer(tmp_path, written(tmp_path, GRACE, "Amazing Grace"), width=390, height=844, mobile=True) as b:
+        show(b, "piano")
+        assert b.wait("document.querySelectorAll('#necks .pn-chord svg').length === 5")
+        sizes = b.js("""[...document.querySelectorAll('#necks .pn-chord')].map((f) => { const r = f.querySelector('svg')
+          .getBoundingClientRect(); return [f.dataset.name, Math.round(r.width), Math.round(r.height),
+          Math.round(f.querySelector('figcaption').getBoundingClientRect().top), Math.round(r.top)]; })""")
+    assert len({(width, height) for _, width, height, _, _ in sizes}) == 1, sizes
+    rows = {}
+    for _, _, _, caption, top in sizes:
+        rows.setdefault(top, set()).add(caption)
+    assert all(len(captions) == 1 for captions in rows.values()), sizes
 
 def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_keyboards_on_the_piano(tmp_path):
     # Showing opens on the instrument's necks; on the piano, its key's scale over a grid of the chords' keyboards.
