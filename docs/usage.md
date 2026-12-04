@@ -2144,7 +2144,7 @@ filters as you tap.
 
 | Group | What it keeps |
 |---|---|
-| Status | The songs that are Found, Wanted or in Review. |
+| Status | The songs that are Found, On device, Wanted or in Review. On device: those with something this device opens with no network (a sheet, a tab, a Guitar Pro file, a harmonica tab or a score; lyrics alone don't count), never an ignored one. While it is on, typing searches those songs alone and never opens the sites' results by itself; **Search the sites for…**, **More by…** and Enter still do, and set Status back to All, as the message at the foot says. |
 | Matches | The songs with something for any instrument you tap: Chords (a human or an auto sheet), Guitar (a Guitar Pro file or a text tab), Ukulele, Harmonica or Score. |
 | Key | Major or Minor, a tonic, or both. "F# minor" and "Gb minor" are one key. |
 
