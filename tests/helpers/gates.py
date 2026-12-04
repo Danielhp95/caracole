@@ -9,7 +9,8 @@ shell: each gate enters its own).
   android/ share one, as two Gradle builds of one project must not overlap.
 - Each writes its output to OUT/<gate>.log (``--out``, a new folder by default); the summary says each one's exit
   status, seconds and last line, and the command exits 1 when any failed. ``--list`` names the gates and stops,
-  ``--only NAME`` runs those named whatever the change.
+  ``--only NAME`` runs those named whatever the change, and ``--all`` every gate whatever the change, a superseded
+  one left out (``every``): a release's checks, where nothing differs from main.
 
 The standard library alone.
 """
@@ -84,6 +85,12 @@ def needed(changed: list[str], gates: tuple[Gate, ...] = GATES) -> list[Gate]:
     return [gate for gate in wanted if gate.name not in superseded]
 
 
+def every(gates: tuple[Gate, ...] = GATES) -> list[Gate]:
+    """Every gate, as for a change that touched everything: those another supersedes left out."""
+    superseded = {name for gate in gates for name in gate.supersedes}
+    return [gate for gate in gates if gate.name not in superseded]
+
+
 def changed(base: str, cwd: Path | None = None) -> list[str]:
     """The paths the change touches: committed since the merge base with ``base``, uncommitted, or untracked."""
     def git(*args: str) -> list[str]:
@@ -135,13 +142,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tests.helpers.gates", description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", default="main", help="what the change is compared with (default: main)")
     parser.add_argument("--list", action="store_true", help="name the gates the change needs, and stop")
-    parser.add_argument("--only", action="append", metavar="NAME", choices=[gate.name for gate in GATES],
-                        help="run this gate whatever the change (repeatable)")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--only", action="append", metavar="NAME", choices=[gate.name for gate in GATES],
+                       help="run this gate whatever the change (repeatable)")
+    which.add_argument("--all", action="store_true",
+                       help="run every gate whatever the change, a superseded one left out (a release's checks)")
     parser.add_argument("--out", type=Path, help="the folder for the gates' logs (default: a new one)")
     args = parser.parse_args(argv)
 
     paths = changed(args.base)
-    gates = [gate for gate in GATES if gate.name in args.only] if args.only else needed(paths)
+    if args.all:
+        gates = every()
+    elif args.only:
+        gates = [gate for gate in GATES if gate.name in args.only]
+    else:
+        gates = needed(paths)
     print(f"{len(paths)} paths changed since {args.base}; gates: {', '.join(gate.name for gate in gates)}")
     if args.list:
         return 0

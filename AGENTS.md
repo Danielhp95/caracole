@@ -226,8 +226,10 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 ### Before a change is done
 
 `python3 -m tests.helpers.gates` (from the root, no nix shell) runs the gates below that the change needs since main,
-at once, and says each one's exit and seconds; `--list` names them and stops. Its `GATES` hold each one's paths;
-those that build android/ run one after another (one Gradle project), the rest beside them.
+at once, and says each one's exit and seconds; `--list` names them and stops; `--all` runs every gate whatever the
+change (a release's checks: on main nothing differs from main), the ml shell's Gradle test in the plain one's place.
+Its `GATES` hold each one's paths; those that build android/ run one after another (one Gradle project), the rest
+beside them.
 
 ```
 nix develop -c pytest -q

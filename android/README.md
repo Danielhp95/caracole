@@ -118,6 +118,9 @@ phone. Its library goes with it; F-Droid's caracole keeps its own.
 A release is a signed APK in the F-Droid repository at `docs/fdroid/`, which GitHub Pages serves from `main`'s
 `docs/` at https://danielhp95.github.io/caracole/fdroid/repo.
 
+Its checks, on the commit it is built from: every gate at once, `python3 -m tests.helpers.gates --all` (from the
+root, no nix shell: the root AGENTS.md, "Before a change is done").
+
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`: F-Droid offers an APK as an update only when
    its `versionCode` is higher. caracole has one version on both sides: raise pyproject.toml's `version` and
    `src/caracole/__init__.py`'s `__version__` and :core's `SyncEngine.CARACOLE` to the same `versionName` in the same commit (tests/test_version.py
