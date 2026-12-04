@@ -15,7 +15,7 @@ following a link) is Refused (404). A file past 8 MiB (``MAX_FILE``) is too larg
 ``/guitar`` shows a text guitar tab caracole recorded too (``inbox.text_tab_files``: Ultimate Guitar's ``tab.txt`` of
 a version of kind ``tabs``, gametabs.net's ``gametab-N.txt`` of kind ``gametab``), labelled "Guitar tab" or "Game
 music tab N", which the page converts in the browser (textab.js): the same checks, a cap of 512 KiB (``MAX_TEXT``),
-and its own words when it is gone ("That tab is gone from the book. Tonight's run fetches it again."). Any path that is
+and its own words when it is gone ("That tab is gone from the library. Tonight's run fetches it again."). Any path that is
 neither is "Not a tab file". The page is made for each request, and nothing is written into the library. It is served
 in a sandbox with its own policy (``guitar_page.policy``), which the route sets as its header.
 
@@ -50,12 +50,12 @@ ROUTES = (
     Route("GET", ASSETS, lambda app, asked: asset(app, address(asked)[len(ASSETS):]), under=True),
 )
 
-NOT_KEPT = Refused(404, "Not a tab file", "Not a Guitar Pro file or a guitar tab in the book.")
+NOT_KEPT = Refused(404, "Not a tab file", "Not a Guitar Pro file or a guitar tab in the library.")
 POWER_TAB = Refused(404, "A Power Tab file", "alphaTab can't read Power Tab files. Download it from its song's ⋯ "
-                                             "in the book.")
+                                             "in the library.")
 NO_ALPHATAB = Refused(503, "No alphaTab here", "No alphaTab on this server (CARACOLE_ALPHATAB_DIR isn't set), so no "
                                                "Guitar Pro in the browser. Download the file from its song's ⋯ in "
-                                               "the book.")
+                                               "the library.")
 
 
 def alphatab(app: WebApp) -> AlphaTab:
@@ -107,9 +107,9 @@ def guitar(app: WebApp, target: str) -> Response:
                                                    hidden=(app.cfg.state_dir, app.cfg.cache_dir))
     except NotServed:
         if tabs:
-            raise Refused(404, "Not in the book", "That tab is gone from the book. Tonight's run fetches it "
+            raise Refused(404, "Not in the library", "That tab is gone from the library. Tonight's run fetches it "
                                                   "again.") from None
-        raise Refused(404, "Not in the book", "That Guitar Pro file is gone from the book. Tonight's run fetches it "
+        raise Refused(404, "Not in the library", "That Guitar Pro file is gone from the library. Tonight's run fetches it "
                                               "again, or files it from the inbox.") from None
     if len(data) > (MAX_TEXT if tabs else MAX_FILE):
         raise Refused(413, "Too large", "Too large to show here. Download it.")

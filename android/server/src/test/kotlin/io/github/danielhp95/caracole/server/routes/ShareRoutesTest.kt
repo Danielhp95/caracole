@@ -147,7 +147,7 @@ class ShareRoutesTest {
         assertTrue("We read <strong>Eagles – Hotel California</strong>." in html, shown(html))
         assertTrue("<h2 class=\"sub\">Best match</h2>" in html, shown(html))
         assertTrue("UG: chords ×1" in html, shown(html))
-        assertFalse("In your logbook" in html.substringAfter("Best match").substringBefore("</ul>"), "not yours")
+        assertFalse("In your library" in html.substringAfter("Best match").substringBefore("</ul>"), "not yours")
         val getIt = forms(html, "/lookup").first()
         assertEquals(listOf("csrf" to TestApp.CSRF, "artist" to "Eagles", "title" to "Hotel California",
                             "ug" to "eagles/hotel-california"), getIt)
@@ -180,7 +180,7 @@ class ShareRoutesTest {
         assertTrue("A shared song" in html, "an app caracole doesn't know")
         val best = html.substringAfter("Best match").substringBefore("</ul>")
         assertTrue("Radiohead - Creep" in best, best)
-        assertTrue("In your logbook" in best, best)
+        assertTrue("In your library" in best, best)
         assertTrue("href=\"/#song=1\"" in best, "its line in the library, with no page on the phone: $best")
         assertTrue(">Fetch again</button>" in best, best)
         assertEquals(listOf("csrf" to TestApp.CSRF, "song" to "1", "ug" to "radiohead/creep"), forms(best, "/lookup").single())
@@ -347,7 +347,7 @@ class ShareRoutesTest {
         val phone = phone()
         val html = page(phone.get(share("text" to "Nadie Sabe - Cancion Inventada Zzyzx")))
         assertFalse("Best match" in html)
-        assertTrue("Not in the phone's indexes. Fetch looks up <strong>Nadie Sabe – Cancion " +
+        assertTrue("Not in the phone's catalogues. Fetch looks up <strong>Nadie Sabe – Cancion " +
                        "Inventada Zzyzx</strong>" in html, shown(html))
         assertEquals(listOf(listOf("csrf" to TestApp.CSRF, "artist" to "Nadie Sabe", "title" to "Cancion Inventada Zzyzx")),
                      forms(html, "/lookup"))
@@ -356,7 +356,7 @@ class ShareRoutesTest {
     @Test fun `with no index the page says how to bring the computer's`() {
         val phone = phone(fixture = null)
         val html = page(phone.get(share("text" to "Eagles - Hotel California")))
-        assertTrue("No UG index on the phone yet. Settings › Import indexes" in html, shown(html))
+        assertTrue("No Ultimate Guitar catalogue on the phone yet: Settings › Download the site catalogues" in html, shown(html))
     }
 
     @Test fun `what the app sent is shown as it came, escaped`() {

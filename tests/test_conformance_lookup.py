@@ -623,7 +623,7 @@ def frame_records(conn: sqlite3.Connection, monkeypatch) -> list[dict[str, Any]]
 
 LINES: list[tuple[str, list[list[Any]]]] = [
     ("a lookup, its sheet readable", [
-        ["stage", "song", "running", ""], ["stage", "song", "done", "in the book"],
+        ["stage", "song", "running", ""], ["stage", "song", "done", "in the library"],
         ["stage", "match", "running", ""], ["stage", "match", "done", "matched to radiohead/creep"],
         ["stage", "sheet", "running", ""], ["stage", "sheet", "running", "from UG"],
         ["stage", "sheet", "done", "tab 4169 from UG"],

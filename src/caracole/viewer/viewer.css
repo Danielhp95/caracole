@@ -471,6 +471,16 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 
 .foot { margin-top: 32px; color: var(--muted); font-size: .8rem; }
 .foot p { margin: 6px 0 0; }
+/* Every fold that is no button of its own (the request box, a picker, the Guitar Pro page's tools and a sheet's
+   Notes keep theirs) opens by the chevron rows.js draws (GLYPHS.chevron), turned when open: never the browser's
+   triangle or a "›". The same rule in base.css and viewer.css. */
+details:not(.request, .picker, .gp-pop, .pre) > summary { list-style: none; }
+details:not(.request, .picker, .gp-pop, .pre) > summary::-webkit-details-marker { display: none; }
+details:not(.request, .picker, .gp-pop, .pre) > summary::after { content: ""; display: inline-block; flex: none;
+  width: 1em; height: 1em; margin-inline-start: .3em; vertical-align: -.15em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform: rotate(180deg); }
 .licence summary { padding: 6px 0; cursor: pointer; }
 .licence pre { margin: 4px 0 0; white-space: pre-wrap; font: .72rem/1.4 ui-monospace, SFMono-Regular, Menlo,
   Consolas, monospace; }

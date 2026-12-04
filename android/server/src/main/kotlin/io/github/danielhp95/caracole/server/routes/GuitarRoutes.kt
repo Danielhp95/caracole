@@ -113,7 +113,7 @@ class GuitarRoutes(
         }
         val (file, song) = kept
         val limit = if (file.text) MAX_TEXT else MAX_FILE
-        val data = readLibraryFile(path, limit) ?: throw Refused(404, "Not in the book", if (file.text) TAB_GONE else GONE)
+        val data = readLibraryFile(path, limit) ?: throw Refused(404, "Not in the library", if (file.text) TAB_GONE else GONE)
         if (data.size > limit) throw tooLarge()
         val html = GuitarPage.build(
             title = song.title, artist = song.artists.ifEmpty { listOf(song.artist) }.joinToString(", "),
@@ -258,14 +258,14 @@ class GuitarRoutes(
         /** library_page._primary's viewers and PDFs, in a line's order (_SHEET_PAGES'). */
         private val SHEETS = listOf("sheet.html", "sheet.pdf", "sheet (auto).html", "sheet (auto).pdf")
 
-        private const val NOT_KEPT = "Not a Guitar Pro file or a guitar tab in the book."
-        private const val POWER_TAB = "alphaTab can't read Power Tab files. Download it from its song's ⋯ in the book."
+        private const val NOT_KEPT = "Not a Guitar Pro file or a guitar tab in the library."
+        private const val POWER_TAB = "alphaTab can't read Power Tab files. Download it from its song's ⋯ in the library."
         private const val NO_ALPHATAB = "No alphaTab on this server (CARACOLE_ALPHATAB_DIR isn't set), so no Guitar " +
-            "Pro in the browser. Download the file from its song's ⋯ in the book."
-        private const val NO_SUCH_SONG = "That song isn't in the logbook."
-        private const val GONE = "That Guitar Pro file is gone from the book. Tonight's run fetches it again, or " +
+            "Pro in the browser. Download the file from its song's ⋯ in the library."
+        private const val NO_SUCH_SONG = "That song isn't in the library."
+        private const val GONE = "That Guitar Pro file is gone from the library. Tonight's run fetches it again, or " +
             "files it from the inbox."
-        private const val TAB_GONE = "That tab is gone from the book. Tonight's run fetches it again."
+        private const val TAB_GONE = "That tab is gone from the library. Tonight's run fetches it again."
         private const val TOO_LARGE = "Too large to show here. Download it."
 
         private fun notKept() = Refused(404, "Not a tab file", NOT_KEPT)

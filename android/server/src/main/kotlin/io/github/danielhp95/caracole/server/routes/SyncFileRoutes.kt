@@ -284,7 +284,7 @@ class SyncFileRoutes(
      */
     private fun compare(form: Map<String, String>): Response {
         val id = Py.strip(form["import"].orEmpty())
-        val c = staged(id) { file -> engine.compareFile(file, imports.openedName(id)) }
+        val c = staged(id) { file -> engine.compareFile(file, imports.openedName(id), now()) }
         return Answers.json(fileComparison(c))
     }
 
@@ -401,13 +401,13 @@ class SyncFileRoutes(
         /** sync_routes.IMPORTING: an import's job key, the staged file's id after it. */
         const val IMPORTING = "import:"
 
-        const val NOT_ALONE = "An export holds the library or the songbooks, or both: the site indexes alone are " +
+        const val NOT_ALONE = "An export holds the library or the songbooks, or both: the site catalogues alone are " +
             "caracole index export's."
         const val NO_PARTS = "Which parts? {\"parts\": [\"library\", \"songbooks\", \"indexes\"]}, the library or the " +
             "songbooks among them."
         const val GONE = "No such export here: it was sent once already, or made more than an hour ago, or another " +
             "made since, or caracole serve has restarted since. Export again."
-        const val WAITS = "That file waits to be imported: cancel its request in the Requests tab first."
+        const val WAITS = "That file waits to be imported: cancel its request in the Journal first."
         const val NOT_NAMED = "Which file? {\"import\": \"<its id>\"}, as POST /sync/import/open named it."
 
         /** peer_import.GONE: a staged file gone (left over an hour, or another chosen since). */

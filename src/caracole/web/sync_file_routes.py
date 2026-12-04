@@ -73,13 +73,13 @@ FOLDER = "peer"  # cache_dir's folder an export is made in, as GET /api/peer/ind
 PREFIX = "export-"  # then its id and peer_file.SUFFIX
 EXPIRES = 3600.0  # seconds an export never asked for (or a part a killed process left) is kept
 SMALL = MAX_BODY  # a JSON body here: parts named, or a file's size and name
-NOT_ALONE = ("An export holds the library or the songbooks, or both: the site indexes alone are caracole index "
+NOT_ALONE = ("An export holds the library or the songbooks, or both: the site catalogues alone are caracole index "
              "export's.")
 NO_PARTS = 'Which parts? {"parts": ["library", "songbooks", "indexes"]}, the library or the songbooks among them.'
 BUSY = "Another export is being made: try again once it is."
 GONE = ("No such export here: it was sent once already, or made more than an hour ago, or another made since, or "
         "caracole serve has restarted since. Export again.")
-WAITS = "That file waits to be imported: cancel its request in the Requests tab first."
+WAITS = "That file waits to be imported: cancel its request in the Journal first."
 NOT_NAMED = 'Which file? {"import": "<its id>"}, as POST /sync/import/open named it.'
 FILE_GONE = peer_import.GONE
 _ID = re.compile(r"[0-9a-f]{16}")
@@ -399,7 +399,7 @@ def _compared_file(app: WebApp, folder: Path, path: Path, *, documents: bool) ->
             peer_file.check_importable(file, conn, own=own)
             if documents:
                 peer_file.check_whole(file)
-            compared = peer_file.compare_file(conn, overrides, books, file, source)
+            compared = peer_file.compare_file(conn, overrides, books, file, source, _now())
         except (peer_file.FileError, sync.PeerError) as e:
             raise _refusal_of(e) from None
         here_base = sync.base_of(conn, file.id) if file.id else None

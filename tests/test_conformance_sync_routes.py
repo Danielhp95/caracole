@@ -354,7 +354,7 @@ SYNC_DONE = {"compare": ("done", "4 differences"), "take": ("done", "took 2"), "
 TAKE_DONE = {"check": ("done", "3 changes from Phone"), "take": ("done", "took 3"), "render": ("done", ""),
              "agree": ("done", "40 units the two agree on")}
 CRASH = "error: The caracole at http://192.168.1.20:8737 answered 500. It may be restarting."
-NO_INDEX = "no index is newer on either side"  # commands/peer.py's
+NO_INDEX = "no site catalogue is newer on either side"  # commands/peer.py's
 REPORT = {"with": {"name": "Desk", "kind": "server", "address": "http://192.168.1.20:8737"},
           "at": "2026-11-03T09:31:00Z", "parts": ["library", "songbooks", "indexes"],
           "indexes": [{"site": "ug", "title": "Ultimate Guitar", "direction": "taken", "before": 1503236,

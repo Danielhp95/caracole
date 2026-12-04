@@ -311,6 +311,10 @@ def studio(tmp_path):
     lib.close()
 
 
+# A day of 2026 as a refusal says it (stamps.said_day): its year only when the clock's isn't 2026.
+THIS_YEAR = "" if datetime.now(UTC).year == 2026 else " 2026"
+
+
 @pytest.fixture
 def in_utc(monkeypatch):
     """The server's zone UTC, as the vectors' (a day is said in it)."""
@@ -645,7 +649,7 @@ def test_own_export_and_one_no_newer_than_the_last_sync_are_refused(desk, studio
     creep = {CREEP: desk.units()[CREEP]}
     sync.record_agreement(desk.conn, OTHER_ID, creep, creep, MADE)  # agreed on Creep since: nothing left to take
     with pytest.raises(peer_file.FileError,
-                       match=r"^Nothing in this file is newer than your sync with Studio on 03/11/26\.$"):
+                       match=rf"^Nothing in this file is newer than your sync with Studio on 3 Nov{THIS_YEAR}\.$"):
         compared_with(desk, theirs)
 
 
@@ -653,7 +657,7 @@ def test_a_kept_answer_later_than_the_file_leaves_its_unit_out_and_makes_it_olde
                                                                                     in_utc):
     theirs = peer_file.read_file(by_studio(studio, tmp_path / "studio.caracole"))
     sync.record_kept(desk.conn, OTHER_ID, {CREEP: ("h", "t")}, "2026-11-04T09:00:00Z")
-    with pytest.raises(peer_file.FileError, match="your sync with Studio on 04/11/26"):
+    with pytest.raises(peer_file.FileError, match=f"your sync with Studio on 4 Nov{THIS_YEAR}\\."):
         compared_with(desk, theirs)
 
 

@@ -123,7 +123,7 @@ NOT_A_PART = "parts are library, songbooks or indexes, by commas."
 # ``caracole peer import --progress``'s stages, which caracole serve's jobs name (§3.5 of the sync redesign's plan).
 PEER_IMPORT_STAGES = (("check", "Reading the file"), ("take", "Taking what they wrote"),
                       ("render", "Rendering what was taken"), ("agree", "Noting where the books agree"),
-                      ("index", "Merging the indexes"))
+                      ("index", "Merging the site catalogues"))
 
 
 def register(app: typer.Typer) -> None:
@@ -653,7 +653,7 @@ def _compare(cfg, address: str, parts: tuple[str, ...] | None = None) -> _Compar
         except sync.PeerError as e:
             fail(str(e))
         if me is not None and me == state.server:
-            fail(f"The scribe at {address} is this one (same id, {me}): its database is a copy of ours. Give one a "
+            fail(f"The caracole at {address} is this one (same id, {me}): its database is a copy of ours. Give one a "
                  "new id: caracole peer new-id.")
         mine = sync.library_state(conn, overrides, books)
         here_base = sync.base_of(conn, state.server) if state.server else None
@@ -701,7 +701,7 @@ def _pull(cfg, address: str, unit_ids: list[str], compared: dict[str, str | None
                         names.update({u: mine[u].label for u in gone if u in mine})
                     names.update({u: state.units[u].label for u in unit_ids if u in state.units})
                 if state.server == me:
-                    fail(f"The scribe at {address} is this one: nothing to take. caracole peer new-id gives one a new "
+                    fail(f"The caracole at {address} is this one: nothing to take. caracole peer new-id gives one a new "
                          "id.")
                 wanted = [(u, compared[u] if compared is not None and u in compared
                            else state.units[u].digest if u in state.units else None) for u in unit_ids]
@@ -913,8 +913,8 @@ def _agree(cfg, address: str) -> int:
     return agreed
 
 
-NO_INDEX = "no index is newer on either side"
-INDEXES_LEFT_OUT = "Site indexes aren't synced this time"
+NO_INDEX = "no site catalogue is newer on either side"
+INDEXES_LEFT_OUT = "Site catalogues aren't synced this time"
 
 
 def _sync_indexes(cfg, address: str, state, parts: tuple[str, ...], said: _Said) -> tuple[list[dict], bool]:
@@ -961,12 +961,12 @@ def _sync_indexes(cfg, address: str, state, parts: tuple[str, ...], said: _Said)
     said.stage("index", "done", ", ".join(
         part for part in (f"took {_indexes(taken)}" if take else "", f"gave {_indexes(given)}" if give else "")
         if part))
-    typer.echo(f"Indexes: took {taken}, gave {given}.")
+    typer.echo(f"Catalogues: took {taken}, gave {given}.")
     return done, False
 
 
 def _indexes(n: int) -> str:
-    return f"{n} {'index' if n == 1 else 'indexes'}"
+    return f"{n} {'catalogue' if n == 1 else 'catalogues'}"
 
 
 def _sweep_copies(cfg) -> None:
@@ -1093,8 +1093,8 @@ def _give_indexes(cfg, address: str, state, sites: list[str], said: _Said) -> li
             said.stage("index", "running", f"Waiting for the other side to merge {given}")
             job = peer_push.wait_for(there, job_id, sleep=_sleep)
             if job["state"] != "done":
-                raise sync.PeerError(f"The caracole at {address} didn't merge the indexes given: its request "
-                                     f"{job_id} there ended {job['state']}, in its Requests tab.")
+                raise sync.PeerError(f"The caracole at {address} didn't merge the site catalogues given: its request "
+                                     f"{job_id} there ended {job['state']}, in its Journal.")
             after = there.indexes()
     finally:
         path.unlink(missing_ok=True)
@@ -1120,7 +1120,7 @@ def _take(cfg, folder, said: _Said) -> None:
     shown = push.name.strip() or "another caracole"
     with exclusive(cfg, "peer take", interactive=True), closing(open_db(cfg)) as conn:
         if push.sender == sync.make_id(conn):
-            raise peer_push.PushError("That push comes from this same scribe (same id): its database is a "
+            raise peer_push.PushError("That push comes from this same caracole (same id): its database is a "
                                       "copy of ours. Give one a new id: caracole peer new-id.")
         said.stage("check", "done", f"{_count(len(push.take))} from {shown}")
         now = utcnow()
@@ -1413,7 +1413,7 @@ def _merge_indexes(cfg, conn, file, source, said: _Said, parts: tuple[str, ...],
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.chmod(folder, 0o700)
             copy = merged_from = folder / f"import-indexes-{secrets.token_hex(6)}.sqlite"
-            told.say("Copying the file's indexes out")
+            told.say("Copying the file's catalogues out")
             source.indexes(copy)
         with peer_push.holding_copy(copy) if copy is not None else nullcontext():
             merged = _merge_told(conn, cfg, merged_from, None, now, told)
@@ -1421,13 +1421,13 @@ def _merge_indexes(cfg, conn, file, source, said: _Said, parts: tuple[str, ...],
         told.close()
         why = str(e) if merged_from is None else index_transfer.refusal_words(e, merged_from, "The file")
         said.stage("index", "failed", why)
-        typer.echo(f"The file's indexes weren't merged: {why[:1].lower()}{why[1:]}")
+        typer.echo(f"The file's catalogues weren't merged: {why[:1].lower()}{why[1:]}")
         return None
     finally:
         if copy is not None:
             copy.unlink(missing_ok=True)
     taken = _taken_entries(merged, index_transfer.newest(conn))
-    said.stage("index", "done", f"{len(taken)} {'index' if len(taken) == 1 else 'indexes'} merged" if taken
+    said.stage("index", "done", f"{len(taken)} {'catalogue' if len(taken) == 1 else 'catalogues'} merged" if taken
                else "nothing read more recently")
     return taken
 
@@ -1440,7 +1440,7 @@ def _file_report(file, here: int, synced_before: bool, found: list) -> str:
     made = file.made or "?"
     lines = [f"Here: {here} units. The file, of {file.name or 'a library'} (caracole "
              f"{file.manifest.get('caracole') or '?'}, made {made}): "
-             + (f"{len(file.state.units)} units." if file.state is not None else "its site indexes alone.")]
+             + (f"{len(file.state.units)} units." if file.state is not None else "its site catalogues alone.")]
     if file.manifest.get("caracole") not in (None, __version__):
         lines.append(f"Its caracole is {file.manifest.get('caracole')}, this one {__version__}: the two may read a "
                      "song differently.")

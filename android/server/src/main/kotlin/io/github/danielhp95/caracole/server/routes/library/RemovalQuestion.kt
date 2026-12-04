@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object RemovalQuestion {
     const val AFTER = "It stays gone from the phone until you ask again (the request form, or Fetch on a search's " +
-        "line). The next share removes it from the computer's book too, unless you keep theirs."
+        "line). The next sync removes it from the computer's library too, unless you keep theirs."
 
     /** The question's data, `{removal: {song, key, display, brief, goes, stays, notes}}`, as remove_routes gives it;
      * [givenAudio], the song keeps an audio file the owner gave it, which goes too, in removal.py's words of it

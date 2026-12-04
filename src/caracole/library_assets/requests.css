@@ -55,10 +55,6 @@
 }
 .req-output > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted);
   font-size: .85rem; font-weight: 600; list-style: none; cursor: pointer; }
-.req-output > summary::-webkit-details-marker { display: none; }
-.req-output > summary::before { content: "›"; display: inline-block; width: 1em; font-size: 1.15rem; line-height: 1;
-  text-align: center; }
-.req-output[open] > summary::before { transform: rotate(90deg); }
 .req-meta { margin: 2px 0 8px; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .req-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .req-steps.stages { margin-bottom: 8px; }  /* a lookup's stages, above the one command that ran them */

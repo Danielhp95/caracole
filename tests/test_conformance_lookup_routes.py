@@ -437,7 +437,7 @@ def lacuerda_searches(cfg, conn) -> list[dict[str, Any]]:
     ask("no query", [("q", "   ")])
     ask("a query too long", [("q", "palabra " * 30)])
     ask("no word of four letters", [("q", "mi sol la")])
-    ask("LaCuerda's index has the artist, whose page caracole read", [("q", "soda stereo")])
+    ask("LaCuerda's catalogue has the artist, whose page caracole read", [("q", "soda stereo")])
     ask("your library has the song", [("q", "tu calorro")])
     kv_set_json(conn, KV_PREFIX + query_key(q), {"at": "2026-10-20T00:00:00Z", "songs": 3, "artists": 0, "stated": 3})
     ask("asked within 30 days", [("q", q)])
@@ -571,7 +571,7 @@ def test_the_cases_meet_what_they_name(made):
     for case in ("no song and no sheet", "a song of spaces, no sheet", "a sheet no viewer was written for",
                  "a sheet that is no viewer's path"):
         assert out[("POST /versions/keep-more", case, True)] == {
-            "status": 404, "title": "Not found", "message": "No such sheet in the book."}, case
+            "status": 404, "title": "Not found", "message": "No such sheet in the library."}, case
     states = {r["case"]: r["out"] for r in made["routes"][1:] if r["fn"] == "POST /lacuerda/search"}
     assert states["auto: sent by the page"]["job"]["steps"][0][1][-1] == "--auto"
     assert states["by hand"]["job"]["steps"][0][1][-1] == "--progress"

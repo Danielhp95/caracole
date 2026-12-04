@@ -121,7 +121,7 @@ def test_transcribe_says_each_stage_and_exits_0(tmp_path, config, conn, models, 
     result = invoke(config, "--song", "Nick Cani - Vikingos veganos", "--progress")
     assert result.exit_code == 0, result.output
     lines = result.output.splitlines()
-    for said in ("Song: in the book.", "Vocals: sung from 24.8 s, 1 stretch.",
+    for said in ("Song: in the library.", "Vocals: sung from 24.8 s, 1 stretch.",
                  f"Words: {SAID}.", "Chords: chords over the transcribed lyrics.",
                  "PDF: made.", "Pages: _todo.md and index.html rewritten."):
         assert said in lines, result.output

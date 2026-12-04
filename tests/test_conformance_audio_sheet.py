@@ -542,12 +542,12 @@ def test_the_cases_come_to_what_they_say(made):
 
     by = {r["case"].split(":")[0]: r for r in made}
     new = _ends(by["a song new to the library"])
-    assert new["song"] == ["done", "added to the book"]
+    assert new["song"] == ["done", "added to the library"]
     assert new["audio"] == ["done", "kept as its audio: M4A, 3:33"]
     assert new["lyrics"] == ["done", "found, timed"]
     assert new["vocals"] == ["skipped", "not transcribed: its lyrics are found"]
     assert new["chords"] == ["done", "chords over the lyrics"]
-    assert new["pdf"] == ["skipped", "no PDFs on this scribe"]
+    assert new["pdf"] == ["skipped", "no PDFs on this caracole"]
     assert _ends(by["a song of the library with no length on its line"])["chords"] == ["done", "chords, then the lyrics"]
     pending = _ends(by["LRCLIB erring"])
     assert pending["lyrics"][0] == "failed" and pending["vocals"] == ["skipped", f"not transcribed here: {transcript.PHONE}"]

@@ -15,13 +15,13 @@ from caracole.lacuerda import LETTERS
 from caracole.lacuerda_index import letters_read
 from caracole.sites import (SITES, Indexed, Progress, Status, index_figures, more_paths, refresh_counts, sites_data,
                             status_of)
-from caracole.sites import _local
+from caracole.stamps import said
 from caracole.youtube_fetch import route_problem
 
 
-def shown(dt, local=True):
-    """A time as the Sites tab shows it (sites._local: dd/mm/yy, the server's zone)."""
-    return _local(dt)
+def shown(dt):
+    """A time as the Sites tab says it on NOW (stamps.said: "3 Dec, 14:05", the server's zone)."""
+    return said(dt, NOW)
 
 
 def site(key):
@@ -248,7 +248,7 @@ def test_a_cooldown_reads_until_when_and_why(conn, cfg):
     state = health.record_block(conn, "musescore", NOW - timedelta(hours=1), "challenge page")
     status = status_of(conn, cfg, "musescore", NOW)
     assert (status.state, status.label) == ("cooling", "Waiting out")
-    assert shown(state.cooldown_until, local=True) in status.detail
+    assert shown(state.cooldown_until) in status.detail
     assert "challenge page" in status.detail
 
 
@@ -355,18 +355,18 @@ def test_the_last_run_is_the_nightly_runs_record_alone(conn, cfg):
     conn.execute("INSERT INTO events (run, at, provider, url, status, decision) VALUES "
                  "('2026-10-29T15:02:00Z', '2026-10-29T15:02:00Z', 'ug', 'https://x', 200, 'ok')")
     data = sites_data(conn, cfg, [], NOW)
-    assert data["run"] == {"started": shown(datetime(2026, 10, 29, 7, 0, tzinfo=UTC), local=True),
-                           "finished": shown(datetime(2026, 10, 29, 7, 41, tzinfo=UTC), local=True), "requests": 125}
+    assert data["run"] == {"started": shown(datetime(2026, 10, 29, 7, 0, tzinfo=UTC)),
+                           "finished": shown(datetime(2026, 10, 29, 7, 41, tzinfo=UTC)), "requests": 125}
     assert line(data, "ug")["night"] == {"used": 58, "budget": 60, "unit": "requests"}
     assert line(data, "gtptabs")["night"] == {"used": 0, "budget": 20, "unit": "requests"}
-    assert line(data, "ug")["last"] == shown(datetime(2026, 10, 29, 15, 2, tzinfo=UTC), local=True)
+    assert line(data, "ug")["last"] == shown(datetime(2026, 10, 29, 15, 2, tzinfo=UTC))
 
 
 def test_a_run_with_no_end_yet_gives_its_start_alone(conn, cfg):
     kv_set_json(conn, "run:last", {**RUN, "finished": None})
     run = sites_data(conn, cfg, [], NOW)["run"]
     assert run["finished"] is None
-    assert run["started"] == shown(datetime(2026, 10, 29, 7, 0, tzinfo=UTC), local=True)
+    assert run["started"] == shown(datetime(2026, 10, 29, 7, 0, tzinfo=UTC))
 
 
 def test_no_nightly_run_yet(conn, cfg):

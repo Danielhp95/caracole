@@ -107,7 +107,7 @@ ROW = """(() => { const f = document.querySelector('.searchbar .field').getBound
 
 def in_the_search_row(page):
     """The tools beside the search: in its row, at its end, the field reaching the first; songs are picked for a
-    songbook from the Songbooks tab's + New songbook or a song's Add to a songbook…, no tool of the library's."""
+    songbook from the Songbooks tab's + New songbook or a song's Add to a songbook, no tool of the library's."""
     tools, row = page.js(TOOLBAR), page.js(ROW)
     assert [t["id"] for t in tools] == ["filter", "sort"], tools
     assert [t["glyph"] for t in tools] == ["glyph glyph-sliders", "glyph glyph-sort"], tools
@@ -349,7 +349,7 @@ def test_sort_opens_a_menu_that_shows_its_orders_at_every_width(shelf, tmp_path,
 @pytest.mark.parametrize("size", [(1280, 900), (390, 844)], ids=["laptop", "phone"])
 def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_path, size):
     # Select (a box on each line, a bar to name the songbook) starts from the Songbooks tab's + New songbook, on the
-    # library as you left it, here its wanted songs alone, or from a song's Add to a songbook…, that song picked. The
+    # library as you left it, here its wanted songs alone, or from a song's Add to a songbook, that song picked. The
     # bar's × leaves it, the focus back where it began, or on the Library tab once that is out of sight.
     def leave():
         page.click(".pick-done")
@@ -375,7 +375,7 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
         page.click(cards.name_of("#wonderwall"))  # its name: its card
         page.js("[...cardOf([...document.querySelectorAll('#list .line')].find((l) => l.querySelector('h3')"
                 ".textContent === 'Wonderwall')).querySelectorAll('button')].find((b) => b.checkVisibility() && "
-                "b.title === 'Add to a songbook…').id = 'add-to-book'")
+                "b.title === 'Add to a songbook').id = 'add-to-book'")
         page.click("#add-to-book")
         assert page.wait(f"document.body.classList.contains('selecting') && {count} === '2 selected'"), page.js(count)
         assert leave() == "add-to-book"  # the picks stay, for when Select is on again

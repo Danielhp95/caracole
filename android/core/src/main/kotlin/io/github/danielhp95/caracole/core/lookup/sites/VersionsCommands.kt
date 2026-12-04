@@ -161,7 +161,7 @@ object VersionsCommands {
     private fun begun(c: CommandContext, song: SongRow) {
         event(c, JsonObject(linkedMapOf("song" to JsonObject(linkedMapOf(
             "id" to JsonPrimitive(song.id), "display" to JsonPrimitive(song.display))))))
-        stage(c, "song", "done", "in the book")
+        stage(c, "song", "done", "in the library")
         stage(c, "version", "running")
     }
 

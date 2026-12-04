@@ -11,6 +11,8 @@ plugins {
 // - no test reaches the network: caracole.network=loopback, under which core.http.RealTransport refuses any host but
 //   loopback and the emulator's 10.0.2.2 (AGENTS.md, "How work is done here");
 // - caracole.fixtures, tests/fixtures/, which a corpus record names in place of a fixture's bytes (Corpus.fixture);
+// - the test JVMs in UTC (user.timezone), the zone the corpus says a zone's times in where a record names none (a
+//   card's day looked, tests/test_conformance_cards.py), whatever this machine's;
 // - four test JVMs a module, each test class in one;
 // - a path a test reads given relative to its module, the test JVM's working folder, and its files as an input by
 //   their relative paths: the same in every worktree, so the build cache gives one worktree another's results;
@@ -20,6 +22,7 @@ val fixtures: File = file("../tests/fixtures")
 subprojects {
     tasks.withType<Test>().configureEach {
         systemProperty("caracole.network", "loopback")
+        systemProperty("user.timezone", "UTC")
         inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
         systemProperty("caracole.fixtures", fixtures.relativeTo(projectDir).path)
         if (name != "bench") {

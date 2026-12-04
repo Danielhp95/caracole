@@ -64,7 +64,7 @@ class IndexImportTest {
 
     @Test fun itsStageSaysEachStepOfTheMerge() = imported { told, export, _ ->
         val running = told.stages.filter { it.second == "running" }.map { it.third }
-        assertEquals(listOf("", "Comparing with the phone's index", "Importing · gtptabs.com",
+        assertEquals(listOf("", "Comparing with the phone's catalogues", "Importing · gtptabs.com",
                             "Importing · MuseScore", "Tidying the database"), running)
         assertTrue(running.none { it.endsWith("…") }, "$running")
         assertEquals(Triple("merge", "done", "merged"), told.stages.last())

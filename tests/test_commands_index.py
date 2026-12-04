@@ -64,7 +64,7 @@ def test_the_queued_merge_reports_its_stage_and_deletes_the_file_once_merged(tmp
     assert result.exit_code == 0, result.output
     assert events(result.stdout) == [
         {"stage": "merge", "state": "running", "detail": ""},
-        {"stage": "merge", "state": "running", "detail": "Comparing with this database's indexes"},
+        {"stage": "merge", "state": "running", "detail": "Comparing with this database's catalogues"},
         {"stage": "merge", "state": "running", "detail": "Backing up the database first"},
         {"stage": "merge", "state": "running", "detail": "harptabs.com"},
         {"stage": "merge", "state": "running", "detail": "harptabs.com · 1 artist page"},
@@ -197,7 +197,7 @@ def test_without_progress_it_says_what_it_always_said(tmp_path, state):
     assert events(result.stdout) == []
     assert result.stdout.splitlines()[1] == f"Merged {path} into {state / 'caracole.sqlite'}:"
     # How far it has got goes to stderr, so stdout stays the report: off a terminal, a plain line a step.
-    assert result.stderr.splitlines() == ["Comparing with this database's indexes...",
+    assert result.stderr.splitlines() == ["Comparing with this database's catalogues...",
                                           "Backing up the database first...", "harptabs.com · 1 artist page..."]
     assert not path.exists()
 
@@ -228,7 +228,7 @@ def test_a_merge_off_a_terminal_says_a_line_a_step_and_each_quarter_of_ugs_sitem
     told, out = merging(live=False)
     ug_rows(told)
     assert out.getvalue().splitlines() == [
-        "Comparing with this database's indexes...",
+        "Comparing with this database's catalogues...",
         "Backing up the database first...",
         "Ultimate Guitar · 41 sitemaps...",
         "Ultimate Guitar · 41 sitemaps · 350,000 of 1,367,059 tabs",
@@ -245,7 +245,7 @@ def test_a_merge_on_a_terminal_rewrites_one_live_line_a_chunk_and_clears_it_at_t
     shown = [part.strip() for part in out.getvalue().split("\r") if part.strip()]
     chunks = [s for s in shown if s.endswith(" tabs")]
     assert len(chunks) == 28 and chunks[0] == "Ultimate Guitar · 41 sitemaps · 50,000 of 1,367,059 tabs"
-    assert shown[:2] == ["Comparing with this database's indexes...", "Backing up the database first..."]
+    assert shown[:2] == ["Comparing with this database's catalogues...", "Backing up the database first..."]
     assert "Ultimate Guitar..." in shown and shown[-1] == "Ultimate Guitar · 12 tabs of its artist pages..."
     assert "\n" not in out.getvalue() and out.getvalue().endswith("\r")  # one line, cleared once done
 
@@ -311,7 +311,7 @@ def test_merging_whose_terminal_fails_any_way_says_nothing_more_and_never_raises
     failing = Failing(error)
     told = Merging(console=Console(failing, live=False, color=False))
     ug_rows(told)
-    told.say("Copying the file's indexes out")
+    told.say("Copying the file's catalogues out")
     assert failing.writes == 1
 
 
@@ -373,8 +373,8 @@ def test_merging_whose_stage_reader_is_gone_says_nothing_more_and_never_raises()
 
     told = Merging(stage=stage)
     ug_rows(told)
-    told.say("Copying the file's indexes out")
-    assert tried == ["Comparing with this database's indexes"]
+    told.say("Copying the file's catalogues out")
+    assert tried == ["Comparing with this database's catalogues"]
 
 
 def test_a_file_missing_is_a_failed_stage(tmp_path, state):

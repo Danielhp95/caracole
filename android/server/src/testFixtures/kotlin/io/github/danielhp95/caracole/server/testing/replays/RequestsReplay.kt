@@ -29,9 +29,9 @@ import java.time.ZoneId
 
 /**
  * The Requests tab (vectors/web/requests.jsonl, tests/test_conformance_requests.py's docstring has its shapes), every
- * record answered as caracole serve answered it: feed.py's words; `_ordinal` and `_ago`; `stamps.shown(local=True)`
- * under each record's zone (the phone's ZoneNames: Python's `%Z`); library_page's Requests tab for a count; and the
- * Requests tab's answer itself, Feed's, byte for byte, its jobs read back from their history lines (JobHistory.jobOf).
+ * record answered as caracole serve answered it: feed.py's words; `_ordinal` and `_ago`; library_page's Requests tab for
+ * a count; and the Requests tab's answer itself, Feed's, byte for byte, under each record's zone (its times core.web.Dates':
+ * vectors/web/dates.jsonl), its jobs read back from their history lines (JobHistory.jobOf).
  */
 object RequestsReplay : AreaReplay {
     override val area = "requests"
@@ -45,9 +45,6 @@ object RequestsReplay : AreaReplay {
                 "caracole.web.feed._ordinal" -> misses.expect(r) { Feed.ordinal(r.args[0].jsonPrimitive.long) }
                 "caracole.web.feed._ago" -> misses.expect(r) {
                     Feed.ago(time(r.args[0].jsonPrimitive.content), time(r.args[1].jsonPrimitive.content))
-                }
-                "caracole.stamps.shown" -> misses.expect(r.fn, "${r.args} in ${zone(r)}", r.out) {
-                    Feed.shown(r.args[0].jsonPrimitive.contentOrNull?.let(::time), ZoneId.of(zone(r)))
                 }
                 "caracole.library_page._requests_tab" -> misses.expect(r.fn, r.extra["active"], r.out) {
                     tab.tab(r.extra.getValue("active").jsonPrimitive.int)

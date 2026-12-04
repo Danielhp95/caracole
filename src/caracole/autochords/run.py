@@ -318,7 +318,7 @@ def autochords_pending(
     for listed in turns.each(songs):
         follow_audio(conn, listed)  # what was heard of its audio follows the bytes, a file moved since or touched
         song = listening.first(conn, cfg, listed, turns, stats, stamp, told)
-        if song is None:  # left the book while its words were heard and a lookup went first
+        if song is None:  # left the library while its words were heard and a lookup went first
             continue
         overrides = turns.overrides
         failure = _known_failure(conn, song)  # first, so a failure goes when its file does
@@ -396,7 +396,7 @@ class _Listening:
     def first(self, conn: sqlite3.Connection, cfg: Config, song: Song, turns: _Turns, stats: AutoStats, stamp: str,
               told: Callable[[str], None]) -> Song | None:
         """The song after its words were heard where they are to be (``autochords_pending``), read again; None for a
-        song that left the book meanwhile."""
+        song that left the library meanwhile."""
         if not self.cap or self.stopped or self.tried >= self.cap or not song.audio_path:
             return song
         if self.hearing is None and self.said:  # said already: nothing more to hear or say this run

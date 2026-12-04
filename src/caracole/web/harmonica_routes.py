@@ -53,7 +53,7 @@ ROUTES = (
 )
 
 _NOT_AN_ADDRESS = Refused(400, "Not an address", "Can't read that address.")
-_NO_TAB = Refused(404, "Not found", "No such harmonica tab in the book.")
+_NO_TAB = Refused(404, "Not found", "No such harmonica tab in the library.")
 _NOT_A_READING = Refused(400, "Not a reading", "Read how? The form names no notation we know.")
 
 

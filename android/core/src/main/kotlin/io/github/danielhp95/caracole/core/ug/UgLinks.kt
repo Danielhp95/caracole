@@ -361,7 +361,7 @@ object UgLinks {
         }
         val song = if (names.title.isNotEmpty() && names.artist.isNotEmpty()) "${names.title} by ${names.artist}"
                    else "tab ${link.tabId}"
-        val t = was.tab ?: return "Read: $song, in UG's index; nothing asked."
+        val t = was.tab ?: return "Read: $song, in UG's catalogue; nothing asked."
         val their = when {
             was.readAt != null -> "their page lists ${plural(tabs, "tab")}"
             was.page != null -> "their page isn't read yet"

@@ -162,7 +162,7 @@ def test_a_table_and_the_guess_again_are_commands_too(app, runner, spokey):
     f"{FOLDER}/../{FOLDER}/harmonica-1.html", "harmonica-1.html", ""])
 def test_a_page_that_is_no_harmonica_tabs_page_caracole_wrote_is_refused(app, spokey, page):
     response = get(app, page_url(page))
-    assert response.status == 404 and "No such harmonica tab in the book." in shown(response)
+    assert response.status == 404 and "No such harmonica tab in the library." in shown(response)
     assert post(app, "/harmonica/pin", {"page": page, "as": "letters"}).status == 404
 
 

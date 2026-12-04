@@ -31,7 +31,7 @@ import java.time.Instant
  * caracole serve's search on the phone (web/search_routes.py's `/api/search` and `/api/artist`), over the phone's
  * own database, so that the library page's search box works with the computer off.
  *
- *     GET /api/search?q=&box=  your library and the offline indexes, as JSON, for a search box (`box`, the id its
+ *     GET /api/search?q=&box=  your library and the site catalogues, as JSON, for a search box (`box`, the id its
  *                              page made): search_routes.py's answer, key for key, with the LaCuerda page to read
  *                              (`lacuerda_unlisted`), the artists UG's artist directory names whose page caracole
  *                              hasn't read (`ug_directory`, each with whether Read their page on UG, `POST /ug/link`,
@@ -73,7 +73,7 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
     private val forms = SongForms()
 
     override val routes: List<Route> = listOf(
-        Route("GET", "/api/search", "your library and the offline indexes, as JSON, for a search box (box)",
+        Route("GET", "/api/search", "your library and the site catalogues, as JSON, for a search box (box)",
               get = GetAnswer { search(PyUrl.query(it.target)) }),
         Route("GET", "/api/artist", "an artist of an offline index (key, lacuerda, lacuerda_name, harptabs): their " +
                   "songs, and yours by them", get = GetAnswer { artist(PyUrl.query(it.target)) }),

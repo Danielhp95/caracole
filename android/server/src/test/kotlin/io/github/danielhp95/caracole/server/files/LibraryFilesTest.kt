@@ -164,9 +164,9 @@ class LibraryFilesTest {
             tombstone(test.database, key)
             val gone = test.get("/Soda Stereo/De Música Ligera/sheet.html")
             assertEquals(410, gone.status)
-            assertTrue("<p class=\"message\">Removed from the phone&#x27;s book.</p>" in gone.text, gone.text)
+            assertTrue("<p class=\"message\">Removed from the phone&#x27;s library.</p>" in gone.text, gone.text)
             assertTrue("<h1>Removed on the phone</h1>" in gone.text)
-            assertEquals("Removed from the phone's book.",
+            assertEquals("Removed from the phone's library.",
                          test.script("/Soda Stereo/De Música Ligera/sheet.html").json.jsonObject["error"]!!.jsonPrimitive.content)
             assertEquals(200, test.get("/index.html").status, "a file of no unit is served whatever the gate")
         }
@@ -532,11 +532,11 @@ class LibraryFilesTest {
             mirror(Triple(path, "<!doctype html>the computer's book", unit), digests = mapOf(unit to digestOf(test, unit)),
                    into = mirror)
             assertEquals("<!doctype html>the computer's book", test.get("/$path").text, "the phone wrote none")
-            val bytes = book("Campfire", viewer("the phone's book"))
+            val bytes = book("Campfire", viewer("the phone's library"))
             val page = test.get("/$path")
             assertContentEquals(bytes, page.bytes, "the phone's, before the mirror's")
             assertEquals(policyOf(bytes), page.header("Content-Security-Policy"))
-            File(test.libraryDir, path).writeText("<!doctype html>THE phone's book")
+            File(test.libraryDir, path).writeText("<!doctype html>THE phone's library")
             assertEquals("<!doctype html>the computer's book", test.get("/$path").text, "changed on disk: the mirror's")
             File(test.libraryDir, path).writeBytes(bytes)
             assertContentEquals(bytes, test.get("/$path").bytes)

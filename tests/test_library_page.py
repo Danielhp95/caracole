@@ -1074,7 +1074,8 @@ def test_no_external_resources_and_no_urls_outside_the_data(conn, cfg):
     assert shell.count('"http://www.w3.org/2000/svg"') == 1
     shell = shell.replace('"http://www.w3.org/2000/svg"', '"svg"')
     assert not re.search(r"https?://|//[a-z]", shell, re.I)  # no CDN, fonts, images, fetches
-    assert not re.search(r"<(link|img|iframe|object|embed)\b|\bsrc=|@import|url\(", shell, re.I)
+    # The folds' chevron is a mask of a data: URI (base.css, viewer.css), which loads nothing either.
+    assert not re.search(r"<(link|img|iframe|object|embed)\b|\bsrc=|@import|url\((?!\"data:image/svg\+xml,)", shell, re.I)
     allowed = set(search_links("宋冬野", "斑马，斑马").values())
     assert set(re.findall(r'https?://[^"\s]+', JSON_BLOCK.findall(html)[0])) <= allowed
 
@@ -1504,7 +1505,7 @@ def test_the_served_page_offers_a_remove_on_every_line(conn, cfg, tmp_path):
     assert sorted(re.search(r'name="song" value="(\d+)"', f).group(1) for f in forms) == sorted(
         str(s.id) for s in (wanted, found, ignored))
     assert all('name="csrf" value="tok"' in f and 'title="Remove' in f for f in forms)  # an icon, named and titled
-    assert 'aria-label="Remove Creep…"' in shown
+    assert 'aria-label="Remove Creep"' in shown
     going = line_with_card(dom, "Wonderwall")
     assert "Removing…" in going and "/remove" not in going
     assert "/fetch" not in going  # a fetch now would run before the removal and fetch for nothing
@@ -2151,7 +2152,7 @@ def test_the_served_line_of_a_song_not_found_links_to_its_search_hits(conn, cfg,
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
     dom = dump_opened(write_library_page(cfg.library_dir, html), tmp_path)
     card = line_with_card(dom, "Crep")
-    assert re.search(rf'<a class="btn small" href="/review\?song={lost.id}"[^>]*>Look in index</a>',
+    assert re.search(rf'<a class="btn small" href="/review\?song={lost.id}"[^>]*>Look in the catalogue</a>',
                      cards.card_of(dom, "Crep"))
     assert "/fetch" in card  # its artist's UG page may have it: Fetch now still asks
     on_file = line_with_card(dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path), "Crep")
@@ -2761,7 +2762,7 @@ def every_control(conn, cfg, *, served: bool = True) -> str:
 
 
 # On the file on disk, + New songbook: Select a song, name a songbook and make it: the bar then shows the command to
-# run. On a phone the name field shows, unfolded under "Make songbook…".
+# run. On a phone the name field shows, unfolded under "Make songbook".
 MAKE_FROM_DISK = """
 document.querySelector(".new-book").click();
 document.querySelector("#list .pick input").click();
@@ -3260,15 +3261,18 @@ def test_a_card_marks_which_sites_have_the_song_had_nothing_or_were_not_asked(co
                          now="2026-10-17T03:30:00Z")
     keep_file(conn, cfg.library_dir, song=s, version_id=vid, name="harmonica-1.txt", data=b"4 -4 5", rank=1)
     kv_set(conn, f"gtptabs:checked:{s.id}", "2026-10-13T03:00:00Z")
-    parts = line_parts(conn, cfg, tmp_path)
+    from helpers.zones import local_zone
+
+    with local_zone("Europe/Madrid"):  # the day looked, in the serving machine's zone (stamps.said_day)
+        parts = line_parts(conn, cfg, tmp_path)
     potato = parts["Digging my potato"]
     assert potato["badges"] == [] and potato["marks"] == [], potato
     assert [p["said"] for p in potato["plays"]] == ["Open the harmonica tab of Digging my potato, from harptabs"]
     sites = {source: (state, tip) for source, state, tip, _ in potato["sites"]}
     assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore"], sites
     assert sites["harptabs"] == ("have", "harptabs: has it")
-    assert sites["ug"] == ("none", "UG: not there · looked 16/10/26")
-    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13/10/26")
+    assert sites["ug"] == ("none", "UG: not there · looked 16 Oct")
+    assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13 Oct")
     assert sites["lacuerda"] == ("unasked", "LaCuerda: not asked yet")
     assert all(tip == said for _, _, tip, said in potato["sites"]), potato
 
@@ -3377,7 +3381,7 @@ def test_the_fold_button_draws_nothing_and_is_named_more_for_the_song(conn, cfg,
 BADGES_AND_KEYS = """
 (() => {
   const hit = window.caracole.resultRow({ dense: true, title: "Take It Easy", sources: ["ug", "lacuerda", "gtptabs"],
-    badges: [{ kind: "found", text: "In your logbook" }, { kind: "instrument harmonica", text: "Harmonica" }],
+    badges: [{ kind: "found", text: "In your library" }, { kind: "instrument harmonica", text: "Harmonica" }],
     facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
   hit.classList.add("hit");
   document.querySelector("#list section.artist .lines").appendChild(hit);
@@ -3403,7 +3407,7 @@ def test_a_badge_never_covers_the_key_column(conn, cfg, tmp_path, width):
     path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), BADGES_AND_KEYS))
     boxes = attribute_of(dump_dom(path, tmp_path, size=f"{width},900"), "data-boxes")
     badges = boxes["badges"]
-    assert sorted(b["text"] for b in badges) == ["Harmonica", "In your logbook", "Needs review"], boxes
+    assert sorted(b["text"] for b in badges) == ["Harmonica", "In your library", "Needs review"], boxes
     [key] = boxes["keys"]
     for b in badges:
         left, right, _, _ = b["box"]
@@ -3418,7 +3422,7 @@ def test_a_badge_never_covers_the_key_column(conn, cfg, tmp_path, width):
 MARKS_DRAWN = "(() => {" + cards.KIT + """
   const hit = window.caracole.resultRow({ dense: true, title: "Take It Easy",
     sources: ["ug", "lacuerda", "gtptabs", "harptabs", "gametabs"],
-    badges: [{ kind: "found", text: "In your logbook" }], facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
+    badges: [{ kind: "found", text: "In your library" }], facts: "chords ×9 · tabs ×2 · LaCuerda ×2" });
   hit.classList.add("hit");
   (document.querySelector("#list section.artist .lines") || document.querySelector("#list .lines")).appendChild(hit);
   const box = (n) => { const b = n.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };
@@ -4079,7 +4083,7 @@ def test_a_laptop_screen_shows_about_twenty_lines_under_the_bar_and_a_phone_two_
 
 # Clicks through what a line offers on the served page, and notes each step: Pick the match opens the picker under
 # its "⋯", the focus on the first candidate; Remove… counts down on the line, the focus on Undo, which keeps the
-# song; + New songbook (Select) puts a box on each line; Add to a songbook… picks the song in it.
+# song; + New songbook (Select) puts a box on each line; Add to a songbook picks the song in it.
 LINE_CLICKS = "(() => {" + cards.KIT + """
   const notes = {};
   const lineOf = (title) => Array.from(document.querySelectorAll("#list article.line"))
@@ -4111,7 +4115,7 @@ LINE_CLICKS = "(() => {" + cards.KIT + """
                      size: [Math.round(r.width), Math.round(r.height)] };
     document.querySelector(".pick-done").click();
     const queued = lineOf("Bohemian Rhapsody");
-    Array.from(openCardOf(queued).querySelectorAll("button")).find((b) => b.title === "Add to a songbook…").click();
+    Array.from(openCardOf(queued).querySelectorAll("button")).find((b) => b.title === "Add to a songbook").click();
     notes.book = { selecting: document.body.classList.contains("selecting"),
                    count: document.querySelector(".pick-count").textContent, picked: queued.classList.contains("picked") };
     say();
@@ -4157,10 +4161,10 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     assert re.search(r'<div class="line-action"><form[^>]*action="/fetch"', lost) and ">Not found<" not in lost
     menu = cards.card_of(dom, "Yesterday")
     assert 'data-source="ug" data-state="none"' in menu
-    assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in index</a>', menu)
+    assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in the catalogue</a>', menu)
     assert "Scores on MuseScore" in menu and "Find the chords" in menu and "yesterday-680101 (maybe)" in menu
     # Found: a button for its sheet and its key on the line, no other action and no badge; its files, its key in
-    # words, its transposition, Add to a songbook… and Remove under its chevron.
+    # words, its transposition, Add to a songbook and Remove under its chevron.
     soda = line_with_card(dom, "De Música Ligera")
     assert re.search(r'<div class="line-action"></div>', soda), soda
     assert re.search(r'<span class="line-key"[^>]*>', soda) and "Key A minor (from the tab)" in soda
@@ -4170,13 +4174,13 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     menu = cards.card_of(dom, "De Música Ligera")
     assert 'aria-label="Download the Text of De Música Ligera"' in menu and "−2" in menu
     assert 'aria-label="Open the lyrics of De Música Ligera"' in menu and "Guitar Pro" not in menu
-    assert 'title="Add to a songbook…"' in menu and re.search(r'<form[^>]*action="/remove"', menu)
+    assert 'title="Add to a songbook"' in menu and re.search(r'<form[^>]*action="/remove"', menu)
 
     clicks = noted(dom, "data-clicks")
     assert clicks["pick"] == {"panel": True, "open": True, "expanded": "true", "focus": "radiohead/creep"}, clicks
     assert clicks["countdown"]["text"].startswith("Removing in 5 s") and clicks["countdown"]["focus"] == "Undo", clicks
     assert clicks["countdown"]["waits"] is True
-    assert clicks["undone"] == {"text": "Not removed", "focus": "Remove De Música Ligera…", "sends": True}, clicks  # back on Remove
+    assert clicks["undone"] == {"text": "Not removed", "focus": "Remove De Música Ligera", "sends": True}, clicks  # back on Remove
     assert clicks["select"] == {"boxes": 5, "lines": 5, "size": [44, 44]}, clicks
     assert clicks["book"] == {"selecting": True, "count": "1 selected", "picked": True}, clicks
 

@@ -27,10 +27,10 @@ object PhoneKinds {
                       "Pages not made: {why}")
     val INBOX = Kind("inbox", "inbox:", "File {name}", "{name}", "file" to "Filing", "Filing {name}…",
                      "Filed · {name} of {song}", "Not filed: {why}", otherwise = "Waiting for its song: {name}")
-    val BACKUP = Kind("backup", "backup:", "Back up the book", "A backup ({label})", "backup" to "Backing up",
-                      "Backing up the book…", "Backed up ({label})", "Not backed up: {why}")
-    val RESTORE = Kind("restore", "restore:", "Restore the book of {date}", "The book of {date}",
-                       "restore" to "Restoring", "Restoring the book…", "Restored the book of {date}",
+    val BACKUP = Kind("backup", "backup:", "Back up the library", "A backup ({label})", "backup" to "Backing up",
+                      "Backing up the library…", "Backed up ({label})", "Not backed up: {why}")
+    val RESTORE = Kind("restore", "restore:", "Restore the library of {date}", "The library of {date}",
+                       "restore" to "Restoring", "Restoring the library…", "Restored the library of {date}",
                        "Not restored: {why}")
 
     /** The site catalogues GitHub's release holds, downloaded and merged: its stage's words while it runs are what it

@@ -189,7 +189,7 @@ def test_an_offered_song_gets_its_transcript_and_its_sheet_over_it(conn, cfg):
     assert result.ok, result
     assert [e[1] for e in heard.events if e[0] == "stage" and e[2] != "running"] == [name for name, _ in STAGES]
     ends = heard.ends()
-    assert ends["song"] == ("done", "in the book")
+    assert ends["song"] == ("done", "in the library")
     assert ends["vocals"] == ("done", "sung from 24.8 s, 1 stretch")
     assert ends["words"] == ("done", SAID)
     assert ends["chords"] == ("done", "chords over the transcribed lyrics")
@@ -216,7 +216,7 @@ def test_an_offered_song_gets_its_transcript_and_its_sheet_over_it(conn, cfg):
     assert recognizer.calls == [audio]
     files = [e[1] for e in heard.events if e[0] == "files"]
     assert files[-1]["viewer"] == "Nick Cani/Vikingos veganos/sheet (auto).html"
-    assert not cfg.wanted_file.exists()  # the song was in the book: nothing added
+    assert not cfg.wanted_file.exists()  # the song was in the library: nothing added
 
 
 class Ticking(Separator):
@@ -447,7 +447,7 @@ def test_try_again_after_the_chords_failed_makes_the_sheet_over_the_transcript_k
     again, heard = make(cfg, separator=separator, transcriber=transcriber, recognizer=recognizer)
     assert again.ok, again
     ends = heard.ends()
-    assert ends["song"] == ("done", "in the book; transcribed already, its sheet to make")
+    assert ends["song"] == ("done", "in the library; transcribed already, its sheet to make")
     assert ends["vocals"] == ("skipped", "transcribed already")
     assert ends["words"] == ("done", "the transcript kept")
     assert ends["chords"] == ("done", "chords over the transcribed lyrics")
@@ -545,8 +545,8 @@ def ignored(conn, cfg, song):
 @pytest.mark.parametrize("change,said", [
     (with_lyrics, "Nick Cani - Vikingos veganos isn't offered a transcription: its lyrics are found"),
     (ignored, "Nick Cani - Vikingos veganos isn't offered a transcription: ignored"),
-    (lambda conn, cfg, song: conn.execute("DELETE FROM songs"), "Nick Cani - Vikingos veganos isn't in the book"),
-], ids=["lyrics found", "ignored", "not in the book"])
+    (lambda conn, cfg, song: conn.execute("DELETE FROM songs"), "Nick Cani - Vikingos veganos isn't in the library"),
+], ids=["lyrics found", "ignored", "not in the library"])
 def test_a_song_not_offered_is_refused_with_its_reason_and_nothing_runs(conn, cfg, change, said):
     song = offered(conn, cfg)
     change(conn, cfg, song)
@@ -557,7 +557,7 @@ def test_a_song_not_offered_is_refused_with_its_reason_and_nothing_runs(conn, cf
     assert all(heard.ends()[name][0] == "skipped" for name, _ in STAGES[1:])
     assert separator.calls == transcriber.calls == recognizer.calls == []
     assert kept(conn, song) is None and kv_get(conn, f"{HEARD_NOTHING}{song.id}") is None
-    assert not cfg.wanted_file.exists()  # a song not in the book is never added to wanted.txt
+    assert not cfg.wanted_file.exists()  # a song not in the library is never added to wanted.txt
 
 
 @pytest.mark.parametrize("force", [False, True], ids=["asked", "force"])
@@ -873,7 +873,7 @@ def test_a_default_model_that_fails_on_the_tone_or_at_load_is_the_setups(conn, c
 @pytest.mark.parametrize("before,change,said", [
     ("words", with_lyrics, "Nick Cani - Vikingos veganos isn't offered a transcription: its lyrics are found"),
     ("chords", lambda conn, cfg, song: conn.execute("DELETE FROM songs"),
-     "Nick Cani - Vikingos veganos left the book while its lyrics were transcribed (removed, or merged into a song "
+     "Nick Cani - Vikingos veganos left the library while its lyrics were transcribed (removed, or merged into a song "
      "of the same name)"),
     ("chords", keep_human_sheet, "Nick Cani - Vikingos veganos needs no sheet over its transcript now: has a human "
                                  "sheet"),
@@ -885,7 +885,7 @@ def test_a_song_a_lookup_changed_while_it_had_the_lock_ends_the_job_as_a_refusal
                                                                                  change, said, earlier):
     # Before each long stage the job lets a waiting lookup have the lock; meanwhile the song may have found lyrics
     # (no longer offered), kept a human sheet (a terminal's `caracole get` found UG's chords), been ignored, or left
-    # the book. The job ends there, a refusal, before the next model runs: never auto-chords' skip said as its own
+    # the library. The job ends there, a refusal, before the next model runs: never auto-chords' skip said as its own
     # failure ("made no sheet"), nor an earlier auto sheet said as Ready.
     from caracole.autochords.run import autochords_pending
 
@@ -1064,7 +1064,7 @@ def test_none_drops_the_transcript_and_makes_the_chords_alone(conn, cfg):
     result, heard = make(cfg, separator=separator, transcriber=transcriber, recognizer=recognizer, none=True)
     assert result.ok, result
     ends = heard.ends()
-    assert ends["song"] == ("done", "in the book")
+    assert ends["song"] == ("done", "in the library")
     assert ends["vocals"] == ("skipped", "you said nothing is sung")
     assert ends["words"] == ("done", "transcript dropped")
     assert ends["chords"] == ("done", "chords only: you said it isn't sung")  # the owner's word, not what was heard

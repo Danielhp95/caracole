@@ -103,7 +103,7 @@ class VersionsCommandsTest {
                      VersionsCommands.keep(c, library, song, 101))
         assertEquals(listOf(
             """caracole-progress: {"song":{"id":${song.id},"display":"Soda Stereo - Persiana Americana"}}""",
-            """caracole-progress: {"stage":"song","state":"done","detail":"in the book"}""",
+            """caracole-progress: {"stage":"song","state":"done","detail":"in the library"}""",
             """caracole-progress: {"stage":"version","state":"running","detail":""}""",
             """caracole-progress: {"stage":"version","state":"skipped","detail":"Tab 101 is Soda Stereo - """ +
                 """Persiana Americana's sheet already."}""",

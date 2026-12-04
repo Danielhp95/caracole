@@ -71,7 +71,7 @@ the PDF pass; ``_common.hand_over``). Another lookup in the lane takes turns wit
 it (``_common.pass_turn``): this one lets it go first before each request but a
 client's first, and between two stages (``_turn``), never inside one, and after
 a turn reads overrides.toml and its song again, as the other may have pinned a
-tab or written the song's row; a song that left the book meanwhile (removed, or
+tab or written the song's row; a song that left the library meanwhile (removed, or
 merged into a song of the same name) ends the lookup there, a refusal its song
 stage says, the stages left skipped (``_left``). Its good run at a site is what
 its own client was answered (``answered_any``), never read by its run id, which
@@ -99,7 +99,7 @@ log = logging.getLogger(__name__)
 
 STAGES = (
     ("song", "Find the song"),
-    ("match", "Match on UG's index"),
+    ("match", "Match on UG's catalogue"),
     ("sheet", "Sheet"),
     ("pdf", "PDF"),
     ("lyrics", "Lyrics"),
@@ -108,7 +108,7 @@ STAGES = (
     ("gtptabs", "Guitar Pro file from gtptabs"),
     ("harptabs", "Harmonica tab from harptabs"),
     ("gametabs", "Game music tab from gametabs"),
-    ("pages", "The logbook page"),
+    ("pages", "The library page"),
     ("songbooks", "Its songbooks"),
 )
 STAGE_LABELS = dict(STAGES)
@@ -124,22 +124,22 @@ SHEETS_SHARE = 0.5  # of an hour's lookup requests to a site, kept for sheets: w
 SHEET_FROM = {"lacuerda": "from LaCuerda", "ug": "from UG", "ireal": "from iReal Pro"}
 # How the match stage begins for a song the offline index lacks, which caracole serve's Match step reads
 # ("Match: not on UG").
-MATCH_NOT_FOUND = "not in UG's index"
+MATCH_NOT_FOUND = "not in UG's catalogue"
 GTPTABS_KEPT = "Guitar Pro file downloaded"  # the gtptabs stage's detail for a file kept, which caracole serve reads
 HARPTABS_KEPT = "harmonica tab kept"  # the harptabs stage's detail for a tab kept
 GAMETABS_KEPT = "game music tab kept"  # the gametabs stage's detail for a tab kept
 IREAL_KEPT = "chart kept from iReal Pro"  # the sheet stage's detail for iReal Pro's chart kept as the sheet
 IREAL_NONE = "iReal Pro's forum: no chart titled “{title}” in that thread"  # a chart you picked that is no chart kept
 # The sheet stage's detail for a song Ultimate Guitar can't be asked about, which caracole serve reads.
-NOT_IN_INDEX = "not in UG's index, and its artist's UG page is unknown"
+NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 # The words of a caracole with no ChordPro, no wanted.txt and no index.html to write (the phone's: android/): its
 # song stage for a song new to it, its pdf stage while it makes no page of the song (skipped) and once it makes them,
 # and its pages stage, whose library page is made as it is asked for. Used by nothing here but the conformance corpus
 # (tests/test_conformance_lookup.py).
-ADDED = "added to the book"
-NO_PDFS = "no PDFs on this scribe"
-PAGES_MADE = "pages made; no PDFs on this scribe"
-LIBRARY_PAGE = "the logbook shows it as it is now"
+ADDED = "added to the library"
+NO_PDFS = "no PDFs on this caracole"
+PAGES_MADE = "pages made; no PDFs on this caracole"
+LIBRARY_PAGE = "the library shows it as it is now"
 
 
 @dataclass(frozen=True)
@@ -293,7 +293,7 @@ class _Lookup:
         except _Stop:
             raise
         except Exception as e:  # a bug: say so, go on with the other stages, exit 1 at the end
-            if self._gone():  # the song left the book at a turn in this stage: what failed after it is no bug
+            if self._gone():  # the song left the library at a turn in this stage: what failed after it is no bug
                 raise self._left() from e
             log.error("The %s stage failed: %s: %s. That's a bug in caracole; its traceback follows.", name,
                       type(e).__name__, e, exc_info=True)
@@ -311,7 +311,7 @@ class _Lookup:
         in the lane, and nothing happens), outside any transaction. After a turn, here or in a client's pause
         since the last stage, overrides.toml and the song are read again, as the other lookup may have pinned a
         tab or written the song's row: what this one does next keeps to them, and its index.html shows them. A song
-        that left the book meanwhile ends the lookup (``_left``)."""
+        that left the library meanwhile ends the lookup (``_left``)."""
         from caracole.commands._common import handoffs, overrides_since, pass_turn
         from caracole.songs import get_song
 
@@ -334,7 +334,7 @@ class _Lookup:
         return load_overrides(self.cfg.overrides_file)
 
     def _gone(self) -> bool:
-        """Whether the lookup's song left the book after it was found (``_left``); False when the database can't
+        """Whether the lookup's song left the library after it was found (``_left``); False when the database can't
         say."""
         import sqlite3
 
@@ -346,10 +346,10 @@ class _Lookup:
             return False
 
     def _left(self) -> _Stop:
-        """The song left the book at a turn: another caracole took it out, or merged it into a song of the same
+        """The song left the library at a turn: another caracole took it out, or merged it into a song of the same
         name as it made the keys current. The lookup ends there, as a refusal: the song stage says so, the stages
         that hadn't ended are skipped (``_refuse``), and nothing is a bug."""
-        return _Stop(f"{self.song.display} left the book during this fetch (removed, or merged into a song of the "
+        return _Stop(f"{self.song.display} left the library during this fetch (removed, or merged into a song of the "
                      "same name)")
 
     # --- clients and the sites ------------------------------------------------------------------------
@@ -508,7 +508,7 @@ class _Lookup:
         if req.tab:
             self._refuse_an_unused_kind(req)
         song = find_song(self.conn, key)
-        said = "in the book"
+        said = "in the library"
         if song is None:
             try:
                 line = append_wanted(self.cfg.wanted_file, req.artist, req.title, req.album, req.duration_ms)
@@ -519,7 +519,7 @@ class _Lookup:
             sync_wanted(self.conn, self.cfg.wanted_file, self.now)
             song = find_song(self.conn, line.identity)
             if song is None:
-                raise _Stop(f"{req.display} is in wanted.txt, line {line.line_no}, but didn't reach the book")
+                raise _Stop(f"{req.display} is in wanted.txt, line {line.line_no}, but didn't reach the library")
             said = f"added to wanted.txt, line {line.line_no}"
         if song.status == "ignored":
             raise _Stop(f"{song.display} is ignored (overrides.toml [ignore]). Take it out to fetch it")
@@ -615,8 +615,8 @@ class _Lookup:
                  "not_found": MATCH_NOT_FOUND, "ignored": "ignored in overrides.toml"}
         said = words.get(self.song.match_decision or "not_found", self.song.match_decision or "")
         if state != "complete" and r.step not in ("override", "pin"):
-            said += (" (UG's index is empty: run caracole index build once)" if state == "empty"
-                     else " (UG's index is incomplete)")
+            said += (" (UG's catalogue is empty: run caracole index build once)" if state == "empty"
+                     else " (UG's catalogue is incomplete)")
         return said
 
     def _ug_ready(self) -> str | None:
@@ -1087,7 +1087,7 @@ class _Lookup:
         self._report("song", "running")
 
         def waiting(holder: str) -> None:
-            self.progress.stage("song", "running", f"waiting for the book ({holder}); a fetch goes first "
+            self.progress.stage("song", "running", f"waiting for the library ({holder}); a fetch goes first "
                                                    "at its next pause")
 
         with exclusive(self.cfg, f"get {self.request.display}", lane=True, on_wait=waiting):
@@ -1104,7 +1104,7 @@ class _Lookup:
                         self._report("song", "done", self.find_song())
                     except _Stop as e:
                         return self._refuse(str(e))
-                    left = None  # why the lookup ended before its last stage: its song left the book at a turn
+                    left = None  # why the lookup ended before its last stage: its song left the library at a turn
                     try:
                         for name, work in (("match", self.match), ("sheet", self.sheet), ("pdf", self.pdf),
                                            ("lyrics", self.lyrics), ("ug", self.ug), ("lacuerda", self.lacuerda),

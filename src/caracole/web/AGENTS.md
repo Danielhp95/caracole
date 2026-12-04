@@ -30,7 +30,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     songbook_section.py (a set list's `guitar`) and render.py (the viewer's `guitar`) read too;
   - a song's kept text tabs too (`inbox.text_tab_files`: `tab.txt` of kind `tabs`, `gametab-N.txt` of kind
     `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
-    is gone from the book…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
+    is gone from the library…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
     303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
     `#gp`, More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
@@ -128,7 +128,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     the open dialog a new choice; the guess in Artist and Title, the library's song and what the file replaces; its
     hint, and a card's entry's title, saying the words heard from the file only where `server.transcribe.hears` (never
     the phone); Make sheet through `sendRequest`, the request form's own path (the line under the bar, `track`); Cancel
-    or Escape `POST /audio/drop`. A card's Sheet from an audio file… (not ignored, no human sheet by its `files`, a
+    or Escape `POST /audio/drop`. A card's Sheet from an audio file (not ignored, no human sheet by its `files`, a
     purchase or YouTube's audio no matter: the cards' data unchanged) opens it for that song, its names not to edit, and
     posts its `songForm` in place (`song`, `identity`, `upload`; `form.audio-sheet`, a class the dialog shares, whose
     box filter.css gives `dialog.audio-sheet` alone), its upload sent with the song so the dialog says what that song's
@@ -309,7 +309,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   after the lookups" while a lane job runs or waits (feed.py `AFTER_LOOKUPS`), every running one under Now in the
   order they were asked (feed.py; test_web_feed.py); with no lane, as one queue, the phone's, to the byte.
 - The one line a request shows is status.py's, read from the job's steps and the song's state, never from which
-  commands ran: a step's label is that line while it runs ("Adding to the book…").
+  commands ran: a step's label is that line while it runs ("Adding to the library…").
 - The library page's Requests tab (its label Journal), its last, says that line its own way (outcome.py): `#tab=requests`,
   library_assets/requests.js, drawn from `/requests.json`: web/feed.py; no page of its own, every link and redirect to
   a request is `/#tab=requests&job=N`, status.py `details_href`.
@@ -343,7 +343,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - The library page's lines read only its steps (`outcome.progress`: while a lookup runs, once it has run a second
   (`BAR_AFTER`), its line, a song's or a result's row, is a bar of them, library.js `showLine`'s `barred`: a segment
   a step, `segsOf`, then the step in hand, its site and `count`, `stepWords`, "Sheet · Ultimate Guitar · 3 of 7",
-  what a screen reader hears; while a nightly run holds the book, the view's `waits`, "Waiting for the book · 1 of
+  what a screen reader hears; while a nightly run holds the library, the view's `waits`, "Waiting for the library · 1 of
   7", that step drawn waiting, `waitsIn`; ended otherwise than Ready, its words, and under them that bar frozen,
   `drawSteps`' `.step-bar`, a picture for a screen reader, named by every step and its state; and the list of the
   steps, `stepList`, also `window.caracoleLibrary.stepList`, the one function that draws one (a line a step: its
@@ -367,7 +367,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     their line the Journal's and the tray's ("Making pages of what was taken · 12 of 20 songs…"); the phone's
     `Status.LONG_STAGES` and `Outcomes.progress` alike. `waits`, true, while that step's running stage waits for the
     book (`outcome._waits_for_the_book`: its detail begins as status.py's `_WAITING`, the test `_stage_line` makes
-    for "Waiting for the book…"; the phone's `Outcomes.waitsForTheBook`, by the same rule though it takes no lock).
+    for "Waiting for the library…"; the phone's `Outcomes.waitsForTheBook`, by the same rule though it takes no lock).
   - Each step (`outcome.Chip`, `{name, site, state, found}`) names its site in full (`site`, `outcome.SITE_NAMES`
     of its tag: "Ultimate Guitar", "LaCuerda", "YouTube"; a tag it lacks as it is) and what it found (`found`,
     `outcome._found`: its stages done in their words, one failed in the outcome's words where they parse, else in

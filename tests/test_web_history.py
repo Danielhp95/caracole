@@ -40,7 +40,7 @@ def progress(stage, state, detail=""):
 
 
 LOOKUP_LINES = [progress("song", "running"), "get: Radiohead - Creep is in the library",
-                progress("song", "done", "in the book"), progress("sheet", "running", "asking Ultimate Guitar"),
+                progress("song", "done", "in the library"), progress("sheet", "running", "asking Ultimate Guitar"),
                 "get: tab 4169 from Ultimate Guitar", progress("sheet", "done", "tab 4169"),
                 PROGRESS_PREFIX + json.dumps({"song": {"id": 7, "display": "Radiohead - Creep"},
                                               "files": {"pdf": "Radiohead/Creep/sheet.pdf"}, "seconds": 3.5})]
@@ -102,11 +102,11 @@ def test_a_request_that_ran_or_waited_when_the_server_stopped_is_interrupted(pat
                         output=["get: asking Ultimate Guitar"])],
                   fetching=True, display="Radiohead - Creep", state="running", queued_at=started,
                   started_at=started + timedelta(seconds=1),
-                  stages=[Stage("song", "Find the song", "done", "in the book"),
+                  stages=[Stage("song", "Find the song", "done", "in the library"),
                           Stage("sheet", "Sheet", "running", "asking Ultimate Guitar"),
                           Stage("pdf", "The PDF")])
     waiting = Job(2, "Add Oasis - Wonderwall", "oasis|wonderwall",
-                  [Step("Adding to the book", add_steps("Oasis", "Wonderwall")[0][1])], queued_at=started)
+                  [Step("Adding to the library", add_steps("Oasis", "Wonderwall")[0][1])], queued_at=started)
     history = History(path)
     history.save(running, [running, waiting], 3)
     history.save(waiting, [running, waiting], 3)
@@ -235,7 +235,7 @@ def test_the_newest_requests_of_the_last_days_are_kept(path):
         queue.submit(f"Add A - {n}", f"a|{n}", add_steps("A", str(n)))
     queue.run_pending()
     assert [j.title for j in restart(path, keep=3).snapshot()] == ["Add A - 4", "Add A - 3", "Add A - 2"]
-    old = Job(9, "Add Old - One", "old|one", [Step("Adding to the book", ("add", "--", "Old", "One"),
+    old = Job(9, "Add Old - One", "old|one", [Step("Adding to the library", ("add", "--", "Old", "One"),
                                                    state="done", code=0)], state="done",
               queued_at=datetime.now(UTC) - timedelta(days=31), finished_at=datetime.now(UTC) - timedelta(days=31))
     History(path).save(old, [old], 10)

@@ -53,6 +53,7 @@ def today_at(hour: int, minute: int) -> datetime:
 
 
 NOW = today_at(14, 3)
+TODAY = f"{NOW.day} {NOW:%b}"  # today, as the Journal says a day (stamps.said)
 
 
 def lookup(job_id: int, display: str, said: dict[str, tuple[str, str]], *, state: str = "done",
@@ -122,18 +123,18 @@ def test_the_running_lookup_comes_first_with_its_stages_as_steps():
 
 
 def test_the_running_steps_say_a_song_ultimate_guitars_index_lacks_plainly_and_where_the_sheet_comes_from():
-    estopa = lookup(8, "Estopa - Tu Calorro", {"song": ("done", "in the book"),
+    estopa = lookup(8, "Estopa - Tu Calorro", {"song": ("done", "in the library"),
                                               "match": ("done", MATCH_NOT_FOUND),
                                               "sheet": ("running", SHEET_FROM["lacuerda"])}, state="running")
     [card] = requests(feed([estopa], {8: job_line(estopa, None)}, now=NOW), "Now")
     assert card["says"]["text"] == "Fetching from LaCuerda…"
-    assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the book"},
+    assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the library"},
                                  {"name": "Match · not on UG", "site": "", "state": "plain", "found": ""},
                                  {"name": "Sheet", "site": "LaCuerda", "state": "running", "found": ""}]
 
 
 def test_queued_requests_say_their_place_and_each_can_be_cancelled():
-    jobs = [Job(n, f"Add A - {n}", f"a/{n}", [Step("Adding to the book", ("add",))], display=f"A - {n}")
+    jobs = [Job(n, f"Add A - {n}", f"a/{n}", [Step("Adding to the library", ("add",))], display=f"A - {n}")
             for n in (4, 3, 2, 1)]
     jobs[-1].state = "running"
     shown = by_id(feed(jobs, {}, now=NOW))
@@ -156,7 +157,7 @@ def test_each_outcome_says_its_word_its_reason_and_its_next_step():
     assert nyc["reason"] == "UG has no chords for it. gtptabs lists a page for it."
     assert nyc["actions"] == [{"label": "Fetch from there", "primary": True, "post": "/lookup",
                                "fields": {"song": "15", "identity": "horse the band - new york city"}}]
-    assert nyc["when"]["text"] == "14:02" and nyc["when"]["stamp"].endswith("Z")
+    assert nyc["when"]["text"] == f"{TODAY}, 14:02" and nyc["when"]["stamp"].endswith("Z")
     assert pizza["actions"] == [{"label": "Ask by name", "primary": False,
                                  "href": "/#q=Horse+The+Band+-+Crippled+By+Pizza"}]
     assert pizza["reason"] == "UG has no chords for it."
@@ -220,23 +221,23 @@ def test_every_request_keeps_its_output_and_what_each_command_printed_once_it_is
     assert all("lines" not in step for step in opened[5]["output"]["steps"])
 
 
-def test_the_outputs_time_is_in_the_servers_time_zone_named(monkeypatch):
+def test_the_outputs_time_is_in_the_servers_time_zone(monkeypatch):
     monkeypatch.setenv("TZ", "EST+05")  # five hours behind UTC, a POSIX rule: no zone files
     time.tzset()
     try:
-        job = Job(1, "Add A - B", "a/b", [Step("Adding to the book", ("add",), state="done")], state="done",
+        job = Job(1, "Add A - B", "a/b", [Step("Adding to the library", ("add",), state="done")], state="done",
                   display="A - B", queued_at=datetime(2026, 10, 21, 3, 30, tzinfo=UTC),
                   finished_at=datetime(2026, 10, 21, 3, 31, tzinfo=UTC))
         fed = feed([job], {1: job_line(job, SongFacts())}, now=datetime(2026, 10, 21, 12, tzinfo=UTC))
     finally:
         monkeypatch.undo()
         time.tzset()
-    assert by_id(fed)[1]["output"]["meta"] == "Add A - B · asked 2026-10-20 22:30 EST"
+    assert by_id(fed)[1]["output"]["meta"] == "Add A - B · asked 20 Oct, 22:30"
 
 
 def test_finished_requests_are_grouped_by_the_day_they_ended_in_the_servers_time_zone():
     def done(job_id: int, when: datetime) -> Job:
-        return Job(job_id, f"Add A - {job_id}", f"a/{job_id}", [Step("Adding to the book", ("add",), state="done")],
+        return Job(job_id, f"Add A - {job_id}", f"a/{job_id}", [Step("Adding to the library", ("add",), state="done")],
                    state="done", display=f"A - {job_id}", queued_at=when, finished_at=when)
 
     midnight = NOW.replace(hour=0, minute=0)
@@ -247,7 +248,8 @@ def test_finished_requests_are_grouped_by_the_day_they_ended_in_the_servers_time
     assert [r["id"] for r in requests(fed, "Today")] == [4, 3]
     assert [r["id"] for r in requests(fed, "Earlier")] == [2, 1]
     yesterday = midnight - timedelta(minutes=1)
-    assert by_id(fed)[2]["when"]["text"] == f"{yesterday:%d/%m/%y}, 23:59"
+    assert by_id(fed)[2]["when"]["text"] == (
+        f"{yesterday.day} {yesterday:%b}" + ("" if yesterday.year == NOW.year else f" {yesterday.year}") + ", 23:59")
 
 
 def test_a_lookup_that_stopped_for_a_pick_says_its_sheet_waits_for_one_never_that_it_failed():
@@ -265,11 +267,11 @@ def test_a_lookup_that_stopped_for_a_pick_says_its_sheet_waits_for_one_never_tha
 
 
 def test_a_song_the_index_didnt_match_gets_what_caracole_search_finds_as_a_next_step_once():
-    job = Job(1, "Add A - B", "a/b", [Step("Adding to the book", ("add",), state="done")], state="done",
+    job = Job(1, "Add A - B", "a/b", [Step("Adding to the library", ("add",), state="done")], state="done",
               display="A - B", queued_at=NOW, finished_at=NOW)
     pick = Pick(4, "A - B", "B", "A", search=True)
     shown = by_id(feed([job], {1: job_line(job, SongFacts())}, picks={"a/b": pick}, now=NOW))[1]
-    assert shown["actions"] == [{"label": "Search the index", "href": "/review?song=4",
+    assert shown["actions"] == [{"label": "Search the catalogue", "href": "/review?song=4",
                                  "primary": False}]
 
 
@@ -440,8 +442,8 @@ def test_a_song_the_offline_index_lacks_says_so_and_its_one_next_step_is_what_ca
     pizza = lookup_ran(cfg, conn, queue, app, "Horse The Band", "Crippled By Pizza")
     item = by_id(answer(get_json(app, "/requests.json")))[1]
     # Nobody asked Ultimate Guitar: the index doesn't have it under this name, and its artist's page isn't known.
-    assert item["reason"] == "Not in UG's index under this name."
-    assert item["actions"] == [{"label": "Search the index", "primary": True,
+    assert item["reason"] == "Not in UG's catalogue under this name."
+    assert item["actions"] == [{"label": "Search the catalogue", "primary": True,
                                 "href": f"/review?song={pizza.id}"}]
     # The library page's line for it is as it was.
     [view] = answer(get_json(app, "/jobs.json?jobs=1"))["jobs"]
@@ -464,10 +466,10 @@ def test_a_song_not_found_requests_it_by_name_or_gets_it_where_the_indexes_have_
                  "'como-camaron', 'lcd', 1, 'e')")
     camaron = lookup_ran(cfg, conn, queue, app, "Estopa", "Como Camarón")
     item = by_id(answer(get_json(app, "/requests.json")))[2]
-    assert item["reason"] == "Not in UG's index under this name. LaCuerda has a sheet."
+    assert item["reason"] == "Not in UG's catalogue under this name. LaCuerda has a sheet."
     # What caracole search finds, beside it: never a second way on.
     get_it, search = item["actions"]
-    assert search == {"label": "Search the index", "primary": False, "href": f"/review?song={camaron.id}"}
+    assert search == {"label": "Search the catalogue", "primary": False, "href": f"/review?song={camaron.id}"}
     assert get_it == {"label": "Fetch from there", "primary": True, "post": "/lookup",
                       "fields": {"song": str(camaron.id), "identity": camaron.key,
                                  "lacuerda": "https://acordes.lacuerda.net/estopa/como_camaron.shtml"}}
@@ -518,7 +520,7 @@ def test_a_lookups_progress_shows_in_the_tab_and_on_its_songs_line(cfg, conn, mo
     seen, views = [], []
 
     def runner(args, emit):
-        emit(progress_line({"stage": "song", "state": "done", "detail": "in the book"}))
+        emit(progress_line({"stage": "song", "state": "done", "detail": "in the library"}))
         emit(progress_line({"stage": "match", "state": "done", "detail": "matched to radiohead/creep"}))
         emit(progress_line({"stage": "sheet", "state": "running"}))
         emit(progress_line({"stage": "sheet", "state": "running", "detail": SHEET_FROM["ug"]}))
@@ -538,7 +540,7 @@ def test_a_lookups_progress_shows_in_the_tab_and_on_its_songs_line(cfg, conn, mo
     queue.run_pending()
     [card] = requests(seen[0], "Now")
     assert card["says"]["text"] == "Fetching from UG…" and card["ago"].startswith("started ")
-    assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the book"},
+    assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the library"},
                                  {"name": "Match", "site": "Ultimate Guitar", "state": "done",
                                   "found": "matched to radiohead/creep"},
                                  {"name": "Sheet", "site": "Ultimate Guitar", "state": "running", "found": ""}]
@@ -642,7 +644,7 @@ def test_the_tab_draws_every_request_and_fits_a_phone_with_five_tabs_in_light_an
                                      ["Not on the sites", "missing"]]
         assert shown["actions"] == [["Fetch from there", "BUTTON", "/lookup"],
                                     ["Ask by name", "A", "/#q=Horse+The+Band+-+Crippled+By+Pizza"]]
-        assert shown["when"] == "14:02"
+        assert shown["when"] == f"{TODAY}, 14:02"
         if width < 500:  # on a touch screen every control is a thumb's size, its Output open; a mouse keeps compact tabs
             assert noted(dom, "data-short") == [], scheme
         assert noted(dom, "data-wide") <= shown["page"], scheme  # no sideways scroll
@@ -686,7 +688,7 @@ def adds(*songs: tuple[str, str]):
     def before(app):
         for artist, title in songs:
             app.submit(f"Add {artist} - {title}", f"{artist.lower()}/{title.lower()}",
-                       [("Adding to the book", ("add", "--", artist, title))], display=f"{artist} - {title}")
+                       [("Adding to the library", ("add", "--", artist, title))], display=f"{artist} - {title}")
 
     return before
 
@@ -711,7 +713,7 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             assert page.wait(SAYS.format(n=2) + " === 'Queued · next'"), page.js("document.body.innerText")
             assert page.js("location.hash") == "#tab=requests" and page.js("document.getElementById('library-view')"
                                                                            ".hidden") is True
-            assert page.js(SAYS.format(n=1)) == "Adding to the book…"
+            assert page.js(SAYS.format(n=1)) == "Adding to the library…"
             assert page.js("document.querySelector('#req-1 form')") is None  # the running one: never stopped
             # Cancel, posted with the form token, the page staying where it is.
             page.click("#req-2 form button")

@@ -72,7 +72,7 @@
   const status = el("p", "reqs-status");
   status.setAttribute("role", "status");
   const empty = el("p", "reqs-empty", "Nothing asked yet. Ask for a song from ");
-  const toLibrary = el("a", null, "the logbook");
+  const toLibrary = el("a", null, "the library");
   toLibrary.href = "#tab=library";
   empty.append(toLibrary, ".");
   empty.hidden = true;

@@ -344,7 +344,7 @@ class MergeWords:
     the other side · 50,000 of 117,701 tabs checked" (the phone's MergeProgress.Updating alike, "on the computer",
     "in the file"), never as if every row were new; a site it held none of as any merge says it."""
 
-    COMPARING = "Comparing with this database's indexes"
+    COMPARING = "Comparing with this database's catalogues"
     BACKING_UP = "Backing up the database first"
 
     def __init__(self, held: Iterable[str] = (), there: str = "") -> None:

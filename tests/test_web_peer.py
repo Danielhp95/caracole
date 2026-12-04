@@ -286,7 +286,7 @@ def test_the_phones_index_pages_are_staged_privately_and_their_merge_queued(phon
     assert path.parent == cfg.state_dir / "peer" and path.read_bytes() == data
     assert stat.S_IMODE(path.stat().st_mode) == 0o600 and stat.S_IMODE(path.parent.stat().st_mode) == 0o700
     [job] = [j for j in phone_side.app.queue.snapshot() if j.id == job_id]
-    assert job.song_key == jobs.INDEX_MERGE + path.name and job.title == "Index pages from another scribe"
+    assert job.song_key == jobs.INDEX_MERGE + path.name and job.title == "Catalogue pages from another caracole"
     assert [s.args for s in job.steps] == [("index", "merge", "--delete", "--progress", "--", str(path))]
 
 

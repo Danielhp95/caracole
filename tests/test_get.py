@@ -833,7 +833,7 @@ def test_after_a_turn_what_follows_the_sheet_says_what_cut_it(cfg, conn, sites, 
 @pytest.mark.parametrize("at", ["pdf", "ug"], ids=["between two stages", "in a client's pause"])
 def test_a_song_that_left_the_book_at_a_turn_ends_the_lookup_in_its_song_stages_words(cfg, conn, sites, monkeypatch,
                                                                                          at):
-    # At a turn the song left the book (another caracole merged it into a song of the same name, or removed it): the
+    # At a turn the song left the library (another caracole merged it into a song of the same name, or removed it): the
     # lookup says so in its song stage and skips the rest, a refusal, never a bug, whether the turn came between two
     # stages (after the pdf stage) or in a client's pause inside one (the ug stage's).
     from caracole.get import STAGES, LookupRequest
@@ -861,7 +861,7 @@ def test_a_song_that_left_the_book_at_a_turn_ends_the_lookup_in_its_song_stages_
     result = run(cfg, LookupRequest(artist="Radiohead", title="Creep"), Heard(sites), runner=FakeRunner(), now=NOW)
 
     assert result.bug is None
-    assert result.refused == ("Radiohead - Creep left the book during this fetch (removed, or merged into a song of "
+    assert result.refused == ("Radiohead - Creep left the library during this fetch (removed, or merged into a song of "
                               "the same name)")
     assert result.states["song"] == "failed" and result.details["song"] == result.refused
     names = [name for name, _ in STAGES]

@@ -270,7 +270,7 @@ class SyncRoutesTest {
         val job = waitFor(answer.json.jsonObject.getValue("job").jsonObject)
         assertEquals("done", job.state)
         val view = io.github.danielhp95.caracole.server.jobs.JobViews.view(job, queue)
-        assertEquals("Shared · 1 change left as it was", view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
+        assertEquals("Synced · 1 change left as it was", view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
         assertEquals(JsonArray(listOf(JsonArray(listOf(JsonPrimitive("song/muse/hysteria"),
                                                        JsonPrimitive("their Journal entry 1: failed"))))),
                      view.getValue("outcome").jsonObject["left"])
@@ -338,7 +338,7 @@ class SyncRoutesTest {
         computer.database.writeBlocking { it.kvSet("sync:id", me) }
         val same = app.postScript("/sync/compare", listOf("address" to address))
         assertEquals(409, same.status)
-        assertEquals("The scribe at $address is this one (same id, $me): its database is a copy of ours. " +
+        assertEquals("The caracole at $address is this one (same id, $me): its database is a copy of ours. " +
                      "Give one a new id: caracole peer new-id.", same.json.jsonObject.getValue("error").jsonPrimitive.content)
         computer.close()
         assertEquals(502, app.postScript("/sync/compare", listOf("address" to address)).status)
@@ -513,7 +513,7 @@ class SyncRoutesTest {
         assertEquals(JsonArray(listOf(JsonArray(listOf(JsonPrimitive(unit), JsonPrimitive(SyncEngine.UNSETTLED))))),
                      view.getValue("outcome").jsonObject["left"])
         assertEquals(listOf("Left as it was: Radiohead - Creep: changed on both sides: tap Sync to choose"), ended.said)
-        assertEquals("Shared · 1 change left as it was",
+        assertEquals("Synced · 1 change left as it was",
                      view.getValue("line").jsonObject.getValue("text").jsonPrimitive.content)
     }
 

@@ -16,6 +16,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class SiteCataloguesTest {
     private val now = Instant.parse("2026-11-24T12:00:00Z")
@@ -72,8 +74,10 @@ class SiteCataloguesTest {
 
     @Test
     fun theDayIsSaidInEnglishInUtc() {
-        assertEquals("3 Nov 2026", SiteCatalogues.day(Instant.parse("2026-11-03T03:12:00Z")))
-        assertEquals("31 Dec 2025", SiteCatalogues.day(Instant.parse("2025-12-31T23:59:59Z")))
+        val now = Instant.parse("2026-12-03T12:00:00Z")
+        assertEquals("3 Nov", SiteCatalogues.day(Instant.parse("2026-11-03T03:12:00Z"), now, ZoneOffset.UTC))
+        assertEquals("31 Dec 2025", SiteCatalogues.day(Instant.parse("2025-12-31T23:59:59Z"), now, ZoneOffset.UTC))
+        assertEquals("1 Jan", SiteCatalogues.day(Instant.parse("2025-12-31T23:59:59Z"), now, ZoneId.of("Europe/Madrid")))
     }
 
     @Test
