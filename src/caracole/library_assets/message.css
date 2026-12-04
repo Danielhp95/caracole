@@ -20,3 +20,8 @@
 /* A question's answers (message.js ask): buttons drawn as the action's link is. */
 button.say-go { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
 .say-answer + .say-answer { margin-left: 0; }
+/* A question's box (.asking, while it waits): its words have the box's width and its answers are a row under them,
+   at the box's end (the owner's ask of 2026-12-04: beside the words, two buttons took half a phone's box and left
+   the words a narrow column). */
+.say-box.asking { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
+.say-box.asking > .say-text { flex-basis: 100%; margin: 4px 12px 2px 0; }

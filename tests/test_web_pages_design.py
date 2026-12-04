@@ -160,6 +160,35 @@ def test_the_question_says_one_sheet_so(serve, cfg, conn, tmp_path):  # noqa: F8
 
 
 @in_chromium
+@pytest.mark.parametrize("width, height", [(360, 780), (390, 844), (1280, 900)])
+def test_a_questions_answers_sit_in_a_row_under_its_words(serve, cfg, conn, tmp_path, width, height):  # noqa: F811
+    """The owner's ask of 2026-12-04: "the buttons should be at the bottom of the notification, otherwise it looks
+    weird if they take up half the notification vertical space". The words have the box's width; the answers a row
+    under them, at the box's end, each a thumb's target."""
+    add_song(conn, "Traditional", "Greensleeves")
+    _older_pages(conn, 312)
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
+    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=width < 1000) as page:
+        page.open(url)
+        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
+        at = page.js("""(() => {
+            const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+            const box = document.getElementById('say-box');
+            return { box: r(box), text: r(document.getElementById('say-text')),
+                     buttons: [...box.querySelectorAll('button')].map(r),
+                     lift: getComputedStyle(document.documentElement).getPropertyValue('--say-h').trim() };
+        })()""")
+        box, text, (first, second) = at["box"], at["text"], at["buttons"]
+        assert first[1] >= text[3] and second[1] >= text[3], at  # under the words
+        assert abs(first[1] - second[1]) < 1 and first[2] <= second[0] + 1, at  # one row, in their order
+        assert (text[2] - text[0]) >= (box[2] - box[0]) - 40, at  # the words have the box's width
+        assert box[2] - second[2] <= 12, at  # at the box's end
+        assert all(b[3] - b[1] >= 44 for b in at["buttons"]), at  # a thumb's target
+        assert box[0] >= 0 and box[2] <= width and box[3] <= height, at
+        assert at["lift"] == f"{round(box[3] - box[1])}px", at  # the tray rises by the box's height as it is now
+
+
+@in_chromium
 def test_no_question_without_one(serve, cfg, conn, tmp_path):  # noqa: F811
     url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
     with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:

@@ -27,6 +27,7 @@
   const unask = () => {
     for (const b of answers) b.remove();
     answers = [];
+    box.classList.remove("asking");
   };
   const leave = () => {
     stop();
@@ -66,6 +67,7 @@
   // another message takes its place. A press takes the box away, then runs that answer's act.
   const ask = (words, given) => {
     say(words, null, null);
+    box.classList.add("asking");  // its words the box's width, its answers a row under them (message.css)
     for (const one of Array.isArray(given) ? given : []) {
       const b = document.createElement("button");
       b.type = "button";
