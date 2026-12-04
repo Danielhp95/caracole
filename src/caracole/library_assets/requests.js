@@ -1,6 +1,7 @@
 // The Requests tab, on the page caracole serve serves (the file on disk has none): every request the server
 // remembers, as /requests.json gives them (web/feed.py). Under Now, the request that runs, with how long ago it
-// started, its line and its steps (library.js's list of them, as a song's open card draws it), and those queued under it, each
+// started, its line and its steps (library.js's list of them, as a song's open card draws it; its line left out where it
+// is the words of the step that runs, ``saidByItsStep``), and those queued under it, each
 // with Cancel; then what ended, newest first under Today and Earlier, each with its outcome as a coloured word, its
 // reason, its next step (a link, or a form) and when it ended. Every request keeps its Output folded away: what it
 // ran, and what each command printed, which the tab asks for once it is opened (?open=N). #tab=requests&job=N opens
@@ -286,6 +287,18 @@
     });
     return box;
   };
+  // Whether a request that runs says what it does in its step alone: its line is the words of the step that runs
+  // ("Looking for lyrics under “Radiohead - Creep”…" over that step, a command's own label), so the tile says them
+  // once, in the step, whose mark and words a screen reader hears as running (the owner's ask of 2026-12-04, "Remove
+  // the duplicated line"). Where the line says more (a lookup's "Fetching from LaCuerda…" over "Sheet · LaCuerda",
+  // what a long stage does) both stay; an ended request keeps its outcome's word; without library.js's list, the line.
+  const saidByItsStep = (state, text, chips) => {
+    if (state !== "running" || !(lib && typeof lib.stepList === "function")) return false;
+    const at = chips.filter((c) => c.state === "running");
+    if (at.length !== 1 || at[0].found) return false;
+    const step = String(at[0].name) + (at[0].site ? " · " + String(at[0].site) : "");
+    return text.replace(/…$/, "") === step;
+  };
   const makeItem = (r, offer) => {
     const id = Number(r.id);
     const state = String(r.state || "");
@@ -301,12 +314,14 @@
       line.appendChild(ago);
     }
     const says = r.says && typeof r.says === "object" ? r.says : {};
-    const word = el("span", "req-says", says.text || "");
-    word.dataset.tone = String(says.tone || "");
-    line.appendChild(word);
+    const chips = listOf(r.steps).filter((c) => c && typeof c === "object" && c.name);
+    if (!saidByItsStep(state, String(says.text || ""), chips)) {
+      const word = el("span", "req-says", says.text || "");
+      word.dataset.tone = String(says.tone || "");
+      line.appendChild(word);
+    }
     item.appendChild(line);
     if (typeof r.reason === "string" && r.reason) item.appendChild(el("p", "req-reason", r.reason));
-    const chips = listOf(r.steps).filter((c) => c && typeof c === "object" && c.name);
     if (chips.length) item.appendChild(stepsOf(chips, state !== "running" && state !== "queued"));
     if (offer) item.appendChild(transcribeForm(offer));
     const actions = listOf(r.actions).map(actionOf).filter(Boolean);
