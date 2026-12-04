@@ -131,6 +131,14 @@ class ShareTest {
                             ShareAnswer("Waiting for its song", "Share Test - Not Yet.mscz", null)), said)
         assertEquals(listOf("score-1.pdf"), kept(song))
         assertEquals(listOf("Share Test - Not Yet.mscz"), waiting())
+        // Said once, the share's own notification: how many came to each end, Open the Journal.
+        waitFor("the share's notification", 10) { shared().singleOrNull() }
+        val posted = shared().single().notification
+        assertEquals("1 filed · 1 waiting for its song", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(listOf("Open the Journal"), posted.actions.orEmpty().map { it.title.toString() })
+        // A second share's answer is a notification of its own: the first's stays.
+        share("application/octet-stream", uri("Share Test - Two At Once.gp5", gp5))
+        waitFor("the second share's notification", 10) { shared().takeIf { it.size == 2 } }
         // The song it is of added (an add, as the request form queues one): the file that waited is filed.
         val later = phone.queue.submit(JobSpec("Add Share Test - Not Yet", "share-test/not-yet", "add", emptyList(),
                                                run = {
@@ -204,6 +212,29 @@ class ShareTest {
                     "Filed in Share Test - Said On The Page|Open|#song=${song.id}"
             }
             assertEquals(emptyList<Any>(), shared())
+        }
+    }
+
+    /** A share's Open the song, and the conflicts' Choose, take their notification away (Answered): Android does so
+     * for a tap of its body alone. */
+    @Test fun aNotificationsButtonPressedTakesItAway() {
+        val song = add("Share Test", "Opened From The Shade")
+        // The screen each button opens is the button's own task's: the scenario's may not close as it would alone,
+        // which this test isn't about.
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            Notifications.shared(context, Notifications.SHARED, ShareAnswer("Filed in Share Test - Opened From The Shade",
+                                                                            "x.gp5", song.id))
+            waitFor("the share's notification", 10) { shared().singleOrNull() }
+            shared().single().notification.actions.single { it.title.toString() == "Open the song" }.actionIntent.send()
+            waitFor("Open the song taking it away", 10) { if (shared().isEmpty()) true else null }
+            Notifications.conflictsLeft(context, 1, true, listOf("Share Test - Opened From The Shade"))
+            fun conflicts() = manager.activeNotifications.filter { it.id == Notifications.CONFLICTS }
+            waitFor("the conflicts' notification", 10) { conflicts().singleOrNull() }
+            conflicts().single().notification.actions.single { it.title.toString() == "Choose" }.actionIntent.send()
+            waitFor("Choose taking it away", 10) { if (conflicts().isEmpty()) true else null }
+        } finally {
+            runCatching { scenario.close() }
         }
     }
 

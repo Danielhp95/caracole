@@ -106,7 +106,7 @@ class PeerClientTest {
         assertTrue("not a caracole sync state of format 3" in other.message!!, other.message)
         answer("GET /api/peer/state", 404, """{"error":"no"}""")
         val none = assertFailsWith<PeerError> { client.state("me") }
-        assertTrue("not as a caracole that shares" in none.message!!, none.message)
+        assertTrue("not as a caracole that syncs" in none.message!!, none.message)
         answer("GET /api/peer/state", 503, """{"error":"songbooks.toml can't be read: line 3."}""")
         assertEquals("${computer.address} answered 503: songbooks.toml can't be read: line 3.",
                      assertFailsWith<PeerError> { client.state("me") }.message)

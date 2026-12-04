@@ -592,7 +592,7 @@
 {"args":["Nobody"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nobody","slug_key":"nobody","split_variant":["nobody",null],"ug_slug_key":"nobody"}}
 {"args":["Not sure which Ultimate Guitar song"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"notsurewhichultimateguitarsong","slug_key":"not-sure-which-ultimate-guitar-song","split_variant":["not-sure-which-ultimate-guitar-song",null],"ug_slug_key":"not sure which ultimate guitar song"}}
 {"args":["Nothing"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothing","slug_key":"nothing","split_variant":["nothing",null],"ug_slug_key":"nothing"}}
-{"args":["Nothing in the offline Ultimate Guitar index matches well."],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothingintheofflineultimateguitarindexmatcheswell","slug_key":"nothing-in-the-offline-ultimate-guitar-index-matches-well","split_variant":["nothing-in-the-offline-ultimate-guitar-index-matches-well",null],"ug_slug_key":"nothing in the offline ultimate guitar index matches well."}}
+{"args":["Nothing in Ultimate Guitar's offline catalogue matches well."],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothinginultimateguitarsofflinecataloguematcheswell","slug_key":"nothing-in-ultimate-guitars-offline-catalogue-matches-well","split_variant":["nothing-in-ultimate-guitars-offline-catalogue-matches-well",null],"ug_slug_key":"nothing in ultimate guitar's offline catalogue matches well."}}
 {"args":["Nothing yet"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothingyet","slug_key":"nothing-yet","split_variant":["nothing-yet",null],"ug_slug_key":"nothing yet"}}
 {"args":["Nothing yet: LaCuerda's catalogue is empty"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothingyetlacuerdascatalogueisempty","slug_key":"nothing-yet-lacuerdas-catalogue-is-empty","split_variant":["nothing-yet-lacuerdas-catalogue-is-empty",null],"ug_slug_key":"nothing yet: lacuerda's catalogue is empty"}}
 {"args":["Nothing yet: gametabs.net's index is empty"],"fn":"test_conformance_keys.slugs_of","out":{"compact":"nothingyetgametabsnetsindexisempty","slug_key":"nothing-yet-gametabs-nets-index-is-empty","split_variant":["nothing-yet-gametabs-nets-index-is-empty",null],"ug_slug_key":"nothing yet: gametabs.net's index is empty"}}
@@ -2879,7 +2879,7 @@
 {"args":["-NICK-CANI-VIKINGOS-VEGANOS"],"fn":"caracole.normalize.ug_slug_key","out":"nick-cani-vikingos-veganos"}
 {"args":["-NO--ARTIST--NAMED--LYNYRD--IN--THE--OFFLINE--INDEX-the"],"fn":"caracole.normalize.ug_slug_key","out":"no-artist-named-lynyrd-in-the-offline-index-the"}
 {"args":["-NO--ARTIST--NAMED--宋冬野--IN--THE--OFFLINE--INDEX-"],"fn":"caracole.normalize.ug_slug_key","out":"no-artist-named-宋冬野-in-the-offline-index"}
-{"args":["-NOTHING--IN--THE--OFFLINE--ULTIMATE--GUITAR--INDEX--MATCHES--WELL-the"],"fn":"caracole.normalize.ug_slug_key","out":"nothing-in-the-offline-ultimate-guitar-index-matches-well-the"}
+{"args":["-NOTHING--IN--ULTIMATE--GUITARS--OFFLINE--CATALOGUE--MATCHES--WELL-the"],"fn":"caracole.normalize.ug_slug_key","out":"nothing-in-ultimate-guitars-offline-catalogue-matches-well-the"}
 {"args":["-NOTHING_YET_IREAL_PROS_FORUMS_INDEX_IS_EMPTY-"],"fn":"caracole.normalize.ug_slug_key","out":"nothing_yet_ireal_pros_forums_index_is_empty"}
 {"args":["-NUNCA--ES--SUFICIENTE"],"fn":"caracole.normalize.ug_slug_key","out":"nunca-es-suficiente"}
 {"args":["-OLD-CAPITAL-"],"fn":"caracole.normalize.ug_slug_key","out":"old-capital"}
@@ -3425,7 +3425,7 @@
 {"args":["nick-cani-vikingos-veganos-acoustic"],"fn":"caracole.normalize.split_variant","out":["nick-cani-vikingos-veganos","acoustic"]}
 {"args":["no-artist-named-lynyrd-in-the-offline-index-remix"],"fn":"caracole.normalize.split_variant","out":["no-artist-named-lynyrd-in-the-offline-index-remix",null]}
 {"args":["no-artist-named-宋冬野-in-the-offline-index-unplugged"],"fn":"caracole.normalize.split_variant","out":["no-artist-named-宋冬野-in-the-offline-index","unplugged"]}
-{"args":["nothing-in-the-offline-ultimate-guitar-index-matches-well-lesson"],"fn":"caracole.normalize.split_variant","out":["nothing-in-the-offline-ultimate-guitar-index-matches-well","lesson"]}
+{"args":["nothing-in-ultimate-guitars-offline-catalogue-matches-well-lesson"],"fn":"caracole.normalize.split_variant","out":["nothing-in-ultimate-guitars-offline-catalogue-matches-well","lesson"]}
 {"args":["nothing-yet-ireal-pros-forums-index-is-empty-unplugged"],"fn":"caracole.normalize.split_variant","out":["nothing-yet-ireal-pros-forums-index-is-empty","unplugged"]}
 {"args":["nunca-es-suficiente-solo"],"fn":"caracole.normalize.split_variant","out":["nunca-es-suficiente","solo"]}
 {"args":["old-capital-lesson"],"fn":"caracole.normalize.split_variant","out":["old-capital","lesson"]}

@@ -188,7 +188,7 @@ object Compare {
                 when {
                     aChanged && !bChanged -> MINE to changed("here", a, was)
                     bChanged && !aChanged -> THEIRS to changed("there", b, was)
-                    else -> CONFLICT to "both books changed it since the last share"
+                    else -> CONFLICT to "both libraries changed it since the last sync"
                 }
             }
             found.add(Difference(id, label, a, b, proposal, why))
@@ -207,20 +207,20 @@ object Compare {
             !aChanged && !bChanged -> if (keptHere) MINE to KEPT_HERE else THEIRS to KEPT_THERE
             keptHere && !bChanged -> MINE to changed("here", a, pair.here)
             !keptHere && !aChanged -> THEIRS to changed("there", b, pair.there)
-            else -> CONFLICT to "both books changed it since the last share"
+            else -> CONFLICT to "both libraries changed it since the last sync"
         }
     }
 
     private fun firstTime(a: SyncUnit?, b: SyncUnit?): Pair<String, String> = when {
         b == null -> MINE to "only in our book"
         a == null -> THEIRS to "only in theirs"
-        else -> CONFLICT to "in both books, different, never shared"
+        else -> CONFLICT to "in both libraries, different, never synced"
     }
 
     private fun changed(where: String, unit: SyncUnit?, was: String?): String = when {
-        unit == null -> "gone $where since the last share"
-        was == null -> "new $where since the last share"
-        else -> "changed $where since the last share"
+        unit == null -> "gone $where since the last sync"
+        was == null -> "new $where since the last sync"
+        else -> "changed $where since the last sync"
     }
 
     /** Which differences this side takes ([THEIRS]) and which the peer takes ([MINE]): each as proposed, each conflict

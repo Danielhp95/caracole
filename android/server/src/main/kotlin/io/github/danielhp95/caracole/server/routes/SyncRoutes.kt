@@ -184,7 +184,7 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
             engine.apply(kept, choices, prefer, parts ?: Scope.PARTS, Conflicts.ASK, stage)
         })
         if (!new) {
-            throw Refused(409, "Sharing already", "Already sharing with ${kept.address} (request ${job.id}). " +
+            throw Refused(409, "Syncing already", "Already syncing with ${kept.address} (request ${job.id}). " +
                                                   "Compare again once it's done.")
         }
         engine.forget(made)

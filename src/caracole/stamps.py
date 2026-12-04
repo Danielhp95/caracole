@@ -54,6 +54,12 @@ def said(dt: datetime | None, now: datetime, none: str = "") -> str:
     return f"{_day(at, now)}, {at:%H:%M}"
 
 
+def said_soon(dt: datetime | None, none: str = "") -> str:
+    """A time near now (a cooldown's end, the end of an hour's wait) as a person reads it: ``said`` with its own year
+    for now's, so with none: "4 Dec, 13:00". Its twin (Dates.saidSoon) needs no clock: the two say it alike."""
+    return none if dt is None else said(dt, dt)
+
+
 def said_day(dt: datetime | date | None, now: datetime, none: str = "") -> str:
     """A day as a person reads it: a time's day in this machine's zone, a date as it is: "16 Oct", "16 Oct 2025"
     when its year isn't ``now``'s; ``none`` for none."""

@@ -234,14 +234,16 @@ class ShareActivity : Activity() {
             (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
              else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)).orEmpty().filterNotNull()
 
-        /** Each of [answers] said: on the library page when the library screen in front shows it, else as a
-         * notification of its own (an audio file whose page opened has none: its page says the rest). */
+        /** [answers] said once ([ShareAnswers.together]: a file's own answer, or how many of several came to each
+         * end): on the library page when the library screen in front shows it, else as the share's own notification
+         * (an audio file whose page opened has none: its page says the rest). */
         private suspend fun answer(context: Context, answers: List<ShareAnswer>) {
-            for ((index, answer) in answers.withIndex()) {
+            if (answers.isNotEmpty()) {
+                val answer = ShareAnswers.together(answers)
                 val taken = withContext(Dispatchers.Main) { PageMessages.offer(answer.message()) }
-                if (!taken) Notifications.shared(context, Notifications.SHARED + index, answer)
+                if (!taken) Notifications.shared(context, Notifications.nextShare(), answer)
             }
-            answered = answers  // once each is said
+            answered = answers  // once they are said
         }
     }
 }

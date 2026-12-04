@@ -148,7 +148,7 @@ def _read(cfg: Config, link, *, progress: bool) -> None:
     from caracole.get import progress_line
     from caracole.health import get_state, is_cooling, record_block, record_error, record_ok
     from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
-    from caracole.stamps import shown
+    from caracole.stamps import said_soon
     from caracole.ug.fetch import FetchContext
     from caracole.ug.link import PROVIDER, forget_failure, known, known_line, read, record_failure, said
 
@@ -181,7 +181,7 @@ def _read(cfg: Config, link, *, progress: bool) -> None:
             end(known_line(conn, was), "done")
             return
         if is_cooling(conn, PROVIDER, now):
-            end(f"{NOT_READ}waiting out UG until {shown(get_state(conn, PROVIDER).cooldown_until)}.")
+            end(f"{NOT_READ}waiting out UG until {said_soon(get_state(conn, PROVIDER).cooldown_until, '?')}.")
             return
         if was.state == "spent":
             end(f"{NOT_READ}{was.why}. Ask again later.")
@@ -194,7 +194,7 @@ def _read(cfg: Config, link, *, progress: bool) -> None:
             done = read(ctx, link, stage)
         except ProviderBlocked as e:
             state = record_block(conn, PROVIDER, now, str(e))
-            end(f"{NOT_READ}UG turned us back ({e}); no asks until {shown(state.cooldown_until)}.")
+            end(f"{NOT_READ}UG turned us back ({e}); no asks until {said_soon(state.cooldown_until, '?')}.")
             return
         except BudgetExhausted:
             p = cfg.provider(PROVIDER)

@@ -337,7 +337,8 @@ object HarmonicaPage {
             val number = pyFloatOf(rating)
             if (number != null && number > 0) said += PyFormat.fixed(number, 1) + "★"
         }
-        val factsSaid = if (said.isNotEmpty()) " · " + said.joinToString(" · ") else ""
+        // each dot tied to the word before it (a no-break space): the ending wraps with the legend, never a dot at a line's start
+        val factsSaid = if (said.isNotEmpty()) "&nbsp;· " + said.joinToString("&nbsp;· ") else ""
         if (reading.standard) {  // harptabs.com's own key, guessed: its familiar legend says enough (the owner's choice)
             return "<p class=\"legend\" aria-label=\"How to read the holes\">" +
                 "<span class=\"h\"><span class=\"b\">4</span></span> blow " +

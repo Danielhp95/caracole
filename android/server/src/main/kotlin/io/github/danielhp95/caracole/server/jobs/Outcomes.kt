@@ -188,8 +188,8 @@ object Outcomes {
     const val INTERRUPTED_SYNC_WAITED = "The server stopped before it ran. Compare again to run it."
     /** A take's (the other device pushed) and a pull's (the other caracole asked), whose entry offers no action: what
      * the owner can do, from the other side (outcome.py's INTERRUPTED_TAKE_* and INTERRUPTED_PULL_*). */
-    const val INTERRUPTED_TAKE_RAN = "The server stopped mid-way. Share again from the other device to finish."
-    const val INTERRUPTED_TAKE_WAITED = "The server stopped before it ran. Share again from the other device to run it."
+    const val INTERRUPTED_TAKE_RAN = "The server stopped mid-way. Sync again from the other device to finish."
+    const val INTERRUPTED_TAKE_WAITED = "The server stopped before it ran. Sync again from the other device to run it."
     const val INTERRUPTED_PULL_RAN = "The server stopped mid-way. Sync again from the other caracole to finish."
     const val INTERRUPTED_PULL_WAITED = "The server stopped before it ran. Sync again from the other caracole to run it."
     /** A merge of the phone's index pages (`POST /peer/index`), which offers none either: the phone forgets its notes
@@ -456,7 +456,7 @@ object Outcomes {
         if (taken > 0 || kind != "sync") parts += "${Status.plural(taken, "change")} taken"
         val gave = if (given > 0) listOf("${Status.plural(given, "change")} given") else emptyList()
         val said = if (parts.isNotEmpty() || gave.isNotEmpty()) capitalize((parts + gave).joinToString(", ")) + "."
-                   else "Nothing changed in either book."
+                   else "Nothing changed in either library."
         val kept = if (left > 0) " ${Status.plural(left, "change")} left as ${if (left == 1) "it was" else "they were"}."
                    else ""
         // Changes taken or given, then a failure (any stage after them, or the server stopping it): what was shared

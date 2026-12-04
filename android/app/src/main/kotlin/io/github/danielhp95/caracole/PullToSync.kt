@@ -30,6 +30,13 @@ object PullToSync {
         return tab == null || tab == "library"
     }
 
+    /**
+     * Whether the touch is the page's, never a pull: a second finger down ([pinching], from its ACTION_POINTER_DOWN to
+     * the gesture's end: a pinch's first finger, moving down at the page's top, would otherwise start a pull), or the
+     * page asked at the finger's down ([downSeen]) and not (yet) saying yes ([pullable]).
+     */
+    fun held(downSeen: Boolean, pullable: Boolean, pinching: Boolean): Boolean = pinching || (downSeen && !pullable)
+
     /** True while a dialog is open over the page: a pull then syncs nothing. */
     const val OPEN_LAYER_JS = "document.querySelector('dialog[open]') !== null"
 

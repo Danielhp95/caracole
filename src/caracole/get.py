@@ -92,6 +92,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from caracole import stamps
 from caracole.config import Config
 from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
 
@@ -366,8 +367,7 @@ class _Lookup:
             return f"{NAMES[provider]} failed earlier in this fetch; tried again tonight"
         if is_cooling(self.conn, provider, self.now):
             until = get_state(self.conn, provider).cooldown_until
-            when = until.strftime("%Y-%m-%d %H:%M UTC") if until else "later"
-            return f"Waiting out {NAMES[provider]} until {when}"
+            return f"Waiting out {NAMES[provider]} until {stamps.said_soon(until, 'later')}"
         return None
 
     def client(self, provider: str):
@@ -395,7 +395,7 @@ class _Lookup:
             self._owed(provider)
             state = record_block(self.conn, e.provider, self.now, str(e))
             self.blocked.add(e.provider)
-            until = state.cooldown_until.strftime("%Y-%m-%d %H:%M UTC") if state.cooldown_until else "later"
+            until = stamps.said_soon(state.cooldown_until, "later")
             return "skipped", (f"{NAMES[e.provider]} turned us back ({e}). No more asks until {until}. "
                                "Nothing marked not on the sites.")
         except BudgetExhausted as e:

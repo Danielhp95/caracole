@@ -2211,7 +2211,7 @@ gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics), Scores (MuseScore) and Audi
 | Catalogued | The songs in caracole's copy of the site's catalogue, counted as songs, not versions. LaCuerda's count is the songs caracole knows so far, not the site's total. LRCLIB and YouTube have no catalogue. |
 | In your library | What caracole keeps from the site for your songs, and the share of your songs that is. |
 | Last run | The requests the last nightly run sent, out of the site's budget (for YouTube, yt-dlp runs). Lookups and commands run by hand aren't counted. |
-| Status | **OK**, **Indexing** (the index isn't read whole yet), **Waiting out** (blocked, with until when and why), **Errors** (nothing has worked since the last error) or **Off** (`enabled = false` in caracole.toml, or YouTube without auto-chords). |
+| Status | **OK**, **Cataloguing** (its catalogue isn't read whole yet), **Waiting out** (blocked, with until when and why), **Errors** (nothing has worked since the last error) or **Off** (`enabled = false` in caracole.toml, or YouTube without auto-chords). |
 
 Open a line for what the site's robots.txt closes, its terms where you chose to read it anyway
 (harptabs.com, gametabs.net and YouTube), caracole's pace with it and its last request.
@@ -4398,7 +4398,7 @@ difference with the side it would come from:
     3 differences, 1 conflict:
       Songs:
         theirs comes here  Estopa - Tu Calorro  (only in theirs)
-        CONFLICT           Oasis - Wonderwall  (in both books, different, never shared)
+        CONFLICT           Oasis - Wonderwall  (in both libraries, different, never synced)
         ours goes there    Radiohead - Creep  (only in our book)
 
 It changes nothing on either side and takes no lock. `--json` prints the comparison as data.

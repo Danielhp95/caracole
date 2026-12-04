@@ -67,7 +67,7 @@ def difference(unit: str, label: str, proposal: str, why: str, change: tuple, *,
 
 def song(unit: str, artist: str, title: str, proposal: str, change: tuple, **more) -> dict:
     why = {"mine": "changed here since the last sync", "theirs": "changed there since the last sync",
-           "conflict": "both books changed it since the last share"}[proposal]
+           "conflict": "both libraries changed it since the last sync"}[proposal]
     return difference(unit, f"{artist} - {title}", proposal, why, change, names={"artist": artist, "title": title},
                       **more)
 
@@ -965,7 +965,7 @@ def test_a_removal_there_of_a_song_changed_on_both_is_counted_to_take_only_once_
     differences = [
         song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
         difference("removed/oasis/wonderwall", "removed Oasis - Wonderwall", "theirs",
-                   "removed there since the last share", (None, "new")),
+                   "removed there since the last sync", (None, "new")),
         song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
         song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
     ]
@@ -1006,7 +1006,7 @@ def test_what_the_sheet_counts_to_take_is_what_the_done_view_says_the_sync_took(
     differences = [
         song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
         difference("removed/oasis/wonderwall", "Oasis - Wonderwall (removed)", "theirs",
-                   "removed there since the last share", (None, "new")),
+                   "removed there since the last sync", (None, "new")),
         song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
         song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
     ]
@@ -1109,7 +1109,7 @@ def test_a_songbook_left_as_it_was_is_named_by_its_name(served, tmp_path):
     units = [(u, "left", "it changed here since the comparison") if u == "songbook/wedding set" else (u, said, why)
              for u, said, why in TAKEN_GIVEN]
     over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 5, left 1"),
-                              "give": ("done", "gave 3"), "agree": ("done", "311 units the books agree on")},
+                              "give": ("done", "gave 3"), "agree": ("done", "311 units the libraries agree on")},
                      units, REPORT)
     fake = FakeSync(views=VIEWS[:-1] + [over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
@@ -1126,7 +1126,7 @@ def test_a_removal_left_because_its_song_is_here_is_never_listed_as_left(served,
 
     units = TAKEN_GIVEN + [("removed/oasis/live forever", "left", SONG_HERE)]
     over = sync_view("done", {"compare": ("done", "10 differences"), "take": ("done", "took 6"),
-                              "give": ("done", "gave 3"), "agree": ("done", "312 units the books agree on")},
+                              "give": ("done", "gave 3"), "agree": ("done", "312 units the libraries agree on")},
                      units, REPORT)
     assert over["outcome"]["left"] == [] and over["line"]["text"] == "Synced"
     fake = FakeSync(views=VIEWS[:-1] + [over])
@@ -1736,7 +1736,7 @@ def test_a_sync_whose_indexes_or_pages_failed_says_so_with_no_tick_and_a_row_of_
 def test_a_sync_refused_before_any_change_lists_no_conflict_as_kept(served, tmp_path):
     # POST /sync/apply queued it; by the time it ran the two had changed: its compare stage refuses it before any
     # change (commands/peer.py STALE). Nothing was taken or given, so no chosen version was kept.
-    stale = "Both books changed since that comparison. Compare again, then choose again."
+    stale = "Both libraries changed since that comparison. Compare again, then choose again."
     over = sync_view("failed", {"compare": ("failed", stale)})
     fake = FakeSync(views=[sync_view("queued", {}), over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:

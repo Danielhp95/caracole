@@ -460,7 +460,7 @@ def test_a_stale_search_lists_no_rows_and_says_to_search_again(able, live, lyric
     assert browser.wait(f"{text_of(card, '> p.hint')} !== ''")
     assert browser.js(f"{rows_of(card)}.length") == 0
     asked = browser.js(text_of(card, "> p.hint"))
-    assert asked == f"Asked as “孟维来 - 野人” on {old:%d/%m/%y}: over a week ago. Search again to pick one."
+    assert asked == f"Asked as “孟维来 - 野人” on {stamps.said_day(old, datetime.now(UTC))}: over a week ago. Search again to pick one."
     assert posted == []
 
 

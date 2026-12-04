@@ -363,7 +363,7 @@ def test_a_caracole_that_says_no_schema_is_asked_as_before_and_its_refusal_names
     assert result.exit_code == 1
     assert ("GET", "/api/peer/index") in asked  # its indexes asked for, as before the member
     (_, detail), = [s for s in stage(events, "index") if s[0] == "failed"]
-    assert detail.startswith(f"The other side's index export was exported at schema version {db.SCHEMA_VERSION - 1}, "
+    assert detail.startswith(f"The other side's file of site catalogues was exported at schema version {db.SCHEMA_VERSION - 1}, "
                              f"and this caracole's database is at {db.SCHEMA_VERSION}"), detail
     assert str(here.cfg.cache_dir) not in result.output and "sync-indexes-" not in result.output
     assert "TransferError" not in result.output and "OtherVersion" not in result.output

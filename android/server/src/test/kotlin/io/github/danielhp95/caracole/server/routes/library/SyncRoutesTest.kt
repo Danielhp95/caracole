@@ -288,7 +288,7 @@ class SyncRoutesTest {
             .getValue("error").jsonPrimitive.content, "a comparison queued is kept no more")
         val refused = app.postScript("/sync/apply", listOf("comparison" to second))
         assertEquals(409, refused.status)
-        assertEquals("Already sharing with ${computer.address} (request 1). Compare again once it's done.",
+        assertEquals("Already syncing with ${computer.address} (request 1). Compare again once it's done.",
                      refused.json.jsonObject.getValue("error").jsonPrimitive.content)
         computer.holdTakes!!.countDown()
         computer.holdTakes = null

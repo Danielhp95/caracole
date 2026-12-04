@@ -65,7 +65,7 @@ KEPT = 20  # comparisons kept at most, the newest
 SIDES = ("here", "there", "skip")
 PREFER = ("", "here", "there")
 DEVICE = "computer"  # what this caracole is, as GET /api/sync says it: the phone's says "phone"
-STALE = "Both books changed since that comparison. Compare again, then choose again."
+STALE = "Both libraries changed since that comparison. Compare again, then choose again."
 GONE = "That comparison is over 10 minutes old, or caracole serve restarted. Compare again."
 NOT_A_PART = "parts are library, songbooks or indexes, by commas."  # caracole peer sync --parts' words
 
@@ -504,7 +504,7 @@ def apply(app: WebApp, form: dict[str, str]) -> Response:
             *((f"--prefer={prefer}",) if prefer else ()), "--", kept.address)
     job, new = app.submit(shown, SYNCING + kept.address, [(shown, args)], display=shown, join=False)
     if not new:
-        raise Refused(409, "Sharing already", f"Already sharing with {kept.address} (request {job.id}). Compare "
+        raise Refused(409, "Syncing already", f"Already syncing with {kept.address} (request {job.id}). Compare "
                                               "again once it's done.")
     _forget(app, made)
     return app.queued(job, "/#tab=sync")

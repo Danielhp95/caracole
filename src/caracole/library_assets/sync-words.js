@@ -478,7 +478,7 @@
   // What a sync left changed on both sides, for the message at the foot (sync.js showJob): its outcome's ``left``
   // entries whose why is UNSETTLED (commands/peer.py's, SyncEngine.kt's), counted: "2 songs changed on both sides",
   // "2 changed on both sides" where any is no song, "" for none.
-  const UNSETTLED = "both books changed it: choose one";
+  const UNSETTLED = "both libraries changed it: choose one";
   const bothSides = (outcome) => {
     const units = listOf((objOf(outcome) || {}).left).filter((e) => Array.isArray(e) && e[1] === UNSETTLED)
       .map((e) => String(e[0]));

@@ -334,7 +334,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             done.at = at
             after
         }
-        stage(AGREE, DONE, "${plural(done.agreed, "unit")} the books agree on")
+        stage(AGREE, DONE, "${plural(done.agreed, "unit")} the libraries agree on")
 
         // 6. index
         val skipped = indexesSkipped(after.schema)
@@ -582,7 +582,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         val me = database.read { Compare.ownId(it) }
         val peer = client.state(me)
         val server = peer.server
-            ?: throw PeerError("$address has no id to share logs by: it may be older than the app.")
+            ?: throw PeerError("$address has no id to sync by: it may be older than the app.")
         if (server == me) throw sameCaracole(address, me)
         val read = database.read { db ->
             val ours = Compare.baseOf(db, server)
@@ -1063,7 +1063,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * (jobs.PEER_SYNC_STAGES), and the phone's mirror and index between and after them. */
         val STAGES = listOf(
             COMPARE to "Comparing", TAKE to "Taking what they wrote", GIVE to "Giving what we wrote",
-            MIRROR to "Copying the computer's pages", AGREE to "Noting where the books agree",
+            MIRROR to "Copying the computer's pages", AGREE to "Noting where the libraries agree",
             INDEX to "Updating the site catalogues",
         )
 
@@ -1136,7 +1136,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
          * (jobs.PEER_IMPORT_STAGES), the phone's mirror of the file's pages in place of its render. */
         val FILE_STAGES = listOf(
             CHECK to "Reading the file", TAKE to "Taking what they wrote", MIRROR to "Keeping the file's pages",
-            AGREE to "Noting where the books agree", INDEX to "Merging the site catalogues",
+            AGREE to "Noting where the libraries agree", INDEX to "Merging the site catalogues",
         )
 
         /** kv: a computer synced with, by its id: {address, name, synced_at}. */
@@ -1155,7 +1155,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         private const val DOWNLOADING = "downloading"
 
         /** What a merge's refusal calls the file it refused, in place of its copy's path ([namingFileAs]). */
-        private const val THE_COMPUTERS = "The computer's index export"
+        private const val THE_COMPUTERS = "The computer's file of site catalogues"
         private const val THE_FILE = "The file"
 
         /** A step's [words] as a stage's running detail: one "…" at their end left off ("Tidying the database…",
@@ -1170,7 +1170,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             "Downloading the computer's catalogues · " + if (total >= 0) Sizes.of(got, total) else Sizes.soFar(got)
 
         /** The index stage's words with no index newer there and no page read here. */
-        const val NOTHING_TO_INDEX = "no newer index there, no page read here to send"
+        const val NOTHING_TO_INDEX = "no newer catalogue there, no page read here to send"
 
         /** Why the index stage takes and gives none ([indexesSkipped]): the computer's database is of another schema,
          * whose index export the phone's merge refuses once downloaded whole, as the computer's refuses the phone's
@@ -1242,7 +1242,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
 
         /** Why a unit is left, in commands/peer.py's and peer_sync.py's words. */
         const val SKIPPED = "skipped, as you chose"
-        const val UNSETTLED = "both books changed it: choose one"
+        const val UNSETTLED = "both libraries changed it: choose one"
         const val CHANGED_HERE = "changed here since compared"
         const val FILE_CHANGED = "a file it keeps changed here since we kept it"
 
@@ -1251,7 +1251,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         const val TAKEN_STAY = "The pushes taken there stay taken; the next sync gives the rest."
 
         /** sync_routes.STALE (and commands/peer.py's): the two changed since the comparison. */
-        const val STALE = "Both books changed since that comparison. Compare again, then choose again."
+        const val STALE = "Both libraries changed since that comparison. Compare again, then choose again."
         const val NO_BACKUP = "Nothing taken: no backup first (not enough room)."
 
         /** sync_routes.apply's refusal of a conflict settled neither way. */

@@ -21,14 +21,14 @@ sealed class SyncError(message: String, cause: Throwable? = null) : Exception(me
 
     /** Something answered, but not with caracole's offline list. */
     class NotCaracole(address: ServerAddress, why: String) :
-        SyncError("$address answered, but isn't a caracole that shares its book ($why).")
+        SyncError("$address answered, but isn't a caracole that syncs its library ($why).")
 
     /**
      * caracole answered that it can't share its library now (HTTP 503: its written library page isn't the one
      * it recorded, say, until a command writes the pages again); [why] is its own sentence.
      */
     class Unavailable(address: ServerAddress, why: String) :
-        SyncError("$address can't share its book now: $why")
+        SyncError("$address can't sync its library now: $why")
 
     /** A caracole whose list has a format this app doesn't know. */
     class NewerFormat(format: Any?) :

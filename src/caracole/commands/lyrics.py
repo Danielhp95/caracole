@@ -73,7 +73,7 @@ from caracole.commands.index import BUILD_BUDGET
 from caracole.health import answered_any, get_state, is_cooling, record_block, record_ok
 from caracole.logs import plural, provider_name
 from caracole.stamps import parse as stamps_parse
-from caracole.stamps import shown
+from caracole.stamps import said, said_soon, shown
 
 if TYPE_CHECKING:
     from caracole.config import Config, ProviderPolicy
@@ -575,7 +575,7 @@ def _lacuerda_artist(cfg: Config, artist: str) -> None:
         now = utcnow()
         if is_cooling(conn, "lacuerda", now):
             typer.echo(f"{NOT_READ}waiting out LaCuerda until "
-                       f"{shown(get_state(conn, 'lacuerda').cooldown_until)}.")
+                       f"{said_soon(get_state(conn, 'lacuerda').cooldown_until, '?')}.")
             return
         run_id = _common.lookup_run_id(now)
         client = make_client(cfg, conn, "lacuerda", run_id, interactive=True)
@@ -584,7 +584,7 @@ def _lacuerda_artist(cfg: Config, artist: str) -> None:
         except ProviderBlocked as e:
             state = record_block(conn, "lacuerda", now, str(e))
             typer.echo(f"{NOT_READ}LaCuerda turned us back ({e}); no asks until "
-                       f"{shown(state.cooldown_until)}.")
+                       f"{said_soon(state.cooldown_until, '?')}.")
             return
         except BudgetExhausted:
             p = cfg.provider("lacuerda")
@@ -660,7 +660,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
         backfill_cached(conn, CachedAnswers("lacuerda", cfg.cache_dir))  # the artist pages it holds: no request
         was = asked(conn, key, now)
         if was is not None:
-            end(f"Searched: LaCuerda, asked for {shown_query} on {shown(stamps_parse(was.get('at')))}: "
+            end(f"Searched: LaCuerda, asked for {shown_query} on {said(stamps_parse(was.get('at')), now, '?')}: "
                 f"{plural(int(was.get('songs') or 0), 'song')}.", "done")
             return
         if answered(conn, query):  # what the page's gate saw may be older than what the cache just gave
@@ -670,7 +670,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
         p = cfg.provider("lacuerda")
         if is_cooling(conn, "lacuerda", now):
             end(f"{NOT_SEARCHED}waiting out LaCuerda until "
-                f"{shown(get_state(conn, 'lacuerda').cooldown_until)}.")
+                f"{said_soon(get_state(conn, 'lacuerda').cooldown_until, '?')}.")
             return
         policy = _common.lookup_policy(cfg, conn, "lacuerda", now)
         if policy.budget < 1:
@@ -693,7 +693,7 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
         except ProviderBlocked as e:
             state = record_block(conn, "lacuerda", now, str(e))
             end(f"{NOT_SEARCHED}LaCuerda turned us back ({e}); no asks until "
-                f"{shown(state.cooldown_until)}.")
+                f"{said_soon(state.cooldown_until, '?')}.")
             return
         except BudgetExhausted:
             end(f"{NOT_SEARCHED}the search's one ask is spent. Ask again later.")
@@ -1012,7 +1012,7 @@ def _harptabs_artist(cfg: Config, artist: str) -> None:
             return
         if is_cooling(conn, "harptabs", now):
             typer.echo(f"{NOT_READ}waiting out harptabs until "
-                       f"{shown(get_state(conn, 'harptabs').cooldown_until)}.")
+                       f"{said_soon(get_state(conn, 'harptabs').cooldown_until, '?')}.")
             return
         run_id = _common.lookup_run_id(now)
         client = make_client(cfg, conn, "harptabs", run_id, interactive=True)
@@ -1021,7 +1021,7 @@ def _harptabs_artist(cfg: Config, artist: str) -> None:
         except ProviderBlocked as e:
             state = record_block(conn, "harptabs", now, str(e))
             typer.echo(f"{NOT_READ}harptabs turned us back ({e}); no asks until "
-                       f"{shown(state.cooldown_until)}.")
+                       f"{said_soon(state.cooldown_until, '?')}.")
             return
         except BudgetExhausted:
             p = cfg.provider("harptabs")

@@ -183,8 +183,8 @@ def test_a_comparison_lists_each_difference_with_its_kind_proposal_and_both_dige
     assert [(d["label"], d["kind"], d["proposal"], d["why"]) for d in found["differences"]] == [
         ("Estopa - Tu Calorro", "song", "theirs", "only in theirs"),
         ("Muse - Hysteria", "song", "mine", "only in our book"),
-        ("Oasis - Wonderwall", "song", "conflict", "in both books, different, never shared"),
-        ("Radiohead - Creep", "song", "conflict", "in both books, different, never shared")]
+        ("Oasis - Wonderwall", "song", "conflict", "in both libraries, different, never synced"),
+        ("Radiohead - Creep", "song", "conflict", "in both libraries, different, never synced")]
     creep = by_label(found)["Radiohead - Creep"]
     assert creep["id"] == unit["Radiohead - Creep"]
     assert (creep["here"], creep["there"]) == (mine[creep["id"]].digest, theirs[creep["id"]].digest)
@@ -453,7 +453,7 @@ def test_two_computers_sync_through_the_tabs_routes_and_end_with_no_differences(
     again = compared(here)
     status, said = script(here.app, "/sync/apply", {"comparison": again["comparison"], "prefer": "here",
                                                      "choices": ""})
-    assert status == 409 and "Already sharing with" in said["error"]
+    assert status == 409 and "Already syncing with" in said["error"]
 
     asked.clear()
     here.app.queue.run_pending()
@@ -775,9 +775,9 @@ def test_a_syncs_view_while_it_runs_is_its_running_stage_and_once_over_what_it_d
         "The caracole at http://192.168.1.20:8737 answered 500.")
     stale = peer_job("sync", "failed", {"compare": ("failed", sync_routes.STALE)},
                      output=["error: " + sync_routes.STALE])
-    assert view(stale, [stale], None, None)["line"]["text"] == "Both books changed since that comparison."
+    assert view(stale, [stale], None, None)["line"]["text"] == "Both libraries changed since that comparison."
     taken = peer_job("peer-push", "done", {"check": ("done", "3 changes from Phone"), "take": ("done", "took 3"),
-                                           "render": ("done", ""), "agree": ("done", "12 units the books agree on")},
+                                           "render": ("done", ""), "agree": ("done", "12 units the libraries agree on")},
                      units=[("song/a/b", "taken", ""), ("song/c/d", "taken", ""), ("songbook/e", "taken", "")])
     seen = view(taken, [taken], None, None)
     assert (seen["kind"], seen["line"]["text"]) == ("peer-push", "Taken")
@@ -824,8 +824,8 @@ def test_a_sync_that_took_2_and_gave_1_with_a_removal_names_each_in_the_journals
     _, journal = script(here.app, f"/requests.json?open={job.id}")
     (shown,) = [r for g in journal["groups"] for r in g["requests"] if r["id"] == job.id]
     output = [" ".join(line.split()) for step in shown["output"]["steps"] for line in step.get("lines", ())]
-    assert "theirs comes here Radiohead - Creep (gone there since the last share)" in output, output
-    assert "theirs comes here Radiohead - Creep (removed) (new there since the last share)" in output, output
-    assert "theirs comes here Estopa - Tu Calorro (new there since the last share)" in output, output
-    assert "ours goes there Muse - Hysteria (new here since the last share)" in output, output
+    assert "theirs comes here Radiohead - Creep (gone there since the last sync)" in output, output
+    assert "theirs comes here Radiohead - Creep (removed) (new there since the last sync)" in output, output
+    assert "theirs comes here Estopa - Tu Calorro (new there since the last sync)" in output, output
+    assert "ours goes there Muse - Hysteria (new here since the last sync)" in output, output
     assert "Here takes 3, there takes 1." in output and "Gave 1 change to http://localhost:8737." in output, output

@@ -140,7 +140,7 @@ def test_diff_lists_the_songs_each_side_has_alone_and_changes_nothing(two):
     assert "3 differences, 1 conflict:" in out
     assert "ours goes there Radiohead - Creep (only in our book)" in out
     assert "theirs comes here Estopa - Tu Calorro (only in theirs)" in out
-    assert "CONFLICT Oasis - Wonderwall (in both books, different, never shared)" in out
+    assert "CONFLICT Oasis - Wonderwall (in both libraries, different, never synced)" in out
     assert sync.base_of(here.conn, sync.own_id(there.conn)) is None  # nothing written
 
 
@@ -244,8 +244,8 @@ def test_once_synced_a_song_removed_there_is_removed_here(two):
     remove_song(there.conn, there.cfg, plan_removal(there.conn, there.cfg, find_song(there.conn, theirs.key)))
     result = run(here, "peer", "diff", HOST, "--json")
     found = {d["id"]: (d["proposal"], d["why"]) for d in json.loads(result.output)["differences"]}
-    assert found == {f"song/{theirs.key}": ("theirs", "gone there since the last share"),
-                     f"removed/{theirs.key}": ("theirs", "new there since the last share")}
+    assert found == {f"song/{theirs.key}": ("theirs", "gone there since the last sync"),
+                     f"removed/{theirs.key}": ("theirs", "new there since the last sync")}
     result = run(here, "peer", "sync", HOST, "--yes")
     assert result.exit_code == 0, result.output
     assert find_song(here.conn, theirs.key) is None and removed_song(here.conn, theirs.key) is not None
@@ -527,12 +527,12 @@ def test_what_a_sync_took_stays_agreed_when_its_give_fails_so_a_later_change_the
 
     # There changes Creep again: only there changed it since the two last held it alike.
     add_version(there.cfg.overrides_file, CREEP, "key=Fm&capo=0")
-    assert differences(here) == {unit: ("theirs", "changed there since the last share"),
-                                 hysteria: ("mine", "new here since the last share")}
+    assert differences(here) == {unit: ("theirs", "changed there since the last sync"),
+                                 hysteria: ("mine", "new here since the last sync")}
     # And there, asking here, reads it so too, by the agreement here's state carries.
     monkeypatch.setattr("caracole.commands.peer.transport_for_peer", lambda: served_by(here))
-    assert differences(there) == {unit: ("mine", "changed here since the last share"),
-                                  hysteria: ("theirs", "new there since the last share")}
+    assert differences(there) == {unit: ("mine", "changed here since the last sync"),
+                                  hysteria: ("theirs", "new there since the last sync")}
 
 
 def test_a_take_of_a_push_whose_render_fails_keeps_what_it_took_agreed_with_its_sender(two, monkeypatch):

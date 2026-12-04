@@ -98,4 +98,21 @@ class ShareAnswerTest {
                      ShareAnswers.of(null, "Share one audio file at a time."))
         assertEquals(ShareAnswer("Not filed", "the app shared no file", null), ShareAnswers.NOTHING)
     }
+
+    @Test
+    fun `several files shared at once are said once, how many came to each end, with the Journal`() {
+        val filed = ShareAnswer("Filed in Greensleeves", "greensleeves.gp5", 7)
+        val other = ShareAnswer("Filed in Wonderwall", "wonderwall.pdf", 8)
+        val waits = ShareAnswer("Waiting for its song", "mystery.mscz", null)
+        val together = ShareAnswers.together(listOf(filed, other, waits))
+        assertEquals(ShareAnswer("2 filed · 1 waiting for its song", "greensleeves.gp5, wonderwall.pdf, mystery.mscz",
+                                 null, journal = true), together)
+        assertEquals(PageMessage("2 filed · 1 waiting for its song", "Journal", "#tab=requests"), together.message())
+        assertEquals("1 filed · 2 waiting for their songs · 1 not filed · 1 filing",
+                     ShareAnswers.together(listOf(filed, waits, waits, ShareAnswers.NOTHING,
+                                                  ShareAnswer("Filing slow.gp5", "The Journal says when it's done",
+                                                              null))).title)
+        // One file: its own answer, Open to its song.
+        assertEquals(filed, ShareAnswers.together(listOf(filed)))
+    }
 }

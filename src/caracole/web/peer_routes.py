@@ -352,7 +352,7 @@ def _streamed_export(app: WebApp, sites, have=None) -> Response:
     from caracole import index_transfer
 
     if not _streaming.acquire(blocking=False):
-        return json_response(503, {"error": "Another index copy is on its way. Try again once it's sent."})
+        return json_response(503, {"error": "Another copy of the site catalogues is on its way. Try again once it's sent."})
     folder = app.cfg.cache_dir / "peer"
     path = folder / f"index-{secrets.token_hex(8)}.sqlite"
     stream = None
@@ -419,5 +419,5 @@ def _unstaged(e: Exception, path) -> str:
     """A refusal of a staged export in words of the file posted, never of the path it was staged at."""
     from caracole import index_transfer
 
-    said = index_transfer.refusal_words(e, path, "The index export")
+    said = index_transfer.refusal_words(e, path, "The file of site catalogues")
     return said[:1].upper() + said[1:] + ("" if said.endswith(".") else ".")

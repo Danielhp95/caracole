@@ -206,4 +206,28 @@ class BackupsTest {
         assertEquals(minOf(Backups.KEEP, daily + 1), Backups.list(phone.parts.stateDir).count { it.label == Backups.DAILY })
         assertEquals(Job.DONE, phone.queue.snapshot().first { it.spec.kind == "backup" }.state)
     }
+
+    /** Back up now is the pill Settings' are (themes.xml's Pill): its words in the middle of it, in the buttons' type,
+     * though it is made in code, where the theme's button style isn't applied. */
+    @Test fun backUpNowsWordsAreInTheMiddleOfItsPillAsSettingsPillsAre() {
+        var pill: IntArray? = null
+        ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
+            settings.onActivity { activity ->
+                val button = activity.findViewById<Button>(R.id.open_sync)  // style="@style/Pill", from XML
+                pill = intArrayOf(button.gravity, button.typeface?.weight ?: -1, button.letterSpacing.toBits())
+            }
+        }
+        ActivityScenario.launch(BackupsActivity::class.java).use { backups ->
+            waitUntil("Back up now") {
+                var there = false
+                backups.onActivity { there = it.findViewById<Button>(R.id.backup_now) != null }
+                there
+            }
+            backups.onActivity {
+                val button = it.findViewById<Button>(R.id.backup_now)
+                assertEquals("Back up now's gravity, weight and letter spacing are a Settings pill's", pill!!.toList(),
+                             listOf(button.gravity, button.typeface?.weight ?: -1, button.letterSpacing.toBits()))
+            }
+        }
+    }
 }

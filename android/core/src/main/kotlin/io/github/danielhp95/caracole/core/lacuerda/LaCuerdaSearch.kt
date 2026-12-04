@@ -17,6 +17,7 @@ import io.github.danielhp95.caracole.core.search.Search
 import io.github.danielhp95.caracole.core.search.SearchLimits
 import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SiteHit
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -250,9 +251,6 @@ object LaCuerdaSearch {
         }
     }
 
-    /** stamps.shown: "2026-11-03 12:30 UTC". */
-    private fun shown(micros: Long): String {
-        val s = Stamps.stamp(micros)
-        return s.substring(0, 10) + " " + s.substring(11, 16) + " UTC"
-    }
+    /** stamps.said_soon: "3 Nov, 12:30". */
+    private fun shown(micros: Long): String = Dates.saidSoon(Stamps.instant(micros))
 }

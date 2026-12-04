@@ -51,12 +51,33 @@
     if (box.left < row.left) list.scrollLeft += box.left - row.left;
     else if (box.right > row.right - edge) list.scrollLeft += box.right - (row.right - edge);
   };
+  // Where the row's edge, at rest, would fall on the next tab's padding (or its first few pixels of letters), the fade
+  // would show nothing that says the row scrolls: every tab before it gives up as much of its padding as brings
+  // NEXT_SEEN px of its letters into the row (--tab-pad, library.css), down to PAD_LEAST px; never its height.
+  const NEXT_SEEN = 12;
+  const PAD_LEAST = 4;
+  const roomForNext = () => {
+    list.style.removeProperty("--tab-pad");
+    if (list.scrollWidth <= list.clientWidth + 1) return;
+    const row = list.getBoundingClientRect();
+    const at = (tab) => tab.getBoundingClientRect().left - row.left + list.scrollLeft;  // from the row's start
+    const k = tabs.findIndex((tab) => at(tab) + tab.getBoundingClientRect().width > list.clientWidth + 0.5);
+    if (k <= 0) return;
+    const pad = parseFloat(getComputedStyle(tabs[k]).paddingLeft) || 0;
+    const need = at(tabs[k]) + pad + NEXT_SEEN - list.clientWidth;
+    if (need <= 0) return;
+    const less = Math.ceil(need / (2 * k + 1));  // each tab before it both sides, and its own leading side
+    if (pad - less >= PAD_LEAST) list.style.setProperty("--tab-pad", pad - less + "px");
+  };
   list.addEventListener("scroll", fade, { passive: true });
   if (typeof ResizeObserver === "function") {
-    new ResizeObserver(() => {
+    const watch = new ResizeObserver(() => {
+      roomForNext();
       inView(tabs.find((tab) => tab.getAttribute("aria-selected") === "true"));
       fade();
-    }).observe(list);
+    });
+    watch.observe(list);
+    for (const tab of tabs) watch.observe(tab);  // a count that grows (songbooks, requests) widens its tab
   }
   let current = "";
   let fromLibrary = false;  // the step this script took out of the library is the one before this entry

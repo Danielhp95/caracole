@@ -114,9 +114,9 @@ def test_once_synced_a_unit_one_side_changed_is_that_sides_and_one_both_changed_
     assert by_id(found) == {"song/here": sync.MINE, "song/there": sync.THEIRS, "song/both": sync.CONFLICT,
                             "song/new-here": sync.MINE, "song/new-there": sync.THEIRS, "song/gone-here": sync.MINE}
     why = {d.id: d.why for d in found}
-    assert why["song/gone-here"] == "gone here since the last share"
-    assert why["song/new-there"] == "new there since the last share"
-    assert why["song/there"] == "changed there since the last share"
+    assert why["song/gone-here"] == "gone here since the last sync"
+    assert why["song/new-there"] == "new there since the last sync"
+    assert why["song/there"] == "changed there since the last sync"
 
 
 def test_the_differences_come_songs_first_by_their_label():
@@ -243,7 +243,7 @@ def test_the_peer_is_asked_once_and_what_it_answers_otherwise_is_said():
     doc = sync.state_document("abc", "0.1.0", "Phone", {"song/a": sync.Unit("song/a", "A - B", "d")})
     assert read("http://phone:8737", answer(200, {"json": doc})).server == "abc"
     assert asked == ["http://phone:8737/api/peer/state?peer=me"]
-    with pytest.raises(sync.PeerError, match="not as a caracole that shares"):
+    with pytest.raises(sync.PeerError, match="not as a caracole that syncs"):
         read("http://phone:8737", answer(404, {"text": "nope"}))
     with pytest.raises(sync.PeerError, match="answered 503: Can't read overrides.toml"):
         read("http://phone:8737", answer(503, {"json": {"error": "Can't read overrides.toml"}}))

@@ -318,7 +318,7 @@ class SyncEngineTest {
         val c = engine.compare(computer.address.toString())
         onComputer("Radiohead", "Karma Police")
         val refused = assertFailsWith<SyncFailed> { apply(c) }
-        assertEquals("Both books changed since that comparison. Compare again, then choose again.", refused.message)
+        assertEquals("Both libraries changed since that comparison. Compare again, then choose again.", refused.message)
         assertEquals(SyncEngine.STALE, stages.last().third)
         assertEquals("failed", ended()["compare"])
         assertEquals(setOf("compare"), ended().keys)
@@ -518,14 +518,14 @@ class SyncEngineTest {
         computer.answers["POST /peer/index"] = { exchange ->
             exchange.requestBody.readBytes()
             FakeComputer.json(exchange, 409, FakeComputer.obj("error" to JsonPrimitive(
-                "The index export was exported at schema version 16, and this caracole's database is at 15.")))
+                "The file of site catalogues was exported at schema version 16, and this caracole's database is at 15.")))
         }
 
         val outcome = apply(engine.compare(computer.address.toString()))
 
         assertEquals("failed", ended()["index"])
         assertEquals("1 page read here kept for the next sync · ${computer.address} answered 409: " +
-                         "The index export was exported at schema version 16, and this caracole's database is at 15.",
+                         "The file of site catalogues was exported at schema version 16, and this caracole's database is at 15.",
                      stages.last { it.first == "index" }.third)
         assertEquals(mapOf("harptabs" to listOf("artist/50/the-beatles")), noted())
         assertEquals(1, outcome.agreed, "a push that fails stops nothing")
@@ -764,7 +764,7 @@ class SyncEngineTest {
         assertEquals(1, outcome.agreed)
         assertEquals(PyJson.dumps(FakeComputer.SETTINGS), settingsHeld())
         assertEquals(SyncEngine.STAGES.map { it.first }, stages.map { it.first }.distinct())
-        assertEquals("1 unit the books agree on", stages.last { it.first == "agree" }.third)
+        assertEquals("1 unit the libraries agree on", stages.last { it.first == "agree" }.third)
         assertEquals(emptyList(), engine.compare(computer.address.toString()).differences, "settings are no unit")
     }
 
@@ -1103,14 +1103,14 @@ class SyncEngineTest {
 
         // The computer changes Creep afterwards (its nightly run); the phone never touched it since it took it.
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'Pablo Honey' WHERE key = ?", creep.key) }
-        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last share"),
-                           unitOf(hysteria) to ("mine" to "new here since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last sync"),
+                           unitOf(hysteria) to ("mine" to "new here since the last sync")),
                      proposals(engine.compare(computer.address.toString()).differences))
         // The computer reads it so too, comparing a file of the phone's (peer_file.compare_file: its own base for the
         // phone, none, merged with the one the file keeps).
         val computerBase = computer.database.read { Compare.baseOf(it, phoneId) }
-        assertEquals(mapOf(unitOf(creep) to ("mine" to "changed here since the last share"),
-                           unitOf(hysteria) to ("theirs" to "new there since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("mine" to "changed here since the last sync"),
+                           unitOf(hysteria) to ("theirs" to "new there since the last sync")),
                      proposals(Compare.compare(computer.state(), phoneState(), Compare.mergedBase(computerBase, base))))
     }
 
@@ -1129,7 +1129,7 @@ class SyncEngineTest {
         assertEquals(computer.state().getValue(unitOf(creep)).digest,
                      phone.read { Compare.baseOf(it, computer.id) }?.get(unitOf(creep))?.first)
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'Pablo Honey' WHERE key = ?", creep.key) }
-        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last share")),
+        assertEquals(mapOf(unitOf(creep) to ("theirs" to "changed there since the last sync")),
                      proposals(engine.compare(computer.address.toString()).differences))
     }
 
@@ -1333,7 +1333,7 @@ class SyncEngineTest {
         computer.database.writeBlocking { it.execute("UPDATE songs SET album = 'the computer''s, later' WHERE key = ?", here.key) }
 
         val c = engine.compare(computer.address.toString())
-        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both books changed it since the last share")),
+        assertEquals(listOf(Triple(unit, Compare.CONFLICT, "both libraries changed it since the last sync")),
                      c.differences.map { Triple(it.id, it.proposal, it.why) })
         val outcome = apply(c, conflicts = Conflicts.LEAVE)  // Sync on Wi-Fi's
         assertEquals(listOf(unit to SyncEngine.UNSETTLED), outcome.left)
@@ -1449,7 +1449,7 @@ class SyncEngineTest {
         db.kvSetJson(Merge.UG_SITEMAPS, JsonObject(records))
     }
 
-    /** The computer's index export, as `GET /api/peer/index` sends it (index_transfer.export of its database). */
+    /** The computer's file of site catalogues, as `GET /api/peer/index` sends it (index_transfer.export of its database). */
     private fun computersExport(): ByteArray {
         val file = File(tmp.root, "export-${System.nanoTime()}.sqlite")
         computer.database.writeBlocking { db -> IndexFile.export(db, file, CATALOGUES_AT, "0.1.0") }
@@ -1586,7 +1586,7 @@ class SyncEngineTest {
 
     // --- a computer of another schema (sync hunt 2026-11-25) --------------------------------------------------------
 
-    /** The computer's index export as a caracole whose database is at [schema] sends it. */
+    /** The computer's file of site catalogues as a caracole whose database is at [schema] sends it. */
     private fun computersExportAt(schema: Int): ByteArray {
         val file = File(tmp.root, "export-${System.nanoTime()}.sqlite")
         computer.database.writeBlocking { db -> IndexFile.export(db, file, CATALOGUES_AT, "0.1.0") }
@@ -1653,7 +1653,7 @@ class SyncEngineTest {
         assertEquals(listOf<List<String>?>(listOf("harptabs")), computer.indexAsked, "downloaded as before")
         val (_, state, detail) = stages.last { it.first == "index" }
         assertEquals("failed", state)
-        assertTrue(detail.startsWith("The computer's index export was exported at schema version " +
+        assertTrue(detail.startsWith("The computer's file of site catalogues was exported at schema version " +
                                          "${Database.SCHEMA_VERSION + 1}, and this caracole's database is at " +
                                          "${Database.SCHEMA_VERSION}"), detail)
         assertFalse(stateDir.path in detail || "TransferError" in detail, detail)

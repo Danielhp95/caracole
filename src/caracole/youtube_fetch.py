@@ -639,11 +639,11 @@ def song_state(conn: sqlite3.Connection, song: Song, overrides: Overrides, now: 
         return SongState(CHORDS if made else DOWNLOADED, record.video)
     if not pasted and _recent(record.missing_at, now):
         again = stamps.parse(record.missing_at) + RECHECK_AFTER
-        return SongState(MISSING, None, f"asked again from {again.strftime('%Y-%m-%d')}")
+        return SongState(MISSING, None, f"asked again from {stamps.said_day(again, now)}")
     video = Video(pasted) if pasted and not (record.video and record.video.id == pasted) else record.video
     if is_cooling(conn, PROVIDER, now):
         until = get_state(conn, PROVIDER).cooldown_until
-        return SongState(BLOCKED, video, f"until {until.strftime('%Y-%m-%d %H:%M UTC')}" if until else None)
+        return SongState(BLOCKED, video, f"until {stamps.said_soon(until)}" if until else None)
     return SongState(QUEUED, video, record.error)
 
 

@@ -1192,6 +1192,11 @@
     drawNames();
     drawInstruments();
     $("sound-row").hidden = !sound || count === 0;
+    // A sheet with no chords: Key's rows, and Show's chord names, role colours and shapes, act on nothing there (Text
+    // and Screen stay, and Show's rows for the words).
+    if (count === 0) {
+      for (const id of ["capo-row", "easy-row", "mode-row", "names", "roles", "strip-toggle"]) $(id).hidden = true;
+    }
     if (sound) sound.setVolume(VOLUMES[state.vol][1]);
     refill($("volumes"), sound ? VOLUMES.map(([name], v) => {
       const level = button("", state.vol === v, () => {
@@ -1579,6 +1584,7 @@
   // The piano's pane, drawn here: the key's scale on a keyboard (overlay.js keyKeys), where the sheet has a key, then a
   // grid of the chords the sheet shows, each once, on a small keyboard with its name, as the piano would play the song
   // (shiftFor): the inversion the card picked where the piano is Sheet for, else root position. The grid picks nothing.
+  // Every keyboard spans the keys of every chord's positions, so all are drawn one size, their names on one line a row.
   const pianoPane = (it) => ({ own: true, inst: String(it.id), name: String(it.tab || it.name || it.id),
     full: String(it.name || it.id),
     draw: (pane) => {
@@ -1586,14 +1592,15 @@
       if (key && data.keyScale) pane.appendChild(overlay.keyKeys(keySpec(s, it)));
       const grid = document.createElement("div");
       grid.className = "pn-grid";
-      for (const [c, rep, name] of shownOnce(s)) {
-        const list = shapesOf(rep, s, it).list;
+      const chords = shownOnce(s).map(([c, rep, name]) => [c, name, shapesOf(rep, s, it).list]);
+      const span = chords.reduce((out, [, , list]) => out.concat(list), []);
+      for (const [c, name, list] of chords) {
         const figure = document.createElement("figure");
         figure.className = "pn-chord";
         figure.dataset.name = name;
         if (list.length) {
           const chosen = Math.min(played ? state.at[c] || 0 : 0, list.length - 1);
-          figure.appendChild(kit.keyboard(list[chosen], name, true, list));
+          figure.appendChild(kit.keyboard(list[chosen], name, true, span));
         }
         const caption = document.createElement("figcaption");
         caption.textContent = name;

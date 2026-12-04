@@ -36,20 +36,20 @@ def test_after_a_kept_answer_a_change_on_the_choosers_side_is_the_choosers_and_o
 
 def test_a_unit_kept_here_then_changed_there_alone_is_a_conflict_for_the_owner_never_theirs():
     # An import answered "keep mine" (record_kept's entry, no agreement since); the other side changes its own after:
-    # its version still lacks what the owner kept, so both books changed it since they last agreed.
+    # its version still lacks what the owner kept, so both libraries changed it since they last agreed.
     kept = sync.merged_kept(None, {"song/b": ("bh", "bt", T1)}, None, {})
     [d] = sync.compare({"song/b": U("song/b", "bh")}, {"song/b": U("song/b", "bt2")}, None, kept=kept)
-    assert (d.proposal, d.why) == (sync.CONFLICT, "both books changed it since the last share")
+    assert (d.proposal, d.why) == (sync.CONFLICT, "both libraries changed it since the last sync")
     [gone] = sync.compare({"song/b": U("song/b", "bh")}, {}, None, kept=kept)
-    assert (gone.proposal, gone.why) == (sync.CONFLICT, "both books changed it since the last share")
+    assert (gone.proposal, gone.why) == (sync.CONFLICT, "both libraries changed it since the last sync")
 
 
 def test_a_change_on_the_choosers_side_after_a_kept_answer_says_so_in_the_usual_words():
     [gone] = sync.compare({}, {"song/b": U("song/b", "bt")}, {}, kept={"song/b": ("bh", "bt", "mine")})
     [changed] = sync.compare({"song/b": U("song/b", "bh")}, {"song/b": U("song/b", "bt2")}, None,
                              kept={"song/b": ("bh", "bt", "theirs")})
-    assert (gone.proposal, gone.why) == (sync.MINE, "gone here since the last share")
-    assert (changed.proposal, changed.why) == (sync.THEIRS, "changed there since the last share")
+    assert (gone.proposal, gone.why) == (sync.MINE, "gone here since the last sync")
+    assert (changed.proposal, changed.why) == (sync.THEIRS, "changed there since the last sync")
 
 
 def test_a_kept_unit_the_two_hold_alike_is_no_difference():
@@ -93,7 +93,7 @@ def test_a_kept_unit_both_sides_lack_now_is_agreed_lacking_so_one_made_again_is_
     base, kept = sync.base_of(conn, PEER), sync.kept_of(conn, PEER)
     [d] = sync.compare({"song/x": U("song/x", "new")}, {}, sync.merged_base(base, None),
                        kept=sync.merged_kept(base, kept, None, {}))
-    assert (d.proposal, d.why) == (sync.MINE, "new here since the last share")
+    assert (d.proposal, d.why) == (sync.MINE, "new here since the last sync")
 
 
 def test_a_base_with_no_kept_answer_is_written_as_before(conn):

@@ -111,7 +111,7 @@ class LaCuerdaSheetsTest {
             override fun <T> ask(provider: String, policy: ProviderPolicy?, work: (Client) -> T): Asked<T> = asked
             override val requests: Map<String, Int> = emptyMap()
         }))
-        assertEquals(StageEnd("skipped", "Waiting out LaCuerda until 2026-11-04 14:00 UTC"),
+        assertEquals(StageEnd("skipped", "Waiting out LaCuerda until 4 Nov, 14:00"),
                      said(Asked.Cooling(Instant.parse("2026-11-04T14:00:00Z"))))
         assertEquals(StageEnd("skipped", "no more asks of LaCuerda this hour (60 spent); tonight's run does the rest"),
                      said(Asked.Spent(hour = true, keptForSheets = false)))

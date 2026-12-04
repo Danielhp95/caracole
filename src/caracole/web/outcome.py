@@ -195,8 +195,8 @@ INTERRUPTED_SYNC_RAN = "The server stopped mid-way. Compare again to finish."
 INTERRUPTED_SYNC_WAITED = "The server stopped before it ran. Compare again to run it."
 # A take's (the other device pushed) and a pull's (the other caracole asked), whose entry offers no action: what the
 # owner can do, from the other side.
-INTERRUPTED_TAKE_RAN = "The server stopped mid-way. Share again from the other device to finish."
-INTERRUPTED_TAKE_WAITED = "The server stopped before it ran. Share again from the other device to run it."
+INTERRUPTED_TAKE_RAN = "The server stopped mid-way. Sync again from the other device to finish."
+INTERRUPTED_TAKE_WAITED = "The server stopped before it ran. Sync again from the other device to run it."
 INTERRUPTED_PULL_RAN = "The server stopped mid-way. Sync again from the other caracole to finish."
 INTERRUPTED_PULL_WAITED = "The server stopped before it ran. Sync again from the other caracole to run it."
 # A merge of the phone's index pages (``POST /peer/index``), which offers none either: the phone forgets its notes of
@@ -559,7 +559,7 @@ def _peer_outcome(job: Job, kind: str, line: Line) -> Outcome:
     left = len(changes_left(job))
     parts = [f"{plural(taken, 'change')} taken"] if taken or kind != "sync" else []
     gave = [f"{plural(given, 'change')} given"] if given else []
-    said = (", ".join(parts + gave)).capitalize() + "." if parts or gave else "Nothing changed in either book."
+    said = (", ".join(parts + gave)).capitalize() + "." if parts or gave else "Nothing changed in either library."
     kept = f" {plural(left, 'change')} left as {'it was' if left == 1 else 'they were'}." if left else ""
     # Changes taken or given, then a failure (any stage after them: the give, a push of several, the agreement, the
     # phone's copy of the pages, the indexes; or the server stopping it): what was shared said first, as the Sync

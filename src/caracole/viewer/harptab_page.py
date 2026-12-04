@@ -333,7 +333,8 @@ def _read_as(tab: Tab, facts: Mapping[str, Any]) -> str:
     if isinstance(rating, (int, float)) and not isinstance(rating, bool) and rating > 0:
         said.append(f"{rating:.1f}★")
     reading = tab.reading
-    facts_said = " · " + " · ".join(said) if said else ""
+    # each dot tied to the word before it (a no-break space): the ending wraps with the legend, never a dot at a line's start
+    facts_said = "&nbsp;· " + "&nbsp;· ".join(said) if said else ""
     if reading.standard:  # harptabs.com's own key, guessed: its familiar legend says enough (the owner's choice)
         return ('<p class="legend" aria-label="How to read the holes">'
                 '<span class="h"><span class="b">4</span></span> blow '

@@ -116,11 +116,10 @@ class VersionsCommandsTest {
     @Test fun whatAskingCameToIsSaidAsVersionsCmdSaysIt() = withSong { db, library, song ->
         val until = Instant.parse("2026-11-04T14:00:00Z")
         val words = mapOf<Asked<Nothing>, String>(
-            Asked.Cooling(until) to "Waiting out UG until 2026-11-04 14:00 UTC. Nothing kept.",
+            Asked.Cooling(until) to "Waiting out UG until 4 Nov, 14:00. Nothing kept.",
             Asked.Cooling(null) to "Waiting out UG until later. Nothing kept.",
             Asked.Blocked(ProviderBlocked("ug", "https://x", 403), ProviderState("ug", cooldownUntil = until)) to
-                "UG turned us back (ug: 403: https://x). No more asks until 2026-11-04 14:00 " +
-                "UTC. Nothing kept.",
+                "UG turned us back (ug: 403: https://x). No more asks until 4 Nov, 14:00. Nothing kept.",
             Asked.Failed(ProviderError("ug", "https://x", 500)) to
                 "UG failed (ug: 500: https://x). Nothing kept. Ask again later.",
             Asked.Spent(hour = true, keptForSheets = false) to
@@ -136,7 +135,7 @@ class VersionsCommandsTest {
     @Test fun aCooldownAsksNothingAndNothingLeftToKeepSaysSo() = withSong { db, library, song ->
         Health.recordBlock(db, "ug", NOW.minusSeconds(3600), "ug: 403")
         val cooling = VersionsCommands.keep(Said(db, UgFetchReplay.TurnAsking(db, NoClient, NOW)), library, song, 103)
-        assertTrue(cooling, cooling.startsWith("Waiting out UG until 2026-11-04 "))
+        assertTrue(cooling, cooling.startsWith("Waiting out UG until 4 Nov, "))
         db.kvSet("sheet_versions:unkeepable:${song.id}", "[\"103\"]")
         assertEquals("Nothing more to keep of Soda Stereo - Persiana Americana: every UG version we may keep is " +
                          "kept, or can't be.",

@@ -121,13 +121,12 @@ class Failure:
 
     def said(self, query: str) -> str:
         """Why, in a sentence without its full stop, ``query`` as it is shown ("“corazon tiza”")."""
-        from caracole.stamps import shown
-
+        before = stamps.said_soon(self.until)
         if self.own:
             return (f"LaCuerda's search for {query} failed within the hour ({self.error}); "
-                    f"not sent by itself before {shown(self.until)}")
+                    f"not sent by itself before {before}")
         return (f"{self.count} LaCuerda searches failed this hour (last: {self.error}); "
-                f"none sent by itself before {shown(self.until)}")
+                f"none sent by itself before {before}")
 
 
 def _failures(conn: sqlite3.Connection, now: datetime) -> dict[str, dict[str, str]]:

@@ -119,7 +119,7 @@ object JobCommands {
         "check" to "What changed since compared",
         "take" to "Taking what they wrote",
         "render" to "Rendering what was taken",
-        "agree" to "Noting where the books agree",
+        "agree" to "Noting where the libraries agree",
     )
 
     /** `caracole peer sync --progress`'s. */
@@ -127,7 +127,7 @@ object JobCommands {
         "compare" to "Comparing",
         "take" to "Taking what they wrote",
         "give" to "Giving what we wrote",
-        "agree" to "Noting where the books agree",
+        "agree" to "Noting where the libraries agree",
         "index" to "Updating the site catalogues",
     )
 
@@ -137,7 +137,7 @@ object JobCommands {
         "check" to "Reading the file",
         "take" to "Taking what they wrote",
         "render" to "Rendering what was taken",
-        "agree" to "Noting where the books agree",
+        "agree" to "Noting where the libraries agree",
         "index" to "Merging the site catalogues",
     )
 

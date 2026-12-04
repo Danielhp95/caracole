@@ -346,7 +346,7 @@ class YtDlpTest {
         val fake = FakeYtDlpProcess(emptyList())
         val yt = freshRunner(db, fake, { throw AssertionError("a gate opened for a run that can't be") })
         val e = assertFailsWith<ProviderBlocked> { yt.search("a") }
-        assertEquals("youtube: ytsearch8:a: waiting out YouTube until 2026-11-27 13:00 UTC", e.message)
+        assertEquals("youtube: ytsearch8:a: waiting out YouTube until 27 Nov, 13:00", e.message)
         assertEquals(emptyList(), fake.argvs)
         assertEquals(emptyList(), events(db))
         assertNull(db.kvGet(Pace.LAST_SENT + "youtube"))

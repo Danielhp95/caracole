@@ -192,7 +192,7 @@ object Search {
     fun bareIdHint(q: String, hits: List<Any>, artist: String? = null): String? {
         val strong = unseen(q, hits) ?: return null
         val lead = if (strong) "UG's sitemaps list artists with accented or non-Latin names only by bare ids." else
-            "Nothing in the offline Ultimate Guitar index matches well. UG's sitemaps list some artists only " +
+            "Nothing in Ultimate Guitar's offline catalogue matches well. UG's sitemaps list some artists only " +
                 "by bare ids, usually because of accents or non-Latin letters (Joaquín Sabina, Maná, 宋冬野), so " +
                 "caracole can't see their tabs."
         val shown = if (!artist.isNullOrEmpty()) artist else Py.split(q).joinToString(" ")

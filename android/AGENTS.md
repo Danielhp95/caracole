@@ -35,7 +35,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   the launch's secret a cookie, `caracole-launch`, set in the WebView, which loads that exact origin alone,
   `mirror.Links`); a pull down at the library page's top (`PullToSync`: the WebView in a SwipeRefreshLayout, the
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
-  `touch-action: none`: a songbook song's grip), the unattended sync below (`Syncs.run(probe = false)`), its
+  `touch-action: none`: a songbook song's grip, never once a second finger is down, a pinch's to its end:
+  `PullToSync.held`), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
@@ -47,7 +48,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
-  (`NotNowReceiver`); its words, Settings'
+  (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
+  its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
   last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -1651,8 +1653,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
   its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
   (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
-  when it is in front (`PageMessages.offer`, Open to `#song=<id>`), else a notification on channel `shares`
-  (`Notifications.shared`), Filed in {song} with Open the song (`ShareActivity.answered`, ShareTest's).
+  when it is in front (`PageMessages.offer`, Open to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
+  (`Notifications.shared`), Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
+  waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
   extension under a type that says nothing) shared alone is no inbox file: its stream read once into an upload
   (`AudioRoutes.stageShared`: the store swept, `AudioStore.stage` a chunk at a time, never held whole; refused before a

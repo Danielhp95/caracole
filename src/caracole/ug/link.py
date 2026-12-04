@@ -266,7 +266,7 @@ def gate(cfg: Config, conn: sqlite3.Connection, link: UgLink, now: datetime) -> 
     from caracole.ug.fetch import unreadable_until
 
     if is_cooling(conn, PROVIDER, now):
-        return "cooling", f"UG turned us back; no asks until {stamps.shown(get_state(conn, PROVIDER).cooldown_until)}"
+        return "cooling", f"UG turned us back; no asks until {stamps.said_soon(get_state(conn, PROVIDER).cooldown_until, '?')}"
     p = cfg.provider(PROVIDER)
     if p.lookup_requests < 1 or lookup_requests_used(conn, PROVIDER, now) >= p.lookup_per_hour:
         return "spent", f"no more asks of UG this hour ({p.lookup_per_hour} spent)"

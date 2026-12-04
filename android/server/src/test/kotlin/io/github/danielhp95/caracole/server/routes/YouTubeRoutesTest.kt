@@ -153,7 +153,7 @@ class YouTubeRoutesTest {
             assertNull(YouTubeRoutes.offered(null, db, now))
             assertEquals("why", YouTubeRoutes.offered("why", db, now))
             Health.recordBlock(db, "youtube", now.minusSeconds(3600), "blocked")
-            assertEquals("YouTube refused caracole; asked again after 2026-11-28 13:00 UTC", YouTubeRoutes.offered(null, db, now))
+            assertEquals("YouTube refused caracole; asked again after 28 Nov, 13:00", YouTubeRoutes.offered(null, db, now))
             assertEquals("why", YouTubeRoutes.offered("why", db, now), "the route's own reason first")
         }
     }

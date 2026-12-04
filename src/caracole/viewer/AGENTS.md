@@ -102,7 +102,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (sticky, `--panel-head`: viewer.js `panelHead`, the head's height, as the panel opens and on resize); a
   section none of whose rows shows hidden (viewer.js, after the volumes); Text first, one line (`#text-line`: the
   size's A−, `#fs-now` and A+ at the left, the theme's Auto, Light and Dark at the right, no label but the heading,
-  each button 44 px; Export's command box goes before it, `_SHEET_CONTROLS`), so ⋯ shows on every sheet; Mode a menu (`#mode-pick`, the song's own
+  each button 44 px; Export's command box goes before it, `_SHEET_CONTROLS`), so ⋯ shows on every sheet, on one with no chords Text, Screen and Show's rows for the words alone (Key's rows,
+  the chord names, Role colours, All chord shapes and Strum volume hidden: test_viewer_bar.py); Mode a menu (`#mode-pick`, the song's own
   "· the song's own", what the mode sounds like its title and description); Role colours' legend in its title and
   description (`#roles-said`); the Guitar Pro row (`_GUITAR_ROW`) in Show after `_GUITAR_AFTER` (`_with_guitar`,
   SheetPage.kt `withGuitar`); Reset all at the foot. The instruments plan edits this panel: keep it plain.
@@ -132,7 +133,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
     `data-inst`), else its necks; the piano's pane: its key's scale on a keyboard (`keyKeys`), dots as on the neck,
     then a grid of the chords' keyboards (viewer.js `pianoPane`, each the inversion the card picked where the piano is
-    Sheet for, the grid picking nothing; test_viewer_necks.py); a shape picked on necks other than
+    Sheet for, the grid picking nothing, every keyboard over the keys of all the chords' positions, so one size:
+    test_viewer_necks.py, test_viewer_instruments_page.py); a shape picked on necks other than
     the played instrument's is the rail's alone (`railAt`, by instrument); the rail, the sheet and the bar's buttons
     are named Instruments, its Hide "Hide instruments", whatever it holds, and a ``rail`` that throws leaves an empty
     pane (test_viewer_rail_instruments.py);

@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from caracole import stamps
 from caracole.commands._common import (
     exclusive,
     fail,
@@ -177,8 +178,7 @@ def _cooling(conn: sqlite3.Connection, now: datetime) -> str | None:
     if not is_cooling(conn, PROVIDER, now):
         return None
     until = get_state(conn, PROVIDER).cooldown_until
-    return (f"Waiting out UG until "
-            f"{until.strftime('%Y-%m-%d %H:%M UTC') if until else 'later'}. Nothing kept.")
+    return f"Waiting out UG until {stamps.said_soon(until, 'later')}. Nothing kept."
 
 
 def _stopped(cfg: Config, conn: sqlite3.Connection, e: Exception, now: datetime) -> tuple[str, str, bool]:
@@ -190,7 +190,7 @@ def _stopped(cfg: Config, conn: sqlite3.Connection, e: Exception, now: datetime)
 
     if isinstance(e, ProviderBlocked):
         state = record_block(conn, e.provider, now, str(e))
-        until = state.cooldown_until.strftime("%Y-%m-%d %H:%M UTC") if state.cooldown_until else "later"
+        until = stamps.said_soon(state.cooldown_until, "later")
         return "skipped", f"UG turned us back ({e}). No more asks until {until}", False
     if isinstance(e, ProviderError):
         record_error(conn, e.provider, now, str(e))

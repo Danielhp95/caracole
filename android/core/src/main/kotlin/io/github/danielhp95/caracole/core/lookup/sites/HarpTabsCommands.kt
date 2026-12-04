@@ -8,6 +8,7 @@ import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.sites.HarpArtistPage
 import io.github.danielhp95.caracole.core.sites.HarpTabsFetch
+import io.github.danielhp95.caracole.core.web.Dates
 import java.math.BigInteger
 import java.time.Instant
 
@@ -30,11 +31,7 @@ object HarpTabsCommands {
 
     /** stamps.shown: a time as the pages show it, `strftime("%Y-%m-%d %H:%M UTC")` of stamps' own text, as
      * LookupWords.until says one; "?" for none. */
-    private fun shown(at: Instant?): String {
-        if (at == null) return "?"
-        val stamp = Stamps.of(at)  // 2026-11-04T14:00:00Z
-        return stamp.substring(0, 10) + " " + stamp.substring(11, 16) + " UTC"
-    }
+    private fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "?"
 
     fun artist(c: CommandContext, artist: String): String {
         val off = "${NOT_READ}harptabs is off (caracole.toml). Nothing asked."

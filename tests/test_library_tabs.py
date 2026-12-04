@@ -48,7 +48,9 @@ def test_on_a_phone_each_tab_is_48px_tall_and_a_row_too_wide_scrolls_on_its_own(
         phone.open(served.as_uri())
         assert phone.js("matchMedia('(pointer: coarse)').matches")
         seen = phone.js(TABS)
-        assert all(h >= 48 and pad >= 10 for _, h, pad, *_ in seen["tabs"]), seen
+        # 10 px of padding a side, or less, down to 4, where the next tab's letters need the room (tabs.js roomForNext)
+        assert all(h >= 48 and pad >= 4 for _, h, pad, *_ in seen["tabs"]), seen
+        assert len({pad for _, _, pad, *_ in seen["tabs"]}) == 1, seen  # one padding for every tab
         assert len({top for *_, top in seen["tabs"]}) == 1 and seen["page"], seen  # one row, the page never sideways
         assert seen["row"][2] == "auto"
         if sync == "tab":
@@ -308,3 +310,36 @@ def test_the_phones_page_ends_its_tab_row_in_sync_and_settings(conn, cfg, tmp_pa
         assert seen["page"], seen  # the page never sideways
         phone.open(page(False))  # the computer's page, or any but the app's: neither
         assert phone.js("document.getElementById('app-sync') === null && document.querySelector('.app-tools') === null")
+
+
+NEXT_TAB = """(() => { const row = document.querySelector('.masthead .tabs'), box = row.getBoundingClientRect();
+  const next = [...row.querySelectorAll('[role=tab]')].find((t) => t.getBoundingClientRect().right > box.right + 0.5);
+  if (!next) return { more: row.dataset.more || null, next: null, row: [box.left, box.right] };
+  const words = document.createRange();
+  words.selectNodeContents(next);
+  const letters = [...words.getClientRects()].filter((r) => r.width > 0).map((r) => r.left);
+  return { more: row.dataset.more || null, next: next.id, letters: Math.min(...letters), row: [box.left, box.right],
+    tools: document.querySelector('.app-tools').getBoundingClientRect().left }; })()"""
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+@pytest.mark.parametrize("books", [1, 12])  # a count of one digit, and of two
+def test_on_the_phones_page_the_fade_falls_on_the_next_tabs_letters(conn, cfg, tmp_path, width, books):
+    """Whenever more tabs lie past the row's edge, some of the next one's letters (not only its padding) are in the row,
+    under the fade: the sign that the row scrolls (the spec's 4.1)."""
+    add_song(conn, "Radiohead", "Creep")
+    for n in range(books):
+        make_songbook(songbooks_file(cfg.library_dir), f"Book {n + 1}", ["Radiohead - Creep"])
+    served = write_library_page(cfg.library_dir, build_library_page(
+        conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="sheet", in_app=True)))
+    with browser.Browser(tmp_path / "chrome", width=width, height=780, mobile=True) as phone:
+        phone.open(served.as_uri())
+        seen = phone.js(NEXT_TAB)
+        if seen["next"] is None:
+            assert seen["more"] is None, seen
+            return
+        assert seen["more"] == "end", seen
+        assert seen["letters"] <= seen["row"][1] - 8, seen  # a letter's width at least, under the fade
+        tools = phone.js("[...document.querySelectorAll('.app-tool')].map((a) => { const r = a.getBoundingClientRect();"
+                         " return [r.width, r.height]; })")
+        assert all(w >= 44 and h >= 44 for w, h in tools), tools

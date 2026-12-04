@@ -12,14 +12,13 @@ import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.py.PyInt
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigInteger
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * `caracole lacuerda --artist` and `--search` on the phone (commands/lyrics.py's `_lacuerda_artist` and
@@ -52,7 +51,6 @@ object LaCuerdaCommands {
     const val NOT_SEARCHED = "Not searched: "
     private const val NAME = "LaCuerda"
     private const val STAGE = "search"
-    private val WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC)
 
     /** `caracole lacuerda --artist NAME`: [artist]'s page read now, under [first] first (none: their name when it is
      * written as a slug); its last line. */
@@ -101,7 +99,7 @@ object LaCuerdaCommands {
         say("running", "asking LaCuerda")
         val now = c.now
         LaCuerdaSearch.asked(db, key, now)?.let { was ->
-            val at = Stamps.parse(was["at"])?.let { shown(Stamps.instant(it)) } ?: "?"
+            val at = Stamps.parse(was["at"])?.let { Dates.said(Stamps.instant(it), now) } ?: "?"
             return end("Searched: $NAME, asked for $shownQuery on $at: ${plural(count(was["songs"]), "song")}.", "done")
         }
         Rekey.ensure(db, Stamps.of(now))  // songs.ensure_current_keys, which search_library's list_songs runs first
@@ -175,7 +173,7 @@ object LaCuerdaCommands {
                                "detail" to JsonPrimitive(detail))))
 
     /** stamps.shown: a time in UTC, "2026-11-03 12:30 UTC"; "?" for none. */
-    private fun shown(at: Instant?): String = at?.let(WHEN::format) ?: "?"
+    private fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "?"
 
     /** logs.plural: "1 song", "2 songs", a count of any size (LaCuerda's search may state one past a Long). */
     private fun plural(n: BigInteger, noun: String): String = "$n ${if (n == BigInteger.ONE) noun else noun + "s"}"

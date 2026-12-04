@@ -119,10 +119,10 @@ def test_the_harp_as_the_tab_says_or_its_key_or_the_songs_or_the_usual():
 
 def test_a_tab_in_harptabs_coms_own_notation_has_its_legend_and_what_harptabs_com_says_of_it():
     # Read by the site's own key, guessed (Tab.reading.standard): the familiar legend says enough, the owner's choice
-    assert text_of(page(facts=FACTS), "legend") == "4 blow −4 draw −3′ bent (4 5) together · Beginner · 224k views · 3.3★"
-    assert text_of(page(facts={"views": 1_100_000, "rating": None}), "legend").endswith("together · 1.1M views")
+    assert text_of(page(facts=FACTS), "legend") == "4 blow −4 draw −3′ bent (4 5) together\u00a0· Beginner\u00a0· 224k views\u00a0· 3.3★"
+    assert text_of(page(facts={"views": 1_100_000, "rating": None}), "legend").endswith("together\u00a0· 1.1M views")
     # as harptabs.com writes a count under a thousand: 400, never "0k"
-    assert text_of(page(facts={"views": 400}), "legend").endswith("together · 400 views")
+    assert text_of(page(facts={"views": 400}), "legend").endswith("together\u00a0· 400 views")
     assert text_of(page(facts={"views": "lots", "rating": True}), "legend").endswith("together")
     assert "Read as" not in re.search(r'<header class="head">.*?</header>', page(), re.S).group(0)
     assert '<span class="src" id="reading-src">' not in page()
@@ -130,9 +130,18 @@ def test_a_tab_in_harptabs_coms_own_notation_has_its_legend_and_what_harptabs_co
     assert ('<p class="reading" id="reading-foot" hidden><a href="#">Change how it\'s read</a></p>' in page())
 
 
+
+def test_the_legends_ending_never_starts_a_line_with_a_dot():
+    """What harptabs.com says of the tab ends the legend as text that wraps with it: each dot is tied to the word
+    before it (a no-break space), so a line may end in a dot but never start with one."""
+    for html in (page(facts=FACTS), page(TABS.joinpath("124_heart-of-gold.txt").read_text("utf-8"), facts=FACTS)):
+        legend = text_of(html, "legend")
+        ending = legend[legend.index("Beginner") - 3:]
+        assert ending == "\u00a0· Beginner\u00a0· 224k views\u00a0· 3.3★", ending
+
 def test_another_notation_says_how_it_was_read_and_its_source_is_what_changes_it():
     html = page(TABS.joinpath("124_heart-of-gold.txt").read_text("utf-8"), facts={"views": 400})
-    assert text_of(html, "legend") == "Read as: B blow · D draw · , together, guessed (1.00) · 400 views"
+    assert text_of(html, "legend") == "Read as: B blow · D draw · , together, guessed (1.00)\u00a0· 400 views"
     assert '<code class="sy">B</code> blow' in html  # each symbol as the tab writes it
     # served, its source is a link to the page that changes it (harptab.js)
     assert '<span class="src" id="reading-src">guessed (1.00)</span>' in html and 'id="reading-foot"' not in html
@@ -158,7 +167,7 @@ def test_a_tab_shown_as_written_can_still_be_read_another_way():
 def test_spokey_dokey_says_it_was_read_by_its_own_legend():
     html = page(SPOKEY, facts={"difficulty": "Expert", "views": 23000})
     assert text_of(html, "legend") == ("Read as: b blow · d draw · * bend · - joins · (h) hold · (w) wah, from its "
-                                       "legend · Expert · 23k views")
+                                       "legend\u00a0· Expert\u00a0· 23k views")
     guessed = page("\n".join(line for line in SPOKEY.split("\n") if " = " not in line and "= " not in line))
     assert re.fullmatch(r"Read as: b blow · d draw · \* bend · - joins, guessed \(0\.8\d\)", text_of(guessed, "legend"))
     data = data_of(html)

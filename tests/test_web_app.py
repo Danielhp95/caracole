@@ -1632,7 +1632,7 @@ def test_api_search_suggests_artists_spelled_close_to_a_query_nothing_matches(ap
     assert (before["artists"], before["index"], before["best"]) == ([], [], None)
     assert before["suggest"] == [{"source": "ug", "artist": "Lynyrd Skynyrd", "artist_key": "lynyrd-skynyrd",
                                   "songs": 5, "group_key": "lynyrd-skynyrd"}]
-    assert before["hint"].startswith("Nothing in the offline Ultimate Guitar index matches well.")  # as it was
+    assert before["hint"].startswith("Nothing in Ultimate Guitar's offline catalogue matches well.")  # as it was
     metalica = as_json(get(app, "/api/search?q=metalica"))
     assert [a["artist"] for a in metalica["artists"]] == ["La Naranja Metalica"]
     assert [s["artist"] for s in metalica["suggest"]] == ["Metallica"]

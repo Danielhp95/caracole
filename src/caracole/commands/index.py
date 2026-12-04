@@ -531,7 +531,7 @@ def _merge(cfg: Config, file: Path, sites: list[str], *, delete: bool = False, p
             typer.echo(progress_line({"stage": "merge", "state": state, "detail": detail}))
 
     def said_of(e: Exception) -> str:
-        return transfer.refusal_words(e, file, "The index export") if _staged_here(cfg, file) else str(e)
+        return transfer.refusal_words(e, file, "The file of site catalogues") if _staged_here(cfg, file) else str(e)
 
     def refused(said: str, code: int, *, done_with: bool) -> NoReturn:
         stage("failed", said)

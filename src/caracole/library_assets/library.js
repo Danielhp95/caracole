@@ -3081,7 +3081,15 @@
     const card = byId("start");
     const had = Boolean(card) && card.contains(document.activeElement);
     if (card) card.remove();
-    if (focus || had) input.focus();
+    if (!focus && !had) return;
+    // On a phone the box's focus is search mode, the keyboard and a step of history: the list's first thing takes it.
+    const first = narrow && narrow.matches ? list.firstElementChild : null;
+    if (!first) {
+      input.focus();
+      return;
+    }
+    if (!first.matches("a[href], button, input, [tabindex]")) first.tabIndex = -1;
+    first.focus({ preventScroll: true });
   };
   const startCard = () => {
     const old = byId("start");
@@ -3696,7 +3704,13 @@
   // song's line (its Open in the library, #song=ID) brings that line into view, as when the page loads with it.
   // Back to an entry that is no step of search's (no ``search`` marker) with no query ends the search, as the ←'s
   // steps taken back do, whatever query was under them.
+  // A song's card asked for from outside the page (#song=ID&open=1: a share's notification's Open the song, which the
+  // app loads as a change of the address alone) loads the page again, so the card holds what was filed since it loaded.
   window.addEventListener("popstate", () => {
+    if (openAsked()) {
+      location.reload();
+      return;
+    }
     const at = addressed();
     requestAnimationFrame(toSong);
     const left = leaving;
@@ -6270,6 +6284,14 @@
   // Back from a page of caracole serve's about a song (Remove's question): its line in view, and the focus
   // on it, as the A-Z strip leaves a group; the address keeps the rest. In the next frame, once every script
   // has drawn what it draws (the Songbooks tab, shown as it was left).
+  function openAsked() {
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      return Number(params.get("song")) > 0 && params.get("open") === "1";
+    } catch (err) {
+      return false;  // a malformed address
+    }
+  }
   function toSong() {
     let back = NaN;
     try {
@@ -6295,21 +6317,13 @@
   }
   requestAnimationFrame(toSong);
   // A message at the foot (message.js): its timer the page's, and its Open of a song (#song=ID, "caracole:song") that
-  // song's card: on the page, the Library shown, the line in the middle of the screen and its card opened; a song
-  // filed since the page loaded (a share the app filed meanwhile) is none of its songs, so the page loads again at
-  // #song=ID&open=1, which toSong reads as the same.
+  // song's card. Only the app says one (a share's answer: a file filed since the page loaded, or a song made since), so
+  // the page loads again at #song=ID&open=1, which toSong reads: the Library, no search or filter, the line in the
+  // middle of the screen and its card opened, with what was filed in it.
   if (window.caracoleMessage) window.caracoleMessage.leaveAfter(paced("say", 6000));
   const openSong = (id) => {
-    if (!byIndex.has(id)) {
-      location.replace("#song=" + id + "&open=1");
-      location.reload();
-      return;
-    }
-    if (window.caracoleTabs && window.caracoleTabs.current() !== "library") window.caracoleTabs.show("library");
-    const item = lines.get(byIndex.get(id));
-    if (!item || !item.isConnected) return;  // one the search or a filter leaves out: the Library, as it is
-    item.scrollIntoView({ block: "center" });
-    openCard(item);
+    location.replace("#song=" + id + "&open=1");
+    location.reload();
   };
   document.addEventListener("caracole:song", (e) => {
     const id = Number(e.detail && e.detail.id);

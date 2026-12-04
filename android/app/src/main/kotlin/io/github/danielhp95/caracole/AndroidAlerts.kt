@@ -89,8 +89,8 @@ class AndroidAlerts(context: Context) : Alerts {
         val title = context.getString(R.string.alert_blocked, name)
         val end = until?.let { context.getString(R.string.alert_until, Dates.said(it, Instant.now())) }
         val text = listOfNotNull(end, message.trim().takeIf { it.isNotEmpty() }).joinToString("\n")
-        post(BLOCKED_ID + (provider.hashCode() and 0x3ff), title, text,
-             context.getString(R.string.open_sites) to library(SITES, "sites"))
+        val id = BLOCKED_ID + (provider.hashCode() and 0x3ff)
+        post(id, title, text, context.getString(R.string.open_sites) to library(id, "sites"))
     }
 
     /** yt-dlp out of date: once a version (the version told kept in [PREFS]), its words the row's and the job's. */
@@ -99,8 +99,9 @@ class AndroidAlerts(context: Context) : Alerts {
             if (prefs.getString(OUTDATED, null) == version) return
             prefs.edit().putString(OUTDATED, version).apply()
         }
-        val settings = PendingIntent.getActivity(context, SETTINGS,
-            Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        val settings = PendingIntent.getActivity(context, OUTDATED_ID,
+            Intent(context, SettingsActivity::class.java).putExtra(Answered.EXTRA, OUTDATED_ID)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         post(OUTDATED_ID, context.getString(R.string.alert_outdated), words,
              context.getString(R.string.open_settings) to settings)
@@ -109,13 +110,14 @@ class AndroidAlerts(context: Context) : Alerts {
     /** A job that failed: titled by its [line] (what happened), its text the job's [title]. */
     override fun failed(title: String, line: String) {
         if (inForeground()) return
-        post(FAILED_ID + (failures.getAndIncrement() and 0x3ff), line, title,
-             context.getString(R.string.open_journal) to library(JOURNAL, "journal"))
+        val id = FAILED_ID + (failures.getAndIncrement() and 0x3ff)
+        post(id, line, title, context.getString(R.string.open_journal) to library(id, "journal"))
     }
 
-    /** The library page at [at] (LibraryAt.EXTRA), its pending intent's request code [code]. */
-    private fun library(code: Int, at: String): PendingIntent = PendingIntent.getActivity(context, code,
-        Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, at)
+    /** The library page at [at] (LibraryAt.EXTRA), from notification [id]'s button, which it takes away ([Answered]);
+     * the id is its pending intent's request code, so each notification's button keeps its own. */
+    private fun library(id: Int, at: String): PendingIntent = PendingIntent.getActivity(context, id,
+        Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, at).putExtra(Answered.EXTRA, id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
@@ -153,12 +155,8 @@ class AndroidAlerts(context: Context) : Alerts {
         private const val OUTDATED = "outdated"
         private const val OUTDATED_ID = 3000
 
+        /** The notifications' ids, each also its button's request code: a block's, a failure's. */
         private const val BLOCKED_ID = 1000
-
-        /** The request codes of the buttons' pending intents: Open Sites, Open Settings, Open the Journal. */
-        private const val SITES = 31
-        private const val SETTINGS = 32
-        private const val JOURNAL = 33
         private const val FAILED_ID = 2000
 
         /** The alerts' channel, made once. */

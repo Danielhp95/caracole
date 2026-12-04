@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.library.SharedFolder
 import io.github.danielhp95.caracole.core.py.PyFormat
+import io.github.danielhp95.caracole.core.web.Dates
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -101,12 +102,8 @@ object LookupWords {
     fun failedEarlier(provider: String): String =
         "${name(provider)} failed earlier in this fetch; tried again tonight"
 
-    /** A cooldown's end as get.py says it, `strftime("%Y-%m-%d %H:%M UTC")`, or "later" for none. */
-    fun until(at: Instant?): String {
-        if (at == null) return "later"
-        val stamp = Stamps.of(at)  // 2026-11-04T14:00:00Z
-        return stamp.substring(0, 10) + " " + stamp.substring(11, 16) + " UTC"
-    }
+    /** A cooldown's end as get.py says it, `stamps.said_soon` ("4 Nov, 14:00"), or "later" for none. */
+    fun until(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "later"
 
     /** `_usable`: a provider cooling down after a block. */
     fun cooling(provider: String, until: Instant?): String =

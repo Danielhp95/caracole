@@ -876,12 +876,12 @@ def _setup(index: str, overrides_error: str | None, unreadable_lines: int, unrea
         )
     if index == "empty":
         items.append(
-            "- **The Ultimate Guitar index isn't built**, so no song is matched yet, and none is looked for on "
+            "- **The Ultimate Guitar catalogue isn't built**, so no song is matched yet, and none is looked for on "
             f"UG. Run {_NUC_BUILD} once: about 42 requests, 10 minutes."
         )
     elif index == "partial":
         items.append(
-            "- **The Ultimate Guitar index is incomplete**: a build stopped before it read every sitemap. Until "
+            "- **The Ultimate Guitar catalogue is incomplete**: a build stopped before it read every sitemap. Until "
             "the rest are read, caracole matches no song and suggests buying none, so nothing UG has is taken for "
             f"missing. The nightly refresh reads them as its budget allows, or run {_NUC_BUILD}."
         )

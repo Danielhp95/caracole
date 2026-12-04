@@ -101,6 +101,8 @@ class MainActivity : Activity() {
     private var pullUp: () -> Unit = {}
     @Volatile private var pullable = false
     private var downSeen = false
+    /** A second finger is down: the touch is a pinch's ([pinchToSize]) until it ends, never a pull. */
+    private var pinching = false
     /** The page shown as the WebView's renderer died, which the screen recreated opens again. */
     private var goneAt: String? = null
     /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
@@ -110,6 +112,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) Answered.cancel(this, intent)  // opened by a notification's button
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // Dark icons over the light theme's page until the page shown says its own colour ([pageTop]).
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
@@ -223,6 +226,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        Answered.cancel(this, intent)
         val page = SharedLink.shown(intent.getStringExtra(SharedLink.PAGE))
         val sheet = intent.getStringExtra(LibraryAt.EXTRA)
         when {
@@ -283,7 +287,8 @@ class MainActivity : Activity() {
             pullable = false
         }
         pull.setOnChildScrollUpCallback { _, _ ->
-            (downSeen && !pullable) || !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1))
+            PullToSync.held(downSeen, pullable, pinching) ||
+                !PullToSync.mayPull(web.url, origin, web.canScrollVertically(-1))
         }
         pull.setOnRefreshListener {
             // A sync already running (Sync on Wi-Fi's, the sheet's): the spinner follows it, nothing more asked.
@@ -666,7 +671,6 @@ class MainActivity : Activity() {
         })
         detector.isQuickScaleEnabled = false // a double tap held and dragged stays the page's
         detector.isStylusScaleEnabled = false
-        var pinching = false
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pullDown(event)

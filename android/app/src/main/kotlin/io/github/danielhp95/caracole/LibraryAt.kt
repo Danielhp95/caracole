@@ -6,7 +6,8 @@ import java.net.URISyntaxException
 /**
  * Where on the library page an intent opens it ([EXTRA]): the sync sheet at a flow (`#sheet=sync`, `export`,
  * `import`; sync.js takes the word out of the address once it is open), a tab (`#tab=sites`, the Journal's
- * `#tab=requests`) or a song's card (`#song=12`). The app has no JavaScript bridge: its sync button, Settings' Export
+ * `#tab=requests`) or a song's card (`#song=12&open=1`: the page loads
+ * again onto it, so the card holds what was filed since it loaded). The app has no JavaScript bridge: its sync button, Settings' Export
  * and Import a file, and a notification each load one of these.
  */
 object LibraryAt {
@@ -24,7 +25,7 @@ object LibraryAt {
             at in SHEETS -> "sheet=$at"
             at == "sites" -> "tab=sites"
             at == "journal" -> "tab=requests"
-            else -> SONG.matchEntire(at)?.let { "song=" + it.groupValues[1] }
+            else -> SONG.matchEntire(at)?.let { "song=" + it.groupValues[1] + "&open=1" }
         }
         return if (fragment == null) page else "$page#$fragment"
     }

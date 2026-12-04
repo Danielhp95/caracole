@@ -25,7 +25,7 @@ internal object IndexFile {
     /** Every site's index into a new file at [to] (none there yet), stamped [now], made by caracole [caracole]: the
      * sites it holds, in caracole's order. */
     fun export(db: Db, to: File, now: String, caracole: String): List<String> {
-        check(!db.raw.inTransaction()) { "an index export runs in no transaction (ATTACH runs in none)" }
+        check(!db.raw.inTransaction()) { "an export of the catalogues runs in no transaction (ATTACH runs in none)" }
         check(!to.exists()) { "$to already exists" }
         val sites = Sites.ALL
         val names = sites.map { it.name }

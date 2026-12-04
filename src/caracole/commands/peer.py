@@ -98,8 +98,8 @@ KINDS = {"song": "Songs", "removed": "Removed", "songbook": "Songbooks", "alias"
 PREFER = {"here": "mine", "there": "theirs"}
 SIDES = ("here", "there", "skip")  # what --choose says of a unit
 DONE = {"taken": "Took", "given": "Gave", "left": "Left"}
-STALE = "Both books changed since that comparison. Compare again, then choose again."
-UNSETTLED = "both books changed it: choose one"
+STALE = "Both libraries changed since that comparison. Compare again, then choose again."
+UNSETTLED = "both libraries changed it: choose one"
 SKIPPED = "skipped, as you chose"
 # What a sync, a take or an import left as it was, a line a unit, by the name the owner knows it by (its label: "Artist
 # - Title", "songbook Campfire", "Artist - Title (removed)"), in the words the phone's Journal says it
@@ -122,7 +122,7 @@ DONE_MORE = "… and {} more"
 NOT_A_PART = "parts are library, songbooks or indexes, by commas."
 # ``caracole peer import --progress``'s stages, which caracole serve's jobs name (§3.5 of the sync redesign's plan).
 PEER_IMPORT_STAGES = (("check", "Reading the file"), ("take", "Taking what they wrote"),
-                      ("render", "Rendering what was taken"), ("agree", "Noting where the books agree"),
+                      ("render", "Rendering what was taken"), ("agree", "Noting where the libraries agree"),
                       ("index", "Merging the site catalogues"))
 
 
@@ -315,7 +315,7 @@ def register(app: typer.Typer) -> None:
                            + (f": its Journal entry {job}." if job else "."))
         said.stage("agree", "running")
         agreed = _agree(cfg, address)
-        said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the books agree on")
+        said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the libraries agree on")
         indexed, failed = _sync_indexes(cfg, address, state, wanted_parts, said)
         # Why no index went either way (another schema there), for the sheet's summary once it is over.
         skipped = sync_routes.indexes_skipped(state.schema) if "indexes" in wanted_parts else None
@@ -1054,7 +1054,7 @@ def _take_indexes(cfg, address: str, sites: list[str], said: _Said) -> list[dict
             try:
                 merged = _merge_told(conn, cfg, path, sites, utcnow(), _merging(said, words))
             except index_transfer.TransferError as e:
-                raise type(e)(index_transfer.refusal_words(e, path, "The other side's index export")) from e
+                raise type(e)(index_transfer.refusal_words(e, path, "The other side's file of site catalogues")) from e
             return _taken_entries(merged, index_transfer.newest(conn))
     finally:
         path.unlink(missing_ok=True)
@@ -1170,7 +1170,7 @@ def _take(cfg, folder, said: _Said) -> None:
         else:
             agreed = sync.record_agreement(conn, push.sender, sync.library_state(conn, overrides, books),
                                            push.units, push.at)
-            said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the books agree on")
+            said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the libraries agree on")
     typer.echo(f"From {shown}: " + _pulled(done, units=False))
     if done.respelled:
         typer.echo("Respelled as it writes their artist: " + ", ".join(done.respelled))
@@ -1375,7 +1375,7 @@ def _import_under_lock(cfg, conn, file, source, said: _Said, parts: tuple[str, .
             else:
                 mine = sync.library_state(conn, load_ovr(cfg), books)
                 agreed = peer_file.record_import(conn, file, mine, kept_here)
-                said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the books agree on"
+                said.stage("agree", "done", f"{agreed} {'unit' if agreed == 1 else 'units'} the libraries agree on"
                                             + (f", {len(kept_here)} kept here" if kept_here else ""))
         indexes = _merge_indexes(cfg, conn, file, source, said, parts, now)
     said.report({"with": {"name": file.name, "kind": "file", "address": None}, "at": stamps.stamp(now),

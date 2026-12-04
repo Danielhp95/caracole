@@ -402,14 +402,14 @@ PEER_TAKE_STAGES = (
     ("check", "What changed since compared"),
     ("take", "Taking what they wrote"),
     ("render", "Rendering what was taken"),
-    ("agree", "Noting where the books agree"),
+    ("agree", "Noting where the libraries agree"),
 )
 # ``caracole peer sync --progress``'s
 PEER_SYNC_STAGES = (
     ("compare", "Comparing"),
     ("take", "Taking what they wrote"),
     ("give", "Giving what we wrote"),
-    ("agree", "Noting where the books agree"),
+    ("agree", "Noting where the libraries agree"),
     ("index", "Updating the site catalogues"),
 )
 

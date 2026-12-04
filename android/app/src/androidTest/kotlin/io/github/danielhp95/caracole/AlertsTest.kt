@@ -134,4 +134,25 @@ class AlertsTest {
         assertEquals(listOf("Open the Journal"), failed.actions.orEmpty().map { it.title.toString() })
         assertFalse(alerts.inForeground())
     }
+
+    /** Android takes a notification away on a tap of its body alone: each button's screen takes its own away
+     * (Answered), Open Sites and Open the Journal the library's, Open Settings Settings'. */
+    @Test fun aButtonPressedTakesItsNotificationAway() {
+        val alerts = Caracole.phone(context).let { Caracole.alerts as AndroidAlerts }
+        // The screen each button opens is the button's own task's: the scenario's may not close as it would alone,
+        // which this test isn't about.
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            alerts.blocked("lrclib", java.time.Instant.now().plusSeconds(3_600), "403")
+            waitUntil("the block's notification", 10_000) { posted() == listOf("LRCLIB blocked caracole") }
+            mine().single().notification.actions.single().actionIntent.send()
+            waitUntil("Open Sites took its notification away", 10_000) { mine().isEmpty() }
+            alerts.outdated("2026.11.23", "YouTube changed what yt-dlp 2026.11.23 reads")
+            waitUntil("yt-dlp's notification", 10_000) { mine().size == 1 }
+            mine().single().notification.actions.single().actionIntent.send()
+            waitUntil("Open Settings took its notification away", 10_000) { mine().isEmpty() }
+        } finally {
+            runCatching { scenario.close() }
+        }
+    }
 }

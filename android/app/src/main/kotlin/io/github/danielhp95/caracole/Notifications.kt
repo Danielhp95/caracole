@@ -19,8 +19,13 @@ object Notifications {
     const val SYNCS = "syncs"
     const val SHARES = "shares"
 
-    /** The first of the shares' notifications: a share's files are SHARED, SHARED + 1, … */
+    /** The first of the shares' notifications: each share's own, SHARED, SHARED + 1, … ([nextShare]), so a second
+     * share never replaces the first's answer unread. */
     const val SHARED = 6000
+    private val shares = java.util.concurrent.atomic.AtomicInteger((System.currentTimeMillis() / 1000 % 1024).toInt())
+
+    /** The next share's notification id: SHARED and up, round 1024 of them. */
+    fun nextShare(): Int = SHARED + (shares.getAndIncrement() and 0x3ff)
 
     /** The conflicts' notification: one, replaced by the next sync's, taken back by one that left none. */
     const val CONFLICTS = 4
@@ -36,7 +41,8 @@ object Notifications {
      * Sync on Wi-Fi's [count] conflicts left (each a unit changed on both sides, left as it is on both), on [SYNCS]:
      * titled "2 songs changed on both sides" ([songs]: every one a song's; else "2 changes on both sides"), its text
      * the songs' [names] (Syncs.conflictNames). Its tap and its Choose open the library page's sync sheet
-     * ([LibraryAt.EXTRA] "sync"), where the cards ask; its Not now takes it away ([NotNowReceiver]).
+     * ([LibraryAt.EXTRA] "sync"), where the cards ask, and take it away ([Answered]); its Not now takes it away
+     * ([NotNowReceiver]).
      * Nothing when the owner took the right to notify back.
      */
     fun conflictsLeft(context: Context, count: Int, songs: Boolean, names: List<String>) {
@@ -48,7 +54,7 @@ object Notifications {
         val text = Syncs.conflictNames(names, count)
         val sheet = PendingIntent.getActivity(context, CHOOSE,
             Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, MainActivity.SYNC)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                .putExtra(Answered.EXTRA, CONFLICTS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, SYNCS)
             .setSmallIcon(R.drawable.ic_notify)
@@ -69,9 +75,10 @@ object Notifications {
 
     /**
      * A file shared to the app answered ([answer]: "Filed in Greensleeves", its file's name) as notification [id], on
-     * [SHARES]; where it was filed for a song, its button Open the song opens the library page at the song's card
-     * ([LibraryAt.EXTRA] "song:<id>"). A tap elsewhere opens the library. Nothing when the owner took the right to
-     * notify back.
+     * [SHARES]; a share of several said once ([ShareAnswer.journal]), its button Open the Journal; where it was filed
+     * for a song, its button Open the song opens the library page at the song's card
+     * ([LibraryAt.EXTRA] "song:<id>") and takes it away ([Answered]). A tap elsewhere opens the library. Nothing when
+     * the owner took the right to notify back.
      */
     fun shared(context: Context, id: Int, answer: ShareAnswer) {
         made(context, SHARES, R.string.shares_channel, NotificationManager.IMPORTANCE_DEFAULT)
@@ -87,9 +94,16 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(answer.text))
             .setContentIntent(library)
             .setAutoCancel(true)
-        answer.songId?.let { song ->
+        if (answer.journal) {
+            val journal = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
+                .putExtra(LibraryAt.EXTRA, "journal").putExtra(Answered.EXTRA, id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            builder.addAction(0, context.getString(R.string.open_journal), journal)
+        }
+        if (!answer.journal) answer.songId?.let { song ->
             val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
-                .putExtra(LibraryAt.EXTRA, "song:$song")
+                .putExtra(LibraryAt.EXTRA, "song:$song").putExtra(Answered.EXTRA, id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             builder.addAction(0, context.getString(R.string.open_song), open)

@@ -209,7 +209,7 @@ It is rows.js's, shared by both pages:
   link where `go` names one (`#…`, or the app's `/app/…`), the song's a button to the box, its circle filled when done
   (the data, a song on the page, a sync ended `done` here, or the app's `window.caracoleStart.done(name)`); shown where
   the page loaded with no songs or showed it before (localStorage `caracole-start` `"shown"`), gone for good when all
-  are done or Hide is pressed (`"hidden"`, the focus on the box). "No songs yet" under it, the box saying "Search or
+  are done or Hide is pressed (`"hidden"`, the focus on the box, on a phone on the list's first thing: no search mode). "No songs yet" under it, the box saying "Search or
   add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
 - **Bands and folding**, by what a group holds as each draw makes it (library.js `artistGroup(artist, items, counts)`):
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
@@ -290,8 +290,10 @@ It is rows.js's, shared by both pages:
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
-  (`caracole:song`, library.js `openSong`; a song filed since the page loaded reloads it at `#song=<id>&open=1`); the
-  tray rises above it (`body.saying`, `--say-h`). A status region always in the page, never a `<dialog>`
+  (`caracole:song`, library.js `openSong`: only the app says one, a share's answer, so the page loads again at
+  `#song=<id>&open=1`, no search or filter, the card holding what was filed); the address `#song=<id>&open=1` reached
+  on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
+  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's bar, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
@@ -308,7 +310,9 @@ It is rows.js's, shared by both pages:
   page alone (the phone's has none); from 720 px Library and Songbooks on the left, Sites, Requests and Sync on the
   right (sync.css), a phone's one row, each tab 48 px, scrolling sideways when five don't fit, ending in a fade
   (`--tabs-fade`, 32 px) while more lies past its trailing edge (`data-more="end"`, tabs.js `fade`), the tab in use
-  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`); from 720 px
+  kept whole and clear of the fade as the page opens, as the tab changes and as the row resizes (`inView`), the next
+  tab's first letters under the fade at rest, the tabs' padding giving up the room where its edge would fall on the
+  next one's padding (`roomForNext`, `--tab-pad`, 10 px down to 4); from 720 px
   they fit and nothing fades (test_library_tabs.py, test_sync_sheet.py, test_requests_tab.py).
 - **The phone's page** (`WebControls.in_app`, `ServerControls.inApp`) ends its tab row in Sync and ⋮ (app-tools.html,
   `library_page._app_tools`, `LibraryPage.served`), 44 px each, in a grid column of their own after the tabs', so the

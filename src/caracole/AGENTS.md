@@ -748,7 +748,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - refused whole (`TransferError`, status 2) for another schema or other columns, or META `sites` that aren't a
     list of names (the phone's merge alike; `POST /peer/index` then 400, the file unstaged), its words naming a copy caracole
     keeps (a sync's download, a staged export or import) as the file it is, never by its path, wherever they reach the
-    Journal or the Sync sheet (`refusal_words`: "The other side's index export", "The file", "The index export");
+    Journal or the Sync sheet (`refusal_words`: "The other side's file of site catalogues", "The file", "The file of site catalogues");
   - else per site what the file read more recently:
     - a sitemap or LaCuerda listing page by its record's time (UG's rows upserted as a refresh stores them, its new
       tabs' songs marked); a site_index.py sitemap or a listing page whose record differs only there (a re-check

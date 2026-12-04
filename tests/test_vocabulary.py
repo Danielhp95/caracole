@@ -25,8 +25,20 @@ PAGES = ("src/caracole/library_assets/*", "src/caracole/web/*", "src/caracole/li
          "android/server/src/main/kotlin/**/*.kt", "android/app/src/main/kotlin/**/*.kt",
          "android/app/src/main/res/values/strings.xml")
 
+# What a lookup, a search or a queued command says on a page (a request's line, a panel's refusal, a card's state).
+LINES = PAGES + ("src/caracole/get.py", "src/caracole/versions_cmd.py", "src/caracole/youtube_sheet.py",
+                 "src/caracole/youtube_fetch.py", "src/caracole/lyrics_search.py", "src/caracole/lacuerda_search.py",
+                 "src/caracole/lyrics_pick.py", "src/caracole/ug/link.py", "src/caracole/sites.py",
+                 "src/caracole/search.py", "src/caracole/todo.py",
+                 "src/caracole/commands/youtube.py", "src/caracole/commands/ug.py", "src/caracole/commands/lyrics.py",
+                 "android/core/src/main/kotlin/**/lookup/**/*.kt", "android/core/src/main/kotlin/**/core/search/*.kt",
+                 "android/core/src/main/kotlin/**/core/lacuerda/*.kt", "android/core/src/main/kotlin/**/core/ug/*.kt",
+                 "android/core/src/main/kotlin/**/core/sync/**/*.kt")
+SYNC_SAYERS = LINES + ("src/caracole/peer_push.py", "src/caracole/peer_sync.py", "android/mirror/src/main/kotlin/**/*.kt")
+
 RULES: dict[str, tuple[str, tuple[str, ...]]] = {
-    "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b", SAID),
+    "library": (r"(?i)\blogbook\b|\b(?:the|your|phone's|phone\\'s) book\b|\b(?:the|both|either) books?\b"
+                r"|\bComparing books\b", SAID),
     "journal": (r"\bRequests tab\b|\bYour requests\b|\bSee requests\b|^Requests$",
                 PAGES + ("src/caracole/commands/peer.py",)),
     "sync": (r"^Share$|\bShare with |\bSync with a server\b|\banother server\b|\ba server exported\b|^Shared$"
@@ -42,6 +54,23 @@ RULES: dict[str, tuple[str, tuple[str, ...]]] = {
                             "android/core/src/main/kotlin/**/core/sync/**/*.kt",
                             "android/core/src/main/kotlin/**/core/lacuerda/LaCuerda.kt",
                             "android/core/src/main/kotlin/**/core/ug/UgLinks.kt")),
+    # "Read by your choice since 28/10/26.", "Asked as … on 03/11/26": one date form, "3 Nov" (stamps.said_day, Dates).
+    "a day as dd/mm/yy": (r"\b\d{1,2}/\d{1,2}/\d{2}\b", SAID),
+    # "Waiting out Ultimate Guitar until 2026-12-04 13:00 UTC": a page says "4 Dec, 13:00", in the machine's own time.
+    "a time in UTC": (r"%H:%M UTC|HH:mm 'UTC'|\" UTC\"|^ UTC$", LINES),
+    # A site's catalogue, not its index: "never an index", "Indexing", "the offline Ultimate Guitar index", "no newer
+    # index there", "Another index copy".
+    "index for a catalogue": (r"\b(?:an|Guitar|newer|offline) index\b|\bindex copy\b|^Indexing$", LINES),
+    # A sync, never a share; a library, never a book or logs: "Share again", "Sharing our entries", "a caracole that
+    # shares", "can't share its book now".
+    "share for a sync": (r"\bShare again\b|\bSharing (?:already|our)\b|\bAlready sharing\b|\bcaracole that shares\b"
+                         r"|\bshare (?:its book|logs)\b|\bits book\b|\bsince the last share\b|\bnever shared\b",
+                         SYNC_SAYERS),
+    # The file a merge refused, as a page says it: the computer's file of site catalogues, never its "index export"
+    # (a terminal's own lines and CLI help keep the command's noun).
+    "an index export on a page": (r"\b(?:computer's|side's|The) index export\b",
+                                  PAGES + ("src/caracole/commands/peer.py", "src/caracole/commands/index.py",
+                                           "android/core/src/main/kotlin/**/core/sync/**/*.kt")),
     "scribe": (r"(?i)\bscribe\b", SAID),
     "labels": (r"Open Library|Back to the library|^Keep them$", SAID),
 }

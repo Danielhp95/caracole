@@ -53,27 +53,27 @@ def said_records() -> list[dict[str, Any]]:
     from caracole import peer_sync as sync
     from caracole.commands import peer
 
-    creep = _d("song/radiohead/creep", "Radiohead - Creep", None, "t", sync.THEIRS, "new there since the last share")
-    hysteria = _d("song/muse/hysteria", "Muse - Hysteria", "m", None, sync.MINE, "new here since the last share")
+    creep = _d("song/radiohead/creep", "Radiohead - Creep", None, "t", sync.THEIRS, "new there since the last sync")
+    hysteria = _d("song/muse/hysteria", "Muse - Hysteria", "m", None, sync.MINE, "new here since the last sync")
     gone = _d("song/oasis/wonderwall", "Oasis - Wonderwall", "m", None, sync.THEIRS,
-              "gone there since the last share")
+              "gone there since the last sync")
     tomb = _d("removed/oasis/wonderwall", "Oasis - Wonderwall (removed)", None, "t", sync.THEIRS,
-              "new there since the last share")
+              "new there since the last sync")
     alone = _d("removed/blur/song-2", "Blur - Song 2 (removed)", None, "t", sync.THEIRS,
-               "new there since the last share")
+               "new there since the last sync")
     back = _d("song/pulp/common-people", "Pulp - Common People", None, "t", sync.THEIRS,
-              "new there since the last share")
+              "new there since the last sync")
     cleared = _d("removed/pulp/common-people", "Pulp - Common People (removed)", "m", None, sync.THEIRS,
-                 "gone there since the last share")
+                 "gone there since the last sync")
     cleared_here = _d("removed/blur/beetlebum", "Blur - Beetlebum (removed)", None, "t", sync.MINE,
-                      "gone here since the last share")
+                      "gone here since the last sync")
     given_gone = _d("song/estopa/tu-calorro", "Estopa - Tu Calorro", None, "t", sync.MINE,
-                    "gone here since the last share")
-    book = _d("songbook/campfire", "songbook Campfire", "m", "t", sync.THEIRS, "changed there since the last share")
-    book_gone = _d("songbook/wedding", "songbook Wedding", "m", None, sync.THEIRS, "gone there since the last share")
-    both = _d("song/blur/song-2", "Blur - Song 2", "m", "t", sync.CONFLICT, "both books changed it since the last share")
+                    "gone here since the last sync")
+    book = _d("songbook/campfire", "songbook Campfire", "m", "t", sync.THEIRS, "changed there since the last sync")
+    book_gone = _d("songbook/wedding", "songbook Wedding", "m", None, sync.THEIRS, "gone there since the last sync")
+    both = _d("song/blur/song-2", "Blur - Song 2", "m", "t", sync.CONFLICT, "both libraries changed it since the last sync")
     other = _d("song/pulp/disco-2000", "Pulp - Disco 2000", "m", "t", sync.CONFLICT,
-               "both books changed it since the last share")
+               "both libraries changed it since the last sync")
     spaced = _d("songbook/wedding-set", "songbook Wedding\n set", "m", "t", sync.THEIRS)
     over = peer.DONE_MOST + 1
     many = [_d(f"song/band/song-{n:02d}", f"Band - Song {n:02d}", None, "t", sync.THEIRS) for n in range(1, over + 1)]
