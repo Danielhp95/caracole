@@ -295,7 +295,8 @@ class PhoneEndToEndTest {
             // A song removed with its line's Remove: its card gone once the page is loaded again.
             val gone = cards(main).let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
                 .first { it.optString("title") == REMOVED.second && it.optString("artist") == REMOVED.first }
-            val remove = "button[aria-label=${JSONObject.quote("Remove ${REMOVED.second} by ${REMOVED.first} from your library")}]"
+            // The card's foot names it "Remove <title>" (library.js, the card pass of 2026-12-01).
+            val remove = "button[aria-label=${JSONObject.quote("Remove ${REMOVED.second}")}]"
             // The card is built when it is first opened (stage 1d): open the song's card first, by its line's own
             // button for it (the chevron, drawn no more: out of sight, the keyboard's).
             js("""(() => { const line = [...document.querySelectorAll("article.line")]
