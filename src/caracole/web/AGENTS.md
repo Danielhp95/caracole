@@ -217,7 +217,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - The phone's JournalExportRoutes and DebugExport build the same bytes for the corpus's world
     (tests/test_conformance_debug_export.py, vectors/web/debug_export.jsonl; the world tests/helpers/debug_world.py).
 - **pages_routes.py** is the library page's answers to the sheets' design question (`server.redraw`, pages_design.py):
-  `POST /pages/redraw` queues `caracole render --redraw` (`REDRAW`, "Redraw the sheets"), `POST /pages/not-now`
+  `POST /pages/redraw` queues `caracole render --redraw --progress` (`REDRAW`, "Redraw the sheets": its one stage,
+  jobs.py's `REDRAW_STAGES`, says "Redrawing sheets · N of M" as the phone's does), `POST /pages/not-now`
   `caracole render --not-now` (`NOT_NOW`), each one at a time, the queue's, as asked for now
   (test_web_pages_design.py); the phone's PagesRoutes answers both, Not now there written at once.
 - **offline_routes.py** is `GET /api/offline`, the manifest caracole's Android app copies the library by (read-only:

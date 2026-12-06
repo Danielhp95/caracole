@@ -406,12 +406,12 @@ def _reports(args: Sequence[str]) -> bool:
     """Whether a step's command writes ``caracole get --progress`` lines: a lookup, ``caracole versions
     --progress``, ``caracole lacuerda --search --progress``, ``caracole youtube --sheet --progress`` (``--search``,
     ``--video``), ``caracole ug --link --progress``, ``caracole transcribe --progress``, ``caracole audio --progress``,
-    ``caracole lyrics --progress`` (a pick), or ``caracole peer take --progress``, ``peer sync --progress`` or ``index
-    merge --progress``."""
+    ``caracole lyrics --progress`` (a pick), or ``caracole peer take --progress``, ``peer sync --progress``, ``index
+    merge --progress`` or ``render --redraw --progress``."""
     return args[:1] == (LOOKUP,) or (args[:1] in ((VERSIONS,), ("lacuerda",), ("youtube",), ("ug",), ("transcribe",),
                                                   ("audio",), ("lyrics",), (PEER,))
                                      and "--progress" in _options(args)) or (
-        args[:2] == INDEX_MERGE_COMMAND and "--progress" in _options(args))
+        args[:2] in (INDEX_MERGE_COMMAND, REDRAW_COMMAND) and "--progress" in _options(args))
 
 
 PEER = "peer"  # the command of a sync with another caracole: ``caracole peer take`` a push, ``peer sync``
@@ -435,12 +435,17 @@ PEER_SYNC_STAGES = (
 # ``caracole index merge --delete --progress -- FILE``'s: the index pages another caracole's lookups read, merged
 INDEX_MERGE_COMMAND = ("index", "merge")
 INDEX_MERGE_STAGES = (("merge", "Merging the other caracole's catalogue pages"),)
+# ``caracole render --redraw --progress``'s (web/pages_routes.py's Redraw): every sheet drawn, counted as it goes
+REDRAW_COMMAND = ("render", "--redraw")
+REDRAW_STAGES = (("redraw", "Redrawing the sheets"),)
 INDEX_MERGE = "index-merge:"  # an index export's merge: its job's key, the staged file's name after it
 
 
 def _peer_stages(args: Sequence[str]) -> tuple[tuple[str, str], ...]:
     if args[:2] == INDEX_MERGE_COMMAND and "--progress" in _options(args):
         return INDEX_MERGE_STAGES
+    if args[:2] == REDRAW_COMMAND and "--progress" in _options(args):
+        return REDRAW_STAGES
     if args[:1] != (PEER,) or "--progress" not in _options(args):
         return ()
     if args[1:2] == ("import",):  # a file staged by sync_file_routes.py, synced with

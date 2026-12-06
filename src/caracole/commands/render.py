@@ -60,6 +60,10 @@ def register(app: typer.Typer) -> None:
             help="Answer the library page's question Not now: the sheets keep their design, and it isn't asked "
                  "again for this one. Renders nothing.",
         ),
+        progress_lines: bool = typer.Option(
+            False, "--progress",
+            help="With --redraw: report how far it has got as JSON lines, for caracole serve.",
+        ),
     ) -> None:
         """Write sheet.cho and sheet.pdf, in the song's own version as overrides.toml says (\\[version], else
         \\[transpose]), for every sheet (or one song's, with --song); then the files of every songbook that
@@ -84,6 +88,9 @@ def register(app: typer.Typer) -> None:
 
         if (redraw or not_now) and (redraw and not_now or song or version is not None or force):
             _common.fail("--redraw and --not-now go alone: they answer the question of the whole library.", code=2)
+        if progress_lines and not redraw:
+            _common.fail("--progress goes with --redraw alone (caracole serve's Redraw).", code=2)
+        stage = _redraw_stage(progress_lines)
         if not_now:
             _not_now(load_cfg(ctx))
             return
@@ -108,8 +115,14 @@ def register(app: typer.Typer) -> None:
             # A waiting lookup goes between two songs: --force renders every PDF, minutes of work.
             handed = _common.handoffs()
             with progress.Ticker() if song else progress.ticker() as ticker:
+                on_song = rendering(ticker)
+
+                def counted(n: int, total: int, one) -> None:
+                    on_song(n, total, one)
+                    stage("running", f"Redrawing sheets · {n:,} of {total:,}")
+
                 stats = render_all(conn, cfg, overrides, force=force, between=lambda: _common.hand_over(cfg, conn),
-                                   song_ids=song_ids, on_song=rendering(ticker))
+                                   song_ids=song_ids, on_song=counted)
             overrides = _common.overrides_since(cfg, overrides, handed)  # what such a lookup changed
             # After the sheets, which they hold; --force --song forces that song's PDFs alone.
             books = render_songbooks(conn, cfg, overrides, force=force and not song)
@@ -122,10 +135,27 @@ def register(app: typer.Typer) -> None:
         elif books.rendered or books.skipped or books.failed:
             typer.echo(f"Songbooks: {songbooks_line(books)}")
         if stats.failed or (not song and (books.failed or books.error)):
+            stage("failed", f"Sheets not redrawn: {stats.failed:,} failed" if stats.failed else
+                  "Songbooks: songbooks.toml can't be read" if books.error else "Songbooks: some not rendered")
             raise typer.Exit(1)
+        drawn = stats.rendered + stats.skipped
+        stage("done", f"Sheets redrawn · {drawn:,} song" + ("" if drawn == 1 else "s"))
 
 
 REDRAWN = "Sheets drawn in this version's design."
+
+
+def _redraw_stage(on: bool):
+    """A Redraw's one stage, ``redraw``, as get.py's JSON lines when caracole serve asked for them (``--progress``):
+    its running detail how far it has got, in the phone's words (PhoneKinds.REDRAW), then done or failed."""
+    def stage(state: str, detail: str = "") -> None:
+        if on:
+            from caracole.get import progress_line
+
+            typer.echo(progress_line({"stage": "redraw", "state": state, "detail": detail}))
+
+    stage("running")
+    return stage
 NOT_NOW = "Not now: the sheets keep their design until you redraw them (caracole render --redraw)."
 
 

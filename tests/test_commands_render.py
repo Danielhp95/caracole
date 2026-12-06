@@ -73,16 +73,16 @@ def test_render_says_which_song_it_is_on_while_it_goes(conn, cfg, chordpro, monk
     assert screen.getvalue().endswith("\r") and result.stdout.startswith("0 rendered, ")
 
 
-def song_in_em(conn, cfg):
-    """A - T, with a UG sheet in Em kept."""
+def song_in_em(conn, cfg, *, artist="A", title="T", tab="1"):
+    """A - T (or ``artist`` - ``title``), with a UG sheet in Em kept."""
     from helpers.ug_pages import version_dict
     from caracole.library import keep_file, song_dir, write_atomic
     from caracole.versions import upsert_version
     import json
 
-    song = add_song(conn, "A", "T")
-    raw = version_dict(1, song="T", artist="A", tonality_name="Em")
-    vid = upsert_version(conn, provider="ug", tab_id="1", song_id=song.id, slot="sheet", kind="chords",
+    song = add_song(conn, artist, title)
+    raw = version_dict(int(tab), song=title, artist=artist, tonality_name="Em")
+    vid = upsert_version(conn, provider="ug", tab_id=tab, song_id=song.id, slot="sheet", kind="chords",
                          rating=4.5, votes=10, version=1, label=None, url=raw["tab_url"], raw=raw,
                          now="2026-10-18T03:00:00Z")
     content = "[Verse]\n[tab][ch]Em[/ch]   [ch]G[/ch]\nuna prueba[/tab]\n"
@@ -263,6 +263,26 @@ def test_render_redraw_takes_this_design_and_draws_every_page_in_it(conn, cfg, c
     assert kv_get(conn, pages_design.DECLINED_KEY) is None
     assert page.pages_version(sheet.read_bytes()) == page.PAGES_VERSION
     assert "Sheets drawn in this version's design." in result.output
+
+
+def test_render_redraw_with_progress_says_how_far_as_caracole_serve_reads_it(conn, cfg, chordpro):
+    """caracole serve's Redraw (web/pages_routes.py): its one stage, ``redraw``, as get.py's JSON lines, each song
+    drawn counted in the phone's words (PhoneKinds.REDRAW: "Redrawing sheets · 1 of 2"), then done."""
+    from caracole.get import read_progress_line
+
+    song_in_em(conn, cfg)
+    song_in_em(conn, cfg, artist="B", title="U", tab="2")
+    result = render(cfg, chordpro, "--redraw", "--progress")
+    assert result.exit_code == 0, result.output
+    events = [e for e in map(read_progress_line, result.output.splitlines()) if e is not None]
+    assert events[0] == {"stage": "redraw", "state": "running", "detail": ""}
+    assert [e["detail"] for e in events[1:-1]] == ["Redrawing sheets · 1 of 2", "Redrawing sheets · 2 of 2"]
+    assert events[-1] == {"stage": "redraw", "state": "done", "detail": "Sheets redrawn · 2 songs"}
+
+
+def test_progress_goes_with_redraw_alone(cfg, chordpro):
+    result = render(cfg, chordpro, "--progress")
+    assert result.exit_code == 2 and "--progress goes with --redraw" in result.output
 
 
 def test_render_not_now_notes_the_design_declined_and_renders_nothing(conn, cfg, chordpro):

@@ -84,7 +84,7 @@ def test_the_file_never_asks(conn, cfg):
 
 
 @pytest.mark.parametrize("path, key, steps, args", [
-    ("/pages/redraw", REDRAW, redraw_steps(), ["render", "--redraw"]),
+    ("/pages/redraw", REDRAW, redraw_steps(), ["render", "--redraw", "--progress"]),
     ("/pages/not-now", NOT_NOW, not_now_steps(), ["render", "--not-now"]),
 ])
 def test_each_answer_queues_its_caracole_render(cfg, queue, path, key, steps, args):
@@ -194,3 +194,11 @@ def test_no_question_without_one(serve, cfg, conn, tmp_path):  # noqa: F811
     with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
         page.open(url)
         assert not page.wait("!document.getElementById('say-box').hidden", timeout=1)
+
+
+def test_redraws_job_shows_its_stage_from_the_commands_progress_lines(cfg, queue):
+    """The Journal's line of a Redraw: its one stage, ``redraw``, read from ``caracole render --redraw --progress``."""
+    app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
+    post(app, "/pages/redraw")
+    [job] = queue.snapshot()
+    assert [(s.name, s.label) for s in job.stages] == [("redraw", "Redrawing the sheets")]

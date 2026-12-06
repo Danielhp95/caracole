@@ -2,8 +2,8 @@
 (pages_design.py, docs/superpowers/specs/2026-12-04-sheet-design-version.md): the page asks at its foot while its data's
 ``server.redraw`` says so (library_page.py, library.js), and each answer queues a ``caracole render``.
 
-    POST /pages/redraw    Redraw: ``caracole render --redraw`` queued (``REDRAW``), every sheet's page drawn in this
-                          version's design, its progress in the Requests tab
+    POST /pages/redraw    Redraw: ``caracole render --redraw --progress`` queued (``REDRAW``), every sheet's page drawn in
+                          this version's design, how far it has got in the Journal ("Redrawing sheets · 3 of 40")
     POST /pages/not-now   Not now: ``caracole render --not-now`` queued (``NOT_NOW``), the version declined noted, the
                           pages left as they are
 
@@ -26,7 +26,7 @@ ROUTES = (
 
 def redraw_steps() -> list[tuple[str, tuple[str, ...]]]:
     """Redraw: every sheet's page in this version's design."""
-    return [("Redrawing the sheets", ("render", "--redraw"))]
+    return [("Redrawing the sheets", ("render", "--redraw", "--progress"))]
 
 
 def not_now_steps() -> list[tuple[str, tuple[str, ...]]]:
