@@ -1,8 +1,17 @@
 package io.github.danielhp95.caracole.core.ug.fetch
 
+import io.github.danielhp95.caracole.core.config.PhoneConfig
+import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
+import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.lookup.StageContext
+import io.github.danielhp95.caracole.core.lookup.StageEnd
+import io.github.danielhp95.caracole.core.lookup.sites.UgSheetStage
+import io.github.danielhp95.caracole.core.lookup.sites.UgStage
+import io.github.danielhp95.caracole.core.testing.FakeAsking
 import io.github.danielhp95.caracole.core.testing.Misses
+import io.github.danielhp95.caracole.core.testing.Scenarios
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.core.testing.replays.UgFetchReplay
 import io.github.danielhp95.caracole.core.ug.ArtistRoute
@@ -10,7 +19,9 @@ import io.github.danielhp95.caracole.core.ug.UgVersion
 import io.github.danielhp95.caracole.core.ug.internal.fetch.ArtistPages
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,8 +41,50 @@ class ArtistRouteTest {
 
     @Test fun everyRecordOfTheArtistRouteReplays() {
         val misses = Misses(UgFetchReplay.ARTIST)
-        UgFetchReplay.artist(misses)
+        UgFetchReplay.artist(misses) { DIRECTORY_ALONE !in it }  // those: the two tests below, until the phone reads it
         misses.assertNone()
+    }
+
+    /**
+     * EXPECTED TO FAIL, as pytest's `xfail(strict=True)`: green while the bug is here, red once it is fixed (then
+     * take `expected` off, and the filter of [everyRecordOfTheArtistRouteReplays]).
+     *
+     * The owner's report of 2026-12-05 (Daði Freyr, "found by the search, not fetched"): an artist whose UG page is a
+     * bare address only UG's artist directory names (`ug_directory`), every tab of theirs a bare id only that page
+     * lists. ug/fetch.py finds the page through ug/directory.py's `artist_page_for` (`_known_artist_page`,
+     * `artist_is_known`, since a74ddbb8c of 2026-11-17); the phone merges and searches the directory (def9c49d4) but
+     * `ArtistPages.knownArtistPage` and `ArtistRoute.artistIsKnown` never read it. So the phone asks UG nothing, keeps
+     * no sheet and marks the song checked ("UG has no sheet to keep", then "UG has no chords for it"), where Python
+     * reads `/artist/530789?filter=chords` and the tab it lists.
+     */
+    @Test(expected = AssertionError::class) fun anArtistWhosePageUgsDirectoryAloneNamesIsReadThere() {
+        val misses = Misses(UgFetchReplay.ARTIST)
+        UgFetchReplay.artist(misses) { DIRECTORY_ALONE in it }
+        misses.assertNone()
+    }
+
+    /** EXPECTED TO FAIL, as the test above: the lookup's two UG stages of the song a search's row picked, in the words
+     * the Journal shows. Today: "UG has no sheet to keep" and "no UG sheet", with no request. */
+    @Test(expected = AssertionError::class) fun theLookupOfASongOnlyItsArtistsPageListsSaysItsSheetCameFromUg() {
+        val record = UgFetchReplay.records(UgFetchReplay.ARTIST).single {
+            it.getValue("case").jsonPrimitive.content.startsWith("a matched song with no tab in the index")
+        }
+        val song = record.getValue("kw").jsonObject.getValue("song").jsonPrimitive.long
+        val ends = ArrayList<StageEnd>()
+        var asked = emptyList<String>()
+        Scenarios.replay(record, Misses("the stages' own answers, below")) { world ->
+            val asking = FakeAsking(world.clients)
+            for (stage in listOf(UgSheetStage, UgStage)) {
+                ends += stage.run(StageContext(world.db, Songs.byId(world.db, song)!!, Overrides.read(world.db),
+                                               PhoneConfig.DEFAULTS, LibraryStore(world.library), asking, world.now))
+            }
+            asked = world.transport.said
+            null
+        }
+        assertEquals(listOf("GET https://www.ultimate-guitar.com/artist/530789?filter=chords",
+                            "GET https://tabs.ultimate-guitar.com/tab/3756575") to
+                         listOf(StageEnd("done", "tab 3756575 from UG"), StageEnd("done", "sheet 3756575")),
+                     asked to ends)
     }
 
     @Test fun theVectorHoldsEveryWayTheArtistsPageAnswers() {
@@ -43,7 +96,7 @@ class ArtistRouteTest {
                              "the unfiltered page", "an artist page gone", "leading the next by 8",
                              "closer than 8", "you rejected", "doesn't list", "no chords in the index",
                              "UG blocks", "fails (500)", "won't parse: an error", "moves where robots.txt closes",
-                             "as it would teach", "led nowhere", "nothing names a page")) {
+                             "as it would teach", "led nowhere", "nothing names a page", DIRECTORY_ALONE)) {
             assertTrue("no record of $words", cases.any { words in it })
         }
         for (record in UgFetchReplay.records(UgFetchReplay.ARTIST)) assertTrue(record["noted"] is JsonObject)
@@ -111,6 +164,12 @@ class ArtistRouteTest {
                     db, song, Overrides(artistUrl = mapOf("soda-stereo" to "https://www.ultimate-guitar.com/artist/soda_stereo_2946"))))
             }
         }
+    }
+
+    private companion object {
+        /** tests/test_conformance_ug_fetch.py's `DIRECTORY_ALONE`: in the case of each record whose artist's page
+         * nothing but UG's artist directory names. */
+        const val DIRECTORY_ALONE = "UG's directory alone"
     }
 
     private fun song(artists: List<String>) = SongRow(

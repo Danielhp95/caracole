@@ -188,11 +188,12 @@ object UgFetchReplay : AreaReplay {
     /**
      * vectors/lookup/ug_artist.jsonl: each pass of a record, `process_song` of a song its artist's page settles, in
      * turn through one client; `artist_known` asked of the world before, the pages the phone noted, and
-     * `paste_problem` after.
+     * `paste_problem` after. [cases]: the records replayed, by their case (every one by default).
      */
-    fun artist(misses: Misses) {
+    fun artist(misses: Misses, cases: (String) -> Boolean = { true }) {
         for (record in records(ARTIST)) {
             val case = record.getValue("case").jsonPrimitive.content
+            if (!cases(case)) continue
             val kw = record.getValue("kw").jsonObject
             val song = kw.getValue("song").jsonPrimitive.long
             Scenarios.replay(record, misses) { world ->
