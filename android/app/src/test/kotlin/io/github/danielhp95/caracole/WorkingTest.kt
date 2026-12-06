@@ -369,7 +369,8 @@ class WorkingTest {
         val sync = CompletableDeferred<Unit>()
         submit("sync", "Sync with Daniel's library", sync)
         waitFor("the line") { working.line.value?.title == "Syncing with Daniel's library" }
-        assertEquals(1, starts.get())
+        // The line is said just before the service is started (Working's loop): wait for the start, never read it at once.
+        waitFor("the service's start") { starts.get() == 1 }
         sync.complete(Unit)
         waitFor("the line to go") { working.line.value == null }
 
@@ -385,7 +386,7 @@ class WorkingTest {
         val after = CompletableDeferred<Unit>()
         submit("sync", "Sync with Daniel's library", after)
         waitFor("the waiting sync's line") { working.line.value == Working.Shown("Waiting", "Sync with Daniel's library") }
-        assertEquals(2, starts.get())
+        waitFor("the service's second start") { starts.get() == 2 }
         merge.complete(Unit)
         waitFor("the sync to run") { working.line.value?.title == "Syncing with Daniel's library" }
         assertEquals(2, starts.get(), "started once for as long as it has a line")
