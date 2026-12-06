@@ -1770,6 +1770,19 @@ def mixed_records(tmp: Path) -> list[dict[str, Any]]:
                           own | lists_of[DADI_TABS_LIST] | dict([dadi_page(3756580)])))
     finally:
         w.close()
+    w = dadi_world(tmp, "mixed-tab-cut-short", "Somebody Else Now", "somebody-else-now", named=False,
+                   lists=(DADI_LIST, DADI_TABS_LIST))
+    try:
+        from caracole.ug.artist import artist_page_url
+
+        own = slugged(w, 3756599, "Somebody Else Now", "somebody-else-now", "chords")
+        tabs = {f"GET {artist_page_url(DADI_URL, kind='tabs', page=n)}": ok(make_artist_page_html(
+            DADI_ID, DADI, [dadi_listed(4420000 + n, f"Song {n}", kind="Tabs")], page=n, pages=5,
+            path=f"/artist/{DADI_ID}", types=["Chords", "Tabs"])) for n in (1, 2, 3)}
+        made.append(route(w, "a picked song the index holds chords of, its tabs list cut short by the pages a kind may "
+                             "read: the sheet kept, the song left dirty", [REST], own | tabs))
+    finally:
+        w.close()
     w = dadi_world(tmp, "mixed-ukulele", "Whole Again", "whole-again", named=False,
                    lists=(DADI_LIST, DADI_UKULELE_LIST))
     try:
@@ -2066,7 +2079,8 @@ def test_the_stages_words_cover_every_answer_of_ug_ready(made):
 
 def test_a_song_found_on_its_artists_page_is_matched_there(made):
     found = [r for r in _records(made[ARTIST_ROUTE])
-             if "out" in r and r["out"]["result"][-1]["settled"] and not r["out"]["result"][-1]["artist_page"]]
+             if "out" in r and r["out"]["result"][-1]["settled"] and not r["out"]["result"][-1]["artist_page"]
+             and "tabs list cut short" not in r["case"]]  # the sheet kept, the song left as it was for the tab
     assert len(found) >= 6
     for r in found:
         song = r["out"]["rows"]["songs"][0]
