@@ -942,13 +942,20 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      * after either way. Each site given is counted on the computer (`GET /api/sync/indexes`) before the push and after
      * its merge, for the report and the stamps; a computer that can't count them (one older than the app) gives no
      * count, the report none, and no stamp is moved.
+     *
+     * The count comes first, once a page is noted, and names the sites the computer has an index of: a site's pages go
+     * only to a computer that names it ([given]), since one older than the site's crossing refuses the whole file for
+     * its tables (index_transfer.check_pages). Its pages noted are then forgotten with the rest once the push is done:
+     * that computer reads its own.
      */
     private suspend fun pushReads(client: PeerClient, computer: String, token: String, done: Done): String? {
+        if (io { database.read { db -> sendable(Reads.since(db, computer)).isEmpty() } }) return null
+        val before = io { counts(client) }
         val file = File(cache(), "reads-${KeptById.newId()}.sqlite")
         try {
             val noted = io {
                 database.write { db ->
-                    val pages = sendable(Reads.since(db, computer))
+                    val pages = given(sendable(Reads.since(db, computer)), before)
                     if (pages.isEmpty()) return@write null
                     val read = pages.mapValues { (site, named) ->
                         named.mapNotNull { db.kvGet("${Reads.READ}$site:$it") }.maxWithOrNull(Py.CODE_POINT_ORDER)
@@ -960,7 +967,6 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
             } ?: return null
             val (pages, upTo, read) = noted
             val them = if (pages.values.sumOf { it.size } == 1) "it" else "them"
-            val before = io { counts(client) }
             val job = io { client.pushIndex(token, file) }
             val ended = Give.text(awaitJob(client, job, "merged $them")["state"])
             if (ended != "done") {
@@ -1197,6 +1203,12 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         /** Those of Reads' [pages] an export holds (IndexExport.PAGES' sites): a note of another site's, which no
          * site lane makes, never stops the rest from going. */
         private fun sendable(pages: Map<String, List<String>>) = pages.filterKeys { it in IndexExport.PAGES }
+
+        /** The sites a computer whose count ([counted], `GET /api/sync/indexes`) is known may be given pages of: those
+         * it names; with no count (a computer older than the count, and so than [IndexExport.CROSSED_LATER]'s sites),
+         * every site but those. */
+        internal fun given(pages: Map<String, List<String>>, counted: Map<String, IndexCount>?) =
+            pages.filterKeys { site -> counted?.containsKey(site) ?: (site !in IndexExport.CROSSED_LATER) }
 
         /**
          * The computer's sites the index stage takes, in caracole's order, and those its comparison says are newer

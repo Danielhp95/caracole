@@ -104,6 +104,21 @@ functions = [
     "sitemap_child", "parse_forum_page", "_thread_link",
 ]
 
+[[computer_only]]
+module = "ireal_index.py"
+why = "iReal Pro's forum's sitemaps, its playlist forums and its playlists, read by the computer's nightly pass and caracole ireal --index alone: a phone has its index from a sync or the published catalogues"
+functions = [
+    "playlist_pass", "playlist_pass.<locals>.sitemap_read", "playlist_pass.<locals>.step",
+    "playlist_pass.<locals>.read", "_read_forum", "_forums_due", "_due",
+]
+
+[[computer_only]]
+module = "ireal_index.py"
+why = "a thread page a lookup reads into the index: the phone's lookup has no iReal Pro stage yet (the lookup lane's, which ports it)"
+functions = [
+    "read_thread",
+]
+
 [unreachable."ug/fetch.py"]
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
@@ -198,3 +213,27 @@ elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that
 # Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
+
+# search.py joined the measured modules with iReal Pro's rows on the phone (search_ireal, search_ireal_threads and
+# what they call run whole): these lines of its other functions were never measured before, a debt to sweep.
+[not_yet_swept."search.py"]
+"_Vocabulary.among" = 3
+_cut = 1
+_forms_readings = 1
+_gtptabs_titled = 1
+_harp_named = 1
+_harptabs_suggestions = 1
+_json_names = 2
+_known_song = 2
+_lacuerda_suggestions = 1
+_listed_names = 2
+_listed_rows = 1
+_names_from_path = 1
+_part_leads = 1
+_scored_rows = 1
+_title_suggestion = 2
+_ug_titled = 2
+_vocabulary = 1
+bare_id_hint = 3
+did_you_mean = 2
+lacuerda_unlisted = 1

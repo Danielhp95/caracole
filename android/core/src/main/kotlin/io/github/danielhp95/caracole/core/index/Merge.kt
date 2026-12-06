@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.json.CanonicalError
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.sites.IRealIndex
 import io.github.danielhp95.caracole.core.sites.SiteKeys
 import io.github.danielhp95.caracole.core.ug.ArtistTabs
 import io.github.danielhp95.caracole.core.ug.UgDirectory
@@ -40,6 +41,8 @@ internal object Merge {
     const val HARP_ROW_KEYS = "harptabs:index:keys"
     const val HARP_SONG_KEYS = "harptabs:artists:keys"
     const val GAME_TITLE_KEYS = "gametabs:games:keys"
+    const val IREAL_CHART_KEYS = IRealIndex.KEYS_KEY
+    const val IREAL_FORUMS = IRealIndex.FORUMS_KEY
 
     /** lacuerda_index.SEARCH_PAGE: the page of the rows LaCuerda's search answered. */
     private const val LC_SEARCH_PAGE = "busca.php"
@@ -157,6 +160,7 @@ internal object Merge {
             "gtptabs", "musescore" -> sitemaps(db, plan, name, "${name}_index")
             "harptabs" -> planHarptabs(db, plan)
             "gametabs" -> planGametabs(db, plan)
+            "ireal" -> planIreal(db, plan)
             else -> error("no site $name")
         }
         return plan
@@ -251,6 +255,23 @@ internal object Merge {
         val sitemapActions = plan.actions.size
         pages(db, plan, "game page", "gametabs_games", "gametabs_game_tabs", "page")
         if (plan.actions.size > sitemapActions) keysAgain(db, plan, GAME_TITLE_KEYS)
+    }
+
+    /** _plan_ireal: its sitemaps as a site_index.py site's; each thread page the file read later with its charts, their
+     * keys made again whole after where the file's were made otherwise; each playlist forum's page the file read later
+     * (kv `ireal:forums`, by its `read_at`), never back. */
+    private fun planIreal(db: Db, plan: Plan) {
+        sitemaps(db, plan, "ireal", "ireal_index")
+        val sitemapActions = plan.actions.size
+        pages(db, plan, "thread page", "ireal_threads", "ireal_charts", "page")
+        if (plan.actions.size > sitemapActions) keysAgain(db, plan, IREAL_CHART_KEYS)
+        val read = plan.newerRecords(db, IREAL_FORUMS, "read_at")
+        if (read.isNotEmpty()) {
+            val merged = LinkedHashMap(records(db, "main", IREAL_FORUMS))
+            val theirs = records(db, THEIRS, IREAL_FORUMS)
+            for (name in read) merged[name] = theirs.getValue(name)
+            plan.kv[IREAL_FORUMS] = PyJson.dumps(pyLoaded(JsonObject(merged)))  // json.dumps, ensure_ascii=False
+        }
     }
 
     private fun planLacuerda(db: Db, plan: Plan) {
@@ -495,6 +516,7 @@ internal object Merge {
             "lacuerda" -> LaCuerda.ensureCurrentKeys(db)
             "harptabs" -> SiteKeys.harptabsEnsureCurrentKeys(db)
             "gametabs" -> SiteKeys.gametabsEnsureCurrentKeys(db)
+            "ireal" -> IRealIndex.ensureCurrentKeys(db)
         }
     }
 

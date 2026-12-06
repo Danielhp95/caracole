@@ -7,7 +7,9 @@ freshly migrated caracole database holds once each site's index has made its key
 (``index_transfer._current_keys`` of every site, as a merge runs it after taking a site): the keys records
 (``ug:artist_tabs:keys``, ``ug:directory:keys``, ``lacuerda:index:keys``, ``harptabs:index:keys``, ``harptabs:artists:keys``,
 ``gametabs:games:keys``), by key. ``IndexTransfer.seedFresh`` puts them in a new phone database, so that its first
-merge of an export this caracole made finds the keys records the export holds and re-keys nothing.
+merge of an export this caracole made finds the keys records the export holds and re-keys nothing. iReal Pro's forum's
+(``ireal:charts:keys``) is none of them: ireal_index.py writes it only once its index holds a chart, so a new
+phone's first merge of the forum's charts makes their keys again whole (``fresh-after``'s ``STALE`` chart re-keyed).
 
 **Fixtures** (``vectors/index/fixtures/<name>.jsonl``, helpers.corpus's format), each built with caracole's own
 writers (test_index_transfer.py's: the indexes' own stores, at the times below), every stamp caracole writes as now
@@ -105,6 +107,8 @@ from caracole import (
     gtptabs_fetch,
     harptabs_fetch,
     index_transfer,
+    ireal_fetch,
+    ireal_index,
     lacuerda_index,
     musescore_fetch,
     site_index,
@@ -128,6 +132,11 @@ PHONE_SOURCE = "/data/user/0/io.github.danielhp95.caracole/files/state/caracole.
 SONG_DONGYE = "https://www.ultimate-guitar.com/artist/634073"
 SODA = "https://www.ultimate-guitar.com/artist/soda-stereo_1186"
 GTP = "https://gtptabs.com/tabs/"
+IREAL = "https://forums.irealpro.com/"
+GROOVE = "threads/groove-merchant-thad-jones.9518/"
+MISTY = "threads/misty-erroll-garner.10/"
+STANDARDS = "threads/jazz-1460-standards.12753/"
+BOSSA = "threads/blue-bossa-kenny-dorham.77/"
 
 
 def _stamp(at: datetime) -> str:
@@ -182,6 +191,14 @@ def computer(conn: sqlite3.Connection) -> None:
     tt.game_page(conn, "tabs/actraiser", ["Fillmore", "Bloodpool"], LATE)
     tt.game_page(conn, "tabs/hollow-knight", ["Greenpath"], EARLY)
     db.kv_set(conn, gametabs_fetch.SITE.complete_key, _stamp(LATE))
+    # iReal Pro's forum: its sitemap, a song's thread read late, the curated playlist early, its forum's page late.
+    tt.sitemap(conn, ireal_fetch.SITE, "sitemap-1", [f"{IREAL}{GROOVE}", f"{IREAL}{MISTY}", f"{IREAL}{STANDARDS}"],
+               LATE)
+    db.kv_set(conn, ireal_fetch.SITE.complete_key, _stamp(LATE))
+    tt.ireal_page(conn, GROOVE, ["Groove Merchant", "A Child Is Born"], LATE)
+    tt.ireal_page(conn, STANDARDS, ["Misty", "Girl From Ipanema, The"], EARLY, composer="Garner Erroll")
+    tt.ireal_forum(conn, "forums/jazz.6/", [STANDARDS], LATE)
+    ireal_index.store_gone(conn, "threads/gone-tune.99/", LATE)  # a thread that answered 404: no title, no chart
     # A record a merge reads as Python's json.loads reads it, and writes back as json.dumps writes it.
     records = json.loads(db.kv_get(conn, gtptabs_fetch.SITE.sitemaps_key))
     text = json.dumps(records, ensure_ascii=False)[:-1]
@@ -196,6 +213,7 @@ def computer(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE harptabs_index SET key = ? WHERE path = 'tab/26/can-t-help-falling'", (STALE,))
     conn.execute("UPDATE harptabs_artist_tabs SET song_key = ? WHERE title = 'Honesty'", (STALE,))
     conn.execute("UPDATE gametabs_game_tabs SET title_key = ? WHERE title = 'Bloodpool'", (STALE,))
+    conn.execute("UPDATE ireal_charts SET title_key = ? WHERE title = 'A Child Is Born'", (STALE,))
 
 
 NIGHT = NOW + timedelta(hours=15)  # one more night's reads on the computer, after full's export
@@ -218,6 +236,8 @@ def night(conn: sqlite3.Connection) -> None:
     tt.artist_tab(conn, SODA, 3002, "Persiana Americana", NIGHT)
     tt.directory_page(conn, "t", 1, 9, [(90, "Toto", "toto", 301)], NIGHT)
     tt.harp_page(conn, "artist/1178/billy-joel", ["Piano Man", "Honesty", "Vienna"], NIGHT)
+    tt.ireal_page(conn, GROOVE, ["Groove Merchant", "A Child Is Born", "Groove Merchant (2)"], NIGHT)
+    tt.ireal_forum(conn, "forums/jazz.6/", [STANDARDS, BOSSA], NIGHT)
 
 
 def _patch_lying(c: sqlite3.Connection) -> None:
@@ -291,6 +311,14 @@ def phone(conn: sqlite3.Connection) -> None:
     tt.game_page(conn, "tabs/actraiser", ["Fillmore"], MID)
     tt.game_page(conn, "tabs/hollow-knight", ["Greenpath", "Dirtmouth"], LATE)
     db.kv_set(conn, gametabs_fetch.SITE.complete_key, _stamp(LATE))
+    # iReal Pro's forum: its sitemap read before (taken), Thad Jones's thread before (taken), the curated playlist
+    # after (kept), a thread its own lookup read; a forum's page the computer never read.
+    tt.sitemap(conn, ireal_fetch.SITE, "sitemap-1", [f"{IREAL}{GROOVE}"], MID)
+    tt.ireal_page(conn, GROOVE, ["Groove Merchant"], MID)
+    tt.ireal_page(conn, STANDARDS, ["Misty", "Girl From Ipanema, The", "Autumn Leaves"], LATE + timedelta(days=1),
+                  composer="Garner Erroll")
+    tt.ireal_page(conn, BOSSA, ["Blue Bossa"], MID, composer="Dorham Kenny")
+    tt.ireal_forum(conn, "forums/gypsy.9/", [], MID)
     # Songs: new tabs of theirs mark the matched and the pinned to fetch again, never one in review or ignored.
     for artist, title, decision, keys, ignored in (
             ("Oasis", "Wonderwall", "accept", ("oasis", "wonderwall"), False),
@@ -319,7 +347,8 @@ def reads(conn: sqlite3.Connection) -> None:
             ("lacuerda", "estopa/", "2026-11-02T10:00:01Z"),
             ("lacuerda", lacuerda_index.SEARCH_PAGE, "2026-11-02T10:00:02Z"),
             ("harptabs", "artist/1178/billy-joel", "2026-11-02T10:00:03Z"),
-            ("harptabs", "artist/50/the-beatles", pushed)):  # at the last push: sent with it
+            ("harptabs", "artist/50/the-beatles", pushed),  # at the last push: sent with it
+            ("ireal", BOSSA, "2026-11-02T10:00:04Z")):
         db.kv_set(conn, f"{READ}{site}:{page}", at)
     db.kv_set(conn, PUSHED + PEER, pushed)
     db.kv_set(conn, PUSHED + AHEAD, "2099-01-01T00:00:00Z")
@@ -373,6 +402,9 @@ def newest_stamps(conn: sqlite3.Connection) -> None:
     conn.execute("INSERT INTO gametabs_games (path, game, name, tabs, read_at) "
                  "VALUES ('tabs/a', 'a', 'A', 0, '2026-10-22T24:00:00')")
     db.kv_set(conn, gametabs_fetch.SITE.complete_key, "2026-10-22T23:59:59.999999")
+    conn.execute("INSERT INTO ireal_threads (path, thread, read_at) VALUES ('threads/a.1/', 1, 'garbage')")
+    db.kv_set_json(conn, ireal_index.FORUMS_KEY, {"forums/a.1/": {"read_at": 5}, "forums/b.2/": "x",
+                                                  "forums/c.3/": {"read_at": "2026-10-21T01:00:00+01:00"}})
 
 
 def newest_overflow(conn: sqlite3.Connection) -> None:
@@ -430,6 +462,9 @@ def _newest_sources() -> dict[str, list[Any]]:
         "gametabs": [*site_index(gametabs_fetch.SITE),
                      _read_at("INSERT INTO gametabs_games (path, game, name, tabs, read_at) "
                               "VALUES ('tabs/a', 'a', 'A', 0, ?)")],
+        "ireal": [*site_index(ireal_fetch.SITE),
+                  _read_at("INSERT INTO ireal_threads (path, thread, read_at) VALUES ('threads/a.1/', 1, ?)"),
+                  _record(ireal_index.FORUMS_KEY, "read_at")],
     }
 
 
@@ -467,7 +502,7 @@ def _patch_records(c: sqlite3.Connection) -> None:
 def _patch_rekey(c: sqlite3.Connection) -> None:
     c.execute(f"UPDATE {index_transfer.META} SET value = '1' WHERE key = 'keys'")
     c.execute("UPDATE kv SET value = '1' WHERE key IN ('ug:artist_tabs:keys', 'ug:directory:keys', "
-              "'lacuerda:index:keys', 'harptabs:artists:keys', 'gametabs:games:keys')")
+              "'lacuerda:index:keys', 'harptabs:artists:keys', 'gametabs:games:keys', 'ireal:charts:keys')")
     c.execute("DELETE FROM kv WHERE key = 'harptabs:index:keys'")
 
 
@@ -895,7 +930,8 @@ def test_export_jsonl_is_what_index_transfer_export_makes_of_the_phones_reads(co
 def test_the_phones_export_holds_the_pages_noted_since_the_last_push_and_how_their_rows_are_keyed(corpus):
     by_name = {r["fixture"]["export"]: r for r in corpus.exports if "out" in r}
     assert by_name["reads-export"]["kw"]["pages"] == {
-        "harptabs": ["artist/1178/billy-joel"], "lacuerda": ["busca.php", "estopa/"], "ug": [SONG_DONGYE, GONE]}
+        "harptabs": ["artist/1178/billy-joel"], "ireal": [BOSSA], "lacuerda": ["busca.php", "estopa/"],
+        "ug": [SONG_DONGYE, GONE]}
     assert by_name["reads-all-export"]["kw"]["pages"]["harptabs"] == ["artist/1178/billy-joel",
                                                                        "artist/50/the-beatles"]
     assert by_name["reads-none-export"]["out"] == {"sites": [], "rows": {}}
@@ -903,7 +939,8 @@ def test_the_phones_export_holds_the_pages_noted_since_the_last_push_and_how_the
     tables = {r["table"] for r in rows if "table" in r}
     assert "ug_index" not in tables and "harptabs_index" not in tables  # made, but no sitemap's row
     assert {r["row"]["key"] for r in rows if r.get("table") == "kv"} == {
-        "ug:artist_tabs:keys", "lacuerda:index:keys", "harptabs:artists:keys"}
+        "ug:artist_tabs:keys", "lacuerda:index:keys", "harptabs:artists:keys", "ireal:charts:keys"}
+    assert {r["row"]["path"] for r in rows if r.get("table") == "ireal_threads"} == {BOSSA}
     assert {r["row"]["page"] for r in rows if r.get("table") == "ug_artist_tabs"} == {SONG_DONGYE}
     assert by_name["reads-export"]["out"]["rows"]["ug_artist_tabs"] == 2
     assert {m["note"] for m in corpus.exports if "err" in m} == {c[3] for c in EXPORT_CASES[-2:]}
@@ -1018,6 +1055,9 @@ def test_the_phone_merge_takes_what_was_read_later_and_marks_the_songs_new_tabs_
     assert taken["gtptabs"] == {"sitemap": 2} and taken["musescore"] == {"sitemap": 1}
     assert taken["harptabs"] == {"sitemap": 1, "artist page": 1} and taken["gametabs"] == {"sitemap": 1,
                                                                                             "game page": 1}
+    assert taken["ireal"] == {"sitemap": 1, "thread page": 2}  # Thad Jones's, and one gone since
+    ireal = next(s for s in merged["sites"] if s["site"] == "ireal")
+    assert ireal["records"] == ["sitemaps read whole", "its playlist forums"]
     songs = {r["row"]["title"]: r["row"] for r in read_fixture(corpus.texts["phone-after"]) if r.get("table") == "songs"}
     assert {t for t, s in songs.items() if s["ug_dirty"]} == {"Wonderwall", "Creep"}
     assert songs["Creep"]["updated_at"] == _stamp(NOW) and songs["Song 2"]["updated_at"] == BUILT

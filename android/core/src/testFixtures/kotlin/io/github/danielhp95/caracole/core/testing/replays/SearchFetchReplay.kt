@@ -14,15 +14,17 @@ import kotlinx.serialization.json.jsonPrimitive
  * LaCuerda's index and search, harptabs.com's artist pages, gametabs.net's sitemaps and game pages, gtptabs.com),
  * its lookup the fields the library page posts for that row's Fetch (`posted`, `kw.request`). Each is replayed as
  * [LookupScenariosReplay] replays get.jsonl's ([LookupScenariosReplay.LOOK_UP], the same world and comparisons), but
- * the computer's alone ([COMPUTER_ONLY], each record's `computer_only` saying why: iReal Pro's forum, which the phone
- * has none of), passed over by name.
+ * the lookups that are the computer's alone ([COMPUTER_ONLY], each record's `computer_only` saying why: iReal Pro's
+ * forum, for which the phone's lookup has no stage yet), passed over by name. Their search's rows are the phone's
+ * all the same: SearchFetchRowsTest asks every record's query of the phone's `/api/search`, these too.
  */
 object SearchFetchReplay : AreaReplay {
     override val area = "search-fetch"
 
     const val LOOKUPS = "search-fetch/lookups.jsonl"
 
-    /** The records the phone passes over, by case: the phone has no iReal Pro (its index never crosses). */
+    /** The records whose lookup the phone passes over, by case: its lookup has no iReal Pro stage yet (the lookup
+     * lane's to port, which then empties this); their rows are replayed (SearchFetchRowsTest). */
     val COMPUTER_ONLY: Set<String> = setOf(
         "a chart of an iReal Pro thread caracole read: kept as the sheet",
         "an iReal Pro thread its sitemaps name, never read, by an artist caracole knows: the thread read, its chart " +

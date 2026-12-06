@@ -19,6 +19,8 @@ import io.github.danielhp95.caracole.core.search.Search
 import io.github.danielhp95.caracole.core.search.SearchLimits
 import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SiteHit
+import io.github.danielhp95.caracole.core.search.ThreadHit
+import io.github.danielhp95.caracole.core.sites.IRealSearch
 import io.github.danielhp95.caracole.core.search.Suggest
 import io.github.danielhp95.caracole.core.search.Suggestion
 import io.github.danielhp95.caracole.core.sites.SiteSearch
@@ -52,6 +54,7 @@ internal class IndexAnswers(
     val unseen: JsonObject?, val gtptabs: List<SiteHit>, val musescore: List<SiteHit>,
     val harpArtists: List<SiteArtist>, val harptabs: List<SiteHit>, val lcArtists: List<SiteArtist>,
     val lacuerda: List<SiteHit>, val gametabs: List<SiteHit>, val directory: List<DirectoryHit> = emptyList(),
+    val ireal: List<SiteHit> = emptyList(), val irealThreads: List<ThreadHit> = emptyList(),
 ) {
     @Volatile var close: List<Suggestion>? = null
 }
@@ -137,6 +140,11 @@ internal class Found(
         check()
         val gate = if (searchesLacuerda && !link) lacuerdaSearchGate(q, kept, mine) else null
         check()
+        // iReal Pro's forum's charts, the composer as the artist, then its threads known by their names alone (`read`
+        // false), once its index holds anything (never before: no member, as its mark among looked)
+        val ireal = if (Looked.irealRead(db)) obj("ireal" to rows.gtptabs(kept.ireal, page = true) +
+                                                      rows.irealThreads(kept.irealThreads)) else obj()
+        check()
         return obj(
             "query" to q, "library" to library, "index" to hits, "artists" to artists, "lead" to lead,
             "best" to best(answer.best), "hint" to (if (link) null else kept.hint), "progression" to progression,
@@ -148,7 +156,7 @@ internal class Found(
             "lacuerda_leads" to leads, "lacuerda_search" to gate, "youtube" to youtube, "suggest" to suggest,
             "skipped" to skipped.map { it.json() }, "partial" to partial.map { it.json() },
             "looked" to looked.looked(skipped, partial),
-        )
+        ) with ireal
     }
 
     /** search_routes._progression: the progression the query types or names (Progressions.read), as the answer's
@@ -234,8 +242,12 @@ internal class Found(
         check()
         val gametabs = if ("gametabs" in enabled) SiteSearch.searchGametabs(db, q, SITE_HITS) else emptyList()
         check()
+        val ireal = if ("ireal" in enabled) IRealSearch.searchIreal(db, q, SITE_HITS) else emptyList()
+        check()
+        val threads = if ("ireal" in enabled) IRealSearch.searchIrealThreads(db, q, charts = ireal) else emptyList()
+        check()
         return IndexAnswers(ug.found, ug.index, ug.artists, hint, unseen, gtptabs, musescore, harpArtists, harptabs,
-                            lcArtists, lacuerda, gametabs, directory).also { answers.put(q, it, since) }
+                            lcArtists, lacuerda, gametabs, directory, ireal, threads).also { answers.put(q, it, since) }
     }
 
     private class UgHits(val found: IndexFound, val index: List<JsonObject>, val artists: List<JsonObject>,

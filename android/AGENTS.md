@@ -16,7 +16,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
   - `search/`, `ug/`, `sites/`, `lacuerda/`: search.py, ug/key_search.py, ug/artist_tabs.py, lacuerda_index.py and
-    the other sites' search; `ireal/`: ireal.py's chart reader and thread pages; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
+    the other sites' search (iReal Pro's forum's: `IRealSearch`, `IRealIndex`, and its names in
+    `sites/internal/ireal/IRealNames`, which the chart reader's `core.ireal` replaces where they meet); `ireal/`: ireal.py's chart reader and thread pages; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
     tables alone, read in its `sqlite_master` before any table, `trusted_schema` off while attached, kv's columns
     checked; its `progress`, `MergeProgress`, index_transfer.merge's events one for one: `planning`, each site, each
     action, `tab` after each `UG_CHUNK` of UG's sitemap rows, by `tab_id` range in one statement's order, and the
@@ -1169,7 +1170,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`GET /api/sync/indexes`) that those pages alone explain (`SyncEngine.explained`: a time no later than the newest
   page pushed of it, the computer's stamp just before the push one the phone held) goes into kv `sync:index:<computer
   id>`, so the next sync downloads no site's whole index for the phone's own pages; a stamp later than them, or one the
-  phone lacked before the push (its download failed), is the computer's own reading, which the next sync takes.
+  phone lacked before the push (its download failed), is the computer's own reading, which the next sync takes. A
+  site's pages go only to a computer whose count names the site (`SyncEngine.given`, the count asked before the export,
+  once a page is noted; a computer that can't count, none of `IndexExport.CROSSED_LATER`'s, iReal Pro's forum): an
+  older one's `check_pages` refuses a file holding tables it doesn't know. Those pages' notes are forgotten with the
+  rest: that computer reads its own.
+- **iReal Pro's forum** (2026-12, docs/superpowers/specs/2026-12-06-ireal-pro-on-the-phone.md): its index crosses as
+  every site's (`Sites`' `ireal`: `ireal_index` by sitemap, `ireal_threads` and `ireal_charts` by `read_at`, kv
+  `ireal:sitemaps`, `ireal:index:complete_at`, `ireal:charts:keys`, `ireal:forums` each forum by its `read_at`;
+  `IndexExport.PAGES`' `ireal`), its charts' keys made current after a merge (core.sites' `IRealIndex`, whole on a
+  new phone's first merge: no `fresh_kv.json` record of it). A phone of 1.0.1 merges a file that lists it as a site it
+  doesn't know (its other sites taken, the catalogues job saying it holds one this version doesn't read); this phone
+  merges an older computer's file, which lists none, taking nothing of it (OldAndNewTest).
 - **`apply(c, choices, prefer, parts, conflicts)`**: only the differences of `parts` are taken, given or left
   (`Scope.inScope`: a part left out is never read as a removal, a song a songbook lists comes along with the
   songbooks); Library unticked skips the mirror stage, Site indexes unticked the index stage, each saying so. No stage

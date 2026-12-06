@@ -617,7 +617,8 @@ def test_an_index_file_is_merged_and_records_no_agreement(libraries, tmp_path):
         ("running", ""), ("running", "Comparing with this database's catalogues"),
         ("running", "Backing up the database first"), ("running", "Ultimate Guitar"), ("running", "LaCuerda"),
         ("running", "gtptabs.com"), ("running", "gtptabs.com · 1 sitemap"), ("running", "MuseScore"),
-        ("running", "harptabs.com"), ("running", "gametabs.net"), ("done", "1 catalogue merged")]
+        ("running", "harptabs.com"), ("running", "gametabs.net"), ("running", "iReal Pro's forum"),
+        ("done", "1 catalogue merged")]
     [report] = [e["report"] for e in events(out.output) if e.get("event") == "report"]
     assert report["with"] == {"name": "i.sqlite", "kind": "file", "address": None}
     assert report["parts"] == ["indexes"] and [i["site"] for i in report["indexes"]] == ["gtptabs"]

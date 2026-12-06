@@ -116,6 +116,21 @@ data class SiteHit(
     )
 }
 
+/**
+ * search.ThreadHit: a thread of iReal Pro's forum its sitemaps name and caracole never read, whose name holds the
+ * query's words (IRealSearch.searchIrealThreads): a possible match, named from its [slug]; [artist] "" for a title
+ * alone; [page] its path; [score] 100 for a slug that begins with the query, else search.THREAD_ELSEWHERE.
+ */
+data class ThreadHit(
+    val title: String, val artist: String, val url: String, val page: String, val slug: String, val score: Double,
+    val artistKey: String = "", val titleKey: String = "", val via: String = "title", val source: String = "ireal",
+) {
+    fun toJson(): JsonObject = obj(
+        "title" to title, "artist" to artist, "url" to url, "page" to page, "slug" to slug, "score" to score,
+        "artist_key" to artistKey, "title_key" to titleKey, "via" to via, "source" to source,
+    )
+}
+
 /** An artist of another site's index. */
 data class SiteArtist(
     val source: String, val artist: String, val slug: String, val url: String, val score: Double,

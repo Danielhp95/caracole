@@ -675,6 +675,18 @@
 {"args":[["christopher","larkin"]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":["%christopher%","%larkin%"]}
 {"args":[["christopher","larkin"]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":null,"fn":"caracole.search._queries","kw":{},"out":[{"compact":"christopherlarkin","runs":[],"text":"christopher larkin"}]}
+{"args":["misty"],"fixture":null,"fn":"caracole.search._forms","kw":{},"out":["misty"]}
+{"args":[["misty"]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":["%misty%"]}
+{"args":[["misty"]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}
+{"args":["misty"],"fixture":null,"fn":"caracole.search._queries","kw":{},"out":[{"compact":"misty","runs":[],"text":"misty"}]}
+{"args":["groove merchant"],"fixture":null,"fn":"caracole.search._forms","kw":{},"out":["groove merchant"]}
+{"args":[["groove","merchant"]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":["%merchant%","%groove%"]}
+{"args":[["groove","merchant"]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":null,"fn":"caracole.search._queries","kw":{},"out":[{"compact":"groovemerchant","runs":[],"text":"groove merchant"}]}
+{"args":["girl from ipanema"],"fixture":null,"fn":"caracole.search._forms","kw":{},"out":["girl from ipanema"]}
+{"args":[["girl","from","ipanema"]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":["%ipanema%","%girl%"]}
+{"args":[["girl","from","ipanema"]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":null,"fn":"caracole.search._queries","kw":{},"out":[{"compact":"girlfromipanema","runs":[],"text":"girl from ipanema"}]}
 {"args":["como camaron"],"fixture":null,"fn":"caracole.search._forms","kw":{},"out":["como camaron"]}
 {"args":[["como","camaron"]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":["%camaron%","%como%"]}
 {"args":[["como","camaron"]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}
@@ -1611,7 +1623,7 @@
 {"args":[["%und%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%radiohead%","%creep%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["radiohead","creep",1]]}
 {"args":[["%radiohead%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["radiohead","creep",1]]}
-{"args":[["%your%","%song%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["elton-john","your-song",1]]}
+{"args":[["%your%","%song%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["elton-john","your-song",1],["montgomery","a-song",1]]}
 {"args":[["%yesterday%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%wonderwall%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["oasis","wonderwall",1]]}
 {"args":[["%wonderwall%","%oasis%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["oasis","live-forever",1],["oasis","wonderwall",1]]}
@@ -1641,6 +1653,9 @@
 {"args":[["%forever%","%live%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["forever","young",1],["oasis","live-forever",1]]}
 {"args":[["%hollow%","%knight%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%christopher%","%larkin%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
+{"args":[["%misty%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["tim-hardin","misty-roses",1]]}
+{"args":[["%merchant%","%groove%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[["jerome-richardson","groove-merchant",1]]}
+{"args":[["%ipanema%","%girl%"]],"fixture":"sites","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%ab%"]],"fixture":"lacuerda","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%zz%"]],"fixture":"lacuerda","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}
 {"args":[["%zzzz%","%qqqq%"]],"fixture":"lacuerda","fn":"caracole.ug.key_search.rows_like","kw":{},"out":[]}

@@ -18,6 +18,8 @@ internal object Sites {
              sitemaps("harptabs") + listOf(Merge.HARP_ROW_KEYS, Merge.HARP_SONG_KEYS)),
         Site("gametabs", "gametabs.net", listOf("gametabs_index", "gametabs_games", "gametabs_game_tabs"),
              sitemaps("gametabs") + Merge.GAME_TITLE_KEYS),
+        Site("ireal", "iReal Pro's forum", listOf("ireal_index", "ireal_threads", "ireal_charts"),
+             sitemaps("ireal") + listOf(Merge.IREAL_CHART_KEYS, Merge.IREAL_FORUMS)),
     )
 
     fun named(name: String): Site? = ALL.firstOrNull { it.name == name }

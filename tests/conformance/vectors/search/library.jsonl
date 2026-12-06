@@ -691,6 +691,12 @@
 {"args":["hollow knight"],"fixture":"sites","fn":"caracole.search.search_removed","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_library","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_removed","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_library","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_removed","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_library","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_removed","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_library","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_removed","kw":{},"out":[]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_library","kw":{"limit":1},"out":[{"score":100.0,"song":"radiohead/creep","via":"title"}]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_library","kw":{"limit":5,"reading":"title"},"out":[{"score":100.0,"song":"radiohead/creep","via":"title"}]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_library","kw":{"reading":"artist"},"out":[]}

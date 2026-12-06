@@ -15,7 +15,8 @@ with the phone's tables, its library, an offline Ultimate Guitar index and whate
 - the lookup those fields ask for (``kw.request``, as search_routes.py ``lookup_request`` hands them to ``caracole
   get``), recorded as test_conformance_lookup_scenarios.py records ``caracole get`` (``World.record``: the same
   ``fixture``, ``kw``, ``now``, ``cache``, ``answers``, ``leaves_out`` and ``out``, in the phone's words);
-- ``computer_only``, for a record the phone passes over, why (iReal Pro's forum: the phone has none).
+- ``computer_only``, for a record whose lookup the phone passes over, why (iReal Pro's forum: the phone's lookup has
+  no stage for it yet); its search's rows the phone gives all the same (SearchFetchRowsTest).
 
 **The property, every record** (``reached``): the lookup asked the row's site at the row's address or its artist's
 page, and kept what the row counted (a sheet for "chords n" or "ukulele n", a tab for "tabs n", LaCuerda's sheet, a
@@ -130,7 +131,8 @@ NOT_ROWS: dict[str, str] = {
 MIXED = ("a song the index lists with chords alone, a text tab of it at a bare id on its artist's page: the sheet, "
          "then the artist's tabs list and the tab")
 SHORT: dict[str, tuple[str, str]] = {}
-COMPUTER_ONLY = "the phone has no iReal Pro: its index never crosses (index_transfer.SITES), its search lists none"
+COMPUTER_ONLY = ("the phone's lookup has no iReal Pro stage yet: its search's rows are the phone's too "
+                 "(SearchFetchRowsTest), the lookup from them the computer's alone")
 
 
 # --- a record -------------------------------------------------------------------------------------------------

@@ -1265,6 +1265,18 @@
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.suggest_titles","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{"sites":"api"},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.suggest_titles","kw":{},"out":[{"artist":"Tim Hardin","hits":[{"artist":"Tim Hardin","artist_key":"tim-hardin","counts":{"chords":1},"labels":[],"page":"","rating":null,"score":100.0,"song_key":"misty-roses","title":"Misty Roses","url":"https://tabs.ultimate-guitar.com/tab/tim-hardin/misty-roses-chords-10","via":"title","votes":0}],"key":"tim-hardin","score":100.0,"songs":1,"source":"ug","title":"Misty Roses"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{"sites":"api"},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.suggest_titles","kw":{},"out":[{"artist":"Jerome Richardson","hits":[{"artist":"Jerome Richardson","artist_key":"jerome-richardson","counts":{"chords":1},"labels":[],"page":"","rating":null,"score":100.0,"song_key":"groove-merchant","title":"Groove Merchant","url":"https://tabs.ultimate-guitar.com/tab/jerome-richardson/groove-merchant-chords-9","via":"title","votes":0}],"key":"jerome-richardson","score":100.0,"songs":1,"source":"ug","title":"Groove Merchant"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{"sites":"api"},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.suggest_titles","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.suggestions","kw":{"sites":"api"},"out":[]}
 {"args":["sabinna"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{"limit":1},"out":[]}
 {"args":["sabinna"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{"lacuerda":false},"out":[]}
 {"args":["sabinna"],"fixture":"sites","fn":"caracole.search.suggest_artists","kw":{"harptabs":false},"out":[]}

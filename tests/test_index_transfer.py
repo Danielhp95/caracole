@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import closing
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,6 +27,8 @@ from caracole import (
     gtptabs_fetch,
     harptabs_fetch,
     harptabs_index,
+    ireal_fetch,
+    ireal_index,
     lacuerda_index,
     musescore_fetch,
     normalize,
@@ -36,6 +39,7 @@ from caracole.gametabs import GamePage
 from caracole.gametabs import ListedTab as GameListed
 from caracole.harptabs import ArtistPage
 from caracole.harptabs import ListedTab as HarpListed
+from caracole.ireal import Post, ThreadPage, Tune, thread_of
 from caracole.lacuerda import LCArtist, LCSong, Listing, SearchAnswer, SearchSong
 from caracole.ug import artist_tabs, directory
 from caracole.ug import index as ug_index
@@ -46,7 +50,8 @@ EARLY = datetime(2026, 10, 19, 3, 30, tzinfo=UTC)
 LATE = datetime(2026, 10, 28, 3, 30, tzinfo=UTC)
 NOW = datetime(2026, 10, 29, 18, 0, tzinfo=UTC)
 TAB = "https://tabs.ultimate-guitar.com/tab/"
-SITES = ("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs")
+SITES = ("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal")
+IREAL = "https://forums.irealpro.com/"
 
 
 def database(tmp_path: Path, name: str) -> sqlite3.Connection:
@@ -107,6 +112,21 @@ def game_page(conn, path: str, titles: list[str], at: datetime) -> None:
 def harp_page(conn, path: str, titles: list[str], at: datetime) -> None:
     listed = tuple(HarpListed(100 + n, f"tab/{100 + n}/{normalize.slug_key(t)}", t) for n, t in enumerate(titles))
     harptabs_index.store_artist_page(conn, path, ArtistPage(path.split("/")[2].title(), len(titles), listed), at)
+
+
+def ireal_page(conn, path: str, titles: list[str], at: datetime, *, composer: str = "Jones Thad") -> None:
+    """A thread page of iReal Pro's forum read at ``at``, as ``ireal_index.store_thread_page`` keeps it: a post of a
+    chart each title, by ``composer`` (last name first)."""
+    tunes = tuple(Tune(t, composer, "Medium Swing", "C", "1r34LbKcu7[T44C   |") for t in titles)
+    ireal_index.store_thread_page(conn, ThreadPage(path, thread_of(path) or 0, path.split("/")[1].split(".")[0],
+                                                   "forums/jazz.6/", (Post(1000 + len(titles), tunes),)), at)
+    ireal_index.ensure_current_keys(conn)  # its keys record, which the store writes before its first chart (the next)
+
+
+def ireal_forum(conn, forum: str, sticky: list[str], at: datetime) -> None:
+    """A playlist forum's page read at ``at``, as ireal_index.py keeps it (kv ``ireal:forums``)."""
+    forums = db.kv_get_json(conn, ireal_index.FORUMS_KEY, default={}) or {}
+    db.kv_set_json(conn, ireal_index.FORUMS_KEY, {**forums, forum: {"read_at": db_stamp(at), "sticky": sticky}})
 
 
 def listing(conn, page: str, artists: list[tuple[str, str]], at: datetime) -> None:
@@ -176,6 +196,11 @@ def full(conn) -> None:
     sitemap(conn, gametabs_fetch.SITE, "sitemap-games.xml", ["https://gametabs.net/tabs/actraiser",
                                                              "https://gametabs.net/tabs/actraiser/fillmore"], EARLY)
     game_page(conn, "tabs/actraiser", ["Fillmore", "Bloodpool"], EARLY)
+    sitemap(conn, ireal_fetch.SITE, "sitemap-1", [f"{IREAL}threads/groove-merchant-thad-jones.9518/",
+                                                  f"{IREAL}threads/misty-erroll-garner.10/"], EARLY)
+    db.kv_set(conn, ireal_fetch.SITE.complete_key, "2026-10-19T03:30:00Z")
+    ireal_page(conn, "threads/groove-merchant-thad-jones.9518/", ["Groove Merchant", "A Child Is Born"], EARLY)
+    ireal_forum(conn, "forums/jazz.6/", ["threads/jazz-1460-standards.12753/"], EARLY)
 
 
 # --- export ------------------------------------------------------------------------------------------------------
@@ -204,14 +229,16 @@ def test_an_export_holds_each_sites_tables_and_progress_records_and_nothing_else
     assert tables == {transfer.META, "kv", "ug_index", "ug_artist_tabs", "ug_directory", "lacuerda_index",
                       "gtptabs_index",
                       "musescore_index", "harptabs_index", "harptabs_artists", "harptabs_artist_tabs",
-                      "gametabs_index", "gametabs_games", "gametabs_game_tabs"}
+                      "gametabs_index", "gametabs_games", "gametabs_game_tabs", "ireal_index", "ireal_threads",
+                      "ireal_charts"}
     assert all(same.values()), same
     assert keys == {"ug:sitemaps", "ug:index:listed", "ug:index:built_at", "ug:index:refreshed_at",
                     "ug:artist_tabs:keys", "ug:directory:letters", "ug:directory:keys", "lacuerda:index:pages",
                     "lacuerda:index:complete_at",
                     "lacuerda:index:keys", "gtptabs:sitemaps", "gtptabs:index:complete_at", "musescore:sitemaps",
                     "harptabs:sitemaps", "harptabs:index:keys", "harptabs:artists:keys", "gametabs:sitemaps",
-                    "gametabs:games:keys"}
+                    "gametabs:games:keys", "ireal:sitemaps", "ireal:index:complete_at", "ireal:charts:keys",
+                    "ireal:forums"}
     assert exported.rows["ug_index"] == 3 and exported.rows["harptabs_artist_tabs"] == 2
 
 
@@ -567,6 +594,7 @@ TABLES = {
     "musescore": ("musescore_index",),
     "harptabs": ("harptabs_index", "harptabs_artists", "harptabs_artist_tabs"),
     "gametabs": ("gametabs_index", "gametabs_games", "gametabs_game_tabs"),
+    "ireal": ("ireal_index", "ireal_threads", "ireal_charts"),
 }
 
 
@@ -626,6 +654,119 @@ def test_gametabs_takes_each_game_page_read_more_recently_and_keeps_the_rest(hom
     [done] = merged.sites
     assert ("game page", 2) in done.taken
     assert done.rows["gametabs_game_tabs"] == (4, 7)
+
+
+GROOVE = "threads/groove-merchant-thad-jones.9518/"
+MISTY = "threads/misty-erroll-garner.10/"
+STANDARDS = "threads/jazz-1460-standards.12753/"
+
+
+def test_ireal_takes_each_thread_page_read_more_recently_and_its_forums_rounds_never_back(home, conn, tmp_path):
+    ireal_page(home, GROOVE, ["Groove Merchant", "A Child Is Born"], LATE)  # read again since
+    ireal_page(conn, GROOVE, ["Groove Merchant"], EARLY)
+    ireal_page(home, MISTY, ["Misty"], EARLY, composer="Garner Erroll")  # read earlier than the database's
+    ireal_page(conn, MISTY, ["Misty", "Misty (2)"], LATE, composer="Garner Erroll")
+    ireal_page(home, STANDARDS, ["Autumn Leaves", "Blue Bossa"], EARLY)  # the file's alone
+    ireal_forum(home, "forums/jazz.6/", [STANDARDS], LATE)  # read later in the file
+    ireal_forum(conn, "forums/gypsy.9/", [], LATE)  # the database's alone
+    ireal_forum(home, "forums/gypsy.9/", ["threads/x.1/"], EARLY)  # read earlier in the file: the database's stays
+
+    merged = merge(conn, export(home, tmp_path, ["ireal"]), state=tmp_path / "state")
+
+    titles = {page: sorted(t for (t,) in conn.execute("SELECT title FROM ireal_charts WHERE page = ?", (page,)))
+              for page in (GROOVE, MISTY, STANDARDS)}
+    assert titles == {GROOVE: ["A Child Is Born", "Groove Merchant"], MISTY: ["Misty", "Misty (2)"],
+                      STANDARDS: ["Autumn Leaves", "Blue Bossa"]}
+    assert dict(conn.execute("SELECT path, read_at FROM ireal_threads")) == {
+        GROOVE: "2026-10-28T03:30:00Z", MISTY: "2026-10-28T03:30:00Z", STANDARDS: "2026-10-19T03:30:00Z"}
+    forums = db.kv_get_json(conn, ireal_index.FORUMS_KEY)
+    assert forums == {"forums/gypsy.9/": {"read_at": "2026-10-28T03:30:00Z", "sticky": []},
+                      "forums/jazz.6/": {"read_at": "2026-10-28T03:30:00Z", "sticky": [STANDARDS]}}
+    [done] = merged.sites
+    assert done.taken == [("thread page", 2)] and done.records == ["its playlist forums"]
+    assert done.rows["ireal_charts"] == (3, 6)
+    assert kv(conn, ireal_index.KEYS_KEY) == str(normalize.KEY_VERSION)  # its charts' keys made current
+    assert not merge(conn, export(home, tmp_path, ["ireal"], name="again.sqlite"), state=tmp_path / "state").changed
+
+
+def test_an_ireal_sitemap_read_more_recently_replaces_its_threads_and_a_thread_gone_since_loses_its_charts(
+        home, conn, tmp_path):
+    sitemap(home, ireal_fetch.SITE, "sitemap-1", [f"{IREAL}{GROOVE}", f"{IREAL}{MISTY}"], LATE)
+    sitemap(conn, ireal_fetch.SITE, "sitemap-1", [f"{IREAL}{GROOVE}"], EARLY)
+    ireal_page(conn, GROOVE, ["Groove Merchant"], EARLY)
+    ireal_index.store_gone(home, GROOVE, LATE)  # answered 404 when read again
+
+    merge(conn, export(home, tmp_path, ["ireal"]), state=tmp_path / "state")
+
+    assert [p for (p,) in conn.execute("SELECT path FROM ireal_index ORDER BY path")] == [GROOVE, MISTY]
+    assert rows(conn, "ireal_threads") == [(GROOVE, 9518, "", "", 0, "2026-10-28T03:30:00Z")]
+    assert rows(conn, "ireal_charts") == []
+
+
+def test_an_export_of_an_ireal_thread_page_a_lookup_read(home, conn, tmp_path):
+    full(home)
+    path = transfer.export(home, tmp_path / "thread.sqlite", now=NOW, pages={"ireal": [GROOVE]}).path
+    got = exported_rows(path)
+    assert got["ireal_index"] == [] and [r[0] for r in got["ireal_threads"]] == [GROOVE]
+    assert sorted(r[3] for r in got["ireal_charts"]) == ["A Child Is Born", "Groove Merchant"]
+    assert [r[0] for r in got["kv"]] == ["ireal:charts:keys"]  # how its rows are keyed, never its sitemaps' record
+    assert transfer.check_pages(conn, path) == ("ireal",)
+    merged = merge(conn, path, state=tmp_path / "state")
+    assert merged.sites[0].taken == [("thread page", 1)]
+    assert rows(conn, "ireal_index") == [] and kv(conn, ireal_fetch.SITE.sitemaps_key) is None
+
+
+def _before_ireal(monkeypatch) -> None:
+    """This caracole as an older one was, before iReal Pro's index crossed: its sites and pages without it."""
+    monkeypatch.setattr(transfer, "SITES", {k: v for k, v in transfer.SITES.items() if k != "ireal"})
+    monkeypatch.setattr(transfer, "PAGES", {k: v for k, v in transfer.PAGES.items() if k != "ireal"})
+
+
+def test_a_caracole_that_knows_no_ireal_index_merges_a_file_that_holds_it_passing_its_tables_over(
+        home, conn, tmp_path, monkeypatch):
+    # Old and new together: an older caracole (and the phone's 1.0.1, whose merge reads a file's sites alike: core.index
+    # IndexTransfer's mergedSites) takes every site it knows of a file that lists one more, and leaves its tables.
+    full(home)
+    path = export(home, tmp_path)
+    _before_ireal(monkeypatch)
+
+    merged = merge(conn, path, state=tmp_path / "state")
+
+    assert [s.site for s in merged.sites] == list(SITES[:-1]) and merged.changed
+    assert rows(conn, "ireal_index") == [] and rows(conn, "ireal_charts") == []
+    assert kv(conn, ireal_fetch.SITE.sitemaps_key) is None
+
+
+def test_an_older_computer_refuses_a_file_of_pages_that_holds_ireal_whose_pages_the_phone_sends_it_none_of(
+        home, conn, tmp_path, monkeypatch):
+    # Why the phone gives iReal Pro's pages only to a computer whose count names the site (core.sync's push): an
+    # older one's check_pages refuses the whole file for its tables.
+    full(home)
+    path = transfer.export(home, tmp_path / "thread.sqlite", now=NOW,
+                           pages={"ireal": [GROOVE], "gametabs": ["tabs/actraiser"]}).path
+    _before_ireal(monkeypatch)
+    with pytest.raises(transfer.TransferError, match="holds the tables"):
+        transfer.check_pages(conn, path)
+    without = transfer.export(home, tmp_path / "games.sqlite", now=NOW, pages={"gametabs": ["tabs/actraiser"]}).path
+    assert transfer.check_pages(conn, without) == ("gametabs",)
+
+
+def test_newest_of_an_older_caracoles_export_holding_no_ireal_tables_leaves_ireal_out(home, tmp_path):
+    full(home)
+    path = export(home, tmp_path)
+    with closing(sqlite3.connect(path)) as out:
+        for table in transfer.SITES["ireal"].tables:
+            out.execute(f"DROP TABLE {table}")
+        out.commit()
+    with closing(sqlite3.connect(path)) as file:
+        newest = transfer.newest(file)
+    assert "ireal" not in newest and list(newest) == list(SITES[:-1])
+
+
+def test_a_public_copy_keeps_irealpros_index_whole(home, tmp_path):
+    full(home)
+    exported = transfer.export(home, tmp_path / "public.sqlite", now=NOW, omit=transfer.PUBLIC_OMIT)
+    assert {t: exported.rows[t] for t in TABLES["ireal"]} == {t: len(rows(home, t)) for t in TABLES["ireal"]}
 
 
 def test_a_page_gone_since_is_gone_from_the_database_too(home, conn, tmp_path):
@@ -1156,12 +1297,16 @@ def test_newest_is_each_sites_latest_read_of_its_rows_and_progress_records(home)
     listing(home, "tabs/e/index1.html", [("el_canto_del_loco", "El Canto del Loco")], LATE)  # a listing page
     db.kv_set(home, gtptabs_fetch.SITE.complete_key, late)  # a site's sitemaps read whole
     assert transfer.newest(home) == {"ug": late, "lacuerda": late, "gtptabs": late, "musescore": early,
-                                     "harptabs": late, "gametabs": early}
+                                     "harptabs": late, "gametabs": early, "ireal": early}
     sitemap(home, musescore_fetch.SITE, "song-2", ["https://musescore.com/song/creep-1"], LATE)  # a sitemap read
     game_page(home, "tabs/actraiser", ["Fillmore"], LATE)  # a game page
     db.kv_set(home, ug_index.REFRESHED_KEY, "2026-10-29T03:30:00+00:00")  # any time stamps.parse reads
     assert transfer.newest(home) == {"ug": "2026-10-29T03:30:00Z", "lacuerda": late, "gtptabs": late,
-                                     "musescore": late, "harptabs": late, "gametabs": late}
+                                     "musescore": late, "harptabs": late, "gametabs": late, "ireal": early}
+    ireal_page(home, MISTY, ["Misty"], LATE)  # a thread page
+    assert transfer.newest(home)["ireal"] == late
+    ireal_forum(home, "forums/jazz.6/", [], datetime(2026, 10, 30, tzinfo=UTC))  # a playlist forum's page
+    assert transfer.newest(home)["ireal"] == "2026-10-30T00:00:00Z"
     assert list(transfer.newest(home)) == list(SITES)
 
 

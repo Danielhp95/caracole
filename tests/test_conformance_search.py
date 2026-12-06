@@ -14,8 +14,11 @@ against the fixture replayed into a fresh database (``replay_fixture``), never t
   and the songs you removed;
 - ``by_word``: artists by a word of their name, the well-known ones and their namesakes, close spellings, and
   LaCuerda's artists beside them;
-- ``titles``: close spellings of titles, on Ultimate Guitar's index, LaCuerda's and harptabs.com's;
-- ``sites``: gtptabs.com's, MuseScore's, harptabs.com's and gametabs.net's indexes (their captured sitemaps and pages);
+- ``titles``: close spellings of titles, on Ultimate Guitar's index, LaCuerda's and harptabs.com's, and iReal Pro's
+  forum's curated playlist read, its forum's page too (its index whole: ``_ireal_looked``'s "done");
+- ``sites``: gtptabs.com's, MuseScore's, harptabs.com's, gametabs.net's and iReal Pro's forum's indexes (their captured
+  sitemaps and pages; iReal Pro's two threads read, its forum's page naming one more playlist, unread: "partial"), and
+  the artists Ultimate Guitar's index names a thread's slug may end with;
 - ``lacuerda``: LaCuerda's index (test_lacuerda_index.py's listings, artist pages and search answers), its listings
   read in part (kv ``lacuerda:index:pages``);
 - ``names``: what song_names.py knows an artist by (test_song_names.py's);
@@ -52,7 +55,9 @@ so ``LibraryHit.song`` is the song's key). A record whose ``fn`` is a compositio
   artists and songs, ``search_gtptabs(conn, q, 5)``, ``search_musescore(conn, q, 5)``,
   ``search_harptabs(conn, q, songs=5)``'s artists and songs, in that order (else none).
 - sites.jsonl: ``search_gtptabs``, ``gtptabs_songs``, ``search_musescore``, ``search_harptabs``, ``harptabs_artist``,
-  ``harptabs_songs``, ``search_gametabs``.
+  ``harptabs_songs``, ``search_gametabs``; ``search_ireal`` and ``search_ireal_threads`` (with ``kw.charts`` a
+  number: ``charts=search_ireal(conn, q, charts)``, as /api/search hands it its chart hits; else none), over
+  ``IREAL_FIXTURES`` alone, each fixture's queries and ``IREAL_QUERIES`` (/api/search's records ask those too).
 - lacuerda.jsonl: ``lacuerda_index.find``, ``search_lacuerda``, ``lacuerda_artist``, ``lacuerda_artist_named``,
   ``lacuerda_songs``, ``lacuerda_left_out``, ``lacuerda_index.letters_read``; ``lacuerda_leads``:
   ``lacuerda_leads(find_index(conn, q), search_lacuerda(conn, q)[0])``.
@@ -257,13 +262,32 @@ def build_titles(conn, library: Path) -> None:
         *[(66000 + i, "guns-n-roses", "sweet-child-o-mine", "chords") for i in range(6)]])
     ts.lacuerda(conn)
     ts.harptabs_index(conn)
+    from datetime import UTC, datetime
+
+    from helpers.ireal_site import fixture
+
+    from caracole.ireal import JAZZ_1460, parse_thread_page
+    from caracole.ireal_index import store_thread_page
+
+    store_thread_page(conn, parse_thread_page(fixture("thread_jazz-1460-standards.12753.html")),
+                      datetime(2026, 11, 18, tzinfo=UTC))
+    _ireal_forum(conn, [JAZZ_1460])
     _songs(conn, ("Eagles", "Hotel California"), ("Coldplay", "The Scientist"))
+
+
+def _ireal_forum(conn, sticky: list[str]) -> None:
+    """iReal Pro's jazz forum's page read, its sticky threads ``sticky`` (kv ``ireal:forums``, as ireal_index.py keeps
+    it)."""
+    from caracole import db, ireal_index
+
+    db.kv_set_json(conn, ireal_index.FORUMS_KEY, {"forums/jazz.6/": {"read_at": STAMP, "sticky": sticky}})
 
 
 def build_sites(conn, library: Path) -> None:
     import test_search as ts
 
     from caracole.harptabs import parse_page_url
+    from caracole.ireal import JAZZ_1460
 
     gtp = ts.GTP
     ts.gtptabs_pages(conn, gtp + "18/radiohead/creep.html", gtp + "18/radiohead/creep-2.html",
@@ -279,6 +303,14 @@ def build_sites(conn, library: Path) -> None:
         "wonderwall-1524", "wonderwall-99", "creep-7", "live_forever-8", "ban_ma_ban_ma-5", "oasis-11",
         "hotel_california-12", "eagles-13", "the-14", "california-15", "live-16", "forever-17", "your_song-9")))
     ts.gametabs_index(conn)
+    ts.ireal_index(conn)
+    from caracole import ireal
+
+    conn.execute("INSERT INTO ireal_index (path, thread, slug, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap-1')",
+                 tuple(ireal.parse_page_url(ireal.page_url("threads/mean-what-you-say-by-thad-jones.555/"))))
+    _ireal_forum(conn, [JAZZ_1460, "threads/jazz-1460-standards-individual-songs.27435/", "not a thread"])
+    _ug(conn, [(9, "jerome-richardson", "groove-merchant", "chords"), (10, "tim-hardin", "misty-roses", "chords"),
+               (11, "miles-davis", "so-what", "chords"), (12, "montgomery", "a-song", "chords")])
     ts.harptabs_index(conn)
     conn.executemany("INSERT INTO harptabs_index (path, kind, page_id, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap')",
                      [tuple(parse_page_url(f"https://www.harptabs.com/{p}")) for p in (
@@ -503,7 +535,7 @@ QUERIES: dict[str, list[str]] = {
               "can't help falling in love", "cant help falling in love", "knockin' on heaven's door",
               "knockin on heavens door", "oasis live forever", "the eagles hotel california", "hotel california",
               "eagles", "california eagles", "elton john your song", "forever live", "hollow knight",
-              "christopher larkin"],
+              "christopher larkin", "misty", "groove merchant", "girl from ipanema"],
     "lacuerda": ["estopa", "como camaron", "estopa como camaron", "camaron estopa", "vino tinto", "joaquin sabina",
                  "los ecos", "los enanitos verdes", "musica ligera", "sabina", "ecos", "joaquin sabinna", "rockstar",
                  "song dongye", "songdongye", "zzzzqqq", "soda", "斑马斑马", "banma", "banma banma", "宋冬野 斑马斑马",
@@ -523,6 +555,24 @@ QUERIES: dict[str, list[str]] = {
 
 def queries(name: str) -> list[str]:
     return list(dict.fromkeys([*COMMON, *QUERIES[name]]))
+
+
+# iReal Pro's forum's queries, asked of its searches (search_ireal, search_ireal_threads) and /api/search over the
+# fixtures that hold its index, beside each fixture's own and COMMON's.
+IREAL_FIXTURES = ("sites", "titles", "empty")
+IREAL_QUERIES = [
+    "misty", "garner", "erroll garner misty", "thad jones groove merchant", "groove merchant",
+    "groove merchant jerome richardson", "the girl from ipanema", "girl from ipanema", "girl from ipanema, the",
+    "jazz 1460 standards", "a night in tunisia", "night in tunisia", "autumn leaves", "blue bossa", "kenny dorham",
+    "misty roses", "misty roses tim hardin", "so what", "miles davis", "so what miles davis", "dizzy gillespie",
+    "all the things you are", "jones", "gro", "the", "1 2", "truman clark", "and what if i dont", "herbie hancock",
+    "background music", "chick corea 500 miles high", "smile charles chaplin", "take the a train", "mean what you say",
+    "thad jones",
+]
+
+
+def ireal_queries(name: str) -> list[str]:
+    return list(dict.fromkeys([*queries(name), *IREAL_QUERIES])) if name in IREAL_FIXTURES else []
 
 
 # --- the records ----------------------------------------------------------------------------------------------------
@@ -742,6 +792,19 @@ def site_records(corpus: Corpus) -> list[dict]:
                 for kw in ({"songs": 1}, {"artists": 1}, {"songs": 0, "artists": 0}):
                     out.append(record("caracole.search.search_harptabs", name, [q], kw,
                                       lambda: search.search_harptabs(conn, q, **kw)))
+            for q in ireal_queries(name):
+                out.append(record("caracole.search.search_ireal", name, [q], {},
+                                  lambda: search.search_ireal(conn, q)))
+                out.append(record("caracole.search.search_ireal_threads", name, [q], {},
+                                  lambda: search.search_ireal_threads(conn, q)))
+                out.append(record("caracole.search.search_ireal_threads", name, [q], {"charts": 5},
+                                  lambda: search.search_ireal_threads(conn, q, charts=search.search_ireal(conn, q, 5))))
+            for q in ("misty", "groove merchant", "girl from ipanema", "jazz 1460 standards", "thad jones"):
+                for kw in ({"limit": 0}, {"limit": 1}, {"limit": 10}) if name in IREAL_FIXTURES else ():
+                    out.append(record("caracole.search.search_ireal", name, [q], kw,
+                                      lambda: search.search_ireal(conn, q, **kw)))
+                    out.append(record("caracole.search.search_ireal_threads", name, [q], kw,
+                                      lambda: search.search_ireal_threads(conn, q, **kw)))
             for artist in ("Radiohead", "Elton John", "The Beatles", "Stone Temple Pilots", "Muse", "Silvana Estrada",
                            "宋冬野", "misc", "", " — "):
                 out.append(record("caracole.search.gtptabs_songs", name, [artist], {},
@@ -968,7 +1031,8 @@ def api_records(corpus: Corpus) -> list[dict]:
     out = []
     for name in FIXTURES:
         app = _app(corpus.state(name))
-        paths = [f"/api/search?{urlencode({'q': q, 'box': 'corpus'})}" for q in queries(name)]
+        asked = list(dict.fromkeys([*queries(name), *ireal_queries(name)]))
+        paths = [f"/api/search?{urlencode({'q': q, 'box': 'corpus'})}" for q in asked]
         if name == "ug":
             paths += [f"/api/search?{urlencode({'q': q, 'box': 'corpus'})}" for q in API_TEXTS] + API_RAW
         with corpus.conn(name) as conn:

@@ -989,6 +989,306 @@
 {"args":["yuzo koshiro"],"fixture":"titles","fn":"caracole.search.search_harptabs","kw":{"songs":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"titles","fn":"caracole.search.search_harptabs","kw":{"artists":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"titles","fn":"caracole.search.search_harptabs","kw":{"artists":0,"songs":0},"out":[[],[]]}
+{"args":[""],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[""],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[""],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":[" — "],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[" — "],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[" — "],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["a"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["a"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["a"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["x"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["x"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["x"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ab"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ab"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ab"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zz"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["zz"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zz"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["I V vi IV"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["vi IV I V"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ii V I"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马，斑马"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑馬"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["방탄소년단"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["さくら"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["AC/DC"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["R.E.M."],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["E.G.O."],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["radiohed crep"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["creep"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["creep"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["creep"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zoé"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ñu"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["2 minutos"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Ünd"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["Ünd"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Ünd"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hotl califronia"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hotl califronia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hotl califronia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["stairwy to heavn"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["stairwy to heavn"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["stairwy to heavn"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonderwal oasys"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["wonderwal oasys"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonderwal oasys"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["oasys wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["oasys wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["oasys wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["yesterdy"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["yesterdy"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["yesterdy"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonderwal"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hotl califronia zebra"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hotl califronia zebra"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hotl califronia zebra"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonderwal blurr"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["wonderwal blurr"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonderwal blurr"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["oasys"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["oasys"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["oasys"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["metalika"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["metalika"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["metalika"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zzzzqqq"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zzzzqqq"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zzzzqqq"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hte"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hte"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hte"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the scientst"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["the scientst"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the scientst"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["scientst"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["scientst"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["scientst"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hotel california"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hotel california"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hotel california"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hotel califronia"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hotel califronia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hotel califronia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonderwall oasis"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["wonderwall oasis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonderwall oasis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["stairway to heaven"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["stairway to heaven"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["stairway to heaven"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["bohemian rapsody"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["bohemian rapsody"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["bohemian rapsody"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["como camaon"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["como camaon"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["como camaon"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["vino tintoo"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["vino tintoo"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["vino tintoo"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["piano mann"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["piano mann"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["piano mann"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["bily joel"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["bily joel"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["bily joel"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["sweet chld o mine"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["sweet chld o mine"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["sweet chld o mine"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["estopa"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["estopa"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["estopa"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["billy joel"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["billy joel"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["billy joel"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["garner"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["garner"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["garner"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["erroll garner misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["erroll garner misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["erroll garner misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["the girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["girl from ipanema, the"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":90.9,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema, the"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["girl from ipanema, the"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["a night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["a night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["a night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":96.6,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["night in tunisia"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["autumn leaves"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Joseph Kosma","artist_key":"joseph-kosma","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Autumn Leaves","title_key":"autumn-leaves","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["autumn leaves"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["autumn leaves"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["blue bossa"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Blue Bossa","title_key":"blue-bossa","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["blue bossa"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["blue bossa"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["kenny dorham"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Blue Bossa","title_key":"blue-bossa","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["kenny dorham"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["kenny dorham"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty roses"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty roses"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["so what"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["so what"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["so what miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["so what miles davis"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["dizzy gillespie"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["all the things you are"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"All The Things You Are","title_key":"all-the-things-you-are","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["all the things you are"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["all the things you are"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["gro"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["gro"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["gro"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"All The Things You Are","title_key":"all-the-things-you-are","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"},{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["the"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["1 2"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["truman clark"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["truman clark"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["truman clark"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["and what if i dont"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Herbie Hancock","artist_key":"herbie-hancock","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"And What If I Don't","title_key":"what-if-i-dont","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["and what if i dont"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["and what if i dont"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["herbie hancock"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Herbie Hancock","artist_key":"herbie-hancock","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"And What If I Don't","title_key":"what-if-i-dont","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"artist"}]}
+{"args":["herbie hancock"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["herbie hancock"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["background music"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["background music"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["background music"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Chick Corea","artist_key":"chick-corea","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"500 Miles High","title_key":"500-miles-high","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["chick corea 500 miles high"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Charles Chaplin","artist_key":"charles-chaplin","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Smile","title_key":"smile","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["smile charles chaplin"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["groove merchant"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
 {"args":["Radiohead"],"fixture":"titles","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}
 {"args":["Elton John"],"fixture":"titles","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}
 {"args":["The Beatles"],"fixture":"titles","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}
@@ -1271,6 +1571,18 @@
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_musescore","kw":{},"out":[]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{},"out":[[],[]]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_gametabs","kw":{},"out":[{"artist":"Hollow Knight","artist_key":"hollow-knight","page":"hollow-knight","score":100.0,"sheet":null,"source":"gametabs","tabs":[{"composers":["Christopher Larkin"],"instruments":["Guitar"],"rating":5.0,"title":"Menu Theme","url":"https://gametabs.net/tabs/hollow-knight/menu-theme","views":15000}],"title":"Menu Theme","title_key":"menu-theme","uploads":1,"url":"https://gametabs.net/tabs/hollow-knight/menu-theme","via":"artist"},{"artist":"Hollow Knight","artist_key":"hollow-knight","page":"hollow-knight","score":100.0,"sheet":null,"source":"gametabs","tabs":[{"composers":["Christopher Larkin"],"instruments":["Guitar"],"rating":5.0,"title":"The White Lady","url":"https://gametabs.net/tabs/hollow-knight/the-white-lady","views":13000}],"title":"The White Lady","title_key":"white-lady","uploads":1,"url":"https://gametabs.net/tabs/hollow-knight/the-white-lady","via":"artist"},{"artist":"Hollow Knight","artist_key":"hollow-knight","page":"hollow-knight","score":100.0,"sheet":null,"source":"gametabs","tabs":[{"composers":["Christopher Larkin"],"instruments":["Guitar"],"rating":5.0,"title":"Hollow Knight (Main Menu)","url":"https://gametabs.net/tabs/hollow-knight/hollow-knight-main-menu","views":5600}],"title":"Hollow Knight (Main Menu)","title_key":"hollow-knight-main-menu","uploads":1,"url":"https://gametabs.net/tabs/hollow-knight/hollow-knight-main-menu","via":"artist"},{"artist":"Hollow Knight","artist_key":"hollow-knight","page":"hollow-knight","score":100.0,"sheet":null,"source":"gametabs","tabs":[{"composers":["Christopher Larkin"],"instruments":["Guitar"],"rating":5.0,"title":"Resting Grounds","url":"https://gametabs.net/tabs/hollow-knight/resting-grounds","views":692},{"composers":["Christopher Larkin"],"instruments":["Guitar"],"rating":5.0,"title":"Resting Grounds","url":"https://gametabs.net/tabs/hollow-knight/resting-grounds-2","views":430}],"title":"Resting Grounds","title_key":"resting-grounds","uploads":2,"url":"https://gametabs.net/tabs/hollow-knight/resting-grounds","via":"artist"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_gtptabs","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_musescore","kw":{},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{},"out":[[],[]]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_gametabs","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_gtptabs","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_musescore","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{},"out":[[],[]]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_gametabs","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_gtptabs","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_musescore","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{},"out":[[],[]]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_gametabs","kw":{},"out":[]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_gtptabs","kw":{"limit":1},"out":[{"artist":"Radiohead","artist_key":"radiohead","page":"","score":100.0,"sheet":null,"source":"gtptabs","tabs":[],"title":"Creep","title_key":"creep","uploads":2,"url":"https://gtptabs.com/tabs/18/radiohead/creep.html","via":"title"}]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_musescore","kw":{"limit":1},"out":[{"artist":"","artist_key":"","page":"","score":100.0,"sheet":null,"source":"musescore","tabs":[],"title":"Creep","title_key":"creep","uploads":1,"url":"https://musescore.com/song/creep-7","via":"title"}]}
 {"args":["creep"],"fixture":"sites","fn":"caracole.search.search_gametabs","kw":{"limit":1},"out":[]}
@@ -1325,6 +1637,336 @@
 {"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{"songs":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{"artists":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_harptabs","kw":{"artists":0,"songs":0},"out":[[],[]]}
+{"args":[""],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[""],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[""],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":[" — "],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[" — "],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[" — "],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["a"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["a"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["a"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["x"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["x"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["x"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ab"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ab"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ab"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zz"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["zz"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zz"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["I V vi IV"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["vi IV I V"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ii V I"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马，斑马"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑馬"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["방탄소년단"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["さくら"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["AC/DC"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["R.E.M."],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["E.G.O."],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["radiohed crep"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["creep"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["creep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["creep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zoé"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ñu"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["2 minutos"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Ünd"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["Ünd"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Ünd"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["radiohead creep"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["radiohead creep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["radiohead creep"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["radiohead"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["radiohead"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["radiohead"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["your song"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["your song"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["your song"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["yesterday"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["yesterday"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["yesterday"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["oasis wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["oasis wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["oasis wonderwall"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["live forever oasis"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["live forever oasis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["live forever oasis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["wonder"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Bricusse-Newley","artist_key":"bricusse-newley","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Wonderful Day Like Today","title_key":"wonderful-day-like-today","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["wonder"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["wonder"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hollow knight resting grounds"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hollow knight resting grounds"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hollow knight resting grounds"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["yuzo koshiro fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["yuzo koshiro fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["yuzo koshiro fillmore"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["yuzo koshiro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["aeris theme"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["aeris theme"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["aeris theme"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["main theme"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["main theme"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["main theme"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["nothing like it"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["nothing like it"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["nothing like it"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["billy joel piano man"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["billy joel piano man"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["billy joel piano man"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["piano man"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["piano man"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["piano man"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["vienna billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["vienna billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["vienna billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["billy joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ritchie valens"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ritchie valens"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ritchie valens"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["joel"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["joel"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the beatles"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["the beatles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the beatles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["piano"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["piano"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["piano"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["can't help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["can't help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["can't help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["cant help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["cant help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["cant help falling in love"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["knockin' on heaven's door"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["knockin' on heaven's door"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["knockin' on heaven's door"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["knockin on heavens door"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["knockin on heavens door"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["knockin on heavens door"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["oasis live forever"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["oasis live forever"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["oasis live forever"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the eagles hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["the eagles hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the eagles hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hotel california"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["eagles"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["eagles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["eagles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["california eagles"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["california eagles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["california eagles"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["elton john your song"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["elton john your song"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["elton john your song"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["forever live"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["forever live"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["forever live"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["hollow knight"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["hollow knight"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["hollow knight"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/misty-erroll-garner.3861/","score":100.0,"slug":"misty-erroll-garner","source":"ireal","title":"Misty","title_key":"misty","url":"https://forums.irealpro.com/threads/misty-erroll-garner.3861/","via":"title"},{"artist":"Tim Hardin","artist_key":"tim-hardin","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses","title_key":"misty-roses","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"},{"artist":"","artist_key":"","page":"threads/misty-blue-bobby-montgomery.23246/","score":100.0,"slug":"misty-blue-bobby-montgomery","source":"ireal","title":"Misty Blue Bobby Montgomery","title_key":"misty-blue-bobby-montgomery","url":"https://forums.irealpro.com/threads/misty-blue-bobby-montgomery.23246/","via":"title"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Tim Hardin","artist_key":"tim-hardin","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses","title_key":"misty-roses","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"},{"artist":"","artist_key":"","page":"threads/misty-blue-bobby-montgomery.23246/","score":100.0,"slug":"misty-blue-bobby-montgomery","source":"ireal","title":"Misty Blue Bobby Montgomery","title_key":"misty-blue-bobby-montgomery","url":"https://forums.irealpro.com/threads/misty-blue-bobby-montgomery.23246/","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Jerome Richardson","artist_key":"jerome-richardson","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant","title_key":"groove-merchant","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Jerome Richardson","artist_key":"jerome-richardson","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant","title_key":"groove-merchant","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["garner"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["garner"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/misty-erroll-garner.3861/","score":90.0,"slug":"misty-erroll-garner","source":"ireal","title":"Misty Erroll Garner","title_key":"misty-erroll-garner","url":"https://forums.irealpro.com/threads/misty-erroll-garner.3861/","via":"title"}]}
+{"args":["garner"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["erroll garner misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["erroll garner misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/misty-erroll-garner.3861/","score":90.0,"slug":"misty-erroll-garner","source":"ireal","title":"Misty Erroll Garner","title_key":"misty-erroll-garner","url":"https://forums.irealpro.com/threads/misty-erroll-garner.3861/","via":"title"}]}
+{"args":["erroll garner misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"both"}]}
+{"args":["thad jones groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":78.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"both"}]}
+{"args":["groove merchant jerome richardson"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant Jerome Richardson","title_key":"groove-merchant-jerome-richardson","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["groove merchant jerome richardson"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant Jerome Richardson","title_key":"groove-merchant-jerome-richardson","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["the girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["the girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["the girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["girl from ipanema, the"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":90.9,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema, the"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["girl from ipanema, the"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/jazz-1460-standards-individual-songs.27435/","score":100.0,"slug":"jazz-1460-standards-individual-songs","source":"ireal","title":"Jazz 1460 Standards Individual Songs","title_key":"jazz-1460-standards-individual-songs","url":"https://forums.irealpro.com/threads/jazz-1460-standards-individual-songs.27435/","via":"title"}]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/jazz-1460-standards-individual-songs.27435/","score":100.0,"slug":"jazz-1460-standards-individual-songs","source":"ireal","title":"Jazz 1460 Standards Individual Songs","title_key":"jazz-1460-standards-individual-songs","url":"https://forums.irealpro.com/threads/jazz-1460-standards-individual-songs.27435/","via":"title"}]}
+{"args":["a night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["a night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/a-night-in-tunisia-dizzy-gillepsie.2950/","score":100.0,"slug":"a-night-in-tunisia-dizzy-gillepsie","source":"ireal","title":"A Night In Tunisia Dizzy Gillepsie","title_key":"a-night-in-tunisia-dizzy-gillepsie","url":"https://forums.irealpro.com/threads/a-night-in-tunisia-dizzy-gillepsie.2950/","via":"title"}]}
+{"args":["a night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/a-night-in-tunisia-dizzy-gillepsie.2950/","score":100.0,"slug":"a-night-in-tunisia-dizzy-gillepsie","source":"ireal","title":"A Night In Tunisia Dizzy Gillepsie","title_key":"a-night-in-tunisia-dizzy-gillepsie","url":"https://forums.irealpro.com/threads/a-night-in-tunisia-dizzy-gillepsie.2950/","via":"title"}]}
+{"args":["night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":96.6,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/a-night-in-tunisia-dizzy-gillepsie.2950/","score":100.0,"slug":"a-night-in-tunisia-dizzy-gillepsie","source":"ireal","title":"A Night In Tunisia Dizzy Gillepsie","title_key":"a-night-in-tunisia-dizzy-gillepsie","url":"https://forums.irealpro.com/threads/a-night-in-tunisia-dizzy-gillepsie.2950/","via":"title"}]}
+{"args":["night in tunisia"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/a-night-in-tunisia-dizzy-gillepsie.2950/","score":100.0,"slug":"a-night-in-tunisia-dizzy-gillepsie","source":"ireal","title":"A Night In Tunisia Dizzy Gillepsie","title_key":"a-night-in-tunisia-dizzy-gillepsie","url":"https://forums.irealpro.com/threads/a-night-in-tunisia-dizzy-gillepsie.2950/","via":"title"}]}
+{"args":["autumn leaves"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Joseph Kosma","artist_key":"joseph-kosma","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Autumn Leaves","title_key":"autumn-leaves","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["autumn leaves"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Joseph Kosma","artist_key":"joseph-kosma","page":"threads/autumn-leaves-joseph-kosma.5708/","score":100.0,"slug":"autumn-leaves-joseph-kosma","source":"ireal","title":"Autumn Leaves","title_key":"autumn-leaves","url":"https://forums.irealpro.com/threads/autumn-leaves-joseph-kosma.5708/","via":"title"}]}
+{"args":["autumn leaves"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["blue bossa"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Blue Bossa","title_key":"blue-bossa","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["blue bossa"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/blue-bossa-kenny-dorham.13369/","score":100.0,"slug":"blue-bossa-kenny-dorham","source":"ireal","title":"Blue Bossa","title_key":"blue-bossa","url":"https://forums.irealpro.com/threads/blue-bossa-kenny-dorham.13369/","via":"title"}]}
+{"args":["blue bossa"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["kenny dorham"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Blue Bossa","title_key":"blue-bossa","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["kenny dorham"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Kenny Dorham","artist_key":"kenny-dorham","page":"threads/blue-bossa-kenny-dorham.13369/","score":90.0,"slug":"blue-bossa-kenny-dorham","source":"ireal","title":"Blue Bossa","title_key":"blue-bossa","url":"https://forums.irealpro.com/threads/blue-bossa-kenny-dorham.13369/","via":"artist"}]}
+{"args":["kenny dorham"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty roses"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Tim Hardin","artist_key":"tim-hardin","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses","title_key":"misty-roses","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"}]}
+{"args":["misty roses"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Tim Hardin","artist_key":"tim-hardin","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses","title_key":"misty-roses","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"}]}
+{"args":["misty roses tim hardin"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses Tim Hardin","title_key":"misty-roses-tim-hardin","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"}]}
+{"args":["misty roses tim hardin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses Tim Hardin","title_key":"misty-roses-tim-hardin","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"}]}
+{"args":["so what"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Miles Davis","artist_key":"miles-davis","page":"threads/so-what-miles-davis.5285/","score":100.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What","title_key":"so-what","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"title"},{"artist":"","artist_key":"","page":"threads/so-what-hoo-hah-gerry-mulligan.12998/","score":100.0,"slug":"so-what-hoo-hah-gerry-mulligan","source":"ireal","title":"So What Hoo Hah Gerry Mulligan","title_key":"so-what-hoo-hah-gerry-mulligan","url":"https://forums.irealpro.com/threads/so-what-hoo-hah-gerry-mulligan.12998/","via":"title"}]}
+{"args":["so what"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Miles Davis","artist_key":"miles-davis","page":"threads/so-what-miles-davis.5285/","score":100.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What","title_key":"so-what","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"title"},{"artist":"","artist_key":"","page":"threads/so-what-hoo-hah-gerry-mulligan.12998/","score":100.0,"slug":"so-what-hoo-hah-gerry-mulligan","source":"ireal","title":"So What Hoo Hah Gerry Mulligan","title_key":"so-what-hoo-hah-gerry-mulligan","url":"https://forums.irealpro.com/threads/so-what-hoo-hah-gerry-mulligan.12998/","via":"title"}]}
+{"args":["miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Miles Davis","artist_key":"miles-davis","page":"threads/so-what-miles-davis.5285/","score":90.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What","title_key":"so-what","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"artist"}]}
+{"args":["miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Miles Davis","artist_key":"miles-davis","page":"threads/so-what-miles-davis.5285/","score":90.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What","title_key":"so-what","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"artist"}]}
+{"args":["so what miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/so-what-miles-davis.5285/","score":100.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What Miles Davis","title_key":"so-what-miles-davis","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"title"}]}
+{"args":["so what miles davis"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/so-what-miles-davis.5285/","score":100.0,"slug":"so-what-miles-davis","source":"ireal","title":"So What Miles Davis","title_key":"so-what-miles-davis","url":"https://forums.irealpro.com/threads/so-what-miles-davis.5285/","via":"title"}]}
+{"args":["dizzy gillespie"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Dizzy Gillespie","artist_key":"dizzy-gillespie","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"A Night In Tunisia","title_key":"night-in-tunisia","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"artist"}]}
+{"args":["dizzy gillespie"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["all the things you are"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"All The Things You Are","title_key":"all-the-things-you-are","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["all the things you are"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/all-the-things-you-are-jerome-kern.10082/","score":100.0,"slug":"all-the-things-you-are-jerome-kern","source":"ireal","title":"All The Things You Are","title_key":"all-the-things-you-are","url":"https://forums.irealpro.com/threads/all-the-things-you-are-jerome-kern.10082/","via":"title"}]}
+{"args":["all the things you are"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
+{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say By Thad Jones","title_key":"mean-what-you-say-by-thad-jones","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say By Thad Jones","title_key":"mean-what-you-say-by-thad-jones","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"},{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"title"}]}
+{"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"All The Things You Are","title_key":"all-the-things-you-are","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"},{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["the"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["1 2"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["truman clark"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["truman clark"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/truman_clark-charts.35241/","score":100.0,"slug":"truman_clark-charts","source":"ireal","title":"Truman Clark Charts","title_key":"truman-clark-charts","url":"https://forums.irealpro.com/threads/truman_clark-charts.35241/","via":"title"}]}
+{"args":["truman clark"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/truman_clark-charts.35241/","score":100.0,"slug":"truman_clark-charts","source":"ireal","title":"Truman Clark Charts","title_key":"truman-clark-charts","url":"https://forums.irealpro.com/threads/truman_clark-charts.35241/","via":"title"}]}
+{"args":["and what if i dont"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Herbie Hancock","artist_key":"herbie-hancock","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"And What If I Don't","title_key":"what-if-i-dont","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["and what if i dont"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["and what if i dont"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["herbie hancock"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Herbie Hancock","artist_key":"herbie-hancock","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"And What If I Don't","title_key":"what-if-i-dont","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"artist"}]}
+{"args":["herbie hancock"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["herbie hancock"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["background music"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"}]}
+{"args":["background music"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["background music"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Chick Corea","artist_key":"chick-corea","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"500 Miles High","title_key":"500-miles-high","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["chick corea 500 miles high"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Charles Chaplin","artist_key":"charles-chaplin","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Smile","title_key":"smile","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"both"}]}
+{"args":["smile charles chaplin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":100.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":100.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/misty-erroll-garner.3861/","score":100.0,"slug":"misty-erroll-garner","source":"ireal","title":"Misty","title_key":"misty","url":"https://forums.irealpro.com/threads/misty-erroll-garner.3861/","via":"title"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/misty-erroll-garner.3861/","score":100.0,"slug":"misty-erroll-garner","source":"ireal","title":"Misty","title_key":"misty","url":"https://forums.irealpro.com/threads/misty-erroll-garner.3861/","via":"title"},{"artist":"Tim Hardin","artist_key":"tim-hardin","page":"threads/misty-roses-tim-hardin.16246/","score":100.0,"slug":"misty-roses-tim-hardin","source":"ireal","title":"Misty Roses","title_key":"misty-roses","url":"https://forums.irealpro.com/threads/misty-roses-tim-hardin.16246/","via":"title"},{"artist":"","artist_key":"","page":"threads/misty-blue-bobby-montgomery.23246/","score":100.0,"slug":"misty-blue-bobby-montgomery","source":"ireal","title":"Misty Blue Bobby Montgomery","title_key":"misty-blue-bobby-montgomery","url":"https://forums.irealpro.com/threads/misty-blue-bobby-montgomery.23246/","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"Jerome Richardson","artist_key":"jerome-richardson","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant","title_key":"groove-merchant","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"title"}]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"Jerome Richardson","artist_key":"jerome-richardson","page":"threads/groove-merchant-jerome-richardson.14294/","score":100.0,"slug":"groove-merchant-jerome-richardson","source":"ireal","title":"Groove Merchant","title_key":"groove-merchant","url":"https://forums.irealpro.com/threads/groove-merchant-jerome-richardson.14294/","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Antonio-Carlos Jobim","artist_key":"antonio-carlos-jobim","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"The Girl From Ipanema","title_key":"girl-from-ipanema","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"","artist_key":"","page":"threads/girl-from-ipanema-antiono-carlos-jobim.6578/","score":100.0,"slug":"girl-from-ipanema-antiono-carlos-jobim","source":"ireal","title":"Girl From Ipanema Antiono Carlos Jobim","title_key":"girl-from-ipanema-antiono-carlos-jobim","url":"https://forums.irealpro.com/threads/girl-from-ipanema-antiono-carlos-jobim.6578/","via":"title"},{"artist":"","artist_key":"","page":"threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","score":100.0,"slug":"the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","source":"ireal","title":"The Girl From Ipanema Garota De Ipanema Jobim De Moraes Gimbel","title_key":"girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel","url":"https://forums.irealpro.com/threads/the-girl-from-ipanema-garota-de-ipanema-jobim-de-moraes-gimbel.8724/","via":"title"}]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"","artist_key":"","page":"threads/jazz-1460-standards-individual-songs.27435/","score":100.0,"slug":"jazz-1460-standards-individual-songs","source":"ireal","title":"Jazz 1460 Standards Individual Songs","title_key":"jazz-1460-standards-individual-songs","url":"https://forums.irealpro.com/threads/jazz-1460-standards-individual-songs.27435/","via":"title"}]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"","artist_key":"","page":"threads/jazz-1460-standards-individual-songs.27435/","score":100.0,"slug":"jazz-1460-standards-individual-songs","source":"ireal","title":"Jazz 1460 Standards Individual Songs","title_key":"jazz-1460-standards-individual-songs","url":"https://forums.irealpro.com/threads/jazz-1460-standards-individual-songs.27435/","via":"title"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
 {"args":["Radiohead"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":2}
 {"args":["Elton John"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":2}
 {"args":["The Beatles"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":1}
@@ -2349,6 +2991,228 @@
 {"args":["yuzo koshiro"],"fixture":"empty","fn":"caracole.search.search_harptabs","kw":{"songs":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"empty","fn":"caracole.search.search_harptabs","kw":{"artists":1},"out":[[],[]]}
 {"args":["yuzo koshiro"],"fixture":"empty","fn":"caracole.search.search_harptabs","kw":{"artists":0,"songs":0},"out":[[],[]]}
+{"args":[""],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[""],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[""],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":[" — "],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":[" — "],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":[" — "],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["a"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["a"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["a"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["x"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["x"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["x"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ab"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ab"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ab"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zz"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zz"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zz"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zzzz qqqq"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["I V vi IV"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["I V vi IV"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["vi IV I V"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["vi IV I V"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ii V I"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ii V I"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑马，斑马"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑马，斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["斑馬"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["斑馬"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宋冬野 斑马"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["방탄소년단"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["방탄소년단"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["아이유 좋은 날"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["宇多田ヒカル First Love"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["さくら"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["さくら"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["AC/DC"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["AC/DC"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["R.E.M."],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["R.E.M."],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["E.G.O."],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["E.G.O."],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["radiohed crep"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["radiohed crep"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["creep"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["creep"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["creep"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Joaquín Sabina"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["zoé"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["zoé"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["ñu"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["ñu"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["2 minutos"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["2 minutos"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["Ünd"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["Ünd"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["Ünd"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["garner"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["garner"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["garner"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["erroll garner misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["erroll garner misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["erroll garner misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["groove merchant jerome richardson"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["the girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["girl from ipanema, the"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["girl from ipanema, the"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["girl from ipanema, the"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["a night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["a night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["a night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["night in tunisia"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["autumn leaves"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["autumn leaves"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["autumn leaves"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["blue bossa"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["blue bossa"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["blue bossa"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["kenny dorham"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["kenny dorham"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["kenny dorham"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty roses"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty roses"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["misty roses tim hardin"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["so what"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["so what"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["so what miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["so what miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["so what miles davis"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["dizzy gillespie"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["all the things you are"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["all the things you are"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["all the things you are"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["gro"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["gro"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["gro"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["the"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["the"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["the"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["1 2"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["1 2"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["truman clark"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["truman clark"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["truman clark"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["and what if i dont"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["and what if i dont"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["and what if i dont"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["herbie hancock"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["herbie hancock"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["herbie hancock"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["background music"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["background music"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["background music"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["chick corea 500 miles high"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["smile charles chaplin"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["groove merchant"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["girl from ipanema"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["jazz 1460 standards"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
 {"args":["Radiohead"],"fixture":"empty","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}
 {"args":["Elton John"],"fixture":"empty","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}
 {"args":["The Beatles"],"fixture":"empty","fn":"caracole.search.gtptabs_songs","kw":{},"out":0}

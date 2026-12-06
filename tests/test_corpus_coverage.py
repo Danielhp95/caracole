@@ -41,15 +41,16 @@ KINDS = ("computer_only", "unreachable", "not_yet_swept")
 
 # The generators whose records the phone's lookup replays, and those that run more of ``MODULES`` for the phone's
 # other ports (the cards', the to-do's and the review's ``fetch_due``, the versions' and the index's), in a few
-# seconds each; search's, the songbooks' and YouTube's (15 s and more each) add nothing they don't but for
-# computer-only work.
+# seconds each, and search's (about 15 s: search.py's rows, iReal Pro's among them); the songbooks' and YouTube's
+# (15 s and more each) add nothing they don't but for computer-only work.
 GENERATORS = tuple(f"tests/test_conformance_{name}.py" for name in (
     "ug_fetch", "ug_link", "ug_pages", "lookup", "lookup_scenarios", "lookup_routes", "lacuerda_lookups", "tab_files",
     "harptabs", "gametabs", "lyrics", "lyrics_search", "lyrics_pick", "lyrics_routes", "match", "requests", "web",
     "cards", "review", "rank", "index", "overrides", "library_writes", "library_page", "choices", "viewer_render",
-    "youtube_sheet", "audio_sheet", "sync", "sync_routes", "search_fetch", "ireal"))
+    "youtube_sheet", "audio_sheet", "sync", "sync_routes", "search_fetch", "ireal", "search"))
 
-# The modules the phone's lookup ports, and those they call that the phone ports beside them (android/AGENTS.md).
+# The modules the phone's lookup ports, and those they call that the phone ports beside them (android/AGENTS.md); and
+# ireal_index.py and search.py, whose iReal Pro parts the phone's index and search port.
 MODULES = (
     "ug/fetch.py", "ug/directory.py", "ug/link.py", "ug/lookup.py", "ug/artist.py", "ug/artist_tabs.py", "ug/page.py",
     "ug/key_search.py", "ug_urls.py", "rank.py", "coverage.py", "versions.py", "sheet_versions.py",
@@ -58,7 +59,7 @@ MODULES = (
     "harptabs.py", "harptabs_fetch.py", "gametabs.py", "gametabs_fetch.py", "ireal.py",
     "lyrics.py", "lyrics_search.py", "lyrics_pick.py", "megalobiz.py", "megalobiz_fetch.py", "azlyrics.py",
     "azlyrics_fetch.py",
-    "web/outcome.py", "web/status.py",
+    "web/outcome.py", "web/status.py", "ireal_index.py", "search.py",
 )
 
 

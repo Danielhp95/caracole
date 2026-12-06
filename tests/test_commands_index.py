@@ -422,7 +422,7 @@ def test_index_publish_says_what_it_does_as_it_goes_a_line_a_step_where_no_termi
     assert result.exit_code == 0, result.output
     (gz,) = out.glob("indexes-s*.sqlite.gz")
     lines = result.stdout.splitlines()
-    assert lines[:9] == [
+    assert lines[:10] == [
         f"Exporting every site's index into {out}...",
         "  Ultimate Guitar: ug_index 2 rows copied, ug_artist_tabs 0, ug_directory 0.",
         "  LaCuerda: lacuerda_index 0 rows copied.",
@@ -430,13 +430,14 @@ def test_index_publish_says_what_it_does_as_it_goes_a_line_a_step_where_no_termi
         "  MuseScore: musescore_index 0 rows copied.",
         "  harptabs.com: harptabs_index 0 rows copied, harptabs_artists 0, harptabs_artist_tabs 0.",
         "  gametabs.net: gametabs_index 0 rows copied, gametabs_games 0, gametabs_game_tabs 0.",
+        "  iReal Pro's forum: ireal_index 0 rows copied, ireal_threads 0, ireal_charts 0.",
         "Leaving out what stays private, and compacting the export...",
         "Checking the export: no path of this machine in it, then SQLite's quick check...",
     ]
-    assert re.fullmatch(r"Compressing \u00b7 (\d+) of \1 KB", lines[9]), lines[9]  # one chunk: one line, not four
-    assert lines[10].startswith(f"Published {gz} (") and lines[11:] == [
+    assert re.fullmatch(r"Compressing \u00b7 (\d+) of \1 KB", lines[10]), lines[10]  # one chunk: one line, not four
+    assert lines[11].startswith(f"Published {gz} (") and lines[12:] == [
         "  ug: 2 rows.", "  lacuerda: 0 rows.", "  gtptabs: 0 rows.", "  musescore: 0 rows.", "  harptabs: 0 rows.",
-        "  gametabs: 0 rows."]
+        "  gametabs: 0 rows.", "  ireal: 0 rows."]
     assert "\r" not in result.stdout
 
 
