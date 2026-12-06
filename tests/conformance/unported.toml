@@ -2,8 +2,8 @@
 # (tests/test_corpus_coverage.py, tests/AGENTS.md). A failure of that test prints each entry as it should read.
 #
 # [[computer_only]]            whole functions the phone has no port of: module, why, functions.
-# [unreachable."<module>"]    a ported function with lines no record can reach: { unrun = N, why = "..." },
-#                             N only ever going down.
+# [unreachable."<module>"]    a ported function with lines no record can reach, or that the phone has no
+#                             port of (the computer's alone): { unrun = N, why = "..." }, N only going down.
 # [not_yet_swept."<module>"]  NOT YET SWEPT: a ported function with N lines no record runs yet, nobody having
 #                             written their records: a debt, each one a place the phone's port is held by
 #                             nothing but its porter's reading.
@@ -76,6 +76,34 @@ functions = [
     "listing_url", "parse_listing_page",
 ]
 
+[[computer_only]]
+module = "gtptabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "GtpTabsStats.sitemap_errors", "gtptabs_files.<locals>.read",
+]
+
+[[computer_only]]
+module = "harptabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "HarpTabsStats.sitemap_errors", "harptabs_tabs.<locals>.read",
+]
+
+[[computer_only]]
+module = "gametabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "GameTabsStats.sitemap_errors", "gametabs_tabs.<locals>.read",
+]
+
+[[computer_only]]
+module = "gametabs.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "sitemap_child",
+]
+
 [unreachable."ug/fetch.py"]
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
@@ -102,20 +130,36 @@ read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (U
 "_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
 "_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
 
+[unreachable."provider_pass.py"]
+again = { unrun = 2, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
+"Reread.look" = { unrun = 8, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
+
+[unreachable."gtptabs.py"]
+parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (/tabs/<n>/<slug>) is one robots.txt closes" }
+
+[unreachable."gtptabs_fetch.py"]
+gtptabs_files = { unrun = 13, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+[unreachable."harptabs_fetch.py"]
+harptabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+[unreachable."gametabs_fetch.py"]
+gametabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+# Not yet swept: the to-do's and the cards' fetch_due (their world holds a [block] and no ignored song it asks about); the rest of ug/fetch.py is swept.
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
 fetch_due = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."sheet_versions.py"]
 _same = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."match.py"]
 _rests = 2
 
-[not_yet_swept."provider_pass.py"]
-again = 2
-"Reread.look" = 8
-
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."lacuerda.py"]
 artist_slug_candidates = 2
 artist_url = 1
@@ -125,36 +169,14 @@ song_url = 1
 "SearchSong.sheet_url" = 2
 _other_pages = 1
 
+# Not yet swept: another lane changes lacuerda_fetch.py and its records; swept after it merges.
 [not_yet_swept."lacuerda_fetch.py"]
 lacuerda_sheets = 4
 "lacuerda_sheets.<locals>.still_to_try" = 5
 "lacuerda_sheets.<locals>.songs" = 4
 "_Lookups.look" = 7
 
-[not_yet_swept."gtptabs.py"]
-parse_page_url = 1
-
-[not_yet_swept."gtptabs_fetch.py"]
-"GtpTabsStats.sitemap_errors" = 1
-gtptabs_files = 13
-"gtptabs_files.<locals>.read" = 1
-
-[not_yet_swept."harptabs_fetch.py"]
-"HarpTabsStats.sitemap_errors" = 1
-harptabs_tabs = 14
-"harptabs_tabs.<locals>.read" = 1
-_tab = 2
-
-[not_yet_swept."gametabs.py"]
-sitemap_child = 2
-
-[not_yet_swept."gametabs_fetch.py"]
-"GameTabsStats.sitemap_errors" = 1
-gametabs_tabs = 14
-"gametabs_tabs.<locals>.read" = 1
-_listed = 2
-"_Index.candidates" = 1
-
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."lyrics.py"]
 expected_seconds = 5
 picked_due = 1
@@ -162,6 +184,7 @@ fetch_pending_lyrics = 1
 "Turns.answered" = 2
 "Turns.still_asked" = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."lyrics_search.py"]
 _record = 2
 audio_length = 2
@@ -170,6 +193,7 @@ _megalobiz = 1
 _azlyrics = 3
 last_line = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."lyrics_pick.py"]
 _readable = 2
 "_Pick.find_song" = 5
@@ -183,14 +207,17 @@ _readable = 2
 "_Pick.chords" = 1
 "_Pick.pdf" = 2
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."megalobiz_fetch.py"]
 _lyrics = 2
 megalobiz_lyrics = 1
 
+# Not yet swept: another lane changes azlyrics_fetch.py and its records; swept after it merges.
 [not_yet_swept."azlyrics_fetch.py"]
 _due = 1
 azlyrics_lyrics = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."web/outcome.py"]
 progress = 1
 _in_hand = 1
@@ -198,6 +225,7 @@ _state = 1
 _staged_holds = 1
 elsewhere = 1
 
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."web/status.py"]
 _harmonica_page = 1
 _stage_line = 1

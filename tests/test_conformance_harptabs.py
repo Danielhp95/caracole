@@ -665,6 +665,12 @@ class Lookups:
                    other_piano: ok(mini_tab("piano man", "Another One"))})
 
         w = self.world()
+        self.tabs(w, "a tab page the site sends where robots.txt closes is passed over as gone",
+                  w.song("Billy Joel", "Piano Man"),
+                  {piano: dict(status(301, ""), headers=[["location", "https://www.harptabs.com/search?q=piano"]]),
+                   other_piano: ok(mini_tab("Piano Man", "Billy Joel", body="6 6 6\nmine\n"))})
+
+        w = self.world()
         song = w.song("Billy Joel", "Piano Man")
         w.kv(f"harptabs:checked:{song.id}", LATELY)
         self.tabs(w, "a miss within 30 days asks nothing", song, {})

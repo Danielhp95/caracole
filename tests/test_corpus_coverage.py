@@ -9,7 +9,8 @@ no record runs is held by nothing but its porter's reading: a branch Python gain
 - every function of ``MODULES`` (the modules the phone's lookup ports, and those they call that it ports too) has
   every line run, or is named in tests/conformance/unported.toml:
   - ``[[computer_only]]`` (``module``, ``functions``, ``why``): whole functions the phone has no port of, and why;
-  - ``[unreachable."<module>"]``: a ported function with lines no record can reach, ``{ unrun = N, why = "..." }``;
+  - ``[unreachable."<module>"]``: a ported function with lines no record can reach, or that the phone has no port
+    of (the computer's alone: its lock, its sitemaps, iReal Pro), ``{ unrun = N, why = "..." }``;
   - ``[not_yet_swept."<module>"]``: a ported function whose unrun lines nobody has given a record yet, ``N``: a debt;
 - and the list stays true: a function it names exists, and a number is exactly what is unrun (it only goes down).
 

@@ -21,7 +21,7 @@ How the tests are laid out, browser tests, and the programs and models they need
 - test_corpus_coverage.py (slow, about 30 s) runs its `GENERATORS` in one child process, in check mode, under
   `sys.monitoring` (helpers/corpus_lines.py), and fails for a function of its `MODULES` with a line no record runs that
   tests/conformance/unported.toml doesn't name: a `[[computer_only]]` group (functions the phone has no port of, and
-  why), `[unreachable."<module>"]` (`{ unrun = N, why }`, lines no record can reach) or `[not_yet_swept."<module>"]`
+  why), `[unreachable."<module>"]` (`{ unrun = N, why }`, lines no record can reach or the phone has no port of) or `[not_yet_swept."<module>"]`
   (`N`, a debt). A number is exactly what is unrun, so it only goes down; the failure prints each entry as it should
   read.
 - A new branch in a ported function gets the record that runs it (the phone then replays it); only a line none can
