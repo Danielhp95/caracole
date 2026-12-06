@@ -22,7 +22,8 @@ from test_autochords_run import BAND, RELEASE_LRC, TALK, TALKED_BEATS, lyrics_js
 
 from caracole.autochords import ChordSegment
 from caracole.autochords.run import _from_youtube, autochords_pending
-from caracole.autochords.sheet import Heard, heard_of, make_sheet, raw_of
+from caracole.autochords.merge import tempo
+from caracole.autochords.sheet import Heard, heard_of, make_sheet, raw_of, tempo_line
 from caracole.autochords.transcript import (
     Transcript,
     keep_transcript,
@@ -136,7 +137,17 @@ def _staged(conn, cfg, song, recognizer, beats):
 
 # What a sheet's raw keeps since E12 of what was heard and who made it from what: ``_made`` takes them out, so that
 # the rest is pinned as it was before (PINNED), and each test says what they hold.
-NEW_MEMBERS = ("heard", "made_on", "made_by", "models", "runtime", "audio_name", "audio_sha16")
+NEW_MEMBERS = ("heard", "made_on", "made_by", "models", "runtime", "audio_name", "audio_sha16", "tempo")
+
+
+def _without_tempo(sheet: str, bpm: int | None) -> str:
+    """The sheet as it was before its head said the song's tempo (2026-12-06): its tempo line, the head's last, out."""
+    if bpm is None:
+        assert "Tempo:" not in sheet
+        return sheet
+    head, blank, body = sheet.partition("\n\n")
+    assert blank and head.endswith("\n" + tempo_line(bpm)), sheet
+    return head.removesuffix("\n" + tempo_line(bpm)) + blank + body
 
 
 def _unkeyed(key: str, value: str, song) -> str:
@@ -161,9 +172,12 @@ def _made(conn, cfg, tmp_path, song, new: dict | None = None) -> str:
     if new is not None:
         new.update(taken)
     folder = song_dir(cfg.library_dir, song)
+    sheet = (folder / kept.name).read_text(encoding="utf-8")
+    before = _without_tempo(sheet, taken.get("tempo"))
     made = {
-        "sheet": (folder / kept.name).read_text(encoding="utf-8"),
-        "info": (folder / "info.json").read_text(encoding="utf-8"),
+        "sheet": before,
+        "info": (folder / "info.json").read_text(encoding="utf-8").replace(  # the sheet's SHA-256 as it was then
+            hashlib.sha256(sheet.encode("utf-8")).hexdigest(), hashlib.sha256(before.encode("utf-8")).hexdigest()),
         "version": [version.provider, version.tab_id, version.slot, version.kind, version.url, version.raw],
         "song": [song.status, song.autochords_mtime == song.audio_mtime],
         "kv": [[key, _unkeyed(key, value, song)]
@@ -194,7 +208,9 @@ def test_the_sheet_half_makes_the_bytes_it_made_before_it_moved(conn, cfg, tmp_p
         "made_by": own_id(conn),
         **({} if case.startswith("youtube") else {"audio_name": audio.name}),
         "audio_sha16": hashlib.sha256(audio.read_bytes()).hexdigest()[:16],
+        "tempo": tempo(beats),
     }
+    assert new["tempo"] == 120
 
 
 # A file that names no length (``read_audio``'s ``duration_s`` None): its timed lyrics can't be fitted to it, so the
@@ -362,3 +378,38 @@ def test_the_sheet_half_reads_no_audio_file():
     env = {**os.environ, "PYTHONPATH": subprocess_pythonpath(Path(__file__).parents[1] / "src")}
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
     assert out.stdout.strip() == "[]"
+
+
+
+def test_the_songs_tempo_is_the_heads_last_line_and_the_raws(conn, cfg, tmp_path):
+    # After the credit, the shift and every note of its words: the head's last line, before the body.
+    seconds, fields, segments, beats, before = CASES["youtube, shifted"]
+    song = with_audio(conn, tmp_path, add_song(conn, "Nobody", "River Road"), seconds=seconds, **fields)
+    before(conn, song)
+    _bulk(conn, cfg, get_song(conn, song.id), Recognizer(segments), beats)
+    song = get_song(conn, song.id)
+    [kept] = kept_files(conn, song.id)
+    head = (song_dir(cfg.library_dir, song) / kept.name).read_text(encoding="utf-8").split("\n\n")[0].splitlines()
+    assert head[0] == "auto-generated, unverified" and head[2].startswith("Audio from YouTube: ")
+    assert head[3].startswith("Lyrics' timing shifted") and head[4:] == ["Tempo: 120 bpm"]
+    raw = get_version(conn, kept.version_id).raw
+    assert raw["tempo"] == 120 and list(raw)[list(raw).index("columns") + 1] == "tempo"
+
+
+def test_a_purchase_heard_at_another_tempo_says_it(conn, tmp_path):
+    song = with_audio(conn, tmp_path, add_song(conn, "Nobody", "River Road"), seconds=10.0, lyrics_status="missing")
+    beats = [round(k * 60 / 92, 3) for k in range(15)]
+    made = make_sheet(song, Heard([ChordSegment(*s) for s in FOUR], beats, beats[::4], 10.0))
+    assert made.tempo == 92
+    assert made.text.split("\n\n")[0].splitlines() == ["auto-generated, unverified", "Nobody - River Road",
+                                                        "Tempo: 92 bpm"]
+    assert raw_of(song, made)["tempo"] == 92
+
+
+def test_no_tempo_line_without_two_beats_and_the_raw_says_none(conn, tmp_path):
+    song = with_audio(conn, tmp_path, add_song(conn, "Nobody", "River Road"), seconds=10.0, lyrics_status="missing")
+    for beats in ([], [4.0]):
+        made = make_sheet(song, Heard([ChordSegment(*s) for s in FOUR], beats, [], 10.0))
+        assert made.tempo is None and "Tempo" not in made.text and "bpm" not in made.text
+        raw = raw_of(song, made)
+        assert "tempo" in raw and raw["tempo"] is None

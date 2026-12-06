@@ -208,7 +208,7 @@ def test_auto_sheet_kept_with_its_version_and_the_song_becomes_found(conn, cfg, 
     assert (stats.generated, stats.skipped, stats.failed, stats.errors) == (1, 0, 0, [])
 
     text = auto_sheet(cfg, conn, s)
-    assert text.startswith("auto-generated, unverified\nNobody - River Road\n")
+    assert text.startswith("auto-generated, unverified\nNobody - River Road\nTempo: 120 bpm\n\n")
     assert "[ch]C[/ch]" in text and "[ch]G[/ch]" in text and "Walking down" in text
 
     [kept] = kept_files(conn, s.id)
@@ -229,7 +229,7 @@ def test_auto_sheet_kept_with_its_version_and_the_song_becomes_found(conn, cfg, 
     assert v.url == "file://" + s.audio_path
     new = {member: v.raw.pop(member) for member in NEW_MEMBERS if member in v.raw}
     assert v.raw == {"audio": s.audio_path, "model": "btc_large_voca", "lyrics": "plain", "columns": "display",
-                     "key": "G", "lyrics_key": "109883467b713436"}  # sha256("Walking down\nSinging on")[:16]
+                     "tempo": 120, "key": "G", "lyrics_key": "109883467b713436"}  # sha256("Walking down\nSinging on")[:16]
     assert set(new) == {"heard", "made_on", "made_by", "audio_name", "audio_sha16"}  # a fake recognizer names none
     assert v.fetched_at == "2026-10-18T04:05:00Z"
 
@@ -391,7 +391,8 @@ def test_an_auto_sheet_from_youtube_audio_says_which_video_it_came_from(conn, cf
     run(conn, cfg)
     text = auto_sheet(cfg, conn, s)
     # By its title and channel; its address is info.json's, and the viewer's link (render.py).
-    assert text.startswith("auto-generated, unverified\nRadiohead - Creep\nAudio from YouTube: Creep (Radiohead - Topic)\n\n")
+    assert text.startswith("auto-generated, unverified\nRadiohead - Creep\nAudio from YouTube: Creep (Radiohead - Topic)\n"
+                           "Tempo: 120 bpm\n\n")
     [kept] = kept_files(conn, s.id)
     v = get_version(conn, kept.version_id)
     assert v.url == video["url"]  # info.json then names the video, not a file of caracole's
@@ -401,6 +402,7 @@ def test_an_auto_sheet_from_youtube_audio_says_which_video_it_came_from(conn, cf
     # render.py reads that line as the sheet's credit, apart from its song, and the video from the version.
     sheet = _auto_sheet(conn, cfg.library_dir, kept)
     assert sheet.credit == "Audio from YouTube: Creep (Radiohead - Topic)" and "YouTube" not in sheet.markup
+    assert sheet.markup.startswith("Tempo: 120 bpm\n")  # the song's tempo, which the page plays at
     assert sheet.video is not None and sheet.video.url == video["url"]
 
 
@@ -617,7 +619,8 @@ def test_synced_lyrics_within_the_tolerance_are_laid_out_as_ever_with_no_shift_l
     run(conn, cfg)
     assert auto_sheet(cfg, conn, s) == build_sheet(
         FakeRecognizer().recognize(s.audio_path), title="River Road", artist="Nobody", synced=SYNCED,
-        plain="Walking down the river road\nSinging to the morning light", beats=BEATS, downbeats=DOWNBEATS)
+        plain="Walking down the river road\nSinging to the morning light", beats=BEATS, downbeats=DOWNBEATS,
+        source="Tempo: 120 bpm")
     raw = get_version(conn, kept_files(conn, s.id)[0].version_id).raw
     assert raw["lyrics"] == "synced" and "lyrics_shift" not in raw
 
@@ -674,8 +677,9 @@ def test_a_youtube_sheet_says_the_shift_on_the_line_after_the_one_that_names_its
              "url": "https://www.youtube.com/watch?v=lzN7Thn3FV4"}
     kv_set_json(conn, f"youtube:{s.id}", {"video": video, "source": "pasted", "audio": s.audio_path})
     run(conn, cfg, Heard((0.0, TALK, "N"), *BAND), lambda path: (TALKED_BEATS, TALKED_BEATS[::4]))
-    assert auto_sheet(cfg, conn, s).splitlines()[2:5] == [
-        "Audio from YouTube: Longships (Nobody)", "Lyrics' timing shifted 12.0 s later to fit this audio", ""]
+    assert auto_sheet(cfg, conn, s).splitlines()[2:6] == [
+        "Audio from YouTube: Longships (Nobody)", "Lyrics' timing shifted 12.0 s later to fit this audio",
+        "Tempo: 120 bpm", ""]
     # The viewer draws the video in place of the credit's line; the shift stays, the sheet's first words.
     [kept] = kept_files(conn, s.id)
     sheet = _auto_sheet(conn, cfg.library_dir, kept)
@@ -691,7 +695,7 @@ def test_synced_lyrics_no_shift_fits_clearly_give_way_to_the_plain_ones(conn, cf
     beats = [0.5 * k for k in range(93)]
     run(conn, cfg, Heard(*band), lambda path: (beats, beats[::4]))
     lines = auto_sheet(cfg, conn, s).splitlines()
-    assert lines[3] == "[Chords]" and lines[lines.index("[Lyrics]") + 1] == SUNG[0]
+    assert lines[2:5] == ["Tempo: 120 bpm", "", "[Chords]"] and lines[lines.index("[Lyrics]") + 1] == SUNG[0]
     raw = get_version(conn, kept_files(conn, s.id)[0].version_id).raw
     assert raw["lyrics"] == "plain" and "lyrics_shift" not in raw
 
@@ -750,7 +754,7 @@ def test_plain_lyrics_used_when_the_synced_duration_does_not_match(conn, cfg, tm
     )
     run(conn, cfg)
     lines = auto_sheet(cfg, conn, s).splitlines()
-    assert lines[3] == "[Chords]"
+    assert lines[2:5] == ["Tempo: 120 bpm", "", "[Chords]"]
     assert lines[lines.index("[Lyrics]") + 1 :] == [
         "Walking down the river road",
         "Singing to the morning light",

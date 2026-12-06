@@ -660,7 +660,8 @@ def _generate(conn: sqlite3.Connection, cfg: Config, song: Song, models: tuple[R
         return
     try:
         _keep(conn, cfg, song, made.text, made.used, made.key, stamp, video=video, shift=made.shift,
-              transcript=made.transcript, silent=made.silent, said=made.said, heard=made.heard, maker=maker)
+              transcript=made.transcript, silent=made.silent, said=made.said, heard=made.heard, maker=maker,
+              tempo=made.tempo)
     except Exception as e:  # noqa: BLE001 - the library's problem, not the purchase's
         _error(stats, song, e)
         return
@@ -1020,6 +1021,7 @@ def _keep(
     said: bool = False,
     heard: Heard | None = None,
     maker: Maker | None = None,
+    tempo: int | None = None,
 ) -> None:
     """Keep one song's auto sheet, under a version of provider ``auto`` whose ``raw`` is sheet.py's ``raw_of`` (what
     was ``heard`` and its ``maker`` with it); the song becomes found. Audio from YouTube (``video``) gives the version
@@ -1030,7 +1032,7 @@ def _keep(
     second one a song held from before (a sheet made here beside one taken at a sync) that no kept file names is let
     go of, logged, so that its unit lists the one."""
     audio = Path(song.audio_path or "")
-    raw = raw_of(song, Made(text, used, key, shift, transcript, silent, said, heard), video=video, maker=maker)
+    raw = raw_of(song, Made(text, used, key, shift, transcript, silent, said, heard, tempo=tempo), video=video, maker=maker)
     current = auto_version_of(conn, song.id)
     version_id = upsert_version(
         conn,
