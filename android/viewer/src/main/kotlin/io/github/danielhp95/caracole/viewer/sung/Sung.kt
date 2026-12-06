@@ -3,11 +3,13 @@ package io.github.danielhp95.caracole.viewer.sung
 import io.github.danielhp95.caracole.core.fuzz.Fuzz
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.PyFormat
+import io.github.danielhp95.caracole.viewer.autochords.ChordSegment
 import io.github.danielhp95.caracole.viewer.pages.internal.PageConstants
 
 /**
  * viewer/sung.py: the song's timed lyrics matched to its sheet's lines, so the page can light the line being sung, its
- * data's `sung` (SheetPage.build), function for function: [lineKey] is `line_key`, [lines] `sung_lines`. Its numbers
+ * data's `sung` (SheetPage.build), function for function: [lineKey] is `line_key`, [lines] `sung_lines`, and
+ * [heardChords] `heard_chords`, an auto sheet's chords heard on the lyrics' clock (the data's `heard`). Its numbers
  * are page.json's `sung` (PageConstants), sung.py's own.
  *
  * Each timed line `(seconds, text)` from 0 to under [MAX_SECONDS] is the sheet line it is sung on, by its index among
@@ -77,5 +79,34 @@ object Sung {
         val matched = best[0][0]
         if (matched < MIN_LINES || matched < MIN_SHARE * keys.count { it.isNotEmpty() }) return null
         return sung.mapIndexed { k, (ms, _) -> ms to on[k] }
+    }
+
+    /** heard_chords: for each chord of [segments] (an auto sheet's, heard and snapped to the beats, AutoSheet
+     * .snapToBeats, in time order), its start on the lyrics' clock (the audio's less [shift] seconds) in milliseconds,
+     * half to even, and its index in [written] (the sheet's chords as written, each once) by its name, or null for one
+     * [written] lacks; a gap before it a rest (its time, null), and after the last its end (its time, null): the page's
+     * data `heard`, which it plays along with the song. A chord whose start or end, shifted, is not under
+     * [MAX_SECONDS] either way (NaN, an infinity) is left out; one that would start before the one before it ends
+     * starts at that end, and one left with no millisecond is left out. Null when no chord is left. */
+    fun heardChords(written: List<String>, segments: List<ChordSegment>, shift: Double = 0.0): List<Pair<Long, Int?>>? {
+        val index = HashMap<String, Int>()
+        written.forEachIndexed { i, name -> index[name] = i } // each once, as Sheet.chords holds them
+        val out = ArrayList<Pair<Long, Int?>>()
+        var end: Long? = null
+        for (s in segments) {
+            val a = s.start - shift
+            val b = s.end - shift
+            if (!(-MAX_SECONDS < a && a < MAX_SECONDS && -MAX_SECONDS < b && b < MAX_SECONDS)) continue
+            var at = PyFormat.roundHalfEven(a * 1000)
+            val to = PyFormat.roundHalfEven(b * 1000)
+            if (end != null && at < end) at = end // never back
+            if (to <= at) continue
+            if (end != null && at > end) out += end to null // a rest
+            out += at to index[s.label]
+            end = to
+        }
+        if (end == null) return null
+        out += end to null
+        return out
     }
 }

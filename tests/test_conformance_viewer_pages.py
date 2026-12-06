@@ -33,6 +33,11 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   with timed lyrics (``sheet`` names it; ``drawn`` its ``page._drawn_lines``), then the edges (``_sung_edges``:
   tests/test_viewer_sung.py's cases, a time past a day or before 0, rounding half to even, either script), so a
   mismatch names the function before a page's ``sung`` digest does;
+- ``caracole.viewer.sung.heard_chords(written, segments, shift)``: an auto sheet's chords heard on the lyrics' clock
+  (``segments`` as ``[[start, end, label], …]``, snapped to the beats as build_viewer snaps them, the answer ``[[ms, c
+  or null], …]`` or null), for every page drawn with ``heard`` (``sheet`` names it; ``written`` its chords as written),
+  then the edges (``_heard_edges``: tests/test_viewer_sung.py's cases but NaN, which JSON doesn't hold, and the edges of
+  a time), so a mismatch names the function before a page's ``heard`` digest does;
 - ``facts_html(key, [[origin, capo, tuning, chords, suffix], …])``: the song's facts' HTML for each (``key`` null for
   a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``);
 - ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
@@ -46,7 +51,10 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
 test of its own, a few seconds each): ``build_viewer(cho, **kw)`` for every sheet of ``viewer_corpus.sheets()`` (its
 ``key`` and ``key_source``, and options drawn by ``SEED``: ``transpose``, ``start``, ``pdf`` and ``pdf_traditional``,
 ``export``, ``versions``, ``kinds``, ``guitar``, ``harmonica`` with or without a ``harp``, ``video``, and for a third of
-them ``timed``, the song's timed lyrics, ``[[seconds, text], …]``, drawn by the sheet's name, ``_timed``), then
+them ``timed``, the song's timed lyrics, ``[[seconds, text], …]``, drawn by the sheet's name, ``_timed``; and for
+most auto sheets ``heard``, what the models heard, as an auto sheet's raw keeps it (``heard_record``'s, drawn by the
+sheet's name on a stream of its own, ``_heard``, which ``_call`` reads with ``read_heard``), a third of them with a
+``shift``), then
 ``EXTRA`` pages (every option at once, names to escape, a title that would end a script, an empty sheet). ``kw`` holds
 what isn't build_viewer's default; ``sheet`` names the corpus sheet. A page is 200–650 KB, so a record holds its digests
 (the corpus plan's page records): ``out`` is ``{"sha256", "size"}`` of the page's UTF-8, ``body`` (the first ``PART``
@@ -80,6 +88,8 @@ from typing import Any
 import pytest
 
 from caracole import page_icon
+from caracole.autochords.merge import ChordSegment, snap_to_beats
+from caracole.autochords.sheet import read_heard
 from caracole.viewer import page, sung
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import Key
@@ -106,7 +116,7 @@ CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_NOTICE", "_CREDIT", "_VERSIONS", "_
 # build_viewer's keywords and their defaults: a record's kw holds the others alone.
 DEFAULTS: dict[str, Any] = {"key": None, "key_source": None, "transpose": 0, "start": None, "pdf": None,
                             "export": True, "versions": None, "guitar": (), "harmonica": (), "pdf_traditional": None,
-                            "video": None, "kinds": None, "timed": ()}
+                            "video": None, "kinds": None, "timed": (), "heard": None, "shift": None}
 STARTS = ("t=2", "t=-1&mode=dorian", "t=0&mode=aeolian&capo=3", "capo=2&alt=0.1-1", "t=5&at=3.2&inst=ukulele")
 GUITARS = (["guitar-1.gp5"], ["guitar-1.gp5", "guitar-2.gpx"], ["guitar-3.gp"],
            ["guitar-1.ptb", "guitar-2.gp4", "guitar-10.gp5"])
@@ -298,6 +308,59 @@ def _timed(rng: random.Random, cho: str, *, unrelated: bool | None = None) -> li
     return [[8.0 + 3.5 * n, text] for n, text in enumerate(lines)]
 
 
+def _heard(rng: random.Random, cho: str) -> dict[str, Any]:
+    """What the models might have heard in a sheet's song, as an auto sheet's raw keeps it (``heard_record``'s): its
+    chords as written in their order, a chord now and then the sheet never writes and "N" (none heard), each one to
+    eight beats long and off the beat by up to 80 ms, a gap left now and then; beats a period apart from 0, now and then
+    one missed (the grid fills it); every fourth a downbeat; times in seconds to the millisecond, as the models give
+    them."""
+    written = parse_sheet(cho).chords or ["C"]
+    period = rng.choice((0.4, 0.5, 0.625, 0.7))
+    chords, at = [], round(rng.uniform(0.0, 3.0), 3)
+    for n in range(min(60, 2 * len(written) + 4)):
+        label = rng.choice(("N", "Bbmaj7#11")) if rng.random() < 0.1 else written[n % len(written)]
+        end = round(at + period * rng.randint(1, 8) + rng.uniform(-0.08, 0.08), 3)
+        chords.append([at, end, label])
+        at = round(end + (period * rng.randint(1, 3) if rng.random() < 0.1 else 0.0), 3)
+    beats = [round(period * k, 3) for k in range(int(at / period) + 3) if rng.random() > 0.05]
+    return {"contract": 1, "duration": rng.choice((None, round(at + 1.0, 3))), "chords": chords, "beats": beats,
+            "downbeats": beats[::4]}
+
+
+def _heard_rng(name: str) -> random.Random:
+    """The draws of a sheet's hearing, by its name: a stream of their own, as ``_timed_rng``'s."""
+    return random.Random(f"{SEED}:heard:{name}")
+
+
+def _heard_edges() -> list[tuple[list[str], list[list[Any]], float]]:
+    """test_viewer_sung.py's cases (but NaN, which JSON doesn't hold), and the edges of a time."""
+    written = ["G", "D", "Em", "C"]
+    return [
+        (written, [[0.5, 2.5, "G"], [2.5, 4.5, "D"], [4.5, 6.0, "Em"]], 0.0),
+        (written, [[1.0, 2.0, "G"], [3.0, 4.0, "F#m7"], [4.0, 5.0, "C"]], 0.0),  # a rest, a chord never written
+        (written, [[1.0, 2.0, "G"], [2.0, 3.0005, "D"]], 1.5),  # the lyrics' clock: before 0 too
+        (written, [], 0.0), (written, [[0.0, 86400.0, "G"]], 0.0), ([], [[0.0, 1.0, "G"]], 0.0),
+        (written, [[1.0, 1.0002, "G"], [2.0, 1.0, "D"]], 0.0),  # no millisecond left
+        (written, [[0.0, 2.0, "G"], [1.0, 3.0, "D"], [2.5, 2.9, "Em"]], 0.0),  # never back
+        (written, [[-86400.5, 1.0, "G"], [1.0, 1e300, "D"], [1.0, 2.0, "C"]], 0.0),  # a day either way
+        (written, [[0.0005, 0.0015, "G"], [0.0015, 0.0025, "D"], [0.0025, 12.3456, "Em"]], 0.0),  # half to even
+        (written, [[10.0, 11.0, "G"], [11.0, 12.0, "G"]], -0.0005),
+        (["Am", "Am"], [[0.0, 1.0, "Am"]], 86399.0),  # a name written twice: its last place
+    ]
+
+
+def _heard_inputs() -> list[tuple[str | None, list[str], list[list[Any]], float]]:
+    """heard_chords' records: every page drawn with ``heard`` (its chords snapped as build_viewer snaps them), then the
+    edges."""
+    out: list[tuple[str | None, list[str], list[list[Any]], float]] = []
+    for name, cho, kw in _pages():
+        if "heard" in kw:
+            heard = read_heard(kw["heard"])
+            snapped = [[x.start, x.end, x.label] for x in snap_to_beats(heard.segments, heard.beats)]
+            out.append((name, parse_sheet(cho).chords, snapped, kw.get("shift") or 0.0))
+    return out + [(None, written, segments, shift) for written, segments, shift in _heard_edges()]
+
+
 def _timed_rng(name: str) -> random.Random:
     """The draws of a sheet's timed lyrics, by its name: a stream of their own, so the pages' other options stay as
     they were drawn before ``timed``."""
@@ -395,6 +458,10 @@ def parts_records() -> list[dict[str, Any]]:
     for name, drawn, timed in _sung_inputs():
         records.append({"fn": S + "sung_lines", **({"sheet": name} if name else {}), "args": [drawn, timed],
                         "out": sung.sung_lines(drawn, timed)})
+    for name, written, segments, shift in _heard_inputs():
+        records.append({"fn": S + "heard_chords", **({"sheet": name} if name else {}),
+                        "args": [written, segments, shift],
+                        "out": sung.heard_chords(written, [ChordSegment(*x) for x in segments], shift)})
     origins = (None, "from the tab", "estimated from the chords", "from the sheet", "from <b>x & y</b>")
     for n, key in enumerate([None, *viewer_corpus.keys()]):
         # capos 0 and 2, and one higher drawn; each a tuning, whether the sheet has chords and a suffix drawn; the
@@ -523,6 +590,11 @@ def _options(rng: random.Random, sheet: viewer_corpus.CorpusSheet) -> dict[str, 
     draws = _timed_rng(sheet.name)
     if draws.random() < 1 / 3:
         kw["timed"] = _timed(draws, sheet.cho)
+    heard = _heard_rng(sheet.name)
+    if sheet.auto and heard.random() < 0.8:
+        kw["heard"] = _heard(heard, sheet.cho)
+        if heard.random() < 1 / 3:
+            kw["shift"] = heard.choice((0.5, -1.25, 2.0, 0.333))
     return {k: v for k, v in kw.items() if v != DEFAULTS[k] and not (v in ((), []) and DEFAULTS[k] == ())}
 
 
@@ -553,6 +625,9 @@ def _extra(rng: random.Random) -> list[tuple[str, str, dict[str, Any]]]:
         kw["harmonica"].append({"name": "harmonica-9.txt", "href": "harmonica-9.txt", "page": "harmonica-9.html",
                                 "harp": 4})
         kw["timed"] = _timed(_timed_rng(f"extra:{sheet.name}"), sheet.cho, unrelated=False)
+        if tag == "auto":
+            kw["heard"] = _heard(_heard_rng(f"extra:{sheet.name}"), sheet.cho)
+            kw["shift"] = 1.0
         out.append((sheet.name, sheet.cho, {k: v for k, v in kw.items() if v is not None}))
     for name, cho in EXTRA_SHEETS:
         out.append((f"extra:{name}", cho, {"pdf": "sheet.pdf", "guitar": GUITARS[1], "export": name != "empty"}))
@@ -564,7 +639,10 @@ def _call(cho: str, kw: dict[str, Any]) -> str:
     """build_viewer of ``cho`` given ``kw`` as the record holds it: a corpus writes an object's members sorted
     (helpers.corpus), and the phone builds the page from what it reads, so the page's ``versions``, ``video`` and
     ``harmonicaTabs`` keep the members in that order on both sides."""
-    return page.build_viewer(cho, **json.loads(json.dumps(kw, sort_keys=True)))
+    given = json.loads(json.dumps(kw, sort_keys=True))
+    if "heard" in given:  # as render.py hands it: read from the raw (sheet.heard_of)
+        given["heard"] = read_heard(given["heard"])
+    return page.build_viewer(cho, **given)
 
 
 def _sha(text: str) -> str:

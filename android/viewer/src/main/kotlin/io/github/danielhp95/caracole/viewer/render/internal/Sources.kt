@@ -8,11 +8,14 @@ import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
+import io.github.danielhp95.caracole.core.py.PyFloat
 import io.github.danielhp95.caracole.core.py.PyStr
+import io.github.danielhp95.caracole.viewer.autochords.Heard
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.sheet.ChordPro
 import io.github.danielhp95.caracole.viewer.sheet.MusicKeys
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -27,10 +30,13 @@ internal data class Video(val id: String, val title: String, val channel: String
 
 /** render._Sheet: what a song's ChordPro file is made from: an auto sheet's [credit] too, the line on where its audio
  * came from, and the [video] it came from, if any; an auto sheet's [timed] lines, the transcript its version was made
- * over, when it was (null: the page uses the song's own timed lyrics). */
+ * over, when it was (null: the page uses the song's own timed lyrics); an auto sheet's [heard], what was heard in its
+ * audio (null where its version keeps none it can read), and [shift], the seconds its timed lyrics were shifted by,
+ * which its page plays its chords along with the song by. */
 internal data class SheetSource(val markup: String, val key: String? = null, val capo: Int? = null,
                                 val auto: Boolean = false, val credit: String? = null, val video: Video? = null,
-                                val timed: List<Pair<Double, String>>? = null)
+                                val timed: List<Pair<Double, String>>? = null, val heard: Heard? = null,
+                                val shift: Double = 0.0)
 
 /** Where a song's sheets come from: render.py's `_human_sheet`, `_ug_sheet`, `_auto_sheet`, `_video_of` and
  * `_sheet_cho`, over the phone's library. */
@@ -79,7 +85,28 @@ internal object Sources {
         val video = videoOf(raw)
         if (video != null && credit != null) credit = youtubeCredit(video.title, video.channel, video.id)
         return SheetSource(lines.joinToString("\n"), auto = true, credit = credit, video = video,
-                           timed = transcriptTimed(raw))
+                           timed = transcriptTimed(raw), heard = heardOf(raw), shift = shiftOf(raw))
+    }
+
+    /** sheet.heard_of: what was heard in an auto sheet's audio, as its version's raw keeps it (`heard`, Heard.of,
+     * read strictly); null for none, or one of another contract or shape. */
+    fun heardOf(raw: JsonObject): Heard? {
+        val record = raw["heard"] ?: return null
+        if (record is JsonNull) return null
+        return try {
+            Heard.of(record)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /** render._shift_of: the seconds an auto sheet's timed lyrics were shifted by to fit its audio (`raw`'s
+     * `lyrics_shift`); 0 for none, or one that isn't a finite number (a bool, a text, an infinity). */
+    fun shiftOf(raw: JsonObject): Double {
+        val value = raw["lyrics_shift"] as? JsonPrimitive ?: return 0.0
+        if (value is JsonNull || value.isString || value.content == "true" || value.content == "false") return 0.0
+        val found = PyFloat.parse(value.content) ?: return 0.0
+        return if (found.isFinite()) found else 0.0
     }
 
     /** _transcript_timed: the lines of the transcript an auto sheet's version was made over (`raw`'s `transcript`, an

@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.viewer.sung
 
+import io.github.danielhp95.caracole.viewer.autochords.ChordSegment
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -48,6 +49,40 @@ class SungTest {
         val timed = listOf(0.0 to five[0], 1.5 to five[1], 2.5 to five[2], 86399.999 to five[3], 86400.0 to five[4],
                            1e300 to five[4], -0.5 to five[4], Double.NaN to five[4])
         assertEquals(listOf(0L to 0, 1500L to 2, 2500L to 3, 86399999L to 4), Sung.lines(drawn, timed))
+    }
+
+    // --- the chords heard (an auto sheet's): test_viewer_sung.py's cases ---
+
+    private val written = listOf("G", "D", "Em", "C")
+
+    private fun seg(start: Double, end: Double, label: String) = ChordSegment(start, end, label)
+
+    @Test fun eachChordHeardIsItsTimeAndTheWrittenChordItIs() {
+        assertEquals(listOf(500L to 0, 2500L to 1, 4500L to 2, 6000L to null),
+                     Sung.heardChords(written, listOf(seg(0.5, 2.5, "G"), seg(2.5, 4.5, "D"), seg(4.5, 6.0, "Em"))))
+    }
+
+    @Test fun aGapBetweenTwoChordsIsARestAndAChordTheSheetNeverWritesIsNone() {
+        assertEquals(listOf(1000L to 0, 2000L to null, 3000L to null, 4000L to 3, 5000L to null),
+                     Sung.heardChords(written, listOf(seg(1.0, 2.0, "G"), seg(3.0, 4.0, "F#m7"), seg(4.0, 5.0, "C"))))
+    }
+
+    @Test fun theTimesAreTheLyricsClockTheAudioLessTheShiftRoundedHalfToEven() {
+        assertEquals(listOf(-500L to 0, 500L to 1, Math.rint((3.0005 - 1.5) * 1000).toLong() to null),
+                     Sung.heardChords(written, listOf(seg(1.0, 2.0, "G"), seg(2.0, 3.0005, "D")), shift = 1.5))
+    }
+
+    @Test fun nothingHeardOrNothingADayHoldsIsNoMember() {
+        assertNull(Sung.heardChords(written, emptyList()))
+        assertNull(Sung.heardChords(written, listOf(seg(0.0, Sung.MAX_SECONDS, "G"))))
+        assertEquals(listOf(1000L to 1, 2000L to null),
+                     Sung.heardChords(written, listOf(seg(Double.NaN, 1.0, "G"), seg(1.0, 2.0, "D"))))
+        assertNull(Sung.heardChords(written, listOf(seg(1.0, 1.0002, "G"), seg(2.0, 1.0, "D"))))
+    }
+
+    @Test fun chordsOutOfOrderNeverGoBack() {
+        assertEquals(listOf(0L to 0, 2000L to 1, 3000L to null),
+                     Sung.heardChords(written, listOf(seg(0.0, 2.0, "G"), seg(1.0, 3.0, "D"), seg(2.5, 2.9, "Em"))))
     }
 
     @Test fun aTimeIsRoundedToTheMillisecondHalfToEven() {
