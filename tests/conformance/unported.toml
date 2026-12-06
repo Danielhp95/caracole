@@ -36,13 +36,6 @@ functions = [
 
 [[computer_only]]
 module = "get.py"
-why = "iReal Pro's forum is asked by the computer alone: the phone has no iReal Pro stage"
-functions = [
-    "_Lookup._ireal", "_Lookup._ireal.<locals>.ask", "_Lookup._holds_chart",
-]
-
-[[computer_only]]
-module = "get.py"
 why = "caracole serve reading a child command's progress lines: the phone's jobs run in its process and read none"
 functions = [
     "read_progress_line",
@@ -113,13 +106,6 @@ functions = [
 ]
 
 [[computer_only]]
-module = "ireal_index.py"
-why = "a thread page a lookup reads into the index: the phone's lookup has no iReal Pro stage yet (the lookup lane's, which ports it)"
-functions = [
-    "read_thread",
-]
-
-[[computer_only]]
 module = "sites.py"
 why = "the kept counts' writer, todo.write_pages' under caracole's lock: the phone builds its page inside a read and keeps its counts in memory by the same stamp (server/page's SitesTab)"
 functions = [
@@ -148,9 +134,7 @@ read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (U
 
 [unreachable."get.py"]
 "_Lookup.stage" = { unrun = 10, why = "a stage's _Stop comes from a turn of the lock (the computer's alone); the rest is a bug's path, which no record makes without a bug" }
-"_Lookup.find_song" = { unrun = 3, why = "wanted.txt unwritable (the phone keeps none), a line its sync doesn't bring (a guard), and an iReal Pro pick (the computer's alone)" }
-"_Lookup.sheet" = { unrun = 6, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
-"_Lookup._sheet_from_ug" = { unrun = 1, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup.find_song" = { unrun = 3, why = "wanted.txt unwritable (the phone keeps none), and a line its sync doesn't bring (a guard)" }
 "_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
 "_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
 
@@ -173,6 +157,23 @@ parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (
 [unreachable."ireal.py"]
 "Tune._read" = { unrun = 2, why = "a guard: no input makes the reader raise IndexError, KeyError or ValueError (ireal/hostile.jsonl's seeded and cut inputs among them); the phone's port answers its own runtime errors in the same words" }
 _separator = { unrun = 1, why = "a line of a chart begins at every bar whose start is not a plain bar line (Tune.chart), so within a line the bar after another always starts with \"|\"" }
+
+[[computer_only]]
+module = "ireal_fetch.py"
+why = "the nightly pass's lock hand-overs (a lookup that went first re-reads overrides.toml and the song) and its report's sitemap errors: the phone has no lock and no nightly run"
+functions = [
+    "_Lookups.look", "ireal_sheets.<locals>.still", "IRealStats.sitemap_errors",
+]
+
+[unreachable."ireal_fetch.py"]
+ireal_sheets = { unrun = 13, why = "the forum's sitemaps read into the index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+"ireal_sheets.<locals>.read" = { unrun = 1, why = "a sitemap read counted: the phone reads none (refresh_index=False)" }
+_look_up = { unrun = 1, why = "PASSED, a song a lookup that went first in the nightly pass's turn changed: the phone has no lock and no nightly run" }
+_held_by_another_choice = { unrun = 1, why = "no overrides at all: the phone always reads its overrides' rows" }
+candidates = { unrun = 1, why = "a guard: the SQL's range (the title's key, or its key and a hyphen up to before a dot) holds only slugs that begin with the key's whole words" }
+
+[unreachable."ireal_index.py"]
+read_thread = { unrun = 2, why = "a copy staler than max_age (the playlists' pass; a lookup reads the cache's copy whenever it is from), and a cached copy with no fetched_at (http.py stamps every one)" }
 
 [unreachable."gtptabs_fetch.py"]
 gtptabs_files = { unrun = 13, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }

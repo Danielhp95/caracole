@@ -257,7 +257,8 @@ object LookupScenariosReplay : AreaReplay {
         fun opt(name: String) = r[name]?.takeIf { it != JsonNull }?.let(::text)
         return LookupRequest(text(r.getValue("artist")), text(r.getValue("title")), opt("album"),
                              r["duration_ms"]?.jsonPrimitive?.longOrNull, opt("ug"), opt("tab"), opt("lacuerda"),
-                             opt("harptabs"), opt("gametabs"), r["songbooks"]?.jsonPrimitive?.booleanOrNull ?: true)
+                             opt("harptabs"), opt("gametabs"), r["songbooks"]?.jsonPrimitive?.booleanOrNull ?: true,
+                             ireal = opt("ireal"))
     }
 
     /** What the lookup came to, as the record writes Python's LookupResult. */
@@ -335,7 +336,8 @@ object LookupScenariosReplay : AreaReplay {
         val NAMES = listOf(
             "songs", "versions", "files", "removed", "events", "ug_index", "ug_artist_tabs", "ug_directory",
             "lacuerda_index", "gtptabs_index", "musescore_index", "harptabs_index", "harptabs_artists",
-            "harptabs_artist_tabs", "gametabs_index", "gametabs_games", "gametabs_game_tabs", "phone_overrides",
+            "harptabs_artist_tabs", "gametabs_index", "gametabs_games", "gametabs_game_tabs", "ireal_index", "ireal_threads",
+        "ireal_charts", "phone_overrides",
             "phone_songbooks",
         )
 

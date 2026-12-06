@@ -22,8 +22,7 @@ import kotlin.test.fail
  * (its fixture) searched for its query by the phone's `/api/search`, the members the library page makes its lines of
  * (the record's `search`, tests/helpers/search_rows.py `MEMBERS`) as caracole serve answered them. So the line whose
  * Fetch the record's lookup starts from is on the phone's page too, its Fetch posting the same fields (rows.js is
- * the same script on both), whose lookup SearchFetchTest replays. Every record's rows, iReal Pro's among them: only
- * their lookup is the computer's alone ([SearchFetchReplay.COMPUTER_ONLY]).
+ * the same script on both), whose lookup SearchFetchTest replays. Every record's rows, iReal Pro's among them.
  */
 class SearchFetchRowsTest {
     @get:Rule val tmp = TemporaryFolder()

@@ -61,6 +61,15 @@ object LookupWords {
     const val HARPTABS_KEPT = "harmonica tab kept"
     const val GAMETABS_KEPT = "game music tab kept"
 
+    /** get.IREAL_KEPT: the sheet stage's detail for iReal Pro's chart kept as the sheet. */
+    const val IREAL_KEPT = "chart kept from iReal Pro"
+
+    /** get.IREAL_NONE: a chart you picked that is no chart kept ({title}: the song's). */
+    const val IREAL_NONE = "iReal Pro's forum: no chart titled “{title}” in that thread"
+
+    /** get.py's `_ireal`'s words for a pass that kept none, the song's candidates answering. */
+    const val IREAL_NO_CHART = "no chart of it on iReal Pro's forum"
+
     /** get.NOT_IN_INDEX: the sheet stage's detail for a song Ultimate Guitar can't be asked about. */
     const val NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 

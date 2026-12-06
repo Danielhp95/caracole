@@ -215,6 +215,10 @@ internal object LookupForms {
     fun gametabsField(form: Map<String, String>): String? =
         field(form, "gametabs", "a gametabs tab") { OverrideUrls.gametabsPickFromUrl(it).url }
 
+    /** library_routes.ireal_field: the chart of iReal Pro's forum picked, as caracole writes it; null for none. */
+    fun irealField(form: Map<String, String>): String? =
+        field(form, "ireal", "an iReal Pro chart") { OverrideUrls.irealPickFromUrl(it).url }
+
     private fun field(form: Map<String, String>, name: String, what: String, url: (String) -> String): String? {
         val value = Py.strip(form[name].orEmpty())
         if (value.isEmpty()) return null
@@ -252,7 +256,7 @@ internal object LookupForms {
      * song of the library as it is (by `song`, its UG pick or its names), with none of the form's album or length,
      * else a new one (the form's names as wanted.txt's line would hold them). One text, `q`, in place of the artist and
      * the title, is read as every page reads one (SongForm.named). Its picks go on the command line: `--ug`, `--tab`,
-     * `--lacuerda`, `--harptabs`, `--gametabs`.
+     * `--lacuerda`, `--harptabs`, `--gametabs`, `--ireal`.
      */
     fun lookupRequest(database: Database, asked: Map<String, String>): LookupAsk {
         val form = SongForm.named(database, asked)
@@ -260,6 +264,7 @@ internal object LookupForms {
         val lacuerda = lacuerdaField(form)
         val harptabs = harptabsField(form)
         val gametabs = gametabsField(form)
+        val ireal = irealField(form)
         val found = database.read { db -> librarySong(db, form, ug) }
         val song = found?.let { NamedSong(it.artist, it.title, null, null) } ?: SongForm.song(form)
         // the song as your library has it: no second song, and no new source for it; else caracole serve's note
@@ -268,7 +273,8 @@ internal object LookupForms {
         val commands = JobCommands.lookupSteps(song.artist, song.title, album = song.album, durationMs = song.durationMs,
                                                ug = pick.getValue("ug").ifEmpty { null },
                                                tab = pick.getValue("tab").ifEmpty { null },
-                                               lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs)
+                                               lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs,
+                                               ireal = ireal)
         val full = if (found != null) {
             "$note The queue is full: not fetched now. Tonight's run looks for it, or ask again once the queue " +
                 "empties."

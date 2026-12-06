@@ -337,6 +337,18 @@ def test_a_chart_quoted_in_a_reply_is_the_posts_it_quotes_never_the_replys():
     assert [(p.post, len(p.tunes)) for p in page.posts] == [(100, 1), (101, 0)]
 
 
+def test_a_quote_above_the_posts_body_quotes_none_of_its_charts():
+    """A link is quoted only by a ``<blockquote>`` inside the post's body: one the body itself sits in (markup a page
+    could hold) is no quote of another post, and the body's charts are the post's own."""
+    misty = link([("Misty", "Garner Erroll", "Ballad", "Eb", "[T44Eb^7   |Bb-7 Eb7 Z ")])
+    page = parse_thread_page(
+        '<html><head><link rel="canonical" href="https://forums.irealpro.com/threads/misty.5/"></head><body>'
+        '<h1 class="p-title-value">Misty</h1><article class="message message--post" data-content="post-1">'
+        f'<blockquote><div class="message-body"><a href="{misty}">Misty</a>'
+        f'<blockquote><a href="{misty}">quoted</a></blockquote></div></blockquote></article></body></html>')
+    assert [(p.post, [t.title for t in p.tunes]) for p in page.posts] == [(1, ["Misty"])]
+
+
 def test_a_page_that_is_no_thread_wont_parse():
     with pytest.raises(IRealParseError):
         parse_thread_page("<html><body><h1>Oops! We ran into some problems.</h1></body></html>",

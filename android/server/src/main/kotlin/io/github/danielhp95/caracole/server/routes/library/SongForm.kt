@@ -27,7 +27,8 @@ internal object SongForm {
     const val TEXT_LIMIT = 500
 
     /** library_routes.PICK_LIMITS: the longest pick of each site a form may carry. */
-    val PICK_LIMITS = linkedMapOf("ug" to 300, "tab" to 600, "lacuerda" to 600, "harptabs" to 600, "gametabs" to 600)
+    val PICK_LIMITS = linkedMapOf("ug" to 300, "tab" to 600, "lacuerda" to 600, "harptabs" to 600, "gametabs" to 600,
+                                  "ireal" to 600)
 
     private val DURATION_SHAPE = PyRegex.compile("""\d+(?::\d+){0,2}""")
     private val SEPARATOR = PyRegex.compile("""\s+[-–—]\s+""")

@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.http.Client
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.library.IRealPick
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.KeptFile
 import io.github.danielhp95.caracole.core.library.LaCuerdaPick
@@ -298,6 +299,11 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
                 OverrideWriters.addGametabs(db, song.display, pick)
                 picked += "[gametabs] $pick"
             }
+            request.ireal?.takeIf { it.isNotEmpty() }?.let { url ->
+                val pick = OverrideUrls.irealPickFromUrl(url).url
+                OverrideWriters.addIreal(db, song.display, pick)
+                picked += "[ireal] $pick"
+            }
             if (picked.isNotEmpty()) overrides = lookup.readOverrides(db)
         } catch (e: OverridesError) {
             throw Stop("Couldn't note your pick in overrides.toml: ${e.message}")
@@ -371,22 +377,56 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
     }
 
     /** The sheet: the LaCuerda one picked first; Ultimate Guitar's only when LaCuerda can't give it, the stage then
-     * saying why not before what Ultimate Guitar gave. */
+     * saying why not before what Ultimate Guitar gave. Without a LaCuerda pick, the iReal Pro chart picked first, and
+     * Ultimate Guitar's after it when it kept none: the stage says what the pick came to before what Ultimate Guitar
+     * gave, or alone when Ultimate Guitar gave nothing either (get.py's `sheet`). */
     private fun sheet(): StageEnd {
-        if (picked() == null) return sheetFromUg()
+        if (picked() == null) {
+            if (chartPicked() != null) {
+                val charted = ireal()
+                if (charted != null && holdsChart()) return charted
+                if (charted != null && charted.state != "done") {
+                    val ug = sheetFromUg()
+                    if (keptSheet() != null || ug.state !in setOf("done", "skipped")) {
+                        return StageEnd(ug.state, "${charted.detail}; ${ug.detail}")
+                    }
+                    return charted
+                }
+            }
+            return sheetFromUg()
+        }
         val said = lacuerda(lookup.stages.lacuerdaPick).detail
         if (holdsPick()) return StageEnd("done", said)
         val ug = sheetFromUg()
         return StageEnd(ug.state, if (said.isNotEmpty()) "$said; ${ug.detail}" else ug.detail)
     }
 
-    /** Ultimate Guitar's first pass; without a sheet from it, LaCuerda's, when it would be asked tonight. */
+    /** Ultimate Guitar's first pass; without a sheet from it, LaCuerda's, when it would be asked tonight; without one
+     * from either, iReal Pro's forum's chart, for a song its index has a candidate for (asked nothing otherwise). */
     private fun sheetFromUg(): StageEnd {
         val ug = site(lookup.stages.ugSheet)
         if (keptSheet() != null) return ug
         val lc = lacuerda(lookup.stages.lacuerda)
         if (keptSheet() != null) return StageEnd("done", lc.detail)
+        val charted = ireal()
+        if (charted != null && keptSheet() != null) return charted
         return StageEnd(if (ug.state == "done") "skipped" else ug.state, ug.detail)
+    }
+
+    /** get.py's `_ireal`: iReal Pro's forum's part of the sheet stage, through the plain envelope; null for its None
+     * (nothing to ask). */
+    private fun ireal(): StageEnd? =
+        site(lookup.stages.ireal, nothing = true).takeIf { it != LookupWords.NOTHING_TO_ASK }
+
+    /** The chart picked for the song on iReal Pro's forum (`[ireal]`), or null. */
+    private fun chartPicked(): IRealPick? = overrides.ireal[song.key]
+
+    /** Whether the sheet kept is the chart picked on iReal Pro's forum. */
+    private fun holdsChart(): Boolean {
+        val pick = chartPicked() ?: return false
+        val kept = keptSheet() ?: return false
+        val version = Versions.get(db, kept.versionId) ?: return false
+        return version.provider == "ireal" && pick.holds(version.tabId)
     }
 
     /** LaCuerda, asked once a lookup: for the sheet ([stage] its pick's, or its stage's), and again at the lacuerda

@@ -972,6 +972,51 @@ def gametabs_picked(tmp: Path) -> dict[str, Any]:
         w.close()
 
 
+IREAL = "https://forums.irealpro.com/"
+IREAL_THAD = f"{IREAL}threads/groove-merchant-thad-jones.9518/"
+IREAL_1460 = f"{IREAL}threads/jazz-1460-standards.12753/"
+
+
+def ireal_kept(tmp: Path) -> dict[str, Any]:
+    """A standard the sheet sites lack: iReal Pro's forum's thread its index names for the song read, its chart the
+    sheet (the phone's index of the forum comes from the computer)."""
+    w = World(tmp, "ireal-kept")
+    try:
+        w.indexed("ireal", IREAL_THAD)
+        return w.record("a standard the sheet sites lack: iReal Pro's thread the index names for it read, its chart "
+                        "the sheet", _request_of(artist="Thad Jones", title="Groove Merchant"),
+                        Sites(lrclib_get=ok(lrclib_record("Thad Jones", "Groove Merchant", 213.0), JSON),
+                              pages={IREAL_THAD: ok(fixture_ref("ireal/thread_groove-merchant-thad-jones.9518.html"))}))
+    finally:
+        w.close()
+
+
+def ireal_pick_none(tmp: Path) -> dict[str, Any]:
+    """A chart picked in a thread that holds none of the title (nor one chart alone): said, then what Ultimate Guitar,
+    asked after it, kept."""
+    w = World(tmp, "ireal-pick-none")
+    try:
+        return w.record("an iReal Pro thread picked that holds no chart of the title: said, then Ultimate Guitar's "
+                        "sheet", _request_of(ireal=IREAL_1460),
+                        river_sites(pages={IREAL_1460: ok(fixture_ref("ireal/thread_jazz-1460-standards.12753.html"))}))
+    finally:
+        w.close()
+
+
+def ireal_pick_alone(tmp: Path) -> dict[str, Any]:
+    """A chart picked in a thread that holds none of the title, for a song Ultimate Guitar has none of either: the
+    pick's words alone."""
+    w = World(tmp, "ireal-pick-alone")
+    try:
+        return w.record("an iReal Pro thread picked that holds no chart of the title, no sheet from Ultimate Guitar "
+                        "either: the pick's words alone", _request_of(artist="Thad Jones", title="Groove Merchant",
+                                                                     ireal=IREAL_1460),
+                        Sites(lrclib_get=ok(lrclib_record("Thad Jones", "Groove Merchant", 213.0), JSON),
+                              pages={IREAL_1460: ok(fixture_ref("ireal/thread_jazz-1460-standards.12753.html"))}))
+    finally:
+        w.close()
+
+
 def found_and_picked(tmp: Path) -> list[dict[str, Any]]:
     """The song stage's rarer ends (``find_song``): a name wanted.txt can't hold; a song the library records as ignored
     that overrides.toml doesn't name; a pick that is no address of its site, refused before anything is noted; a tab
@@ -1158,7 +1203,8 @@ def scenarios(tmp: Path) -> list[dict[str, Any]]:
     return [new_song(tmp), picked_tab(tmp), picked_lacuerda(tmp), blocked(tmp), failed(tmp), spent_hour(tmp),
             kept_for_sheets(tmp), ignored(tmp), unused_kind(tmp), lyrics_then(tmp), lyrics_no_address(tmp), timed_by_megalobiz(tmp),
             artist_page(tmp), lacuerda_unpicked(tmp), gtptabs_and_harptabs(tmp), harptabs_picked(tmp),
-            gametabs_kept(tmp), gametabs_picked(tmp), lyrics_named(tmp), lyrics_record_kept(tmp),
+            gametabs_kept(tmp), gametabs_picked(tmp), ireal_kept(tmp), ireal_pick_none(tmp), ireal_pick_alone(tmp),
+            lyrics_named(tmp), lyrics_record_kept(tmp),
             lyrics_record_gone(tmp), lyrics_record_again(tmp), *lyrics_record_not_asked(tmp), lyrics_named_missed(tmp),
             *ug_row_picked(tmp), *found_and_picked(tmp), *sites_failed(tmp)]
 
@@ -1332,6 +1378,14 @@ def test_the_cases_come_to_what_they_say(made):
     picked_game = cases["a game's tab picked"]
     assert [r["tbl"] for r in picked_game["out"]["rows"]["phone_overrides"]] == ["gametabs"]
     assert picked_game["out"]["requests"][1:] == [f"GET {GAME_RESTING}"]
+    chart = cases["a standard the sheet sites lack"]
+    assert _ends(chart)["sheet"] == ("done", get.IREAL_KEPT)
+    assert [r for r in chart["out"]["requests"] if "irealpro" in r] == [f"GET {IREAL_THAD}"]
+    assert chart["out"]["noted"] == {"phone:read:ireal:threads/groove-merchant-thad-jones.9518/": STAMP}
+    none = cases["an iReal Pro thread picked that holds no chart of the title"]
+    assert _ends(none)["sheet"] == ("done", get.IREAL_NONE.format(title=TITLE) + "; tab 101 from UG")
+    alone = cases["an iReal Pro thread picked that holds no chart of the title, no sheet from Ultimate Guitar either"]
+    assert _ends(alone)["sheet"] == ("skipped", get.IREAL_NONE.format(title="Groove Merchant"))
     choose_, clear_ = cases["--choose"], cases["--clear"]
     assert choose_["out"]["result"]["address"] == RIVER[102].url and not choose_["out"]["requests"]
     assert clear_["out"]["result"]["said"][0].startswith("Took tab 102 out of [pin]")

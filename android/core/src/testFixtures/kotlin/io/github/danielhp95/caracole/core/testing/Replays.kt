@@ -9,6 +9,7 @@ import io.github.danielhp95.caracole.core.testing.replays.HarpTabsReplay
 import io.github.danielhp95.caracole.core.testing.replays.HealthReplay
 import io.github.danielhp95.caracole.core.testing.replays.HtmlReplay
 import io.github.danielhp95.caracole.core.testing.replays.HttpReplay
+import io.github.danielhp95.caracole.core.testing.replays.IRealLookupReplay
 import io.github.danielhp95.caracole.core.testing.replays.IRealReplay
 import io.github.danielhp95.caracole.core.testing.replays.IndexExportReplay
 import io.github.danielhp95.caracole.core.testing.replays.InboxReplay
@@ -55,7 +56,7 @@ object Replays {
         UnicodeReplay, KeysReplay, PinyinReplay, FuzzReplay, CanonicalReplay, SearchReplay, IndexReplay, SyncReplay,
         PyReplay, HtmlReplay, HttpReplay, HealthReplay, PaceReplay, LibraryWritesReplay, OverridesReplay, UgPagesReplay,
         RankReplay, MatchReplay, UgFetchReplay, LyricsReplay, LaCuerdaReplay, HarpTabsReplay, GameTabsReplay,
-        IRealReplay, TabFilesReplay, LookupReplay, LookupScenariosReplay, SearchFetchReplay, SettingsReplay,
+        IRealReplay, IRealLookupReplay, TabFilesReplay, LookupReplay, LookupScenariosReplay, SearchFetchReplay, SettingsReplay,
         IndexExportReplay, SongbookReplay, InboxReplay, CataloguesReplay, YouTubeReplay, AudioStoreReplay,
         LyricsSearchReplay,
     )

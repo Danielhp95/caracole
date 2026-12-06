@@ -16,7 +16,8 @@ How the tests are laid out, browser tests, and the programs and models they need
   `search-fetch`): a new table /api/search reads fails it until a record starts a lookup from its row
   (helpers/search_rows.py, rows.js's pick in Python, pinned by test_web_page_search_fetch.py).
 - test_conformance_ireal.py writes the corpus area `ireal`: iReal Pro's chart reader (every fixture tune, a token tour
-  of musics by its stated rule, hostile input from a seeded generator) and its thread pages, for core.ireal.
+  of musics by its stated rule, hostile input from a seeded generator) and its thread pages, for core.ireal;
+  test_conformance_ireal_lookup.py its lookup (vectors/lookup/ireal.jsonl), for core.sites.IRealFetch.
 - fixtures/ holds samples of what each site answers (real response shapes, trimmed) and synthetic lyrics, sheets and
   files; fixtures/audio/ the MP3s whose length a reader guesses wrong and three every reader agrees on, written once by
   its make.sh with FFmpeg (no test runs it).
