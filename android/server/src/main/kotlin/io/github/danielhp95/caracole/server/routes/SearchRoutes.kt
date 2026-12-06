@@ -57,7 +57,8 @@ import java.time.Instant
  */
 class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Set<String>? = null,
                    val searchesLacuerda: Boolean = false, val clock: () -> Instant = Instant::now,
-                   cacheDir: File? = null, private val youtube: () -> YouTubeAsked? = { null }) : RouteModule {
+                   cacheDir: File? = null, private val youtube: () -> YouTubeAsked? = { null },
+                   private val ownWords: ((JsonObject, String) -> JsonObject)? = null) : RouteModule {
     /** What /api/search's `youtube` is read with ([youtube]'s, read before the search's own read: no read nested in
      * it; null, none, as `WebApp(searches_youtube=False)`): [routeWhy], why this phone makes no sheet from a video now
      * (Phone.youtubeProblem), null where it does; [heldBack], the phone's own reason none is sent by itself now (a
@@ -96,8 +97,9 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
                 val yt = youtube()
                 database.read { db ->
                     val config = PhoneConfig.read(db)
-                    jsonResponse(200, Found(db, on(config), cards, forms, answers, ticket::check, config, searchesLacuerda,
-                                            clock(), cacheDir, yt).answer(q))
+                    val found = Found(db, on(config), cards, forms, answers, ticket::check, config, searchesLacuerda,
+                                      clock(), cacheDir, yt).answer(q)
+                    jsonResponse(200, ownWords?.invoke(found, q) ?: found)
                 }
             } catch (e: Exception) {
                 if (e is Superseded || !unreadable(e)) throw e

@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.server.http.Request
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.http.Security
+import io.github.danielhp95.caracole.server.http.Words
 import io.github.danielhp95.caracole.server.routes.Stubs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -26,7 +27,8 @@ import java.net.URLEncoder
  *
  * Its requests come as the WebView sends them: the launch's cookie, the Host, and for a form the urlencoded body with
  * its token, from the page's own origin; [script] reads as the page's script does, JSON with the token in its header.
- * Each builder takes headers to add or to change (a value of null leaves a header out).
+ * Each builder takes headers to add or to change (a value of null leaves a header out). [words], the App's words
+ * (the phone's own, PhoneWords.Speaker over the database); none, the ports' as they are.
  */
 class TestApp(
     dir: File,
@@ -39,11 +41,13 @@ class TestApp(
     allowed: Set<String> = AppConfig(CSRF, SECRET).allowed,
     libraryName: String = AppConfig(CSRF, SECRET).libraryName(),
     open: (File) -> Database = TestDb::fresh,
+    words: ((Database) -> Words)? = null,
 ) : AutoCloseable {
     val database: Database = open(dir)
     val libraryDir: File = File(dir, "library").apply { mkdirs() }
     val files: LibraryFiles = LibraryFiles(libraryDir, mirror, gate?.invoke(database) ?: PhoneGate(database), database)
-    val app: App = App(AppConfig(csrf, secret, allowed, { libraryName }), modules(database), stubs, files)
+    val app: App = App(AppConfig(csrf, secret, allowed, { libraryName }, words?.invoke(database)), modules(database),
+                       stubs, files)
 
     fun handle(request: Request): Response = app.handle(request)
 
