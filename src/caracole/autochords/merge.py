@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import bisect
 import itertools
-import math
 import re
 import statistics
 import unicodedata
@@ -258,12 +257,10 @@ def tempo(beats: Sequence[float]) -> int | None:
     while it is under ``TEMPO_MIN`` (beat_this hears the eighths of a slow song, or every other beat of a quick one),
     then rounded (Python's ``round``, a half to even). None with fewer than two beats: never ``DEFAULT_BEAT``'s 120
     passed off as heard."""
-    period = _period(_beat_grid(beats, until=0.0))
-    if period is None or not period > 0:
+    period = _period(_beat_grid(beats, until=0.0))  # the grid's beats are distinct, a millisecond apart at least
+    if period is None:
         return None
     bpm = 60 / period
-    if not math.isfinite(bpm):
-        return None
     while bpm > TEMPO_MAX:
         bpm /= 2
     while bpm < TEMPO_MIN:
