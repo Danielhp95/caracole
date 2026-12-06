@@ -71,9 +71,6 @@ _HAN = "[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002ebef]"
 _HAN_GAP = re.compile(rf"(?<={_HAN})[\W_]+(?={_HAN})")
 _CJK_MARKS = re.compile("[「」『』【】《》〈〉〖〗〔〕]")
 
-_APOSTROPHES = re.compile(r"['’‘`´ʼ]")
-_NON_WORD = re.compile(r"[\W_]+")
-_SECTION_HEADER = re.compile(r"\[[^\]]*\]")
 
 # LRC timestamps: [mm:ss.xx] at the start of a line, <mm:ss.xx> before a word.
 _LINE_STAMP = re.compile(r"\[(\d+):(\d{2}(?:\.\d+)?)\]")
@@ -244,30 +241,6 @@ def expected_seconds(song: Song) -> float | None:
     except (TypeError, ValueError):  # stored lyrics that can't be read: no duration
         return None
     return lyrics.duration if lyrics is not None and lyrics.duration else None
-
-
-def _normalize_line(line: str) -> str:
-    return " ".join(_NON_WORD.split(fold(_APOSTROPHES.sub("", line)))).strip()
-
-
-def lyric_lines(plain: str, *, normalize: Callable[[str], str] | None = None) -> list[str]:
-    """The distinct lines of plain lyrics, normalized, in order of first appearance.
-
-    Blank lines and section headers such as ``[Chorus]`` are skipped. The default
-    normalization folds accents and case and drops punctuation; pass the coverage
-    normalizer instead to compare lines exactly the way sheets are compared.
-    """
-    norm = normalize or _normalize_line
-    seen: set[str] = set()
-    lines: list[str] = []
-    for line in _text(plain).split("\n"):
-        if _SECTION_HEADER.fullmatch(line.strip()):
-            continue
-        key = norm(line)
-        if key and key not in seen:
-            seen.add(key)
-            lines.append(key)
-    return lines
 
 
 LyricsStatus = Literal["found", "missing", "instrumental"]
