@@ -53,6 +53,26 @@ class ListedIndexesTest {
         }
     }
 
+    @Test fun eachSitesNewestIsOfItsOwnRecordsAlone() {
+        TestDb.fresh(tmp.newFolder()).use { database ->
+            database.writeBlocking { IndexTransfer.seedFresh(it) }
+            assertEquals(listOf("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal"),
+                         database.read { ListedIndexes.newestBySite(it) }.keys.toList())
+            assertTrue(database.read { ListedIndexes.newestBySite(it) }.values.all { it == null })
+            database.writeBlocking { db ->
+                db.kvSet(Merge.UG_BUILT, "2026-11-01T00:00:00Z")
+                db.kvSet(Merge.LC_COMPLETE, "2026-11-02T00:00:00Z")
+                db.kvSet(Merge.sitemapsKey("harptabs"), """{"a.xml": {"checked_at": "2026-11-03T00:00:00Z"}}""")
+                db.kvSet(Merge.completeKey("ireal"), "2026-11-04T00:00:00Z")
+            }
+            assertEquals(mapOf("ug" to "2026-11-01T00:00:00Z", "lacuerda" to "2026-11-02T00:00:00Z", "gtptabs" to null,
+                               "musescore" to null, "harptabs" to "2026-11-03T00:00:00Z", "gametabs" to null,
+                               "ireal" to "2026-11-04T00:00:00Z"),
+                         database.read { ListedIndexes.newestBySite(it) })
+            assertEquals("2026-11-04T00:00:00Z", database.read { ListedIndexes.newest(it) })
+        }
+    }
+
     @Test fun eachSitemapAndListingRecordCounts() {
         TestDb.fresh(tmp.newFolder()).use { database ->
             database.writeBlocking { IndexTransfer.seedFresh(it) }

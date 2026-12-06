@@ -326,8 +326,8 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
 
     /** A library with no song, for a phone with no mirror: the page's data as library_page.py's build makes it of a
      * library with no song ([EMPTY]: its fold table, its sources' names and badges with no icon kept, the named
-     * progressions, the Songbooks tab's menus with no songbook), in its order, and no site's (the Sites tab's data
-     * is the computer's, which the phone has none of yet). */
+     * progressions, the Songbooks tab's menus with no songbook), in its order, and no site's (the phone's page,
+     * PhonePageData's, puts the phone's own Sites tab in its place: SitesTab). */
     private fun emptyLibrary(now: String): JsonObject = JsonObject(linkedMapOf(
         "generated" to JsonPrimitive(now),
         "fold" to empty.getValue("fold"),
