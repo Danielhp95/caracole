@@ -91,3 +91,30 @@ def test_the_rail_kept_for_every_page_wins_over_an_address_written_before(tmp_pa
         assert b.wait(READY)
         back = b.js("[location.hash, getComputedStyle(document.getElementById('necks')).display !== 'none']")
     assert back == ["", True], back
+
+
+
+def test_a_sheet_that_states_its_tempo_starts_there_whatever_was_kept_before_it_and_keeps_the_readers_after(tmp_path):
+    # The reader's 80 kept before the sheet stated a tempo (an auto sheet made again with its head's line): the
+    # song's 96 instead; the reader's 110 on it since: kept through a reload.
+    from test_viewer_harmony_tab import TIMED
+    from helpers.viewer_pages import harmony_tab
+
+    path = tmp_path / "Library" / "Artist" / "Title" / "sheet.html"
+    path.parent.mkdir(parents=True)
+    path.write_text(build_viewer(SONG), encoding="utf-8")
+    bpm = "document.getElementById('bpm').textContent"
+    with open_viewer(tmp_path, path.as_uri(), **DESKTOP) as b:
+        harmony_tab(b)
+        b.click("#bpm-up")
+        before = b.js(bpm)
+        path.write_text(build_viewer(TIMED), encoding="utf-8")
+        reload(b)
+        harmony_tab(b)
+        stated = b.js(bpm)
+        for _ in range(3):
+            b.click("#bpm-up")
+        reload(b)
+        harmony_tab(b)
+        kept = b.js(bpm)
+    assert (before, stated, kept) == ("85", "96", "111")

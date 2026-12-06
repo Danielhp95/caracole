@@ -1,7 +1,7 @@
 """The ChordPro file caracole writes (``chordpro.to_chordpro``), read back for the viewer.
 
 Only what that file holds is read: the ``title``, ``artist``, ``key`` and ``capo``
-directives, ``comment`` (a section's name), tab and chorus environments, and lines
+directives, a line alone that states the song's tempo (``_TEMPO``: an auto sheet's head says it so), ``comment`` (a section's name), tab and chorus environments, and lines
 with ``[Chord]`` and ``[*mark]`` in them; and the fingerings a sheet of yours may give
 its chords (``define`` and ``chord``, kept as written for ``voicings.parse_define``).
 Other directives and ``#`` comment lines are skipped. The escapes ChordPro needed (a
@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from caracole.autochords.merge import AUTO_MARKER
+from caracole.autochords.merge import AUTO_MARKER, TEMPO_MAX, TEMPO_MIN
 from caracole.viewer.theory import Chord
 from caracole.viewer.voicings import Position, chord_legend
 
@@ -64,6 +64,7 @@ class Sheet:
     artist: str = ""
     key: str | None = None
     capo: int | None = None
+    tempo: int | None = None  # the song's tempo the sheet states (``_TEMPO``), in the page's range
     auto: bool = False
     chords: list[str] = field(default_factory=list)  # as written, each once, in order of appearance
     sections: list[Section] = field(default_factory=list)
@@ -73,6 +74,10 @@ class Sheet:
 _DIRECTIVE = re.compile(r"\s*\{\s*([A-Za-z_]+)\s*(?::\s*(.*?))?\s*\}\s*")
 _TOKEN = re.compile(r"\[([^\]]*)\]")
 _FRET = re.compile(r"[0-9]+")  # ASCII digits: str.isdigit takes "²", which int() refuses
+# A line alone that states the song's tempo, as a human sheet on Ultimate Guitar does and an auto sheet's head does
+# (autochords/sheet.py ``tempo_line``: "Tempo: 120 bpm"): "Tempo" in any case, ":" or "=", a whole number in ASCII
+# digits, "bpm" or not. The first one within merge's ``TEMPO_MIN`` to ``TEMPO_MAX`` is the sheet's; it stays a line.
+_TEMPO = re.compile(r"[ \t]*[Tt][Ee][Mm][Pp][Oo][ \t]*[:=][ \t]*([0-9]{1,3})(?:[ \t]*[Bb][Pp][Mm])?[ \t]*")
 _CHORUS = re.compile(r"(?i)chorus|coro|estribillo|refr[aeá]i?n|副歌")
 _ESCAPED_BACKSLASH = "\\" + "u005c"
 # A bar line ("|", "||", "|:", ":|"), the one rule for it: chordpro.py writes each of a chord-only line's as a mark
@@ -136,6 +141,8 @@ def parse_sheet(text: str) -> Sheet:
             continue
         if line.startswith("#"):
             continue
+        if sheet.tempo is None and (t := _TEMPO.fullmatch(line)) and TEMPO_MIN <= int(t.group(1)) <= TEMPO_MAX:
+            sheet.tempo = int(t.group(1))
         section.lines.append(_line(line, chord))
     if tab is not None:
         section.lines.append(Tab(tab))

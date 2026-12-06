@@ -224,3 +224,38 @@ def test_a_preamble_ends_at_a_tab_after_a_blank_header_line():
     assert pre.tabs == ()
     assert pre.end == 3
     assert lines[pre.end] == "{start_of_tab}"
+
+
+
+@pytest.mark.parametrize("line, bpm", [
+    ("Tempo: 120 bpm", 120),  # an auto sheet's (autochords/sheet.py tempo_line)
+    ("Tempo: 92", 92),
+    ("tempo = 76 BPM", 76),
+    ("TEMPO:140bpm", 140),
+    ("  Tempo :  40 bpm  ", 40),
+    ("Tempo: 200 bpm", 200),
+])
+def test_a_line_alone_that_states_a_tempo_is_the_sheets(line, bpm):
+    sheet = parse_sheet(f"{{title: T}}\n{line}\n[C]Words\n")
+    assert sheet.tempo == bpm
+    assert Text(line.rstrip()) in sheet.sections[0].lines  # and it stays on the page, as written
+
+
+@pytest.mark.parametrize("line", [
+    "Tempo: 39 bpm", "Tempo: 201 bpm", "Tempo: 1200 bpm", "Tempo: ١٢٠ bpm", "Tempo: 120.5 bpm", "Tempo 120",
+    "Tempo: fast", "The tempo: 120 bpm", "Tempo: 120 bpm, swung", "Tempo: 120 bpm Walking down", "BPM: 120",
+])
+def test_no_other_line_or_a_tempo_past_the_pages_range_is_read(line):
+    assert parse_sheet(f"{{title: T}}\n{line}\n").tempo is None
+
+
+def test_the_first_tempo_stated_is_the_sheets_and_a_sheet_without_one_has_none():
+    assert parse_sheet("{title: T}\nTempo: 300\nTempo: 96 bpm\n[Am]x\nTempo: 120\n").tempo == 96
+    assert parse_sheet("{title: T}\n[C]It goes at tempo 120\n").tempo is None
+    assert parse_sheet("{title: T}\n{start_of_tab}\nTempo: 120\n{end_of_tab}\n").tempo is None  # a tab's lines
+
+
+def test_an_auto_sheets_tempo_line_is_read_through_its_chordpro():
+    text = "Tempo: 120 bpm\n\n[Chords]\n| [ch]C[/ch] |\n"  # as render.py's _auto_sheet leaves it
+    sheet = parse_sheet(to_chordpro(text, title="River Road", artist="Nobody"))
+    assert sheet.tempo == 120
