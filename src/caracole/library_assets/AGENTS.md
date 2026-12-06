@@ -580,7 +580,8 @@ It is rows.js's, shared by both pages:
   each thing to play from, none first (card.js
   `plays`, from `things`, what the card's tiles are made of too: each a link that opens it at once, its instrument's
   `glyph`, inline SVG made with `createElementNS`, the one address the page names, an icon tile at every pointer (27 px with a mouse, 43.2 px on a touch screen, a tenth under 30 and 48 by the owner's ask of
-  2026-11-23, its target 1.2 px past its edges there by an `::after`, `--hit`; no
+  2026-11-23, there 38.4 px tall since 2026-12-06 so that two lines' tiles never touch, its target 1.2 px past its sides
+  and 3 px past its top and foot there by an `::after`, `--hit` and `--hit-y`; no
   words), the marks of the sites its versions came from at its foot, how many at its corner; the lyrics none), Fetch's download glyph where it has one (rows.js `fetchIcon`, a site's
   song's Fetch too) and its key, at its end, one row on a phone and a laptop (test_library_plays.py). Its title, as
   its blank space, opens it as a card (card.js `caracoleCard`, card.css):

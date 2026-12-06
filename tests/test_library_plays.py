@@ -307,10 +307,10 @@ def chip_library(conn, cfg):
 def test_the_pointer_decides_the_tiles_size_whatever_the_width(conn, cfg, tmp_path, size, touch):
     chip_library(conn, cfg)
     drawn = dict(attribute_of(run(conn, cfg, tmp_path, CHIPS, size=size, touch=touch), "data-chips"))
-    side = 43 if touch else 27  # a thumb's 43 px tile, a mouse's 27 px one (a tenth under 48 and 30): an icon
+    side, tall = (43, 38) if touch else (27, 27)  # a thumb's 43 by 38 px tile (38 since 2026-12-06), a mouse's 27 px one: an icon
     for title in TITLES:
         shown = drawn[title]
-        assert all(p["words"] is None and p["marks"] is not False and p["width"] == side == p["height"]
+        assert all(p["words"] is None and p["marks"] is not False and (p["width"], p["height"]) == (side, tall)
                    for p in shown), (title, shown)
     assert [p["n"] for p in drawn["Hotel California"]] == ["6", "2", None, None, None]
 
@@ -400,8 +400,9 @@ def test_a_line_is_one_row_its_buttons_whole_and_needs_review_under_it_on_a_phon
             w, h = p["box"][1] - p["box"][0], p["box"][3] - p["box"][2]
             if not touch:  # a mouse's tile, 27 px square (a tenth under 30, the owner's of 2026-11-23)
                 assert (round(w, 1), round(h, 1)) == (27, 27), p
-            if touch:  # a thumb's tile, 43.2 px square (a tenth under 48), its marks and count inside it
-                assert (round(w, 1), round(h, 1)) == (43.2, 43.2), p
+            if touch:  # a thumb's tile, 43.2 px wide (a tenth under 48) and 38.4 px tall, so that two lines' tiles
+                # never touch (the owner's ask of 2026-12-06), its marks and count inside it
+                assert (round(w, 1), round(h, 1)) == (43.2, 38.4), p
                 assert all(p["box"][0] - .5 <= q[0] and q[1] <= p["box"][1] + .5 and p["box"][2] - .5 <= q[2]
                            and q[3] <= p["box"][3] + .5 for q in p["parts"]), p
         if touch:  # the title keeps some room even at 320 px

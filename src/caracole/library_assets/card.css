@@ -258,7 +258,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 .play svg.glyph { flex: none; width: calc(16.2 * var(--sp)); height: calc(16.2 * var(--sp)); color: var(--accent); }
 /* A thumb's target past the tile's edge, where --hit says (a touch screen's, below): the owner's tiles a tenth smaller
    (2026-11-23) than the 48 px a thumb's target is, the target 44 px or more still. */
-.play::after { content: ""; position: absolute; inset: calc(-1 * var(--hit, 0px)); }
+.play::after { content: ""; position: absolute; inset: calc(-1 * var(--hit-y, var(--hit, 0px))) calc(-1 * var(--hit, 0px)); }
 .play.auto svg.glyph { color: var(--auto); }
 .play .n { position: absolute; top: calc(1 * var(--sp)); right: calc(1 * var(--sp)); display: grid; place-items: center;
   min-width: var(--mark-size); height: var(--mark-size); padding: 0 calc(2 * var(--sp));
@@ -284,11 +284,14 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 [data-lit~="harmonica"] .line-plays .play[data-inst~="harmonica"] :is(svg.glyph),
 [data-lit~="score"] .line-plays .play[data-inst~="score"] :is(svg.glyph) { color: inherit; }
 @media (pointer: coarse) {
-  /* A play button a thumb's tile, 43.2 px (a tenth under 48, the owner's of 2026-11-23), its target 1.2 px past each
-     edge (--hit: 45.6 px), 8 px from the next; its count and its sites' marks (letters at 8 px) inside its corners. */
+  /* A play button a thumb's tile, 43.2 px wide (a tenth under 48, the owner's of 2026-11-23) and 38.4 px tall, so that
+     the tiles of two lines one above the other never touch on a line 44 px high (the owner's ask of 2026-12-06: "a
+     bit too tight, and the top and bottom touch each other"); its target 1.2 px past each side and 3 px past its top
+     and foot (--hit, --hit-y: 45.6 by 44.4 px), 8 px from the next; its count and its sites' marks (letters at 8 px)
+     inside its corners. */
   .line-plays { gap: calc(8 * var(--sp)); }
-  .play { --mark-size: calc(14.4 * var(--sp)); --hit: calc(1.2 * var(--sp)); width: calc(43.2 * var(--sp));
-    height: calc(43.2 * var(--sp)); border-radius: var(--radius-l, 12px); }
+  .play { --mark-size: calc(14.4 * var(--sp)); --hit: calc(1.2 * var(--sp)); --hit-y: calc(3 * var(--sp));
+    width: calc(43.2 * var(--sp)); height: calc(38.4 * var(--sp)); border-radius: var(--radius-l, 12px); }
   .play svg.glyph { width: calc(21.6 * var(--sp)); height: calc(21.6 * var(--sp)); }
   .play .n { top: calc(3 * var(--sp)); right: calc(3 * var(--sp)); padding: 0 calc(3 * var(--sp)); font-size: 10px; }
   .play .marks { right: calc(3 * var(--sp)); bottom: calc(3 * var(--sp)); gap: calc(2 * var(--sp)); }
