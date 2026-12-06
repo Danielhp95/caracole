@@ -364,8 +364,10 @@ def command_records(tmp: Path) -> list[dict[str, Any]]:
                            {f"{TAB}7004": ok(make_tab_page_html(garbled, [], content="[ch]C[/ch]"))}))
     out.append(world().run("a tab's address robots.txt closes: nothing asked",f"{TAB}track/x-chords-123", {}))
     w = world()
-    w.run("", SONG_DONGYE_URL, {SONG_DONGYE_CHORDS_URL: ok("<html><body>half a page</body></html>")})
-    out.append(w.run("an artist's page whose copy won't parse, pasted again: nothing asked", SONG_DONGYE_URL, {}))
+    half = {SONG_DONGYE_CHORDS_URL: ok("<html><body>half a page</body></html>")}
+    w.run("", SONG_DONGYE_URL, half)
+    out.append(w.run("an artist's page whose copy won't parse, pasted again: no read, asked again and said unread",
+                     SONG_DONGYE_URL, half))
     out.append(world().run("an error on an artist's page pasted: the command's to say",
                            f"{SONG_DONGYE_URL}?filter=chords", {SONG_DONGYE_CHORDS_URL: status(500, "oops")}))
     for w in worlds:

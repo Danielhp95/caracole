@@ -232,12 +232,19 @@ object UgLinks {
         return ""
     }
 
-    /** _read_at: when caracole read the artist page: its tabs' latest read, else the cache's copy of one of its lists;
-     * null for a page it never read. */
+    /** _read_at: when caracole read the artist page: its tabs' latest read, else the cache's copy of one of its lists
+     * that reads as one; null for a page it never read. A copy that won't parse is no read: an error is never an
+     * answer. */
     private fun readAt(db: Db, cache: CachedAnswers, page: String): String? {
         ListedTabs.pageArtist(db, page)?.let { return it.readAt }
         for (kind in listOf("chords", "tabs", null)) {
-            val answer = cache.cached(UgArtist.pageUrl(page, kind = kind), accept = setOf(200)) ?: continue
+            val url = UgArtist.pageUrl(page, kind = kind)
+            val answer = cache.cached(url, accept = setOf(200)) ?: continue
+            try {
+                UgArtist.parse(answer.content, url)
+            } catch (e: PageParseError) {
+                continue
+            }
             return answer.fetchedAt ?: ""
         }
         return null

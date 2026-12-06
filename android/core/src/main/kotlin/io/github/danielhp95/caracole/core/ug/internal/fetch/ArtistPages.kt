@@ -348,12 +348,13 @@ internal object ArtistPages {
         for (kind in kinds) {
             if (offered != null && kind !in offered) continue
             val (found, complete, first) = readList(r, base, kind, forms)
+            // UG's name of the artist, a list cut short or not.
+            if (first != null && listing.name.isEmpty()) listing.name = first.name
             if (!complete) {
                 listing.complete = false
                 return listing
             }
             if (first != null) {
-                if (listing.name.isEmpty()) listing.name = first.name
                 if (offered == null && first.filters.isNotEmpty()) offered = first.filters
             } else if (offered == null) {
                 offered = offeredKinds(r, base)

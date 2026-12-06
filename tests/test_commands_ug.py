@@ -335,3 +335,31 @@ def test_a_ug_links_good_run_is_its_own_clients(tmp_path, sites, monkeypatch):
         assert get_state(conn, "ug").strikes == 0
     finally:
         conn.close()
+
+
+def test_an_artist_page_whose_copy_wont_parse_is_never_said_read(tmp_path, sites):
+    """An error is never an answer: a copy that won't parse, pasted again, is asked for once more and said unread,
+    never "their page lists 0 tabs" with nothing asked, and nothing of it is kept as read."""
+    sites.ug.pages[SONG_DONGYE_CHORDS_URL] = "<html><body>half a page</body></html>"
+    first = run(tmp_path, "--link", SONG_DONGYE_URL)
+    assert first.stdout.splitlines()[-1].startswith("Not read: ")
+    asked = len(sites.ug.requests)
+    again = run(tmp_path, "--link", SONG_DONGYE_URL)
+    assert again.stdout.splitlines()[-1].startswith("Not read: "), again.output
+    assert len(sites.ug.requests) > asked  # asked again: no copy that won't parse stands for a read
+    conn = database(tmp_path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM ug_artist_tabs").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_an_artist_page_longer_than_a_read_is_named_as_ug_names_it(tmp_path, sites):
+    from helpers.ug_pages import make_artist_page_html
+
+    big = "https://www.ultimate-guitar.com/artist/big_band_77"
+    for n in (1, 2, 3):
+        sites.ug.pages[f"{big}?filter=chords" + (f"&page={n}" if n > 1 else "")] = make_artist_page_html(
+            77, "Big Band", [version_dict(7700 + n, song=f"Song {n}", artist="Big Band")], page=n, pages=4)
+    result = run(tmp_path, "--link", f"{big}?filter=chords")
+    assert result.stdout.splitlines()[-1] == "Read: 3 tabs of UG's page of Big Band so far, the rest the next time."
