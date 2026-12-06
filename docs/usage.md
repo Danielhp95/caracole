@@ -412,7 +412,9 @@ The first `caracole add` creates the file, with a header that explains the forma
 (`https://acordes.lacuerda.net/estopa/como_camaron`) or one of its versions
 (`…/como_camaron-2.shtml`), as `caracole search` prints them. The pick goes under `[lacuerda]` in
 overrides.toml (see [overrides.toml](#overridestoml-your-decisions)), and the nightly run keeps
-that sheet whatever the song's language. Any other address is a usage error (exit 2), with nothing
+that sheet whatever the song's language. While LaCuerda's listing of the song (in its index) names
+no chords version, it isn't asked and nothing is marked: a lookup says "your LaCuerda pick waits:
+LaCuerda lists no chords for it". Any other address is a usage error (exit 2), with nothing
 written. If caracole's lock file can't be opened, the command exits 1 with the line written and no
 pick.
 
@@ -1750,7 +1752,9 @@ may get a 429.
 **AZLyrics** gets two requests per song: the artist's page, then the song's. Its robots.txt
 closes its search, so caracole works out the artist's page from their name (`The Police` is
 `/p/police.html`). That misses artists filed by surname (`Sean Paul`) or under another name
-(`Plan B`). For those, name the lyrics page under `[azlyrics]` in overrides.toml. Each of its
+(`Plan B`). For those, name the lyrics page under `[azlyrics]` in overrides.toml. A name with no
+Latin letter or digit gives no address: AZLyrics isn't asked, nothing is marked missing there, and
+a lookup says "AZLyrics not asked: its page for this artist isn't known". Each of its
 pages says "Usage of azlyrics.com content by any third-party lyrics provider is prohibited by our
 licensing agreement", so reading it is your choice.
 

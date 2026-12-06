@@ -144,6 +144,8 @@ sitemaps list by bare ids alone, and the fetch their page.
   - Two requests a song, no index and no list of artists.
   - `[azlyrics]`: a page named, one request.
   - A miss: kv `azlyrics:checked:`, asked again after 30 days.
+  - A name that gives no address (`azlyrics.artist_url` None: another script) is never asked and nothing marked
+    (`unaddressed`); a lookup's lyrics stage says so, get.py's `AZ_NO_ADDRESS`.
   - An error puts a song LRCLIB missed back to pending.
   - The link back as Megalobiz's: `library.LYRICS_PAGES`.
 - Also in `caracole lyrics`, a lookup and a sheet from a YouTube video.
@@ -188,6 +190,8 @@ sitemaps list by bare ids alone, and the fetch their page.
 - lacuerda.py: URLs, parsing, its search's pages.
 - lacuerda_fetch.py: the sheets.
   - `may_ask`: the songs LaCuerda may have, for the step and the to-do page.
+  - `lists_no_chords`: a song you picked whose index row names no chords version is not asked for and nothing is
+    marked; a lookup says get.py's `LACUERDA_LISTS_NO_CHORDS` until a page read again lists one.
   - `popular_pages`: the most popular artists' pages once the listings are read whole.
 - lacuerda_index.py: its listings of every artist, for searches.
   - `backfill_cached`: the artist pages the HTTP cache holds.
@@ -289,6 +293,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     provider `harptabs`, kind `harmonica`.
   - `inbox.harmonica_files`, which library_page.py and render.py read: the viewer's data `harmonicaTabs`, each with
     its `page`, `inbox.harmonica_page`.
+  - A song whose every candidate (or pick) robots.txt closes asks nothing and is a miss, its file the answer;
+    `closed_to_caracole` makes the lookup say so, get.py's `HARPTABS_CLOSED`. gametabs.net's rules close no tab path
+    (test_gametabs_fetch.py pins it).
 - harptabs_index.py: its artist pages read into `harptabs_artists` and `harptabs_artist_tabs`, schema 11, for
   searches.
   - `artist_pass`: the step's with what its budget leaves and `caracole harptabs --index`'s; your songs' artists

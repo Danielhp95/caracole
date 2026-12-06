@@ -382,3 +382,21 @@ def test_a_games_name_from_its_page_meets_an_artist_its_slug_doesnt(conn, tmp_pa
     stats = run(site, conn, tmp_path, NOW + timedelta(hours=1))
 
     assert stats.kept == 1 and [f.name for f in kept_files(conn, song.id)] == ["gametab-1.txt"]
+
+
+def test_robots_txt_closes_no_tab_page_the_index_or_a_pick_can_name():
+    # 17's corner, pinned: a song whose every candidate robots.txt closes would be marked checked with no request. At
+    # gametabs.net none can be: a tab's path is tabs/<game>/<slug> of [a-z0-9_-] alone (gametabs._PAGE, and
+    # overrides' _GAMETABS_PATH for a pick), and every rule of its robots.txt either names another first segment or
+    # needs a character no such path holds ("?", "."). A new rule that could close one fails here: then its look-up
+    # needs harptabs.com's words (harptabs_fetch.closed_to_caracole).
+    import re
+
+    from caracole.http import ROBOTS_DISALLOW
+
+    alphabet = re.compile(r"[a-z0-9_/*-]+\$?")
+    for rule in ROBOTS_DISALLOW["gametabs.net"]:
+        if not alphabet.fullmatch(rule):
+            continue  # a character no tab path holds
+        head = rule.split("*", 1)[0]
+        assert not ("/tabs/".startswith(head) or head.startswith("/tabs/")), rule

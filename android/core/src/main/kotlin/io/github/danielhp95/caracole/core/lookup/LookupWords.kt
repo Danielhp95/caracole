@@ -72,6 +72,10 @@ object LookupWords {
      * a check, as UG was asked). */
     const val UG_PAGE_UNFOUND = "UG's page for this artist wasn't found; paste a link to one of their tabs on UG"
 
+    /** get.AZ_NO_ADDRESS: the lyrics stage's words for AZLyrics not asked, the artist's name giving no address of
+     * their page (AzLyrics.unaddressed: nothing marked). */
+    const val AZ_NO_ADDRESS = "AZLyrics not asked: its page for this artist isn't known"
+
     /** get.ADDED: the song stage's detail for a song new to the phone (the computer's says its wanted.txt line). */
     const val ADDED = "added to the library"
 

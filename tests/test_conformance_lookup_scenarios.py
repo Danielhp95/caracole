@@ -649,6 +649,20 @@ def lyrics_then(tmp: Path) -> dict[str, Any]:
         w.close()
 
 
+def lyrics_no_address(tmp: Path) -> dict[str, Any]:
+    w = World(tmp, "lyrics-no-address")
+    try:
+        sites = Sites(lrclib_get=status(404, '{"code":404,"name":"TrackNotFound","message":"Failed to find '
+                                             'specified track"}'),
+                      lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                      megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON))
+        return w.record("lyrics with AZLyrics not asked: a name with no address of its page; LRCLIB's and Megalobiz's "
+                        "misses make them missing, nothing marked of AZLyrics",
+                        _request_of(artist="宋冬野", title="斑马斑马", duration_ms=None), sites)
+    finally:
+        w.close()
+
+
 def timed_by_megalobiz(tmp: Path) -> dict[str, Any]:
     w = World(tmp, "timed-by-megalobiz")
     try:
@@ -960,7 +974,7 @@ def gametabs_picked(tmp: Path) -> dict[str, Any]:
 
 def scenarios(tmp: Path) -> list[dict[str, Any]]:
     return [new_song(tmp), picked_tab(tmp), picked_lacuerda(tmp), blocked(tmp), failed(tmp), spent_hour(tmp),
-            kept_for_sheets(tmp), ignored(tmp), unused_kind(tmp), lyrics_then(tmp), timed_by_megalobiz(tmp),
+            kept_for_sheets(tmp), ignored(tmp), unused_kind(tmp), lyrics_then(tmp), lyrics_no_address(tmp), timed_by_megalobiz(tmp),
             artist_page(tmp), lacuerda_unpicked(tmp), gtptabs_and_harptabs(tmp), harptabs_picked(tmp),
             gametabs_kept(tmp), gametabs_picked(tmp), lyrics_named(tmp), lyrics_record_kept(tmp),
             lyrics_record_gone(tmp), lyrics_record_again(tmp), *lyrics_record_not_asked(tmp), lyrics_named_missed(tmp),
@@ -1088,6 +1102,11 @@ def test_the_cases_come_to_what_they_say(made):
         assert r["out"]["result"]["result"]["refused"] and not r["out"]["requests"] and not r["out"]["rows"]
     assert _ends(cases["lyrics put together"])["lyrics"] == (
         "done", "LRCLIB has none; Megalobiz has no timed ones; lyrics from AZLyrics")
+    unaddressed = cases["lyrics with AZLyrics not asked"]
+    assert _ends(unaddressed)["lyrics"] == ("done", f"LRCLIB has none; Megalobiz has no timed ones; {get.AZ_NO_ADDRESS}")
+    assert unaddressed["out"]["rows"]["songs"][0]["lyrics_status"] == "missing"
+    assert not any("azlyrics" in r for r in unaddressed["out"]["requests"]) and not any(
+        k.startswith("azlyrics:") for k in unaddressed["out"]["kv"])
     assert _ends(cases["timed lyrics"])["lyrics"] == ("done", "found; timed lyrics from Megalobiz")
     named = cases["lyrics asked under [lyrics]' name"]
     assert _ends(named)["lyrics"] == ("done", "under “Eagles - Hotel California”: found; timed lyrics from Megalobiz")

@@ -1,6 +1,8 @@
 package io.github.danielhp95.caracole.core.lookup.sites
 
 import io.github.danielhp95.caracole.core.library.OverrideUrls
+import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.SiteStage
 import io.github.danielhp95.caracole.core.lookup.StageContext
 import io.github.danielhp95.caracole.core.lookup.StageEnd
@@ -12,16 +14,23 @@ import io.github.danielhp95.caracole.core.lyrics.Lyrics
  * without any ([AzLyrics.azlyricsLyrics], `[azlyrics]`'s page and `[lyrics]` from the overrides), "lyrics from AZLyrics"
  * or "AZLyrics has none" (its asking by `[lyrics]`' `as` told the frame; a page `[azlyrics]` names while one holds
  * said so, [Lyrics.PAGE_NAMED]), a record you picked said as kept or gone;
- * nothing to ask ([LyricsStages.NOTHING_TO_ASK]) when AZLyrics is off or the song isn't one it asks about.
+ * nothing to ask ([LyricsStages.NOTHING_TO_ASK]) when AZLyrics is off or the song isn't one it asks about; not asked
+ * ([LookupWords.AZ_NO_ADDRESS]) when it would be, but the name gives no address of the artist's page.
  */
 object AzLyricsStage : SiteStage {
     override fun run(ctx: StageContext): StageEnd {
         val only = setOf(ctx.song.id)
         val picks = ctx.overrides.azlyrics
         val lyrics = ctx.overrides.lyrics
-        if (!ctx.config.provider(AzLyrics.PROVIDER).enabled ||
-            AzLyrics.songsToAsk(ctx.db, ctx.now, picks, only = only, lyrics = lyrics).isEmpty()) {
-            return LyricsStages.NOTHING_TO_ASK
+        if (!ctx.config.provider(AzLyrics.PROVIDER).enabled) return LyricsStages.NOTHING_TO_ASK
+        if (AzLyrics.songsToAsk(ctx.db, ctx.now, picks, only = only, lyrics = lyrics).isEmpty()) {
+            // nothing asked is no miss: a name with no address is said as not asked, never as AZLyrics' none
+            val song = Songs.byId(ctx.db, ctx.song.id) ?: ctx.song
+            return if (AzLyrics.unaddressed(ctx.db, song, ctx.now, picks, lyrics = lyrics)) {
+                StageEnd("done", LookupWords.AZ_NO_ADDRESS)
+            } else {
+                LyricsStages.NOTHING_TO_ASK
+            }
         }
         val record = Lyrics.pickedRecord(ctx.song, lyrics)
         val paged = OverrideUrls.overrideKey(ctx.song.display) in picks // an [azlyrics] page: asked for it, not by name

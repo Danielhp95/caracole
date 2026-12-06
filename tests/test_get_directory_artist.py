@@ -249,3 +249,34 @@ def test_the_owners_songs_marked_by_the_faulty_pass_are_fetched_at_the_next_look
     assert sites.ug()[:2] == [CHORDS_LIST, f"{TAB}5160763"]
     assert said_of(progress)["sheet"] == ("done", "tab 5160763 from UG")
     assert result.ok and "sheet 5160763" in result.sheet.read_text(encoding="utf-8")
+
+
+def test_a_song_typed_by_name_whose_namesake_the_directory_chose_doesnt_list_it(cfg, conn, sites):
+    # Place 9 of the spec of 2026-12-05, pinned, nothing changed: two artists UG's directory files under one key, the
+    # one with more tabs chosen (directory.artist_page_for); their page, asked and answered, doesn't list the title.
+    # UG was asked: what it answered is a miss of that page, and the words say what was asked.
+    upsert_rows(conn, [(5263722, "freyr", "nicotine-bunker", "chords", "freyr/nicotine-bunker-chords-5263722")],
+                "1", NOW)
+    mark_built(conn, NOW)
+    ours, theirs = (ListedArtist(DADI_ID, DADI, "", DADI_URL, 19, None),
+                    ListedArtist(777001, "Dadi Freyr", "", "https://www.ultimate-guitar.com/artist/777001", 90, None))
+    directory.store_page(conn, ListingPage("d", 1, 1, 1, (ours, theirs)), seen_at="2026-11-18T05:00:00Z",
+                         started="2026-11-18T05:00:00Z", now=NOW)
+    other = "https://www.ultimate-guitar.com/artist/777001"
+    assert directory.artist_page_for(conn, ["dadi-freyr"]) == other  # the namesake with more tabs
+    namesake = [version_dict(9100001, song="Other Song", artist="Dadi Freyr", type="Chords", rating=4.0, votes=3,
+                             tab_url=f"{TAB}9100001")]
+    for kind in ("chords", "tabs"):
+        sites.pages[f"{other}?filter={kind}"] = (200, make_artist_page_html(777001, "Dadi Freyr", namesake,
+                                                                            path="/artist/777001"))
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title="Think About Things")
+
+    said = said_of(progress)
+    assert sites.ug() == [f"{other}?filter=chords"]  # the namesake's page alone (its list of chords), answered
+    assert said["match"] == ("done", "not in UG's catalogue")
+    assert said["sheet"] == ("skipped", "UG has no sheet to keep") and said["ug"] == ("done", "no UG sheet")
+    song = find_song(conn, "dadi-freyr/think-about-things")
+    assert (song.match_decision, song.match_step, song.ug_dirty) == ("not_found", None, True)
+    # the artist's page checked: UG answered (the namesake's page), so the check has its witness; ug_checked_at not
+    assert checked(conn, song) == (None, "2026-10-19T12:00:00Z")

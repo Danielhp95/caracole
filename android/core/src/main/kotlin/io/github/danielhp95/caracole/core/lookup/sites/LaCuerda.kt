@@ -44,6 +44,9 @@ internal object LaCuerdaStages {
     const val NOT_FOR_LACUERDA = "not for LaCuerda: not Spanish, a full sheet already, or asked this month"
     const val PIN_KEPT = "your pinned UG tab is kept over your LaCuerda pick"
     const val PICK_ASKED = "your LaCuerda pick waits: asked this month already"
+
+    /** get.LACUERDA_LISTS_NO_CHORDS: the pick's row in the index names no chords version (ToTry.listsNoChords). */
+    const val PICK_LISTS_NO_CHORDS = "your LaCuerda pick waits: LaCuerda lists no chords for it"
     const val PICK_WAITS = "your LaCuerda pick comes tonight"
 
     /** `lacuerda()`'s `ask` through the stage's asking, and its end in get.py's words. */
@@ -83,10 +86,13 @@ internal object LaCuerdaStages {
     }
 
     /** `_pick_waits`: why the LaCuerda song you picked wasn't asked for: the tab you pinned on Ultimate Guitar is the
-     * sheet kept, which no pick replaces, or LaCuerda answered for the song this month. */
+     * sheet kept, which no pick replaces, LaCuerda's listing in the index names no chords version of it (nothing
+     * asked), or LaCuerda answered for the song this month. */
     private fun pickWaits(ctx: StageContext): String {
         val version = keptSheet(ctx)
         if (version != null && ToTry.pinned(ctx.overrides, ctx.song, version)) return PIN_KEPT
+        val pick = picked(ctx)
+        if (pick != null && ToTry.listsNoChords(ctx.db, pick)) return PICK_LISTS_NO_CHORDS // nothing asked
         val checked = Songs.byId(ctx.db, ctx.song.id)?.lacuerdaCheckedAt
         return if (!checked.isNullOrEmpty()) PICK_ASKED else PICK_WAITS
     }

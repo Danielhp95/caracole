@@ -587,7 +587,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - Each site's stage is its lane's file of core/lookup/sites/, called with a `StageContext` whose `asking` is the
   envelope or `InteractiveAsk.afterTheSheet`. A stage words its site's answer as get.py's work does and every other
   `Asked` through `LookupWords.end`; `LookupWords.NOTHING_TO_ASK` is get.py's None: in the lyrics, Megalobiz's or
-  AZLyrics' nothing to ask (`_then` says what the sites before said), anywhere else `done` with no words. A
+  AZLyrics' nothing to ask (`_then` says what the sites before said), anywhere else `done` with no words. Nothing
+  asked is no miss, as on the computer: AZLyrics with no address (`AzLyrics.unaddressed`, `LookupWords.AZ_NO_ADDRESS`),
+  a LaCuerda pick its index row lists with no chords (`ToTry.listsNoChords`, `PICK_LISTS_NO_CHORDS`) mark nothing;
+  harptabs.com's candidates all closed by robots.txt keep the miss, said as `HarpTabsStage.CLOSED`. A
   `SharedFolder` fails the stage in get.py's words; anything else is a bug, said in its stage and `LookupResult.bug`.
 - `InteractiveAsk` is get.py's `_ask`: `_usable`'s words, a block recorded, an error counted, a spent budget worded
   the lookup's, the hour's or kept for sheets; one client a provider a lookup (`Clients.interactive`, at the lookup's

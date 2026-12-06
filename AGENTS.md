@@ -975,6 +975,9 @@ picks one).
   - it records nothing asked (`test_lacuerda.py::test_an_answer_cut_short_is_a_parse_error_never_no_results`);
   - only the failure that keeps the pages from sending it by themselves for an hour
     (`test_commands_lyrics.py::test_lacuerda_search_that_failed_isnt_sent_by_the_page_again_within_the_hour_but_by_hand_it_is`).
+- Nothing asked is no miss: a stage that sent a site no request and read no answer of it records no check and no
+  miss for it, and says the site wasn't asked and why. The site's answer is one read in the pass (network or cache),
+  its own listing in a local index, or its robots.txt closing the address (tests/test_corpus_witness.py).
 - A block or a spent budget exits 0; a bug exits 1, which fires the unit's ntfy alert.
 
 ### Slugged tabs only at their slugged URL

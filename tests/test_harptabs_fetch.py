@@ -386,6 +386,26 @@ def test_a_sitemap_cut_short_is_an_error_and_the_index_stays_whole(conn, tmp_pat
 # --- a tab you picked ([harptabs]) -----------------------------------------------------------------------------
 
 
+def test_a_song_whose_every_candidate_robots_txt_closes_is_a_miss_of_no_request_said_so(conn, tmp_path):
+    # Nothing asked is no miss, but for the site's own robots.txt: it is the site's answer, so the check stays, and
+    # its words say the site closes those pages (closed_to_caracole), never that there's no tab
+    from caracole.harptabs_fetch import closed_to_caracole
+
+    song = add_song(conn, "Regina Spektor", "Edit")
+    urls = (f"<url><loc>{BASE}/artist/500/regina-spektor</loc></url>"
+            f"<url><loc>{BASE}/tab/77/edit</loc></url>")  # robots.txt closes /tab/*/edit
+    site = FakeHarpTabs()
+    site.pages[SITEMAP] = (200, fixture("sitemap.xml").replace("</urlset>", urls + "</urlset>"),
+                           {"Content-Type": "application/xml"})
+
+    stats = run(site, conn, tmp_path)
+
+    assert (stats.tried, stats.kept, stats.missing) == (1, 0, 1) and site.requests == [SITEMAP]
+    assert checked(conn, song) is not None
+    assert closed_to_caracole(conn, song, None)
+    assert not closed_to_caracole(conn, add_song(conn, "Billy Joel", "Piano Man"), None)
+
+
 def picked(song, url: str) -> Overrides:
     from caracole.overrides import harptabs_pick_from_url
 

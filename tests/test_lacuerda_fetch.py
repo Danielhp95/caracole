@@ -1036,6 +1036,25 @@ def test_a_pick_lacuerda_has_no_sheet_for_is_a_miss_asked_again_after_30_days(co
     assert site.requests == [SODA]
 
 
+def test_a_pick_the_index_lists_with_no_chords_is_not_asked_and_no_miss_until_its_row_has_chords(conn, tmp_path):
+    # Nothing asked is no miss: the index's row (LaCuerda's own listing) says no chords version, so nothing is sent,
+    # lacuerda_checked_at stays, and the pick is fetched the night its row has chords.
+    from caracole.lacuerda_fetch import lists_no_chords
+    from caracole.lacuerda_index import store_artist_page
+    from caracole.overrides import LaCuerdaPick
+
+    song = spanish_song(conn)
+    picks = Overrides(lacuerda={song.key: LaCuerdaPick("soda_stereo", "de_musica_ligera")})
+    store_artist_page(conn, "soda_stereo", artist_page("Soda Stereo", "soda_stereo", ("de_musica_ligera", "X", "T-1")))
+    site = FakeLaCuerda()
+    assert run_with(site, conn, tmp_path, picks) == LaCuerdaStats() and site.requests == []
+    assert get_song(conn, song.id).lacuerda_checked_at is None
+    assert lists_no_chords(conn, picks.lacuerda[song.key])
+    store_artist_page(conn, "soda_stereo", fixture("artist.html"))  # the page read again lists its chords
+    assert not lists_no_chords(conn, picks.lacuerda[song.key])
+    assert run_with(site, conn, tmp_path, picks) == LaCuerdaStats(tried=1, kept=1) and site.requests == [DML_3]
+
+
 def test_a_pin_of_an_ultimate_guitar_sheet_wins_over_a_lacuerda_pick(conn, tmp_path):
     from caracole.overrides import LaCuerdaPick
 

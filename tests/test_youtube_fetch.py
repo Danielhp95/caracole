@@ -329,6 +329,21 @@ def test_a_spent_budget_keeps_the_pick_and_the_next_run_only_downloads(conn, ycf
     assert Path(get_song(conn, second.id).audio_path).read_text() == "karma"
 
 
+def test_a_spent_budget_or_a_block_before_any_run_marks_no_miss(conn, ycfg, fake):
+    # Nothing asked is no miss (place 22): with no yt-dlp run behind it, no "no video" (missing_at) is recorded
+    song = to_buy(conn)
+    creep_results(fake)
+    stats = run(conn, ycfg, budget=0)
+    assert stats.budget_exhausted and fake.argvs() == []
+    assert "missing_at" not in (kv_get_json(conn, f"youtube:{song.id}") or {})
+    with runner(ycfg) as yt:
+        yt._blocked = ProviderBlocked("youtube", None, 429, "earlier")  # a block met before this song's turn
+        with pytest.raises(ProviderBlocked):
+            yf.youtube_pass(conn, yt, ycfg, NOW, overrides=Overrides())
+    assert fake.argvs() == [] and "missing_at" not in (kv_get_json(conn, f"youtube:{song.id}") or {})
+    assert [s.id for s in yf.songs_for_youtube(conn, Overrides(), NOW)] == [song.id]
+
+
 @pytest.mark.slow
 def test_an_error_is_no_miss_and_the_song_waits_for_the_next_run(conn, ycfg, fake):
     song = to_buy(conn)
