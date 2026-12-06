@@ -123,9 +123,10 @@ from collections.abc import Sequence
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any, Mapping
 from urllib.parse import quote
 
+from caracole.autochords.merge import snap_to_beats
 from caracole.download_names import download_name
 from caracole.inline import json_block, sha256_source
 from caracole.normalize import clean_title, has_han
@@ -149,7 +150,7 @@ from caracole.viewer.sheet import (
     split_preamble,
     written,
 )
-from caracole.viewer.sung import sung_lines
+from caracole.viewer.sung import heard_chords, sung_lines
 from caracole.viewer.theory import (
     DISPLAY,
     MODES,
@@ -177,6 +178,9 @@ from caracole.viewer.voicings import (
     voicing_keys,
 )
 
+if TYPE_CHECKING:
+    from caracole.autochords.sheet import Heard
+
 HERE = Path(__file__).parent
 # Library/<artist>/<title>/sheet.html and Library/_songbooks/<name>/songbook.html -> Library/index.html
 LIBRARY_PAGE = "../../index.html"
@@ -197,9 +201,10 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 5  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 6  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
-# the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06)
+# the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
+# played along with the song as it scrolls, the pill's ♪ (2026-12-06)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -363,6 +368,8 @@ def build_viewer(
     video: Mapping[str, Any] | None = None,
     kinds: Mapping[str, Any] | None = None,
     timed: Sequence[Sequence] = (),
+    heard: Heard | None = None,
+    shift: float | None = None,
 ) -> str:
     """The page for a ChordPro sheet (as caracole writes it).
 
@@ -392,7 +399,12 @@ def build_viewer(
     song's timed lyrics (render.py ``_timed_lyrics``: lyrics.py ``synced_lines``' ``(seconds, text)``), matched to
     the lines the page draws (``_drawn_lines``, the data's ``pinyin``'s), goes in its data as ``sung``, the last
     member, ``sung.sung_lines``' ``[[ms, n or null], …]``; without them, or where they meet too few of its lines,
-    the data has none.
+    the data has none. ``heard``, what the models heard in an auto sheet's audio (autochords/sheet.py ``Heard``, its
+    version's ``raw["heard"]``), its chords snapped to its beats as the sheet was laid out (merge.py
+    ``snap_to_beats``), goes in its data as ``heard``, right before ``sung``: ``sung.heard_chords``' ``[[ms, c or
+    null], …]``, each time on the lyrics' clock, the audio's less ``shift`` (``raw["lyrics_shift"]``, the seconds its
+    timed lyrics were shifted by to fit the audio; none, 0), which the page plays along with the song; without it, or
+    with no chord heard, the data has none.
     """
     sheet, song_key, origin, data = _read_song(cho, key, key_source, transpose)
     data["start"] = start
@@ -412,6 +424,9 @@ def build_viewer(
         data["guitar"] = list(guitar)
         clean = clean_title(sheet.title or "")
         data["guitarDownload"] = [download_name(sheet.artist or "", clean, name) for name in guitar]
+    if heard is not None and (chords := heard_chords(sheet.chords, snap_to_beats(heard.segments, heard.beats),
+                                                     shift or 0.0)) is not None:
+        data["heard"] = chords
     if timed and (sung := sung_lines(_drawn_lines(sheet), timed)) is not None:
         data["sung"] = sung
     style, script = _assets()

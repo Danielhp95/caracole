@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 
+from caracole.autochords.merge import ChordSegment, snap_to_beats
+from caracole.autochords.sheet import Heard
 from caracole.viewer import build_viewer, page
 from caracole.viewer.sheet import parse_sheet
-from caracole.viewer.sung import LINE_MATCH, MAX_SECONDS, MIN_LINES, MIN_SHARE, line_key, sung_lines
+from caracole.viewer.sung import LINE_MATCH, MAX_SECONDS, MIN_LINES, MIN_SHARE, heard_chords, line_key, sung_lines
 
 from conftest import subprocess_pythonpath
 
@@ -147,3 +149,59 @@ def test_rapidfuzz_is_loaded_only_for_a_page_with_timed_lyrics_and_pypinyin_only
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          env={"PYTHONPATH": subprocess_pythonpath(src)})
     assert out.stdout.split() == ["False", "False", "False", "True", "True", "False"]
+
+
+# --- the chords heard (an auto sheet's): played along with the song -------------------------------------------------
+
+WRITTEN = ["G", "D", "Em", "C"]
+
+
+def seg(start: float, end: float, label: str) -> ChordSegment:
+    return ChordSegment(start, end, label)
+
+
+def test_each_chord_heard_is_its_time_and_the_written_chord_it_is():
+    found = heard_chords(WRITTEN, [seg(0.5, 2.5, "G"), seg(2.5, 4.5, "D"), seg(4.5, 6.0, "Em")])
+    assert found == [[500, 0], [2500, 1], [4500, 2], [6000, None]]  # the last chord's end, none sounding after
+
+
+def test_a_gap_between_two_chords_is_a_rest_and_a_chord_the_sheet_never_writes_is_none():
+    found = heard_chords(WRITTEN, [seg(1.0, 2.0, "G"), seg(3.0, 4.0, "F#m7"), seg(4.0, 5.0, "C")])
+    assert found == [[1000, 0], [2000, None], [3000, None], [4000, 3], [5000, None]]
+
+
+def test_the_times_are_the_lyrics_clock_the_audio_less_the_shift_rounded_half_to_even():
+    found = heard_chords(WRITTEN, [seg(1.0, 2.0, "G"), seg(2.0, 3.0005, "D")], shift=1.5)
+    assert found == [[-500, 0], [500, 1], [round((3.0005 - 1.5) * 1000), None]]
+
+
+def test_nothing_heard_or_nothing_a_day_holds_is_no_member():
+    assert heard_chords(WRITTEN, []) is None
+    assert heard_chords(WRITTEN, [seg(0.0, MAX_SECONDS, "G")]) is None
+    assert heard_chords(WRITTEN, [seg(float("nan"), 1.0, "G"), seg(1.0, 2.0, "D")]) == [[1000, 1], [2000, None]]
+    assert heard_chords(WRITTEN, [seg(1.0, 1.0002, "G"), seg(2.0, 1.0, "D")]) is None  # no length a millisecond holds
+
+
+def test_chords_out_of_order_never_go_back():
+    found = heard_chords(WRITTEN, [seg(0.0, 2.0, "G"), seg(1.0, 3.0, "D"), seg(2.5, 2.9, "Em")])
+    assert found == [[0, 0], [2000, 1], [3000, None]]
+
+
+AUTO = ("{title: Synthetic River}\n{artist: The Placeholders}\n{comment: auto-generated, unverified}\n"
+        "{comment: Verse}\n[G]Synthetic morning [D]on the river\n[Em]Paper boats are [C]drifting slowly\n"
+        "Nobody counts the hours\nSing it back to me\n")
+
+
+def test_build_viewer_puts_the_chords_heard_snapped_to_the_beats_before_the_sung_lines():
+    beats = [0.5 * n for n in range(1, 17)]
+    heard = Heard([seg(0.47, 2.03, "G"), seg(2.03, 3.98, "D"), seg(3.98, 5.0, "N"), seg(5.0, 7.02, "Em")], beats,
+                  beats[::4], 8.0)
+    data = data_of(build_viewer(AUTO, heard=heard, shift=0.25, guitar=("guitar-1.gp5",),
+                                timed=lrc("Synthetic morning on the river", "Paper boats are drifting slowly",
+                                          "Nobody counts the hours", "Sing it back to me", start=1.0)))
+    snapped = snap_to_beats(heard.segments, heard.beats)
+    assert data["heard"] == heard_chords(parse_sheet(AUTO).chords, snapped, 0.25)
+    assert data["heard"] == [[250, 0], [1750, 1], [3750, None], [4750, 2], [6750, None]]
+    assert list(data)[-3:] == ["guitarDownload", "heard", "sung"]
+    assert "heard" not in data_of(build_viewer(AUTO))
+    assert "heard" not in data_of(build_viewer(AUTO, heard=Heard([], [], [], None)))
