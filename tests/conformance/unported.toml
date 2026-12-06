@@ -97,6 +97,13 @@ functions = [
     "sitemap_child",
 ]
 
+[[computer_only]]
+module = "ireal.py"
+why = "the forum's sitemaps and its playlists' pass (ireal_index.playlist_pass): the computer's alone; the phone reads iReal Pro's index from the computer or the published catalogues"
+functions = [
+    "sitemap_child", "parse_forum_page", "_thread_link",
+]
+
 [unreachable."ug/fetch.py"]
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
@@ -140,6 +147,10 @@ lacuerda_sheets = { unrun = 4, why = "a pick, a clear or a name read again after
 
 [unreachable."gtptabs.py"]
 parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (/tabs/<n>/<slug>) is one robots.txt closes" }
+
+[unreachable."ireal.py"]
+"Tune._read" = { unrun = 2, why = "a guard: no input makes the reader raise IndexError, KeyError or ValueError (ireal/hostile.jsonl's seeded and cut inputs among them); the phone's port answers its own runtime errors in the same words" }
+_separator = { unrun = 1, why = "a line of a chart begins at every bar whose start is not a plain bar line (Tune.chart), so within a line the bar after another always starts with \"|\"" }
 
 [unreachable."gtptabs_fetch.py"]
 gtptabs_files = { unrun = 13, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
