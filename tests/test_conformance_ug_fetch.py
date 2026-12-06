@@ -1743,9 +1743,49 @@ def matched_lists(tmp: Path) -> list[dict[str, Any]]:
     return made
 
 
+def mixed_records(tmp: Path) -> list[dict[str, Any]]:
+    """A song the index holds a tab of (slugged) whose artist's page lists a kind none of its index tabs is (bare ids):
+    the list of that kind read too, as ``_listed_kinds`` counts it: the tabs list in the pass that fills the tab slot,
+    beside the index's chords; the ukulele chords list beside the chords list for a song whose index holds a text tab
+    alone."""
+    lists_of = {url: dict([got(url, f())]) for url, f in DADI_LISTS.items()}
+
+    def slugged(w: "World", tab_id: int, title: str, key: str, kind: str) -> dict[str, Any]:
+        path = f"{DADI_KEY}/{key}-{kind}-{tab_id}"
+        w.conn.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) "
+                       "VALUES (?, ?, ?, ?, 'last', ?, ?)", (tab_id, DADI_KEY, key, kind, ADDED, path))
+        tab = version_dict(tab_id, type=UG_TYPES[kind], rating=4.0, votes=5, song=title, artist=DADI, song_id=tab_id,
+                           tab_url=f"{TAB}{path}")
+        markup = tab_markup(f"tab {tab_id}") if kind == "tabs" else sheet_markup(f"version {tab_id}", LINES)
+        return dict([got(f"{TAB}{path}", make_tab_page_html(tab, [], content=markup, artist_url=DADI_URL))])
+
+    made = []
+    w = dadi_world(tmp, "mixed-tab", "Somebody Else Now", "somebody-else-now", named=False,
+                   lists=(DADI_LIST, DADI_TABS_LIST))
+    try:
+        own = slugged(w, 3756599, "Somebody Else Now", "somebody-else-now", "chords")
+        made.append(route(w, "a picked song the index holds chords of, its text tab a bare id its artist's page lists: "
+                             "the index's chords for the sheet, then the tabs list and the tab in the pass that fills "
+                             "the tab slot", [FIRST, REST],
+                          own | lists_of[DADI_TABS_LIST] | dict([dadi_page(3756580)])))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "mixed-ukulele", "Whole Again", "whole-again", named=False,
+                   lists=(DADI_LIST, DADI_UKULELE_LIST))
+    try:
+        own = slugged(w, 4410099, "Whole Again", "whole-again", "tabs")
+        made.append(route(w, "a picked song the index holds a text tab of alone, its ukulele chords a bare id its "
+                             "artist's page lists: the chords and ukulele chords lists, the ukulele chords its sheet",
+                          [FIRST, REST],
+                          own | lists_of[DADI_LIST] | lists_of[DADI_UKULELE_LIST] | dict([dadi_page(4410002)])))
+    finally:
+        w.close()
+    return made
+
+
 def artist_records(tmp: Path) -> list[dict[str, Any]]:
     return [*learned(tmp), *pasted(tmp), *lists(tmp), *titles(tmp), *matched(tmp), *errors(tmp), *directory(tmp),
-            *listed_records(tmp), *matched_lists(tmp)]
+            *listed_records(tmp), *matched_lists(tmp), *mixed_records(tmp)]
 
 
 # --- caracole versions --keep and --keep-more -------------------------------------------------------------------
@@ -2146,6 +2186,15 @@ def test_a_picked_song_its_artists_page_lists_is_read_there_the_lists_of_the_kin
     assert (result[-1]["sheet"], result[-1]["tab"]) == (None, 4410001)
     requests, result, _ = asked("a picked song whose listed tabs count ukulele chords alone")
     assert requests == [f"GET {DADI_UKULELE_LIST}", f"GET {TAB}4410002"] and result[0]["sheet"] == 4410002
+    requests, result, _ = asked("a picked song the index holds chords of, its text tab a bare id")
+    slugged = f"GET {TAB}{DADI_KEY}/somebody-else-now-chords-3756599"
+    assert requests == [slugged, f"GET {DADI_TABS_LIST}", f"GET {TAB}3756580"]  # no chords list: the index gives them
+    assert (result[0]["sheet"], result[0]["tab"], result[-1]["sheet"], result[-1]["tab"]) == (3756599, None, 3756599,
+                                                                                              3756580)
+    requests, result, _ = asked("a picked song the index holds a text tab of alone, its ukulele chords")
+    assert requests == [f"GET {DADI_LIST}", f"GET {DADI_UKULELE_LIST}", f"GET {TAB}4410002",
+                        f"GET {TAB}{DADI_KEY}/whole-again-tabs-4410099"]
+    assert (result[-1]["sheet"], result[-1]["tab"]) == (4410002, 4410099)
     requests, result, r = asked("an artist's page read from a pasted link")
     assert requests == [f"GET {TAB}3022190"] and result[-1]["sheet"] == 3022190  # its lists from the cache
     assert not [f for f in r["fixture"] if f.get("table") == "ug_directory"]

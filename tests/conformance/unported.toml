@@ -49,13 +49,6 @@ functions = [
 ]
 
 [[computer_only]]
-module = "lyrics.py"
-why = "no caller in caracole (the fetch uses coverage.lyric_lines): dead code in Python, reported"
-functions = [
-    "lyric_lines", "_normalize_line",
-]
-
-[[computer_only]]
 module = "lyrics_search.py"
 why = "the nightly lyrics step's sweep of kept searches (pipeline.py): the phone has no nightly run"
 functions = [
@@ -111,6 +104,7 @@ _offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/
 fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ignored songs first" }
 
 [unreachable."ug/link.py"]
+_cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
 
 [unreachable."ug/artist_tabs.py"]

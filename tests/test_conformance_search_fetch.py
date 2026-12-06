@@ -21,7 +21,8 @@ with the phone's tables, its library, an offline Ultimate Guitar index and whate
 page, and kept what the row counted (a sheet for "chords n" or "ukulele n", a tab for "tabs n", LaCuerda's sheet, a
 harmonica tab, a game's tab, a Guitar Pro file, iReal Pro's chart); else the record is one of ``SHORT``, a named
 exception with the choice it waits on (the owner's: more requests, or a row that says less), its words held as they
-are. The one today: a song the index lists with chords alone, its text tab a bare id its artist's page lists.
+are. None today: the last, a song the index lists with chords alone, its text tab a bare id its artist's page
+lists, is fetched whole since the owner's choice of 2026-12-05 (Ultimate Guitar's 10 requests a lookup).
 
 **The guard**: every table ``/api/search`` reads (search.py's ``FROM`` and ``JOIN``, and SQLite's authorizer over each
 record's search) is one of ``ORIGINS``, each with a record, or of ``NOT_ROWS``, with why it gives no line a Fetch:
@@ -127,13 +128,8 @@ NOT_ROWS: dict[str, str] = {
 # A row whose Fetch falls short of what it shows, by its record's case: (the choice it waits on, the ug stage's words
 # as they are now, which name nothing missing). Each is the owner's to choose, and reported; a fix takes it off.
 MIXED = ("a song the index lists with chords alone, a text tab of it at a bare id on its artist's page: the sheet, "
-         "the tab never asked")
-SHORT: dict[str, tuple[str, str]] = {
-    MIXED: ("the row counts the listed text tab (tabs 1) but the lookup rates the index's tabs alone, as it does for "
-            "any song the index holds: reading the artist's tabs list too (ug/fetch.py process_song, SongFetch.kt), "
-            "one request more, or the row not counting a kind its Fetch won't read",
-            "sheet 101 · kept beside it: tab 102"),
-}
+         "then the artist's tabs list and the tab")
+SHORT: dict[str, tuple[str, str]] = {}
 COMPUTER_ONLY = "the phone has no iReal Pro: its index never crosses (index_transfer.SITES), its search lists none"
 
 

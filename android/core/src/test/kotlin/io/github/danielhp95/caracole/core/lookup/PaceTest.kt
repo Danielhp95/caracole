@@ -37,7 +37,7 @@ class PaceTest {
 
     @Test fun aLookupsBudgetIsWhatTheHourLeavesNeverBelowNone() = db { db ->
         val cfg = PhoneConfig.DEFAULTS
-        assertEquals(6, Pace.lookupPolicy(cfg, db, "ug", now).budget)
+        assertEquals(10, Pace.lookupPolicy(cfg, db, "ug", now).budget)
         assertEquals(0.125 to 0.375, Pace.lookupPolicy(cfg, db, "ug", now).delay)
         sent(db, "ug", "2026-11-03T11:30:00Z", n = 57)
         sent(db, "ug", "2026-11-03T03:30:00Z", run = "2026-11-03T03:30:00Z", n = 10)  // the nightly run's: no lookup
@@ -46,7 +46,7 @@ class PaceTest {
         assertEquals(3, Pace.lookupPolicy(cfg, db, "ug", now).budget)
         sent(db, "ug", "2026-11-03T11:31:00Z", n = 10)
         assertEquals(0, Pace.lookupPolicy(cfg, db, "ug", now).budget)
-        assertEquals(6, Pace.lookupPolicy(cfg, db, "ug", Instant.parse("2026-11-03T13:00:00Z")).budget)
+        assertEquals(10, Pace.lookupPolicy(cfg, db, "ug", Instant.parse("2026-11-03T13:00:00Z")).budget)
     }
 
     @Test fun megalobizsDayCapsAnyPolicy() = db { db ->

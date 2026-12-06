@@ -415,7 +415,8 @@ picks one).
   but `caracole get`, `caracole versions`, `caracole lacuerda --artist` and `--search`, `caracole harptabs --artist`,
   `caracole ug --link`, `caracole lyrics --song --as` and `caracole lyrics --song --pick | --record`.
 - Budgets per run (`config.DEFAULT_PROVIDERS`):
-  - `ug` 60, and UG's artist directory a budget of its own, `[ug_directory].budget` (25,000; below);
+  - `ug` 100 (60 until 2026-12-05, the owner's choice that day: "Increase the limit for lookup to 10, and the nightly
+    to 100"), and UG's artist directory a budget of its own, `[ug_directory].budget` (25,000; below);
   - `lrclib` 200;
   - `megalobiz` 60 (a search and a record a song, `megalobiz_fetch.py`; and never more than its `per_day`, 900 a UTC
     day, every run's, command's and lookup's together, counted in `events`: `_common.within_the_day`, under its API's
@@ -459,7 +460,7 @@ picks one).
   politeness for this." Asked which reads the hour covers, the owner chose both: the listings and the whole second
   pass (docs/superpowers/specs/2026-11-17-ug-artist-directory-design.md, "The owner's decisions").
 - So this pass alone (ug/directory.py, `caracole ug --directory`, the nightly `ug-directory` step) departs from one
-  request at a time per provider, the bulk pace and UG's budget of 60: `[ug_directory]` (config.py
+  request at a time per provider, the bulk pace and UG's budget of 100: `[ug_directory]` (config.py
   `DirectoryPolicy`) gives it `concurrency` 6 requests in flight, a `delay` of [0, 0] and a `budget` of 25,000 of its
   own, about 20,000 requests in an hour, about five a second (http.py `ParallelClient`, `_common.directory_client`).
   They are caracole.toml settings, never sent to the phone (politeness.py's `settings_document` gives a lookup's
@@ -500,7 +501,8 @@ picks one).
 - Its clients are `make_client(..., interactive=True)`:
   - a random gap from `lookup_delay` (default 0.125–0.375 s, the owner's quarter of 2026-11-03; `[0, 0]` allowed)
     between two requests to a provider;
-  - a budget of `lookup_requests` (6) requests to it for the song;
+  - a budget of `lookup_requests` (6) requests to it for the song, Ultimate Guitar's 10 since 2026-12-05 by the same
+    words of the owner's (Bulk work);
   - and at most `lookup_per_hour` (60) for every lookup of the last hour together (`_common.lookup_policy`, counting
     the `events` of runs named `lookup:…`), read again after each turn (`_LockedClient` in the lane: the hour, the
     day, and after the sheet its `reserve`), so two lookups at once never pass it together: what the other spent

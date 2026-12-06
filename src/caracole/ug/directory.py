@@ -12,7 +12,7 @@ decisions of 2026-11-17 above the rest.
 **The pace** is the owner's choice of 2026-11-17, in their words "Ignore the politeness for this": the whole read in
 about an hour, every listing page (about 3,500) and every bare artist's page (about 10,000–17,000), some 20,000
 requests at about five a second, several in flight at once (``config.DirectoryPolicy``: ``[ug_directory]``'s
-``concurrency``, ``delay`` and ``budget``, of its own beside UG's 60 a night). That departs from one request at a time
+``concurrency``, ``delay`` and ``budget``, of its own beside UG's 100 a night). That departs from one request at a time
 per provider, the bulk pace and UG's budget, for this pass alone. Everything else holds, the client's
 (``http.ParallelClient``: PoliteClient's rules, none copied): robots.txt (``/bands/`` and ``/artist/`` alone),
 caracole's own user agent, every 200 and 404 cached, each request an event of provider ``ug``, a block that stops

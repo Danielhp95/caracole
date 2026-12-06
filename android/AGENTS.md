@@ -700,7 +700,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     Outcomes says either in those words;
   - a matched song whose index tabs are none and whose listed tabs (`ug_artist_tabs`) are some is read as its rows
     count (`SongFetch.listedKinds`): the chords list for the sheet (the ukulele list with no chords), the tabs list in
-    the pass that fills the tab slot alone;
+    the pass that fills the tab slot alone; one whose index tabs are some, the list of a kind its rows count and none
+    of them is (the tabs list in that pass; the ukulele list beside the chords list when neither gives chords);
   - the chords list, then those its filter bar offers (the unfiltered page when a list answers 404, a 404 there a
     page gone), `artistPagesPerKind` pages a kind, 30 days from the cache (a stale copy no answer: BudgetExhausted
     once the budget is spent), every page stored for searches (`ArtistTabs.store`, `Reads.note`d for the computer);

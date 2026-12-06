@@ -1662,7 +1662,10 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     on only when it is found there. A song found there before has its lists
     read again first (from the cache within 30 days), for fresh ratings and new
     versions; a song whose index tabs hold no chords (bare ids) has its sheet
-    candidates read from its artist's chords list. Each kind group is rated and
+    candidates read from its artist's chords list; a kind its listed tabs count
+    and none of its index tabs is has that list read too (``_listed_kinds``:
+    the tabs list in the tab slot's pass, the ukulele list beside the chords
+    list when neither gives chords). Each kind group is rated and
     its slot filled before the next group is touched, so the sheet a singer
     needs most is settled before the budget goes to the tab. Any other
     song without a match (a review of other UG songs) only loses what an
@@ -1695,13 +1698,16 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
 
     # A song whose tabs the index doesn't hold and its artist's page lists (bare ids, a search row's pick) is read as
     # one found there: the lists of the kinds its listed tabs count, the tabs list in the pass that fills the tab slot.
-    listed = () if tabs or song.match_step == ARTIST_PAGE else _listed_kinds(ctx.conn, song)
+    # A song the index holds is read so too for a kind its listed tabs count and none of its index tabs is (a text tab,
+    # or ukulele chords where neither gives chords): that kind's list alone, the tabs list in the tab slot's pass.
+    listed = () if song.match_step == ARTIST_PAGE else _listed_kinds(ctx.conn, song)
+    unheld = tuple(k for k in listed if all(t.type != k for t in tabs))
     sheet_kinds = CHORDS_KINDS
     if UKULELE_KINDS in pinned and CHORDS_KINDS not in pinned:  # your ukulele pin chooses the sheet
         sheet_pins, sheet_kinds = pinned[UKULELE_KINDS], UKULELE_KINDS
     else:
         sheet_pins = rated(CHORDS_KINDS)
-        if listed:
+        if listed and not tabs:
             sheet_list = () if sheet_pins is not None else (
                 CHORDS_KINDS if "chords" in listed else UKULELE_KINDS if "ukulele" in listed else ())
             tab_list = TAB_KINDS if guitar and "tabs" in listed and TAB_KINDS not in pinned else ()
@@ -1710,7 +1716,8 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
                 return unfinished()
         elif sheet_pins is None and song.match_step != ARTIST_PAGE and not _live_chords(ctx.conn, song, tabs):
             own = [t for t in tabs if t.type not in CHORDS_KINDS]
-            if not _artist_page_versions(run, CHORDS_KINDS, own):
+            ukulele = UKULELE_KINDS if "ukulele" in unheld and "chords" not in listed else ()
+            if not _artist_page_versions(run, CHORDS_KINDS + ukulele, own):
                 return unfinished()
         if sheet_pins is None and not _rows(run, CHORDS_KINDS) and not _live_chords(ctx.conn, song, tabs):
             # No chords on UG (an unreadable chords page is no "none": the song waits): its ukulele chords, if any.
@@ -1720,6 +1727,10 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     sheet = _sheet_slot(run, sheet_pins, sheet_kinds)
     if not guitar:
         # The sheet pass of fetch_songs: the song stays dirty until its tab slot is done.
+        return SongFetchOutcome(song.id, sheet, None, ctx.client.requests_made - start, settled=True,
+                                kept_versions=run.kept_versions, artist_page=run.artist_page)
+    if tabs and "tabs" in unheld and TAB_KINDS not in pinned and not _artist_page_versions(run, TAB_KINDS, tabs):
+        # The list cut short by the page cap: the sheet stands, the song stays dirty for the tab.
         return SongFetchOutcome(song.id, sheet, None, ctx.client.requests_made - start, settled=True,
                                 kept_versions=run.kept_versions, artist_page=run.artist_page)
     tab = _tab_slot(run, rated(TAB_KINDS))
