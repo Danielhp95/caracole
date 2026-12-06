@@ -54,7 +54,8 @@ phone notes for its next push to the computer (core.index.Reads, kv ``phone:read
 an Ultimate Guitar artist page a store kept tabs of (``ug.artist_tabs.store``, at the store's time or the read's where
 that is later, never moved back), a LaCuerda page its index stored (``lacuerda_index._replace``: an artist's
 ``"<slug>/"``, at the store's time) and its search's answer with rows (``busca.php``), a harptabs.com artist page
-stored (``harptabs_index.store_artist_page``, at its ``now``).
+stored (``harptabs_index.store_artist_page``, at its ``now``), an iReal Pro thread page stored
+(``ireal_index.store_thread_page``, store_gone's too, at its ``now``).
 
 ``settle(conn)``, when given, runs once the pass is over, before what it did is read (a generator's own bookkeeping,
 such as a stamp SQLite's clock wrote). ``leaves_out`` is what the phone never writes, left out of the fixture and of
@@ -298,11 +299,12 @@ READ = "phone:read:"  # core.index.Reads.READ
 def _noting(noted: dict[str, str], stamp: str) -> list[tuple[Any, str, Any]]:
     """The stores a lookup's index pages go through, each wrapped to note its page as the phone does (the module's
     docstring, ``noted``): ``(module, name, wrapper)`` for ``mock.patch.object``."""
-    from caracole import harptabs_index, lacuerda_index
+    from caracole import harptabs_index, ireal_index, lacuerda_index
     from caracole.ug import artist_tabs
 
     real_ug, real_replace = artist_tabs.store, lacuerda_index._replace
     real_search, real_harp = lacuerda_index.store_search, harptabs_index.store_artist_page
+    real_ireal = ireal_index.store_thread_page
 
     def ug_store(conn, page, name, tabs, *, read_at):
         kept = real_ug(conn, page, name, tabs, read_at=read_at)
@@ -325,8 +327,13 @@ def _noting(noted: dict[str, str], stamp: str) -> list[tuple[Any, str, Any]]:
         real_harp(conn, path, page, now)
         noted[f"{READ}harptabs:{path}"] = now.astimezone(UTC).strftime(STAMP)
 
+    def ireal_store(conn, page, now):
+        real_ireal(conn, page, now)
+        noted[f"{READ}ireal:{page.path}"] = now.astimezone(UTC).strftime(STAMP)
+
     return [(artist_tabs, "store", ug_store), (lacuerda_index, "_replace", replace),
-            (lacuerda_index, "store_search", store_search), (harptabs_index, "store_artist_page", harp_store)]
+            (lacuerda_index, "store_search", store_search), (harptabs_index, "store_artist_page", harp_store),
+            (ireal_index, "store_thread_page", ireal_store)]
 
 
 def _empty_pass(kind: str) -> Callable[..., Any]:

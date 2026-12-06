@@ -280,6 +280,7 @@ TAB = "https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169"
 LACUERDA = "https://acordes.lacuerda.net/estopa/tu_calorro"
 HARPTABS = "https://www.harptabs.com/tab/12345/creep"
 GAMETABS = "https://gametabs.net/tabs/actraiser/fillmore"
+IREAL = "https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/"
 
 
 def lookups(cfg, songs) -> list[dict[str, Any]]:
@@ -327,7 +328,12 @@ def lookups(cfg, songs) -> list[dict[str, Any]]:
                                                            ("title", "Fillmore")]))
     a(_asked(cfg, "/lookup", "a gametabs.net pick that isn't one", [("gametabs", "https://gametabs.net/x"),
                                                                     ("artist", "Actraiser"), ("title", "Fillmore")]))
-    for name, limit in (("ug", 300), ("tab", 600), ("lacuerda", 600), ("harptabs", 600), ("gametabs", 600)):
+    a(_asked(cfg, "/lookup", "an iReal Pro chart picked", [("ireal", IREAL + "#post-23346"), ("artist", "Thad Jones"),
+                                                           ("title", "Groove Merchant")]))
+    a(_asked(cfg, "/lookup", "an iReal Pro pick that isn't one", [("ireal", "https://forums.irealpro.com/forums/jazz.6/"),
+                                                                  ("artist", "Thad Jones"), ("title", "Groove Merchant")]))
+    for name, limit in (("ug", 300), ("tab", 600), ("lacuerda", 600), ("harptabs", 600), ("gametabs", 600),
+                        ("ireal", 600)):
         a(_asked(cfg, "/lookup", f"a {name} too long", [(name, "y" * (limit + 1)), ("artist", "A"), ("title", "B")]))
     a(_asked(cfg, "/lookup", "an artist too long", [("artist", "x" * 201), ("title", "B")]))
     a(_asked(cfg, "/lookup", "a title too long", [("artist", "A"), ("title", long)]))

@@ -1707,6 +1707,24 @@ def test_a_chart_you_picked_that_its_thread_doesnt_hold_says_so_in_the_sheet_sta
     assert result.details["sheet"] == "iReal Pro's forum: no chart titled “Blue” in that thread"
 
 
+def test_a_song_no_thread_names_asks_irealpro_nothing_and_marks_nothing(cfg, conn, sites):
+    # Nothing asked is no miss: the index names threads of other titles alone, so no candidate, no client, no request,
+    # no ireal:checked: mark, and the sheet stage says Ultimate Guitar's words, none of the forum's.
+    from helpers.ireal_site import RICHARDSON, THAD_JONES
+
+    from caracole.db import kv_get
+
+    ireal_index(conn, THAD_JONES, RICHARDSON)
+    conn.commit()
+
+    result, progress = look_up(cfg, sites=sites, artist="Thad Jones", title="Blue Monk")
+
+    [song] = [s for s in list_songs(conn) if s.title == "Blue Monk"]
+    assert not [u for u in sites.requests if "irealpro" in u] and "ireal" not in result.requests
+    assert kv_get(conn, f"ireal:checked:{song.id}") is None
+    assert "iReal" not in result.details["sheet"]
+
+
 def test_a_lookup_of_a_song_with_a_sheet_asks_irealpro_nothing(cfg, conn, sites):
     serve_creep(sites, conn)
 
