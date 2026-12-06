@@ -1188,6 +1188,35 @@ def test_the_fold_for_an_artist_the_index_cant_see_shows_its_commands_as_code(cf
             '[artist_url]\n"宋冬野" = "https://www.ultimate-guitar.com/artist/…"', 'caracole add ARTIST "宋冬野"']
 
 
+def test_the_fold_says_the_phones_own_way_where_its_answer_gives_one(tmp_path):
+    # The phone has no overrides.toml and no nightly run: its /api/search gives ``unseen.said`` (PhoneWords), drawn
+    # in place of the [artist_url] entry and the nightly run's words; the computer's answer has none.
+    from caracole.library_assets import read
+
+    page = tmp_path / "rows.html"
+    page.write_text(f"<!doctype html><meta charset=utf-8><body><script>{read('rows.js')}</script></body>",
+                    encoding="utf-8")
+    said = "If “宋冬野” is one, paste a link to their page on Ultimate Guitar, or to one of their tabs, into the search box."
+    with Browser(tmp_path / "chrome", width=800, height=600) as b:
+        b.open(page.as_uri())
+        drawn = b.js("""((said) => {
+          const kit = caracoleRows({});
+          const fold = (unseen) => {
+            const box = kit.nothingFound({ unseen }, "宋冬野", { dense: true, request: () => {} });
+            const f = box.querySelector("details.why-unseen");
+            return { summary: f.querySelector("summary").textContent,
+                     text: [...f.querySelectorAll("p")].map((p) => p.textContent),
+                     code: [...f.querySelectorAll("code")].map((c) => c.textContent) };
+          };
+          const entry = '[artist_url]\\n"宋冬野" = "…"';
+          return { phone: fold({ strong: true, entry, add: "caracole add ARTIST 宋冬野", said }),
+                   computer: fold({ strong: true, entry, add: "caracole add ARTIST 宋冬野" }) };
+        })(%s)""" % json.dumps(said))
+    assert drawn["phone"] == {"summary": "Why isn't it found?", "text": [said], "code": []}
+    assert drawn["computer"]["code"] == ['[artist_url]\n"宋冬野" = "…"', "caracole add ARTIST 宋冬野"]
+    assert "The nightly run then looks there for their songs." in drawn["computer"]["text"]
+
+
 def read_to(cfg, letters):
     """LaCuerda's listings read whole for ``letters`` alone (an artist in the last one), the rest not yet."""
     from caracole import lacuerda_index as li
