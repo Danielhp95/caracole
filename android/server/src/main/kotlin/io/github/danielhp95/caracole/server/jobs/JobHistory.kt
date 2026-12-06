@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.jobs
 
+import io.github.danielhp95.caracole.core.http.Ask
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import kotlinx.serialization.json.JsonArray
@@ -282,7 +283,27 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
             "together" to JsonArray(job.together.map(::JsonPrimitive)),
             "units" to JsonArray(job.units.map { JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.outcome),
                                                                    JsonPrimitive(it.why))) }),
-        ) + phone(job, lines, lineChars))
+        ) + asks(job) + phone(job, lines, lineChars))
+
+        /** What a request asked the sites, once it ran (history.py's `asks` and `asks_dropped`); nothing before. */
+        private fun asks(job: Job): Map<String, JsonElement> {
+            val asks = job.asks ?: return emptyMap()
+            return linkedMapOf("asks" to JsonArray(asks.map(::askJson)), "asks_dropped" to JsonPrimitive(job.asksDropped))
+        }
+
+        /** An ask as history.py and the debugging files write it (http.py's `Ask.as_json`). */
+        fun askJson(ask: Ask): JsonObject = JsonObject(linkedMapOf(
+            "site" to JsonPrimitive(ask.site), "method" to JsonPrimitive(ask.method), "url" to JsonPrimitive(ask.url),
+            "status" to (ask.status?.let(::JsonPrimitive) ?: JsonNull), "error" to (ask.error?.let(::JsonPrimitive) ?: JsonNull),
+            "cached" to JsonPrimitive(ask.cached), "ms" to (ask.ms?.let(::JsonPrimitive) ?: JsonNull),
+        ))
+
+        private fun askOf(value: JsonElement): Ask {
+            val record = dict(value)
+            return Ask(str(record.required("site")), str(record.required("method")), str(record.required("url")),
+                       maybe(record["status"])?.let(::int), maybe(record["error"])?.let(::str),
+                       bool(record.opt("cached", JsonPrimitive(false))), maybe(record["ms"])?.let(::long))
+        }
 
         /** What a request of the phone's own (a run of its own, or read back as one) says that format 1 can't: its
          * kind, its doneLine, what its run said (its last [lines] lines, each of [lineChars] at most); nothing for a
@@ -345,6 +366,8 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
                 if (parts.size != 3) throw Bad("not a unit: $unit")
                 JobUnit(str(parts[0]), str(parts[1]), str(parts[2]))
             }
+            val asks = maybe(record["asks"])?.let { list(it).map(::askOf) }
+            val asksDropped = int(record.opt("asks_dropped", JsonPrimitive(0)))
             val commands = steps.map { it.command }
             val phone = runCatching { phoneOf(record["phone"]) }.getOrNull()
             val spec = JobSpec(title = title, key = key,
@@ -363,6 +386,8 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
                 job.secondsToSheet = seconds
                 job.together = together
                 job.units = units
+                job.asks = asks
+                job.asksDropped = asksDropped
                 job.named = display
                 job.said = phone?.said ?: emptyList()
                 job.readOwn = phone != null

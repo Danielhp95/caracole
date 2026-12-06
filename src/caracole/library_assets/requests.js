@@ -70,6 +70,45 @@
   const transcribed = new Set();  // without library.js: the songs asked for from this tab
   let going = new Set();  // the requests that waited or ran in the last answer, which tell library.js once over
 
+  // A file for debugging (web/journal_export_routes.py, debug_export.py): the whole Journal's, or a request's, made
+  // with the form token, then its link followed, once: the browser saves it, the phone hands it to its share sheet.
+  // Beside each, what a file holds; under it, what went wrong.
+  const HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token.";
+  const exportBox = (label, doc) => {
+    const box = el("div", doc.job === undefined ? "reqs-export" : "req-export");
+    const go = el("button", "btn small", label);
+    go.type = "button";
+    go.dataset.focus = "export";
+    const said = el("p", "req-error");
+    said.setAttribute("role", "status");
+    go.addEventListener("click", () => {
+      go.disabled = true;
+      said.textContent = "";
+      fetch("journal/export", {
+        method: "POST", body: JSON.stringify(doc),
+        headers: { "Content-Type": "application/json", Accept: "application/json",
+          "X-Caracole-Form-Token": String(server.csrf || "") },
+      }).then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
+        .then((answer) => {
+          go.disabled = false;
+          const made = answer.body && typeof answer.body === "object" ? answer.body : null;
+          if (!answer.ok || !made || typeof made.export !== "string") {
+            said.textContent = (made && made.error) || "caracole serve answered " + answer.status + ". Reload the page.";
+            return;
+          }
+          const link = el("a", null, String(made.name || "caracole.json"));
+          link.href = "api/journal/export?export=" + encodeURIComponent(made.export);
+          link.download = String(made.name || "caracole.json");
+          link.click();
+        }, () => {
+          go.disabled = false;
+          said.textContent = "No answer from caracole serve. Is it running?";
+        });
+    });
+    box.append(go, el("p", "hint", HOLDS), said);
+    return box;
+  };
+
   const status = el("p", "reqs-status");
   status.setAttribute("role", "status");
   const empty = el("p", "reqs-empty", "Nothing asked yet. Ask for a song from ");
@@ -78,7 +117,7 @@
   empty.append(toLibrary, ".");
   empty.hidden = true;
   const groupsBox = el("div", "req-groups");
-  panel.append(status, empty, groupsBox);
+  panel.append(exportBox("Export for debugging", {}), status, empty, groupsBox);
 
   const opened = new Set();  // the requests whose Output is open
   const items = new Map();  // request id -> { key, node, ago }: what it was drawn from, and its line
@@ -276,6 +315,7 @@
     box.appendChild(el("p", "req-meta", o.meta || ""));
     if (listOf(o.stages).length) box.appendChild(stepsList(listOf(o.stages), "req-steps stages"));
     box.appendChild(stepsList(listOf(o.steps), "req-steps"));
+    box.appendChild(exportBox("Export this request", { job: id }));
     box.open = opened.has(id);
     box.addEventListener("toggle", () => {
       if (!box.open) {

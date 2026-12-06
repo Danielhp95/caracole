@@ -32,6 +32,7 @@ import re
 import threading
 import time
 from collections import deque
+from contextlib import contextmanager
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -122,6 +123,48 @@ class Event:
     status: int | None
     decision: str  # ok | not_modified | redirect | blocked | error | budget | unavailable
     message: str | None = None
+
+
+@dataclass(frozen=True)
+class Ask:
+    """One request a client asked for, as a watcher hears it (``watching``): sent, a redirect's hop each, with the
+    status its site answered or the kind of error it ended on and how long it took (``ms``); or an answer read from
+    the cache (``cached``, no time). Its address is the site's public page: no header, cookie or token."""
+
+    site: str
+    method: str
+    url: str
+    status: int | None
+    error: str | None
+    cached: bool
+    ms: int | None
+
+    def as_json(self) -> dict[str, Any]:
+        """As a request's debugging file and caracole serve's history keep it (web/debug_export.py)."""
+        return {"site": self.site, "method": self.method, "url": self.url, "status": self.status,
+                "error": self.error, "cached": self.cached, "ms": self.ms}
+
+
+_watchers: list[Callable[[Ask], None]] = []  # this process's (``watching``), told each ask of every client
+_watchers_lock = threading.Lock()
+
+
+@contextmanager
+def watching(heard: Callable[[Ask], None]) -> Iterator[None]:
+    """Within it, ``heard`` is told every request any client of this process asks for, in order (``Ask``): what
+    ``caracole --asks`` prints for caracole serve's Journal (cli.py), whose request's debugging file lists them."""
+    with _watchers_lock:
+        _watchers.append(heard)
+    try:
+        yield
+    finally:
+        with _watchers_lock:
+            _watchers.remove(heard)
+
+
+def _heard(ask: Ask) -> None:
+    for heard in list(_watchers):
+        heard(ask)
 
 
 @runtime_checkable
@@ -544,7 +587,7 @@ class PoliteClient:
         if (cache and cached is not None and not conditional and not expired) or (
             expired and self.requests_made >= self.policy.budget
         ):
-            self._log_request("GET", full, _status_line(cached.status), cached=True)
+            self._log_request("GET", full, _status_line(cached.status), cached=True, status=cached.status)
             return cached
 
         if rule is not None:  # nothing is sent, so the error breaker doesn't count it either
@@ -702,7 +745,8 @@ class PoliteClient:
                 resp = self._http.send(request)
                 break
             except httpx.HTTPError as e:
-                self._log_request(request.method, str(request.url), type(e).__name__, seconds=perf_counter() - sent)
+                self._log_request(request.method, str(request.url), type(e).__name__, seconds=perf_counter() - sent,
+                                  error=type(e).__name__)
                 wait = self._connect_wait() if isinstance(e, httpx.ConnectError) else None
                 if wait is None:
                     self._fail(url, None, f"{type(e).__name__}: {e}")
@@ -713,7 +757,7 @@ class PoliteClient:
             self._pause(str(request.url))
             self._last_request = self._clock()
         self._log_request(request.method, str(request.url), _status_line(resp.status_code),
-                          seconds=perf_counter() - sent)
+                          seconds=perf_counter() - sent, status=resp.status_code)
 
         status, body = resp.status_code, resp.content
         challenge = is_challenge(resp.headers, body)
@@ -755,7 +799,12 @@ class PoliteClient:
         raise ProviderError(self.provider, url, status, message)
 
     def _log_request(self, method: str, url: str, answer: str, *, cached: bool = False,
-                     seconds: float | None = None) -> None:
+                     seconds: float | None = None, status: int | None = None, error: str | None = None) -> None:
+        """One request in the log, at -v (``answer``, its status line or its error's name), and to this process's
+        watchers (``watching``): its ``status`` or the kind of ``error`` it ended on."""
+        if _watchers:
+            _heard(Ask(self.provider, method, url, status, error, cached,
+                       None if seconds is None else int(round(seconds * 1000))))
         if log.isEnabledFor(logging.INFO):
             log.info("%s", request_line(self.provider, method, url, answer, cached=cached, seconds=seconds,
                                         used=self.requests_made, budget=self.policy.budget))

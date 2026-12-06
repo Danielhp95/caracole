@@ -76,7 +76,8 @@ class AssemblyTest {
     }
 
     @Test fun theModulesAreInTheirOrderAndEachRouteIsOneModulesAlone() = phone { phone ->
-        assertEquals(listOf("PageRoutes", "SearchRoutes", "JobsRoutes", "RequestsRoutes", "SyncRoutes", "SyncFileRoutes",
+        assertEquals(listOf("PageRoutes", "SearchRoutes", "JobsRoutes", "RequestsRoutes", "JournalExportRoutes",
+                            "SyncRoutes", "SyncFileRoutes",
                             "LibraryRoutes", "LookupRoutes", "UgLinkRoutes", "LyricsRoutes", "SongbookRoutes",
                             "VersionsRoutes", "HarmonicaRoutes",
                             "ReviewRoutes", "ExportRoutes", "GuitarRoutes", "AudioRoutes", "YouTubeRoutes",
@@ -95,6 +96,7 @@ class AssemblyTest {
                                      "POST /harptabs/artist", "POST /versions/keep-more"),
             "UgLinkRoutes" to listOf("GET /api/ug/link", "POST /ug/link"),
             "RequestsRoutes" to listOf("GET /requests.json", "POST /jobs/again"),
+            "JournalExportRoutes" to listOf("POST /journal/export", "GET /api/journal/export"),
             "LibraryRoutes" to listOf("POST /request", "POST /remove"),
             "SongbookRoutes" to listOf("make", "add", "add-song", "get", "remove", "move", "set", "rename", "delete")
                 .map { "POST /songbook/$it" },

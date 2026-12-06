@@ -1,5 +1,7 @@
 package io.github.danielhp95.caracole.server.jobs
 
+import io.github.danielhp95.caracole.core.http.Ask
+import io.github.danielhp95.caracole.core.http.Asks
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.py.Py
@@ -13,7 +15,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -179,6 +183,14 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
     var units: List<JobUnit> = emptyList()
         internal set
 
+    /** What its commands and its run asked the sites, in order (web/jobs.py's `Job.asks`: each sent or read from the
+     * cache, as core.http's Asks hears it), its first [JobQueue.ASKS_KEPT] and how many came after them
+     * ([asksDropped]); null until it runs, and for a request the history kept from before they were kept. */
+    var asks: List<Ask>? = null
+        internal set
+    var asksDropped: Int = 0
+        internal set
+
     /** While it lets the lookups queued behind it go first (JobContext.yieldToQueued): how many of them wait or run;
      * 0 else. */
     var waitingFor: Int = 0
@@ -239,6 +251,8 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
         it.secondsToSheet = secondsToSheet
         it.together = together
         it.units = units
+        it.asks = asks
+        it.asksDropped = asksDropped
         it.waitingFor = waitingFor
         it.named = named
     }
@@ -631,8 +645,15 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         save(job.id)
     }
 
+    /** [job] run (its own run, then its commands), what it asks the sites heard on its coroutine's thread, whichever
+     * it resumes on ([Asks]'s hearer, as web/jobs.py's `--asks` lines), kept as its asks from an empty list. */
     private suspend fun run(job: Job) {
         val context = Context(job, currentCoroutineContext()[kotlinx.coroutines.Job])
+        synchronized(lock) { if (job.asks == null) job.asks = emptyList() }
+        withContext(Asks.hearer.asContextElement(context::ask)) { runIn(job, context) }
+    }
+
+    private suspend fun runIn(job: Job, context: Context) {
         val own = job.spec.run  // a running job's spec never changes: a request joins one that waits
         if (own != null) {
             try {
@@ -871,6 +892,14 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
         override fun outcome(value: JsonObject) = synchronized(lock) { job.outcome = value }
 
+        /** A request it asked a site for: kept, its first [ASKS_KEPT], the rest counted (web/jobs.py's heard_ask). */
+        fun ask(ask: Ask) {
+            synchronized(lock) {
+                val kept = job.asks.orEmpty()
+                if (kept.size >= ASKS_KEPT) job.asksDropped += 1 else job.asks = kept + ask
+            }
+        }
+
         override val isCancelled: Boolean get() = worker?.isCancelled == true
         override val adds: NamedSong? get() = job.spec.song
         override val automatic: Boolean get() = job.spec.automatic
@@ -911,6 +940,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         const val LIMIT = 20  // jobs waiting or running
         const val KEEP = 100  // jobs over remembered, as the history keeps them
         const val MAX_LINES = 400  // a command's output kept: its last lines
+        const val ASKS_KEPT = 200  // web/jobs.py's: a job's asks kept, the first, the rest counted
         const val QUEUE_FULL = "The queue is full. Try again once it empties."  // app.py's
     }
 }

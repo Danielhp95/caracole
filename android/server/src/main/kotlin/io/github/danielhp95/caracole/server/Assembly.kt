@@ -86,6 +86,7 @@ import io.github.danielhp95.caracole.server.routes.HarmonicaRoutes
 import io.github.danielhp95.caracole.server.routes.LibraryRoutes
 import io.github.danielhp95.caracole.server.routes.LookupRoutes
 import io.github.danielhp95.caracole.server.routes.PagesRoutes
+import io.github.danielhp95.caracole.server.routes.JournalExportRoutes
 import io.github.danielhp95.caracole.server.routes.RequestsRoutes
 import io.github.danielhp95.caracole.server.routes.ReviewRoutes
 import io.github.danielhp95.caracole.server.routes.SearchRoutes
@@ -159,7 +160,8 @@ data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir:
 
 /**
  * The phone's caracole, assembled: its route modules in this order, PageRoutes, SearchRoutes, JobsRoutes,
- * RequestsRoutes, SyncRoutes ([sync], public for the app's unattended sync), SyncFileRoutes (Export and Import a file,
+ * RequestsRoutes, JournalExportRoutes (the Journal's debugging files), SyncRoutes ([sync], public for the app's
+ * unattended sync), SyncFileRoutes (Export and Import a file,
  * whose Sync SyncRoutes hands it; an import's pages a layer of the mirror, the engine's `pagesFromFile`; the export's
  * pages MirrorPages over the mirror), LibraryRoutes, LookupRoutes, UgLinkRoutes (a UG link pasted into the search
  * box), LyricsRoutes (a song's lyrics looked up under a name typed), then milestone 6's, SongbookRoutes, VersionsRoutes,
@@ -351,13 +353,19 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * handed to it by LibraryRoutes. */
     val youtubeRoutes: YouTubeRoutes = YouTubeRoutes(parts, audio, ::youtubeProblem, metered = deps.metered)
 
+    /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
+    private val requests = RequestsRoutes(parts)
+
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
         PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
                    libraryName = { config().libraryName.orEmpty() }),
         search,
         JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) }),
-        RequestsRoutes(parts),
+        requests,
+        // The Journal's debugging files: nothing secret in them, the computer's address as the phone keeps it put out
+        JournalExportRoutes(queue, deps.database, ::config, requests::journal, SyncEngine.CARACOLE, deps.version,
+                            secrets = { listOf(deps.csrf, deps.secret, deps.settings.address.orEmpty()) }),
         sync,
         files,
         LibraryRoutes(store, queue, cards, deps.database, youtube = youtubeRoutes::sheetFromYoutube),

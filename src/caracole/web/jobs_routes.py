@@ -91,11 +91,16 @@ def requests_json(app: WebApp, asked: dict[str, list[str]]) -> Response:
     """Every request, as the Requests tab draws it (feed.py): the one that runs and those queued, then the finished
     ones, each with its outcome and its next step (outcome.py); what each command printed only for the requests the
     tab has opened (``?open=N,M``). The database or overrides.toml unreadable, the lines say only how the jobs went."""
+    opened = _job_ids(asked.get("open")) or frozenset()
+    return json_response(200, journal(app, app.queue.snapshot(), opened))
+
+
+def journal(app: WebApp, jobs: list[Job], opened: frozenset[int] | set[int]) -> dict[str, Any]:
+    """``/requests.json``'s answer for ``jobs`` (the queue's snapshot), what each command printed for those of
+    ``opened``: the Journal as it draws it, which the debugging files hold too (journal_export_routes.py)."""
     from caracole.web.feed import feed
     from caracole.web.outcome import outcome
 
-    opened = _job_ids(asked.get("open")) or frozenset()
-    jobs = app.queue.snapshot()
     songs: dict[int, tuple[int | None, SongFacts | None]] = {}
     books: dict[int, str | None] = {}
     try:
@@ -111,8 +116,7 @@ def requests_json(app: WebApp, asked: dict[str, list[str]]) -> Response:
              for job in jobs}
     outcomes = {job.id: outcome(job, lines[job.id], facts.get(job.id), song_id=songs.get(job.id, (None,))[0])
                 for job in jobs if not job.active}
-    return json_response(200, feed(jobs, lines, outcomes=outcomes, facts=facts, picks=picks_waiting(app, jobs),
-                                   opened=opened))
+    return feed(jobs, lines, outcomes=outcomes, facts=facts, picks=picks_waiting(app, jobs), opened=opened)
 
 
 def cancel(app: WebApp, form: dict[str, str]) -> Response:

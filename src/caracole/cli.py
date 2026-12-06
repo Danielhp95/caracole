@@ -81,15 +81,33 @@ def build_app(extra_modules: Iterable[str] = ()) -> typer.Typer:
         version: bool = typer.Option(
             False, "--version", callback=_version_callback, is_eager=True, help="Show the version."
         ),
+        asks: bool = typer.Option(False, "--asks", hidden=True),
     ) -> None:
         level = logs.verbosity(verbose, quiet)
         ctx.obj = AppState(config_path=config, verbosity=level, home=home)
         logs.setup(level)
         ctx.call_on_close(logs.teardown)
+        if asks:
+            _say_asks(ctx)
 
     for name in [*_command_modules(), *extra_modules]:
         importlib.import_module(name).register(app)
     return app
+
+
+def _say_asks(ctx: typer.Context) -> None:
+    """``--asks``, caracole serve's alone (web/jobs.py ``CaracoleRunner``): each request the command asks for, sent or
+    read from the cache, said as a progress line of its own (``{"ask": …}``, get.py ``progress_line``), which the
+    Journal keeps as its request's asks for the request's debugging file (web/debug_export.py). Hidden from the help:
+    a terminal has the same at ``-v``, in words."""
+    from contextlib import ExitStack
+
+    from caracole.get import progress_line
+    from caracole.http import watching
+
+    stack = ExitStack()
+    stack.enter_context(watching(lambda ask: typer.echo(progress_line({"ask": ask.as_json()}))))
+    ctx.call_on_close(stack.close)
 
 
 app = build_app()

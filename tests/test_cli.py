@@ -31,6 +31,46 @@ def test_command_modules_are_discovered(monkeypatch):
     assert "hello from plugin" in result.output
 
 
+def test_asks_prints_each_request_a_command_asks_for_as_a_progress_line_for_caracole_serve(monkeypatch, tmp_path):
+    """``caracole --asks`` (caracole serve's runner, web/jobs.py): every request the command asks for, a JSON line of
+    its own that the Journal keeps as the request's asks (web/debug_export.py); hidden from ``--help``, and nothing
+    without it."""
+    import random
+
+    import httpx
+    import typer
+
+    from caracole.config import ProviderPolicy
+    from caracole.get import read_progress_line
+    from caracole.http import PoliteClient
+
+    fake = types.ModuleType("caracole.commands.zz_asks")
+
+    def register(app: typer.Typer) -> None:
+        @app.command("zz-ask")
+        def ask() -> None:
+            client = PoliteClient("lrclib", ProviderPolicy(budget=5, delay=(0.0, 0.0)), tmp_path / "cache",
+                                  user_agent="caracole/test", rng=random.Random(1), sleep=lambda s: None,
+                                  transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"[]")))
+            client.get("https://lrclib.net/api/search?q=x")
+            client.get("https://lrclib.net/api/search?q=x")
+            typer.echo("asked")
+
+    fake.register = register
+    monkeypatch.setitem(sys.modules, "caracole.commands.zz_asks", fake)
+    app = cli.build_app(extra_modules=["caracole.commands.zz_asks"])
+    said = CliRunner().invoke(app, ["--asks", "zz-ask"])
+    assert said.exit_code == 0, said.output
+    events = [read_progress_line(line) for line in said.output.splitlines()]
+    asks = [e["ask"] for e in events if e is not None]
+    assert [(a["site"], a["url"], a["status"], a["cached"]) for a in asks] == [
+        ("lrclib", "https://lrclib.net/api/search?q=x", 200, False),
+        ("lrclib", "https://lrclib.net/api/search?q=x", 200, True)]
+    plain = CliRunner().invoke(app, ["zz-ask"])
+    assert plain.output == "asked\n"
+    assert "--asks" not in CliRunner().invoke(app, ["--help"]).output
+
+
 def test_config_option_is_stored_on_context(tmp_path):
     import typer
 

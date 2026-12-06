@@ -70,9 +70,12 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
      * [picksWaiting]'s. The database unreadable, the lines say only how the jobs went; a bug is the request's error, as
      * caracole serve's.
      */
-    private fun requestsJson(open: String?): Response {
-        val opened = JobsRoutes.jobIds(open) ?: emptySet()
-        val jobs = queue.snapshot()
+    private fun requestsJson(open: String?): Response =
+        Answers.json(journal(queue.snapshot(), JobsRoutes.jobIds(open) ?: emptySet()))
+
+    /** `/requests.json`'s answer for [jobs] (the queue's snapshot), what each command printed for those of [opened]:
+     * the Journal as it draws it, which the debugging files hold too (JournalExportRoutes; jobs_routes.journal). */
+    fun journal(jobs: List<Job>, opened: Set<Int>): JsonObject {
         val now = clock()
         var songs: Map<Int, Pair<Long?, SongFacts?>> = emptyMap()
         var books: Map<Int, String?> = emptyMap()
@@ -95,7 +98,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
         }
         val steps = jobs.filter { it.state == Job.RUNNING || Outcomes.listsSteps(it) }
             .associate { job -> job.id to Outcomes.steps(job, facts[job.id]) }
-        return Answers.json(Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), opened, now, zone()))
+        return Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), opened, now, zone())
     }
 
     /**

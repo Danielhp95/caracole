@@ -102,6 +102,10 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   or share becomes the song's sheet, worked out on the phone once Settings › Chords from audio
   has downloaded the models; for a song with a sheet already, its auto chords beside it.
 - **Export PDF** opens Android's print dialog, to print or save as PDF.
+- The Journal's **Export for debugging** (at its head) and **Export this request** (in a request's
+  Output) hand a JSON file to Android's share sheet, to send to whoever is helping: the requests,
+  what each asked which site, and this phone's records of the song, the same file the computer
+  saves ([usage](usage.md#journal)). The form token and the computer's address are left out.
 - Sharing to caracole from another app: a song from Spotify, Apple Music, TIDAL, YouTube, Deezer
   or Shazam to look it up, or a Guitar Pro file or score to file under its song.
 - Backups, daily and before each sync (Settings › Backups).

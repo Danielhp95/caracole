@@ -228,7 +228,7 @@ def _record(job: Job, lines: int, line_chars: int) -> dict[str, Any]:
         "song_id": job.song_id, "song_display": job.song_display, "files": dict(job.files),
         "seconds_to_sheet": job.seconds_to_sheet, "together": list(job.together),
         "units": [list(unit) for unit in job.units],
-    }
+    } | ({} if job.asks is None else {"asks": [dict(ask) for ask in job.asks], "asks_dropped": job.asks_dropped})
 
 
 def _step(step: Step, lines: int, line_chars: int) -> dict[str, Any]:
@@ -256,7 +256,17 @@ def _job(record: Mapping[str, Any]) -> Job:
         seconds_to_sheet=_maybe_number(record.get("seconds_to_sheet")),
         together=tuple(_int(n) for n in _list(record.get("together", []))),
         units=[_unit_of(unit) for unit in _list(record.get("units", []))],
+        asks=None if record.get("asks") is None else [_ask_of(ask) for ask in _list(record["asks"])],
+        asks_dropped=_int(record.get("asks_dropped", 0)),
     )
+
+
+def _ask_of(record: Any) -> dict[str, Any]:
+    """An ask as jobs.py keeps it (``ASK_FIELDS``), each field as http.py's ``Ask`` holds it."""
+    record = _dict(record)
+    return {"site": _str(record["site"]), "method": _str(record["method"]), "url": _str(record["url"]),
+            "status": _maybe_int(record.get("status")), "error": _maybe_str(record.get("error")),
+            "cached": _bool(record.get("cached", False)), "ms": _maybe_int(record.get("ms"))}
 
 
 def _unit_of(record: Any) -> tuple[str, str, str]:

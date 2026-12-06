@@ -198,6 +198,24 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     search asked anew (its `lyrics` changed: missing, pending now) has its card drawn again (`songAgain`, as a job's
     view's card is, the focus kept by `refill`) and the offers read again, so Transcribe the lyrics goes with no
     reload. A search over 7 days old lists no rows, its asked line alone (test_web_page_lyrics_search.py).
+- **journal_export_routes.py** is the Journal's debugging files (debug_export.py; the spec
+  docs/superpowers/specs/2026-12-05-journal-debug-export.md): `POST /journal/export` (a `json` route, `{"job": N}` a
+  request's, `{}` the whole Journal's, made in one read transaction, no lock, no request, nothing written; 404 a request
+  the queue doesn't hold, 400 a `job` that isn't a whole number) and `GET /api/journal/export?export=` (the file once,
+  an attachment, kept in memory an hour at most, one at a time).
+  - The whole Journal's: the head (`format`, `made`, `side`, `caracole`, `app`, `schema`, `keys`, `design`), `sites`,
+    `library`, `requests` (each `request` and `asks`); a request's: the head, `sites`, `library`, `request`, `asks`,
+    `song`, `known` (`KNOWN`, its tables by name, 200 rows each, `more` past them). `request.journal` is the request as
+    feed.py draws it, Output opened (`jobs_routes.journal`, `/requests.json`'s, with every id opened).
+  - `asks` is `Job.asks`: each request a command asked for, `caracole --asks` (cli.py, hidden; `CaracoleRunner` adds it),
+    which prints http.py's `watching` (every `PoliteClient._log_request`: sent with its status or error's kind and ms,
+    or read from the cache) as `{"ask": …}` progress lines, which `JobQueue._run` keeps out of the output for every
+    command (`Job.heard_ask`, the first `ASKS_KEPT`, the rest `asks_dropped`), and history.py keeps (`asks`,
+    `asks_dropped`, written once the job ran: a line of before says none, `"said": false`).
+  - `debug_export.dumps` puts each secret given (the form token; the phone's launch secret and the computer's address)
+    out of every string, `[left out]`; no header is in a file (test_web_debug_export.py).
+  - The phone's JournalExportRoutes and DebugExport build the same bytes for the corpus's world
+    (tests/test_conformance_debug_export.py, vectors/web/debug_export.jsonl; the world tests/helpers/debug_world.py).
 - **pages_routes.py** is the library page's answers to the sheets' design question (`server.redraw`, pages_design.py):
   `POST /pages/redraw` queues `caracole render --redraw` (`REDRAW`, "Redraw the sheets"), `POST /pages/not-now`
   `caracole render --not-now` (`NOT_NOW`), each one at a time, the queue's, as asked for now

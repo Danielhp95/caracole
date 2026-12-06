@@ -1140,3 +1140,40 @@ def test_azlyrics_block_page_is_a_challenge_though_it_answers_200():
     assert is_challenge({}, fixture("block.html").encode("utf-8"))
     assert not is_challenge({}, lyrics_page().encode("utf-8"))
     assert not is_challenge({}, artist_page().encode("utf-8"))
+
+
+def test_a_watcher_hears_every_ask_sent_or_read_from_the_cache_in_order(tmp_path):
+    """What a request's debugging file lists (web/debug_export.py): each request sent, its status or its error's kind,
+    how long it took, and each answer read from the cache instead."""
+    from caracole.http import watching
+
+    heard = []
+    answers = iter([httpx.Response(200, content=b"page"), httpx.Response(404, content=b"gone")])
+    client, _ = make_client(tmp_path, lambda request: next(answers))
+    with watching(heard.append):
+        client.get("https://tabs.ultimate-guitar.com/tab/1")
+        client.get("https://tabs.ultimate-guitar.com/tab/1")
+        with pytest.raises(ProviderError):
+            client.get("https://tabs.ultimate-guitar.com/tab/2")
+    client.get("https://tabs.ultimate-guitar.com/tab/1")  # no watcher: heard by none
+    assert [(a.site, a.method, a.url, a.status, a.error, a.cached) for a in heard] == [
+        ("ug", "GET", "https://tabs.ultimate-guitar.com/tab/1", 200, None, False),
+        ("ug", "GET", "https://tabs.ultimate-guitar.com/tab/1", 200, None, True),
+        ("ug", "GET", "https://tabs.ultimate-guitar.com/tab/2", 404, None, False),
+    ]
+    assert [a.ms is not None and a.ms >= 0 for a in heard] == [True, False, True]
+
+
+def test_a_watcher_hears_a_request_that_ended_on_an_error_by_its_kind(tmp_path):
+    from caracole.http import watching
+
+    def fail(request):
+        raise httpx.ReadTimeout("slow", request=request)
+
+    heard = []
+    client, _ = make_client(tmp_path, fail)
+    with watching(heard.append), pytest.raises(ProviderError):
+        client.get("https://tabs.ultimate-guitar.com/tab/1")
+    assert [(a.status, a.error, a.cached) for a in heard] == [(None, "ReadTimeout", False)]
+    assert heard[0].as_json() == {"site": "ug", "method": "GET", "url": "https://tabs.ultimate-guitar.com/tab/1",
+                                  "status": None, "error": "ReadTimeout", "cached": False, "ms": heard[0].ms}

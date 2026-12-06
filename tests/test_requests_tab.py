@@ -995,6 +995,49 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
         runner.go.set()
 
 
+# The page's own click of a file's link, kept instead of followed: its address and name, so the test reads the file
+# itself (the browser's download, or the phone's share sheet, takes it once).
+KEEP_LINKS = """(() => {
+  window.kept = [];
+  HTMLAnchorElement.prototype.click = function () { window.kept.push([this.getAttribute("href"), this.download]); };
+})()"""
+
+
+@in_chromium
+def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tmp_path):  # noqa: F811
+    """"Export for debugging" at the Journal tab's head, "Export this request" in a request's Output, each with the
+    line that says what a file holds: each makes its file (web/journal_export_routes.py) and follows the link to it,
+    which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
+    from caracole.web.debug_export import HOLDS, JOURNAL_ACTION, REQUEST_ACTION
+
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", before=adds(("Radiohead", "Creep"), ("Oasis", "Wonderwall")),
+                timers=QUICK)
+    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url + "#tab=requests")
+        page.js(KEEP_LINKS)
+        assert page.wait(SAYS.format(n=1) + " === 'Added' && " + SAYS.format(n=2) + " === 'Added'"), page.js(
+            "document.body.innerText")
+        assert page.js("document.querySelector('#requests .reqs-export .btn').textContent") == JOURNAL_ACTION
+        assert page.js("document.querySelector('#requests .reqs-export .hint').textContent") == HOLDS
+        page.click("#requests .reqs-export .btn")
+        assert page.wait("window.kept.length === 1"), page.js("document.body.innerText")
+        href, name = page.js("window.kept[0]")
+        assert href.startswith("api/journal/export?export=") and name.startswith("caracole-journal-")
+        whole = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
+        assert [r["request"]["id"] for r in whole["requests"]] == [2, 1] and whole["side"] == "computer"
+        page.click("#req-1 .req-output > summary")
+        assert page.wait("document.querySelector('#req-1 .req-output pre') !== null")  # what it printed, drawn
+        assert page.js("document.querySelector('#req-1 .req-export .btn').textContent") == REQUEST_ACTION
+        assert page.js("document.querySelector('#req-1 .req-export .hint').textContent") == HOLDS
+        page.click("#req-1 .req-export .btn")
+        assert page.wait("window.kept.length === 2"), page.js("document.querySelector('#req-1').innerText")
+        href, name = page.js("window.kept[1]")
+        assert name.startswith("caracole-request-1-")
+        one = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
+        assert one["request"]["id"] == 1 and one["request"]["asked"][0]["command"] == "add"
+        assert page.js(small_targets()) == [], page.js(small_targets())
+
+
 def test_requests_js_draws_its_steps_with_librarys_one_list():
     import re
     text = (Path(__file__).parent.parent / "src/caracole/library_assets/requests.js").read_text()

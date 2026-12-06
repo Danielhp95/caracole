@@ -598,7 +598,7 @@ class MainActivity : Activity() {
             return try {
                 when (val got = Exports.copy(files, url, File(cacheDir, Exports.FOLDER),
                                              starting = Exports.readying(this@MainActivity))) {
-                    is Exports.Copied.File -> WebResourceResponse(Exports.TYPE, null, 200, "OK",
+                    is Exports.Copied.File -> WebResourceResponse(Exports.typeOf(url), null, 200, "OK",
                         mapOf("Content-Disposition" to got.disposition), ByteArrayInputStream(ByteArray(0)))
                     // The listener hears no download, and says nothing: the refusal is said here.
                     is Exports.Copied.Refused -> {
