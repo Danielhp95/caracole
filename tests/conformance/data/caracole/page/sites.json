@@ -1,0 +1,332 @@
+{
+ "counts": {
+  "key": "sites:counts",
+  "records": {
+   "gametabs": [
+    "gametabs:sitemaps"
+   ],
+   "gtptabs": [
+    "gtptabs:sitemaps"
+   ],
+   "harptabs": [
+    "harptabs:sitemaps",
+    "harptabs:index:keys"
+   ],
+   "musescore": [
+    "musescore:sitemaps"
+   ],
+   "ug": [
+    "ug:sitemaps"
+   ]
+  },
+  "version": 1
+ },
+ "files": {
+  "gametabs": [
+   "gametab-\\d+\\.txt",
+   "tabs"
+  ],
+  "gtptabs": [
+   "guitar-\\d+\\..+",
+   "Guitar Pro files"
+  ],
+  "harptabs": [
+   "harmonica-\\d+\\.txt",
+   "harmonica tabs"
+  ]
+ },
+ "gametabs_chosen": "2026-10-28",
+ "header": {
+  "corpus": "data/page/sites",
+  "header": true,
+  "made_by": "tests/test_conformance_sites_tab.py",
+  "versions": {
+   "caracole": "1.0.1",
+   "pypinyin": "0.55.0",
+   "python": "3.14.7",
+   "rapidfuzz": "3.14.5",
+   "sqlite": "3.53.3",
+   "unicodedata": "16.0.0"
+  }
+ },
+ "lyrics": [
+  "lyrics.txt",
+  "lyrics.lrc"
+ ],
+ "one": {
+  "Guitar Pro files": "Guitar Pro file",
+  "auto sheets": "auto sheet",
+  "harmonica tabs": "harmonica tab",
+  "links": "link",
+  "requests": "request",
+  "sheets": "sheet",
+  "songs": "song",
+  "tabs": "tab",
+  "tracks": "track",
+  "yt-dlp runs": "yt-dlp run"
+ },
+ "sheets": {
+  "ireal": "sheets",
+  "lacuerda": "sheets",
+  "ug": "sheets",
+  "youtube": "auto sheets"
+ },
+ "sites": [
+  {
+   "asked": null,
+   "domain": "ultimate-guitar.com",
+   "key": "ug",
+   "more": 36,
+   "name": "UG",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/search.php",
+     "its search"
+    ],
+    [
+     "/tab/download",
+     "downloads"
+    ],
+    [
+     "/tab/print?",
+     "print pages"
+    ],
+    [
+     "/download/public/",
+     "public downloads"
+    ]
+   ],
+   "provider_name": "Ultimate Guitar",
+   "robots": "Closes its search, downloads and print pages. We match songs against its sitemap, on your machine.",
+   "role": "Chord sheets and text tabs",
+   "terms": null
+  },
+  {
+   "asked": null,
+   "domain": "acordes.lacuerda.net",
+   "key": "lacuerda",
+   "more": 0,
+   "name": "LaCuerda",
+   "pace_asked": null,
+   "paths": [],
+   "provider_name": "LaCuerda",
+   "robots": "Its robots.txt is empty: nothing closed. We keep our own pace all the same.",
+   "role": "Spanish chord sheets",
+   "terms": null
+  },
+  {
+   "asked": "Asked song by song",
+   "domain": "lrclib.net",
+   "key": "lrclib",
+   "more": 0,
+   "name": "LRCLIB",
+   "pace_asked": null,
+   "paths": [],
+   "provider_name": "LRCLIB",
+   "robots": "An API with no robots rules: nothing closed.",
+   "role": "Lyrics, many timed",
+   "terms": null
+  },
+  {
+   "asked": "Asked song by song",
+   "domain": "megalobiz.com",
+   "key": "megalobiz",
+   "more": 21,
+   "name": "Megalobiz",
+   "pace_asked": 2.0,
+   "paths": [],
+   "provider_name": "Megalobiz",
+   "robots": "Its official API has no robots rules; its site closes only accounts and editors. We keep the API's fair use: your songs alone, its 1,000 requests a day, each song's lyrics linked back to its page. Its API allows 30 requests a minute; {pace}.",
+   "role": "Timed lyrics, where LRCLIB has none",
+   "terms": null
+  },
+  {
+   "asked": "Asked song by song",
+   "domain": "azlyrics.com",
+   "key": "azlyrics",
+   "more": 0,
+   "name": "AZLyrics",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/search/",
+     "its search"
+    ],
+    [
+     "/suggest/",
+     "its suggestions"
+    ],
+    [
+     "/song/",
+     "its song pages"
+    ],
+    [
+     "/lyricsdb/",
+     "its lyrics database"
+    ]
+   ],
+   "provider_name": "AZLyrics",
+   "robots": "Closes its search, so a song is reached from its artist's page: two requests, never a catalogue. Its pages forbid other lyrics providers their lyrics: we keep them for your songs alone, by your choice, each linked back to its page.",
+   "role": "Plain lyrics, where LRCLIB and Megalobiz have none",
+   "terms": null
+  },
+  {
+   "asked": null,
+   "domain": "gtptabs.com",
+   "key": "gtptabs",
+   "more": 5,
+   "name": "gtptabs",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/ru/",
+     "its Russian half"
+    ],
+    [
+     "/search/",
+     "its search"
+    ],
+    [
+     "/storage/",
+     "“Download all” archives"
+    ]
+   ],
+   "provider_name": "gtptabs.com",
+   "robots": "Closes its Russian half, its search and its storage (an artist's “Download all”).",
+   "role": "Guitar Pro files",
+   "terms": null
+  },
+  {
+   "asked": null,
+   "domain": "musescore.com",
+   "key": "musescore",
+   "more": 24,
+   "name": "MuseScore",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/api/jmuse",
+     "its API"
+    ],
+    [
+     "/score/*/download/*",
+     "downloads"
+    ],
+    [
+     "/sheetmusic?",
+     "its search"
+    ],
+    [
+     "/oembed/*",
+     "embeds"
+    ]
+   ],
+   "provider_name": "MuseScore",
+   "robots": "Closes its API, downloads, search and embeds. We read only its sitemaps.",
+   "role": "Scores, as links you open",
+   "terms": null
+  },
+  {
+   "asked": null,
+   "domain": "harptabs.com",
+   "key": "harptabs",
+   "more": 11,
+   "name": "harptabs",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/search",
+     "its search"
+    ],
+    [
+     "/api/",
+     "its API"
+    ],
+    [
+     "/*?*_rsc=",
+     "its app's data"
+    ]
+   ],
+   "provider_name": "harptabs.com",
+   "robots": "Closes its search, its API and its app's data. Artist and tab pages are open.",
+   "role": "Harmonica tabs",
+   "terms": "Its terms forbid copying. Kept by your choice: one tab a song, privately."
+  },
+  {
+   "asked": null,
+   "domain": "gametabs.net",
+   "key": "gametabs",
+   "more": 53,
+   "name": "gametabs",
+   "pace_asked": 5.0,
+   "paths": [
+    [
+     "/api/",
+     "its API"
+    ],
+    [
+     "/tabs?*",
+     "filtered lists"
+    ],
+    [
+     "/preparing-tab-file-download",
+     "downloads (a login's)"
+    ]
+   ],
+   "provider_name": "gametabs.net",
+   "robots": "Closes its API, its filters and every download behind a login. Its robots.txt asks 5 s between requests; {pace}.",
+   "role": "Video-game music tabs",
+   "terms": "Its terms forbid bots. Read by your choice since {since}."
+  },
+  {
+   "asked": null,
+   "domain": "forums.irealpro.com",
+   "key": "ireal",
+   "more": 5,
+   "name": "iReal Pro",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/search/",
+     "its search"
+    ],
+    [
+     "/members/",
+     "members' pages"
+    ],
+    [
+     "/login/",
+     "logins"
+    ]
+   ],
+   "provider_name": "iReal Pro's forum",
+   "robots": "Closes its search, its accounts and its members' pages, and asks no pace. We read its sitemaps, its playlists and the threads named for your songs.",
+   "role": "Chord charts of jazz standards",
+   "terms": null
+  },
+  {
+   "asked": "Searched song by song",
+   "domain": "youtube.com",
+   "key": "youtube",
+   "more": 0,
+   "name": "YouTube",
+   "pace_asked": null,
+   "paths": [
+    [
+     "/results",
+     "search results"
+    ],
+    [
+     "/youtubei/",
+     "the player's API"
+    ]
+   ],
+   "provider_name": "YouTube",
+   "robots": "Closes /results and /youtubei/, which yt-dlp uses: we go against them, by your choice.",
+   "role": "Audio for auto-chords",
+   "terms": "The one site whose closed paths we ask for, by your choice: a few of your songs a night, the videos you give, and a search's first video."
+  }
+ ],
+ "streak": 3
+}

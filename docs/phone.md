@@ -122,6 +122,13 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick
   or share becomes the song's sheet, worked out on the phone once Settings › Chords from audio
   has downloaded the models; for a song with a sheet already, its auto chords beside it.
+- The **Sites** tab is the phone's own, paired with a computer or not: each site's catalogue as the
+  phone holds it (its songs, how far it was read, when its newest listing is from), what your
+  phone's library keeps from it, the requests the phone sent it today and in the last hour (in
+  place of the computer's nightly run, which a phone hasn't got), and its status on the phone: OK,
+  waiting out a block until when, a site that keeps blocking it, or off. A site is off only by the
+  computer's settings, which the phone takes at a sync; a phone that never synced has every site on.
+  Nothing of the computer's numbers or cooldowns shows there.
 - **Export PDF** opens Android's print dialog, to print or save as PDF.
 - The Journal's **Export for debugging** (at its head) and **Export this request** (in a request's
   Output) hand a JSON file to Android's share sheet, to send to whoever is helping: the requests,

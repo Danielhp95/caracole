@@ -1138,6 +1138,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - what its index holds, what your library keeps from it, last night's requests (kv `run:last`) and its status
     (`status_of`, which todo.py's health table reads too).
 - Read with no request.
+- The phone ports it (android/server's `SitesTab`): a change to what it computes regenerates
+  tests/test_conformance_sites_tab.py's `vectors/web/sites_tab.jsonl` and `data/caracole/page/sites.json` (its words
+  that are no record's), and tests/test_corpus_coverage.py measures it (`refresh_counts` and the run's summary are
+  the computer's alone, tests/conformance/unported.toml).
 
 ### progressions.py
 

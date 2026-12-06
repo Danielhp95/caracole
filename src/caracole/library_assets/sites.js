@@ -2,8 +2,11 @@
 // heading of what it gives (GROUPS: the owner's pick of 2026-12-01, the columns' header once at the top). A line says
 // what its index holds, what your library keeps from it, the last nightly run's requests and its status; pressed, it
 // opens under itself to robots.txt in words (the closed paths worth naming, each with what it closes), the site's
-// terms, how far its index has got, caracole's pace and its last request. Drawn once, from the page's data alone: in
-// the file read from disk as when served, it asks nothing of anyone. Every text is put in with textContent.
+// terms, how far its index has got, caracole's pace and its last request. The phone's data (android/server's
+// SitesTab) is of its own records and has no run: its "lookups" (what it sent each site today and in the last hour)
+// stand in the run's column and the head, and each catalogue's "fresh" says when its newest listing is from; neither
+// is in the computer's data, so neither is drawn there. Drawn once, from the page's data alone: in the file read from
+// disk as when served, it asks nothing of anyone. Every text is put in with textContent.
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
@@ -62,7 +65,11 @@
   pill(head, [{ b: short(totals.indexed) }, " songs catalogued"]);
   pill(head, [{ b: number(totals.kept) }, " kept from them"]);
   const run = sites.run;
-  if (run && run.started) {
+  // A phone's data (android/server's SitesTab) has no run: its "lookups" say what it sent each site itself.
+  const sent = sites.lookups && typeof sites.lookups === "object" ? sites.lookups : null;
+  if (sent) {
+    pill(head, [{ b: number(sent.today) }, Number(sent.today) === 1 ? " request today" : " requests today"]);
+  } else if (run && run.started) {
     pill(head, run.finished ? ["Last run ", { b: run.started + " – " + run.finished }, " · ", { b: number(run.requests) },
       " requests"] : ["Running since ", { b: run.started }, " · ", { b: number(run.requests) }, " requests so far"]);
   } else {
@@ -81,13 +88,15 @@
   const ledger = el("div", "ledger");
   const columns = el("div", "site-row head");
   columns.setAttribute("aria-hidden", "true");
-  for (const name of ["Site", "Catalogued", "In your library", "Last run", "Status", ""]) columns.append(el("span", "", name));
+  const asked = sent ? "Requests" : "Last run";
+  for (const name of ["Site", "Catalogued", "In your library", asked, "Status", ""]) columns.append(el("span", "", name));
   ledger.append(columns);
 
   const indexedCell = (s, cls) => {
     const cell = el("span", cls);
     if (s.indexed) {
       figure(cell, s.indexed.songs, s.indexed.unit);
+      if (s.fresh) cell.append(el("small", "", "as of " + s.fresh));
       if (s.progress) {
         cell.append(meter(s.progress.done, s.progress.of, "index",
           number(s.progress.done) + " of " + number(s.progress.of) + " " + s.progress.what));
@@ -104,7 +113,25 @@
     cell.append(el("small", "", share(kept.songs, sites.songs) + "% of your songs"));
     return cell;
   };
+  // A phone's: what it sent the site today, and of a lookup's hour, how much of it its lookups spent.
+  const sentCell = (s, cls) => {
+    const cell = el("span", cls);
+    const l = s.lookups;
+    if (!l || typeof l !== "object") {
+      cell.append(el("span", "none", "—"));
+      return cell;
+    }
+    figure(cell, l.today, "today");
+    if (l.hour !== null && l.hour !== undefined && l.perHour) {
+      const hour = number(l.hour) + " of " + number(l.perHour) + " in the last hour";
+      cell.append(meter(l.hour, l.perHour, "", hour), el("small", "", hour));
+    } else {
+      cell.append(el("small", "", l.unit));
+    }
+    return cell;
+  };
   const nightCell = (s, cls) => {
+    if (sent) return sentCell(s, cls);
     const cell = el("span", cls);
     if (s.night && s.night.budget === null) { // a site with no budget: what it was sent, of nothing
       cell.append(el("b", "", number(s.night.used)));
@@ -156,7 +183,7 @@
     // On a phone the line keeps the site and its status alone: its figures are here.
     const figures = el("dl", "more-figures");
     for (const [name, cell] of [["Catalogued", indexedCell(s, "")], ["In your library", keptCell(s, "")],
-      ["Last run", nightCell(s, "")]]) {
+      [asked, nightCell(s, "")]]) {
       const row = el("div");
       const dd = el("dd");
       dd.append(cell);
@@ -184,6 +211,7 @@
     if (s.indexed && s.indexed.detail) {
       const what = el("div");
       what.append(el("h3", "", "Its catalogue"), el("p", "", s.indexed.detail));
+      if (s.fresh) what.append(el("p", "", "Newest listing from " + s.fresh));
       if (s.progress) {
         what.append(el("p", "", number(s.progress.done) + " of " + number(s.progress.of) + " " + s.progress.what),
           meter(s.progress.done, s.progress.of, "index", s.progress.what));

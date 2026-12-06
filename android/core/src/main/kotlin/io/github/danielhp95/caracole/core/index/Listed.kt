@@ -19,7 +19,14 @@ object ListedIndexes {
      * (`checked_at`) and their reading whole; and each other site's sitemaps' records (`checked_at`) and their reading
      * whole. As stored ("2026-10-28T03:30:00Z"); none when no record holds a time.
      */
-    fun newest(db: Db): String? {
+    fun newest(db: Db): String? = newestOf(times(db).values.flatten())
+
+    /** [newest] of each site's records alone, by index_transfer.SITES' names in their order: UG's sitemaps, refresh,
+     * build and directory; LaCuerda's listing pages and their reading whole; each other site's sitemaps and their
+     * reading whole. Null for a site whose records hold no time: the Sites tab's freshness of each catalogue. */
+    fun newestBySite(db: Db): Map<String, String?> = times(db).mapValues { (_, times) -> newestOf(times) }
+
+    private fun times(db: Db): Map<String, List<String?>> {
         fun kv(key: String) = Merge.kv(db, "main", key)
         fun recorded(key: String, field: String) = Merge.records(db, "main", key).values.mapNotNull { record ->
             ((record as? JsonObject)?.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -27,12 +34,20 @@ object ListedIndexes {
         val seen = db.one("SELECT MAX(seen_at), typeof(MAX(seen_at)) FROM main.ug_directory") {
             if (it.text(1) == "text") it.text(0) else null
         }
-        // The sites of a site_index (their sitemaps' record and its reading whole), UG's own records apart.
-        val sitemapped = Sites.ALL.filter { it.name != "ug" && Merge.sitemapsKey(it.name) in it.kv }.map { it.name }
-        val times = recorded(Merge.UG_SITEMAPS, "indexed_at") + listOf(kv(Merge.UG_REFRESHED), kv(Merge.UG_BUILT), seen) +
-            recorded(Merge.UG_DIR_LETTERS, "started") + recorded(Merge.UG_DIR_LETTERS, "done") +
-            recorded(Merge.LC_PAGES, "checked_at") + kv(Merge.LC_COMPLETE) +
-            sitemapped.flatMap { recorded(Merge.sitemapsKey(it), "checked_at") + kv(Merge.completeKey(it)) }
+        return Sites.ALL.associate { site ->
+            site.name to when (site.name) {
+                "ug" -> recorded(Merge.UG_SITEMAPS, "indexed_at") + listOf(kv(Merge.UG_REFRESHED), kv(Merge.UG_BUILT), seen) +
+                    recorded(Merge.UG_DIR_LETTERS, "started") + recorded(Merge.UG_DIR_LETTERS, "done")
+                "lacuerda" -> recorded(Merge.LC_PAGES, "checked_at") + kv(Merge.LC_COMPLETE)
+                // The sites of a site_index: their sitemaps' record and its reading whole.
+                else -> if (Merge.sitemapsKey(site.name) in site.kv) {
+                    recorded(Merge.sitemapsKey(site.name), "checked_at") + kv(Merge.completeKey(site.name))
+                } else emptyList()
+            }
+        }
+    }
+
+    private fun newestOf(times: List<String?>): String? {
         val latest = times.mapNotNull { stamp ->
             try {
                 Stamps.parse(stamp)

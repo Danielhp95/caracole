@@ -218,3 +218,70 @@ def test_on_a_phone_an_opened_lines_figures_keep_their_lines_apart(conn, cfg):
     """, size=(390, 844))
     assert out["small"] == "block", out
     assert "\n" in out["text"], out  # "1 sheet" over "50% of your songs", never "1 sheet50% of your songs"
+
+
+# --- the phone's data: its own records, no run (android/server's SitesTab) ---------------------------------------
+
+
+def phone_shaped(data):
+    """sites_data's document as the phone's SitesTab makes it of its own records: no run and no night, each site's
+    requests sent today and in the last hour (``lookups``, YouTube's its yt-dlp runs of the day), each catalogue's
+    newest listing (``fresh``), and the head's requests."""
+    sent = {"ug": (3, 2), "lrclib": (1, 0), "youtube": (1, None)}
+    for s in data["list"]:
+        today, hour = sent.get(s["key"], (0, 0))
+        s["night"] = None
+        s["lookups"] = {"today": today, "hour": hour, "perHour": None if hour is None else 60,
+                        "unit": "yt-dlp run" if s["key"] == "youtube" else "requests"}
+        s["fresh"] = "1 Dec, 03:00" if s["indexed"] else None
+    return {**data, "run": None, "lookups": {"today": 4, "hour": 2}}
+
+
+@pytest.fixture
+def on_the_phone(monkeypatch):
+    from caracole import library_page
+    from caracole.sites import sites_data
+
+    monkeypatch.setattr(library_page, "sites_data", lambda *args: phone_shaped(sites_data(*args)))
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1280, 900), (390, 844)])
+@in_chromium
+def test_a_phones_tab_says_the_requests_it_sent_never_a_run(conn, cfg, on_the_phone, size, scheme):
+    figures(conn, cfg)
+    out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
+      const ug = q('.site-line[data-site="ug"]');
+      const cell = ug.querySelector('.site-cell.night');
+      ug.click();
+      const more = document.getElementById(ug.getAttribute('aria-controls'));
+      const yt = q('.site-line[data-site="youtube"] .site-cell.night');
+      const seen = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+      out = {head: q('.sites-head').textContent, columns: qa('.site-row.head span').map((s) => s.textContent),
+             cell: cell.textContent, meter: !!cell.querySelector('.meter'), youtube: yt.textContent,
+             figures: Array.from(more.querySelectorAll('.more-figures > div')).map((d) => d.textContent),
+             facts: more.querySelector('.more-facts').textContent,
+             indexed: ug.querySelector('.site-cell.indexed').textContent,
+             line: [seen(ug.querySelector('.site-name')), seen(ug.querySelector('.badge'))],
+             scroll: document.documentElement.scrollWidth, page: innerWidth};
+    """, size=size, scheme=scheme)
+    assert "4 requests today" in out["head"], out
+    assert "run" not in out["head"].lower(), out  # a phone has no run: never "No run yet" nor "Last run"
+    assert out["columns"][3] == "Requests" and "Last run" not in out["columns"], out
+    assert out["cell"] == "3 today2 of 60 in the last hour" and out["meter"] is True, out
+    assert out["youtube"] == "1 todayyt-dlp run", out
+    assert any(f.startswith("Requests") and "3 today" in f for f in out["figures"]), out
+    assert not any(f.startswith("Last run") for f in out["figures"]), out
+    assert "Newest listing from 1 Dec, 03:00" in out["facts"] and "as of 1 Dec, 03:00" in out["indexed"], out
+    assert out["line"] == [True, True] and out["scroll"] <= out["page"], out
+
+
+@in_chromium
+def test_the_computers_tab_draws_no_phones_member(conn, cfg):
+    figures(conn, cfg)
+    out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
+      out = {head: q('.sites-head').textContent, columns: qa('.site-row.head span').map((s) => s.textContent),
+             text: q('#sites').textContent};
+    """)
+    assert out["columns"][3] == "Last run" and "Last run" in out["head"], out
+    assert "today" not in out["text"] and "as of" not in out["text"] and "Newest listing" not in out["text"], out

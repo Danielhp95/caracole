@@ -186,7 +186,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val queue: JobQueue
     private val store = LibraryStore(deps.libraryDir, File(deps.stateDir, AudioStore.FOLDER),
                                      YouTubeAudio.folder(File(deps.stateDir, "cache")))
-    private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version))
+    private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version),
+                                      youtubeProblem = { cfg -> youtubeProblemOf(cfg) })
 
     /** The pages the phone makes itself (milestone 5). */
     val render: PhoneRender = render ?: PhoneRender(deps.database, deps.libraryDir, deps.mirror, deps.version)
@@ -267,7 +268,12 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     /** Why this phone makes no sheet from a YouTube video now, or null (YouTubeSheetRunner.problemOf over the
      * settings, [PhoneDeps.chords], [ModelsRunner.ready] and [PhoneDeps.youtube]): the job's refusal. */
-    fun youtubeProblem(): String? = YouTubeSheetRunner.problemOf(config(), deps.youtube, deps.chords, models.ready())
+    fun youtubeProblem(): String? = youtubeProblemOf(config())
+
+    /** [youtubeProblem] under the settings [cfg] a caller has read already (the Sites tab's, inside a read of its
+     * own: no read nested in it). */
+    private fun youtubeProblemOf(cfg: PhoneConfig): String? =
+        YouTubeSheetRunner.problemOf(cfg, deps.youtube, deps.chords, models.ready())
 
     /** Why the library page offers no sheet from a YouTube video now (`server.youtube.why`, the design's §5.6), null
      * where it does: [youtubeProblem]'s reasons, then YouTube cooling down after a block, "YouTube refused caracole;
