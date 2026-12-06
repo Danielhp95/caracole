@@ -844,6 +844,54 @@ def test_the_tempo_changed_as_it_plays_keeps_the_order_and_takes_the_new_beat(tm
     assert len(after) >= 5 and sum(abs(gap - 0.375) < 1e-6 for gap in after) >= 2
 
 
+@in_chromium
+def test_a_chord_that_carries_its_own_beats_strums_every_beat_within_them_on_from_where_it_ends(tmp_path):
+    # Played along with a song (viewer.js): each chord as long as it was heard, in beats, a fraction of one too;
+    # a strum as it begins and every beat within it but in its last quarter beat, the next chord where it ends.
+    with scheduled(tmp_path, SONG) as b:
+        chords = [f"{{position: {POSITIONS[C_OPEN]}, capo: 0, beats: 1.5}}", "{position: null, beats: 0.5}",
+                  f"{{position: {POSITIONS[G_OPEN]}, capo: 0, beats: 2.25}}",
+                  f"{{position: {POSITIONS[AM_OPEN]}, capo: 0, beats: 1}}",
+                  f"{{position: {POSITIONS[F_BARRE]}, capo: 0, beats: -1}}"]  # none it can count: the bar's
+        assert tapped(b, f"""window.marked = []; window.ended = null;
+          window.caracoleSound.play([{", ".join(chords)}], {{ bpm: 120, beats: 2, onChord: (i) => marked.push(i),
+            onEnd: (done) => {{ ended = done; }} }}).playing""") is True
+        assert b.wait("ended !== null", 10)
+        found = strums(b)
+        assert b.js("ended") is True and b.js("marked") == [0, 1, 2, 3, 4]
+    assert [s["heard"] for s in found] == [C_OPEN, C_OPEN, G_OPEN, G_OPEN, AM_OPEN, F_BARRE, F_BARRE]
+    starts = iter([0.5, 0.5, 0.5, 0.625, 0.5, 0.5])  # in beats of half a second: C 1.5, a rest 0.5, G 2.25, Am 1
+    on_the_beat(found, lambda _: next(starts))
+
+
+@in_chromium
+def test_a_chord_of_its_own_beats_takes_a_new_tempo_and_once_stopped_leaves_nothing(tmp_path):
+    with scheduled(tmp_path, SONG) as b:
+        cycle = [C_OPEN, G_OPEN, AM_OPEN, F_BARRE]
+        chords = ", ".join("{position: %s, capo: 0, beats: 1.5}" % POSITIONS[c] for c in cycle * 4)
+        assert tapped(b, f"""window.playing = window.caracoleSound.play([{chords}], {{ bpm: 300 }});
+          window.playing.playing""") is True
+        assert b.wait("strumsNow().length >= 3", 10)
+        when_ahead(b, "playing.tempo(200)")
+        mark = b.js("log.mark")
+        assert b.wait("strumsNow().filter((s) => s.first >= log.mark).length >= 4", 15)
+        _, t = when_ahead(b, "playing.stop()")
+        time.sleep(0.6)
+        silent_after(b, t)
+        assert b.js("playing.playing") is False
+        assert b.wait("log.context.state === 'suspended'", 8)  # silent, it lets the device's audio sleep
+        assert strum_timers(b) == []
+        found = strums(b)
+    # a strum at each chord's start and one a beat in, the chord's half beat after: 0.2 s and 0.1 s at 300 bpm, 0.3 s
+    # and 0.15 s at 200, the strums scheduled before the change keeping theirs
+    assert [s["heard"] for s in found] == [c for c in cycle * 4 for _ in range(2)][:len(found)]
+    gaps = [b2["when"] - a["when"] for a, b2 in zip(found, found[1:])]
+    beat = [0.2 if b2["first"] < mark else 0.3 for b2 in found[1:]]
+    for k, (gap, one) in enumerate(zip(gaps, beat)):
+        assert gap == pytest.approx(one if k % 2 == 0 else one / 2, abs=1e-6) or gap > one / 2, (k, gaps)
+    assert any(gap == pytest.approx(0.15, abs=1e-6) for gap in gaps)
+
+
 # --- on each instrument (viewer/instruments.py): its strings, or a piano ------------------------------------------
 
 

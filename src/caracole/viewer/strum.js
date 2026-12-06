@@ -44,9 +44,12 @@
   //                                (no tap asked, no Web Audio, the volume off, a position with no string played)
   //   play(chords, {bpm, beats, every, onChord, onEnd})
   //                                plays a progression, a chord a bar: ``chords`` lists
-  //                                {position, capo, tuning, voice} (null, or a position null, for a bar of silence: a
-  //                                chord with no shape, N.C.); ``bpm`` the tempo (80), ``beats`` a bar
-  //                                (4), a strum every ``every`` beats (1, the bar's first the strongest);
+  //                                {position, capo, tuning, voice, beats} (null, or a position null, for a bar of
+  //                                silence: a chord with no shape, N.C.); ``bpm`` the tempo (80), ``beats`` a bar
+  //                                (4), a strum every ``every`` beats (1, the bar's first the strongest); a chord's
+  //                                own ``beats``, a number over 0, a fraction of one too, its length in place of the
+  //                                bar's (a song played along: as long as each chord was heard), strummed as it
+  //                                begins and every ``every`` beats but in its last quarter beat;
   //                                ``onChord(i)`` as chord i's bar begins, ``onEnd(done)`` once, when it
   //                                ran to the end (true) or was stopped (false). It returns
   //                                {playing, stop(), tempo(bpm)}; ``playing`` is false when it couldn't
@@ -470,10 +473,16 @@
     const chordNotes = list.map((chord) => (chord ? notes(chord.position, chord.capo, chord.tuning) : []));
     const chordVoices = list.map((chord) => voiceOf(chord && chord.voice));
     // Every strum: [its beat, from the first, chord, beat of its bar]; a bar's first is down and the
-    // strongest, and the others alternate up and down.
+    // strongest, and the others alternate up and down. A chord that carries its own ``beats`` (a fraction of one
+    // too: a song played along, viewer.js) lasts those, strummed as it begins and every ``every`` beats within them
+    // but in their last quarter beat, where the next one is all but there.
     const strums = [];
+    let total = 0;
     list.forEach((chord, i) => {
-      for (let b = 0; b < beats; b += every) strums.push([i * beats + b, i, b]);
+      const own = chord ? Number(chord.beats) : NaN;
+      const length = Number.isFinite(own) && own > 0 ? own : beats;
+      for (let b = 0; b === 0 || b < length - 0.25; b += every) strums.push([total + b, i, b]);
+      total += length;
     });
     // On the context's clock: beat ``from`` at ``origin``, and one every ``beat`` seconds from there.
     let beat = 60 / tempoOf(o.bpm), origin = 0, from = 0;
@@ -517,7 +526,7 @@
         if (typeof o.onChord === "function") o.onChord(i);
         if (over) return;
       }
-      if (next >= strums.length && !bars.length && context.currentTime >= timeOf(list.length * beats)) {
+      if (next >= strums.length && !bars.length && context.currentTime >= timeOf(total)) {
         end(true);
         return;
       }
