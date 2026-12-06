@@ -1881,10 +1881,14 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
     records.append(command_record(w, "a page that won't parse is an error", "artist",
                                   {f"GET {SODA}": _page(fixture_ref("lacuerda/song.html"))}, artist="soda_stereo"))
     w = world()
-    slugs = [f"soda_{i}" for i in range(7)]
+    # One slug more than a lookup may ask LaCuerda for (config's ``lookup_requests``: 10 since 2026-12-06, 6 before).
+    from caracole.config import DEFAULT_PROVIDERS
+
+    most = DEFAULT_PROVIDERS["lacuerda"].lookup_requests
+    slugs = [f"soda_{i}" for i in range(most + 1)]
     w.listing(*[(s, "Soda", 100 - i) for i, s in enumerate(slugs)])
     records.append(command_record(w, "the lookup's requests spent on slugs LaCuerda doesn't have", "artist",
-                                  {f"GET {BASE_URL}/{s}/": _page("x", 404) for s in slugs[:6]}, artist="Soda"))
+                                  {f"GET {BASE_URL}/{s}/": _page("x", 404) for s in slugs[:most]}, artist="Soda"))
     w = world()
     _hour_spent(w)
     records.append(command_record(w, "this hour's lookup requests spent", "artist", artist="soda_stereo"))
@@ -1988,7 +1992,7 @@ def test_the_commands_end_with_each_of_their_lines(tmp_path):
                   "Not searched: "):
         assert any(e.startswith(start) for e in ends), start
     spent = [e for e in ends if "spent" in e]
-    assert any("this fetch's 6 asks" in e for e in spent) and any("this hour (60 spent)" in e for e in spent)
+    assert any("this fetch's 10 asks" in e for e in spent) and any("this hour (60 spent)" in e for e in spent)
     searches = [r for r in records if r["kw"]["command"] == "search"]
     for r in searches[1:]:  # every one past the first, which reads no word, says it is asking first
         assert r["out"]["result"]["lines"][0].startswith('caracole-progress: {"stage":"search","state":"running"'), r

@@ -501,8 +501,9 @@ picks one).
 - Its clients are `make_client(..., interactive=True)`:
   - a random gap from `lookup_delay` (default 0.125–0.375 s, the owner's quarter of 2026-11-03; `[0, 0]` allowed)
     between two requests to a provider;
-  - a budget of `lookup_requests` (6) requests to it for the song, Ultimate Guitar's 10 since 2026-12-05 by the same
-    words of the owner's (Bulk work);
+  - a budget of `lookup_requests` (10) requests to it for the song: 6 until Ultimate Guitar's became 10 on
+    2026-12-05 (the owner's words under Bulk work), and every site's on 2026-12-06, the owner's choice that day
+    ("10 for all sites"); a shared link's services keep what a share needs (below);
   - and at most `lookup_per_hour` (60) for every lookup of the last hour together (`_common.lookup_policy`, counting
     the `events` of runs named `lookup:…`), read again after each turn (`_LockedClient` in the lane: the hour, the
     day, and after the sheet its `reserve`), so two lookups at once never pass it together: what the other spent

@@ -68,7 +68,7 @@ demucs_bin = "demucs"             # or $CARACOLE_DEMUCS_BIN (demucs-rs)
 budget = 100                      # requests per run
 delay = [2.5, 5]                  # seconds between two requests, chosen at random
 lookup_delay = [0.125, 0.375]     # the same, for a lookup (caracole get); [0, 0]: none
-lookup_requests = 10              # requests to the site for one lookup, at most (6 for every other site)
+lookup_requests = 10              # requests to the site for one lookup, at most
 lookup_per_hour = 60              # requests to the site for all lookups of an hour
 [providers.lrclib]                # lyrics
 budget = 200
@@ -543,7 +543,7 @@ The options that pick something record the pick in overrides.toml.
 | `--progress` | Adds a JSON line per stage, which `caracole serve` reads. |
 
 `caracole get` keeps the lookup pace (Two paces, under [Configure](#configure)): about a quarter
-of a second between two requests to a site, six requests to a site at most (ten to Ultimate Guitar),
+of a second between two requests to a site, ten requests to a site at most,
 and sixty an hour for all lookups together. A site cooling down after a block is left alone. A block, a spent budget or a
 site's error leaves the song to the nightly run, never marks it not found, and exits 0.
 

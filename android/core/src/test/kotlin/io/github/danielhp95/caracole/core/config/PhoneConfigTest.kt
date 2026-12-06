@@ -31,7 +31,7 @@ class PhoneConfigTest {
         val ug = PhoneConfig.DEFAULTS.provider("ug")
         assertEquals(100, ug.budget)  // and 10 a lookup's song, the owner's choice of 2026-12-05
         assertEquals(10, ug.lookupRequests)
-        assertEquals(6, PhoneConfig.DEFAULTS.provider("lacuerda").lookupRequests)
+        assertEquals(10, PhoneConfig.DEFAULTS.provider("lacuerda").lookupRequests)
         assertEquals(2.5 to 5.0, ug.delay)
         assertEquals(0.125 to 0.375, ug.lookupDelay)
         assertEquals(PhoneConfig.NO_BUDGET, PhoneConfig.DEFAULTS.provider("azlyrics").budget)
@@ -94,7 +94,9 @@ class PhoneConfigTest {
         // A cap only tightens: ug's none takes the document's 100, megalobiz's 900 survives its null.
         assertEquals(PhoneConfig.DEFAULTS.provider("ug").copy(lookupDelay = 0.5 to 1.5, lookupRequests = 4,
                                                               lookupPerHour = 30, perDay = 100), cfg.provider("ug"))
-        assertEquals(PhoneConfig.DEFAULTS.provider("megalobiz").copy(enabled = false, lookupDelay = 0.0 to 0.0),
+        // megalobiz's 6 a lookup is the document's (an older computer's: 10 is the default since 2026-12-06).
+        assertEquals(PhoneConfig.DEFAULTS.provider("megalobiz").copy(enabled = false, lookupDelay = 0.0 to 0.0,
+                                                                     lookupRequests = 6),
                      cfg.provider("megalobiz"))
         assertEquals(900, cfg.provider("megalobiz").perDay)
         // A newer computer's provider is passed over.

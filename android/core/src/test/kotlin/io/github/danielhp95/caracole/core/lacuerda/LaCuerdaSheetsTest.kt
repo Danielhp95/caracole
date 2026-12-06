@@ -101,7 +101,7 @@ class LaCuerdaSheetsTest {
         val failed = LaCuerdaStage.run(ctx(db, lib, s, FakeAsking(mapOf("lacuerda" to client(mapOf("GET $soda" to (500 to "x")))))))
         assertEquals(StageEnd("failed", "LaCuerda failed (lacuerda: 500: $soda: HTTP 500); tried again tonight"), failed)
         val spent = LaCuerdaStage.run(ctx(db, lib, s, FakeAsking(mapOf("lacuerda" to client(budget = 0)))))
-        assertEquals(StageEnd("skipped", "this fetch's 6 asks of LaCuerda are spent; tonight's run does the rest"), spent)
+        assertEquals(StageEnd("skipped", "this fetch's 10 asks of LaCuerda are spent; tonight's run does the rest"), spent)
         assertEquals(null, Songs.byId(db, s.id)!!.lacuerdaCheckedAt)  // an error is never a miss
     }
 

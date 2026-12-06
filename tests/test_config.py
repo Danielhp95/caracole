@@ -471,12 +471,12 @@ def test_settings_caracole_never_reads_are_unknown_keys(tmp_path, toml, named):
 def test_every_provider_has_an_interactive_pace_by_default(tmp_path):
     # Bulk work keeps 2.5-5 s between requests; a lookup sends its few requests a quarter of a second apart.
     cfg = load_config(None, env={"HOME": str(tmp_path)})
-    # Ultimate Guitar's song gets 10 requests, 6 before the owner's choice of 2026-12-05 ("Increase the limit for
-    # lookup to 10, and the nightly to 100"); every other site's 6.
+    # A song gets 10 requests of a site: Ultimate Guitar's since the owner's choice of 2026-12-05 ("Increase the
+    # limit for lookup to 10, and the nightly to 100"), every site's since 2026-12-06 ("10 for all sites"); 6 before.
     for name in ("ug", "lrclib", "lacuerda", "gtptabs", "musescore"):
         policy = cfg.provider(name)
         assert policy.lookup_delay == (0.125, 0.375), name
-        assert policy.lookup_requests == (10 if name == "ug" else 6), name
+        assert policy.lookup_requests == 10, name
         assert policy.lookup_per_hour == 60, name
 
 
@@ -485,14 +485,14 @@ def test_the_interactive_pace_is_set_per_provider(tmp_path):
     ug = cfg.provider("ug")
     assert (ug.budget, ug.delay) == (100, (2.5, 5.0))  # the bulk pace is untouched
     assert (ug.lookup_delay, ug.lookup_requests, ug.lookup_per_hour) == ((0.0, 0.0), 4, 100)
-    assert cfg.provider("lacuerda").lookup_requests == 6
+    assert cfg.provider("lacuerda").lookup_requests == 10
 
 
 def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing_else_changed(tmp_path):
     # The owner's choice of 2026-11-03, "reduce by a factor of 4 the wait times": each pause between two requests
     # (bulk work's delay, a lookup's lookup_delay, the icons') is a quarter of what it was; the budgets, the hour's
-    # and the day's caps are as they were (but Ultimate Guitar's budget and lookup_requests, 100 and 10 since the
-    # owner's choice of 2026-12-05).
+    # and the day's caps are as they were (but Ultimate Guitar's budget, 100 since the owner's choice of 2026-12-05,
+    # and a lookup's requests of a site, 10 at every site since their choice of 2026-12-06: "10 for all sites").
     from caracole.commands.icons import ICON_POLICY
     from caracole.config import NO_BUDGET, SHARE_PROVIDERS
 
@@ -511,8 +511,10 @@ def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing
         "itunes": 0, "spotify": 0, "tidal": 0, "youtube-oembed": 0,
     }
     assert {(p.lookup_requests, p.lookup_per_hour) for name, p in cfg.providers.items()
-            if name not in SHARE_PROVIDERS and name != "ug"} == {(6, 60)}
-    assert (cfg.provider("ug").lookup_requests, cfg.provider("ug").lookup_per_hour) == (10, 60)
+            if name not in SHARE_PROVIDERS} == {(10, 60)}
+    # A shared link's services keep what a share needs: one request, or two for a short link's hop.
+    assert {name: cfg.provider(name).lookup_requests for name in sorted(SHARE_PROVIDERS)} == {
+        "itunes": 1, "spotify": 2, "tidal": 2, "youtube-oembed": 1}
     assert {name: p.per_day for name, p in cfg.providers.items() if p.per_day is not None} == {"megalobiz": 900}
     assert (ICON_POLICY.budget, ICON_POLICY.delay) == (4, (2.5, 5.0))
 

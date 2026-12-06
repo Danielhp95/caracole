@@ -144,7 +144,7 @@ class GameTabsTest {
     }
 
     @Test fun aSpentBudgetLeavesTheRestToTheNightlyRun() {
-        assertEquals(StageEnd("skipped", "this fetch's 6 asks of gametabs.net are spent; tonight's run does the rest"),
+        assertEquals(StageEnd("skipped", "this fetch's 10 asks of gametabs.net are spent; tonight's run does the rest"),
                      stage("a spent budget ends the pass, no miss", budget = 1))
     }
 

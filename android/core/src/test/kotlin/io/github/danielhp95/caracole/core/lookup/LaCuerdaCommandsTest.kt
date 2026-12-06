@@ -49,7 +49,7 @@ class LaCuerdaCommandsTest {
 
     @Test fun anArtistsPageNotReadSaysWhy() = world { db ->
         fun line(asked: Asked<Nothing>) = LaCuerdaCommands.artist(Context(db, asking(asked), now), "Soda Stereo", null)
-        assertEquals("Not read: this fetch's 6 asks of LaCuerda are spent. Ask again later.",
+        assertEquals("Not read: this fetch's 10 asks of LaCuerda are spent. Ask again later.",
                      line(Asked.Spent(hour = false, keptForSheets = false)))
         assertEquals("Not read: no more asks of LaCuerda this hour (60 spent). Ask again later.",
                      line(Asked.Spent(hour = true, keptForSheets = false)))

@@ -50,7 +50,9 @@ class ProviderPolicy:
     delay: tuple[float, float]
     enabled: bool = True  # only a provider in SWITCHABLE can be off
     lookup_delay: tuple[float, float] = (0.125, 0.375)
-    lookup_requests: int = 6
+    # 10 a lookup's song at every site since 2026-12-06, the owner's choice that day ("10 for all sites"); 6 before,
+    # Ultimate Guitar's 10 a day earlier. A shared link's services keep what a share needs (SHARE_PROVIDERS).
+    lookup_requests: int = 10
     lookup_per_hour: int = 60
     per_day: int | None = None  # requests a UTC day, every run's and lookup's together; caracole.toml can't set it
 
@@ -58,9 +60,9 @@ class ProviderPolicy:
 # The pauses are a quarter of what they were before 2026-11-03, the owner's choice that day ("reduce by a factor of 4
 # the wait times"); the budgets and limits are as they were.
 DEFAULT_PROVIDERS: dict[str, ProviderPolicy] = {
-    # 100 a run and 10 a lookup's song, 60 and 6 before 2026-12-05, the owner's choice that day ("Increase the limit
-    # for lookup to 10, and the nightly to 100"): an artist page's list costs a song one more request.
-    "ug": ProviderPolicy(budget=100, delay=(2.5, 5.0), lookup_requests=10),
+    # 100 a run, 60 before 2026-12-05, the owner's choice that day ("Increase the limit for lookup to 10, and the
+    # nightly to 100"): an artist page's list costs a song one more request. Its lookup's 10 is every site's now.
+    "ug": ProviderPolicy(budget=100, delay=(2.5, 5.0)),
     "lrclib": ProviderPolicy(budget=200, delay=(0.25, 0.5)),
     # Timed lyrics for the songs LRCLIB has none of, or none timed (megalobiz.py): a search and a record a song. Its
     # API allows 1,000 requests a day from one address: 900 a UTC day at most, every run's and lookup's together,

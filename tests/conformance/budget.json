@@ -1,5 +1,5 @@
 {
- "vectors_total": 95313000,
+ "vectors_total": 95333000,
  "data_total": 12000000,
  "areas": {
   "autochords": 7300000,
@@ -16,7 +16,7 @@
   "ireal": 2500000,
   "keys": 4500000,
   "library": 2570000,
-  "lookup": 5380000,
+  "lookup": 5400000,
   "match": 1500000,
   "pace": 300000,
   "pinyin": 6000000,

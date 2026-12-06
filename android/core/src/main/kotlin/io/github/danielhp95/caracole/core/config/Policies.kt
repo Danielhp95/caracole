@@ -6,7 +6,7 @@ package io.github.danielhp95.caracole.core.config
  * `lookupPerHour`, a day's `perDay`), the matcher's thresholds ([MatchPolicy]) and the ranking's ([RankPolicy]).
  */
 data class ProviderPolicy(val budget: Long, val delay: Pair<Double, Double>, val enabled: Boolean = true,
-                          val lookupDelay: Pair<Double, Double> = 0.125 to 0.375, val lookupRequests: Int = 6,
+                          val lookupDelay: Pair<Double, Double> = 0.125 to 0.375, val lookupRequests: Int = 10,
                           val lookupPerHour: Int = 60, val perDay: Int? = null)
 
 data class MatchPolicy(val accept: Double = 90.0, val margin: Double = 8.0, val review: Double = 75.0,

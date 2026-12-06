@@ -116,8 +116,10 @@ class SettingsTest {
         assertEquals("caracole/0.1 (Dani's tabs)", cfg.userAgent)
         assertEquals(PhoneConfig.DEFAULTS.provider("ug").copy(lookupDelay = 0.5 to 1.5, lookupRequests = 3,
                                                               lookupPerHour = 30), cfg.provider("ug"))
-        assertEquals(PhoneConfig.DEFAULTS.provider("megalobiz").copy(enabled = false), cfg.provider("megalobiz"))
-        assertEquals(PhoneConfig.DEFAULTS.provider("lacuerda"), cfg.provider("lacuerda"))
+        // megalobiz's 6 a lookup is the fake computer's (FakeComputer.SETTINGS: an older computer's, 10 the default now).
+        assertEquals(PhoneConfig.DEFAULTS.provider("megalobiz").copy(enabled = false, lookupRequests = 6),
+                     cfg.provider("megalobiz"))
+        assertEquals(PhoneConfig.DEFAULTS.provider("lacuerda").copy(lookupRequests = 6), cfg.provider("lacuerda"))
         assertEquals(PhoneConfig.DEFAULTS.provider("lrclib"), cfg.provider("lrclib"), "a provider it doesn't name")
         assertEquals(MatchPolicy(accept = 85.5, review = 70.0), cfg.match)
         assertEquals(RankPolicy(coverageThreshold = 0.75, lineMatch = 80.0, priorVotes = 12.0, scoredSheets = 4), cfg.rank)

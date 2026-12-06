@@ -421,7 +421,7 @@ def test_lookups_share_a_budget_per_site_per_hour(cfg, conn, site):
         client.close()
     spent = make_client(cfg, conn, "lrclib", _common.lookup_run_id(_common.utcnow()), interactive=True)
     try:
-        assert spent.policy.budget == 6
+        assert spent.policy.budget == 10  # a lookup's requests of a site, every site's since 2026-12-06
     finally:
         spent.close()
 

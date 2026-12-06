@@ -151,7 +151,7 @@ What the port takes:
 - **The politeness rules come whole, each with its tests:**
   - robots.txt honoured;
   - the lookup pace, 0.125–0.375 s between requests;
-  - six requests to a site for one song, and 60 an hour for all lookups together;
+  - ten requests to a site for one song (six until 2026-12-06), and 60 an hour for all lookups together;
   - one request at a time;
   - a block (403, 429, a challenge) as a cooldown with no retry;
   - errors never misses: a block or a parse error never marks a song not found;

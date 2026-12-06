@@ -85,7 +85,7 @@ class LyricsStagesTest {
             // Remembered for Megalobiz and AZLyrics before the stage says it failed: they ask about it after LRCLIB.
             assertEquals(Stamps.of(w.now), w.db { it.kvGet("${Lrclib.FAILED}${song.id}") })
             val (spent, _) = stage(w, LrclibStage::run, song, "lrclib", mapOf(soda to answer(404, "{}")), budget = 1)
-            assertEquals(StageEnd("skipped", "this fetch's 6 asks of LRCLIB are spent; tonight's run does the rest"), spent)
+            assertEquals(StageEnd("skipped", "this fetch's 10 asks of LRCLIB are spent; tonight's run does the rest"), spent)
         }
     }
 

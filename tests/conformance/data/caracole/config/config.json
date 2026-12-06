@@ -26,7 +26,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -41,7 +41,7 @@
     0.5,
     0.75
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": 900
   },
@@ -56,7 +56,7 @@
     0.0,
     0.0
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -71,7 +71,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -86,7 +86,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -101,7 +101,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -116,7 +116,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -131,7 +131,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -146,7 +146,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -161,7 +161,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
@@ -176,7 +176,7 @@
     0.0,
     0.0
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },
