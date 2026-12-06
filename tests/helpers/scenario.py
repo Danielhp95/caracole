@@ -25,7 +25,10 @@ The record (a dict, ready for ``corpus.jsonl``)::
 
 ``rows`` holds only the tables the pass changed, each whole as ``dump_fixture`` reads it after; ``kv`` only the keys it
 changed (null: deleted); ``library`` only the files it wrote or deleted; ``pauses`` how many pauses the clients took
-(their lengths are random, and never compared). A pass that raises records ``raises`` (``{"type", "message"}``) and
+(their lengths are random, and never compared); ``read_cached``, only when the pass read any, each answer it read from
+the HTTP cache in place of a request (``"GET <url>"``, in the order first read: ``PoliteClient.get`` serving its copy,
+``PoliteClient.cached`` and ``CachedAnswers.cached`` answering), so that a check it marks has its witness
+(tests/test_corpus_witness.py); the phone's replays read none of it. A pass that raises records ``raises`` (``{"type", "message"}``) and
 what it did up to then under ``after``, in place of ``out``.
 
 **Whole lookups** (``record_lookup``, lane lookup-scenarios'): a pass that makes its own clients, as get.py's
@@ -64,7 +67,7 @@ what the pass did alike: ``{"kv": [prefix, ...], "files": [file name, ...]}`` (`
      "out": {"result": <plain(result)>, "requests": [...], "rows": {...}, "kv": {...}, "library": {...},
              "events": [[run, provider, url, status, decision], ...], "pauses": N, "noted": {kv key: stamp}}}
 
-its ``events`` naming each request's run too (a lookup's own, ``lookup:<now>``).
+its ``events`` naming each request's run too (a lookup's own, ``lookup:<now>``), and ``read_cached`` as above.
 """
 
 from __future__ import annotations
@@ -73,7 +76,8 @@ import base64
 import gzip
 import hashlib
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -151,6 +155,36 @@ def _files(library_dir: Path | None) -> dict[str, str]:
             for p in sorted(Path(library_dir).rglob("*")) if p.is_file() and not p.is_symlink()}
 
 
+@contextmanager
+def _reading_cache(read: list[str]) -> Iterator[None]:
+    """Note each answer a pass reads from the HTTP cache (``read_cached``, the module's docstring) into ``read``."""
+    from unittest import mock
+
+    from caracole import http
+
+    real_log, real_answer = http.PoliteClient._log_request, http.cached_answer
+
+    def note(url: str) -> None:
+        said = f"GET {url}"
+        if said not in read:
+            read.append(said)
+
+    def log_request(self, method, url, answer, *, cached=False, seconds=None):
+        if cached:
+            note(url)
+        return real_log(self, method, url, answer, cached=cached, seconds=seconds)
+
+    def cached_answer(cache_root, url, *, accept=(200,)):
+        answer = real_answer(cache_root, url, accept=accept)
+        if answer is not None:
+            note(url)
+        return answer
+
+    with mock.patch.object(http.PoliteClient, "_log_request", log_request), \
+            mock.patch.object(http, "cached_answer", cached_answer):
+        yield
+
+
 def record(conn, library_dir: Path | None, *, fn: str, call: Callable[[dict[str, PoliteClient]], Any],
            clients: Mapping[str, Mapping[str, Any]], answers: Mapping[str, Mapping[str, Any]],
            cache: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None, now: datetime,
@@ -188,8 +222,10 @@ def record(conn, library_dir: Path | None, *, fn: str, call: Callable[[dict[str,
     files_before = _files(library_dir)
     result: Any = None
     raised: BaseException | None = None
+    read_cached: list[str] = []
     try:
-        result = call(made)
+        with _reading_cache(read_cached):
+            result = call(made)
     except Exception as e:  # recorded: a pass that raises is a scenario too
         raised = e
     finally:
@@ -211,6 +247,8 @@ def record(conn, library_dir: Path | None, *, fn: str, call: Callable[[dict[str,
         "SELECT provider, url, status, decision FROM events WHERE id > ? ORDER BY id", (events_before,))]
     done = {"requests": requests, "rows": rows, "kv": kv, "library": library, "events": events,
             "pauses": len(pauses)}
+    if read_cached:
+        done["read_cached"] = read_cached
     out: dict[str, Any] = {
         "fn": fn, "case": case, "fixture": before, "kw": plain(dict(kw or {})), "now": stamp,
         "clients": {p: {"budget": c["budget"], "delay": list(c["delay"])} for p, c in clients.items()},
@@ -347,6 +385,7 @@ def record_lookup(cfg, *, fn: str, call: Callable[[], Any],
 
     pauses: list[float] = []
     noted: dict[str, str] = {}
+    read_cached: list[str] = []
     with closing(db.connect(cfg.db_path)) as conn:
         before = _left(dump_fixture(conn, cfg.library_dir), leaves_out)
         carried_cache = {p: _seed_cache(cfg.cache_dir, p, entries) for p, entries in (cache or {}).items()}
@@ -371,6 +410,7 @@ def record_lookup(cfg, *, fn: str, call: Callable[[], Any],
                 stack.enter_context(mock.patch(target, value))
             for module, name, wrapper in _noting(noted, stamp):
                 stack.enter_context(mock.patch.object(module, name, wrapper))
+            stack.enter_context(_reading_cache(read_cached))
             try:
                 result = call()
             except Exception as e:  # recorded: a pass that raises is a scenario too
@@ -394,6 +434,8 @@ def record_lookup(cfg, *, fn: str, call: Callable[[], Any],
     assert not any(k.startswith(READ) for k in kv), "Python notes no page for a push"
     done = {"requests": requests, "rows": rows, "kv": kv, "library": library, "events": events,
             "pauses": len(pauses), "noted": dict(sorted(noted.items()))}
+    if read_cached:
+        done["read_cached"] = read_cached
     out: dict[str, Any] = {
         "fn": fn, "case": case, "fixture": before, "kw": plain(dict(kw or {})), "now": stamp,
         "cache": carried_cache, "answers": carried_answers, "leaves_out": {k: list(v) for k, v in leaves_out.items()},
