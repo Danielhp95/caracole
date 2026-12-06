@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.core.lookup.sites
 
 import io.github.danielhp95.caracole.core.http.BudgetExhausted
+import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.SiteStage
 import io.github.danielhp95.caracole.core.lookup.StageContext
@@ -24,6 +25,10 @@ object HarpTabsStage : SiteStage {
     /** The stage's detail when every candidate answered and none is the artist's. */
     const val NONE_THERE = "no tab there by the artist"
 
+    /** get.HARPTABS_CLOSED: robots.txt closes every page the song's look-up would read; asked nothing, the miss its
+     * file's (HarpTabsFetch.closedToCaracole). */
+    const val CLOSED = "harptabs' robots.txt closes its pages of this song to caracole"
+
     override fun run(ctx: StageContext): StageEnd {
         val asked = ctx.asking.ask(HarpTabsFetch.PROVIDER) { client ->
             val s = HarpTabsFetch.harptabsTabs(ctx.db, client, ctx.library, ctx.now, ctx.overrides, setOf(ctx.song.id))
@@ -31,6 +36,8 @@ object HarpTabsStage : SiteStage {
             s.failures.firstOrNull()?.let { throw it.second }
             when {
                 s.tried == 0 -> StageEnd("skipped", NOT_TRIED)
+                s.missing > 0 && HarpTabsFetch.closedToCaracole(ctx.db, Songs.byId(ctx.db, ctx.song.id) ?: ctx.song,
+                                                                ctx.overrides) -> StageEnd("done", CLOSED)
                 s.kept > 0 -> StageEnd("done", LookupWords.HARPTABS_KEPT)
                 else -> StageEnd("done", NONE_THERE)
             }

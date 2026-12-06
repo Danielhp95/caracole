@@ -1559,6 +1559,20 @@ def test_a_lookup_azlyrics_has_nothing_for_says_so(cfg, conn, sites):
     assert find_song(conn, "radiohead/creep").lyrics_status == "missing"
 
 
+def test_a_lookup_of_a_name_azlyrics_has_no_address_for_says_it_wasnt_asked(cfg, conn, sites):
+    # Nothing asked is no miss: no request, no kv azlyrics:checked:, and the stage says why
+    from caracole.azlyrics_fetch import CHECKED
+    from caracole.db import kv_get
+    from caracole.get import AZ_NO_ADDRESS
+
+    result, _ = look_up(cfg, sites=sites, artist="宋冬野", title="斑马斑马")
+    song = get_song(conn, result.song_id)
+    assert not [u for u in sites.requests if "azlyrics.com" in u]
+    assert kv_get(conn, f"{CHECKED}{song.id}") is None
+    assert result.details["lyrics"] == f"LRCLIB has none; Megalobiz has no timed ones; {AZ_NO_ADDRESS}"
+    assert song.lyrics_status == "missing"  # the sites that could be asked all answered a miss
+
+
 def test_an_azlyrics_error_in_a_lookup_leaves_the_song_waiting_never_missing(cfg, conn, sites):
     serve_creep(sites, conn)
     sites.lyrics.clear()

@@ -132,23 +132,29 @@ object AzLyrics {
      * [recheckAfter], or that [picks] (Overrides.azlyrics) names a page for, newest first (of [only]'s ids); of those
      * with a picked record ([lyrics], Overrides.lyrics), only those whose record is AZLyrics' ([Lyrics.pickedDue]). */
     fun songsToAsk(db: Db, now: Instant, picks: Map<String, String> = emptyMap(), recheckAfter: Duration = RECHECK_AFTER,
-                   only: Set<Long>? = null, lyrics: Map<String, LyricsPick>? = null): List<SongRow> {
-        val asked = ArrayList<SongRow>()
-        for (song in Lrclib.songs(db, now)) {
-            if (song.status == "ignored" || (only != null && song.id !in only)) continue
-            val record = Lyrics.pickedRecord(song, lyrics)
-            if (record != null) {
-                if (record.site == PROVIDER && Lyrics.pickedDue(song, now, recheckAfter)) asked += song
-                continue
-            }
-            if (OverrideUrls.overrideKey(song.display) in picks) {
-                if (song.lyricsStatus == "pending" || song.lyricsStatus == "missing") asked += song
-                continue
-            }
-            val checked = db.kvGet("$CHECKED${song.id}")
-            if (wants(db, song) && (checked == null || PyValues.before(checked, now, recheckAfter))) asked += song
+                   only: Set<Long>? = null, lyrics: Map<String, LyricsPick>? = null): List<SongRow> =
+        Lrclib.songs(db, now).filter { due(db, it, now, picks, recheckAfter, only, lyrics, addressed = true) }
+
+    /** azlyrics_fetch.unaddressed: whether AZLyrics would be asked about [song] by name, but the name gives no address
+     * of its artist's page ([artistUrl] null: a name in another script): then it is never asked, nothing is marked,
+     * and the lookup's stage says so (LookupWords.AZ_NO_ADDRESS). Nothing asked is no miss. */
+    fun unaddressed(db: Db, song: SongRow, now: Instant, picks: Map<String, String> = emptyMap(),
+                    recheckAfter: Duration = RECHECK_AFTER, lyrics: Map<String, LyricsPick>? = null): Boolean =
+        due(db, song, now, picks, recheckAfter, null, lyrics, addressed = false)
+
+    /** azlyrics_fetch._due: whether [songsToAsk] lists the song ([addressed]; false: whether it would, but for its
+     * name's address). */
+    private fun due(db: Db, song: SongRow, now: Instant, picks: Map<String, String>, recheckAfter: Duration,
+                    only: Set<Long>?, lyrics: Map<String, LyricsPick>?, addressed: Boolean): Boolean {
+        if (song.status == "ignored" || (only != null && song.id !in only)) return false
+        val record = Lyrics.pickedRecord(song, lyrics)
+        if (record != null) return addressed && record.site == PROVIDER && Lyrics.pickedDue(song, now, recheckAfter)
+        if (OverrideUrls.overrideKey(song.display) in picks) {
+            return addressed && (song.lyricsStatus == "pending" || song.lyricsStatus == "missing")
         }
-        return asked
+        val checked = db.kvGet("$CHECKED${song.id}")
+        val wanted = wants(db, song) && (checked == null || PyValues.before(checked, now, recheckAfter))
+        return wanted && (artistUrl(Lyrics.askedAs(song, lyrics).first) != null) == addressed
     }
 
     /** azlyrics_fetch.fetch_azlyrics: a song's plain lyrics, or null when AZLyrics has none: its artist's page, then

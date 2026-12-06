@@ -72,6 +72,7 @@ from caracole.http import (
     Response,
     RobotsClosed,
     read_once_more,
+    robots_disallows,
 )
 from caracole.inbox import HARMONICA_KIND, harmonica_number
 from caracole.library import keep_file, write_info
@@ -339,6 +340,15 @@ def _look_up(run: _Pass, song: Song, index: _Index, pick: HarpTabsPick | None = 
         _keep(run, song, page_id, path, tab)
     kv_set(run.conn, f"{CHECKED_PREFIX}{song.id}", run.stamp)
     return KEPT if found else MISSING
+
+
+def closed_to_caracole(conn: sqlite3.Connection, song: Song, overrides: Overrides | None) -> bool:
+    """Whether harptabs.com's robots.txt closes every page the song's look-up would read (the tab you picked, else its
+    candidates), so that none was asked for: the site's own file is its answer, so the miss stands (kv ``checked:``),
+    and a lookup says the site closes those pages (get.py ``HARPTABS_CLOSED``), never that it has no tab."""
+    pick = _pick(overrides, song)
+    urls = [pick.url] if pick is not None else [page_url(path) for _, path in _Index(conn).candidates(song)]
+    return bool(urls) and all(robots_disallows(url) is not None for url in urls)
 
 
 def _tab(run: _Pass, url: str) -> HarpTab | None:

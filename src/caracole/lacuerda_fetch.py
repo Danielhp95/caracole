@@ -28,7 +28,10 @@ whatever its language and its sheet until that sheet is the one kept, then never
 again: the version you picked, its page alone, or the song's best "acordes"
 version, which the index names when it holds the artist's page, else the artist
 page does. It is kept whatever its coverage, in place of any sheet but one you
-pinned on Ultimate Guitar (``[pin]``), and a miss waits 30 days as any does.
+pinned on Ultimate Guitar (``[pin]``), and a miss waits 30 days as any does. A
+song whose index row (LaCuerda's own listing) names no "acordes" version is not
+asked for and nothing is marked (``lists_no_chords``): it is fetched the night a
+page read again lists one.
 ``read_artist_page`` reads one artist's page into the index, for caracole serve's
 Songs of a LaCuerda artist (``caracole lacuerda --artist``).
 
@@ -309,6 +312,8 @@ def _to_try(
         if kept is not None and not lost and (
                 _pinned(overrides, song, kept) or (kept.provider == PROVIDER and pick.holds(kept.tab_id))):
             return False
+        if lists_no_chords(conn, pick):  # nothing to ask for: no mark, the index looked at again at no cost
+            return False
         return lost or stamps.before(song.lacuerda_checked_at, cutoff)
     if not (kept is not None and kept.provider == PROVIDER and _lost(conn, library_dir, song.id)):
         if not stamps.before(song.lacuerda_checked_at, cutoff):  # asked about in the last 30 days
@@ -471,6 +476,16 @@ def _artist_page(conn: sqlite3.Connection, client: Client, slug: str, now: datet
     songs, html = page
     store_songs(conn, slug, parse_artist_name(html), songs, parse_popularity(html))
     return songs
+
+
+def lists_no_chords(conn: sqlite3.Connection, pick: LaCuerdaPick) -> bool:
+    """Whether the song you picked (no version named) is one LaCuerda's own listing, held in the index, lists with no
+    "acordes" version: then nothing is asked for it and nothing marked (nothing asked is no miss), and the lookup says
+    what LaCuerda lists (get.py ``LACUERDA_LISTS_NO_CHORDS``), until a page read again lists one."""
+    if pick.version is not None:
+        return False
+    row = conn.execute("SELECT acordes FROM lacuerda_index WHERE path = ?", (f"{pick.artist}/{pick.song}",)).fetchone()
+    return row is not None and not row[0]
 
 
 def _picked_sheet(conn: sqlite3.Connection, client: Client, pick: LaCuerdaPick, song: Song, now: datetime,

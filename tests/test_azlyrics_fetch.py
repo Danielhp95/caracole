@@ -13,7 +13,7 @@ import pytest
 from conftest import add_song
 from helpers.azlyrics_site import ARTIST, NOW, SONG, FakeAzLyrics, artist_page, lyrics_page
 
-from caracole.azlyrics_fetch import CHECKED, FAILED, AzLyricsStats, azlyrics_lyrics
+from caracole.azlyrics_fetch import CHECKED, FAILED, AzLyricsStats, azlyrics_lyrics, songs_to_ask, unaddressed
 from caracole.db import kv_get, kv_set
 from caracole.http import ProviderBlocked
 from caracole.library import lyrics_from
@@ -132,12 +132,16 @@ def test_no_such_artist_is_a_miss_of_one_request(conn, tmp_path):
     assert kv_get(conn, f"{CHECKED}{song.id}") == STAMP
 
 
-def test_a_name_with_no_address_is_a_miss_of_no_request(conn, tmp_path):
+def test_a_name_with_no_address_is_not_asked_and_no_miss(conn, tmp_path):
+    # Nothing asked is no miss: no request, so no check marked, and the song isn't one AZLyrics is asked about
     song = mononoke(conn, artist="宋冬野", title="斑马斑马")
     site = FakeAzLyrics()
-    assert run(site, conn, tmp_path).missing == 1
+    stats = run(site, conn, tmp_path)
+    assert (stats.tried, stats.missing) == (0, 0)
     assert site.requests == []
-    assert kv_get(conn, f"{CHECKED}{song.id}") == STAMP
+    assert kv_get(conn, f"{CHECKED}{song.id}") is None
+    assert get_song(conn, song.id).lyrics_status == "missing"  # LRCLIB's and Megalobiz's misses, as they were
+    assert not songs_to_ask(conn, NOW) and unaddressed(conn, get_song(conn, song.id), NOW)
 
 
 def test_a_song_not_on_its_artists_page_is_a_miss_of_one_request(conn, tmp_path):

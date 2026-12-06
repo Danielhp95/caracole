@@ -99,6 +99,11 @@ object HarpTabsFetch {
      * page of no known artist (null) is no one's. */
     fun sameArtist(song: SongRow, artist: String?): Boolean = HarpPass.sameArtist(song, artist)
 
+    /** closed_to_caracole: whether robots.txt closes every page [song]'s look-up would read (the tab you picked, else
+     * its candidates): asked nothing, the site's own file its answer, so the miss stands and the lookup says so. */
+    fun closedToCaracole(db: Db, song: SongRow, overrides: Overrides): Boolean =
+        HarpPass.closedToCaracole(db, song, overrides)
+
     /** songs_with_a_harmonica_tab: the songs the files table holds a harmonica tab for. */
     fun songsWithAHarmonicaTab(db: Db): Set<Long> = HarpPass.withATab(db)
 }

@@ -1500,7 +1500,7 @@ def sheet_records(directory: Path) -> list[dict[str, Any]]:
                    "'Soda Stereo', 'soda-stereo', 'Disco eterno (unplugged)', 'disco-eterno', 0, 'T', 0, NULL, "
                    "'soda_stereo/')")
     w.overrides((add_lacuerda, "Soda Stereo - De Música Ligera", f"{BASE_URL}/soda_stereo/disco_eterno_unplugged"))
-    records.append(w.sheets("a song you picked with no acordes version, as the index says, is a miss", s))
+    records.append(w.sheets("a song you picked with no acordes version, as the index says: nothing asked, no miss", s))
     w = world()
     s = w.song()
     w.overrides((add_lacuerda, "Soda Stereo - De Música Ligera", f"{BASE_URL}/soda_stereo/de_musica_ligera-9.shtml"))
@@ -1668,6 +1668,14 @@ def stage_records(directory: Path) -> list[dict[str, Any]]:
     w.overrides(pick)
     records.append(w.stage("your pick waits: asked this month", s))
     w = world()
+    s = w.song()
+    w.conn.execute("INSERT INTO lacuerda_index (path, artist_slug, artist, artist_key, title, title_key, songs, "
+                   "versions, acordes, popular, page) VALUES ('soda_stereo/de_musica_ligera', 'soda_stereo', "
+                   "'Soda Stereo', 'soda-stereo', 'De música ligera', 'de-musica-ligera', 0, 'T', 0, NULL, "
+                   "'soda_stereo/')")
+    w.overrides((add_lacuerda, "Soda Stereo - De Música Ligera", DML_PAGE))
+    records.append(w.stage("your pick waits: LaCuerda lists no chords for it, nothing asked", s))
+    w = world()
     s = w.song(status="ignored")
     w.overrides(pick)
     records.append(w.stage("your pick waits for the nightly run", s))
@@ -1698,6 +1706,7 @@ def test_the_stage_says_each_of_its_ends(tmp_path):
         ("done", "your LaCuerda pick is the sheet already"),
         ("skipped", "your pinned UG tab is kept over your LaCuerda pick"),
         ("skipped", "your LaCuerda pick waits: asked this month already"),
+        ("skipped", "your LaCuerda pick waits: LaCuerda lists no chords for it"),
         ("skipped", "your LaCuerda pick comes tonight"),
     }, said
     assert {r["raises"]["type"] for r in records if "raises" in r} == {"BudgetExhausted", "ProviderError",
@@ -1709,7 +1718,7 @@ def test_the_stage_says_each_of_its_ends(tmp_path):
 def test_the_sheets_cover_each_outcome(tmp_path):
     records = sheet_records(tmp_path / "sheets")
     results = [r["out"]["result"] for r in records if "out" in r]
-    assert sum(r["kept"] for r in results) >= 20 and sum(r["missing"] for r in results) >= 6
+    assert sum(r["kept"] for r in results) >= 20 and sum(r["missing"] for r in results) >= 5
     assert any(r["shared"] for r in results) and any(r["failures"] for r in results)
     assert any(r["budget_exhausted"] for r in results)
     assert {r["raises"]["type"] for r in records if "raises" in r} == {"ProviderBlocked"}

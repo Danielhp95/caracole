@@ -17,6 +17,8 @@ failure. What each answer does:
   song with plain lyrics, every 30 days.
 - **A miss** (no such artist, or song, or page, 404): ``azlyrics:checked:`` now, and the song as it was. A miss is asked
   again after 30 days, past the cache.
+- **No address** (an artist's name with no letter or digit to write in one, ``unaddressed``): never asked, so nothing
+  marked (nothing asked is no miss); a lookup's stage says it wasn't asked and why (get.py ``AZ_NO_ADDRESS``).
 - **An error** (provider_pass.py's ladder; a block propagates): never a miss. A song LRCLIB missed goes back to pending,
   so that the next run asks every site again (LRCLIB and Megalobiz from their cache or their 30 days); any other is
   left as it was.
@@ -91,17 +93,31 @@ def songs_to_ask(conn: sqlite3.Connection, now: datetime, *, picks: Mapping[str,
 
 def _due(conn: sqlite3.Connection, song: Song, now: datetime, *, picks: Mapping[str, str] | None,
          recheck_after: timedelta, only: Collection[int] | None,
-         lyrics: Mapping[str, LyricsPick] | None = None) -> bool:
-    """Whether ``songs_to_ask`` lists the song."""
+         lyrics: Mapping[str, LyricsPick] | None = None, addressed: bool = True) -> bool:
+    """Whether ``songs_to_ask`` lists the song (``addressed``; False: whether it would, but for its name's address)."""
     if song.status == "ignored" or (only is not None and song.id not in only):
         return False
     record = picked_record(song, lyrics)
     if record is not None:
-        return record.site == PROVIDER and picked_due(song, now, recheck_after)
+        return addressed and record.site == PROVIDER and picked_due(song, now, recheck_after)
     if override_key(song.display) in (picks or {}):
-        return song.lyrics_status in ("pending", "missing")
+        return addressed and song.lyrics_status in ("pending", "missing")
     checked = kv_get(conn, f"{CHECKED}{song.id}")
-    return _wants(conn, song) and (checked is None or stamps.before(checked, stamps.utc(now) - recheck_after))
+    wanted = _wants(conn, song) and (checked is None or stamps.before(checked, stamps.utc(now) - recheck_after))
+    return wanted and _addressed(song, lyrics) is addressed
+
+
+def _addressed(song: Song, lyrics: Mapping[str, LyricsPick] | None) -> bool:
+    """Whether the name the song is asked under gives an address of its artist's page (``azlyrics.artist_url``)."""
+    return artist_url(asked_as(song, lyrics)[0]) is not None
+
+
+def unaddressed(conn: sqlite3.Connection, song: Song, now: datetime, *, picks: Mapping[str, str] | None = None,
+                recheck_after: timedelta = RECHECK_AFTER, lyrics: Mapping[str, LyricsPick] | None = None) -> bool:
+    """Whether AZLyrics would be asked about the song by name, but the name gives no address of its artist's page (a
+    name in another script, which the site files under a slug of its own): then it is never asked, nothing is marked,
+    and a lookup's stage says so (get.py ``AZ_NO_ADDRESS``). Nothing asked is no miss."""
+    return _due(conn, song, now, picks=picks, recheck_after=recheck_after, only=None, lyrics=lyrics, addressed=False)
 
 
 def fetch_azlyrics(client: Client, *, artist: str, title: str, page: str | None = None,

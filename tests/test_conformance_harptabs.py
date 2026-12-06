@@ -851,6 +851,9 @@ class Lookups:
         w = self.world()
         self.stage(w, "the stage: no tab there by the artist", w.song("Billy Joel", "Piano Man"),
                    {piano: ok(mini_tab("piano man", "Someone Else")), other_piano: status(404)})
+        w = self.world(extra=("artist/500/regina-spektor", "tab/77/edit"))
+        self.stage(w, "the stage: every candidate closed by robots.txt, asked nothing, a miss its file answered",
+                   w.song("Regina Spektor", "Edit"), {})
         w = self.world()
         self.stage(w, "the stage: no candidate", w.song("Mariah Carey", "Silent Night"), {})
         w = self.world()
@@ -930,6 +933,9 @@ def test_the_lookups_cover_each_outcome(lookups):
         == 8
     stages = {r["case"]: _done(r).get("result") for r in lookups if r["fn"].endswith("_Lookup.harptabs")}
     assert stages["the stage: a tab kept"] == ["done", "harmonica tab kept"]
+    closed = next(r for r in lookups if r["case"].startswith("the stage: every candidate closed by robots.txt"))["out"]
+    assert closed["result"] == ["done", "harptabs' robots.txt closes its pages of this song to caracole"]
+    assert not closed["requests"] and any(k.startswith("harptabs:checked:") for k in closed["kv"])
     shared = next(r for r in lookups if r["case"].startswith("the stage: a number another song keeps"))["out"]
     assert shared["result"] == ["done", "harmonica tab kept"]
     assert [row["name"] for row in shared["rows"]["files"]] == ["harmonica-1.txt", "harmonica-2.txt"]

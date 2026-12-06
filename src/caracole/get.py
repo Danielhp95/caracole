@@ -137,6 +137,15 @@ NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 # (ug/fetch.py's ``SongFetchOutcome.artist_page`` UNKNOWN: nothing marked checked), and for one whose tab pages
 # read taught none (UNFOUND: checked, as UG was asked); caracole serve's outcome says either (web/outcome.py).
 UG_PAGE_UNKNOWN = "UG not asked: its page for this artist isn't known; paste a link to one of their tabs on UG"
+# The lyrics stage's words for AZLyrics not asked, the artist's name giving no address of their page (a name in another
+# script: azlyrics_fetch.unaddressed); nothing is marked (LookupWords.AZ_NO_ADDRESS on the phone).
+AZ_NO_ADDRESS = "AZLyrics not asked: its page for this artist isn't known"
+# The lacuerda stage's words, skipped, for a LaCuerda song you picked whose row in the index (LaCuerda's own listing)
+# names no chords version: nothing asked, nothing marked (lacuerda_fetch.lists_no_chords; LaCuerdaStages on the phone).
+# The harptabs stage's words for a song whose every page to read robots.txt closes: asked nothing, its file the answer,
+# so the miss stands (harptabs_fetch.closed_to_caracole; HarpTabsStage.CLOSED on the phone).
+HARPTABS_CLOSED = "harptabs' robots.txt closes its pages of this song to caracole"
+LACUERDA_LISTS_NO_CHORDS = "your LaCuerda pick waits: LaCuerda lists no chords for it"
 UG_PAGE_UNFOUND = "UG's page for this artist wasn't found; paste a link to one of their tabs on UG"
 # The words of a caracole with no ChordPro, no wanted.txt and no index.html to write (the phone's: android/): its
 # song stage for a song new to it, its pdf stage while it makes no page of the song (skipped) and once it makes them,
@@ -876,15 +885,19 @@ class _Lookup:
     def _azlyrics(self) -> tuple[str, str] | str | None:
         """AZLyrics' plain lyrics for the song, when the sites before it left it without any (azlyrics_fetch.py); None
         when there is nothing to ask it (lyrics there already, an instrumental, AZLyrics turned off, a record picked on
-        another site)."""
-        from caracole.azlyrics_fetch import azlyrics_lyrics, songs_to_ask
+        another site); ``AZ_NO_ADDRESS`` when it would be asked but the name gives no address of the artist's page."""
+        from caracole.azlyrics_fetch import azlyrics_lyrics, songs_to_ask, unaddressed
         from caracole.lyrics import PAGE_NAMED, asked_name, picked_record, picked_said
         from caracole.overrides import override_key
+        from caracole.songs import get_song
 
         picks, lyrics = self.overrides.azlyrics, self.overrides.lyrics
-        if (not self.cfg.provider("azlyrics").enabled
-                or not songs_to_ask(self.conn, self.now, picks=picks, only={self.song.id}, lyrics=lyrics)):
+        if not self.cfg.provider("azlyrics").enabled:
             return None
+        if not songs_to_ask(self.conn, self.now, picks=picks, only={self.song.id}, lyrics=lyrics):
+            # nothing asked is no miss: a name with no address is said as not asked, never as AZLyrics' none
+            song = get_song(self.conn, self.song.id)
+            return AZ_NO_ADDRESS if unaddressed(self.conn, song, self.now, picks=picks, lyrics=lyrics) else None
         record = picked_record(self.song, lyrics)
         paged = override_key(self.song.display) in picks  # an [azlyrics] page: asked for it, not by name
         has_name = record is None and asked_name(self.song, lyrics) is not None
@@ -957,8 +970,9 @@ class _Lookup:
 
     def _pick_waits(self) -> str:
         """Why the LaCuerda song you picked wasn't asked for (``lacuerda_fetch._songs_to_try``): the tab you pinned
-        on Ultimate Guitar is the sheet kept, which no pick replaces, or LaCuerda answered for the song this
-        month."""
+        on Ultimate Guitar is the sheet kept, which no pick replaces, LaCuerda's listing in the index names no chords
+        version of it (nothing asked), or LaCuerda answered for the song this month."""
+        from caracole.lacuerda_fetch import lists_no_chords
         from caracole.songs import get_song
         from caracole.versions import get_version
 
@@ -967,6 +981,9 @@ class _Lookup:
         if (version is not None and version.provider == "ug" and version.tab_id.isdigit()
                 and int(version.tab_id) in self.overrides.pin.get(self.song.key, ())):
             return "your pinned UG tab is kept over your LaCuerda pick"
+        pick = self._picked()
+        if pick is not None and lists_no_chords(self.conn, pick):  # nothing asked: what LaCuerda lists
+            return LACUERDA_LISTS_NO_CHORDS
         if get_song(self.conn, self.song.id).lacuerda_checked_at:
             return "your LaCuerda pick waits: asked this month already"
         return "your LaCuerda pick comes tonight"
@@ -1033,7 +1050,8 @@ class _Lookup:
         return self.asking("gtptabs", ask)
 
     def harptabs(self) -> tuple[str, str] | str:
-        from caracole.harptabs_fetch import harptabs_tabs
+        from caracole.harptabs_fetch import closed_to_caracole, harptabs_tabs
+        from caracole.songs import get_song
 
         def ask(client) -> tuple[str, str] | str:
             s = harptabs_tabs(self.conn, client, self.cfg.library_dir, self.now, overrides=self.overrides,
@@ -1045,6 +1063,8 @@ class _Lookup:
                 raise e
             if not s.tried:
                 return "skipped", "no tab wanted, or harptabs lists none of this title by the artist"
+            if s.missing and closed_to_caracole(self.conn, get_song(self.conn, self.song.id), self.overrides):
+                return HARPTABS_CLOSED  # nothing asked: the site's robots.txt is its answer
             return HARPTABS_KEPT if s.kept else "no tab there by the artist"
 
         return self.asking("harptabs", ask)

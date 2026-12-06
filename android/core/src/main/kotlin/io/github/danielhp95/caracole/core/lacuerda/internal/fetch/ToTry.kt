@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaPages
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSheets
 import io.github.danielhp95.caracole.core.library.Kept
+import io.github.danielhp95.caracole.core.library.LaCuerdaPick
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
@@ -39,6 +40,7 @@ internal object ToTry {
                 (pinned(overrides, song, kept) || (kept.provider == LaCuerdaSheets.PROVIDER && pick.holds(kept.tabId)))) {
                 return false
             }
+            if (listsNoChords(db, pick)) return false  // nothing to ask for: no mark, the index looked at again at no cost
             return lost || before(song.lacuerdaCheckedAt, cutoff)
         }
         if (!(kept != null && kept.provider == LaCuerdaSheets.PROVIDER && lost(db, lib, song))) {
@@ -48,6 +50,17 @@ internal object ToTry {
             }
         }
         return mayAsk(song)
+    }
+
+    /** lists_no_chords: whether the song you picked (no version named) is one LaCuerda's own listing, held in the
+     * index, lists with no "acordes" version: then nothing is asked for it and nothing marked (nothing asked is no
+     * miss), and the lookup says what LaCuerda lists, until a page read again lists one. */
+    fun listsNoChords(db: Db, pick: LaCuerdaPick): Boolean {
+        if (pick.version != null) return false
+        val acordes = db.one("SELECT acordes FROM lacuerda_index WHERE path = ?", "${pick.artist}/${pick.song}") {
+            it.long(0) ?: 0L
+        } ?: return false
+        return acordes == 0L
     }
 
     /** may_ask: it looks Spanish, by its lyrics when it has any, else its title; and a slug can be built from its

@@ -8,6 +8,7 @@ import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.core.youtube.DayBudget
 import io.github.danielhp95.caracole.core.youtube.HostGate
 import io.github.danielhp95.caracole.core.youtube.Ran
 import io.github.danielhp95.caracole.core.youtube.Records
@@ -236,6 +237,49 @@ class YouTubeSheetRunnerTest {
             assertNull(record.error)
             assertEquals(emptyMap(), record.failures)
             assertEquals(0L, db.one("SELECT COUNT(*) FROM events WHERE provider = 'youtube'") { it.long(0) })
+        }
+    }
+
+    /** Nothing asked is no miss (the spec of 2026-12-05, place 22): an automatic job's search held back by a metered
+     * network, the day's runs spent or YouTube cooling down runs no yt-dlp and records no "no video" (`missing_at`),
+     * no error and no failure of a video; the song is searched for again. */
+    @Test fun anAutomaticSearchWithNoRunRecordsNoMiss() {
+        val automatic = JobSpec("Sheet from YouTube: $display", JobCommands.YOUTUBE_SHEET + "calla-lake/river-road",
+                                "song", JobCommands.stages(listOf(listOf("youtube", "--sheet", "--progress",
+                                                                          "--song=$display"))),
+                                display = display, automatic = true,
+                                commands = listOf(Command("Making the sheet", listOf("youtube", "--sheet", "--progress",
+                                                                                      "--song=$display"))))
+        val cases = mapOf<String, (Phone) -> Boolean>(
+            "a metered network" to { _ -> true },
+            "the day's runs spent" to { p ->
+                p.database.writeBlocking { db -> repeat(60) { DayBudget.reserve(db, java.time.Instant.now()) } }
+                false
+            },
+            "a cooldown" to { p ->
+                p.database.writeBlocking { db -> Health.recordBlock(db, "youtube", java.time.Instant.now(), "429") }
+                false
+            },
+        )
+        for ((case, set) in cases) {
+            val phone = phone()
+            val metered = set(phone)
+            val process = Downloader()
+            val runner = YouTubeSheetRunner(phone.parts, Engine(process, File(phone.parts.stateDir, "cache")),
+                                            Models(heard), phone.store, problem = { null }, chordsProblem = { null },
+                                            metered = { metered })
+            val job = runBlocking {
+                phone.runners[YouTubeSheetRunner.COMMAND] = runner
+                val job = phone.queue.submit(automatic).first
+                withTimeout(60_000) { phone.queue.await(job.id) }
+            }
+            assertTrue(process.ran.isEmpty(), "$case: ${process.ran}")
+            phone.database.read { db ->
+                val record = Records.load(db, 1)
+                assertNull(record.missingAt, "$case: ${ends(job)}")
+                assertNull(record.error, case)
+                assertEquals(emptyMap(), record.failures, case)
+            }
         }
     }
 

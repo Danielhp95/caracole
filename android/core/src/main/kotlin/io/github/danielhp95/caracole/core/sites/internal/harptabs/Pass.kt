@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.http.Client
 import io.github.danielhp95.caracole.core.http.HarpTabsParseError
 import io.github.danielhp95.caracole.core.http.HttpRules
+import io.github.danielhp95.caracole.core.http.Robots
 import io.github.danielhp95.caracole.core.http.RobotsClosed
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.keys.Normalize
@@ -49,6 +50,14 @@ internal object HarpPass {
             if (outcome == MISSING) stats.missing++
         }
         return stats
+    }
+
+    /** closed_to_caracole: whether robots.txt closes every page the song's look-up would read (the tab you picked,
+     * else its candidates), so that none was asked for: the site's own file is its answer, the miss stands. */
+    fun closedToCaracole(db: Db, song: SongRow, overrides: Overrides): Boolean {
+        val pick = pick(overrides, song)
+        val urls = if (pick != null) listOf(pick.url) else Index(db).candidates(song).map { HarpTabs.pageUrl(it.second) }
+        return urls.isNotEmpty() && urls.all { Robots.disallows(it) != null }
     }
 
     /** _forms: the keys the song's artists are compared by (normalize.name_forms). */

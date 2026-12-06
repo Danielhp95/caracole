@@ -1125,7 +1125,7 @@ def azlyrics_scenarios(tmp: Path) -> list[dict[str, Any]]:
     case("no such artist: a miss of one request",
          lambda w: missed(w, "Nadie Conocido", "Canción"),
          lambda w, sid: {f"GET {AZ}/n/nadieconocido.html": AZ_404})
-    case("a name with no address: a miss of no request", lambda w: missed(w, "宋冬野", "斑马斑马"),
+    case("a name with no address: not asked, nothing marked", lambda w: missed(w, "宋冬野", "斑马斑马"),
          lambda w, sid: {})
     case("not on its artist's page: a miss",
          lambda w: missed(w, "Pomme", "Grandiose"), lambda w, sid: {POMME: AZ_HIT[POMME]})
