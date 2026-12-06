@@ -199,6 +199,38 @@ class ExportImportTest {
         Log.i(TAG, "RESULT $found")
     }
 
+    /** The Journal's Export for debugging (JournalExportRoutes): its file to the share sheet as JSON, the phone's,
+     * holding its requests and sites and never the computer's address. Runs after the export (its name's order). */
+    @Test
+    fun exportTheJournalForDebuggingGoesToTheShareSheetAsJson() {
+        intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
+        ActivityScenario.launch<MainActivity>(library()).use { main ->
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+            Pages.evaluate(main, "location.hash = '#tab=requests'")
+            waitUntil("the Journal's export") {
+                Pages.evaluate(main, "!!document.querySelector('#requests .reqs-export .btn')") == true
+            }
+            Pages.tapElement(main, "#requests .reqs-export .btn")
+            var chooser: Intent? = null
+            waitUntil("the share sheet", 60_000) {
+                chooser = Intents.getIntents().lastOrNull { it.action == Intent.ACTION_CHOOSER }
+                chooser != null
+            }
+            val send = (@Suppress("DEPRECATION") chooser!!.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))!!
+            @Suppress("DEPRECATION") val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+            val name = send.getStringExtra(Intent.EXTRA_TITLE).orEmpty()
+            record("journal", JSONObject().put("type", send.type).put("name", name))
+            assertEquals("application/json", send.type)
+            assertTrue(name, name.startsWith("caracole-journal-") && name.endsWith(".json"))
+            val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+            val file = JSONObject(text)
+            assertEquals("phone", file.getString("side"))
+            assertTrue(text, file.has("requests") && file.has("sites"))
+            assertTrue("the computer's address is left out", server!! !in text)
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
     /** The library screen as Settings starts it (MainActivity is single-task: its intent, Settings' then, is the one
      * the screen holds): an ActivityScenario follows the activity whose intent is the one it started with, so it is
      * started with this one, never the launcher's. */
