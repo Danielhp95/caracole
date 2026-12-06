@@ -1,10 +1,10 @@
 package io.github.danielhp95.caracole.core.sites
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.ireal.IReal
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.json.CanonicalError
 import io.github.danielhp95.caracole.core.keys.Normalize
-import io.github.danielhp95.caracole.core.sites.internal.ireal.IRealNames
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -36,7 +36,7 @@ object IRealIndex {
                 Chart(it.text(0)!!, it.long(1)!!, it.long(2)!!, it.text(3)!!, it.text(4)!!, it.text(5)!!, it.text(6)!!)
             }
             for (c in rows) {
-                val title = IRealNames.titleKey(c.title)
+                val title = IReal.titleKey(c.title)
                 val composer = Normalize.slugKey(c.composer)
                 if (title != c.titleKey || composer != c.composerKey) {
                     db.execute("UPDATE ireal_charts SET title_key = ?, composer_key = ? WHERE page = ? AND post = ? " +
@@ -57,7 +57,7 @@ object IRealIndex {
     data class State(val threads: Long, val read: Long, val charts: Long, val forums: Long, val playlists: Long,
                      val playlistsRead: Long) {
         /** Every playlist forum's page read, and every playlist, at least once. */
-        val complete: Boolean get() = forums >= IRealNames.PLAYLIST_FORUMS.size && playlistsRead >= playlists && playlists > 0
+        val complete: Boolean get() = forums >= IReal.PLAYLIST_FORUMS.size && playlistsRead >= playlists && playlists > 0
     }
 
     /** ireal_index.playlists: the curated playlist, then each playlist forum's sticky threads, in the order its page
@@ -65,8 +65,8 @@ object IRealIndex {
     fun playlists(db: Db): List<String> {
         val forums = forums(db)
         val found = LinkedHashSet<String>()
-        found.add(IRealNames.JAZZ_1460)
-        for (forum in IRealNames.PLAYLIST_FORUMS) {
+        found.add(IReal.JAZZ_1460)
+        for (forum in IReal.PLAYLIST_FORUMS) {
             val entry = forums?.get(forum) as? JsonObject ?: continue
             // `sticky or ()`: a list's items, an object's keys, as Python iterates them; a thread path alone counts.
             val sticky: List<JsonElement> = when (val s = entry["sticky"]) {
@@ -76,7 +76,7 @@ object IRealIndex {
             }
             for (p in sticky) {
                 val path = (p as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
-                if (IRealNames.threadOf(path) != null) found.add(path)
+                if (IReal.threadOf(path) != null) found.add(path)
             }
         }
         return found.toList()
@@ -92,7 +92,7 @@ object IRealIndex {
         val known = playlists(db)
         val done = db.one("SELECT COUNT(*) FROM ireal_threads WHERE path IN (${known.joinToString(", ") { "?" }})",
                           *known.toTypedArray()) { it.long(0)!! }!!
-        val forumsRead = if (forums == null) 0L else IRealNames.PLAYLIST_FORUMS.count { it in forums }.toLong()
+        val forumsRead = if (forums == null) 0L else IReal.PLAYLIST_FORUMS.count { it in forums }.toLong()
         return State(threads, read, charts, forumsRead, known.size.toLong(), done)
     }
 
