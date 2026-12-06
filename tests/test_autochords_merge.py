@@ -827,3 +827,46 @@ def test_any_beats_make_an_ordered_grid():
         assert grid == sorted(grid), beats
         segs = [ChordSegment(0.0, t / 2, "C"), ChordSegment(t / 2, t + 1, "G")]
         snap_to_beats(segs, beats)  # and the chords snap to it
+
+
+def test_the_tempo_of_a_steady_beat_is_sixty_over_its_period():
+    assert merge.tempo(BEATS) == 120
+    assert merge.tempo([i * 0.6 for i in range(50)]) == 100
+
+
+def test_the_tempo_fills_a_missing_beat_before_it_measures():
+    beats = [b for b in BEATS if b not in (3.0, 3.5, 10.0)]
+    assert merge.tempo(beats) == 120
+
+
+def test_a_beat_detected_twice_moves_no_tempo():
+    assert merge.tempo(sorted([*BEATS, 4.01, 8.02])) == 120
+
+
+def test_a_tempo_past_the_viewers_range_is_halved_and_one_below_it_doubled():
+    assert merge.tempo([i * 0.25 for i in range(200)]) == 120  # 240 heard: the eighths
+    assert merge.tempo([i * 2.0 for i in range(40)]) == 60  # 30 heard: every other beat
+    assert merge.tempo([i * 0.125 for i in range(400)]) == 120  # 480: halved twice
+
+
+def test_the_tempo_is_folded_before_it_is_rounded():
+    # 60 / 0.29 = 206.9: halved, 103.4, so 103; rounded first it would be 207, halved 103.5, 104
+    assert merge.tempo([round(i * 0.29, 3) for i in range(100)]) == 103
+
+
+def test_no_tempo_without_two_beats():
+    assert merge.tempo([]) is None
+    assert merge.tempo([1.0]) is None
+    assert merge.tempo([1.0, 1.0]) is None  # the same beat twice is one
+
+
+def test_the_tempos_range_is_the_viewers():
+    import re
+    from pathlib import Path
+
+    import caracole.viewer
+
+    js = (Path(caracole.viewer.__file__).parent / "viewer.js").read_text(encoding="utf-8")
+    found = re.search(r"const BPM = \{ min: (\d+), max: (\d+),", js)
+    assert found is not None
+    assert (merge.TEMPO_MIN, merge.TEMPO_MAX) == (int(found.group(1)), int(found.group(2)))

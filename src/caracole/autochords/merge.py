@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import math
 import re
 import statistics
 import unicodedata
@@ -25,6 +26,7 @@ DEFAULT_BEAT = 0.5  # seconds (120 BPM), when no beats were detected
 BEATS_PER_BAR = 4
 BARS_PER_LINE = 4
 GAP_BARS = 2  # an instrumental gap at least this long gets chord-only lines
+TEMPO_MIN, TEMPO_MAX = 40, 200  # a song's tempo is said within the sheet page's (viewer.js BPM's min and max)
 _EPS = 1e-6
 _NO_CHORD_CELL = "[ch]N.C.[/ch]"  # a chart's bar where nothing sounds
 
@@ -248,6 +250,25 @@ def _period(grid: Sequence[float]) -> float | None:
     if len(grid) < 2:
         return None
     return statistics.median(b - a for a, b in itertools.pairwise(grid))
+
+
+def tempo(beats: Sequence[float]) -> int | None:
+    """The song's tempo in beats a minute, from the beats heard: 60 over the median period of their grid
+    (``_beat_grid``: missing beats filled, a beat heard twice one), halved while it is over ``TEMPO_MAX`` and doubled
+    while it is under ``TEMPO_MIN`` (beat_this hears the eighths of a slow song, or every other beat of a quick one),
+    then rounded (Python's ``round``, a half to even). None with fewer than two beats: never ``DEFAULT_BEAT``'s 120
+    passed off as heard."""
+    period = _period(_beat_grid(beats, until=0.0))
+    if period is None or not period > 0:
+        return None
+    bpm = 60 / period
+    if not math.isfinite(bpm):
+        return None
+    while bpm > TEMPO_MAX:
+        bpm /= 2
+    while bpm < TEMPO_MIN:
+        bpm *= 2
+    return round(bpm)
 
 
 def _synced_body(
