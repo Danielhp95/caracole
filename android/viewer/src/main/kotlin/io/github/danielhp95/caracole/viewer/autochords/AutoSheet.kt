@@ -38,6 +38,8 @@ object AutoSheet {
     internal val BEATS_PER_BAR by lazy { merge.getValue("BEATS_PER_BAR").jsonPrimitive.int }
     private val BARS_PER_LINE by lazy { merge.getValue("BARS_PER_LINE").jsonPrimitive.int }
     private val GAP_BARS by lazy { merge.getValue("GAP_BARS").jsonPrimitive.int }
+    private val TEMPO_MIN by lazy { merge.getValue("TEMPO_MIN").jsonPrimitive.int }
+    private val TEMPO_MAX by lazy { merge.getValue("TEMPO_MAX").jsonPrimitive.int }
     private val EPS by lazy { merge.getValue("EPS").jsonPrimitive.double }
     private val UNSPACED by lazy { PyRegex.compile(merge.getValue("UNSPACED").jsonPrimitive.content) }
     private val NO_CHORD_CELL by lazy { merge.getValue("NO_CHORD_CELL").jsonPrimitive.content }
@@ -123,6 +125,17 @@ object AutoSheet {
     private fun lyricsBlock(plain: String?): List<String> {
         val lyrics = PyStr.splitlines((plain ?: "").trim('\n')).map(::rstrip)
         return if (lyrics.any { it.isNotEmpty() }) listOf("[Lyrics]") + lyrics else emptyList()
+    }
+
+    /** merge.tempo: the song's tempo in beats a minute from the [beats] heard, 60 over the median period of their grid
+     * ([beatGrid]), halved while over TEMPO_MAX and doubled while under TEMPO_MIN, then rounded half to even; null
+     * with fewer than two beats. */
+    fun tempo(beats: List<Double>): Int? {
+        val period = period(beatGrid(beats, 0.0)) ?: return null
+        var bpm = 60 / period
+        while (bpm > TEMPO_MAX) bpm /= 2
+        while (bpm < TEMPO_MIN) bpm *= 2
+        return PyFormat.roundHalfEven(bpm).toInt()
     }
 
     /** `x or y` of a float: null for none or zero. */

@@ -29,6 +29,10 @@
     "pattern": "(?i)\\bcapo\\b\\D{0,6}(\\d+)",
     "ignorecase": false
    },
+   "_TEMPO": {
+    "pattern": "[ \\t]*[Tt][Ee][Mm][Pp][Oo][ \\t]*[:=][ \\t]*([0-9]{1,3})(?:[ \\t]*[Bb][Pp][Mm])?[ \\t]*",
+    "ignorecase": false
+   },
    "BAR": {
     "pattern": "[|:]*\\|[|:]*",
     "ignorecase": false
@@ -52,7 +56,9 @@
    "standard",
    "standardeadgbe"
   ],
-  "AUTO_MARKER": "auto-generated, unverified"
+  "AUTO_MARKER": "auto-generated, unverified",
+  "TEMPO_MIN": 40,
+  "TEMPO_MAX": 200
  },
  "page": {
   "_SOURCES": {

@@ -519,6 +519,10 @@ EDGE_SHEETS = (
     "{comment: Verse}\n[Am]Words [E]here\n",
     "{title: Words Glued}\n{artist: The Placeholders}\n{key: C}\n{comment: Verse}\n"
     "Ala[C]bama dis[E]courteously [C]a[G]la[D]bama wo[G][D]rd 我[C]们 in[*x2]side\n",
+    # an auto sheet's head as render.py writes it: its notes, then the song's tempo heard (the page plays at it)
+    "{title: Auto At Its Tempo}\n{artist: The Placeholders}\n{comment: auto-generated, unverified}\n"
+    "Lyrics' timing shifted 1.0 s later to fit this audio\nTempo: 96 bpm\n\n{comment: Verse}\n[Am]La [F]la [C]la [G]la\n"
+    "Tempo: 120\n",
 )
 
 

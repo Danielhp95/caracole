@@ -305,7 +305,7 @@ object SheetReplay : AreaReplay {
     fun sheetRow(s: Sheet): JsonObject = JsonObject(linkedMapOf(
         "title" to JsonPrimitive(s.title), "artist" to JsonPrimitive(s.artist),
         "key" to (s.key?.let(::JsonPrimitive) ?: JsonNull), "capo" to (s.capo?.let(::JsonPrimitive) ?: JsonNull),
-        "auto" to JsonPrimitive(s.auto), "chords" to strings(s.chords),
+        "tempo" to (s.tempo?.let(::JsonPrimitive) ?: JsonNull), "auto" to JsonPrimitive(s.auto), "chords" to strings(s.chords),
         "sections" to JsonArray(s.sections.map(::sectionRow)), "defines" to strings(s.defines),
     ))
 

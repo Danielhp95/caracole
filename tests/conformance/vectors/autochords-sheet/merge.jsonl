@@ -1,4 +1,5 @@
 {"corpus":"autochords-sheet/merge","header":true,"made_by":"tests/test_conformance_autochords.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"args":[[0.0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.01,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.02,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0,15.5,16.0,16.5,17.0,17.5,18.0,18.5,19.0,19.5,20.0,20.5,21.0,21.5,22.0,22.5,23.0,23.5,24.0,24.5,25.0,25.5,26.0,26.5,27.0,27.5,28.0,28.5,29.0,29.5,30.0,30.5,31.0,31.5,32.0,32.5,33.0,33.5,34.0,34.5,35.0,35.5,36.0,36.5,37.0,37.5,38.0,38.5,39.0,39.5,40.0,40.5,41.0,41.5,42.0,42.5,43.0,43.5,44.0,44.5,45.0,45.5,46.0,46.5,47.0,47.5,48.0,48.5,49.0,49.5,50.0,50.5,51.0,51.5,52.0,52.5,53.0,53.5,54.0,54.5,55.0,55.5,56.0,56.5,57.0,57.5,58.0,58.5,59.0,59.5,60.0]],"fn":"tempo","out":120}
 {"args":[[0.0,0.5,1.0,1.25,1.5,2.0],2.0],"fn":"_beat_grid","out":[0.0,0.5,1.0,1.25,1.5,2.0]}
 {"args":["[00:08.00]<00:08.00>Walking <00:08.50>down <00:09.00>the <00:09.50>river <00:10.00>road\n[00:12.00]<00:12.00>Singing <00:12.50>to <00:13.00>the <00:13.50>morning <00:14.50>light\n"],"fn":"parse_lrc_words","out":[[8.0,"Walking down the river road",[[8.0,0],[8.5,8],[9.0,13],[9.5,17],[10.0,23]]],[12.0,"Singing to the morning light",[[12.0,0],[12.5,8],[13.0,11],[13.5,15],[14.5,23]]]]}
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":121,"start":0.0,"step":0.5},"downbeats":null,"plain":null,"segments":[[8.0,10.0,"G"],[10.0,12.0,"D"],[12.0,14.0,"Em"],[14.0,16.0,"C"]],"source":null,"synced":"[00:08.00]<00:08.00>Walking <00:08.50>down <00:09.00>the <00:09.50>river <00:10.00>road\n[00:12.00]<00:12.00>Singing <00:12.50>to <00:13.00>the <00:13.50>morning <00:14.50>light\n","synced_words":true,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[ch]G[/ch]                      [ch]D[/ch]\nWalking down the river road\n[ch]Em[/ch]             [ch]C[/ch]\nSinging to the morning light\n"}
@@ -46,6 +47,9 @@
 {"args":["Nothing left to say",18],"fn":"_word_start","out":16}
 {"fn":"build_sheet","kw":{"artist":"Nobody","beats":{"n":13,"start":0.0,"step":0.5},"downbeats":[0.0,1.5,4.5,6.0],"plain":null,"segments":[[0.0,1.5,"G"],[1.5,3.0,"C"],[3.0,4.5,"D"],[4.5,6.0,"G"]],"source":null,"synced":null,"synced_words":null,"title":"Waltz"},"out":"auto-generated, unverified\nNobody - Waltz\n\n[Chords]\n| [ch]G[/ch] | [ch]C[/ch] | [ch]D[/ch] | [ch]G[/ch] |\n"}
 {"fn":"build_sheet","kw":{"artist":"Nobody","beats":{"n":25,"start":0.0,"step":0.5},"downbeats":[0.0,1.5,3.0,4.5,5.0,6.0,7.5,9.0,10.5,12.0],"plain":null,"segments":[[0.0,1.5,"G"],[1.5,3.0,"C"],[3.0,4.5,"D"],[4.5,6.0,"G"],[6.0,7.5,"C"],[7.5,9.0,"G"],[9.0,10.5,"D"],[10.5,12.0,"G"]],"source":null,"synced":null,"synced_words":null,"title":"Waltz"},"out":"auto-generated, unverified\nNobody - Waltz\n\n[Chords]\n| [ch]G[/ch] | [ch]C[/ch] | [ch]D[/ch] | [ch]G[/ch] |\n| [ch]C[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]G[/ch] |\n"}
+{"args":[{"n":200,"start":0.0,"step":0.25}],"fn":"tempo","out":120}
+{"args":[{"n":40,"start":0.0,"step":2.0}],"fn":"tempo","out":60}
+{"args":[{"n":400,"start":0.0,"step":0.125}],"fn":"tempo","out":120}
 {"args":["mi corazón está aquí",6],"fn":"_word_start","out":3}
 {"args":["mi corazón está aquí",8],"fn":"_word_start","out":11}
 {"args":["mi corazón está aquí",9],"fn":"_word_start","out":11}
@@ -127,6 +131,9 @@
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":121,"start":0.0,"step":0.5},"downbeats":null,"plain":null,"segments":[],"source":null,"synced":"[00:08.00]Walking down the river road\n","synced_words":null,"title":"T"},"out":"auto-generated, unverified\nA - T\n\nWalking down the river road\n"}
 {"fn":"build_sheet","kw":{"artist":"A","beats":null,"downbeats":null,"plain":"La la\n","segments":[[0.0,9.0,"N"]],"source":null,"synced":null,"synced_words":null,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[Lyrics]\nLa la\n"}
 {"fn":"build_sheet","kw":{"artist":"Nobody","beats":{"n":9,"start":0.0,"step":0.5},"downbeats":null,"plain":null,"segments":[[0.0,2.0,"G"],[2.0,4.0,"D"]],"source":null,"synced":null,"synced_words":null,"title":"River Road"},"out":"auto-generated, unverified\nNobody - River Road\n\n[Chords]\n| [ch]G[/ch] | [ch]D[/ch] |\n"}
+{"args":[[]],"fn":"tempo","out":null}
+{"args":[[1.0]],"fn":"tempo","out":null}
+{"args":[[1.0,1.0]],"fn":"tempo","out":null}
 {"args":["第一行歌词在这里",[[0,"G"],[1,"D"]]],"fn":"_on_words","out":[[0,"G"],[2,"D"]]}
 {"args":["第一行歌词在这里",[[0,"Am7"],[1,"D"]]],"fn":"_on_words","out":[[0,"Am7"],[4,"D"]]}
 {"args":[[[0,"Am7"],[4,"D"]]],"fn":"_chord_line","out":"[ch]Am7[/ch] [ch]D[/ch]"}
@@ -155,6 +162,10 @@
 {"args":[[[0.1,2.1,"C"],[2.1,3.9,"G"],[3.9,6.2,"Am"]],{"n":121,"start":0.0,"step":0.5}],"fn":"snap_to_beats","out":[[0.0,2.0,"C"],[2.0,4.0,"G"],[4.0,6.0,"Am"]]}
 {"args":[[[0.0,1.0,"C"],[1.0,2.0,"G"]],[0.0,0.5,0.56,1.0,1.5,2.0]],"fn":"snap_to_beats","out":[[0.0,1.0,"C"],[1.0,2.0,"G"]]}
 {"args":[[[0.0,1.3,"N"],[1.3,2.7,"C"],[2.7,4.1,"C"],[4.1,5.0,"G"]],[]],"fn":"snap_to_beats","out":[[1.3,4.1,"C"],[4.1,5.0,"G"]]}
+{"args":[[0.0,0.5,1.0,1.5,2.0,2.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0,15.5,16.0,16.5,17.0,17.5,18.0,18.5,19.0,19.5,20.0,20.5,21.0,21.5,22.0,22.5,23.0,23.5,24.0,24.5,25.0,25.5,26.0,26.5,27.0,27.5,28.0,28.5,29.0,29.5,30.0,30.5,31.0,31.5,32.0,32.5,33.0,33.5,34.0,34.5,35.0,35.5,36.0,36.5,37.0,37.5,38.0,38.5,39.0,39.5,40.0,40.5,41.0,41.5,42.0,42.5,43.0,43.5,44.0,44.5,45.0,45.5,46.0,46.5,47.0,47.5,48.0,48.5,49.0,49.5,50.0,50.5,51.0,51.5,52.0,52.5,53.0,53.5,54.0,54.5,55.0,55.5,56.0,56.5,57.0,57.5,58.0,58.5,59.0,59.5,60.0]],"fn":"tempo","out":120}
+{"args":[[0.0,0.29,0.58,0.87,1.16,1.45,1.74,2.03,2.32,2.61,2.9,3.19,3.48,3.77,4.06,4.35,4.64,4.93,5.22,5.51,5.8,6.09,6.38,6.67,6.96,7.25,7.54,7.83,8.12,8.41,8.7,8.99,9.28,9.57,9.86,10.15,10.44,10.73,11.02,11.31,11.6,11.89,12.18,12.47,12.76,13.05,13.34,13.63,13.92,14.21,14.5,14.79,15.08,15.37,15.66,15.95,16.24,16.53,16.82,17.11,17.4,17.69,17.98,18.27,18.56,18.85,19.14,19.43,19.72,20.01,20.3,20.59,20.88,21.17,21.46,21.75,22.04,22.33,22.62,22.91,23.2,23.49,23.78,24.07,24.36,24.65,24.94,25.23,25.52,25.81,26.1,26.39,26.68,26.97,27.26,27.55,27.84,28.13,28.42,28.71]],"fn":"tempo","out":103}
+{"args":[{"n":121,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":50,"start":0.0,"step":0.6}],"fn":"tempo","out":100}
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":121,"start":0.0,"step":0.5},"downbeats":null,"plain":null,"segments":[[8.0,10.0,"G"],[10.0,12.0,"D"],[12.0,14.0,"Em"],[14.0,16.0,"C"]],"source":null,"synced":"[00:08.00]Walking down the river road\n[00:12.00]Singing to the morning light\n","synced_words":null,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[ch]G[/ch]            [ch]D[/ch]\nWalking down the river road\n[ch]Em[/ch]             [ch]C[/ch]\nSinging to the morning light\n"}
 {"args":["[00:08.00]<00:08.00>Walking <00:09.50>down <00:09.00>the <00:10.00>river road\n[00:12.00]Singing to the morning light\n"],"fn":"parse_lrc_words","out":[[8.0,"Walking down the river road",[[8.0,0],[9.5,8],[9.0,13],[10.0,17]]],[12.0,"Singing to the morning light",null]]}
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":121,"start":0.0,"step":0.5},"downbeats":null,"plain":null,"segments":[[8.0,10.0,"G"],[10.0,12.0,"D"],[12.0,14.0,"Em"],[14.0,16.0,"C"]],"source":null,"synced":"[00:08.00]<00:08.00>Walking <00:09.50>down <00:09.00>the <00:10.00>river road\n[00:12.00]Singing to the morning light\n","synced_words":true,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[ch]G[/ch]            [ch]D[/ch]\nWalking down the river road\n[ch]Em[/ch]             [ch]C[/ch]\nSinging to the morning light\n"}
@@ -225,6 +236,7 @@
 {"args":["Audio from YouTube: Creep"],"fn":"parse_lrc_words","out":[]}
 {"args":["Audio from YouTube: XFkzRNyygfk (Radiohead - Topic)"],"fn":"parse_lrc_words","out":[]}
 {"args":["Audio from YouTube: Two lines here (Some channel)"],"fn":"parse_lrc_words","out":[]}
+{"args":["const BPM = \\{ min: (\\d+), max: (\\d+),"],"fn":"parse_lrc_words","out":[]}
 {"args":["N"],"fn":"parse_lrc_words","out":[]}
 {"args":["[offset:-250]\n[00:01:50]One\n[1:05]Two\n"],"fn":"parse_lrc_words","out":[[1.75,"One",null],[65.25,"Two",null]]}
 {"args":["River Road"],"fn":"parse_lrc_words","out":[]}
@@ -321,6 +333,7 @@
 {"args":["Radiohead - Topic"],"fn":"parse_lrc_words","out":[]}
 {"args":["Two\nlines  here"],"fn":"parse_lrc_words","out":[]}
 {"args":[" Some  channel "],"fn":"parse_lrc_words","out":[]}
+{"args":["utf-8"],"fn":"parse_lrc_words","out":[]}
 {"args":["Repeated line"],"fn":"parse_lrc_words","out":[]}
 {"args":["First line"],"fn":"parse_lrc_words","out":[]}
 {"args":["Word sync"],"fn":"parse_lrc_words","out":[]}
@@ -334,6 +347,7 @@
 {"args":["rock 'n' roll"],"fn":"parse_lrc_words","out":[]}
 {"args":["我love你"],"fn":"parse_lrc_words","out":[]}
 {"args":["♪ ♪"],"fn":"parse_lrc_words","out":[]}
+{"args":["viewer.js"],"fn":"parse_lrc_words","out":[]}
 {"args":["\n"],"fn":"parse_lrc_words","out":[]}
 {"args":["Where LRCLIB's timed lyrics sit in audio of another length: align.py, on synthetic songs.\n\nA song here is bars of chords at 120 BPM (a beat every 0.5 s, a bar every 2 s), and lyrics\ntimed against it as LRCLIB would: a line every two bars, a little after the bar starts. The\n\"audio\" is that song with something more at one end, as the models would hear it: chord\nsegments, beats and downbeats.\n"],"fn":"parse_lrc_words","out":[]}
 {"args":["We sail the cold north sea"],"fn":"parse_lrc_words","out":[]}
@@ -499,272 +513,274 @@
 {"args":["Audio from YouTube: Two lines here (Some channel)",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,11,11,11,11,11,11,11,20,20,20,20,20,20,20,24,24,24,24,24,30,30,30,30,30,30,36,36,36,36,36,41,41,41,41,41,41,41,41,41,41,49,50]}
 {"args":["Audio from YouTube: Two lines here (Some channel)",[[9,"E7"]]],"fn":"_on_words","out":[[11,"E7"]]}
 {"args":[[[11,"E7"]]],"fn":"_chord_line","out":"           [ch]E7[/ch]"}
+{"args":["const BPM = \\{ min: (\\d+), max: (\\d+),",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,6,15,15,15,15,15,15,15,15,22,22,22,22,22,22,27,27,27,27,27,27,34,34,34,34,34,34,34,38,39]}
+{"args":["const BPM = \\{ min: (\\d+), max: (\\d+),",[[21,"Abm"]]],"fn":"_on_words","out":[[22,"Abm"]]}
+{"args":[[[22,"Abm"]]],"fn":"_chord_line","out":"                      [ch]Abm[/ch]"}
 {"args":["River Road",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,10,11]}
-{"args":["River Road",[[5,"Abm"]]],"fn":"_on_words","out":[[6,"Abm"]]}
-{"args":[[[6,"Abm"]]],"fn":"_chord_line","out":"      [ch]Abm[/ch]"}
+{"args":["River Road",[[1,"F#m"],[8,"C"],[8,"D"],[9,"C"],[12,"G"]]],"fn":"_on_words","out":[[0,"F#m"],[6,"C"],[8,"D"],[10,"C"],[12,"G"]]}
+{"args":[[[0,"F#m"],[6,"C"],[8,"D"],[10,"C"],[12,"G"]]],"fn":"_chord_line","out":"[ch]F#m[/ch]   [ch]C[/ch] [ch]D[/ch] [ch]C[/ch] [ch]G[/ch]"}
 {"args":["[ch]G[/ch]                      [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,33,33,33,33,33,33,33,33,33,33,33,33,33,33,36,36,36,39,39,39,39,42,43]}
-{"args":["[ch]G[/ch]                      [ch]D[/ch]",[[3,"Cmaj7"],[4,"F#m"],[32,"C"],[35,"D"],[37,"C"]]],"fn":"_on_words","out":[[4,"Cmaj7"],[33,"F#m"],[39,"C"],[41,"D"],[43,"C"]]}
-{"args":[[[4,"Cmaj7"],[33,"F#m"],[39,"C"],[41,"D"],[43,"C"]]],"fn":"_chord_line","out":"    [ch]Cmaj7[/ch]                        [ch]F#m[/ch]   [ch]C[/ch] [ch]D[/ch] [ch]C[/ch]"}
+{"args":["[ch]G[/ch]                      [ch]D[/ch]",[[23,"Abm"],[23,"Em"],[28,"Dsus4"],[36,"Cmaj7"]]],"fn":"_on_words","out":[[33,"Abm"],[39,"Em"],[42,"Dsus4"],[48,"Cmaj7"]]}
+{"args":[[[33,"Abm"],[39,"Em"],[42,"Dsus4"],[48,"Cmaj7"]]],"fn":"_chord_line","out":"                                 [ch]Abm[/ch]   [ch]Em[/ch] [ch]Dsus4[/ch] [ch]Cmaj7[/ch]"}
 {"args":["Walking down the river road",null],"fn":"_word_start","out":[0,0,0,0,0,8,8,8,8,8,8,13,13,13,13,13,17,17,17,17,17,23,23,23,23,23,23,27,28]}
-{"args":["Walking down the river road",[[4,"Dsus4"],[15,"F#m"],[22,"Cmaj7"]]],"fn":"_on_words","out":[[0,"Dsus4"],[13,"F#m"],[23,"Cmaj7"]]}
-{"args":[[[0,"Dsus4"],[13,"F#m"],[23,"Cmaj7"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch]        [ch]F#m[/ch]       [ch]Cmaj7[/ch]"}
+{"args":["Walking down the river road",[[7,"C"],[19,"D"],[20,"Bb"]]],"fn":"_on_words","out":[[8,"C"],[17,"D"],[23,"Bb"]]}
+{"args":[[[8,"C"],[17,"D"],[23,"Bb"]]],"fn":"_chord_line","out":"        [ch]C[/ch]        [ch]D[/ch]     [ch]Bb[/ch]"}
 {"args":["Singing to the morning light",null],"fn":"_word_start","out":[0,0,0,0,0,8,8,8,8,8,11,11,11,11,15,15,15,15,15,15,23,23,23,23,23,23,23,23,28,29]}
-{"args":["Singing to the morning light",[[7,"C/E"],[11,"C"],[19,"D"],[22,"D"],[30,"Bb"]]],"fn":"_on_words","out":[[8,"C/E"],[15,"C"],[23,"D"],[25,"D"],[30,"Bb"]]}
-{"args":[[[8,"C/E"],[15,"C"],[23,"D"],[25,"D"],[30,"Bb"]]],"fn":"_chord_line","out":"        [ch]C/E[/ch]    [ch]C[/ch]       [ch]D[/ch] [ch]D[/ch]    [ch]Bb[/ch]"}
+{"args":["Singing to the morning light",[[12,"Em"]]],"fn":"_on_words","out":[[11,"Em"]]}
+{"args":[[[11,"Em"]]],"fn":"_chord_line","out":"           [ch]Em[/ch]"}
 {"args":["[ch]G[/ch]       [ch]C[/ch]        [ch]D[/ch]     [ch]G[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,18,18,18,18,18,18,18,21,21,21,24,24,24,24,24,24,24,24,36,36,36,36,36,36,36,39,39,39,42,42,42,42,42,42,51,51,51,51,51,51,54,54,54,57,57,57,57,60,61]}
-{"args":["[ch]G[/ch]       [ch]C[/ch]        [ch]D[/ch]     [ch]G[/ch]",[[9,"Cmaj7"],[27,"C"],[33,"F#m"],[46,"C/E"]]],"fn":"_on_words","out":[[7,"Cmaj7"],[24,"C"],[36,"F#m"],[42,"C/E"]]}
-{"args":[[[7,"Cmaj7"],[24,"C"],[36,"F#m"],[42,"C/E"]]],"fn":"_chord_line","out":"       [ch]Cmaj7[/ch]            [ch]C[/ch]           [ch]F#m[/ch]   [ch]C/E[/ch]"}
+{"args":["[ch]G[/ch]       [ch]C[/ch]        [ch]D[/ch]     [ch]G[/ch]",[[27,"C"],[33,"F#m"],[45,"E7"],[46,"C/E"]]],"fn":"_on_words","out":[[24,"C"],[36,"F#m"],[42,"E7"],[51,"C/E"]]}
+{"args":[[[24,"C"],[36,"F#m"],[42,"E7"],[51,"C/E"]]],"fn":"_chord_line","out":"                        [ch]C[/ch]           [ch]F#m[/ch]   [ch]E7[/ch]       [ch]C/E[/ch]"}
 {"args":["[ch]G[/ch]  [ch]D[/ch]     [ch]Em[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,13,13,13,13,16,16,16,19,19,19,19,19,19,28,28,28,28,28,28,31,31,31,31,35,35,35,35,38,39]}
-{"args":["[ch]G[/ch]  [ch]D[/ch]     [ch]Em[/ch]",[[2,"C"],[3,"C/E"],[5,"Dsus4"],[29,"G"],[37,"Cmaj7"]]],"fn":"_on_words","out":[[1,"C"],[4,"C/E"],[13,"Dsus4"],[28,"G"],[35,"Cmaj7"]]}
-{"args":[[[1,"C"],[4,"C/E"],[13,"Dsus4"],[28,"G"],[35,"Cmaj7"]]],"fn":"_chord_line","out":" [ch]C[/ch]  [ch]C/E[/ch]      [ch]Dsus4[/ch]          [ch]G[/ch]      [ch]Cmaj7[/ch]"}
+{"args":["[ch]G[/ch]  [ch]D[/ch]     [ch]Em[/ch]",[[37,"Cmaj7"]]],"fn":"_on_words","out":[[35,"Cmaj7"]]}
+{"args":[[[35,"Cmaj7"]]],"fn":"_chord_line","out":"                                   [ch]Cmaj7[/ch]"}
 {"args":["Oh baby, please don't go",null],"fn":"_word_start","out":[0,0,3,3,3,3,3,9,9,9,9,9,9,16,16,16,16,16,16,16,22,22,22,22,24,25]}
-{"args":["Oh baby, please don't go",[[0,"Cmaj7"]]],"fn":"_on_words","out":[[0,"Cmaj7"]]}
-{"args":[[[0,"Cmaj7"]]],"fn":"_chord_line","out":"[ch]Cmaj7[/ch]"}
+{"args":["Oh baby, please don't go",[[1,"C"]]],"fn":"_on_words","out":[[0,"C"]]}
+{"args":[[[0,"C"]]],"fn":"_chord_line","out":"[ch]C[/ch]"}
 {"args":["[ch]G[/ch]  [ch]C[/ch]         [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,13,13,13,13,16,16,16,19,19,19,19,19,19,19,19,32,32,32,32,32,32,32,32,35,35,35,38,38,38,38,41,42]}
-{"args":["[ch]G[/ch]  [ch]C[/ch]         [ch]D[/ch]",[[13,"F#m"],[24,"F#m"],[25,"C/E"]]],"fn":"_on_words","out":[[13,"F#m"],[19,"F#m"],[32,"C/E"]]}
-{"args":[[[13,"F#m"],[19,"F#m"],[32,"C/E"]]],"fn":"_chord_line","out":"             [ch]F#m[/ch]   [ch]F#m[/ch]          [ch]C/E[/ch]"}
+{"args":["[ch]G[/ch]  [ch]C[/ch]         [ch]D[/ch]",[[1,"G"],[24,"F#m"],[29,"Am7"],[29,"G"],[40,"C/E"]]],"fn":"_on_words","out":[[1,"G"],[19,"F#m"],[32,"Am7"],[38,"G"],[40,"C/E"]]}
+{"args":[[[1,"G"],[19,"F#m"],[32,"Am7"],[38,"G"],[40,"C/E"]]],"fn":"_chord_line","out":" [ch]G[/ch]                 [ch]F#m[/ch]          [ch]Am7[/ch]   [ch]G[/ch] [ch]C/E[/ch]"}
 {"args":["Oh beautiful day",null],"fn":"_word_start","out":[0,0,3,3,3,3,3,3,3,13,13,13,13,13,13,13,16,17]}
-{"args":["Oh beautiful day",[[1,"F#m"],[12,"Abm"]]],"fn":"_on_words","out":[[0,"F#m"],[13,"Abm"]]}
-{"args":[[[0,"F#m"],[13,"Abm"]]],"fn":"_chord_line","out":"[ch]F#m[/ch]          [ch]Abm[/ch]"}
+{"args":["Oh beautiful day",[[5,"G"],[6,"F#m"],[11,"Bb"],[18,"Am7"]]],"fn":"_on_words","out":[[3,"G"],[13,"F#m"],[17,"Bb"],[20,"Am7"]]}
+{"args":[[[3,"G"],[13,"F#m"],[17,"Bb"],[20,"Am7"]]],"fn":"_chord_line","out":"   [ch]G[/ch]         [ch]F#m[/ch] [ch]Bb[/ch] [ch]Am7[/ch]"}
 {"args":["[ch]Em[/ch]      [ch]A[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,4,8,8,8,8,8,8,8,18,18,18,18,18,18,21,21,21,24,24,24,24,27,28]}
-{"args":["[ch]Em[/ch]      [ch]A[/ch]",[[2,"Am7"],[3,"Abm"],[9,"D"],[11,"E7"],[29,"Am7"]]],"fn":"_on_words","out":[[1,"Am7"],[8,"Abm"],[18,"D"],[21,"E7"],[29,"Am7"]]}
-{"args":[[[1,"Am7"],[8,"Abm"],[18,"D"],[21,"E7"],[29,"Am7"]]],"fn":"_chord_line","out":" [ch]Am7[/ch]    [ch]Abm[/ch]       [ch]D[/ch]  [ch]E7[/ch]      [ch]Am7[/ch]"}
+{"args":["[ch]Em[/ch]      [ch]A[/ch]",[[29,"Am7"]]],"fn":"_on_words","out":[[29,"Am7"]]}
+{"args":[[[29,"Am7"]]],"fn":"_chord_line","out":"                             [ch]Am7[/ch]"}
 {"args":["第一行歌词在这",null],"fn":"_word_start","out":[0,1,2,3,4,5,6,7,8]}
-{"args":["第一行歌词在这",[[2,"C/E"],[9,"C/E"]]],"fn":"_on_words","out":[[4,"C/E"],[16,"C/E"]]}
-{"args":[[[4,"C/E"],[16,"C/E"]]],"fn":"_chord_line","out":"    [ch]C/E[/ch]         [ch]C/E[/ch]"}
+{"args":["第一行歌词在这",[[4,"D"]]],"fn":"_on_words","out":[[8,"D"]]}
+{"args":[[[8,"D"]]],"fn":"_chord_line","out":"        [ch]D[/ch]"}
 {"args":["[ch]G[/ch]          [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,7,7,21,21,21,21,21,21,21,21,24,24,24,27,27,27,27,30,31]}
-{"args":["[ch]G[/ch]          [ch]D[/ch]",[[1,"Abm"],[5,"G"],[14,"G"]]],"fn":"_on_words","out":[[1,"Abm"],[7,"G"],[21,"G"]]}
-{"args":[[[1,"Abm"],[7,"G"],[21,"G"]]],"fn":"_chord_line","out":" [ch]Abm[/ch]   [ch]G[/ch]             [ch]G[/ch]"}
+{"args":["[ch]G[/ch]          [ch]D[/ch]",[[12,"Em"],[14,"G"],[22,"G"]]],"fn":"_on_words","out":[[7,"Em"],[21,"G"],[24,"G"]]}
+{"args":[[[7,"Em"],[21,"G"],[24,"G"]]],"fn":"_chord_line","out":"       [ch]Em[/ch]            [ch]G[/ch]  [ch]G[/ch]"}
 {"args":["So here we are",null],"fn":"_word_start","out":[0,0,3,3,3,3,8,8,8,8,11,11,11,11,14,15]}
-{"args":["So here we are",[[7,"Em"],[12,"Bb"],[12,"G"],[15,"Cmaj7"],[16,"Am7"]]],"fn":"_on_words","out":[[8,"Em"],[11,"Bb"],[14,"G"],[16,"Cmaj7"],[22,"Am7"]]}
-{"args":[[[8,"Em"],[11,"Bb"],[14,"G"],[16,"Cmaj7"],[22,"Am7"]]],"fn":"_chord_line","out":"        [ch]Em[/ch] [ch]Bb[/ch] [ch]G[/ch] [ch]Cmaj7[/ch] [ch]Am7[/ch]"}
+{"args":["So here we are",[[1,"C/E"]]],"fn":"_on_words","out":[[0,"C/E"]]}
+{"args":[[[0,"C/E"]]],"fn":"_chord_line","out":"[ch]C/E[/ch]"}
 {"args":["[ch]G[/ch]            [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,7,7,7,23,23,23,23,23,23,23,23,23,26,26,26,29,29,29,29,32,33]}
-{"args":["[ch]G[/ch]            [ch]D[/ch]",[[5,"Em"],[16,"G"],[22,"C/E"],[30,"D"]]],"fn":"_on_words","out":[[4,"Em"],[23,"G"],[26,"C/E"],[30,"D"]]}
-{"args":[[[4,"Em"],[23,"G"],[26,"C/E"],[30,"D"]]],"fn":"_chord_line","out":"    [ch]Em[/ch]                 [ch]G[/ch]  [ch]C/E[/ch] [ch]D[/ch]"}
+{"args":["[ch]G[/ch]            [ch]D[/ch]",[[14,"Em"],[24,"G"],[25,"Bb"],[31,"Cmaj7"],[33,"Am7"]]],"fn":"_on_words","out":[[7,"Em"],[23,"G"],[26,"Bb"],[29,"Cmaj7"],[35,"Am7"]]}
+{"args":[[[7,"Em"],[23,"G"],[26,"Bb"],[29,"Cmaj7"],[35,"Am7"]]],"fn":"_chord_line","out":"       [ch]Em[/ch]              [ch]G[/ch]  [ch]Bb[/ch] [ch]Cmaj7[/ch] [ch]Am7[/ch]"}
 {"args":["[ch]C[/ch]            [ch]G[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,7,7,7,23,23,23,23,23,23,23,23,23,26,26,26,29,29,29,29,32,33]}
-{"args":["[ch]C[/ch]            [ch]G[/ch]",[[6,"Abm"],[21,"F#m"]]],"fn":"_on_words","out":[[7,"Abm"],[23,"F#m"]]}
-{"args":[[[7,"Abm"],[23,"F#m"]]],"fn":"_chord_line","out":"       [ch]Abm[/ch]             [ch]F#m[/ch]"}
+{"args":["[ch]C[/ch]            [ch]G[/ch]",[[5,"Em"],[16,"G"],[22,"C/E"],[30,"D"]]],"fn":"_on_words","out":[[4,"Em"],[23,"G"],[26,"C/E"],[30,"D"]]}
+{"args":[[[4,"Em"],[23,"G"],[26,"C/E"],[30,"D"]]],"fn":"_chord_line","out":"    [ch]Em[/ch]                 [ch]G[/ch]  [ch]C/E[/ch] [ch]D[/ch]"}
 {"args":["[ch]G[/ch] [ch]D[/ch] [ch]Em[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,12,12,12,12,15,15,15,18,18,18,18,23,23,23,23,26,26,26,26,30,30,30,30,33,34]}
-{"args":["[ch]G[/ch] [ch]D[/ch] [ch]Em[/ch]",[[6,"Cmaj7"],[19,"F#m"],[20,"G"],[31,"C"],[33,"C/E"]]],"fn":"_on_words","out":[[7,"Cmaj7"],[18,"F#m"],[23,"G"],[30,"C"],[33,"C/E"]]}
-{"args":[[[7,"Cmaj7"],[18,"F#m"],[23,"G"],[30,"C"],[33,"C/E"]]],"fn":"_chord_line","out":"       [ch]Cmaj7[/ch]      [ch]F#m[/ch]  [ch]G[/ch]      [ch]C[/ch]  [ch]C/E[/ch]"}
+{"args":["[ch]G[/ch] [ch]D[/ch] [ch]Em[/ch]",[[6,"Abm"],[21,"F#m"]]],"fn":"_on_words","out":[[7,"Abm"],[23,"F#m"]]}
+{"args":[[[7,"Abm"],[23,"F#m"]]],"fn":"_chord_line","out":"       [ch]Abm[/ch]             [ch]F#m[/ch]"}
 {"args":["斑马斑马",null],"fn":"_word_start","out":[0,1,2,3,4,5]}
-{"args":["斑马斑马",[[0,"Em"],[1,"F#m"],[2,"Dsus4"],[4,"E7"],[4,"Em"]]],"fn":"_on_words","out":[[0,"Em"],[4,"F#m"],[8,"Dsus4"],[14,"E7"],[17,"Em"]]}
-{"args":[[[0,"Em"],[4,"F#m"],[8,"Dsus4"],[14,"E7"],[17,"Em"]]],"fn":"_chord_line","out":"[ch]Em[/ch]  [ch]F#m[/ch] [ch]Dsus4[/ch] [ch]E7[/ch] [ch]Em[/ch]"}
+{"args":["斑马斑马",[[2,"F#m"],[3,"C"],[3,"E7"],[4,"D"],[5,"Abm"]]],"fn":"_on_words","out":[[4,"F#m"],[8,"C"],[10,"E7"],[13,"D"],[15,"Abm"]]}
+{"args":[[[4,"F#m"],[8,"C"],[10,"E7"],[13,"D"],[15,"Abm"]]],"fn":"_chord_line","out":"    [ch]F#m[/ch] [ch]C[/ch] [ch]E7[/ch] [ch]D[/ch] [ch]Abm[/ch]"}
 {"args":["宋冬野",null],"fn":"_word_start","out":[0,1,2,3,4]}
-{"args":["宋冬野",[[0,"Cmaj7"],[4,"Am7"],[5,"Abm"]]],"fn":"_on_words","out":[[0,"Cmaj7"],[7,"Am7"],[11,"Abm"]]}
-{"args":[[[0,"Cmaj7"],[7,"Am7"],[11,"Abm"]]],"fn":"_chord_line","out":"[ch]Cmaj7[/ch]  [ch]Am7[/ch] [ch]Abm[/ch]"}
+{"args":["宋冬野",[[0,"Abm"],[1,"Am7"],[4,"D"]]],"fn":"_on_words","out":[[0,"Abm"],[4,"Am7"],[8,"D"]]}
+{"args":[[[0,"Abm"],[4,"Am7"],[8,"D"]]],"fn":"_chord_line","out":"[ch]Abm[/ch] [ch]Am7[/ch] [ch]D[/ch]"}
 {"args":["[ch]G[/ch]       [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,18,18,18,18,18,18,18,21,21,21,24,24,24,24,27,28]}
-{"args":["[ch]G[/ch]       [ch]D[/ch]",[[0,"C/E"],[13,"Bb"]]],"fn":"_on_words","out":[[1,"C/E"],[18,"Bb"]]}
-{"args":[[[1,"C/E"],[18,"Bb"]]],"fn":"_chord_line","out":" [ch]C/E[/ch]              [ch]Bb[/ch]"}
+{"args":["[ch]G[/ch]       [ch]D[/ch]",[[4,"F#m"],[9,"Abm"],[9,"Dsus4"],[16,"Em"],[19,"E7"]]],"fn":"_on_words","out":[[4,"F#m"],[18,"Abm"],[24,"Dsus4"],[30,"Em"],[33,"E7"]]}
+{"args":[[[4,"F#m"],[18,"Abm"],[24,"Dsus4"],[30,"Em"],[33,"E7"]]],"fn":"_chord_line","out":"    [ch]F#m[/ch]           [ch]Abm[/ch]   [ch]Dsus4[/ch] [ch]Em[/ch] [ch]E7[/ch]"}
 {"args":["[ch]G[/ch]   [ch]C[/ch]     [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,14,14,14,14,14,17,17,17,20,20,20,20,20,20,29,29,29,29,29,29,32,32,32,35,35,35,35,38,39]}
-{"args":["[ch]G[/ch]   [ch]C[/ch]     [ch]D[/ch]",[[3,"Abm"]]],"fn":"_on_words","out":[[4,"Abm"]]}
-{"args":[[[4,"Abm"]]],"fn":"_chord_line","out":"    [ch]Abm[/ch]"}
+{"args":["[ch]G[/ch]   [ch]C[/ch]     [ch]D[/ch]",[[29,"C"]]],"fn":"_on_words","out":[[29,"C"]]}
+{"args":[[[29,"C"]]],"fn":"_chord_line","out":"                             [ch]C[/ch]"}
 {"args":["[ch]Em[/ch]    [ch]A[/ch]        [ch]D[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,4,8,8,8,8,8,8,16,16,16,16,16,19,19,19,22,22,22,22,22,22,22,22,34,34,34,34,34,34,34,37,37,37,40,40,40,40,43,44]}
-{"args":["[ch]Em[/ch]    [ch]A[/ch]        [ch]D[/ch]",[[13,"Am7"],[19,"C/E"],[33,"Am7"]]],"fn":"_on_words","out":[[16,"Am7"],[22,"C/E"],[34,"Am7"]]}
-{"args":[[[16,"Am7"],[22,"C/E"],[34,"Am7"]]],"fn":"_chord_line","out":"                [ch]Am7[/ch]   [ch]C/E[/ch]         [ch]Am7[/ch]"}
+{"args":["[ch]Em[/ch]    [ch]A[/ch]        [ch]D[/ch]",[[43,"Bb"]]],"fn":"_on_words","out":[[43,"Bb"]]}
+{"args":[[[43,"Bb"]]],"fn":"_chord_line","out":"                                           [ch]Bb[/ch]"}
 {"args":["我love你，baby 再见",null],"fn":"_word_start","out":[0,1,1,1,5,5,5,7,7,7,12,12,12,13,14,15]}
-{"args":["我love你，baby 再见",[[3,"Em"],[9,"Am7"],[11,"Dsus4"]]],"fn":"_on_words","out":[[2,"Em"],[10,"Am7"],[15,"Dsus4"]]}
-{"args":[[[2,"Em"],[10,"Am7"],[15,"Dsus4"]]],"fn":"_chord_line","out":"  [ch]Em[/ch]      [ch]Am7[/ch]  [ch]Dsus4[/ch]"}
+{"args":["我love你，baby 再见",[[0,"G"],[6,"Am7"],[10,"Am7"],[16,"Am7"]]],"fn":"_on_words","out":[[0,"G"],[6,"Am7"],[15,"Am7"],[21,"Am7"]]}
+{"args":[[[0,"G"],[6,"Am7"],[15,"Am7"],[21,"Am7"]]],"fn":"_chord_line","out":"[ch]G[/ch]     [ch]Am7[/ch]      [ch]Am7[/ch]   [ch]Am7[/ch]"}
 {"args":["[G]第一[C]行歌词[D]在这里",null],"fn":"_word_start","out":[1,1,1,3,4,4,6,6,8,9,10,10,12,12,14,15,16,17,18]}
-{"args":["[G]第一[C]行歌词[D]在这里",[[2,"E7"],[6,"F#m"],[8,"Em"],[15,"Abm"]]],"fn":"_on_words","out":[[1,"E7"],[8,"F#m"],[12,"Em"],[21,"Abm"]]}
-{"args":[[[1,"E7"],[8,"F#m"],[12,"Em"],[21,"Abm"]]],"fn":"_chord_line","out":" [ch]E7[/ch]     [ch]F#m[/ch] [ch]Em[/ch]       [ch]Abm[/ch]"}
+{"args":["[G]第一[C]行歌词[D]在这里",[[3,"Em"],[9,"Am7"],[11,"Dsus4"]]],"fn":"_on_words","out":[[3,"Em"],[12,"Am7"],[17,"Dsus4"]]}
+{"args":[[[3,"Em"],[12,"Am7"],[17,"Dsus4"]]],"fn":"_chord_line","out":"   [ch]Em[/ch]       [ch]Am7[/ch]  [ch]Dsus4[/ch]"}
 {"args":["[Em]我love[A]你，baby [D]再见",null],"fn":"_word_start","out":[1,1,1,4,4,5,5,5,10,10,10,10,12,12,14,14,14,14,20,20,20,20,22,23,24,25]}
-{"args":["[Em]我love[A]你，baby [D]再见",[[0,"Bb"],[4,"Em"]]],"fn":"_on_words","out":[[1,"Bb"],[4,"Em"]]}
-{"args":[[[1,"Bb"],[4,"Em"]]],"fn":"_chord_line","out":" [ch]Bb[/ch] [ch]Em[/ch]"}
+{"args":["[Em]我love[A]你，baby [D]再见",[[2,"E7"],[6,"F#m"],[8,"Em"],[21,"Abm"]]],"fn":"_on_words","out":[[1,"E7"],[6,"F#m"],[11,"Em"],[23,"Abm"]]}
+{"args":[[[1,"E7"],[6,"F#m"],[11,"Em"],[23,"Abm"]]],"fn":"_chord_line","out":" [ch]E7[/ch]   [ch]F#m[/ch]  [ch]Em[/ch]          [ch]Abm[/ch]"}
 {"args":["[ch]G[/ch]          [ch]D[/ch]   [ch]Em[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,7,7,21,21,21,21,21,21,21,21,24,24,24,27,27,27,27,27,34,34,34,34,34,37,37,37,37,41,41,41,41,44,45]}
-{"args":["[ch]G[/ch]          [ch]D[/ch]   [ch]Em[/ch]",[[7,"Cmaj7"],[33,"D"]]],"fn":"_on_words","out":[[7,"Cmaj7"],[34,"D"]]}
-{"args":[[[7,"Cmaj7"],[34,"D"]]],"fn":"_chord_line","out":"       [ch]Cmaj7[/ch]                      [ch]D[/ch]"}
+{"args":["[ch]G[/ch]          [ch]D[/ch]   [ch]Em[/ch]",[[0,"Bb"],[8,"Em"],[10,"D"],[46,"Em"]]],"fn":"_on_words","out":[[1,"Bb"],[7,"Em"],[21,"D"],[46,"Em"]]}
+{"args":[[[1,"Bb"],[7,"Em"],[21,"D"],[46,"Em"]]],"fn":"_chord_line","out":" [ch]Bb[/ch]    [ch]Em[/ch]            [ch]D[/ch]                        [ch]Em[/ch]"}
 {"args":["Everything you want",null],"fn":"_word_start","out":[0,0,0,0,0,0,11,11,11,11,11,11,11,11,15,15,15,15,15,19,20]}
-{"args":["Everything you want",[[17,"Em"]]],"fn":"_on_words","out":[[15,"Em"]]}
-{"args":[[[15,"Em"]]],"fn":"_chord_line","out":"               [ch]Em[/ch]"}
+{"args":["Everything you want",[[1,"E7"],[5,"C"],[16,"D"],[18,"Cmaj7"]]],"fn":"_on_words","out":[[0,"E7"],[11,"C"],[15,"D"],[17,"Cmaj7"]]}
+{"args":[[[0,"E7"],[11,"C"],[15,"D"],[17,"Cmaj7"]]],"fn":"_chord_line","out":"[ch]E7[/ch]         [ch]C[/ch]   [ch]D[/ch] [ch]Cmaj7[/ch]"}
 {"args":["Oh my love",null],"fn":"_word_start","out":[0,0,3,3,3,6,6,6,6,6,10,11]}
-{"args":["Oh my love",[[9,"Cmaj7"],[11,"Am7"]]],"fn":"_on_words","out":[[6,"Cmaj7"],[12,"Am7"]]}
-{"args":[[[6,"Cmaj7"],[12,"Am7"]]],"fn":"_chord_line","out":"      [ch]Cmaj7[/ch] [ch]Am7[/ch]"}
+{"args":["Oh my love",[[4,"C/E"],[7,"Dsus4"],[10,"Dsus4"]]],"fn":"_on_words","out":[[3,"C/E"],[7,"Dsus4"],[13,"Dsus4"]]}
+{"args":[[[3,"C/E"],[7,"Dsus4"],[13,"Dsus4"]]],"fn":"_chord_line","out":"   [ch]C/E[/ch] [ch]Dsus4[/ch] [ch]Dsus4[/ch]"}
 {"args":["Hi there",null],"fn":"_word_start","out":[0,0,3,3,3,3,3,3,8,9]}
-{"args":["Hi there",[[4,"Abm"],[9,"Am7"],[9,"C/E"],[10,"C/E"]]],"fn":"_on_words","out":[[3,"Abm"],[9,"Am7"],[13,"C/E"],[17,"C/E"]]}
-{"args":[[[3,"Abm"],[9,"Am7"],[13,"C/E"],[17,"C/E"]]],"fn":"_chord_line","out":"   [ch]Abm[/ch]   [ch]Am7[/ch] [ch]C/E[/ch] [ch]C/E[/ch]"}
+{"args":["Hi there",[[1,"Em"],[3,"G"],[4,"Bb"]]],"fn":"_on_words","out":[[0,"Em"],[3,"G"],[5,"Bb"]]}
+{"args":[[[0,"Em"],[3,"G"],[5,"Bb"]]],"fn":"_chord_line","out":"[ch]Em[/ch] [ch]G[/ch] [ch]Bb[/ch]"}
 {"args":["¿Dónde estás?",null],"fn":"_word_start","out":[1,1,1,1,1,7,7,7,7,7,7,7,7,13,14]}
-{"args":["¿Dónde estás?",[[5,"C"]]],"fn":"_on_words","out":[[7,"C"]]}
-{"args":[[[7,"C"]]],"fn":"_chord_line","out":"       [ch]C[/ch]"}
+{"args":["¿Dónde estás?",[[1,"Bb"],[4,"Abm"],[5,"C"],[9,"G"],[15,"Am7"]]],"fn":"_on_words","out":[[1,"Bb"],[7,"Abm"],[11,"C"],[13,"G"],[15,"Am7"]]}
+{"args":[[[1,"Bb"],[7,"Abm"],[11,"C"],[13,"G"],[15,"Am7"]]],"fn":"_chord_line","out":" [ch]Bb[/ch]    [ch]Abm[/ch] [ch]C[/ch] [ch]G[/ch] [ch]Am7[/ch]"}
 {"args":["(oh) yeah",null],"fn":"_word_start","out":[1,1,1,1,5,5,5,5,5,9,10]}
-{"args":["(oh) yeah",[[11,"Am7"]]],"fn":"_on_words","out":[[11,"Am7"]]}
-{"args":[[[11,"Am7"]]],"fn":"_chord_line","out":"           [ch]Am7[/ch]"}
+{"args":["(oh) yeah",[[2,"Bb"],[2,"F#m"],[8,"Dsus4"],[8,"Dsus4"]]],"fn":"_on_words","out":[[1,"Bb"],[5,"F#m"],[9,"Dsus4"],[15,"Dsus4"]]}
+{"args":[[[1,"Bb"],[5,"F#m"],[9,"Dsus4"],[15,"Dsus4"]]],"fn":"_chord_line","out":" [ch]Bb[/ch]  [ch]F#m[/ch] [ch]Dsus4[/ch] [ch]Dsus4[/ch]"}
 {"args":["“Hey,” she said",null],"fn":"_word_start","out":[1,1,1,1,1,7,7,7,7,7,11,11,11,11,11,15,16]}
-{"args":["“Hey,” she said",[[1,"Bb"],[9,"G"],[15,"Am7"],[16,"C/E"]]],"fn":"_on_words","out":[[1,"Bb"],[7,"G"],[15,"Am7"],[19,"C/E"]]}
-{"args":[[[1,"Bb"],[7,"G"],[15,"Am7"],[19,"C/E"]]],"fn":"_chord_line","out":" [ch]Bb[/ch]    [ch]G[/ch]       [ch]Am7[/ch] [ch]C/E[/ch]"}
+{"args":["“Hey,” she said",[[3,"Am7"],[8,"Am7"],[17,"Bb"]]],"fn":"_on_words","out":[[1,"Am7"],[7,"Am7"],[17,"Bb"]]}
+{"args":[[[1,"Am7"],[7,"Am7"],[17,"Bb"]]],"fn":"_chord_line","out":" [ch]Am7[/ch]   [ch]Am7[/ch]       [ch]Bb[/ch]"}
 {"args":[" [ch]G[/ch]",null],"fn":"_word_start","out":[2,2,2,2,5,5,5,8,8,8,8,11,12]}
-{"args":[" [ch]G[/ch]",[[11,"Em"],[13,"C"]]],"fn":"_on_words","out":[[11,"Em"],[14,"C"]]}
-{"args":[[[11,"Em"],[14,"C"]]],"fn":"_chord_line","out":"           [ch]Em[/ch] [ch]C[/ch]"}
+{"args":[" [ch]G[/ch]",[[3,"Cmaj7"],[5,"Am7"],[6,"Bb"],[10,"Bb"]]],"fn":"_on_words","out":[[2,"Cmaj7"],[8,"Am7"],[12,"Bb"],[15,"Bb"]]}
+{"args":[[[2,"Cmaj7"],[8,"Am7"],[12,"Bb"],[15,"Bb"]]],"fn":"_chord_line","out":"  [ch]Cmaj7[/ch] [ch]Am7[/ch] [ch]Bb[/ch] [ch]Bb[/ch]"}
 {"args":["can't stop",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,10,11]}
-{"args":["can't stop",[[2,"Bb"],[2,"F#m"],[8,"Dsus4"],[8,"Dsus4"]]],"fn":"_on_words","out":[[0,"Bb"],[6,"F#m"],[10,"Dsus4"],[16,"Dsus4"]]}
-{"args":[[[0,"Bb"],[6,"F#m"],[10,"Dsus4"],[16,"Dsus4"]]],"fn":"_chord_line","out":"[ch]Bb[/ch]    [ch]F#m[/ch] [ch]Dsus4[/ch] [ch]Dsus4[/ch]"}
+{"args":["can't stop",[[7,"G"],[11,"Em"]]],"fn":"_on_words","out":[[6,"G"],[11,"Em"]]}
+{"args":[[[6,"G"],[11,"Em"]]],"fn":"_chord_line","out":"      [ch]G[/ch]    [ch]Em[/ch]"}
 {"args":["can’t stop",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,10,11]}
-{"args":["can’t stop",[[1,"Am7"],[4,"Am7"],[8,"Bb"]]],"fn":"_on_words","out":[[0,"Am7"],[6,"Am7"],[10,"Bb"]]}
-{"args":[[[0,"Am7"],[6,"Am7"],[10,"Bb"]]],"fn":"_chord_line","out":"[ch]Am7[/ch]   [ch]Am7[/ch] [ch]Bb[/ch]"}
+{"args":["can’t stop",[[6,"C"],[8,"Em"]]],"fn":"_on_words","out":[[6,"C"],[8,"Em"]]}
+{"args":[[[6,"C"],[8,"Em"]]],"fn":"_chord_line","out":"      [ch]C[/ch] [ch]Em[/ch]"}
 {"args":["l'amour toujours",null],"fn":"_word_start","out":[0,0,0,0,0,8,8,8,8,8,8,8,8,8,8,8,16,17]}
-{"args":["l'amour toujours",[[10,"Am7"],[12,"C"],[13,"Bb"],[14,"Em"]]],"fn":"_on_words","out":[[8,"Am7"],[12,"C"],[14,"Bb"],[17,"Em"]]}
-{"args":[[[8,"Am7"],[12,"C"],[14,"Bb"],[17,"Em"]]],"fn":"_chord_line","out":"        [ch]Am7[/ch] [ch]C[/ch] [ch]Bb[/ch] [ch]Em[/ch]"}
+{"args":["l'amour toujours",[[0,"G"]]],"fn":"_on_words","out":[[0,"G"]]}
+{"args":[[[0,"G"]]],"fn":"_chord_line","out":"[ch]G[/ch]"}
 {"args":["'cause I said so",null],"fn":"_word_start","out":[1,1,1,1,1,7,7,7,7,9,9,9,14,14,14,14,16,17]}
-{"args":["'cause I said so",[[0,"Abm"],[5,"Abm"],[7,"Bb"],[7,"E7"]]],"fn":"_on_words","out":[[1,"Abm"],[7,"Abm"],[14,"Bb"],[17,"E7"]]}
-{"args":[[[1,"Abm"],[7,"Abm"],[14,"Bb"],[17,"E7"]]],"fn":"_chord_line","out":" [ch]Abm[/ch]   [ch]Abm[/ch]    [ch]Bb[/ch] [ch]E7[/ch]"}
+{"args":["'cause I said so",[[2,"D"],[11,"C"],[16,"G"],[18,"Am7"]]],"fn":"_on_words","out":[[1,"D"],[9,"C"],[16,"G"],[18,"Am7"]]}
+{"args":[[[1,"D"],[9,"C"],[16,"G"],[18,"Am7"]]],"fn":"_chord_line","out":" [ch]D[/ch]       [ch]C[/ch]      [ch]G[/ch] [ch]Am7[/ch]"}
 {"args":["ラーメン",null],"fn":"_word_start","out":[0,0,2,3,4,5]}
-{"args":["ラーメン",[[0,"Bb"],[0,"G"]]],"fn":"_on_words","out":[[0,"Bb"],[4,"G"]]}
-{"args":[[[0,"Bb"],[4,"G"]]],"fn":"_chord_line","out":"[ch]Bb[/ch]  [ch]G[/ch]"}
+{"args":["ラーメン",[[0,"C/E"],[2,"C/E"]]],"fn":"_on_words","out":[[0,"C/E"],[4,"C/E"]]}
+{"args":[[[0,"C/E"],[4,"C/E"]]],"fn":"_chord_line","out":"[ch]C/E[/ch] [ch]C/E[/ch]"}
 {"args":["君の名は",null],"fn":"_word_start","out":[0,1,2,3,4,5]}
-{"args":["君の名は",[[0,"D"],[1,"C/E"],[4,"G"]]],"fn":"_on_words","out":[[0,"D"],[2,"C/E"],[8,"G"]]}
-{"args":[[[0,"D"],[2,"C/E"],[8,"G"]]],"fn":"_chord_line","out":"[ch]D[/ch] [ch]C/E[/ch]   [ch]G[/ch]"}
+{"args":["君の名は",[[0,"Em"],[3,"C/E"]]],"fn":"_on_words","out":[[0,"Em"],[6,"C/E"]]}
+{"args":[[[0,"Em"],[6,"C/E"]]],"fn":"_chord_line","out":"[ch]Em[/ch]    [ch]C/E[/ch]"}
 {"args":["사랑해요 너를",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,7,8]}
-{"args":["사랑해요 너를",[[0,"C/E"],[2,"Cmaj7"],[2,"D"],[4,"C"],[4,"C/E"]]],"fn":"_on_words","out":[[0,"C/E"],[9,"Cmaj7"],[15,"D"],[17,"C"],[19,"C/E"]]}
-{"args":[[[0,"C/E"],[9,"Cmaj7"],[15,"D"],[17,"C"],[19,"C/E"]]],"fn":"_chord_line","out":"[ch]C/E[/ch]      [ch]Cmaj7[/ch] [ch]D[/ch] [ch]C[/ch] [ch]C/E[/ch]"}
+{"args":["사랑해요 너를",[[2,"E7"],[5,"F#m"]]],"fn":"_on_words","out":[[0,"E7"],[9,"F#m"]]}
+{"args":[[[0,"E7"],[9,"F#m"]]],"fn":"_chord_line","out":"[ch]E7[/ch]       [ch]F#m[/ch]"}
 {"args":["[G]mi corazón [D]está aquí",null],"fn":"_word_start","out":[1,1,1,3,3,6,6,6,6,6,6,15,15,15,15,15,15,17,17,17,22,22,22,22,22,22,26,27]}
-{"args":["[G]mi corazón [D]está aquí",[[4,"E7"],[10,"F#m"]]],"fn":"_on_words","out":[[3,"E7"],[6,"F#m"]]}
-{"args":[[[3,"E7"],[6,"F#m"]]],"fn":"_chord_line","out":"   [ch]E7[/ch] [ch]F#m[/ch]"}
+{"args":["[G]mi corazón [D]está aquí",[[14,"Em"],[24,"Dsus4"]]],"fn":"_on_words","out":[[15,"Em"],[22,"Dsus4"]]}
+{"args":[[[15,"Em"],[22,"Dsus4"]]],"fn":"_chord_line","out":"               [ch]Em[/ch]     [ch]Dsus4[/ch]"}
 {"args":["| [ch]G[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,9,9,9,9,9,9,14,15]}
-{"args":["| [ch]G[/ch] |",[[13,"Bb"],[14,"Em"]]],"fn":"_on_words","out":[[9,"Bb"],[14,"Em"]]}
-{"args":[[[9,"Bb"],[14,"Em"]]],"fn":"_chord_line","out":"         [ch]Bb[/ch]   [ch]Em[/ch]"}
+{"args":["| [ch]G[/ch] |",[[2,"C"],[5,"G"],[12,"C/E"],[13,"E7"]]],"fn":"_on_words","out":[[3,"C"],[6,"G"],[9,"C/E"],[13,"E7"]]}
+{"args":[[[3,"C"],[6,"G"],[9,"C/E"],[13,"E7"]]],"fn":"_chord_line","out":"   [ch]C[/ch]  [ch]G[/ch]  [ch]C/E[/ch] [ch]E7[/ch]"}
 {"args":["La la",null],"fn":"_word_start","out":[0,0,3,3,3,5,6]}
-{"args":["La la",[[1,"C"],[2,"C/E"],[2,"G"],[4,"Em"],[6,"C/E"]]],"fn":"_on_words","out":[[0,"C"],[3,"C/E"],[7,"G"],[9,"Em"],[12,"C/E"]]}
-{"args":[[[0,"C"],[3,"C/E"],[7,"G"],[9,"Em"],[12,"C/E"]]],"fn":"_chord_line","out":"[ch]C[/ch]  [ch]C/E[/ch] [ch]G[/ch] [ch]Em[/ch] [ch]C/E[/ch]"}
+{"args":["La la",[[3,"Cmaj7"],[4,"Em"]]],"fn":"_on_words","out":[[3,"Cmaj7"],[9,"Em"]]}
+{"args":[[[3,"Cmaj7"],[9,"Em"]]],"fn":"_chord_line","out":"   [ch]Cmaj7[/ch] [ch]Em[/ch]"}
 {"args":["Gap Song",null],"fn":"_word_start","out":[0,0,0,4,4,4,4,4,8,9]}
-{"args":["Gap Song",[[1,"F#m"],[7,"Em"]]],"fn":"_on_words","out":[[0,"F#m"],[4,"Em"]]}
-{"args":[[[0,"F#m"],[4,"Em"]]],"fn":"_chord_line","out":"[ch]F#m[/ch] [ch]Em[/ch]"}
+{"args":["Gap Song",[[1,"F#m"],[2,"Abm"]]],"fn":"_on_words","out":[[0,"F#m"],[4,"Abm"]]}
+{"args":[[[0,"F#m"],[4,"Abm"]]],"fn":"_chord_line","out":"[ch]F#m[/ch] [ch]Abm[/ch]"}
 {"args":["Line one of the verse",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,9,9,9,12,12,12,12,16,16,16,16,16,16,21,22]}
-{"args":["Line one of the verse",[[2,"D"],[22,"Dsus4"]]],"fn":"_on_words","out":[[0,"D"],[22,"Dsus4"]]}
-{"args":[[[0,"D"],[22,"Dsus4"]]],"fn":"_chord_line","out":"[ch]D[/ch]                     [ch]Dsus4[/ch]"}
+{"args":["Line one of the verse",[[1,"G"],[2,"D"],[8,"Cmaj7"],[14,"Dsus4"],[20,"Am7"]]],"fn":"_on_words","out":[[0,"G"],[5,"D"],[9,"Cmaj7"],[16,"Dsus4"],[22,"Am7"]]}
+{"args":[[[0,"G"],[5,"D"],[9,"Cmaj7"],[16,"Dsus4"],[22,"Am7"]]],"fn":"_chord_line","out":"[ch]G[/ch]    [ch]D[/ch]   [ch]Cmaj7[/ch]  [ch]Dsus4[/ch] [ch]Am7[/ch]"}
 {"args":["Line two of the verse",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,9,9,9,12,12,12,12,16,16,16,16,16,16,21,22]}
-{"args":["Line two of the verse",[[1,"C/E"],[9,"Am7"],[15,"D"],[19,"G"]]],"fn":"_on_words","out":[[0,"C/E"],[9,"Am7"],[16,"D"],[18,"G"]]}
-{"args":[[[0,"C/E"],[9,"Am7"],[16,"D"],[18,"G"]]],"fn":"_chord_line","out":"[ch]C/E[/ch]      [ch]Am7[/ch]    [ch]D[/ch] [ch]G[/ch]"}
+{"args":["Line two of the verse",[[12,"Am7"]]],"fn":"_on_words","out":[[12,"Am7"]]}
+{"args":[[[12,"Am7"]]],"fn":"_chord_line","out":"            [ch]Am7[/ch]"}
 {"args":["Line three of the verse",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,11,11,11,11,14,14,14,14,18,18,18,18,18,18,23,24]}
-{"args":["Line three of the verse",[[6,"C/E"],[8,"Dsus4"],[9,"F#m"],[10,"Bb"]]],"fn":"_on_words","out":[[5,"C/E"],[11,"Dsus4"],[18,"F#m"],[22,"Bb"]]}
-{"args":[[[5,"C/E"],[11,"Dsus4"],[18,"F#m"],[22,"Bb"]]],"fn":"_chord_line","out":"     [ch]C/E[/ch]   [ch]Dsus4[/ch]  [ch]F#m[/ch] [ch]Bb[/ch]"}
+{"args":["Line three of the verse",[[6,"C/E"],[9,"F#m"],[10,"Bb"],[20,"Cmaj7"],[21,"C/E"]]],"fn":"_on_words","out":[[5,"C/E"],[11,"F#m"],[18,"Bb"],[21,"Cmaj7"],[27,"C/E"]]}
+{"args":[[[5,"C/E"],[11,"F#m"],[18,"Bb"],[21,"Cmaj7"],[27,"C/E"]]],"fn":"_chord_line","out":"     [ch]C/E[/ch]   [ch]F#m[/ch]    [ch]Bb[/ch] [ch]Cmaj7[/ch] [ch]C/E[/ch]"}
 {"args":["Line four of the verse",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,10,10,10,10,13,13,13,13,17,17,17,17,17,17,22,23]}
-{"args":["Line four of the verse",[[3,"Bb"],[4,"Am7"],[18,"C"],[21,"C/E"]]],"fn":"_on_words","out":[[5,"Bb"],[10,"Am7"],[17,"C"],[19,"C/E"]]}
-{"args":[[[5,"Bb"],[10,"Am7"],[17,"C"],[19,"C/E"]]],"fn":"_chord_line","out":"     [ch]Bb[/ch]   [ch]Am7[/ch]    [ch]C[/ch] [ch]C/E[/ch]"}
+{"args":["Line four of the verse",[[12,"Em"]]],"fn":"_on_words","out":[[13,"Em"]]}
 {"args":["Back to singing again",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,8,8,8,8,8,8,16,16,16,16,16,16,16,16,21,22]}
-{"args":["Back to singing again",[[7,"Am7"],[21,"Abm"],[21,"Bb"],[22,"Abm"]]],"fn":"_on_words","out":[[8,"Am7"],[21,"Abm"],[25,"Bb"],[28,"Abm"]]}
-{"args":[[[8,"Am7"],[21,"Abm"],[25,"Bb"],[28,"Abm"]]],"fn":"_chord_line","out":"        [ch]Am7[/ch]          [ch]Abm[/ch] [ch]Bb[/ch] [ch]Abm[/ch]"}
+{"args":["Back to singing again",[[15,"Abm"],[18,"C"],[23,"C/E"]]],"fn":"_on_words","out":[[16,"Abm"],[20,"C"],[23,"C/E"]]}
+{"args":[[[16,"Abm"],[20,"C"],[23,"C/E"]]],"fn":"_chord_line","out":"                [ch]Abm[/ch] [ch]C[/ch]  [ch]C/E[/ch]"}
 {"args":["And the very last line",null],"fn":"_word_start","out":[0,0,0,4,4,4,4,8,8,8,8,13,13,13,13,13,18,18,18,18,18,18,22,23]}
-{"args":["And the very last line",[[0,"Cmaj7"],[1,"Am7"],[10,"Abm"],[13,"Am7"]]],"fn":"_on_words","out":[[0,"Cmaj7"],[8,"Am7"],[13,"Abm"],[18,"Am7"]]}
-{"args":[[[0,"Cmaj7"],[8,"Am7"],[13,"Abm"],[18,"Am7"]]],"fn":"_chord_line","out":"[ch]Cmaj7[/ch]   [ch]Am7[/ch]  [ch]Abm[/ch]  [ch]Am7[/ch]"}
+{"args":["And the very last line",[[9,"C/E"],[12,"Bb"]]],"fn":"_on_words","out":[[8,"C/E"],[13,"Bb"]]}
+{"args":[[[8,"C/E"],[13,"Bb"]]],"fn":"_chord_line","out":"        [ch]C/E[/ch]  [ch]Bb[/ch]"}
 {"args":["| [ch]G[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]D[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,9,9,9,9,9,16,16,16,16,16,19,19,19,22,22,22,22,22,29,29,29,29,29,32,32,32,35,35,35,35,35,42,42,42,42,42,45,45,45,48,48,48,48,48,48,53,54]}
-{"args":["| [ch]G[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]D[/ch] |",[[5,"G"],[9,"G"],[38,"D"],[44,"Abm"]]],"fn":"_on_words","out":[[6,"G"],[9,"G"],[35,"D"],[45,"Abm"]]}
-{"args":[[[6,"G"],[9,"G"],[35,"D"],[45,"Abm"]]],"fn":"_chord_line","out":"      [ch]G[/ch]  [ch]G[/ch]                         [ch]D[/ch]         [ch]Abm[/ch]"}
+{"args":["| [ch]G[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]D[/ch] |",[[52,"Cmaj7"]]],"fn":"_on_words","out":[[48,"Cmaj7"]]}
+{"args":[[[48,"Cmaj7"]]],"fn":"_chord_line","out":"                                                [ch]Cmaj7[/ch]"}
 {"args":["[ch]D[/ch]       [ch]G[/ch]",null],"fn":"_word_start","out":[1,1,1,4,4,4,7,7,7,7,7,7,7,18,18,18,18,18,18,18,21,21,21,24,24,24,24,27,28]}
-{"args":["[ch]D[/ch]       [ch]G[/ch]",[[1,"Em"],[11,"Em"],[22,"C/E"],[25,"Em"],[29,"C/E"]]],"fn":"_on_words","out":[[1,"Em"],[7,"Em"],[21,"C/E"],[25,"Em"],[29,"C/E"]]}
-{"args":[[[1,"Em"],[7,"Em"],[21,"C/E"],[25,"Em"],[29,"C/E"]]],"fn":"_chord_line","out":" [ch]Em[/ch]    [ch]Em[/ch]            [ch]C/E[/ch] [ch]Em[/ch]  [ch]C/E[/ch]"}
+{"args":["[ch]D[/ch]       [ch]G[/ch]",[[8,"Bb"]]],"fn":"_on_words","out":[[7,"Bb"]]}
+{"args":[[[7,"Bb"]]],"fn":"_chord_line","out":"       [ch]Bb[/ch]"}
 {"args":["Line one",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,8,9]}
-{"args":["Line one",[[0,"Dsus4"],[8,"Bb"],[8,"G"],[10,"Dsus4"]]],"fn":"_on_words","out":[[0,"Dsus4"],[8,"Bb"],[11,"G"],[13,"Dsus4"]]}
-{"args":[[[0,"Dsus4"],[8,"Bb"],[11,"G"],[13,"Dsus4"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch]   [ch]Bb[/ch] [ch]G[/ch] [ch]Dsus4[/ch]"}
+{"args":["Line one",[[0,"Dsus4"],[5,"Abm"],[7,"D"]]],"fn":"_on_words","out":[[0,"Dsus4"],[6,"Abm"],[10,"D"]]}
+{"args":[[[0,"Dsus4"],[6,"Abm"],[10,"D"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch] [ch]Abm[/ch] [ch]D[/ch]"}
 {"args":["Line two",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,8,9]}
-{"args":["Line two",[[4,"G"],[8,"Abm"]]],"fn":"_on_words","out":[[5,"G"],[8,"Abm"]]}
-{"args":[[[5,"G"],[8,"Abm"]]],"fn":"_chord_line","out":"     [ch]G[/ch]  [ch]Abm[/ch]"}
+{"args":["Line two",[[2,"G"]]],"fn":"_on_words","out":[[0,"G"]]}
 {"args":["Line three",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,5,10,11]}
-{"args":["Line three",[[5,"Em"],[6,"C"]]],"fn":"_on_words","out":[[5,"Em"],[8,"C"]]}
-{"args":[[[5,"Em"],[8,"C"]]],"fn":"_chord_line","out":"     [ch]Em[/ch] [ch]C[/ch]"}
+{"args":["Line three",[[0,"Em"],[5,"Em"],[10,"Abm"],[10,"Cmaj7"],[10,"Em"]]],"fn":"_on_words","out":[[0,"Em"],[5,"Em"],[10,"Abm"],[14,"Cmaj7"],[20,"Em"]]}
+{"args":[[[0,"Em"],[5,"Em"],[10,"Abm"],[14,"Cmaj7"],[20,"Em"]]],"fn":"_chord_line","out":"[ch]Em[/ch]   [ch]Em[/ch]   [ch]Abm[/ch] [ch]Cmaj7[/ch] [ch]Em[/ch]"}
 {"args":["Line four",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,9,10]}
-{"args":["Line four",[[11,"F#m"]]],"fn":"_on_words","out":[[11,"F#m"]]}
-{"args":[[[11,"F#m"]]],"fn":"_chord_line","out":"           [ch]F#m[/ch]"}
+{"args":["Line four",[[0,"G"],[6,"C/E"],[8,"Abm"],[9,"C"],[9,"E7"]]],"fn":"_on_words","out":[[0,"G"],[5,"C/E"],[9,"Abm"],[13,"C"],[15,"E7"]]}
+{"args":[[[0,"G"],[5,"C/E"],[9,"Abm"],[13,"C"],[15,"E7"]]],"fn":"_chord_line","out":"[ch]G[/ch]    [ch]C/E[/ch] [ch]Abm[/ch] [ch]C[/ch] [ch]E7[/ch]"}
 {"args":["| [ch]Em[/ch] | [ch]Em[/ch] | [ch]C[/ch] | [ch]C[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,6,10,10,10,10,10,17,17,17,17,17,20,20,20,20,24,24,24,24,24,31,31,31,31,31,34,34,34,37,37,37,37,37,44,44,44,44,44,47,47,47,50,50,50,50,50,50,55,56]}
-{"args":["| [ch]Em[/ch] | [ch]Em[/ch] | [ch]C[/ch] | [ch]C[/ch] |",[[5,"Em"],[11,"E7"],[32,"Dsus4"],[46,"D"]]],"fn":"_on_words","out":[[6,"Em"],[10,"E7"],[31,"Dsus4"],[47,"D"]]}
-{"args":[[[6,"Em"],[10,"E7"],[31,"Dsus4"],[47,"D"]]],"fn":"_chord_line","out":"      [ch]Em[/ch]  [ch]E7[/ch]                   [ch]Dsus4[/ch]           [ch]D[/ch]"}
+{"args":["| [ch]Em[/ch] | [ch]Em[/ch] | [ch]C[/ch] | [ch]C[/ch] |",[[1,"Em"],[22,"Em"],[57,"Bb"]]],"fn":"_on_words","out":[[3,"Em"],[20,"Em"],[57,"Bb"]]}
+{"args":[[[3,"Em"],[20,"Em"],[57,"Bb"]]],"fn":"_chord_line","out":"   [ch]Em[/ch]               [ch]Em[/ch]                                   [ch]Bb[/ch]"}
 {"args":["| [ch]C[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,9,9,9,9,9,9,14,15]}
-{"args":["| [ch]C[/ch] |",[[0,"Em"],[2,"F#m"],[9,"C"],[11,"E7"]]],"fn":"_on_words","out":[[3,"Em"],[6,"F#m"],[10,"C"],[12,"E7"]]}
-{"args":[[[3,"Em"],[6,"F#m"],[10,"C"],[12,"E7"]]],"fn":"_chord_line","out":"   [ch]Em[/ch] [ch]F#m[/ch] [ch]C[/ch] [ch]E7[/ch]"}
+{"args":["| [ch]C[/ch] |",[[3,"Abm"],[10,"Cmaj7"]]],"fn":"_on_words","out":[[3,"Abm"],[9,"Cmaj7"]]}
+{"args":[[[3,"Abm"],[9,"Cmaj7"]]],"fn":"_chord_line","out":"   [ch]Abm[/ch]   [ch]Cmaj7[/ch]"}
 {"args":["| [ch]Am[/ch] | [ch]Am[/ch] | [ch]F[/ch] | [ch]F[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,6,10,10,10,10,10,17,17,17,17,17,20,20,20,20,24,24,24,24,24,31,31,31,31,31,34,34,34,37,37,37,37,37,44,44,44,44,44,47,47,47,50,50,50,50,50,50,55,56]}
-{"args":["| [ch]Am[/ch] | [ch]Am[/ch] | [ch]F[/ch] | [ch]F[/ch] |",[[5,"Am7"],[26,"C"],[30,"Dsus4"],[48,"Em"],[49,"G"]]],"fn":"_on_words","out":[[6,"Am7"],[24,"C"],[31,"Dsus4"],[47,"Em"],[50,"G"]]}
-{"args":[[[6,"Am7"],[24,"C"],[31,"Dsus4"],[47,"Em"],[50,"G"]]],"fn":"_chord_line","out":"      [ch]Am7[/ch]               [ch]C[/ch]      [ch]Dsus4[/ch]           [ch]Em[/ch] [ch]G[/ch]"}
+{"args":["| [ch]Am[/ch] | [ch]Am[/ch] | [ch]F[/ch] | [ch]F[/ch] |",[[32,"Dsus4"]]],"fn":"_on_words","out":[[31,"Dsus4"]]}
+{"args":[[[31,"Dsus4"]]],"fn":"_chord_line","out":"                               [ch]Dsus4[/ch]"}
 {"args":["| [ch]G[/ch] | [ch]D[/ch] | [ch]Em[/ch] | [ch]C[/ch] | x3",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,9,9,9,9,9,16,16,16,16,16,19,19,19,22,22,22,22,22,29,29,29,29,29,32,32,32,32,36,36,36,36,36,43,43,43,43,43,46,46,46,49,49,49,49,49,55,55,55,55,57,58]}
-{"args":["| [ch]G[/ch] | [ch]D[/ch] | [ch]Em[/ch] | [ch]C[/ch] | x3",[[45,"Am7"]]],"fn":"_on_words","out":[[46,"Am7"]]}
-{"args":[[[46,"Am7"]]],"fn":"_chord_line","out":"                                              [ch]Am7[/ch]"}
+{"args":["| [ch]G[/ch] | [ch]D[/ch] | [ch]Em[/ch] | [ch]C[/ch] | x3",[[5,"Em"],[57,"E7"]]],"fn":"_on_words","out":[[6,"Em"],[57,"E7"]]}
+{"args":[[[6,"Em"],[57,"E7"]]],"fn":"_chord_line","out":"      [ch]Em[/ch]                                                 [ch]E7[/ch]"}
 {"args":["| [ch]Am[/ch] | [ch]F[/ch] | [ch]C[/ch] | [ch]G[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,6,10,10,10,10,10,17,17,17,17,17,20,20,20,23,23,23,23,23,30,30,30,30,30,33,33,33,36,36,36,36,36,43,43,43,43,43,46,46,46,49,49,49,49,49,49,54,55]}
-{"args":["| [ch]Am[/ch] | [ch]F[/ch] | [ch]C[/ch] | [ch]G[/ch] |",[[56,"E7"]]],"fn":"_on_words","out":[[56,"E7"]]}
-{"args":[[[56,"E7"]]],"fn":"_chord_line","out":"                                                        [ch]E7[/ch]"}
+{"args":["| [ch]Am[/ch] | [ch]F[/ch] | [ch]C[/ch] | [ch]G[/ch] |",[[0,"Em"],[19,"C"],[37,"D"],[51,"C/E"]]],"fn":"_on_words","out":[[3,"Em"],[20,"C"],[36,"D"],[49,"C/E"]]}
+{"args":[[[3,"Em"],[20,"C"],[36,"D"],[49,"C/E"]]],"fn":"_chord_line","out":"   [ch]Em[/ch]               [ch]C[/ch]               [ch]D[/ch]            [ch]C/E[/ch]"}
 {"args":["| [ch]C[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]G[/ch] |",null],"fn":"_word_start","out":[3,3,3,3,3,6,6,6,9,9,9,9,9,16,16,16,16,16,19,19,19,22,22,22,22,22,29,29,29,29,29,32,32,32,35,35,35,35,35,42,42,42,42,42,45,45,45,48,48,48,48,48,48,53,54]}
-{"args":["| [ch]C[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]G[/ch] |",[[27,"C/E"]]],"fn":"_on_words","out":[[29,"C/E"]]}
-{"args":[[[29,"C/E"]]],"fn":"_chord_line","out":"                             [ch]C/E[/ch]"}
+{"args":["| [ch]C[/ch] | [ch]G[/ch] | [ch]D[/ch] | [ch]G[/ch] |",[[22,"E7"],[36,"G"],[48,"Em"]]],"fn":"_on_words","out":[[22,"E7"],[35,"G"],[48,"Em"]]}
+{"args":[[[22,"E7"],[35,"G"],[48,"Em"]]],"fn":"_chord_line","out":"                      [ch]E7[/ch]           [ch]G[/ch]            [ch]Em[/ch]"}
 {"args":["Vikingos veganos",null],"fn":"_word_start","out":[0,0,0,0,0,9,9,9,9,9,9,9,9,9,9,9,16,17]}
-{"args":["Vikingos veganos",[[1,"D"],[3,"Cmaj7"],[6,"Am7"],[7,"Em"],[17,"E7"]]],"fn":"_on_words","out":[[0,"D"],[9,"Cmaj7"],[15,"Am7"],[19,"Em"],[22,"E7"]]}
-{"args":[[[0,"D"],[9,"Cmaj7"],[15,"Am7"],[19,"Em"],[22,"E7"]]],"fn":"_chord_line","out":"[ch]D[/ch]        [ch]Cmaj7[/ch] [ch]Am7[/ch] [ch]Em[/ch] [ch]E7[/ch]"}
+{"args":["Vikingos veganos",[[2,"Am7"],[3,"Abm"],[8,"C/E"],[13,"C"]]],"fn":"_on_words","out":[[0,"Am7"],[9,"Abm"],[13,"C/E"],[17,"C"]]}
+{"args":[[[0,"Am7"],[9,"Abm"],[13,"C/E"],[17,"C"]]],"fn":"_chord_line","out":"[ch]Am7[/ch]      [ch]Abm[/ch] [ch]C/E[/ch] [ch]C[/ch]"}
 {"args":["Nick Cani",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,9,10]}
-{"args":["Nick Cani",[[3,"Am7"]]],"fn":"_on_words","out":[[5,"Am7"]]}
-{"args":[[[5,"Am7"]]],"fn":"_chord_line","out":"     [ch]Am7[/ch]"}
+{"args":["Nick Cani",[[8,"D"]]],"fn":"_on_words","out":[[5,"D"]]}
+{"args":[[[5,"D"]]],"fn":"_chord_line","out":"     [ch]D[/ch]"}
 {"args":["auto-generated, unverified",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,5,5,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,26,27]}
-{"args":["auto-generated, unverified",[[0,"Cmaj7"],[16,"Bb"],[17,"Am7"]]],"fn":"_on_words","out":[[0,"Cmaj7"],[16,"Bb"],[19,"Am7"]]}
-{"args":[[[0,"Cmaj7"],[16,"Bb"],[19,"Am7"]]],"fn":"_chord_line","out":"[ch]Cmaj7[/ch]           [ch]Bb[/ch] [ch]Am7[/ch]"}
+{"args":["auto-generated, unverified",[[7,"Em"],[17,"E7"],[19,"C"],[20,"E7"]]],"fn":"_on_words","out":[[5,"Em"],[16,"E7"],[19,"C"],[21,"E7"]]}
+{"args":[[[5,"Em"],[16,"E7"],[19,"C"],[21,"E7"]]],"fn":"_chord_line","out":"     [ch]Em[/ch]         [ch]E7[/ch] [ch]C[/ch] [ch]E7[/ch]"}
 {"args":["Nick Cani - Vikingos veganos",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,12,12,12,12,12,12,12,12,21,21,21,21,21,21,21,21,21,21,21,28,29]}
-{"args":["Nick Cani - Vikingos veganos",[[10,"Abm"],[10,"Cmaj7"],[16,"E7"],[29,"G"]]],"fn":"_on_words","out":[[12,"Abm"],[21,"Cmaj7"],[27,"E7"],[30,"G"]]}
-{"args":[[[12,"Abm"],[21,"Cmaj7"],[27,"E7"],[30,"G"]]],"fn":"_chord_line","out":"            [ch]Abm[/ch]      [ch]Cmaj7[/ch] [ch]E7[/ch] [ch]G[/ch]"}
+{"args":["Nick Cani - Vikingos veganos",[[1,"C"],[1,"D"],[3,"Cmaj7"]]],"fn":"_on_words","out":[[0,"C"],[5,"D"],[12,"Cmaj7"]]}
+{"args":[[[0,"C"],[5,"D"],[12,"Cmaj7"]]],"fn":"_chord_line","out":"[ch]C[/ch]    [ch]D[/ch]      [ch]Cmaj7[/ch]"}
 {"args":["Radiohead - Topic",null],"fn":"_word_start","out":[0,0,0,0,0,0,0,12,12,12,12,12,12,12,12,12,12,17,18]}
-{"args":["Radiohead - Topic",[[1,"D"],[2,"Em"],[7,"Dsus4"],[13,"Em"]]],"fn":"_on_words","out":[[0,"D"],[12,"Em"],[15,"Dsus4"],[21,"Em"]]}
-{"args":[[[0,"D"],[12,"Em"],[15,"Dsus4"],[21,"Em"]]],"fn":"_chord_line","out":"[ch]D[/ch]           [ch]Em[/ch] [ch]Dsus4[/ch] [ch]Em[/ch]"}
+{"args":["Radiohead - Topic",[[9,"E7"],[9,"G"],[15,"E7"]]],"fn":"_on_words","out":[[12,"E7"],[15,"G"],[17,"E7"]]}
+{"args":[[[12,"E7"],[15,"G"],[17,"E7"]]],"fn":"_chord_line","out":"            [ch]E7[/ch] [ch]G[/ch] [ch]E7[/ch]"}
 {"args":[" Some  channel ",null],"fn":"_word_start","out":[1,1,1,1,1,7,7,7,7,7,7,7,7,7,7,15,16]}
-{"args":[" Some  channel ",[[2,"C"],[4,"C/E"],[8,"E7"],[11,"Cmaj7"],[17,"C"]]],"fn":"_on_words","out":[[1,"C"],[7,"C/E"],[11,"E7"],[14,"Cmaj7"],[20,"C"]]}
-{"args":[[[1,"C"],[7,"C/E"],[11,"E7"],[14,"Cmaj7"],[20,"C"]]],"fn":"_chord_line","out":" [ch]C[/ch]     [ch]C/E[/ch] [ch]E7[/ch] [ch]Cmaj7[/ch] [ch]C[/ch]"}
+{"args":[" Some  channel ",[[10,"Abm"],[12,"E7"],[14,"G"],[17,"F#m"]]],"fn":"_on_words","out":[[7,"Abm"],[11,"E7"],[14,"G"],[17,"F#m"]]}
+{"args":[[[7,"Abm"],[11,"E7"],[14,"G"],[17,"F#m"]]],"fn":"_chord_line","out":"       [ch]Abm[/ch] [ch]E7[/ch] [ch]G[/ch]  [ch]F#m[/ch]"}
 {"args":["Repeated line",null],"fn":"_word_start","out":[0,0,0,0,0,9,9,9,9,9,9,9,9,13,14]}
-{"args":["Repeated line",[[3,"E7"],[4,"Am7"],[4,"D"],[7,"Cmaj7"],[11,"Abm"]]],"fn":"_on_words","out":[[0,"E7"],[9,"Am7"],[13,"D"],[15,"Cmaj7"],[21,"Abm"]]}
-{"args":[[[0,"E7"],[9,"Am7"],[13,"D"],[15,"Cmaj7"],[21,"Abm"]]],"fn":"_chord_line","out":"[ch]E7[/ch]       [ch]Am7[/ch] [ch]D[/ch] [ch]Cmaj7[/ch] [ch]Abm[/ch]"}
+{"args":["Repeated line",[[1,"D"],[2,"Em"],[7,"Dsus4"],[13,"Em"]]],"fn":"_on_words","out":[[0,"D"],[9,"Em"],[12,"Dsus4"],[18,"Em"]]}
+{"args":[[[0,"D"],[9,"Em"],[12,"Dsus4"],[18,"Em"]]],"fn":"_chord_line","out":"[ch]D[/ch]        [ch]Em[/ch] [ch]Dsus4[/ch] [ch]Em[/ch]"}
 {"args":["First line",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,10,11]}
-{"args":["First line",[[5,"Bb"],[6,"G"],[7,"G"],[12,"Bb"]]],"fn":"_on_words","out":[[6,"Bb"],[9,"G"],[11,"G"],[13,"Bb"]]}
-{"args":[[[6,"Bb"],[9,"G"],[11,"G"],[13,"Bb"]]],"fn":"_chord_line","out":"      [ch]Bb[/ch] [ch]G[/ch] [ch]G[/ch] [ch]Bb[/ch]"}
+{"args":["First line",[[1,"C"],[4,"E7"],[5,"Cmaj7"],[10,"Dsus4"],[12,"Em"]]],"fn":"_on_words","out":[[0,"C"],[6,"E7"],[9,"Cmaj7"],[15,"Dsus4"],[21,"Em"]]}
+{"args":[[[0,"C"],[6,"E7"],[9,"Cmaj7"],[15,"Dsus4"],[21,"Em"]]],"fn":"_chord_line","out":"[ch]C[/ch]     [ch]E7[/ch] [ch]Cmaj7[/ch] [ch]Dsus4[/ch] [ch]Em[/ch]"}
 {"args":["Word sync",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,9,10]}
-{"args":["Word sync",[[0,"Dsus4"],[4,"Abm"],[4,"Am7"],[5,"Dsus4"],[8,"Em"]]],"fn":"_on_words","out":[[0,"Dsus4"],[6,"Abm"],[10,"Am7"],[14,"Dsus4"],[20,"Em"]]}
-{"args":[[[0,"Dsus4"],[6,"Abm"],[10,"Am7"],[14,"Dsus4"],[20,"Em"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch] [ch]Abm[/ch] [ch]Am7[/ch] [ch]Dsus4[/ch] [ch]Em[/ch]"}
+{"args":["Word sync",[[1,"E7"],[8,"C"],[8,"C/E"],[10,"C/E"],[10,"Dsus4"]]],"fn":"_on_words","out":[[0,"E7"],[5,"C"],[7,"C/E"],[11,"C/E"],[15,"Dsus4"]]}
+{"args":[[[0,"E7"],[5,"C"],[7,"C/E"],[11,"C/E"],[15,"Dsus4"]]],"fn":"_chord_line","out":"[ch]E7[/ch]   [ch]C[/ch] [ch]C/E[/ch] [ch]C/E[/ch] [ch]Dsus4[/ch]"}
 {"args":["Hello world",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,6,6,6,11,12]}
-{"args":["Hello world",[[0,"F#m"]]],"fn":"_on_words","out":[[0,"F#m"]]}
-{"args":[[[0,"F#m"]]],"fn":"_chord_line","out":"[ch]F#m[/ch]"}
+{"args":["Hello world",[[2,"Am7"],[2,"D"],[3,"Cmaj7"],[5,"Abm"],[10,"E7"]]],"fn":"_on_words","out":[[0,"Am7"],[6,"D"],[8,"Cmaj7"],[14,"Abm"],[18,"E7"]]}
+{"args":[[[0,"Am7"],[6,"D"],[8,"Cmaj7"],[14,"Abm"],[18,"E7"]]],"fn":"_chord_line","out":"[ch]Am7[/ch]   [ch]D[/ch] [ch]Cmaj7[/ch] [ch]Abm[/ch] [ch]E7[/ch]"}
 {"args":["A line with no word stamps",null],"fn":"_word_start","out":[0,0,2,2,2,7,7,7,7,7,12,12,12,12,15,15,15,15,20,20,20,20,20,20,20,20,26,27]}
-{"args":["A line with no word stamps",[[12,"Am7"],[24,"D"]]],"fn":"_on_words","out":[[12,"Am7"],[20,"D"]]}
-{"args":[[[12,"Am7"],[20,"D"]]],"fn":"_chord_line","out":"            [ch]Am7[/ch]     [ch]D[/ch]"}
+{"args":["A line with no word stamps",[[0,"F#m"],[15,"G"],[25,"Bb"],[26,"Bb"]]],"fn":"_on_words","out":[[0,"F#m"],[15,"G"],[20,"Bb"],[26,"Bb"]]}
+{"args":[[[0,"F#m"],[15,"G"],[20,"Bb"],[26,"Bb"]]],"fn":"_chord_line","out":"[ch]F#m[/ch]            [ch]G[/ch]    [ch]Bb[/ch]    [ch]Bb[/ch]"}
 {"args":["Word sync <3 again",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,11,11,11,11,13,13,13,13,13,18,19]}
-{"args":["Word sync <3 again",[[7,"C/E"],[10,"Abm"],[10,"Am7"],[17,"Dsus4"],[18,"E7"]]],"fn":"_on_words","out":[[5,"C/E"],[11,"Abm"],[15,"Am7"],[19,"Dsus4"],[25,"E7"]]}
-{"args":[[[5,"C/E"],[11,"Abm"],[15,"Am7"],[19,"Dsus4"],[25,"E7"]]],"fn":"_chord_line","out":"     [ch]C/E[/ch]   [ch]Abm[/ch] [ch]Am7[/ch] [ch]Dsus4[/ch] [ch]E7[/ch]"}
+{"args":["Word sync <3 again",[[0,"Dsus4"],[8,"Am7"],[17,"Am7"],[17,"Em"]]],"fn":"_on_words","out":[[0,"Dsus4"],[11,"Am7"],[15,"Am7"],[19,"Em"]]}
+{"args":[[[0,"Dsus4"],[11,"Am7"],[15,"Am7"],[19,"Em"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch]      [ch]Am7[/ch] [ch]Am7[/ch] [ch]Em[/ch]"}
 {"args":["¡Ay, ay, ay!",null],"fn":"_word_start","out":[1,1,1,1,5,5,5,5,9,9,9,9,12,13]}
-{"args":["¡Ay, ay, ay!",[[1,"Bb"],[1,"Dsus4"]]],"fn":"_on_words","out":[[1,"Bb"],[5,"Dsus4"]]}
-{"args":[[[1,"Bb"],[5,"Dsus4"]]],"fn":"_chord_line","out":" [ch]Bb[/ch]  [ch]Dsus4[/ch]"}
+{"args":["¡Ay, ay, ay!",[[0,"F#m"],[3,"D"],[9,"D"]]],"fn":"_on_words","out":[[1,"F#m"],[5,"D"],[9,"D"]]}
+{"args":[[[1,"F#m"],[5,"D"],[9,"D"]]],"fn":"_chord_line","out":" [ch]F#m[/ch] [ch]D[/ch]   [ch]D[/ch]"}
 {"args":["rock 'n' roll",null],"fn":"_word_start","out":[0,0,0,0,6,6,6,6,9,9,9,9,9,13,14]}
-{"args":["rock 'n' roll",[[1,"Bb"]]],"fn":"_on_words","out":[[0,"Bb"]]}
-{"args":[[[0,"Bb"]]],"fn":"_chord_line","out":"[ch]Bb[/ch]"}
+{"args":["rock 'n' roll",[[7,"C/E"],[9,"Abm"],[10,"Abm"],[10,"Am7"]]],"fn":"_on_words","out":[[6,"C/E"],[10,"Abm"],[14,"Abm"],[18,"Am7"]]}
+{"args":[[[6,"C/E"],[10,"Abm"],[14,"Abm"],[18,"Am7"]]],"fn":"_chord_line","out":"      [ch]C/E[/ch] [ch]Abm[/ch] [ch]Abm[/ch] [ch]Am7[/ch]"}
 {"args":["我love你",null],"fn":"_word_start","out":[0,1,1,1,5,5,6,7]}
-{"args":["我love你",[[1,"C"],[3,"E7"],[5,"Dsus4"],[6,"Bb"]]],"fn":"_on_words","out":[[2,"C"],[6,"E7"],[9,"Dsus4"],[15,"Bb"]]}
-{"args":[[[2,"C"],[6,"E7"],[9,"Dsus4"],[15,"Bb"]]],"fn":"_chord_line","out":"  [ch]C[/ch]   [ch]E7[/ch] [ch]Dsus4[/ch] [ch]Bb[/ch]"}
+{"args":["我love你",[[1,"Bb"],[1,"Dsus4"]]],"fn":"_on_words","out":[[2,"Bb"],[6,"Dsus4"]]}
+{"args":[[[2,"Bb"],[6,"Dsus4"]]],"fn":"_chord_line","out":"  [ch]Bb[/ch]  [ch]Dsus4[/ch]"}
 {"args":["♪ ♪",null],"fn":"_word_start","out":[0,1,2,3,4]}
-{"args":["♪ ♪",[[2,"Abm"],[5,"C"],[5,"Dsus4"]]],"fn":"_on_words","out":[[2,"Abm"],[6,"C"],[8,"Dsus4"]]}
-{"args":[[[2,"Abm"],[6,"C"],[8,"Dsus4"]]],"fn":"_chord_line","out":"  [ch]Abm[/ch] [ch]C[/ch] [ch]Dsus4[/ch]"}
+{"args":["♪ ♪",[[4,"G"]]],"fn":"_on_words","out":[[4,"G"]]}
+{"args":[[[4,"G"]]],"fn":"_chord_line","out":"    [ch]G[/ch]"}
 {"args":["We sail the cold north sea",null],"fn":"_word_start","out":[0,0,3,3,3,3,8,8,8,8,8,12,12,12,12,17,17,17,17,17,17,23,23,23,23,23,26,27]}
-{"args":["We sail the cold north sea",[[20,"C/E"],[27,"Cmaj7"]]],"fn":"_on_words","out":[[17,"C/E"],[27,"Cmaj7"]]}
-{"args":[[[17,"C/E"],[27,"Cmaj7"]]],"fn":"_chord_line","out":"                 [ch]C/E[/ch]       [ch]Cmaj7[/ch]"}
+{"args":["We sail the cold north sea",[[13,"Bb"],[13,"C"],[17,"F#m"],[18,"D"]]],"fn":"_on_words","out":[[12,"Bb"],[17,"C"],[23,"F#m"],[27,"D"]]}
+{"args":[[[12,"Bb"],[17,"C"],[23,"F#m"],[27,"D"]]],"fn":"_chord_line","out":"            [ch]Bb[/ch]   [ch]C[/ch]     [ch]F#m[/ch] [ch]D[/ch]"}
 {"args":["with lentils in the hold",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,5,13,13,13,13,13,16,16,16,16,20,20,20,20,20,24,25]}
-{"args":["with lentils in the hold",[[3,"Cmaj7"],[6,"Abm"],[25,"G"]]],"fn":"_on_words","out":[[5,"Cmaj7"],[13,"Abm"],[25,"G"]]}
-{"args":[[[5,"Cmaj7"],[13,"Abm"],[25,"G"]]],"fn":"_chord_line","out":"     [ch]Cmaj7[/ch]   [ch]Abm[/ch]         [ch]G[/ch]"}
+{"args":["with lentils in the hold",[[6,"F#m"],[8,"C/E"]]],"fn":"_on_words","out":[[5,"F#m"],[13,"C/E"]]}
+{"args":[[[5,"F#m"],[13,"C/E"]]],"fn":"_chord_line","out":"     [ch]F#m[/ch]     [ch]C/E[/ch]"}
 {"args":["no meat upon our ships",null],"fn":"_word_start","out":[0,0,3,3,3,3,8,8,8,8,8,13,13,13,13,13,17,17,17,17,17,17,22,23]}
-{"args":["no meat upon our ships",[[16,"Bb"],[18,"G"]]],"fn":"_on_words","out":[[17,"Bb"],[20,"G"]]}
-{"args":[[[17,"Bb"],[20,"G"]]],"fn":"_chord_line","out":"                 [ch]Bb[/ch] [ch]G[/ch]"}
+{"args":["no meat upon our ships",[[3,"Cmaj7"],[6,"Abm"],[6,"C/E"],[10,"G"],[20,"Cmaj7"]]],"fn":"_on_words","out":[[3,"Cmaj7"],[13,"Abm"],[17,"C/E"],[21,"G"],[23,"Cmaj7"]]}
+{"args":[[[3,"Cmaj7"],[13,"Abm"],[17,"C/E"],[21,"G"],[23,"Cmaj7"]]],"fn":"_chord_line","out":"   [ch]Cmaj7[/ch]     [ch]Abm[/ch] [ch]C/E[/ch] [ch]G[/ch] [ch]Cmaj7[/ch]"}
 {"args":["just carrots, brave and bold",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,5,5,14,14,14,14,14,14,14,14,20,20,20,20,20,24,24,24,24,24,28,29]}
-{"args":["just carrots, brave and bold",[[3,"Abm"],[12,"Em"],[19,"Abm"],[22,"E7"],[28,"F#m"]]],"fn":"_on_words","out":[[5,"Abm"],[14,"Em"],[20,"Abm"],[24,"E7"],[28,"F#m"]]}
-{"args":[[[5,"Abm"],[14,"Em"],[20,"Abm"],[24,"E7"],[28,"F#m"]]],"fn":"_chord_line","out":"     [ch]Abm[/ch]      [ch]Em[/ch]    [ch]Abm[/ch] [ch]E7[/ch]  [ch]F#m[/ch]"}
+{"args":["just carrots, brave and bold",[[16,"Bb"],[18,"G"]]],"fn":"_on_words","out":[[14,"Bb"],[20,"G"]]}
+{"args":[[[14,"Bb"],[20,"G"]]],"fn":"_chord_line","out":"              [ch]Bb[/ch]    [ch]G[/ch]"}
 {"args":["Sections as (chords a bar, lines sung, one every two bars).",null],"fn":"_word_start","out":[0,0,0,0,0,9,9,9,9,9,9,9,13,13,13,13,13,20,20,20,20,20,22,22,22,27,27,27,27,27,27,33,33,33,33,33,33,39,39,39,39,39,43,43,43,43,43,49,49,49,49,49,53,53,53,53,53,53,53,59,60]}
-{"args":["Sections as (chords a bar, lines sung, one every two bars).",[[3,"Dsus4"],[16,"F#m"],[60,"G"]]],"fn":"_on_words","out":[[0,"Dsus4"],[13,"F#m"],[60,"G"]]}
-{"args":[[[0,"Dsus4"],[13,"F#m"],[60,"G"]]],"fn":"_chord_line","out":"[ch]Dsus4[/ch]        [ch]F#m[/ch]                                            [ch]G[/ch]"}
+{"args":["Sections as (chords a bar, lines sung, one every two bars).",[[6,"Abm"],[25,"Em"],[38,"Abm"],[45,"E7"],[56,"F#m"]]],"fn":"_on_words","out":[[9,"Abm"],[27,"Em"],[39,"Abm"],[43,"E7"],[53,"F#m"]]}
+{"args":[[[9,"Abm"],[27,"Em"],[39,"Abm"],[43,"E7"],[53,"F#m"]]],"fn":"_chord_line","out":"         [ch]Abm[/ch]               [ch]Em[/ch]          [ch]Abm[/ch] [ch]E7[/ch]        [ch]F#m[/ch]"}
 {"args":["no clear",null],"fn":"_word_start","out":[0,0,3,3,3,3,3,3,8,9]}
-{"args":["no clear",[[4,"Cmaj7"],[7,"Am7"],[8,"F#m"],[10,"Am7"]]],"fn":"_on_words","out":[[3,"Cmaj7"],[9,"Am7"],[13,"F#m"],[17,"Am7"]]}
-{"args":[[[3,"Cmaj7"],[9,"Am7"],[13,"F#m"],[17,"Am7"]]],"fn":"_chord_line","out":"   [ch]Cmaj7[/ch] [ch]Am7[/ch] [ch]F#m[/ch] [ch]Am7[/ch]"}
+{"args":["no clear",[[0,"Bb"],[0,"Dsus4"],[4,"F#m"]]],"fn":"_on_words","out":[[0,"Bb"],[3,"Dsus4"],[9,"F#m"]]}
+{"args":[[[0,"Bb"],[3,"Dsus4"],[9,"F#m"]]],"fn":"_chord_line","out":"[ch]Bb[/ch] [ch]Dsus4[/ch] [ch]F#m[/ch]"}
 {"args":["第𠀀𠀁一行𠀂歌",null],"fn":"_word_start","out":[0,1,2,3,4,5,6,7,8]}
-{"args":["第𠀀𠀁一行𠀂歌",[[4,"Cmaj7"],[9,"D"]]],"fn":"_on_words","out":[[8,"Cmaj7"],[16,"D"]]}
-{"args":[[[8,"Cmaj7"],[16,"D"]]],"fn":"_chord_line","out":"        [ch]Cmaj7[/ch]   [ch]D[/ch]"}
+{"args":["第𠀀𠀁一行𠀂歌",[[4,"C/E"],[4,"Cmaj7"],[4,"E7"],[5,"Abm"]]],"fn":"_on_words","out":[[8,"C/E"],[12,"Cmaj7"],[18,"E7"],[21,"Abm"]]}
+{"args":[[[8,"C/E"],[12,"Cmaj7"],[18,"E7"],[21,"Abm"]]],"fn":"_chord_line","out":"        [ch]C/E[/ch] [ch]Cmaj7[/ch] [ch]E7[/ch] [ch]Abm[/ch]"}
 {"args":["I love 😀 you 👩‍👩‍👧 so much",null],"fn":"_word_start","out":[0,0,2,2,2,2,9,9,9,9,9,9,9,9,9,19,19,19,19,19,19,22,22,22,22,22,26,27]}
-{"args":["I love 😀 you 👩‍👩‍👧 so much",[[8,"Abm"],[11,"G"],[13,"G"],[15,"C"],[15,"D"]]],"fn":"_on_words","out":[[10,"Abm"],[23,"G"],[26,"G"],[28,"C"],[30,"D"]]}
-{"args":[[[10,"Abm"],[23,"G"],[26,"G"],[28,"C"],[30,"D"]]],"fn":"_chord_line","out":"          [ch]Abm[/ch]          [ch]G[/ch]  [ch]G[/ch] [ch]C[/ch] [ch]D[/ch]"}
+{"args":["I love 😀 you 👩‍👩‍👧 so much",[[8,"Cmaj7"],[18,"D"]]],"fn":"_on_words","out":[[10,"Cmaj7"],[23,"D"]]}
+{"args":[[[10,"Cmaj7"],[23,"D"]]],"fn":"_chord_line","out":"          [ch]Cmaj7[/ch]        [ch]D[/ch]"}
 {"args":["corazón está aquí ya",null],"fn":"_word_start","out":[0,0,0,0,0,9,9,9,9,9,9,9,9,15,15,15,15,15,15,21,21,21,21,23,24]}
-{"args":["corazón está aquí ya",[[17,"Em"]]],"fn":"_on_words","out":[[13,"Em"]]}
+{"args":["corazón está aquí ya",[[8,"Abm"],[11,"G"],[13,"G"],[15,"C"],[15,"D"]]],"fn":"_on_words","out":[[8,"Abm"],[13,"G"],[18,"G"],[20,"C"],[22,"D"]]}
+{"args":[[[8,"Abm"],[13,"G"],[18,"G"],[20,"C"],[22,"D"]]],"fn":"_chord_line","out":"        [ch]Abm[/ch]  [ch]G[/ch]    [ch]G[/ch] [ch]C[/ch] [ch]D[/ch]"}
 {"args":["𝐁𝐨𝐥𝐝 math letters 𝟏𝟐",null],"fn":"_word_start","out":[0,0,0,5,5,5,5,5,10,10,10,10,10,10,10,18,18,18,18,18,20,21]}
-{"args":["𝐁𝐨𝐥𝐝 math letters 𝟏𝟐",[[4,"Bb"],[4,"C/E"],[13,"D"],[22,"Cmaj7"]]],"fn":"_on_words","out":[[5,"Bb"],[10,"C/E"],[18,"D"],[22,"Cmaj7"]]}
-{"args":[[[5,"Bb"],[10,"C/E"],[18,"D"],[22,"Cmaj7"]]],"fn":"_chord_line","out":"     [ch]Bb[/ch]   [ch]C/E[/ch]     [ch]D[/ch]   [ch]Cmaj7[/ch]"}
+{"args":["𝐁𝐨𝐥𝐝 math letters 𝟏𝟐",[[17,"Em"]]],"fn":"_on_words","out":[[18,"Em"]]}
+{"args":[[[18,"Em"]]],"fn":"_chord_line","out":"                  [ch]Em[/ch]"}
 {"args":["😀😀 x 😀",null],"fn":"_word_start","out":[3,3,3,3,3,3,6,7]}
-{"args":["😀😀 x 😀",[[4,"Bb"]]],"fn":"_on_words","out":[[5,"Bb"]]}
-{"args":[[[5,"Bb"]]],"fn":"_chord_line","out":"     [ch]Bb[/ch]"}
+{"args":["😀😀 x 😀",[[1,"Em"],[2,"C/E"],[6,"Abm"],[7,"Bb"]]],"fn":"_on_words","out":[[5,"Em"],[8,"C/E"],[12,"Abm"],[16,"Bb"]]}
+{"args":[[[5,"Em"],[8,"C/E"],[12,"Abm"],[16,"Bb"]]],"fn":"_chord_line","out":"     [ch]Em[/ch] [ch]C/E[/ch] [ch]Abm[/ch] [ch]Bb[/ch]"}
 {"args":["(𠀀我) 😀love𠀁",null],"fn":"_word_start","out":[1,1,2,2,2,6,6,6,6,10,10,11,12]}
-{"args":["(𠀀我) 😀love𠀁",[[9,"Em"],[10,"E7"],[10,"F#m"],[13,"G"]]],"fn":"_on_words","out":[[13,"Em"],[16,"E7"],[19,"F#m"],[23,"G"]]}
-{"args":[[[13,"Em"],[16,"E7"],[19,"F#m"],[23,"G"]]],"fn":"_chord_line","out":"             [ch]Em[/ch] [ch]E7[/ch] [ch]F#m[/ch] [ch]G[/ch]"}
+{"args":["(𠀀我) 😀love𠀁",[[4,"Bb"]]],"fn":"_on_words","out":[[3,"Bb"]]}
+{"args":[[[3,"Bb"]]],"fn":"_chord_line","out":"   [ch]Bb[/ch]"}
 {"args":[[[0.25,1.25,"G"],[1.25,1.5,"D"],[1.5,2.75,"Em"],[2.75,3.75,"C"],[3.75,9.0,"G"]],{"n":41,"start":0.0,"step":0.5}],"fn":"snap_to_beats","out":[[0.0,1.0,"G"],[1.0,1.5,"D"],[1.5,2.5,"Em"],[2.5,3.5,"C"],[3.5,9.0,"G"]]}
 {"args":[[],{"n":41,"start":0.0,"step":0.5}],"fn":"snap_to_beats","out":[]}
 {"args":[[],[]],"fn":"snap_to_beats","out":[]}
@@ -952,3 +968,73 @@
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":41,"start":0.0,"step":0.5},"downbeats":[0.5,1.5,3.0,4.0,5.5],"plain":null,"segments":[[0.0,1.0,"G"],[1.0,2.0,"D"],[2.0,3.0,"Em"],[3.0,4.0,"C"],[4.0,5.0,"Am7"],[5.0,6.0,"F#m"],[6.0,7.0,"Bb"],[7.0,8.0,"Cmaj7"],[8.0,9.0,"E7"],[9.0,10.0,"Dsus4"],[10.0,11.0,"C/E"],[11.0,12.0,"Abm"],[12.0,13.0,"G"],[13.0,14.0,"D"],[14.0,15.0,"Em"],[15.0,16.0,"C"],[16.0,17.0,"Am7"],[17.0,18.0,"F#m"],[18.0,19.0,"Bb"],[19.0,20.0,"Cmaj7"]],"source":null,"synced":null,"synced_words":null,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[Chords]\n| [ch]G[/ch] | [ch]G[/ch] [ch]D[/ch] | [ch]D[/ch] [ch]Em[/ch] | [ch]Em[/ch] |\n| [ch]C[/ch] | [ch]Am7[/ch] | [ch]F#m[/ch] | [ch]F#m[/ch] [ch]Bb[/ch] |\n| [ch]Bb[/ch] [ch]Cmaj7[/ch] | [ch]Cmaj7[/ch] [ch]E7[/ch] | [ch]E7[/ch] [ch]Dsus4[/ch] | [ch]Dsus4[/ch] [ch]C/E[/ch] |\n| [ch]C/E[/ch] [ch]Abm[/ch] | [ch]Abm[/ch] [ch]G[/ch] | [ch]G[/ch] [ch]D[/ch] | [ch]D[/ch] [ch]Em[/ch] |\n| [ch]Em[/ch] [ch]C[/ch] | [ch]C[/ch] [ch]Am7[/ch] | [ch]Am7[/ch] [ch]F#m[/ch] | [ch]F#m[/ch] [ch]Bb[/ch] |\n| [ch]Bb[/ch] [ch]Cmaj7[/ch] | [ch]Cmaj7[/ch] |\n"}
 {"args":[[0.0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0,15.5,16.0,16.5,17.0,17.5,18.0,18.5,19.0,19.5,20.0],[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0],[1.5,3.5,6.0,8.0,10.5,15.0]],"fn":"_bar_starts","out":[0.0,1.5,3.5,6.0,8.0,10.5,12.5,15.0,17.5,20.0]}
 {"fn":"build_sheet","kw":{"artist":"A","beats":{"n":41,"start":0.0,"step":0.5},"downbeats":[1.5,3.5,6.0,8.0,10.5,15.0],"plain":null,"segments":[[0.0,1.0,"G"],[1.0,2.0,"D"],[2.0,3.0,"Em"],[3.0,4.0,"C"],[4.0,5.0,"Am7"],[5.0,6.0,"F#m"],[6.0,7.0,"Bb"],[7.0,8.0,"Cmaj7"],[8.0,9.0,"E7"],[9.0,10.0,"Dsus4"],[10.0,11.0,"C/E"],[11.0,12.0,"Abm"],[12.0,13.0,"G"],[13.0,14.0,"D"],[14.0,15.0,"Em"],[15.0,16.0,"C"],[16.0,17.0,"Am7"],[17.0,18.0,"F#m"],[18.0,19.0,"Bb"],[19.0,20.0,"Cmaj7"]],"source":null,"synced":null,"synced_words":null,"title":"T"},"out":"auto-generated, unverified\nA - T\n\n[Chords]\n| [ch]G[/ch] [ch]D[/ch] | [ch]D[/ch] [ch]Em[/ch] [ch]C[/ch] | [ch]C[/ch] [ch]Am7[/ch] [ch]F#m[/ch] | [ch]Bb[/ch] [ch]Cmaj7[/ch] |\n| [ch]E7[/ch] [ch]Dsus4[/ch] [ch]C/E[/ch] | [ch]C/E[/ch] [ch]Abm[/ch] [ch]G[/ch] | [ch]G[/ch] [ch]D[/ch] [ch]Em[/ch] | [ch]C[/ch] [ch]Am7[/ch] [ch]F#m[/ch] |\n| [ch]F#m[/ch] [ch]Bb[/ch] [ch]Cmaj7[/ch] |\n"}
+{"args":[{"n":13,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":25,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":5,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":9,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":21,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":33,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":65,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[{"n":41,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[[0.12,0.72,1.32,1.92,2.52,3.12,3.72,4.32,4.92,5.52,6.12,6.72,7.32,7.92,8.52,9.12,9.72,10.32,10.92,11.52,12.12,12.72,13.32,13.92,14.52,15.12,15.72,16.32,16.36,16.92,17.52,18.12,18.72,19.32,19.92,20.52,21.12,21.72,22.32,22.92,23.52,24.12,24.72,25.32,25.92,26.52,27.12,27.72,28.32,28.92,29.52,30.12,30.72,31.32,31.92,32.52,33.12,33.72,34.32,34.92,35.52,35.82]],"fn":"tempo","out":100}
+{"args":[[4.3,4.7,5.1,5.5,5.9,6.3,6.7,7.1,7.5,7.9,8.3,8.7,9.1,9.5,9.9,10.3,10.7,11.1,11.5,11.9,12.3,12.7,13.1,13.5,13.9,14.3,14.7,15.1,15.5,15.9,16.3,16.7,17.1,17.5,17.9,18.3,18.7,19.1,19.5,19.9,20.3,20.7,21.1,21.5,21.9,22.3,22.7,23.1,23.5,23.9,24.3,24.7,25.1,25.5,25.9,26.3,26.7,27.1,27.5,27.9,28.3,28.7,29.1,29.5,29.9,30.3,30.7,31.1,31.5,31.9,32.3,32.7,33.1,33.5,33.9,34.3,34.7,35.1,35.5,35.9,36.3,36.7,37.1,37.5,37.9,38.3,38.7,39.1,39.5,39.9,40.3,40.7,41.1,41.5,41.9,42.3,42.7,43.1,43.5,43.9,44.3,44.7,45.1,45.5,45.9,46.3,46.7,47.1,47.5,47.9,48.3,48.7,49.1,49.5,49.9,50.3,50.7,51.1,51.5,51.9,52.3,52.7,53.1,53.5,53.9,54.3,54.7,55.1,55.5,55.9,56.3,56.7,57.1,57.5,57.9,58.3,58.7,59.1,59.5,59.9,60.3,60.7,61.1,61.5,61.9,62.3,62.7,63.1,63.5,63.9]],"fn":"tempo","out":150}
+{"args":[[1.004,1.657,2.334,3.013,3.68,4.339,5.002,5.681,6.336,6.993,7.67,8.327,8.994,9.675,10.342,10.995,11.672,12.329,13.006,13.663,14.34,15.011,15.674,16.353,16.998,17.675,18.332,19.021,19.666]],"fn":"tempo","out":90}
+{"args":[[0.3,0.8,1.3,1.8,2.3,2.8,3.3,3.8,4.3,4.8,5.3,5.8,6.3,6.8,7.3,7.8,8.3,8.8,9.3,9.8,10.3,10.8,11.3,11.8,12.3,12.8,14.8,15.3,15.8,16.3,16.8,17.3,17.8,18.3,18.8,19.3,19.8]],"fn":"tempo","out":120}
+{"args":[{"n":171,"start":0.12,"step":0.375}],"fn":"tempo","out":160}
+{"args":[[0.0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,5.54,6.0,6.5,7.0,7.5,8.0,8.25]],"fn":"tempo","out":120}
+{"args":[[0.0,0.45,0.9,1.35,1.8,2.25,2.7,3.15,3.6,4.05,4.5,4.95,5.4,5.85,6.3,6.75,7.2,7.65,8.1,8.55,9.0,9.45,9.9,10.35,10.8,11.25,11.7,12.15,12.6,13.05,13.5,13.54,13.95,14.4,14.85,15.3,15.75,16.2,16.65,17.1,17.55,18.0,18.45,18.9,19.35,19.8,20.025]],"fn":"tempo","out":133}
+{"args":[[4.05,4.5,4.95,5.4,5.85,6.3,6.75,7.2,7.65,8.1,8.55,9.0,9.45,9.9,10.35,10.8,11.25,11.7,12.15,12.6,13.05,13.5,13.95,14.4,14.85,15.3,15.75,16.2,16.65,17.1,17.55,18.0,18.45,18.9,19.35,19.8,20.25,20.7,21.15,21.6,22.05,22.5,22.95,23.4,23.85,24.3,24.75,25.2,25.65,26.1,26.55,27.0,27.45,27.9,28.35,28.8,29.25,29.7,30.15,30.6,31.05,31.5,31.95,32.4,32.85,33.3,33.75,34.2,34.65,35.1,35.55,36.0,36.45,36.9,37.35,37.8,38.25,38.7,39.15,39.6,40.05,40.5,40.95,41.4,41.85,42.3,42.75,43.2,43.65,44.1,44.55,45.0,45.45,45.9,46.35,46.8,47.25,47.7,48.15,48.6,49.05,49.5,49.95,50.4,50.85,51.3,51.75,52.2,52.65,53.1,53.55,54.0,54.45,54.9,55.35,55.8,56.25,56.7,57.15,57.6,58.05,58.5,58.95,59.4,59.85,60.3,60.75,61.2,61.65,62.1,62.55,63.0,63.45,63.9]],"fn":"tempo","out":133}
+{"args":[[1.012,1.504,2.004,2.5,3.004,3.49,4.012,4.504,5.012,5.5,6.0,6.49,7.004,7.512,8.004]],"fn":"tempo","out":120}
+{"args":[[0.12,0.787,1.454,2.121,2.788,3.455,4.122,4.789,5.456,6.123,6.79,7.457,8.124,8.791,9.458,10.125,10.792,11.459,12.126,12.793,13.46,14.127,14.794,15.461,16.128,16.795,17.462,18.129,18.796,19.463,20.13,20.797,21.464,22.131,22.798,23.465,24.132,24.799,25.466,26.133,26.8,27.467,28.134,28.801,35.471,36.138,36.805,37.472,38.139,38.806,39.473,40.14,40.807,41.474,42.141,42.808,43.475,44.142,44.809,45.476,46.143,46.81,47.477,48.144,48.811,49.478,50.145,50.812,51.479,52.146,52.813,53.48,54.147,54.814,55.481,56.148,56.815,57.482,58.149,58.816,59.483,60.15,60.817,61.484,62.151,62.818,63.485]],"fn":"tempo","out":90}
+{"args":[[4.05,4.5,4.95,5.4,5.85,6.3,6.75,7.2,7.65]],"fn":"tempo","out":133}
+{"args":[{"n":121,"start":4.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[[0.0,0.45]],"fn":"tempo","out":133}
+{"args":[[0.12,0.52,0.92,1.32,1.72,2.12,2.52,2.92,3.32,3.72,4.12,4.52,4.92,5.32,5.72,6.12,6.52,6.92,7.32,7.72,8.12,8.52,8.92,9.32,9.72,10.12,10.52,10.92,11.32,11.72,12.12,12.52,12.92,13.32,13.72,14.12,14.52,14.92,15.32,15.72,16.12,16.52,16.92,17.32,17.72,18.12,18.52,18.92,19.32,19.72,20.12,20.52,20.92,21.32,21.72,22.12,22.52,22.92,23.32,23.72,24.12,24.52,24.92,25.32,25.72,26.12,26.52,26.92,27.32,27.72,28.12,28.52,28.92,29.32,29.72,30.12,30.52,30.92,31.32,31.72,32.12,32.52,32.92,33.32,33.72,34.12,34.52,34.92,35.32,35.72,36.12,36.52,36.92,37.32,37.72,38.12,38.52,38.92,39.32,39.72,40.12,40.52,40.92,41.32,41.72,42.12,42.52,42.92,43.32,43.72,44.12,44.52,44.92,45.32,45.72,46.12,46.52,46.92,47.32,47.72,48.12,48.52,48.92,49.32,49.72,50.12,50.52,50.92,51.32,51.72,52.12,52.52,52.92,53.32,53.72,54.12,54.52,54.92,55.32,55.72,56.12,56.52,56.92,57.32,57.72,58.12,58.52,58.56,58.92,59.32,59.72,60.12,60.52,60.92,61.32,61.72,62.12,62.52,62.92,63.32,63.72,63.92]],"fn":"tempo","out":150}
+{"args":[[0.0,0.4,0.8,1.2,1.6,2.0,2.4,2.8,3.2,3.6,4.0,4.4,4.8,5.2,5.6,6.0,6.4,6.8,7.2,7.6,8.0,8.4,8.8,9.2,9.6,10.0,10.4,10.8,11.2,11.6,12.0,12.4,12.8,13.2,13.6,14.0,14.4,14.8,15.2,15.6,16.0,16.4,16.8,17.2,17.6,18.0,18.4,18.8,19.2,19.6,20.0,20.4,20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,28.8,29.2,29.6,30.0,30.4,30.8,31.2,31.6,32.0,32.4,32.8,33.2,33.6,34.0,34.4,34.8,35.2,35.6,36.0]],"fn":"tempo","out":150}
+{"args":[[0.0,0.667,1.334,2.001,2.668,3.335,4.002,4.669,5.336,6.003,6.67,7.337,8.004,8.671,9.338,10.005,10.672,11.339,12.006,12.673,13.34,14.007,14.674,15.341,16.008,16.675,22.011,22.678,23.345,24.012,24.679,25.346,26.013,26.68,27.347,28.014,28.681,29.348,30.015,30.682,31.349,32.016,32.683,33.35,34.017,34.684,35.351]],"fn":"tempo","out":90}
+{"args":[[0.3,0.8,1.3,1.8,2.3,2.8,3.3,3.34,3.8,4.3,4.8,5.3,5.8,6.3,6.8,7.3,7.8,8.05]],"fn":"tempo","out":120}
+{"args":[[0.0,0.4,0.8,1.2,1.6,2.0,2.4,2.8,3.2,3.6,4.0,4.4,4.8,5.2,5.6,6.0,6.4,6.8,7.2,7.6,8.0,8.4,8.8,9.2,9.6,10.0,10.4,10.8,11.2,11.6,12.0,12.4,12.8,13.2,13.6,14.0,14.4,14.8,15.2,15.6,16.0,16.4,16.8,17.2,17.6,18.0,18.4,18.8,19.2,19.6,20.0,20.4,20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,26.4,26.8,27.2,27.6,28.0,28.4,28.8,29.2,29.6,30.0,30.4,30.8,31.2,31.6,32.0,32.4,32.8,33.2,33.6,34.0,34.4,34.8,35.2,35.6,36.0,36.4,36.8,37.2,37.6,38.0,38.4,38.8,39.2,39.6,40.0,40.4,40.8,41.2,41.6,42.0,42.4,42.8,43.2,43.6,44.0,44.4,44.8,45.2,45.6,46.0,46.4,46.8,47.2,47.6,48.0,48.4,48.8,49.2,49.6,50.0,50.4,50.8,51.2,51.6,52.0,52.4,52.8,53.2,53.6,54.0,54.4,54.8,55.2,55.6,56.0,56.4,56.8,57.2,57.6,58.0,58.4,58.8,59.2,59.6,60.0,60.4,60.8,61.2,61.6,62.0,62.4,62.8,63.2,63.6,64.0]],"fn":"tempo","out":150}
+{"args":[[0.0,0.6,1.2,1.8,2.4,3.0,3.6,4.2,4.8,5.4,6.0,6.6,7.2,7.8]],"fn":"tempo","out":100}
+{"args":[[0.12,0.52,0.92,1.32,1.72,2.12,2.52,2.92,3.32,3.72,4.12,4.52,4.92,5.32,5.72,6.12,6.52,6.92,7.32,7.72,8.12,8.52,8.92,9.32,9.72,10.12,10.52,10.92,11.32,11.72,12.12,12.52,12.92,13.32,13.72,14.12,14.52,14.92,15.32,15.72,16.12,16.52,16.92,17.32,17.72,18.12,18.52,18.92,19.32,19.72,20.12,20.52,20.92,21.32,21.72,22.12,22.52,22.92,23.32,23.72,24.12,24.52,24.92,25.32,25.72,26.12,26.52,26.92,27.32,27.72,28.12,28.52,28.92,29.32,29.72,30.12,30.52,30.92,31.32,31.72,32.12,32.52,32.92,33.32,33.72,34.12,34.52,34.92,35.32,35.72,36.12,36.52,36.92,37.32,37.72,38.12,38.52,38.92,39.32,39.72,40.12,40.52,40.92,41.32,41.72,42.12,42.52,42.92,43.32,43.72,44.12,44.52,44.92,45.32,45.72,45.76,46.12,46.52,46.92,47.32,47.72,48.12,48.52,48.92,49.32,49.72,50.12,50.52,50.92,51.32,51.72,52.12,52.52,52.92,53.32,53.72,54.12,54.52,54.92,55.32,55.72,56.12,56.52,56.92,57.32,57.72,58.12,58.52,58.92,59.32,59.72,60.12,60.52,60.92,61.32,61.72,62.12,62.52,62.92,63.32,63.72,63.92]],"fn":"tempo","out":150}
+{"args":[[-0.01,0.612,1.19,1.804,2.39,3.0,3.59,4.212,4.8,5.39,6.0,6.604,7.204,7.812]],"fn":"tempo","out":100}
+{"args":[[0.0,0.4,0.8,1.2,5.2,5.6,6.0,6.4,6.8,7.2,7.6,8.0]],"fn":"tempo","out":150}
+{"args":[[0.0,0.6]],"fn":"tempo","out":100}
+{"args":[[1.0,1.6,2.2,2.8,3.4,4.0,4.6,5.2,5.8,6.4,7.0,7.6]],"fn":"tempo","out":100}
+{"args":[[0.12,0.72,1.32,1.92,2.52,3.12,3.72,4.32,4.92,5.52,6.12,6.72,7.32,7.92]],"fn":"tempo","out":100}
+{"args":[[0.3]],"fn":"tempo","out":null}
+{"args":[{"n":54,"start":0.0,"step":0.375}],"fn":"tempo","out":160}
+{"args":[[0.0]],"fn":"tempo","out":null}
+{"args":[[1.0,1.667,2.334,3.001,3.668,7.67,8.337,9.004,9.671,10.338,11.005,11.672,12.339,13.006,13.673,14.34,15.007,15.674,16.341,17.008,17.675,18.342,19.009,19.676]],"fn":"tempo","out":90}
+{"args":[[4.2,4.6,5.0,5.4,5.8,6.2,6.6,7.0,7.4,7.8,8.2,8.6,9.0,9.4,9.8,10.2,10.6,11.0,11.4,11.8,12.2,12.6,13.0,13.4,13.8,14.2,14.6,15.0,15.4,15.8,16.2,16.6,17.0,17.4,17.8,18.2,18.6,19.0,19.4,19.8,20.2,20.6,21.0,21.4,21.8,22.2,22.6,23.0,23.4,23.8,24.2,24.6,25.0,25.4,25.8,26.2,26.6,27.0,27.4,27.8,28.2,28.6,29.0,29.4,29.8,30.2,30.6,31.0,31.4,31.8,32.2,32.6,33.0,33.4,33.8,34.2,34.6,35.0,35.4,35.8,36.2,36.6,37.0,37.4,37.8,38.2,38.6,39.0,39.4,39.8,40.2,40.6,41.0,41.4,41.8,42.2,42.6,43.0,43.4,43.8,44.2,44.6,45.0,45.4,45.8,46.2,46.6,47.0,47.4,47.8,48.2,48.6,49.0,49.4,49.8,50.2,50.6,51.0,51.4,51.8,52.2,52.6,53.0,53.4,53.8,54.2,54.6,55.0,55.4,55.8,56.2,56.6,57.0,57.4,57.8,58.2,58.6,59.0,59.4,59.8,60.2,60.6,61.0,61.4,61.8,62.2,62.6,63.0,63.4,63.8]],"fn":"tempo","out":150}
+{"args":[[0.3,0.9]],"fn":"tempo","out":100}
+{"args":[[0.3,0.675]],"fn":"tempo","out":178}
+{"args":[[0.3,0.75,1.2,1.65,2.1,2.55,3.0,3.45,3.9,4.35,4.8,5.25,5.7,6.15,6.6,7.05,7.5,7.95]],"fn":"tempo","out":133}
+{"args":[{"n":17,"start":0.0,"step":0.5}],"fn":"tempo","out":120}
+{"args":[[1.0,1.667,2.334,3.001,3.668,4.335,5.002,5.669,6.336,7.003,7.67,8.337,9.004,9.671,10.338,11.005,11.672,12.339,13.006,13.673,14.34,15.007,15.674,16.341,17.008,17.675,18.342,19.009,19.676,20.343,21.01,21.677,25.012,25.679,26.346,27.013,27.68,28.347,29.014,29.681,30.348,31.015,31.682,32.349,33.016,33.683,34.35,35.017,35.684]],"fn":"tempo","out":90}
+{"args":[[0.132,0.632,1.12,1.624,2.124,2.62,3.124,3.632,4.132,4.632,5.132,5.632,6.124,6.632,7.12,7.61,8.132,8.62,9.132,9.632,10.12,10.61,11.12,11.62,12.12,12.624,13.124,13.62,14.132,14.62,15.12,15.61,16.12,16.61,17.12,17.61,18.124,18.624,19.124,19.624]],"fn":"tempo","out":120}
+{"args":[[0.0,0.375,0.75,1.125,1.5,1.875,2.25,2.625,3.0,3.375,3.75,4.125,4.5,4.875,5.25,5.625,6.0,6.375,6.75,7.125,7.5,7.875,8.25,8.625,9.0,9.375,9.75,10.125,10.5,10.875,11.25,11.625,12.0,12.375,12.75,13.125,13.5,13.875,14.25,14.625,15.0,15.375,15.75,16.125,16.5,16.875,17.25,21.0,21.375,21.75,22.125,22.5,22.875,23.25,23.625,24.0,24.375,24.75,25.125,25.5,25.875,26.25,26.625,27.0,27.375,27.75,28.125,28.5,28.875,29.25,29.625,30.0,30.375,30.75,31.125,31.5,31.875,32.25,32.625,33.0,33.375,33.75,34.125,34.5,34.875,35.25,35.625,36.0,36.375,36.75,37.125,37.5,37.875,38.25,38.625,39.0,39.375,39.75,40.125,40.5,40.875,41.25,41.625,42.0,42.375,42.75,43.125,43.5,43.875,44.25,44.625,45.0,45.375,45.75,46.125,46.5,46.875,47.25,47.625,48.0,48.375,48.75,49.125,49.5,49.875,50.25,50.625,51.0,51.375,51.75,52.125,52.5,52.875,53.25,53.625,54.0,54.375,54.75,55.125,55.5,55.875,56.25,56.625,57.0,57.375,57.75,58.125,58.5,58.875,59.25,59.625,60.0,60.375,60.75,61.125,61.5,61.875,62.25,62.625,63.0,63.375,63.75]],"fn":"tempo","out":160}
+{"args":[[0.0,0.4]],"fn":"tempo","out":150}
+{"args":[[4.2,4.8,5.4,6.0,6.6,7.2,7.8,8.4,9.0,9.6,10.2,10.8,11.4,12.0,12.6,13.2,13.8,14.4,15.0,15.6,16.2,16.8,17.4,18.0,18.6,19.2,19.8,20.4,21.0,21.6,22.2,22.8,23.4,24.0,24.6,25.2,25.8,26.4,27.0,27.6,28.2,28.8,29.4,30.0,30.6,31.2,31.8,32.4,33.0,33.6,34.2,34.8,35.4,36.0]],"fn":"tempo","out":100}
+{"args":[[0.0,0.5,1.0,1.5,2.75,3.25,3.75,4.25,4.75]],"fn":"tempo","out":120}
+{"args":[[0.0,0.5,1.0,1.5,2.0,4.25,4.75,5.25,5.75,6.25,6.75]],"fn":"tempo","out":120}
+{"args":[[0.0,0.24,0.48,0.72,0.96,1.2,1.44,1.68,1.92,2.16,2.4,2.64,2.88,3.12,3.36,3.6,3.84,4.08,4.32,4.56,4.8,5.04,5.28,5.52,5.76,6.0,6.24,6.48,6.72,6.96,7.2,7.44,7.68,7.92,8.16,8.4,8.64,8.88,9.12,9.36]],"fn":"tempo","out":125}
+{"args":[{"n":40,"start":0.0,"step":0.125}],"fn":"tempo","out":120}
+{"args":[[0.0,0.062,0.125,0.188,0.25,0.312,0.375,0.438,0.5,0.562,0.625,0.688,0.75,0.812,0.875,0.938,1.0,1.062,1.125,1.188,1.25,1.312,1.375,1.438,1.5,1.562,1.625,1.688,1.75,1.812,1.875,1.938,2.0,2.062,2.125,2.188,2.25,2.312,2.375,2.438]],"fn":"tempo","out":119}
+{"args":[[0.0,2.4,4.8,7.2,9.6,12.0,14.4,16.8,19.2,21.6,24.0,26.4,28.8,31.2,33.6,36.0,38.4,40.8,43.2,45.6,48.0,50.4,52.8,55.2,57.6,60.0,62.4,64.8,67.2,69.6,72.0,74.4,76.8,79.2,81.6,84.0,86.4,88.8,91.2,93.6]],"fn":"tempo","out":50}
+{"args":[{"n":40,"start":0.0,"step":4.0}],"fn":"tempo","out":60}
+{"args":[[0.0,0.3,0.6,0.9,1.2,1.5,1.8,2.1,2.4,2.7,3.0,3.3,3.6,3.9,4.2,4.5,4.8,5.1,5.4,5.7,6.0,6.3,6.6,6.9,7.2,7.5,7.8,8.1,8.4,8.7,9.0,9.3,9.6,9.9,10.2,10.5,10.8,11.1,11.4,11.7]],"fn":"tempo","out":100}
+{"args":[{"n":40,"start":0.0,"step":1.5}],"fn":"tempo","out":40}
+{"args":[[0.0,0.299,0.598,0.897,1.196,1.495,1.794,2.093,2.392,2.691,2.99,3.289,3.588,3.887,4.186,4.485,4.784,5.083,5.382,5.681,5.98,6.279,6.578,6.877,7.176,7.475,7.774,8.073,8.372,8.671,8.97,9.269,9.568,9.867,10.166,10.465,10.764,11.063,11.362,11.661]],"fn":"tempo","out":100}
+{"args":[[0.0,1.501,3.002,4.503,6.004,7.505,9.006,10.507,12.008,13.509,15.01,16.511,18.012,19.513,21.014,22.515,24.016,25.517,27.018,28.519,30.02,31.521,33.022,34.523,36.024,37.525,39.026,40.527,42.028,43.529,45.03,46.531,48.032,49.533,51.034,52.535,54.036,55.537,57.038,58.539]],"fn":"tempo","out":80}
+{"args":[[0.0,0.29,0.58,0.87,1.16,1.45,1.74,2.03,2.32,2.61,2.9,3.19,3.48,3.77,4.06,4.35,4.64,4.93,5.22,5.51,5.8,6.09,6.38,6.67,6.96,7.25,7.54,7.83,8.12,8.41,8.7,8.99,9.28,9.57,9.86,10.15,10.44,10.73,11.02,11.31]],"fn":"tempo","out":103}
+{"args":[[0.0,0.32,0.64,0.96,1.28,1.6,1.92,2.24,2.56,2.88,3.2,3.52,3.84,4.16,4.48,4.8,5.12,5.44,5.76,6.08,6.4,6.72,7.04,7.36,7.68,8.0,8.32,8.64,8.96,9.28,9.6,9.92,10.24,10.56,10.88,11.2,11.52,11.84,12.16,12.48]],"fn":"tempo","out":187}
+{"args":[{"n":40,"start":0.0,"step":0.375}],"fn":"tempo","out":160}
+{"args":[[0.0,0.48,0.96,1.44,1.92,2.4,2.88,3.36,3.84,4.32,4.8,5.28,5.76,6.24,6.72,7.2,7.68,8.16,8.64,9.12,9.6,10.08,10.56,11.04,11.52,12.0,12.48,12.96,13.44,13.92,14.4,14.88,15.36,15.84,16.32,16.8,17.28,17.76,18.24,18.72]],"fn":"tempo","out":125}
+{"args":[[0.0,0.6,1.2,1.8,2.4,3.0,3.6,4.2,4.8,5.4,6.0,6.6,7.2,7.8,8.4,9.0,9.6,10.2,10.8,11.4,12.0,12.6,13.2,13.8,14.4,15.0,15.6,16.2,16.8,17.4,18.0,18.6,19.2,19.8,20.4,21.0,21.6,22.2,22.8,23.4]],"fn":"tempo","out":100}
+{"args":[[0.0,1.2,2.4,3.6,4.8,6.0,7.2,8.4,9.6,10.8,12.0,13.2,14.4,15.6,16.8,18.0,19.2,20.4,21.6,22.8,24.0,25.2,26.4,27.6,28.8,30.0,31.2,32.4,33.6,34.8,36.0,37.2,38.4,39.6,40.8,42.0,43.2,44.4,45.6,46.8]],"fn":"tempo","out":50}
+{"args":[[0.0,0.001,0.002,0.003,0.004,0.005,0.006,0.007,0.008,0.009,0.01,0.011,0.012,0.013,0.014,0.015,0.016,0.017,0.018,0.019,0.02,0.021,0.022,0.023,0.024,0.025,0.026,0.027,0.028,0.029,0.03,0.031,0.032,0.033,0.034,0.035,0.036,0.037,0.038,0.039]],"fn":"tempo","out":117}
+{"args":[[1.0,1.0004]],"fn":"tempo","out":null}
+{"args":[[0.0,60.0]],"fn":"tempo","out":64}
+{"args":[[0.5,0.25]],"fn":"tempo","out":120}
+{"args":[[3.0,1.0,2.0,-1.0]],"fn":"tempo","out":60}
+{"args":[[0.0,0.5,0.52,1.0,1.49,1.5,2.0]],"fn":"tempo","out":120}

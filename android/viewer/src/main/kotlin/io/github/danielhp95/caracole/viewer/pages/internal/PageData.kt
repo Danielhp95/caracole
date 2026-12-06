@@ -47,6 +47,7 @@ internal object PageData {
             "tonic" to JsonPrimitive(key.tonic), "mode" to JsonPrimitive(key.mode), "from" to text(origin)))
         data["transpose"] = JsonPrimitive(transpose)
         data["capoSheet"] = int(sheet.capo)
+        data["tempoSheet"] = int(sheet.tempo)
         val mapped = LinkedHashMap<String, JsonElement>()
         val alts = LinkedHashMap<String, JsonElement>()
         // Every page's: the names with no key, the chords' on a sheet with no key and an instrument's strings.

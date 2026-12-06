@@ -31,6 +31,20 @@ class SheetHalfTest {
         lyricsJson = lyrics?.toJson(), lyricsAt = null, lacuerdaCheckedAt = null, createdAt = "", audioPath = "/a.m4a",
     )
 
+    @Test fun theSongsTempoIsTheHeadsLastLineAndTheRaws() {
+        val made = SheetHalf.make(song(null, "missing"), null, heard, source = "Audio from YouTube: Longships")
+        assertEquals(listOf("auto-generated, unverified", "Nobody - River Road", "Audio from YouTube: Longships",
+                            "Tempo: 120 bpm", ""), made.text.lines().take(5))
+        assertEquals(120, made.tempo)
+        val raw = SheetHalf.raw(song(null, "missing"), null, made)
+        assertEquals(listOf("audio", "model", "lyrics", "columns", "tempo"), raw.keys.take(5))
+        assertEquals("120", raw.getValue("tempo").jsonPrimitive.content)
+        val none = SheetHalf.make(song(null, "missing"), null, heard.copy(beats = listOf(4.0)))
+        assertNull(none.tempo)
+        assertTrue("Tempo" !in none.text)
+        assertEquals(kotlinx.serialization.json.JsonNull, SheetHalf.raw(song(null, "missing"), null, none)["tempo"])
+    }
+
     @Test fun heardIsWrittenAsPythonWritesItsFloats() {
         val corners = Heard(Heard.CONTRACT, 0.1 + 0.2, listOf(ChordSegment(-0.0, 1e-7, "C")), listOf(1e21, 3.0), emptyList())
         assertEquals("{\"contract\": 1, \"duration\": 0.30000000000000004, \"chords\": [[-0.0, 1e-07, \"C\"]], " +
@@ -68,7 +82,7 @@ class SheetHalfTest {
         val maker = Maker("phone", "f0f0f0f0f0f0f0f0", mapOf("chords" to "btc_large_voca@0123456789abcdef"),
                           "onnxruntime 1.27.1", "song.mp3", "00112233aabbccdd")
         val raw = SheetHalf.raw(song(lyrics), lyrics, made, maker = maker)
-        assertEquals(listOf("audio", "model", "lyrics", "columns", "key", "synced_lyrics", "lyrics_key", "heard",
+        assertEquals(listOf("audio", "model", "lyrics", "columns", "tempo", "key", "synced_lyrics", "lyrics_key", "heard",
                             "made_on", "made_by", "models", "runtime", "audio_name", "audio_sha16"), raw.keys.toList())
         assertEquals("phone", raw.getValue("made_on").jsonPrimitive.content)
         assertEquals(heard, Heard.of(raw.getValue("heard")))

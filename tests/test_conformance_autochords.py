@@ -310,7 +310,8 @@ def autochords_json() -> str:
             "BEATS_PER_BAR": m.BEATS_PER_BAR, "BARS_PER_LINE": m.BARS_PER_LINE, "GAP_BARS": m.GAP_BARS,
             "EPS": m._EPS, "STAMP_RUN": m._STAMP_RUN.pattern, "STAMP": m._STAMP.pattern, "TAG": m._TAG.pattern,
             "WORD_TIME": m._WORD_TIME.pattern, "WORD_PIECE": m._WORD_PIECE.pattern, "UNSPACED": m._UNSPACED.pattern,
-            "APOSTROPHES": m._APOSTROPHES, "NO_CHORD_CELL": m._NO_CHORD_CELL,
+            "APOSTROPHES": m._APOSTROPHES, "NO_CHORD_CELL": m._NO_CHORD_CELL, "TEMPO_MIN": m.TEMPO_MIN,
+            "TEMPO_MAX": m.TEMPO_MAX,
         },
         "align": {
             "MAX_SHIFT": a.MAX_SHIFT, "STEPS_PER_BEAT": a.STEPS_PER_BEAT, "MIN_LINES": a.MIN_LINES,
@@ -322,7 +323,7 @@ def autochords_json() -> str:
         "sheet": {
             "MODEL": sheet.MODEL, "CONTRACT": sheet.CONTRACT, "SYNC_TOLERANCE_S": sheet.SYNC_TOLERANCE_S,
             "COLUMNS": sheet.COLUMNS, "MAKER_MEMBERS": list(sheet.MAKER_MEMBERS),
-            "RELAY_KEEPS": list(sheet.RELAY_KEEPS),
+            "RELAY_KEEPS": list(sheet.RELAY_KEEPS), "TEMPO_LINE": sheet.TEMPO_LINE,
         },
         "transcript": {
             "LYRICS_SOURCE": transcript.LYRICS_SOURCE, "NOTE": transcript.NOTE, "SILENT": transcript.SILENT,
@@ -422,6 +423,11 @@ class _Recorder:
     def _beat_grid(self, beats, *, until):
         out = merge._beat_grid(beats, until=until)
         self.records.append({"fn": "_beat_grid", "args": [_floats(beats), float(until)], "out": out})
+        return out
+
+    def tempo(self, beats):
+        out = merge.tempo(beats)
+        self.records.append({"fn": "tempo", "args": [_series(beats)], "out": out})
         return out
 
     def _word_start(self, text, col):
@@ -731,7 +737,7 @@ def _column_records() -> list[dict]:
 def merge_records() -> list[dict]:
     records = _tests_calls(test_autochords_merge,
                            ("build_sheet", "parse_lrc", "parse_lrc_words", "snap_to_beats", "youtube_credit"),
-                           ("_word_start", "_on_words", "_chord_line", "_beat_grid"))
+                           ("_word_start", "_on_words", "_chord_line", "_beat_grid", "tempo"))
     texts = dict.fromkeys(literals(MERGE_LITERALS + ALIGN_LITERALS) + LRC_EDGES + STAMP_EDGES + LRC_RAISING)
     records += [_parse_record(t) for t in texts]
     records += [_parse_record(t, words=False) for t in LRC_EDGES + LRC_RAISING]
@@ -743,7 +749,33 @@ def merge_records() -> list[dict]:
     records += _literal_sheets()
     records += _seeded_hearings()
     records += _tie_records()
+    records += _tempo_records(records)
     return _once(records)
+
+
+def _times(said) -> list[float]:
+    """The times a record's beats hold: a list, or the series ``_series`` wrote (``start + k * step``, exactly)."""
+    if isinstance(said, dict):
+        return [said["start"] + k * said["step"] for k in range(said["n"])]
+    return [float(x) for x in said]
+
+
+def _tempo_records(records: list[dict]) -> list[dict]:
+    """``tempo`` of every sheet's beats among ``records``, and where its folding and Python's round() decide: a tempo
+    past the page's range halved (once, twice), one under it doubled, one on either edge, one folded to a half (round()
+    to even, never up), a rounding before folding that would give another answer, and fewer than two beats."""
+    out = []
+    for record in records:
+        if record["fn"] == "build_sheet" and record["kw"]["beats"] is not None:
+            beats = record["kw"]["beats"]
+            out.append({"fn": "tempo", "args": [beats], "out": merge.tempo(_times(beats))})
+    for period in (0.24, 0.125, 0.0625, 2.4, 4.0, 0.3, 1.5, 0.299, 1.501, 0.29, 0.32, 0.375, 0.48, 0.6, 1.2, 0.001):
+        beats = [round(k * period, 3) for k in range(40)]
+        out.append({"fn": "tempo", "args": [_series(beats)], "out": merge.tempo(beats)})
+    for beats in ([], [1.0], [1.0, 1.0], [1.0, 1.0004], [0.0, 60.0], [0.5, 0.25], [3.0, 1.0, 2.0, -1.0],
+                  [0.0, 0.5, 1.0, 1.5, 2.75, 3.25, 3.75, 4.25, 4.75], [0.0, 0.5, 0.52, 1.0, 1.49, 1.5, 2.0]):
+        out.append({"fn": "tempo", "args": [_series(beats)], "out": merge.tempo(beats)})
+    return out
 
 
 def _tie_records() -> list[dict]:
@@ -933,7 +965,7 @@ SHEET_WHOLE = 320  # a sheet or a raw of sheet.jsonl longer than this is written
 
 def _made_out(made: sheet.Made) -> dict:
     return {"text": _text(made.text, SHEET_WHOLE), "used": made.used, "key": made.key, "shift": made.shift,
-            "silent": made.silent, "said": made.said}
+            "silent": made.silent, "said": made.said, "tempo": made.tempo}
 
 
 def _raw_text(raw: dict) -> str:
@@ -1152,12 +1184,14 @@ def _relay_records() -> list[dict]:
     def song(kind, **fields):
         return _song(lyrics_status=kinds[kind][0], lyrics_json=kinds[kind][1], **fields)
 
-    def raw(kind, *, h=four, maker=None, video=None, columns=True, **make):
+    def raw(kind, *, h=four, maker=None, video=None, columns=True, tempo=True, **make):
         s = song(kind)
         made = sheet.make_sheet(s, h, **make)
         r = sheet.raw_of(s, made, video=Video.from_json(video) if video else None, maker=maker)
         if not columns:
             del r["columns"]  # a sheet made before its chords went at display columns
+        if not tempo:
+            del r["tempo"]  # a sheet made before its head said its song's tempo
         return r
 
     t = _transcript(TRANSCRIPT_FOUR)
@@ -1178,6 +1212,13 @@ def _relay_records() -> list[dict]:
     out.append(_relay_case(song("none"), raw("none", silent=True), sheet.Noted(silent=True)))
     out.append(_relay_case(song("plain"), raw("none", silent=True, said=True)))
     out.append(_relay_case(song("chinese"), raw("chinese", columns=False)))
+    # made before its head said the song's tempo: laid out again once, with it; one heard with no beats has none, and
+    # its raw's null says so, up to date
+    for kind in ("none", "plain", "synced"):
+        out.append(_relay_case(song(kind), raw(kind, tempo=False)))
+    out.append(_relay_case(song("plain"), raw("plain", h=heard["empty"], tempo=False)))
+    out.append(_relay_case(song("plain"), raw("plain", h=heard["empty"])))
+    out.append(_relay_case(song("synced"), raw("synced", columns=False, tempo=False)))
     out.append(_relay_case(song("synced"), raw("synced", columns=False)))
     # a timed sheet over the same words timed otherwise (a record picked for another cut): laid out again over the
     # song's timing now; over them untimed: up to date, as before
