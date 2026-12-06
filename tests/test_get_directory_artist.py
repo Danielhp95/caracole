@@ -183,6 +183,45 @@ def test_a_picked_song_with_ukulele_chords_alone_gets_them_as_its_sheet(cfg, con
     assert result.ok and "sheet 4410002" in result.sheet.read_text(encoding="utf-8")
 
 
+def slugged(conn, sites: Sites, tab_id: int, song: str, song_key: str, kind: str) -> str:
+    """A slugged tab of theirs the index holds (a song UG's sitemaps list by name, its other tabs bare ids their page
+    alone lists): its row and its page; its URL."""
+    path = f"dadi-freyr/{song_key}-{kind.lower()}-{tab_id}"
+    tab = version_dict(tab_id, song=song, artist=DADI, type=kind, version=1, rating=4.0, votes=5,
+                       tab_url=f"{TAB}{path}")
+    sites.pages[tab["tab_url"]] = (200, make_tab_page_html(tab, [], artist_url=DADI_URL,
+                                                           content=sheet(f"sheet {tab_id}", LINES)))
+    upsert_rows(conn, [(tab_id, "dadi-freyr", song_key, kind.lower(), path)], "2", NOW)
+    return tab["tab_url"]
+
+
+def test_a_text_tab_its_rows_count_and_the_index_lacks_is_fetched_beside_the_indexs_chords(cfg, conn, sites):
+    # The index holds the song's chords (a slugged tab); its text tab is a bare id its artist's page alone lists, which
+    # a search's row counts ("chords 2, tabs 1"): the tabs list is read in the pass that fills the tab slot, never the
+    # chords list (the index gives chords).
+    serve_dadi(sites, conn, read=True)
+    chords = slugged(conn, sites, 3756599, TITLE, "somebody-else-now", "Chords")
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title=TITLE, ug="dadi-freyr/somebody-else-now")
+
+    assert sites.ug() == [chords, TABS_LIST, f"{TAB}3756580"]
+    assert said_of(progress)["sheet"] == ("done", "tab 3756599 from UG")
+    assert result.ok and (cfg.library_dir / DADI / TITLE / "tab.txt").exists()
+
+
+def test_ukulele_chords_its_rows_count_are_the_sheet_of_a_song_the_index_holds_a_text_tab_of_alone(cfg, conn, sites):
+    # The index holds a text tab of the song alone; its artist's page lists ukulele chords of it, no chords: the chords
+    # list is read as for any song whose index tabs hold no chords, then the ukulele chords list its rows count.
+    serve_dadi(sites, conn, read=True)
+    slugged(conn, sites, 4410099, "Whole Again", "whole-again", "Tabs")
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title="Whole Again", ug="dadi-freyr/whole-again")
+
+    assert sites.ug()[:3] == [CHORDS_LIST, UKULELE_LIST, f"{TAB}4410002"]
+    assert said_of(progress)["sheet"] == ("done", "tab 4410002 from UG")
+    assert result.ok and "sheet 4410002" in result.sheet.read_text(encoding="utf-8")
+
+
 def test_a_song_of_theirs_typed_by_name_is_found_on_the_page_the_directory_names(cfg, conn, sites):
     serve_dadi(sites, conn, read=False)
 

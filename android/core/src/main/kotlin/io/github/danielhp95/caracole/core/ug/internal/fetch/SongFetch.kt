@@ -77,7 +77,11 @@ internal object SongFetch {
         // A song whose tabs the index doesn't hold and its artist's page lists (bare ids, a search row's pick) is read
         // as one found there: the lists of the kinds its listed tabs count, the tabs list in the pass that fills the
         // tab slot.
-        val listed = if (tabs.isNotEmpty() || song.matchStep == Match.ARTIST_PAGE) emptyList() else listedKinds(ctx.db, song)
+        // A song the index holds is read so too for a kind its listed tabs count and none of its index tabs is (a text
+        // tab, or ukulele chords where neither gives chords): that kind's list alone, the tabs list in the tab slot's
+        // pass.
+        val listed = if (song.matchStep == Match.ARTIST_PAGE) emptyList() else listedKinds(ctx.db, song)
+        val unheld = listed.filter { kind -> tabs.none { it.type == kind } }
         var sheetKinds = UgFetch.CHORDS_KINDS
         val sheetPins: List<Long>?
         if (UgFetch.UKULELE_KINDS in pinned && UgFetch.CHORDS_KINDS !in pinned) {  // your ukulele pin chooses the sheet
@@ -85,7 +89,7 @@ internal object SongFetch {
             sheetKinds = UgFetch.UKULELE_KINDS
         } else {
             sheetPins = rated(UgFetch.CHORDS_KINDS)
-            if (listed.isNotEmpty()) {
+            if (listed.isNotEmpty() && tabs.isEmpty()) {
                 val sheetList = when {
                     sheetPins != null -> emptyList()
                     "chords" in listed -> UgFetch.CHORDS_KINDS
@@ -100,7 +104,8 @@ internal object SongFetch {
                 liveChords(ctx.db, song, tabs).isEmpty()
             ) {
                 val own = tabs.filter { it.type !in UgFetch.CHORDS_KINDS }
-                if (!ArtistPages.versions(run, UgFetch.CHORDS_KINDS, own)) return unfinished()
+                val ukulele = if ("ukulele" in unheld && "chords" !in listed) UgFetch.UKULELE_KINDS else emptyList()
+                if (!ArtistPages.versions(run, UgFetch.CHORDS_KINDS + ukulele, own)) return unfinished()
             }
             if (sheetPins == null && Slots.rows(run, UgFetch.CHORDS_KINDS).isEmpty() &&
                 liveChords(ctx.db, song, tabs).isEmpty()) {
@@ -112,6 +117,12 @@ internal object SongFetch {
         val sheet = Slots.sheetSlot(run, sheetPins, sheetKinds)
         if (!guitar) {
             // The sheet pass: the song stays dirty until its tab slot is done.
+            return SongFetchOutcome(given.id, sheet, null, ctx.client.requestsMade - start, settled = true,
+                                    keptVersions = run.keptVersions, artistPage = run.artistPage)
+        }
+        if (tabs.isNotEmpty() && "tabs" in unheld && UgFetch.TAB_KINDS !in pinned &&
+            !ArtistPages.versions(run, UgFetch.TAB_KINDS, tabs)) {
+            // The list cut short by the page cap: the sheet stands, the song stays dirty for the tab.
             return SongFetchOutcome(given.id, sheet, null, ctx.client.requestsMade - start, settled = true,
                                     keptVersions = run.keptVersions, artistPage = run.artistPage)
         }

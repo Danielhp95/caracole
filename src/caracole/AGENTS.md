@@ -159,7 +159,9 @@ sitemaps list by bare ids alone, and the fetch their page.
     order; else up to `LEARN_TRIES` of their tab pages read for it.
   - A matched song whose tabs the index doesn't hold and `ug_artist_tabs` does (a search row's pick of bare ids) is
     read as its rows count (`_listed_kinds`): the chords list for the sheet (the ukulele list with no chords), the
-    tabs list in the pass that fills the tab slot alone.
+    tabs list in the pass that fills the tab slot alone. One the index does hold reads the list of a kind its rows
+    count and none of its index tabs is: the tabs list in that pass; the ukulele list beside the chords list when
+    neither gives chords.
   - Nothing asked is no check: with no address and no tab page to read, nothing is sent, kv
     `ug:artist_page_checked:` and `ug_checked_at` stay as they were and the song stays dirty
     (`SongFetchOutcome.artist_page` `PAGE_UNKNOWN`; get.py's `UG_PAGE_UNKNOWN`); tab pages read that named none are a

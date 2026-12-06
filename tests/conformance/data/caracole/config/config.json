@@ -1,7 +1,7 @@
 {
  "providers": {
   "ug": {
-   "budget": 60,
+   "budget": 100,
    "delay": [
     2.5,
     5.0
@@ -11,7 +11,7 @@
     0.125,
     0.375
    ],
-   "lookup_requests": 6,
+   "lookup_requests": 10,
    "lookup_per_hour": 60,
    "per_day": null
   },

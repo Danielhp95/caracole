@@ -229,7 +229,7 @@ def test_its_index_is_an_index_export_of_the_scenarios_songs_and_its_document_na
     assert set(document["songs"]) == set(ROLES)
     found = document["songs"]["get_it"]["search"]
     assert found["ug"] == "thomas-moore/minstrel-boy" and found["query"] == "minstrel boy"
-    assert document["limits"]["ug"]["lookup_requests"] == 6
+    assert document["limits"]["ug"]["lookup_requests"] == 10
     assert document["songs"]["artist_page"]["tabs"] == ["https://tabs.ultimate-guitar.com/tab/7000021"]
 
 

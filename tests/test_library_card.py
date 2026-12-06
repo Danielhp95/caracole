@@ -1011,8 +1011,17 @@ def test_use_this_one_posts_choose_with_the_tab(conn, cfg, versions_served, brow
     assert browser.wait(f"!!document.querySelector('{item} .progress')?.textContent")
 
 
+def six_a_lookup(cfg) -> None:
+    """Ultimate Guitar's lookup_requests of 6 (10 by default since 2026-12-05): Hotel California's ten versions not
+    kept are more than one lookup keeps."""
+    from dataclasses import replace
+
+    cfg.providers["ug"] = replace(cfg.providers["ug"], lookup_requests=6)
+
+
 def test_fetch_them_posts_keep_more_and_says_fetch_n_more(conn, cfg, versions_served, browser):
     base, posts, _ = versions_served
+    six_a_lookup(cfg)
     song = hotel(conn, cfg)
     few = add_song(conn, "Eagles", "Take It Easy")  # three versions not kept: one press keeps them all
     for n, tab in enumerate(("700", "701", "702", "703")):
@@ -1037,6 +1046,7 @@ def test_fetch_them_posts_keep_more_and_says_fetch_n_more(conn, cfg, versions_se
 
 def test_after_keep_more_the_drawer_counts_again_from_the_jobs_view(conn, cfg, versions_served, browser):
     base, posts, runner = versions_served
+    six_a_lookup(cfg)
     song = hotel(conn, cfg)
     browser.open(base)
     item = drawer_of(browser, song)

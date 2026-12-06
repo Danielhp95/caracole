@@ -703,8 +703,8 @@ in
           # says "Status: [6/20] lyrics · LRCLIB · 37 of up to 200 requests"; the wrapper execs, so the main
           # process is caracole's own.
           NotifyAccess = "main";
-          # The polite pauses alone come to about 12 minutes, 17 at most (a quarter
-          # of what they were before 2026-11-03, the owner's choice): 60 UG, 30 LaCuerda,
+          # The polite pauses alone come to about 15 minutes, 20 at most (a quarter
+          # of what they were before 2026-11-03, the owner's choice): 100 UG (60 before 2026-12-05), 30 LaCuerda,
           # 20 gtptabs.com, 20 harptabs.com, 20 iReal Pro forum and 10 MuseScore requests 2.5-5 s apart, 20 gametabs.net
           # ones 0.25 s apart, 200 LRCLIB ones 0.25-0.5 s apart, 60 Megalobiz ones 0.5-1 s
           # apart; 50 yt-dlp runs 3.75-7.5 s apart add about 4 minutes, 6 at most (50 since 2026-11-27, 6 before). AZLyrics has no pause.

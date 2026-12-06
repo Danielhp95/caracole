@@ -2455,7 +2455,7 @@
   // What a card's drawers do with a song's versions (card.js ``acts``), each made when its drawer opens. Served,
   // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use
   // (``caracole versions --choose``, a [pin]), the default row's Use while you chose another (``--clear``), Fetch
-  // them (``--keep-more``, "Fetch 6 more" when more are left than one lookup keeps), and a LaCuerda row's Use, the
+  // them (``--keep-more``, "Fetch 10 more" when more are left than one lookup keeps), and a LaCuerda row's Use, the
   // lookup that keeps that LaCuerda sheet. From the file, which can ask nothing, the command that fetches the versions not kept.
   const drawerActs = (s) => {
     if (!server) return { keepMoreCommand: "caracole versions --keep-more " + shellNames(String(s.display)) };

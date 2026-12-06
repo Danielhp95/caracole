@@ -1378,7 +1378,7 @@ def test_every_rule_of_the_phones_take_is_in_the_vectors(corpus):
     assert nothing["out"] == {"kept": None, "read": phone["defaults"]}
     assert kept["out"]["kept"] == kept["args"][0] and kept["out"]["read"] == phone["lookup"]
     assert replaced["out"]["kept"] == replaced["args"][1] and replaced["out"]["read"] == phone["thresholds"]
-    assert replaced["out"]["read"]["providers"]["ug"]["lookup_requests"] == 6  # the first take's 3 gone
+    assert replaced["out"]["read"]["providers"]["ug"]["lookup_requests"] == 10  # the first take's 3 gone
     assert "songsterr" in newer["out"]["kept"]["providers"] and newer["out"]["read"] == phone["lookup"]
     ug, lacuerda = (older["out"]["read"]["providers"][name] for name in ("ug", "lacuerda"))
     assert ug["lookup_requests"] == 3 and lacuerda == phone["defaults"]["providers"]["lacuerda"]

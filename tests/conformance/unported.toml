@@ -150,6 +150,7 @@ gametabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (re
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
 fetch_due = 1
+process_song = 2  # a listed text tab's list cut short by the page cap: the sheet stands, the song stays dirty
 
 # Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
 [not_yet_swept."sheet_versions.py"]

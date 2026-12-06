@@ -122,7 +122,7 @@ def the_users_night(tmp_path: Path) -> str:
         "\n"
         f"1 thing on your to-do page needs you: {tmp_path / 'lib' / '_todo.md'}\n"
         "LRCLIB didn't answer (HTTP 503), so the lyrics of 1 song will be tried again on the next run.\n"
-        "Requests: Ultimate Guitar 0 of 60, LRCLIB 2 of 200, "
+        "Requests: Ultimate Guitar 0 of 100, LRCLIB 2 of 200, "
         "LaCuerda 30 of 30 (used up: the rest waits for the next run).\n"
         "Took 3 s.\n"
     )
@@ -259,5 +259,5 @@ def test_under_systemd_every_line_carries_its_journal_priority(tmp_path):
     assert lines[:2] == ["<4>First, build the index once: caracole index build (about 4 minutes).",
                          "<4>Until then, no song is matched or looked for on Ultimate Guitar."]
     assert all(line[:3] in ("<3>", "<4>", "<6>", "<7>") for line in lines), lines  # and no blank line
-    assert "<6>Requests: Ultimate Guitar 0 of 60, LRCLIB 0 of 200, LaCuerda 0 of 30." in lines
+    assert "<6>Requests: Ultimate Guitar 0 of 100, LRCLIB 0 of 200, LaCuerda 0 of 30." in lines
     assert not [line for line in lines if "\x1b[" in line]

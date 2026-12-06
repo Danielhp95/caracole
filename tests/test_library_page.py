@@ -2508,12 +2508,12 @@ def test_versions_counts_ug_versions_for_a_song_with_none_kept(conn, cfg):
     elsewhere, _ = hotel_california(conn, cfg, title="Take It Easy", lacuerda_sheet=True)
     cards = songs_of(page(conn, cfg, Overrides(block=frozenset({113}))))
     versions = cards[s.display]["versions"]
-    assert (versions["total"], versions["rest"], versions["keepMore"], versions["pinned"]) == (13, 11, 6, False)
+    assert (versions["total"], versions["rest"], versions["keepMore"], versions["pinned"]) == (13, 11, 10, False)
     assert [(v["tab"], v["chosen"], v["href"], v["source"]) for v in versions["list"]] == [
         ("101", True, "Eagles/Hotel%20California/sheet.html", "ug")]
     # Its sheet LaCuerda's, no UG version is kept: every one but the blocked one is left to keep.
     versions = cards[elsewhere.display]["versions"]
-    assert (versions["total"], versions["list"], versions["rest"], versions["keepMore"]) == (13, [], 12, 6)
+    assert (versions["total"], versions["list"], versions["rest"], versions["keepMore"]) == (13, [], 12, 10)
 
 
 def test_versions_counts_match_in_library(conn, cfg):
