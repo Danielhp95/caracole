@@ -19,6 +19,7 @@ import io.github.danielhp95.caracole.core.search.SearchLimits
 import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SiteHit
 import io.github.danielhp95.caracole.core.search.Suggest
+import io.github.danielhp95.caracole.core.sites.IRealSearch
 import io.github.danielhp95.caracole.core.sites.SiteSearch
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
@@ -115,7 +116,10 @@ object SearchReplay : AreaReplay {
     const val HARPTABS_ARTIST = "caracole.search.harptabs_artist"
     const val HARPTABS_SONGS = "caracole.search.harptabs_songs"
     const val GAMETABS = "caracole.search.search_gametabs"
-    val SITES_FNS = setOf(GTPTABS, GTPTABS_SONGS, MUSESCORE, HARPTABS, HARPTABS_ARTIST, HARPTABS_SONGS, GAMETABS)
+    const val IREAL = "caracole.search.search_ireal"
+    const val IREAL_THREADS = "caracole.search.search_ireal_threads"
+    val SITES_FNS = setOf(GTPTABS, GTPTABS_SONGS, MUSESCORE, HARPTABS, HARPTABS_ARTIST, HARPTABS_SONGS, GAMETABS, IREAL,
+                          IREAL_THREADS)
 
     const val LACUERDA = "search/lacuerda.jsonl"
     const val LC_FIND = "caracole.lacuerda_index.find"
@@ -368,6 +372,13 @@ object SearchReplay : AreaReplay {
             HARPTABS_ARTIST -> SiteSearch.harptabsArtist(db, q)?.toJson() ?: JsonNull
             HARPTABS_SONGS -> hits(SiteSearch.harptabsSongs(db, q, r.string("title")))
             GAMETABS -> hits(SiteSearch.searchGametabs(db, q, r.int("limit") ?: 5))
+            IREAL -> hits(IRealSearch.searchIreal(db, q, r.int("limit") ?: 5))
+            IREAL_THREADS -> {
+                // kw.charts n: the threads given the query's first n chart hits, as /api/search hands them over.
+                val charts = r.int("charts")?.let { IRealSearch.searchIreal(db, q, it) } ?: emptyList()
+                JsonArray(IRealSearch.searchIrealThreads(db, q, r.int("limit") ?: IRealSearch.THREAD_ROWS, charts)
+                              .map { it.toJson() })
+            }
             else -> throw IllegalStateException("not a record of $SITES: ${r.fn}")
         }
     }

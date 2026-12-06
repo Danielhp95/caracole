@@ -11,6 +11,7 @@ import io.github.danielhp95.caracole.core.search.Search
 import io.github.danielhp95.caracole.core.search.SearchLimits
 import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SiteHit
+import io.github.danielhp95.caracole.core.search.ThreadHit
 import io.github.danielhp95.caracole.core.sites.SiteSearch
 import io.github.danielhp95.caracole.server.page.SongCards
 import kotlinx.serialization.json.JsonArray
@@ -114,7 +115,13 @@ internal class Rows(private val db: Db, val songs: List<SongRow>, private val ca
 
     /** search_routes._owners: each site hit's song of yours (`song`, `library`), and whether its artist is your
      * song's (`same_artist`). */
-    fun owners(hits: List<SiteHit>): List<JsonObject> {
+    fun owners(hits: List<SiteHit>): List<JsonObject> =
+        named(hits.map { Named(it.artistKey, it.titleKey, it.artist, it.title) })
+
+    /** A hit's names, as `_owners` reads them of a SiteHit or a ThreadHit. */
+    private class Named(val artistKey: String, val titleKey: String, val artist: String, val title: String)
+
+    private fun named(hits: List<Named>): List<JsonObject> {
         val owners = hits.map { mine.songFor(it.artistKey, it.titleKey, it.artist, it.title) }
         val cards = Cards(owners.filterNotNull())
         return hits.zip(owners).map { (h, song) ->
@@ -126,12 +133,32 @@ internal class Rows(private val db: Db, val songs: List<SongRow>, private val ca
         }
     }
 
-    /** search_routes._gtptabs_rows: gtptabs.com's pages as the page draws them. */
-    fun gtptabs(hits: List<SiteHit>): List<JsonObject> = hits.zip(owners(hits)).map { (h, mine) ->
+    /** search_routes._gtptabs_rows: gtptabs.com's pages as the page draws them; iReal Pro's forum's charts alike,
+     * with their thread's `page` ([page]). */
+    fun gtptabs(hits: List<SiteHit>, page: Boolean = false): List<JsonObject> = hits.zip(owners(hits)).map { (h, mine) ->
         obj(
             "source" to h.source, "artist" to h.artist, "title" to h.title, "url" to h.url, "uploads" to h.uploads,
             "score" to h.score, "via" to h.via,
-        ) with keys(h.artist, h.title) with mine
+        ) with (if (page) obj("page" to h.page) else obj()) with keys(h.artist, h.title) with mine
+    }
+
+    /** search_routes._ireal_thread_rows: iReal Pro's forum's threads known by their names alone, each `read` false:
+     * one named with a by-line as gtptabs.com's pages are, its song of your library with it, its address the thread's;
+     * one named by a title alone its title, address and path alone, a possible match apart. */
+    fun irealThreads(hits: List<ThreadHit>): List<JsonObject> {
+        val owners = named(hits.filter { it.artist.isNotEmpty() }
+                               .map { Named(it.artistKey, it.titleKey, it.artist, it.title) }).iterator()
+        return hits.map { h ->
+            if (h.artist.isNotEmpty()) {
+                obj(
+                    "source" to h.source, "read" to false, "artist" to h.artist, "title" to h.title, "url" to h.url,
+                    "score" to h.score, "via" to h.via, "page" to h.page,
+                ) with keys(h.artist, h.title) with owners.next()
+            } else {
+                obj("source" to h.source, "read" to false, "title" to h.title, "url" to h.url, "score" to h.score,
+                    "page" to h.page)
+            }
+        }
     }
 
     /** search_routes._lacuerda_rows: LaCuerda's songs, its page, the sheet Get it keeps (`sheet`) and its versions. */

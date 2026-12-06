@@ -974,6 +974,15 @@
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{},"out":{"artists":[],"songs":[]}}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.search_lacuerda","kw":{},"out":[[],[]]}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.search.lacuerda_leads","kw":{},"out":false}
+{"args":["misty"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{},"out":{"artists":[],"songs":[]}}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.search_lacuerda","kw":{},"out":[[],[]]}
+{"args":["misty"],"fixture":"sites","fn":"caracole.search.lacuerda_leads","kw":{},"out":false}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{},"out":{"artists":[],"songs":[]}}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.search_lacuerda","kw":{},"out":[[],[]]}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.search.lacuerda_leads","kw":{},"out":false}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{},"out":{"artists":[],"songs":[]}}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.search_lacuerda","kw":{},"out":[[],[]]}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.search.lacuerda_leads","kw":{},"out":false}
 {"args":["ecos"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{"artists":1},"out":{"artists":[],"songs":[]}}
 {"args":["ecos"],"fixture":"sites","fn":"caracole.search.search_lacuerda","kw":{"artists":1},"out":[[],[]]}
 {"args":["ecos"],"fixture":"sites","fn":"caracole.lacuerda_index.find","kw":{"songs":0},"out":{"artists":[],"songs":[]}}

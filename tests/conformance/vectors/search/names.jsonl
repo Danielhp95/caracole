@@ -1435,6 +1435,9 @@
 {"args":["forever live"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":["Forever","live"]}
 {"args":["hollow knight"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":null}
 {"args":["christopher larkin"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":null}
+{"args":["misty"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":null}
+{"args":["groove merchant"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":null}
+{"args":["girl from ipanema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":null}
 {"args":["Radiohead - Creep"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Radiohead"},"out":["Radiohead","Creep"]}
 {"args":["Oasis - Wonderwall (Official Video)"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Queen – Bohemian Rhapsody (Official Video Remastered)"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Queen Official"},"out":["Queen","Bohemian Rhapsody"]}

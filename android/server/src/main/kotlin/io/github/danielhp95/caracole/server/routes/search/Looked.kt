@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.server.routes.search
 import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
+import io.github.danielhp95.caracole.core.sites.IRealIndex
 import io.github.danielhp95.caracole.core.sites.SiteKeys
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,7 +58,8 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
     }
 
     /** search_routes._looked: a mark a site, Ultimate Guitar's index, gtptabs.com's, LaCuerda's, MuseScore's,
-     * harptabs.com's and gametabs.net's: its `state`, its `label` and its `detail`. */
+     * harptabs.com's and gametabs.net's, and iReal Pro's forum's once its index holds anything: its `state`, its
+     * `label` and its `detail`. */
     fun looked(skipped: List<Left>, partial: List<Left>): List<JsonObject> {
         val said = LinkedHashMap<String, Left>()
         for (s in skipped + partial) said[s.source] = s
@@ -96,7 +98,25 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             })
         }
         looked.add(gametabs())
+        if (irealRead(db)) looked.add(ireal())
         return looked
+    }
+
+    /** search_routes._ireal_looked: iReal Pro's forum's mark, once its index holds anything ([irealRead]): turned
+     * off, in part while some of its playlists aren't read ("1 of 7 playlists"), else whole. */
+    private fun ireal(): JsonObject {
+        val name = "iReal Pro"
+        if ("ireal" !in enabled) return mark("ireal", name, "off", "$name: off", "iReal Pro's forum is off in caracole.toml.")
+        val state = IRealIndex.indexState(db)
+        if (!state.complete) {
+            return mark("ireal", name, "partial",
+                        "$name: ${grouped(state.playlistsRead)} of ${grouped(state.playlists)} playlists",
+                        "iReal Pro's forum's playlists are being read: ${grouped(state.playlistsRead)} of " +
+                            "${grouped(state.playlists)} so far; caracole ireal --index reads the rest.")
+        }
+        return mark("ireal", name, "done", "$name ✓",
+                    "iReal Pro's forum: our copy of its playlists, the threads read and the names of the threads its " +
+                        "sitemaps list, searched whole.")
     }
 
     /** search_routes._gametabs_looked: turned off, empty before its sitemaps are read, in part while its game pages
@@ -139,6 +159,12 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         (this[name] as? JsonPrimitive)?.let { it.longOrNull ?: it.intOrNull?.toLong() } ?: 0L
 
     companion object {
+        /** search_routes._ireal_read: whether iReal Pro's forum's index holds anything a search reads, a thread page
+         * read or the threads its sitemaps list: till then an answer has no `ireal` and no mark of it among `looked`. */
+        fun irealRead(db: Db): Boolean =
+            db.one("SELECT 1 FROM ireal_threads LIMIT 1") { true } != null ||
+                db.one("SELECT 1 FROM ireal_index LIMIT 1") { true } != null
+
         const val UG_EMPTY = "Our copy of UG's catalogue is empty. Run caracole index build once (about 4 minutes)."
 
         /** `f"{n:,}"`: thousands by commas. */
