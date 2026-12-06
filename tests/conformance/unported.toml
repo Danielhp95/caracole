@@ -119,6 +119,13 @@ functions = [
     "read_thread",
 ]
 
+[[computer_only]]
+module = "sites.py"
+why = "the kept counts' writer, todo.write_pages' under caracole's lock: the phone builds its page inside a read and keeps its counts in memory by the same stamp (server/page's SitesTab)"
+functions = [
+    "refresh_counts",
+]
+
 [unreachable."ug/fetch.py"]
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
@@ -209,6 +216,9 @@ azlyrics_lyrics = { unrun = 1, why = "a pick, a clear or a name read again after
 [unreachable."web/outcome.py"]
 progress = { unrun = 1, why = "a guard: the queue gives a lookup's and a staged job's request stages, whose steps are drawn" }
 elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that isn't ignored" }
+
+[unreachable."sites.py"]
+sites_data = { unrun = 5, why = "the nightly run's summary (kv run:last) and each line's night: the phone has no run, and its SitesTab says the requests it sent each site in their place (its own, with no record)" }
 
 # Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
 [not_yet_swept."ug/fetch.py"]
