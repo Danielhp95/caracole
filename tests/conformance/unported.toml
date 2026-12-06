@@ -1,0 +1,239 @@
+# What the corpus's records don't run of the modules the phone's lookup ports, and why
+# (tests/test_corpus_coverage.py, tests/AGENTS.md). A failure of that test prints each entry as it should read.
+#
+# [[computer_only]]            whole functions the phone has no port of: module, why, functions.
+# [unreachable."<module>"]    a ported function with lines no record can reach, or that the phone has no
+#                             port of (the computer's alone): { unrun = N, why = "..." }, N only going down.
+# [not_yet_swept."<module>"]  NOT YET SWEPT: a ported function with N lines no record runs yet, nobody having
+#                             written their records: a debt, each one a place the phone's port is held by
+#                             nothing but its porter's reading.
+
+[[computer_only]]
+module = "ug/fetch.py"
+why = "ug/fetch.py's bulk work, the nightly fetch and its rescoring: core.ug's UgFetch ports the lookup's path alone (\"no fetch_songs, rescore_kept_sheets or handoffs\")"
+functions = [
+    "songs_to_fetch", "_looked_up", "_Handoffs.__init__", "_Handoffs.count", "_Handoffs.current", "_Handoffs.after",
+    "fetch_songs", "_fetch_turn", "rescore_kept_sheets", "_rescore_kept_versions", "_complete_beside",
+    "_send_back_lost", "_unranked_rivals", "_kept_markup",
+]
+
+[[computer_only]]
+module = "ug/directory.py"
+why = "UG's artist directory pass and its state: the phone reads no listing and runs no directory pass (core.ug.UgDirectory ports the keys and artist_page_for alone)"
+functions = [
+    "DirectoryArtist.bare", "LetterState.reading", "DirectoryState.counted", "_gone", "DirectoryStats.stopped",
+    "PassProgress.words", "_say", "_due_rounds", "_queue", "_batch_size", "_between", "_get_many", "_raise_stop",
+    "directory_pass", "_listings", "_max_age", "_listing_batch", "_ask", "_read", "_unreadable", "_letter_error",
+    "_Miss.__init__", "_Planned.__init__", "_Planned.get", "due_bare", "_bare_pages", "_bare_batch", "_read_whole",
+]
+
+[[computer_only]]
+module = "get.py"
+why = "the lock's turns and hand-overs: the phone has no lock and no nightly run (root AGENTS.md)"
+functions = [
+    "_Lookup._turn", "_Lookup._overrides_now", "_Lookup._gone", "_Lookup._left", "_Lookup.run.<locals>.waiting",
+]
+
+[[computer_only]]
+module = "get.py"
+why = "iReal Pro's forum is asked by the computer alone: the phone has no iReal Pro stage"
+functions = [
+    "_Lookup._ireal", "_Lookup._ireal.<locals>.ask", "_Lookup._holds_chart",
+]
+
+[[computer_only]]
+module = "get.py"
+why = "caracole serve reading a child command's progress lines: the phone's jobs run in its process and read none"
+functions = [
+    "read_progress_line",
+]
+
+[[computer_only]]
+module = "lyrics.py"
+why = "no caller in caracole (the fetch uses coverage.lyric_lines): dead code in Python, reported"
+functions = [
+    "lyric_lines", "_normalize_line",
+]
+
+[[computer_only]]
+module = "lyrics_search.py"
+why = "the nightly lyrics step's sweep of kept searches (pipeline.py): the phone has no nightly run"
+functions = [
+    "sweep_searches",
+]
+
+[[computer_only]]
+module = "lacuerda_fetch.py"
+why = "the nightly pass's pages of LaCuerda's most popular artists: the phone reads LaCuerda's index from the computer or the published catalogues"
+functions = [
+    "popular_pages",
+]
+
+[[computer_only]]
+module = "lacuerda.py"
+why = "LaCuerda's listings, read by the computer's index refresh alone"
+functions = [
+    "listing_url", "parse_listing_page",
+]
+
+[[computer_only]]
+module = "gtptabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "GtpTabsStats.sitemap_errors", "gtptabs_files.<locals>.read",
+]
+
+[[computer_only]]
+module = "harptabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "HarpTabsStats.sitemap_errors", "harptabs_tabs.<locals>.read",
+]
+
+[[computer_only]]
+module = "gametabs_fetch.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "GameTabsStats.sitemap_errors", "gametabs_tabs.<locals>.read",
+]
+
+[[computer_only]]
+module = "gametabs.py"
+why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)"
+functions = [
+    "sitemap_child",
+]
+
+[unreachable."ug/fetch.py"]
+_learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+_read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+_offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+
+[unreachable."ug/link.py"]
+_song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
+
+[unreachable."ug/artist_tabs.py"]
+rows_like = { unrun = 1, why = "a guard: search.py asks with one pattern at least" }
+
+[unreachable."ug/key_search.py"]
+rows_like = { unrun = 1, why = "a guard: search.py asks with one pattern at least" }
+
+[unreachable."ug_urls.py"]
+ug_path = { unrun = 1, why = "a type guard: the phone's port takes a String (OverrideUrls.ugPath)" }
+read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (UgUrls.readLink)" }
+
+[unreachable."get.py"]
+"_Lookup.stage" = { unrun = 10, why = "a stage's _Stop comes from a turn of the lock (the computer's alone); the rest is a bug's path, which no record makes without a bug" }
+"_Lookup.find_song" = { unrun = 6, why = "wanted.txt unwritable (the phone keeps none), a line its sync doesn't bring (a guard), and an iReal Pro pick (the computer's alone)" }
+"_Lookup.sheet" = { unrun = 9, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup._sheet_from_ug" = { unrun = 1, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
+"_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
+
+[unreachable."provider_pass.py"]
+again = { unrun = 2, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
+"Reread.look" = { unrun = 8, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
+
+[unreachable."gtptabs.py"]
+parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (/tabs/<n>/<slug>) is one robots.txt closes" }
+
+[unreachable."gtptabs_fetch.py"]
+gtptabs_files = { unrun = 13, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+[unreachable."harptabs_fetch.py"]
+harptabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+[unreachable."gametabs_fetch.py"]
+gametabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
+
+# Not yet swept: the to-do's and the cards' fetch_due (their world holds a [block] and no ignored song it asks about); the rest of ug/fetch.py is swept.
+[not_yet_swept."ug/fetch.py"]
+_block_changed = 2
+fetch_due = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."sheet_versions.py"]
+_same = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."match.py"]
+_rests = 2
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."lacuerda.py"]
+artist_slug_candidates = 2
+artist_url = 1
+version_url = 2
+song_url = 1
+"SearchSong.url" = 1
+"SearchSong.sheet_url" = 2
+_other_pages = 1
+
+# Not yet swept: the lane that changed lacuerda_fetch.py and its records has merged; this module waits for its records.
+[not_yet_swept."lacuerda_fetch.py"]
+_picked_sheet = 1
+lacuerda_sheets = 4
+"lacuerda_sheets.<locals>.still_to_try" = 5
+"lacuerda_sheets.<locals>.songs" = 4
+"_Lookups.look" = 7
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."lyrics.py"]
+expected_seconds = 5
+picked_due = 1
+fetch_pending_lyrics = 1
+"Turns.answered" = 2
+"Turns.still_asked" = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."lyrics_search.py"]
+_record = 2
+audio_length = 2
+"_lrclib.<locals>.take" = 1
+_megalobiz = 1
+_azlyrics = 3
+last_line = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."lyrics_pick.py"]
+_readable = 2
+"_Pick.find_song" = 5
+"_Pick._cached_lrclib" = 4
+"_Pick._read" = 1
+"_Pick.lyrics" = 1
+"_Pick._keep" = 7
+"_Pick._put_back" = 9
+"_Pick._kept_said" = 2
+"_Pick._heard_reads" = 3
+"_Pick.chords" = 1
+"_Pick.pdf" = 2
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."megalobiz_fetch.py"]
+_lyrics = 2
+megalobiz_lyrics = 1
+
+# Not yet swept: the lane that changed azlyrics_fetch.py and its records has merged; this module waits for its records.
+[not_yet_swept."azlyrics_fetch.py"]
+fetch_azlyrics = 1
+_due = 1
+azlyrics_lyrics = 1
+
+# Not yet swept: a lookup with AZLyrics turned off, its stage's line since the lane that merged after get.py's sweep.
+[not_yet_swept."get.py"]
+"_Lookup._azlyrics" = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."web/outcome.py"]
+progress = 1
+_in_hand = 1
+_state = 1
+_staged_holds = 1
+elsewhere = 1
+
+# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
+[not_yet_swept."web/status.py"]
+_harmonica_page = 1
+_stage_line = 1
+_failure = 1
+_short = 2

@@ -972,13 +972,167 @@ def gametabs_picked(tmp: Path) -> dict[str, Any]:
         w.close()
 
 
+def found_and_picked(tmp: Path) -> list[dict[str, Any]]:
+    """The song stage's rarer ends (``find_song``): a name wanted.txt can't hold; a song the library records as ignored
+    that overrides.toml doesn't name; a pick that is no address of its site, refused before anything is noted; a tab
+    picked that the offline index doesn't know, which replaces every pin; a chords tab picked beside your pin of a text
+    tab, which stays."""
+    from caracole.overrides import add_pin
+
+    made = []
+    w = World(tmp, "unholdable-name")
+    try:
+        made.append(w.record("a name wanted.txt can't hold refused: nothing written, nothing asked",
+                             _request_of(artist="Calla - Lake"), Sites()))
+    finally:
+        w.close()
+    w = World(tmp, "ignored-record")
+    try:
+        w.song(status="ignored")
+        made.append(w.record("a song the library records as ignored refused, overrides.toml naming none",
+                             _request_of(), Sites()))
+    finally:
+        w.close()
+    w = World(tmp, "pick-no-address")
+    try:
+        w.song()
+        made.append(w.record("a pick that is no address of its site refused before anything is noted",
+                             _request_of(tab="https://example.com/not-a-tab"), Sites()))
+    finally:
+        w.close()
+    w = World(tmp, "pick-not-indexed")
+    try:
+        w.song()
+        w.overrides(lambda path: add_pin(path, DISPLAY, [RIVER[201].url]))
+        lone = Version(777, "chords", 4.0, 3, 3, sheet_markup("version 777", LINES), f"{TAB}777")
+        sites = river_sites()
+        sites.ug[lone.url] = ok(tab_page({777: lone}, 777))
+        made.append(w.record("a tab picked that the offline index doesn't know: it replaces every pin",
+                             _request_of(tab=lone.url), sites))
+    finally:
+        w.close()
+    w = World(tmp, "pick-beside-a-pin")
+    try:
+        w.song()
+        w.overrides(lambda path: add_pin(path, DISPLAY, [RIVER[201].url]))
+        made.append(w.record("a chords tab picked beside your pin of a text tab: that pin stays",
+                             _request_of(tab=RIVER[102].url), river_sites()))
+    finally:
+        w.close()
+    return made
+
+
+def sites_failed(tmp: Path) -> list[dict[str, Any]]:
+    """A site's error during the lyrics and gametabs.net's stages (each ``ask``'s failures, raised to ``asking``); a
+    record picked on a site turned off: nothing asked, the stage saying what the pick came to."""
+    from caracole.overrides import set_lyrics_record
+
+    made = []
+    w = World(tmp, "lrclib-failed")
+    try:
+        sites = river_sites(lrclib_get=status(500, "oops"),
+                            megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON),
+                            pages={f"{AZLYRICS}c/callalake.html": status(404, "<html><title>Not found</title></html>")})
+        made.append(w.record("an error on LRCLIB: the lyrics wait, the stage says so", _request_of(), sites))
+    finally:
+        w.close()
+    w = World(tmp, "megalobiz-failed")
+    try:
+        sites = Sites(lrclib_get=ok(lrclib_record("Eagles", "Hotel California", 391.0, synced=False), JSON),
+                      pages={EAGLES_SEARCH: status(500, "oops")})
+        made.append(w.record("an error on Megalobiz after LRCLIB's plain lyrics: they stay, its error beside them",
+                             _request_of(artist="Eagles", title="Hotel California", duration_ms=391000), sites))
+    finally:
+        w.close()
+    w = World(tmp, "azlyrics-failed")
+    try:
+        sites = Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                      megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON),
+                      pages={f"{AZLYRICS}p/pomme.html": status(500, "oops")})
+        made.append(w.record("an error on AZLyrics after the others missed: the lyrics wait",
+                             _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+    finally:
+        w.close()
+    w = World(tmp, "record-site-off", providers={"megalobiz": {"enabled": False}})
+    try:
+        w.song("Los Águilas", "Hotel Californio", duration_ms=391000)
+        w.overrides(lambda path: set_lyrics_record(path, "Los Águilas - Hotel Californio", "megalobiz:24519"))
+        made.append(w.record("a Megalobiz record picked, Megalobiz turned off: nothing asked, the pick not kept",
+                             _request_of(artist="Los Águilas", title="Hotel Californio", duration_ms=391000), Sites()))
+    finally:
+        w.close()
+    w = World(tmp, "megalobiz-cooling")
+    try:
+        from caracole.health import record_block
+
+        record_block(w.conn, "megalobiz", NOW, "megalobiz: 429")
+        sites = Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                      pages={f"{AZLYRICS}p/pomme.html": status(404, "<html><title>Not found</title></html>")})
+        made.append(w.record("LRCLIB and AZLyrics miss, Megalobiz cooling down: no miss, the lyrics back to pending",
+                             _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+    finally:
+        w.close()
+    w = World(tmp, "azlyrics-record")
+    try:
+        w.song("Pomme", "mononoke", duration_ms=None)
+        w.overrides(lambda path: set_lyrics_record(path, "Pomme - mononoke", "azlyrics:pomme/mononoke"))
+        sites = Sites(pages={f"{AZLYRICS}lyrics/pomme/mononoke.html":
+                             ok(fixture_ref("azlyrics/lyrics_mononoke.html"))})
+        made.append(w.record("an AZLyrics record picked under [lyrics]: that page alone, kept",
+                             _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+    finally:
+        w.close()
+    for provider, sites, case in (
+        ("lrclib", Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                         megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON),
+                         pages={f"{AZLYRICS}p/pomme.html": status(404, "<html><title>Not found</title></html>")}),
+         "LRCLIB's lookup requests spent before its search: the lyrics wait"),
+        ("azlyrics", Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                           megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON),
+                           pages={f"{AZLYRICS}p/pomme.html": ok(fixture_ref("azlyrics/artist_pomme.html"))}),
+         "AZLyrics' lookup requests spent before the lyrics' page: the lyrics wait"),
+    ):
+        w = World(tmp, f"{provider}-spent", providers={provider: {"lookup_requests": 1}})
+        try:
+            made.append(w.record(case, _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+        finally:
+            w.close()
+    w = World(tmp, "megalobiz-spent", providers={"megalobiz": {"lookup_requests": 1}})
+    try:
+        sites = Sites(lrclib_get=ok(lrclib_record("Eagles", "Hotel California", 391.0, synced=False), JSON),
+                      pages={EAGLES_SEARCH: ok(fixture_ref("megalobiz/search_hotel_california.json"), JSON)})
+        made.append(w.record("Megalobiz's lookup requests spent before its record: LRCLIB's plain lyrics stay",
+                             _request_of(artist="Eagles", title="Hotel California", duration_ms=391000), sites))
+    finally:
+        w.close()
+    w = World(tmp, "gametabs-spent", providers={"gametabs": {"lookup_requests": 1}})
+    try:
+        w.indexed("gametabs", GAME, GAME_FIRST, GAME_RESTING)
+        w.song("Hollow Knight", "Resting Grounds", duration_ms=200000)
+        made.append(w.record("gametabs.net's lookup requests spent on its first candidate: the song waits",
+                             _request_of(artist="Hollow Knight", title="Resting Grounds", duration_ms=200000),
+                             hollow_knight_sites()))
+    finally:
+        w.close()
+    w = hollow_knight(tmp, "gametabs-failed")
+    try:
+        sites = hollow_knight_sites()
+        for url in list(sites.pages):
+            sites.pages[url] = status(500, "oops")
+        made.append(w.record("an error on gametabs.net: its stage failed, the song waits",
+                             _request_of(artist="Hollow Knight", title="Resting Grounds", duration_ms=200000), sites))
+    finally:
+        w.close()
+    return made
+
+
 def scenarios(tmp: Path) -> list[dict[str, Any]]:
     return [new_song(tmp), picked_tab(tmp), picked_lacuerda(tmp), blocked(tmp), failed(tmp), spent_hour(tmp),
             kept_for_sheets(tmp), ignored(tmp), unused_kind(tmp), lyrics_then(tmp), lyrics_no_address(tmp), timed_by_megalobiz(tmp),
             artist_page(tmp), lacuerda_unpicked(tmp), gtptabs_and_harptabs(tmp), harptabs_picked(tmp),
             gametabs_kept(tmp), gametabs_picked(tmp), lyrics_named(tmp), lyrics_record_kept(tmp),
             lyrics_record_gone(tmp), lyrics_record_again(tmp), *lyrics_record_not_asked(tmp), lyrics_named_missed(tmp),
-            *ug_row_picked(tmp)]
+            *ug_row_picked(tmp), *found_and_picked(tmp), *sites_failed(tmp)]
 
 
 # --- the versions commands' cases ----------------------------------------------------------------------------

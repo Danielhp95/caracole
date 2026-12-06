@@ -885,6 +885,17 @@ def scenarios(tmp: Path) -> list[dict[str, Any]]:
     made.append(w.run("the tabs' title keys made again from their titles first", song, {
         f"GET {FILLMORE}": ok(fixture("tab_actraiser_fillmore.html"))}))
     w.close()
+
+    # A title with no key names no tab; a game page's composers that won't read as a list name nobody.
+    w = world("no-title-key")
+    song = w.song("Hollow Knight", "?")
+    made.append(w.run("a title with no key: no candidate, nothing asked", song, {}))
+    w.close()
+    w = world("composers-unread", games=("tabs/actraiser",))
+    song = w.song("Yuzo Koshiro", "Fillmore")
+    w.conn.execute("UPDATE gametabs_game_tabs SET composers = '[' WHERE path = 'tabs/actraiser/fillmore'")
+    made.append(w.run("a game page's composers that won't read name nobody: no candidate, nothing asked", song, {}))
+    w.close()
     return made
 
 

@@ -788,10 +788,105 @@ def closed_pin(tmp: Path) -> list[dict[str, Any]]:
         w.close()
 
 
+def slots_more(tmp: Path) -> list[dict[str, Any]]:
+    """The slots' rarer turns: a version UG links at an address urllib can't parse (no tab page); a version beside the
+    sheet whose text is the sheet's, listed with the sheet's page; a version kept beside before and blocked since,
+    dropped; a pinned text tab; your versions, one UG no longer lists and one whose cached page won't parse (held);
+    the versions kept beside an undone match, gone with it; a song of pins alone, with no match; a tab page by a pair
+    of artists, which teaches neither's page."""
+    from caracole.db import kv_set_json
+    from caracole.overrides import add_block, add_pin
+    from caracole.sheet_versions import yours_key
+    from caracole.songs import update_song
+    from caracole.versions import mark_stale
+
+    made = []
+    bad = dataclasses.replace(VERSIONS[104], url=f"https://[tabs.ultimate-guitar.com/tab/{ARTIST_KEY}/x-chords-104")
+    w = World(tmp, "unparsable-link", index=[(101, SONG_KEY, "chords")])
+    try:
+        made.append(w.process("a version UG links at an address urllib can't parse: no tab page, passed over", [REST],
+                              answers_of(101, versions={101: VERSIONS[101], 104: bad})))
+    finally:
+        w.close()
+    same = {k: VERSIONS[k] for k in (104, 105)}
+    w = World(tmp, "beside-the-sheets-text", index=[(104, SONG_KEY, "chords"), (105, SONG_KEY, "chords")])
+    try:
+        made.append(w.process("a version beside the sheet whose text is the sheet's: not kept, listed with the sheet's "
+                              "page", [REST], answers_of(104, 105, versions=same)))
+    finally:
+        w.close()
+    two = {k: VERSIONS[k] for k in (101, 102)}
+    w = World(tmp, "kept-then-blocked", index=[(101, SONG_KEY, "chords"), (102, SONG_KEY, "chords")])
+    try:
+        pages = answers_of(101, 102, versions=two)
+        w.run([REST], pages)
+        w.write_overrides(lambda path: add_block(path, 102))
+        made.append(w.process("a version kept beside the sheet and blocked since: its files go", [REST], pages))
+    finally:
+        w.close()
+    three = {k: VERSIONS[k] for k in (101, 102, 103)}
+    w = World(tmp, "sheet-takes-a-versions-text", index=[(101, SONG_KEY, "chords"), (102, SONG_KEY, "chords"),
+                                                       (103, f"{SONG_KEY}-acoustic", "chords")])
+    try:
+        w.run([REST], answers_of(101, 102, 103, versions=three))
+        w.write_overrides(lambda path: (add_block(path, 101), add_block(path, 102)))
+        made.append(w.process("a new sheet whose text a version kept beside holds: that version's files go", [REST],
+                              dict([answer_of(103, versions=three, content=VERSIONS[102].content)])))
+    finally:
+        w.close()
+    pair = {k: VERSIONS[k] for k in (101, 201)}
+    w = World(tmp, "tab-pin", index=[(101, SONG_KEY, "chords"), (201, SONG_KEY, "tabs")])
+    try:
+        w.write_overrides(lambda path: add_pin(path, DISPLAY, [slugged(201, "tabs")]))
+        made.append(w.process("a pinned text tab fills the tab slot", [REST], answers_of(101, 201, versions=pair)))
+    finally:
+        w.close()
+    w = World(tmp, "yours-held")
+    try:
+        pages = answers_of(101, 102, 103, 104, 201, 202)
+        w.run([FIRST, REST], pages)
+        assert w.keep(108, answers_of(108)) == "kept"
+        kv_set_json(w.conn, yours_key(w.song_id), ["108", "999"])
+        cache = cached(pages | {f"GET {slugged(108)}": ok(UNREADABLE)})
+        made.append(w.process("yours: one UG no longer lists, one whose cached page won't parse held as it is",
+                              [REST], {}, cache=cache))
+    finally:
+        w.close()
+    w = World(tmp, "undone-beside", index=[(101, SONG_KEY, "chords"), (102, SONG_KEY, "chords")])
+    try:
+        w.run([REST], answers_of(101, 102, versions=two))
+        with clock():
+            update_song(w.conn, w.song_id, match_decision="review", match_step="exact", match_artist_key=None,
+                        match_song_key=None, match_candidates=[{"artist_key": "soda-stereo-tribute",
+                                                                "song_key": SONG_KEY, "score": 80.0, "step": "exact"}])
+            mark_stale(w.conn, w.song_id, "ug")
+        made.append(w.process("a match undone loses the versions it kept beside the sheet too", [REST], {}))
+    finally:
+        w.close()
+    w = World(tmp, "pins-alone", index=[(101, SONG_KEY, "chords")])
+    try:
+        w.write_overrides(lambda path: add_pin(path, DISPLAY, [slugged(101)]))
+        with clock():
+            update_song(w.conn, w.song_id, match_decision="pinned", match_step=None, match_score=None,
+                        match_artist_key=None, match_song_key=None)
+        made.append(w.process("a song of pins alone, with no match: its pin the sheet", [REST],
+                              answers_of(101, versions={101: VERSIONS[101]})))
+    finally:
+        w.close()
+    duo = dataclasses.replace(VERSIONS[101], extra={"artist_name": f"{ARTIST} (feat. Andrea Echeverri)"})
+    w = World(tmp, "a-pair", index=[(101, SONG_KEY, "chords")])
+    try:
+        made.append(w.process("a tab page by a pair of artists teaches neither's page", [REST],
+                              answers_of(101, versions={101: duo})))
+    finally:
+        w.close()
+    return made
+
+
 def sheet_records(tmp: Path) -> list[dict[str, Any]]:
     return [*two_passes(tmp), *pins(tmp), *rating(tmp), *yours(tmp), *unreadable(tmp), *closed(tmp), *gone(tmp),
             *stopped(tmp), *other_site(tmp), *left_over(tmp), *ukulele(tmp), *variant(tmp), *links_elsewhere(tmp),
-            *shared_folder(tmp), *closed_pin(tmp)]
+            *shared_folder(tmp), *closed_pin(tmp), *slots_more(tmp)]
 
 
 # --- the two stages' words --------------------------------------------------------------------------------------
@@ -939,6 +1034,7 @@ PAGE_FOR = [
     ("of namesakes, the most tabs", ["toto"]),
     ("of namesakes alike in tabs, the listing's first place, then the lowest id", ["kino"]),
     ("a key written together meets a hyphenated one", ["simongarfunkel"]),
+    ("a key inside a word of a name names none", ["kin"]),
 ]
 
 
@@ -954,6 +1050,9 @@ def directory_records(tmp: Path) -> list[dict[str, Any]]:
     conn = db.connect(tmp / "directory.sqlite")
     try:
         phone_schema(conn)
+        # The index knows Simon & Garfunkel's slug: their row is filed under its key (``artist_key_of``).
+        conn.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) VALUES "
+                     "(9, 'simon-garfunkel', 'the-boxer', 'chords', 'last', ?, '')", (ADDED,))
         with clock():
             for artist_id, name, slug, place, tabs in NAMESAKES:
                 named = ListedArtist(artist_id, name, slug, directory.page_address(artist_id, slug), tabs, None)
@@ -1565,9 +1664,88 @@ def listed_records(tmp: Path) -> list[dict[str, Any]]:
     return made
 
 
+def cut_short(base: str, artist_id: int, artist: str, path: str | None = None) -> dict[str, dict[str, Any]]:
+    """The first three pages of five of an artist's chords list: more than a kind may read (``artist_pages_per_kind``)."""
+    from caracole.ug.artist import artist_page_url
+
+    def tab(n: int) -> dict[str, Any]:
+        return version_dict(540 + n, type="Chords", song=f"Song {n}", artist=artist, tab_url=f"{TAB}{540 + n}")
+
+    return {f"GET {artist_page_url(base, kind='chords', page=n)}": ok(make_artist_page_html(
+        artist_id, artist, [tab(n)], page=n, pages=5, path=path, types=["Chords"])) for n in (1, 2, 3)}
+
+
+def matched_lists(tmp: Path) -> list[dict[str, Any]]:
+    """What the lists of a matched song's artist do to it (``_artist_page_versions``): its own text tab teaching no
+    page and no other tab of the artist's in the index, a check of a pass that read a tab page; a chords list cut short
+    by the pages a kind may read, the song left as it was (for a song with no chords in the index, a song found on its
+    artist's page before, and a search row's pick); its artist's page gone; an unfiltered page UG moves where
+    robots.txt closes, which offers no list; a teaching tab UG moves where it closes, passed over."""
+    from caracole.overrides import add_artist_url
+    from caracole.songs import update_song
+
+    made = []
+    unlinked = {f"GET {slugged(201, 'tabs')}": ok(make_tab_page_html(VERSIONS[201].listed(), [],
+                                                                    content=VERSIONS[201].content))}
+    w = World(tmp, "own-tab-teaches-none", index=[(201, SONG_KEY, "tabs")])
+    try:
+        made.append(route(w, "a matched song with no chords in the index whose own tab links no artist page: no page, "
+                             "checked, the tab kept", [REST], unlinked))
+    finally:
+        w.close()
+    w = World(tmp, "own-tab-cut-short", index=[(201, SONG_KEY, "tabs")])
+    try:
+        made.append(route(w, "a matched song with no chords in the index, its chords list cut short: the song as it "
+                             "was", [REST], answers_of(201, versions={201: VERSIONS[201]}) |
+                          cut_short(SODA_URL, ARTIST_ID, ARTIST)))
+    finally:
+        w.close()
+    w = World(tmp, "own-tab-page-gone", index=[(201, SONG_KEY, "tabs")])
+    try:
+        made.append(route(w, "a matched song with no chords in the index, its artist's page gone: forgotten, checked, "
+                             "the tab kept", [REST], answers_of(201, versions={201: VERSIONS[201]}) |
+                          dict([missing(list_url("chords")), missing(list_url())])))
+    finally:
+        w.close()
+    w = artist_world(tmp, "found-before-cut-short", index=[])
+    try:
+        with clock():
+            update_song(w.conn, w.song_id, match_decision="accept", match_step="artist_page", match_score=100.0,
+                        match_artist_key=ARTIST_KEY, match_song_key=TEA_KEY)
+        w.write_overrides(lambda path: add_artist_url(path, ARTIST, SODA_URL))
+        made.append(route(w, "a song found on its artist's page before, its lists read again and cut short: the song "
+                             "as it was", [REST], cut_short(SODA_URL, ARTIST_ID, ARTIST)))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "listed-cut-short", "Somebody Else Now", "somebody-else-now", lists=(DADI_LIST,))
+    try:
+        made.append(route(w, "a picked song whose listed tabs count chords, its chords list cut short: the song as it "
+                             "was", [FIRST], cut_short(DADI_URL, DADI_ID, DADI, path=f"/artist/{DADI_ID}")))
+    finally:
+        w.close()
+    w = artist_world(tmp, "unfiltered-closed")
+    try:
+        w.write_overrides(lambda path: add_artist_url(path, ARTIST, SODA_URL))
+        closed = {"status": 301, "headers": [["location", "https://www.ultimate-guitar.com/search.php?q=x"]],
+                  "body": ""}
+        made.append(route(w, "a chords list that answers 404 and an unfiltered page UG moves where robots.txt closes: "
+                             "no list offered, not found, checked", [REST],
+                          dict([missing(list_url("chords"))]) | {f"GET {list_url()}": closed}))
+    finally:
+        w.close()
+    w = artist_world(tmp, "teaching-closed")
+    try:
+        made.append(route(w, "a slugged tab UG moves where robots.txt closes as it would teach the artist's page: "
+                             "passed over", [REST], {f"GET {slugged(101)}": {
+                                 "status": 301, "headers": [["location", f"{TAB}print?id=101"]], "body": ""}}))
+    finally:
+        w.close()
+    return made
+
+
 def artist_records(tmp: Path) -> list[dict[str, Any]]:
     return [*learned(tmp), *pasted(tmp), *lists(tmp), *titles(tmp), *matched(tmp), *errors(tmp), *directory(tmp),
-            *listed_records(tmp)]
+            *listed_records(tmp), *matched_lists(tmp)]
 
 
 # --- caracole versions --keep and --keep-more -------------------------------------------------------------------
@@ -1856,7 +2034,7 @@ def test_a_song_found_on_its_artists_page_is_matched_there(made):
         step = before["match_step"] if before["match_decision"] == "accept" else "artist_page"  # a match stands
         assert (song["match_decision"], song["match_step"]) == ("accept", step), r["case"]
         assert r["out"]["kv"].get("ug:artist_page_checked:1") == STAMP, r["case"]
-        assert r["noted"], r["case"]  # every list stored is noted for the computer
+        assert r["noted"] or "page gone" in r["case"], r["case"]  # every list stored is noted for the computer
 
 
 def test_at_most_learn_tries_slugged_tabs_are_read_to_learn_the_artists_page(made):
@@ -1982,7 +2160,7 @@ def test_artist_page_for_picks_among_namesakes_as_its_rules_say(made):
     [record] = [r for r in _records(made[STAGES]) if r["fn"] == "caracole.ug.directory.artist_page_for"]
     base = "https://www.ultimate-guitar.com/artist/"
     assert record["out"] == [f"{base}530789", None, None, f"{base}paul_simon_275", f"{base}634073", f"{base}634073",
-                             f"{base}toto_90", f"{base}kino_3_13473", f"{base}simon_garfunkel_274"]
+                             f"{base}toto_90", f"{base}kino_3_13473", f"{base}simon_garfunkel_274", None]
 
 
 def test_keep_and_keep_more_say_what_versions_cmd_says(made):
