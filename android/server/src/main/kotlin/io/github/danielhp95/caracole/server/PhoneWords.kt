@@ -26,6 +26,7 @@ import io.github.danielhp95.caracole.server.page.LibraryPage
 import io.github.danielhp95.caracole.server.pages.VersionsPage
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.routes.search.Looked
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
@@ -59,6 +60,15 @@ object PhoneWords {
     /** The phone's own words for no Ultimate Guitar catalogue (Looked.UG_EMPTY's, and the share page's). */
     const val NO_INDEX = "No Ultimate Guitar catalogue on the phone yet: Settings › Download the site catalogues " +
         "brings it, or a sync with your computer."
+
+    /** A lookup that kept no sheet, on a phone holding nothing of iReal Pro's forum's index: Python's lookup says nothing
+     * of the forum when its index has no candidate (get.py's `_ireal`, None), so the Journal says it wasn't asked. */
+    const val IREAL_UNASKED = "iReal Pro's forum wasn't asked: no catalogue of it on the phone yet (Settings › " +
+        "Download the site catalogues, or a sync with your computer)."
+
+    /** The search's mark of iReal Pro's forum on a phone holding nothing of its index, where search_routes.py gives
+     * none (`_ireal_read`): its detail. */
+    const val IREAL_EMPTY = "iReal Pro's forum: no catalogue of it on the phone yet: $CATALOGUES."
 
     /** `GET /lookup`, the computer's lookup page, which the phone has none of for good (Stubs). */
     const val LOOKUP_PAGE = "The lookup page is the computer's alone: on the phone, the search box does its work."
@@ -98,13 +108,17 @@ object PhoneWords {
         fun holds(site: String): Boolean = site in held
 
         companion object {
-            /** The sites whose catalogue a lookup reads, and its table. */
+            /** The sites whose catalogue a lookup reads, and its table (iReal Pro's forum: whatever its index holds,
+             * as Looked.irealRead reads it). */
             val SITES: Map<String, String> = linkedMapOf("ug" to "ug_index", "gtptabs" to "gtptabs_index",
-                                                         "harptabs" to "harptabs_index", "gametabs" to "gametabs_index")
+                                                         "harptabs" to "harptabs_index", "gametabs" to "gametabs_index",
+                                                         "ireal" to "ireal_index")
 
             fun of(db: Db, now: Instant): Facts = Facts(
                 YouTubeAuto.paired(db, now),
-                SITES.filterValues { table -> db.one("SELECT 1 FROM $table LIMIT 1") { true } != null }.keys,
+                SITES.filter { (site, table) ->
+                    if (site == "ireal") Looked.irealRead(db) else db.one("SELECT 1 FROM $table LIMIT 1") { true } != null
+                }.keys,
             )
         }
     }
@@ -200,8 +214,37 @@ object PhoneWords {
         swap.computer in text || capital(swap.computer) in text || PyText.escape(swap.computer) in text
     }
 
-    /** [text], a sentence (or several) as a port said it, in the phone's words for [facts]. */
+    /**
+     * The members of an answer that carry caracole's own words, the only ones said in the phone's: a stage's or a
+     * mark's or a status's detail, an outcome's reason, why a site was left out, a hint, a refusal's error, a step's
+     * found; a request's line (`says` and `line`'s `text`) and a step's chip (`steps`' `name`). Never a title, an
+     * artist, a name, a query, a lyric, a command's printed lines or a site's own text, whatever words they hold.
+     */
+    private val OWN: Set<String> = setOf("detail", "reason", "why", "hint", "error", "found")
+    private val OWN_IN: Map<String, Set<String>> = mapOf("text" to setOf("says", "line"), "name" to setOf("steps"))
+
+    /** Whether the member [key] of an object that is its parent's [parent] carries caracole's own words. */
+    fun carries(key: String?, parent: String?): Boolean =
+        key != null && (key in OWN || OWN_IN[key]?.contains(parent) == true)
+
+    /** [text], a sentence (or several) as a port said it, in the phone's words for [facts]; what it quotes between
+     * “ and ” (a title, a name typed) is left as it is. */
     fun say(text: String, facts: Facts): String {
+        if ('\u201c' !in text) return sayed(text, facts)
+        val out = StringBuilder()
+        var from = 0
+        while (from < text.length) {
+            val open = text.indexOf('\u201c', from)
+            if (open < 0) break
+            val close = text.indexOf('\u201d', open + 1)
+            if (close < 0) break
+            out.append(sayed(text.substring(from, open), facts)).append(text, open, close + 1)
+            from = close + 1
+        }
+        return out.append(sayed(text.substring(from), facts)).toString()
+    }
+
+    private fun sayed(text: String, facts: Facts): String {
         var said = text
         for (swap in SWAPS) {
             if (swap.computer !in said && capital(swap.computer) !in said) continue
@@ -212,15 +255,33 @@ object PhoneWords {
         return said
     }
 
-    /** A JSON answer as it is written, each of its strings in the phone's words; the rest byte for byte. */
-    fun json(body: String, facts: () -> Facts): String {
+    /** One level of a JSON text being read: an array, or an object and the member it is at. */
+    private class Level(val array: Boolean, val key: String?) {
+        var member: String? = null
+        var expectsKey = !array
+    }
+
+    /**
+     * A JSON answer as it is written, the strings of the members that carry caracole's own words ([carries]) in the
+     * phone's; the rest byte for byte. [html]: a page's data block, each `<` of a string said again written `\u003c`.
+     */
+    fun json(body: String, facts: () -> Facts, html: Boolean = false): String {
         if (!touches(body)) return body
         val known by lazy(facts)
         val out = StringBuilder(body.length + 64)
+        val levels = ArrayList<Level>()
+        fun valueKey(): String? = levels.lastOrNull()?.let { if (it.array) it.key else it.member }
         var i = 0
         while (i < body.length) {
             val c = body[i]
             if (c != '"') {
+                when (c) {
+                    '{' -> levels.add(Level(false, valueKey()))
+                    '[' -> levels.add(Level(true, valueKey()))
+                    '}', ']' -> if (levels.isNotEmpty()) levels.removeAt(levels.size - 1)
+                    ':' -> levels.lastOrNull()?.expectsKey = false
+                    ',' -> levels.lastOrNull()?.let { if (!it.array) it.expectsKey = true }
+                }
                 out.append(c)
                 i++
                 continue
@@ -229,52 +290,105 @@ object PhoneWords {
             while (end < body.length && body[end] != '"') end += if (body[end] == '\\') 2 else 1
             val literal = body.substring(i, minOf(end + 1, body.length))
             i = end + 1
-            if (!touches(literal)) {
+            val top = levels.lastOrNull()
+            if (top != null && !top.array && top.expectsKey) {
+                top.member = (PyJson.loads(literal) as JsonPrimitive).content
+                out.append(literal)
+                continue
+            }
+            val ours = top != null && !top.array && carries(top.member, top.key)
+            if (!ours || !touches(literal)) {
                 out.append(literal)
                 continue
             }
             val text = (PyJson.loads(literal) as JsonPrimitive).content
             val said = say(text, known)
-            out.append(if (said == text) literal else PyJson.dumps(JsonPrimitive(said)))
+            if (said == text) {
+                out.append(literal)
+            } else {
+                val written = PyJson.dumps(JsonPrimitive(said))
+                out.append(if (html) written.replace("<", "\\u003c") else written)
+            }
         }
         return out.toString()
     }
 
-    /** An HTML page as it is written, its text (escaped as html.escape writes it) and its data's strings (as they are)
-     * in the phone's words; a sentence that names a song between its words is a JSON answer's alone. */
+    /** The page text the phone says in its own words, html-escaped, where no data carries it: the versions page's
+     * message and a refusal's page. */
+    private val PAGE_TEXT = setOf("versions-pin-later", "fetch-review-first")
+
+    /**
+     * An HTML page as it is written: each JSON data block (`<script type="application/json"…>`) as [json] says its
+     * members, and of the page's own text only [PAGE_TEXT]'s sentences (html-escaped); nothing else.
+     */
     fun html(body: String, facts: () -> Facts): String {
         if (!touches(body)) return body
-        val known = facts()
-        var said = body
+        val known by lazy(facts)
+        val out = StringBuilder(body.length + 64)
+        var from = 0
+        while (true) {
+            val open = body.indexOf(DATA_BLOCK, from)
+            val start = if (open < 0) -1 else body.indexOf('>', open)
+            val close = if (start < 0) -1 else body.indexOf("</script>", start)
+            if (close < 0) break
+            out.append(pageText(body.substring(from, start + 1), known))
+                .append(json(body.substring(start + 1, close), { known }, html = true))
+            from = close
+        }
+        return out.append(pageText(body.substring(from), known)).toString()
+    }
+
+    private const val DATA_BLOCK = "<script type=\"application/json\""
+
+    private fun pageText(text: String, facts: Facts): String {
+        if (!touches(text)) return text
+        var said = text
         for (swap in SWAPS) {
-            if (swap.after != null) continue
-            val words = swap.words(known) ?: continue
-            for ((from, to) in listOf(swap.computer to words, capital(swap.computer) to capital(words))) {
-                said = said.replace(from, to).replace(PyText.escape(from), PyText.escape(to))
-            }
+            if (swap.name !in PAGE_TEXT) continue
+            val words = swap.words(facts) ?: continue
+            said = said.replace(PyText.escape(swap.computer), PyText.escape(words))
         }
         return said
     }
 
     /**
-     * The Journal's outcome of a lookup whose match met an Ultimate Guitar catalogue holding nothing (its match
-     * stage's [MatchStage.EMPTY], said as the lookup ran): it waits, and says the catalogues are missing and how to
-     * get them before anything else, never a miss.
+     * The Journal's outcome of a lookup, in the phone's words for [facts]:
+     * - one whose match met an Ultimate Guitar catalogue holding nothing (its match stage's [MatchStage.EMPTY], said
+     *   as the lookup ran) waits, and says first that the catalogues are missing and how to get them, never a miss;
+     * - one that kept no sheet (its sheet stage not done), waiting or not on the sites, on a phone holding nothing of
+     *   iReal Pro's forum's index, says last that the forum wasn't asked ([IREAL_UNASKED]).
      */
-    fun outcome(job: Job, outcome: Outcome): Outcome {
-        if (outcome.tone != "waiting") return outcome
-        if (job.stages.none { it.name == "match" && MatchStage.EMPTY in it.detail }) return outcome
-        return outcome.copy(reason = if (outcome.reason.isEmpty()) NO_INDEX else "$NO_INDEX ${outcome.reason}")
+    fun outcome(job: Job, outcome: Outcome, facts: Facts): Outcome {
+        if (outcome.tone != "waiting" && outcome.tone != "missing") return outcome
+        var reason = outcome.reason
+        if (outcome.tone == "waiting" && job.stages.any { it.name == "match" && MatchStage.EMPTY in it.detail }) {
+            reason = if (reason.isEmpty()) NO_INDEX else "$NO_INDEX $reason"
+        }
+        if (!facts.holds("ireal") && job.stages.any { it.name == "sheet" && it.state != Job.DONE }) {
+            reason = if (reason.isEmpty()) IREAL_UNASKED else "$reason $IREAL_UNASKED"
+        }
+        return if (reason == outcome.reason) outcome else outcome.copy(reason = reason)
     }
 
     /** `/api/search`'s answer for [query] on the phone: an artist UG may name by number alone (`unseen`) gets the
      * phone's way, `said`, which the page draws in place of the computer's; its `hint` the same words. */
     fun search(answer: JsonObject, query: String): JsonObject {
-        val unseen = answer["unseen"] as? JsonObject ?: return answer
-        val said = unseenSaid(query)
         val out = LinkedHashMap(answer)
-        out["unseen"] = JsonObject(LinkedHashMap(unseen).apply { put("said", JsonPrimitive(said)) })
-        if (answer["hint"] is JsonPrimitive && (answer["hint"] as JsonPrimitive).isString) out["hint"] = JsonPrimitive(said)
+        // iReal Pro's forum, which search_routes.py marks only once its index holds anything: on the phone, a mark
+        // that says it holds none, as the other sites' empty ones say
+        val looked = answer["looked"] as? JsonArray
+        if (looked != null && looked.none { (it as? JsonObject)?.get("source") == JsonPrimitive("ireal") }) {
+            out["looked"] = JsonArray(looked + JsonObject(linkedMapOf(
+                "source" to JsonPrimitive("ireal"), "name" to JsonPrimitive("iReal Pro"),
+                "state" to JsonPrimitive("empty"), "label" to JsonPrimitive("iReal Pro: empty"),
+                "detail" to JsonPrimitive(IREAL_EMPTY))))
+        }
+        val unseen = answer["unseen"] as? JsonObject
+        if (unseen != null) {
+            val said = unseenSaid(query)
+            out["unseen"] = JsonObject(LinkedHashMap(unseen).apply { put("said", JsonPrimitive(said)) })
+            if (answer["hint"] is JsonPrimitive && (answer["hint"] as JsonPrimitive).isString) out["hint"] = JsonPrimitive(said)
+        }
         return JsonObject(out)
     }
 
@@ -285,6 +399,9 @@ object PhoneWords {
 
         override fun said(body: String, html: Boolean): String =
             if (html) html(body, ::facts) else json(body, ::facts)
+
+        /** [PhoneWords.outcome] with this phone's facts now. */
+        fun outcome(job: Job, outcome: Outcome): Outcome = PhoneWords.outcome(job, outcome, facts())
 
         /** A line said outside a page (an alert's), in the phone's words. */
         fun line(text: String): String = if (touches(text)) say(text, facts()) else text

@@ -644,12 +644,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   constant in its port, its output unchanged), the phone's words, and the fact that chooses them (`Facts`: the
   site's catalogue held or not, `held`; paired with a computer, `YouTubeAuto.paired`; else always).
 - The ports and their replays keep Python's words; the phone's are said at the last step: `AppConfig.words`
-  (`PhoneWords.Speaker`, Assembly's) passes every route's JSON answer (each string, the rest byte for byte) and HTML
-  page (its text, html-escaped, and its data) through them, never a library file; the alert of a failed request
-  too (`Speaker.line`). Two hooks add what a text can't: `RequestsRoutes(outcomeWords = PhoneWords::outcome)`, the
-  Journal's reason for a lookup whose match met an empty UG catalogue, and `SearchRoutes(ownWords =
-  PhoneWords::search)`, `unseen.said`, which rows.js's "Why isn't it found?" draws in place of the overrides.toml
-  entry (the computer's answer has none). The debugging files' Journal keeps the ports' words.
+  (`PhoneWords.Speaker`, Assembly's) passes every route's JSON answer and every HTML page's data blocks through them,
+  only the members that carry caracole's own words (`PhoneWords.carries`: `detail`, `reason`, `why`, `hint`,
+  `error`, `found`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
+  rest byte for byte; of a page's own text, the versions page's and a refusal's sentence alone; never a title, a
+  name, a lyric, a command's printed lines or a library file. A failed request's alert too (`Speaker.line`). Two hooks
+  add what a text can't: `RequestsRoutes(outcomeWords = Speaker::outcome)`, the Journal's reason for a lookup whose
+  match met an empty UG catalogue or that kept no sheet on a phone holding nothing of iReal Pro's forum's index, and
+  `SearchRoutes(ownWords = PhoneWords::search)`, `unseen.said`, which rows.js's "Why isn't it found?" draws in place
+  of the overrides.toml entry (the computer's answer has none), and iReal Pro's mark where search_routes.py gives
+  none. The debugging files' Journal keeps the ports' words.
 - `PhoneWordsTest` holds it: each swap is what its port says (run through the port where a test can), no port writes
   a swap's words twice (a retyped copy), no inline script or stylesheet holds them (the App would change a hashed
   script), and the phone's words through the App, the Journal and the search.

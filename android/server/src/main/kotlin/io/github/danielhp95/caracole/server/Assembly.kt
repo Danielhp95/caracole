@@ -364,7 +364,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val youtubeRoutes: YouTubeRoutes = YouTubeRoutes(parts, audio, ::youtubeProblem, metered = deps.metered)
 
     /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
-    private val requests = RequestsRoutes(parts, outcomeWords = PhoneWords::outcome)
+    private val requests = RequestsRoutes(parts, outcomeWords = words::outcome)
 
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(

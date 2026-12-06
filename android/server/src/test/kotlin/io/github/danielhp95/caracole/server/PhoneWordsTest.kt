@@ -335,19 +335,27 @@ class PhoneWordsTest {
         }))
     }
 
-    @Test fun theAppSaysEveryRoutesAnswerInThePhonesWords() {
-        val json = """{"line":"Added · fetched tonight","n":1.0,"other":"élan \"quoted\"  ","why":"LRCLIB failed (x); tried again tonight"}"""
+    @Test fun theAppSaysCaracolesOwnMembersInThePhonesWordsAndNothingElse() {
+        val json = """{"says":{"tone":"added","text":"Added · fetched tonight"},"n":1.0,"other":"élan \"quoted\" \u2028",""" +
+            """"title":"Tried again tonight","reason":"LRCLIB failed (x); tried again tonight","lines":["fetched tonight"],""" +
+            """"detail":"no chart titled “Fetched tonight” there; tried again tonight","steps":[{"name":"Match · not on UG"}]}"""
         TestApp(tmp.newFolder(), { listOf(answering("application/json; charset=utf-8", json)) },
                 words = { PhoneWords.Speaker(it) { now } }).use { test ->
-            assertEquals("""{"line":"Added · Fetch to get it","n":1.0,"other":"élan \"quoted\"  ","why":"LRCLIB failed (x); Fetch again later"}""",
+            assertEquals("""{"says":{"tone":"added","text":"Added · Fetch to get it"},"n":1.0,"other":"élan \"quoted\" \u2028",""" +
+                             """"title":"Tried again tonight","reason":"LRCLIB failed (x); Fetch again later","lines":["fetched tonight"],""" +
+                             """"detail":"no chart titled “Fetched tonight” there; Fetch again later","steps":[{"name":"Match · no UG catalogue"}]}""",
                          test.get("/said").text)
         }
         val html = "<p>${PyText.escape("Done: tonight's run or a later fetch makes it the one")}</p>" +
-            "<script type=\"application/json\">{\"a\":\"tonight's run does the rest\"}</script>"
+            "<h2>Tried again tonight</h2>" +
+            "<script type=\"application/json\">{\"title\":\"tonight's run does the rest\"," +
+            "\"why\":\"tonight's run does the rest \\u003cb\"}</script>"
         TestApp(tmp.newFolder(), { listOf(answering("text/html; charset=utf-8", html)) },
                 words = { PhoneWords.Speaker(it) { now } }).use { test ->
             assertEquals("<p>${PyText.escape("Done: a later fetch makes it the one")}</p>" +
-                             "<script type=\"application/json\">{\"a\":\"Fetch again later\"}</script>",
+                             "<h2>Tried again tonight</h2>" +
+                             "<script type=\"application/json\">{\"title\":\"tonight's run does the rest\"," +
+                             "\"why\":\"Fetch again later \\u003cb\"}</script>",
                          test.get("/said").text)
         }
         TestApp(tmp.newFolder(), { listOf(answering("application/json; charset=utf-8", json)) }).use { test ->
@@ -382,12 +390,13 @@ class PhoneWordsTest {
         val commands = Commands(mapOf("get" to CommandRunner { _, context ->
             context.stage("song", "done", "found in the library")
             context.stage("match", "done", empty)
+            context.stage("sheet", "skipped", LookupWords.NOT_IN_INDEX)
             context.stage("gtptabs", "skipped", GtpTabsStage.NOT_WANTED)
         }))
         val queue = JobQueue(scope, clock = { now }, commands = commands)
         TestApp(tmp.newFolder(), { database ->
             listOf(RequestsRoutes(TestParts.of(database, tmp.root, scope, queue), clock = { now },
-                                  outcomeWords = PhoneWords::outcome))
+                                  outcomeWords = PhoneWords.Speaker(database) { now }::outcome))
         }, words = { PhoneWords.Speaker(it) { now } }).use { test ->
             val song = test.database.writeBlocking { db ->
                 LibraryStore(test.libraryDir).add(db, "Elton John", "Crocodile Rock", now = "2026-12-01T00:00:00Z")
@@ -401,7 +410,10 @@ class PhoneWordsTest {
             val entry = feed.json.jsonObject.getValue("groups").jsonArray
                 .flatMap { it.jsonObject.getValue("requests").jsonArray }.single().jsonObject
             assertEquals("waiting", entry.getValue("says").jsonObject.getValue("tone").jsonPrimitive.content)
-            assertTrue(entry["reason"]?.jsonPrimitive?.content.orEmpty().startsWith(PhoneWords.NO_INDEX), entry.toString())
+            val reason = entry["reason"]?.jsonPrimitive?.content.orEmpty()
+            assertTrue(reason.startsWith(PhoneWords.NO_INDEX), entry.toString())
+            // iReal Pro's forum, which Python's lookup says nothing of when it has no candidate: never asked here
+            assertTrue(reason.endsWith(PhoneWords.IREAL_UNASKED), reason)
             val text = feed.text
             assertFalse("caracole index build" in text, text)
             assertFalse("doesn't list the artist" in text, text)
@@ -434,8 +446,27 @@ class PhoneWordsTest {
         }
     }
 
+    @Test fun aLookupWithNoSheetSaysIRealProsForumWasntAskedWhereThePhoneHoldsNoneOfItsIndex() {
+        val sheetless = lookup(Job.DONE, listOf(Triple("sheet", Job.SKIPPED, LookupWords.NOT_IN_INDEX)))
+        val waits = io.github.danielhp95.caracole.server.jobs.Outcome("waiting", "Not fetched yet", "LRCLIB answered 503.")
+        assertEquals("LRCLIB answered 503. ${PhoneWords.IREAL_UNASKED}", PhoneWords.outcome(sheetless, waits, alone).reason)
+        val missing = io.github.danielhp95.caracole.server.jobs.Outcome("missing", "Not on the sites", "")
+        assertEquals(PhoneWords.IREAL_UNASKED, PhoneWords.outcome(sheetless, missing, paired).reason)
+        val holding = PhoneWords.Facts(paired = false, held = setOf("ireal"))
+        assertEquals(waits, PhoneWords.outcome(sheetless, waits, holding))
+        val sheeted = lookup(Job.DONE, listOf(Triple("sheet", Job.DONE, LookupWords.IREAL_KEPT)))
+        val ready = io.github.danielhp95.caracole.server.jobs.Outcome("ready", "Ready", "")
+        assertEquals(ready, PhoneWords.outcome(sheeted, ready, alone))
+    }
+
     @Test fun thePhonesSearchSaysItsOwnWaysToItsCatalogues() {
         val text = searched("crocodile rock")
+        val looked = io.github.danielhp95.caracole.core.json.PyJson.loads(text).jsonObject.getValue("looked").jsonArray
+            .map { it.jsonObject }
+        val ireal = looked.single { it.getValue("source").jsonPrimitive.content == "ireal" }
+        assertEquals("empty", ireal.getValue("state").jsonPrimitive.content)
+        assertEquals("iReal Pro's forum: no catalogue of it on the phone yet: $way.",
+                     ireal.getValue("detail").jsonPrimitive.content)
         assertTrue(PhoneWords.NO_INDEX in text, text)
         assertTrue("catalogue isn't on the phone yet: $way" in text, text)
         for (computers in listOf("caracole index build", "tonight", "caracole.toml")) {
@@ -447,6 +478,74 @@ class PhoneWordsTest {
         }
         val said = io.github.danielhp95.caracole.core.json.PyJson.loads(unseen).jsonObject
         assertEquals(PhoneWords.unseenSaid("宋冬野"), said["unseen"]!!.jsonObject["said"]!!.jsonPrimitive.content, unseen)
+    }
+
+    /**
+     * What a site or the owner wrote is never reworded, only caracole's own sentences: a song titled "Tried again
+     * tonight" by "Fetched tonight", a lyrics search whose rows hold "tonight's run does the rest" and "fetched
+     * tonight", a songbook named "Added · fetched tonight", through the library page's data, /api/search, the lyrics
+     * search's answer and its request's Output, the Journal and the songbooks' data, on a phone alone (whose words
+     * would swap all of them).
+     */
+    @Test fun whatASiteOrTheOwnerWroteComesThroughByteForByte() {
+        val secret = "s".repeat(64)
+        val dir = tmp.newFolder()
+        TestDb.fresh(File(dir, "db").apply { mkdirs() }).use { database ->
+            val library = File(dir, "library").apply { mkdirs() }
+            val song = database.writeBlocking { db ->
+                val song = LibraryStore(library).add(db, "Fetched tonight", "Tried again tonight", now = "2026-12-01T00:00:00Z")
+                val rows = listOf(io.github.danielhp95.caracole.core.lookup.sites.LyricsSearchCommands.Row(
+                    "lrclib:1", "lrclib", "fetched tonight", "tonight's run does the rest", "", null, false))
+                db.kvSetJson(io.github.danielhp95.caracole.core.lookup.sites.LyricsSearchCommands.KV + song.id,
+                             io.github.danielhp95.caracole.core.lookup.sites.LyricsSearchCommands.Search(
+                                 io.github.danielhp95.caracole.core.index.Stamps.of(Instant.now()),
+                                 "fetched tonight" to "tonight's run does the rest", null, emptyList(), rows,
+                                 emptyMap(), emptyMap()).json())
+                song
+            }
+            val deps = PhoneDeps(database, library, File(dir, "state").apply { mkdirs() }, null, scope, NoAddress,
+                                 secret = secret, csrf = "tok",
+                                 transport = { io.github.danielhp95.caracole.core.testing.RefusingTransport })
+            val phone = Phone(deps)
+            fun ask(method: String, target: String, form: String = ""): String {
+                val headers = linkedMapOf("cookie" to "${io.github.danielhp95.caracole.server.http.Security.SECRET_COOKIE}=$secret",
+                                          "host" to "127.0.0.1:8738", "sec-fetch-site" to "same-origin",
+                                          "accept" to "application/json", "x-caracole-form-token" to "tok")
+                if (method == "POST") {
+                    headers["origin"] = "http://127.0.0.1:8738"
+                    headers["content-type"] = "application/x-www-form-urlencoded"
+                }
+                val answer = phone.app.handle(io.github.danielhp95.caracole.server.http.Request(
+                    method, target, headers, "csrf=tok&$form".toByteArray()))
+                assertTrue(answer.status < 400, "$target: ${answer.status} " +
+                    ((answer.body as? Body.Bytes)?.bytes?.let { String(it, Charsets.UTF_8) } ?: ""))
+                return String((answer.body as Body.Bytes).bytes, Charsets.UTF_8)
+            }
+            fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+            val book = "Added · fetched tonight"
+            ask("POST", "/songbook/make", "name=${enc(book)}&songs=${song.id}")
+            ask("POST", "/lyrics/search", "song=${song.id}&identity=${enc(song.key)}&artist=${enc("fetched tonight")}" +
+                    "&title=${enc("tonight's run does the rest")}")
+            runBlocking { withTimeout(30_000) { for (job in phone.queue.snapshot()) phone.queue.await(job.id) } }
+            val ids = phone.queue.snapshot().joinToString(",") { it.id.toString() }
+            val said = mapOf(
+                "the library page" to ask("GET", "/"),
+                "/api/search" to ask("GET", "/api/search?q=${enc("tried again tonight")}&box=q"),
+                "the lyrics search" to ask("GET", "/api/lyrics/search?song=${song.id}&identity=${enc(song.key)}&card=1"),
+                "the Journal" to ask("GET", "/requests.json?open=$ids"),
+            )
+            for ((where, text) in said) {
+                for (words in listOf("Tried again tonight", "Fetched tonight")) {
+                    if (where != "the lyrics search") assertTrue(words in text, "$where lost \"$words\": $text")
+                }
+            }
+            assertTrue("\"title\":\"tonight's run does the rest\"" in said.getValue("the lyrics search"), said["the lyrics search"])
+            assertTrue("\"artist\":\"fetched tonight\"" in said.getValue("the lyrics search"), said["the lyrics search"])
+            assertTrue(book in said.getValue("the library page"), "the songbook's name")
+            assertTrue(book in said.getValue("the Journal"), "the songbook's request")
+            assertTrue("fetched tonight - tonight's run does the rest" in said.getValue("the Journal"),
+                       "the lyrics search's request and its Output")
+        }
     }
 
     @Test fun aPhoneWithNoCatalogueSaysSoInItsSearchAndAnArtistUnseenIsAPastedLinksToRead() {

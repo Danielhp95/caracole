@@ -64,6 +64,8 @@ phone. There it says its own:
 - A song waiting for a pick: its card's Pick, never `caracole review` or overrides.toml.
 - An artist Ultimate Guitar names by number alone: paste a link to their page, or to one of their
   tabs, into the search box.
+- A lookup that found no sheet, on a phone with nothing of iReal Pro's forum's catalogue, says the
+  forum wasn't asked; the search shows the forum's mark as having no catalogue.
 - A site turned off: off in the computer's settings, taken at the last sync. In the Sites tab, a
   site whose catalogue the phone hasn't got, or holds in part, says "No catalogue" or "In part"
   (never "Cataloguing": the phone catalogues nothing itself).
