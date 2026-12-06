@@ -7,7 +7,9 @@ freshly migrated caracole database holds once each site's index has made its key
 (``index_transfer._current_keys`` of every site, as a merge runs it after taking a site): the keys records
 (``ug:artist_tabs:keys``, ``ug:directory:keys``, ``lacuerda:index:keys``, ``harptabs:index:keys``, ``harptabs:artists:keys``,
 ``gametabs:games:keys``), by key. ``IndexTransfer.seedFresh`` puts them in a new phone database, so that its first
-merge of an export this caracole made finds the keys records the export holds and re-keys nothing.
+merge of an export this caracole made finds the keys records the export holds and re-keys nothing. iReal Pro's forum's
+(``ireal:charts:keys``) is none of them: ireal_index.py writes it only once its index holds a chart, so a new
+phone's first merge of the forum's charts makes their keys again whole (``fresh-after``'s ``STALE`` chart re-keyed).
 
 **Fixtures** (``vectors/index/fixtures/<name>.jsonl``, helpers.corpus's format), each built with caracole's own
 writers (test_index_transfer.py's: the indexes' own stores, at the times below), every stamp caracole writes as now
@@ -196,6 +198,7 @@ def computer(conn: sqlite3.Connection) -> None:
     tt.ireal_page(conn, GROOVE, ["Groove Merchant", "A Child Is Born"], LATE)
     tt.ireal_page(conn, STANDARDS, ["Misty", "Girl From Ipanema, The"], EARLY, composer="Garner Erroll")
     tt.ireal_forum(conn, "forums/jazz.6/", [STANDARDS], LATE)
+    ireal_index.store_gone(conn, "threads/gone-tune.99/", LATE)  # a thread that answered 404: no title, no chart
     # A record a merge reads as Python's json.loads reads it, and writes back as json.dumps writes it.
     records = json.loads(db.kv_get(conn, gtptabs_fetch.SITE.sitemaps_key))
     text = json.dumps(records, ensure_ascii=False)[:-1]
@@ -1052,7 +1055,7 @@ def test_the_phone_merge_takes_what_was_read_later_and_marks_the_songs_new_tabs_
     assert taken["gtptabs"] == {"sitemap": 2} and taken["musescore"] == {"sitemap": 1}
     assert taken["harptabs"] == {"sitemap": 1, "artist page": 1} and taken["gametabs"] == {"sitemap": 1,
                                                                                             "game page": 1}
-    assert taken["ireal"] == {"sitemap": 1, "thread page": 1}
+    assert taken["ireal"] == {"sitemap": 1, "thread page": 2}  # Thad Jones's, and one gone since
     ireal = next(s for s in merged["sites"] if s["site"] == "ireal")
     assert ireal["records"] == ["sitemaps read whole", "its playlist forums"]
     songs = {r["row"]["title"]: r["row"] for r in read_fixture(corpus.texts["phone-after"]) if r.get("table") == "songs"}

@@ -304,6 +304,10 @@ def build_sites(conn, library: Path) -> None:
         "hotel_california-12", "eagles-13", "the-14", "california-15", "live-16", "forever-17", "your_song-9")))
     ts.gametabs_index(conn)
     ts.ireal_index(conn)
+    from caracole import ireal
+
+    conn.execute("INSERT INTO ireal_index (path, thread, slug, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap-1')",
+                 tuple(ireal.parse_page_url(ireal.page_url("threads/mean-what-you-say-by-thad-jones.555/"))))
     _ireal_forum(conn, [JAZZ_1460, "threads/jazz-1460-standards-individual-songs.27435/", "not a thread"])
     _ug(conn, [(9, "jerome-richardson", "groove-merchant", "chords"), (10, "tim-hardin", "misty-roses", "chords"),
                (11, "miles-davis", "so-what", "chords"), (12, "montgomery", "a-song", "chords")])
@@ -562,7 +566,8 @@ IREAL_QUERIES = [
     "jazz 1460 standards", "a night in tunisia", "night in tunisia", "autumn leaves", "blue bossa", "kenny dorham",
     "misty roses", "misty roses tim hardin", "so what", "miles davis", "so what miles davis", "dizzy gillespie",
     "all the things you are", "jones", "gro", "the", "1 2", "truman clark", "and what if i dont", "herbie hancock",
-    "background music", "chick corea 500 miles high", "smile charles chaplin", "take the a train",
+    "background music", "chick corea 500 miles high", "smile charles chaplin", "take the a train", "mean what you say",
+    "thad jones",
 ]
 
 

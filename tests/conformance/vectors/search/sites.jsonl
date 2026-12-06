@@ -1253,6 +1253,12 @@
 {"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
 {"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
 {"args":["take the a train"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
 {"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"titles","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
@@ -1893,8 +1899,8 @@
 {"args":["all the things you are"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Jerome Kern","artist_key":"jerome-kern","page":"threads/all-the-things-you-are-jerome-kern.10082/","score":100.0,"slug":"all-the-things-you-are-jerome-kern","source":"ireal","title":"All The Things You Are","title_key":"all-the-things-you-are","url":"https://forums.irealpro.com/threads/all-the-things-you-are-jerome-kern.10082/","via":"title"}]}
 {"args":["all the things you are"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
 {"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
-{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
-{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"","artist_key":"","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say By Thad Jones","title_key":"mean-what-you-say-by-thad-jones","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"","artist_key":"","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say By Thad Jones","title_key":"mean-what-you-say-by-thad-jones","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
 {"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Warne Marsh","artist_key":"warne-marsh","page":"threads/jazz-1460-standards.12753/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Background Music","title_key":"background-music","uploads":2,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-68564","via":"title"},{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":90.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"title"}]}
 {"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
 {"args":["gro"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
@@ -1925,6 +1931,12 @@
 {"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Billy Strayhorn","artist_key":"billy-strayhorn","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Take The A Train","title_key":"take-the-a-train","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
 {"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
 {"args":["take the a train"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":100.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["mean what you say"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":100.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"title"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
 {"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Erroll Garner","artist_key":"erroll-garner","page":"threads/jazz-1460-standards.12753/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Misty","title_key":"misty","uploads":1,"url":"https://forums.irealpro.com/threads/jazz-1460-standards.12753/#post-31492","via":"title"}]}
@@ -1952,9 +1964,9 @@
 {"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
 {"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
 {"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
-{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":1},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
 {"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal","kw":{"limit":10},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/groove-merchant-thad-jones.9518/","score":100.0,"sheet":null,"source":"ireal","tabs":[],"title":"Groove Merchant","title_key":"groove-merchant","uploads":2,"url":"https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/#post-38106","via":"artist"}]}
-{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[]}
+{"args":["thad jones"],"fixture":"sites","fn":"caracole.search.search_ireal_threads","kw":{"limit":10},"out":[{"artist":"Thad Jones","artist_key":"thad-jones","page":"threads/mean-what-you-say-by-thad-jones.555/","score":90.0,"slug":"mean-what-you-say-by-thad-jones","source":"ireal","title":"Mean What You Say","title_key":"mean-what-you-say","url":"https://forums.irealpro.com/threads/mean-what-you-say-by-thad-jones.555/","via":"artist"}]}
 {"args":["Radiohead"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":2}
 {"args":["Elton John"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":2}
 {"args":["The Beatles"],"fixture":"sites","fn":"caracole.search.gtptabs_songs","kw":{},"out":1}
@@ -3165,6 +3177,12 @@
 {"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
 {"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
 {"args":["take the a train"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["mean what you say"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{},"out":[]}
+{"args":["thad jones"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"charts":5},"out":[]}
 {"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal_threads","kw":{"limit":0},"out":[]}
 {"args":["misty"],"fixture":"empty","fn":"caracole.search.search_ireal","kw":{"limit":1},"out":[]}
