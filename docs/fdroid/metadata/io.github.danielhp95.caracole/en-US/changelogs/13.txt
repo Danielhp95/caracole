@@ -1,0 +1,6 @@
+- Songs by artists with accented or non-Latin names now fetch from Ultimate Guitar
+- A song's tab and ukulele chords are fetched when the search shows them
+- When a site couldn't be asked, the Journal says so instead of "Not on the sites"
+- Journal: export for debugging, the whole Journal or one request
+- Ultimate Guitar lookups can ask up to 10 pages a song
+- iReal Pro's forum on the phone: jazz standards' chord charts, in the search and as a song's sheet

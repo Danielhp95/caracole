@@ -45,9 +45,9 @@ Description: |-
 # whatsNew only for the last build listed here. The APKs are built and signed outside F-Droid (android/README.md,
 # "Release"): replace this entry at each release.
 Builds:
-  - versionName: 1.0.1
-    versionCode: 12
-    commit: 2d2669c329205468a51b78b23066757a816a226c
+  - versionName: 1.0.2
+    versionCode: 13
+    commit: 5a1cd5b9dd56332dafa32c05220f69c5a9bb2499
 
 AutoUpdateMode: None
 UpdateCheckMode: None
