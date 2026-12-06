@@ -13,9 +13,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** The launch's secrets, who the server answers to, and [libraryName], the library's name its pages give now, read
  * for each page (the computer's, as the last sync gave it: PhoneConfig.libraryName; empty before the first), which
- * every page names with the phone's badge (LibraryName.phone). */
+ * every page names with the phone's badge (LibraryName.phone); [words], the phone's own words for the ports' where
+ * those aren't true on a phone (PhoneWords.Speaker), said in every route's answer; none, the ports' as they are. */
 data class AppConfig(val csrf: String, val secret: String, val allowed: Set<String> = setOf("127.0.0.1", "localhost"),
-                     val libraryName: () -> String = { "" }) {
+                     val libraryName: () -> String = { "" }, val words: Words? = null) {
     companion object {
         /** What the phone calls its own library where it names itself to a computer (the Sync tab's GET /api/sync). */
         const val PHONE = "Phone"
@@ -114,6 +115,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
 
     /** Secret cookie → host → path → (GET own_page_read, route, scriptOnly token, else file) | (POST form ≤ route.limit). */
     fun handle(request: Request): Response {
+        lastFile.set(null)
         var response = try {
             if (Security.hasSecret(request.headers, config.secret)) route(request) else notThisApp()
         } catch (e: Refused) {
@@ -123,7 +125,24 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
         }
         val data = response.data
         if (data != null && wantsJson(request)) response = json(data, if (response.status == 303) 200 else response.status)
+        if (response !== lastFile.get()) said(response)
         return finish(response)
+    }
+
+    /** The library file this thread's request is answered with, whose bytes are never changed ([said]). */
+    private val lastFile = ThreadLocal<Response?>()
+
+    /** A route's answer, JSON or an HTML page, in [AppConfig.words]: the phone's own words where the ports' aren't
+     * true on a phone. */
+    private fun said(response: Response) {
+        val words = config.words ?: return
+        val body = response.body as? Body.Bytes ?: return
+        val type = response.headers.firstOrNull { Py.asciiLower(it.first) == "content-type" }?.second ?: return
+        val html = type.startsWith("text/html")
+        if (!html && !type.startsWith("application/json")) return
+        val text = body.bytes.toString(Charsets.UTF_8)
+        val said = words.said(text, html)
+        if (said != text) response.body = Body.Bytes(said.toByteArray(Charsets.UTF_8))
     }
 
     /** WebApp.finish's headers: no framing, no sniffing, no referrer to another site, no cache; each unless the
@@ -273,7 +292,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
 
     /** A library file (LibraryFiles: the phone's folder, then the mirror), else 404. */
     private fun file(path: String): Response =
-        files.serve(path) ?: message(404, "Not found", "No such page or file in the library.")
+        files.serve(path)?.also { lastFile.set(it) } ?: message(404, "Not found", "No such page or file in the library.")
 
     private fun wantsJson(request: Request): Boolean =
         "application/json" in PyText.lower(request.headers["accept"] ?: "")

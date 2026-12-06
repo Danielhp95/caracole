@@ -635,6 +635,29 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     phone's words (`NO_PDFS` while `SongPages` is `NONE`, `LIBRARY_PAGE`), the command's own ends of them unsaid
     (`LookupJobs.CommandLines`).
 
+### The phone's own words
+
+- The rule: a sentence of the ports' (Python's, to the byte) that is false or a dead end on a phone (the nightly run,
+  `caracole index build` and other commands, overrides.toml, caracole.toml, the lookup page, a site that "doesn't
+  list" a song a phone without its catalogue never asked about) gets the phone's own, in `server/PhoneWords.kt` and
+  nowhere else: each `Swap` names the port's constant itself (never a copy of its words: a new sentence gets a
+  constant in its port, its output unchanged), the phone's words, and the fact that chooses them (`Facts`: the
+  site's catalogue held or not, `held`; paired with a computer, `YouTubeAuto.paired`; else always).
+- The ports and their replays keep Python's words; the phone's are said at the last step: `AppConfig.words`
+  (`PhoneWords.Speaker`, Assembly's) passes every route's JSON answer and every HTML page's data blocks through them,
+  only the members that carry caracole's own words (`PhoneWords.carries`: `detail`, `reason`, `why`, `hint`,
+  `error`, `found`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
+  rest byte for byte; of a page's own text, the versions page's and a refusal's sentence alone; never a title, a
+  name, a lyric, a command's printed lines or a library file. A failed request's alert too (`Speaker.line`). Two hooks
+  add what a text can't: `RequestsRoutes(outcomeWords = Speaker::outcome)`, the Journal's reason for a lookup whose
+  match met an empty UG catalogue or that kept no sheet on a phone holding nothing of iReal Pro's forum's index, and
+  `SearchRoutes(ownWords = PhoneWords::search)`, `unseen.said`, which rows.js's "Why isn't it found?" draws in place
+  of the overrides.toml entry (the computer's answer has none), and iReal Pro's mark where search_routes.py gives
+  none. The debugging files' Journal keeps the ports' words.
+- `PhoneWordsTest` holds it: each swap is what its port says (run through the port where a test can), no port writes
+  a swap's words twice (a retyped copy), no inline script or stylesheet holds them (the App would change a hashed
+  script), and the phone's words through the App, the Journal and the search.
+
 ### Site passes on the phone
 
 - Ultimate Guitar's pages (ug-pages):
@@ -1281,8 +1304,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     phone's own cards keep, its status from the phone's health records, never the computer's. `Side.PHONE` adds what
     is the phone's alone (SitesTabTest): no run, each site's `lookups` (Pace.requestsToday, Pace.lookupRequestsUsed of
     `lookup_per_hour`) and the head's, each catalogue's `fresh` (ListedIndexes.newestBySite), a lookup's pace, YouTube
-    off by Phone.youtubeProblem's reasons, and the sentences of `PhoneSitesWords` where sites.py names caracole.toml
-    (a switch is the computer's, taken at a sync).
+    off by Phone.youtubeProblem's reasons, and the phone's own words (PhoneWords' `siteOff`, `siteKeepsBlocking`:
+    a switch is the computer's, taken at a sync; `cataloguing`: "No catalogue" or "In part" where sites.py says
+    "Cataloguing", a phone holding what a sync or the download gave it).
   - Layers are kept until a unit changes or the app's data is cleared; `storageBytes` counts them.
 - **Export and Import a file** (server/routes/SyncFileRoutes.kt, web/sync_file_routes.py's routes on the phone:
   `GET /api/sync/sizes`, `POST /sync/export`, `GET /api/sync/export`, `POST /sync/import/open`, `/part`, `/compare`,

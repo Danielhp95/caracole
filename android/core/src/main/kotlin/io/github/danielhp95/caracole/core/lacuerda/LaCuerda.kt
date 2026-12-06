@@ -179,19 +179,23 @@ object LaCuerda {
     fun lacuerdaSongs(db: Db, slug: String, title: String? = null): List<SiteHit> =
         SiteText.titledOnly(LaCuerdaFind.artistSongs(db, slug).map { siteHit(it) }, title)
 
+    /** search.py's words for LaCuerda's index before any listing is read, and while its listings are read. */
+    const val LISTINGS_EMPTY = "catalogue is empty: tonight's run reads its listings of every artist"
+    const val READS_THE_REST = "tonight's run reads the rest"
+
     /** Why a search of LaCuerda's index finds less than LaCuerda has, worded to follow "LaCuerda's": ("empty", …)
      * before the nightly run read any of its listings or artist pages, ("partial", …) while it reads its listings,
      * with the letters read whole so far; null once every listing page was read. */
     fun lacuerdaLeftOut(db: Db): Pair<String, String>? {
         val state = indexState(db)
         if (state.artists == 0 && state.songs == 0) {
-            return "empty" to "catalogue is empty: tonight's run reads its listings of every artist"
+            return "empty" to LISTINGS_EMPTY
         }
         if (state.complete) return null
         val letters = lettersText(state.letters)
         val whole = if (letters.isNotEmpty()) ", with $letters read whole" else ""
         return "partial" to ("catalogue is being read: ${SiteText.grouped(state.artists)} artist" +
-            "${if (state.artists == 1) "" else "s"} so far$whole; tonight's run reads the rest")
+            "${if (state.artists == 1) "" else "s"} so far$whole; $READS_THE_REST")
     }
 
     /**

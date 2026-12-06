@@ -67,6 +67,9 @@ object LyricsPickCommands {
         "these lyrics (what was heard there can't be read here): ask for a new sheet here, from an audio file or a video"
     private const val AUTO_SHEET = "sheet (auto).txt"
 
+    /** lyrics_pick.py's when every lyrics site is asked again, a record cleared (and the lyrics routes' note). */
+    const val AGAIN_WHEN = "tonight or at a lookup"
+
     /** A refusal of the song stage, in lyrics_pick.py's words (staged.py's `_Stop`). */
     class Refused(message: String) : Exception(message)
 
@@ -289,7 +292,7 @@ object LyricsPickCommands {
         val under = if (named != null) "under “$named”" else "under its own name"
         val dropped = if (gave) "; its lyrics from it dropped" else ""
         return "$CLEARED for ${song.display} (${record.site} ${record.id})$dropped$stuck; every lyrics site is asked " +
-            "again $under, tonight or at a lookup."
+            "again $under, $AGAIN_WHEN."
     }
 
     /** `path.unlink(missing_ok=True)`: the file (or a link, dangling or not) gone, none there no failure; else

@@ -149,7 +149,8 @@ class LyricsRoutes(val parts: PhoneParts, private val clock: () -> Instant = Ins
             "song" to JsonPrimitive(song.id), "identity" to JsonPrimitive(song.key),
             "lyrics" to JsonPrimitive(song.lyricsStatus),
             "lyrics_note" to (again?.let {
-                JsonPrimitive("Its lyrics are asked for again under “${it.first} - ${it.second}”, tonight or at a lookup.")
+                JsonPrimitive("Its lyrics are asked for again under “${it.first} - ${it.second}”, " +
+                              "${LyricsPickCommands.AGAIN_WHEN}.")
             } ?: JsonNull),
             "as" to asJson(entry?.asked), "picked" to (record?.let { JsonPrimitive(it.text) } ?: JsonNull),
             "picked_why" to (why?.let(::JsonPrimitive) ?: JsonNull),
@@ -217,7 +218,7 @@ class LyricsRoutes(val parts: PhoneParts, private val clock: () -> Instant = Ins
         }
         if (row == null) throw Refused(409, "Search again", SEARCH_AGAIN)
         if (!parts.config().provider(row.site).enabled) {
-            throw Refused(409, "Turned off", "${LookupWords.name(row.site)} is off (caracole.toml): nothing picked.")
+            throw Refused(409, "Turned off", "${LookupWords.name(row.site)} is off ${LookupWords.OFF_WHERE}: nothing picked.")
         }
         val spec = LookupForms.spec("Lyrics for ${song.display}", JobCommands.LYRICS_PICK + song.key,
                                     JobCommands.lyricsPickSteps(song.display, record), display = song.display)

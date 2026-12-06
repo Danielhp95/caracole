@@ -166,11 +166,14 @@ object Outcomes {
     )
 
     // How get.py words them (_Lookup.asking, _usable), as outcome.py reads them.
-    private val FAILED = PyRegex.compile("""^(.+?) failed \((.*)\); tried again tonight$""")
+    private val FAILED = PyRegex.compile("""^(.+?) failed \((.*)\); """ + LookupWords.TRIED_AGAIN + "$")
     private val STATUS = PyRegex.compile("""^[\w.-]+: (\d{3})(?::|$)""")
     private val BLOCKED = PyRegex.compile("""^(.+?) turned us back\b(?:.*?No more asks until (.+?)\.(?:\s|$))?""")
     private val COOLING = PyRegex.compile("""^Waiting out (.+?) until (.+)$""")
-    private val SPENT = PyRegex.compile("""^(.+); tonight's run does the rest$""")
+    private val SPENT = PyRegex.compile("""^(.+); """ + LookupWords.RUN_DOES_REST + "$")
+
+    /** outcome.py's end of a stage's wait or error: what it leaves waits for the nightly run. */
+    const val UNTIL_TONIGHT = "until tonight."
 
     const val NO_CHORDS = "UG has no chords for it"
     const val NOT_INDEXED = "Not in UG's catalogue under this name"
@@ -586,7 +589,7 @@ object Outcomes {
             FAILED.find(detail)?.let { m ->
                 val status = STATUS.find(m.groupValues[2])
                 val answered = if (status != null) "answered ${status.groupValues[1]}" else "failed"
-                return "${m.groupValues[1]} $answered. $waits until tonight."
+                return "${m.groupValues[1]} $answered. $waits $UNTIL_TONIGHT"
             }
         }
         if (stage.state != Job.SKIPPED) return ""
@@ -600,7 +603,7 @@ object Outcomes {
             return "Waiting out ${m.groupValues[1]} until ${m.groupValues[2]}. $waits."
         }
         SPENT.find(detail)?.let { m ->
-            return "${capitalFirst(m.groupValues[1])}. $waits until tonight."
+            return "${capitalFirst(m.groupValues[1])}. $waits $UNTIL_TONIGHT"
         }
         return ""
     }

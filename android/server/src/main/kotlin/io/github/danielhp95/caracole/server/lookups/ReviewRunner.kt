@@ -64,7 +64,7 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         }
         val cands = if (searched) Review.searchCandidates(db, song, overrides.reject[song.key].orEmpty())
                     else Review.candidatesOf(song)
-        val again = "caracole review --song \"${song.display}\""
+        val again = "$REVIEW_SONG\"${song.display}\""
         val changed = linkedSetOf(song.id)
         val lines = ArrayList<String>()
         var accepted = 0
@@ -145,14 +145,21 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         val title = song.matchSongKey
         return when {
             song.matchDecision in setOf("accept", "pinned") && !artist.isNullOrEmpty() && !title.isNullOrEmpty() ->
-                "Now matched to $artist/$title: caracole fetch --song \"${song.display}\" fetches it now, or the " +
-                    "nightly run does."
+                "Now matched to $artist/$title: $FETCH_SONG\"${song.display}\"$FETCH_OR_NIGHTLY"
             song.matchDecision == "review" ->
-                "Still in review, with other candidates: caracole review --song \"${song.display}\" lists them."
+                "Still in review, with other candidates: $REVIEW_SONG\"${song.display}\" lists them."
             song.matchDecision == "not_found" ->
                 "Not found now: caracole goes on looking for it, on its artist's UG page too."
             else -> "Now ${song.matchDecision.takeUnless { it.isNullOrEmpty() } ?: "not matched yet"}."
         }
+    }
+
+    companion object {
+        /** review_cmd.py's commands for the song (its display after them, in double quotes), and what follows the
+         * fetch's once the song is matched now. */
+        const val REVIEW_SONG = "caracole review --song "
+        const val FETCH_SONG = "caracole fetch --song "
+        const val FETCH_OR_NIGHTLY = " fetches it now, or the nightly run does."
     }
 
     /**

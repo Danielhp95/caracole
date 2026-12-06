@@ -19,6 +19,9 @@ import io.github.danielhp95.caracole.core.ug.UgFetch
  * Ultimate Guitar (`_sheet_from`), asks LaCuerda when no sheet is kept after it, and then says it skipped.
  */
 object UgSheetStage : SiteStage {
+    /** `_ug_ready`'s way on for a song in review, after "not sure which UG song this is: ". */
+    const val REVIEW_WAY = "pick it on the lookup page, or run caracole review"
+
     override fun run(ctx: StageContext): StageEnd {
         UgStages.notReady(ctx)?.let { return StageEnd("skipped", it) }
         return UgStages.ask(ctx, first = true, UgStages::sheetSaid)
@@ -41,7 +44,7 @@ object UgStage : SiteStage {
 /** What the two UG stages share: `_ug_ready`, `_fetch_context`, and get.py's words for what a pass did. */
 internal object UgStages {
     /** `_ug_ready`'s words for a review of other UG songs. */
-    const val REVIEW = "not sure which UG song this is: pick it on the lookup page, or run caracole review"
+    const val REVIEW = "not sure which UG song this is: ${UgSheetStage.REVIEW_WAY}"
 
     /** get._FIRST_PAGES and _FIRST_SCORED: the first pass's versions pages and sheets fetched. */
     private const val FIRST_PAGES = 1

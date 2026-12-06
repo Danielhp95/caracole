@@ -317,7 +317,11 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val search: SearchRoutes = SearchRoutes(deps.database, cards, searchesLacuerda = deps.searchesLacuerda,
                                             cacheDir = File(deps.stateDir, "cache"), youtube = {
         SearchRoutes.YouTubeAsked(youtubeProblem(), if (deps.metered()) YouTubeSearchRunner.METERED else null)
-    })
+    }, ownWords = PhoneWords::search)
+
+    /** The phone's own words where the ports' aren't true on a phone (PhoneWords): every route's answer, and the
+     * alert of a request that failed. */
+    val words: PhoneWords.Speaker = PhoneWords.Speaker(deps.database)
 
     private val engine = SyncEngine(
         deps.database, store, deps.stateDir,
@@ -360,7 +364,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val youtubeRoutes: YouTubeRoutes = YouTubeRoutes(parts, audio, ::youtubeProblem, metered = deps.metered)
 
     /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
-    private val requests = RequestsRoutes(parts)
+    private val requests = RequestsRoutes(parts, outcomeWords = words::outcome)
 
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
@@ -394,7 +398,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     )
 
     val app: App = App(
-        AppConfig(csrf = deps.csrf, secret = deps.secret, libraryName = { config().libraryName.orEmpty() }),
+        AppConfig(csrf = deps.csrf, secret = deps.secret, libraryName = { config().libraryName.orEmpty() },
+                  words = words),
         modules = modules,
         stubs = Stubs(),
         files = LibraryFiles(deps.libraryDir, deps.mirror, PhoneGate(deps.database), deps.database),
@@ -451,7 +456,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     private fun afterJob(job: Job) {
         search.invalidate()
         if (job.state == Job.FAILED && !job.quiet) {
-            deps.alerts.failed(job.display, JobViews.line(job).text)
+            deps.alerts.failed(job.display, words.line(JobViews.line(job).text))
         }
         if (job.state == Job.DONE && job.spec.kind != PhoneKinds.RENDER.kind && job.spec.kind != PhoneKinds.REDRAW.kind &&
             deps.database.read { db ->

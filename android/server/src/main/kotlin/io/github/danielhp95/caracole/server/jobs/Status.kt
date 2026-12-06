@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.keys.SafeName
+import io.github.danielhp95.caracole.core.lookup.sites.LaCuerdaStage
 import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUrl
@@ -100,6 +101,9 @@ internal class Shape(val job: Job) {
  */
 object Status {
     const val REQUESTS = "#tab=requests"
+
+    /** status.py's word for a song added and not fetched now, after "Added · ": the nightly run's. */
+    const val FETCHED_TONIGHT = "fetched tonight"
     const val READY = "Ready"
     private const val MAX_TEXT = 160  // characters of an error's sentence
 
@@ -269,9 +273,9 @@ object Status {
         if (song != null && song.ignored) return Line("added", "Ignored · overrides.toml")
         if (song != null && song.review) return Line("review", "Needs your pick", reviewLink(song, todo))
         if (!job.fetching && song != null && song.lacuerda) {
-            return Line("added", "Added · your LaCuerda pick comes tonight")
+            return Line("added", "Added · ${LaCuerdaStage.PICK_WAITS}")
         }
-        if (!job.fetching || song == null) return Line("added", "Added · fetched tonight")
+        if (!job.fetching || song == null) return Line("added", "Added · $FETCHED_TONIGHT")
         if (song.checkedNow) return Line("missing", "Not on the sites", todoLink(todo))
         return Line("waiting", "Not fetched yet", details = details)
     }

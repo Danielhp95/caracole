@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.lookup.Asked
 import io.github.danielhp95.caracole.core.lookup.CommandContext
+import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.sites.HarpArtistPage
 import io.github.danielhp95.caracole.core.sites.HarpTabsFetch
@@ -29,18 +30,21 @@ object HarpTabsCommands {
     /** commands/lyrics.py's NOT_READ. */
     const val NOT_READ = "Not read: "
 
+    /** commands/lyrics.py's way to an empty harptabs.com catalogue, after "harptabs' catalogue is empty; ". */
+    const val EMPTY_WAY = "tonight's run reads its sitemap (or caracole harptabs --index)"
+
     /** stamps.shown: a time as the pages show it, `strftime("%Y-%m-%d %H:%M UTC")` of stamps' own text, as
      * LookupWords.until says one; "?" for none. */
     private fun shown(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "?"
 
     fun artist(c: CommandContext, artist: String): String {
-        val off = "${NOT_READ}harptabs is off (caracole.toml). Nothing asked."
+        val off = "${NOT_READ}harptabs is off ${LookupWords.OFF_WHERE}. Nothing asked."
         val policy = PhoneConfig.read(c.db).provider(HarpTabsFetch.PROVIDER)
         if (!policy.enabled) return off
         val paths = HarpTabsFetch.artistPaths(c.db, artist)
         if (paths.isEmpty()) {
             return if (c.db.one("SELECT 1 FROM harptabs_index LIMIT 1") { true } == null) {
-                "${NOT_READ}harptabs' catalogue is empty; tonight's run reads its sitemap (or caracole harptabs --index)."
+                "${NOT_READ}harptabs' catalogue is empty; $EMPTY_WAY."
             } else {
                 "Not found: harptabs lists no artist named $artist."
             }

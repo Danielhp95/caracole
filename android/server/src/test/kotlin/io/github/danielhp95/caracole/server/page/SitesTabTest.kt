@@ -91,8 +91,8 @@ class SitesTabTest {
             })
             val status = line(data(database, cfg), "gtptabs").getValue("status").jsonObject
             assertEquals("off", status.getValue("state").jsonPrimitive.content)
-            assertEquals(PhoneSitesWords.off("gtptabs"), status.getValue("detail").jsonPrimitive.content)
-            assertTrue("the computer's caracole.toml, which the phone took at its last sync" in PhoneSitesWords.off("gtptabs"))
+            assertEquals("Off in the computer's settings, taken at the last sync ([providers.gtptabs] enabled = false there)",
+                         status.getValue("detail").jsonPrimitive.content)
         }
     }
 
@@ -107,8 +107,29 @@ class SitesTabTest {
             assertEquals("cooling", status.getValue("state").jsonPrimitive.content)
             val detail = status.getValue("detail").jsonPrimitive.content
             assertTrue(detail.startsWith("Until 10 Dec, 10:30: turned back 3 times in a row · HTTP 403 · "), detail)
-            assertTrue(detail.endsWith(PhoneSitesWords.keepsBlocking("gtptabs.com has blocked caracole 3 times in a row", "gtptabs")), detail)
+            assertTrue(detail.endsWith("gtptabs.com has blocked caracole 3 times in a row: the phone asks it again after " +
+                                       "each wait; to stop asking it, turn it off in your computer's settings " +
+                                       "([providers.gtptabs] enabled = false), which the phone takes at a sync"), detail)
             assertFalse("set [providers.gtptabs] enabled = false in caracole.toml" in detail)
+        }
+    }
+
+    @Test fun aCatalogueThePhoneHoldsNoneOrPartOfIsSaidSoNeverCataloguing() {
+        fresh { database ->
+            val none = line(data(database), "gtptabs").getValue("status").jsonObject
+            assertEquals("indexing", none.getValue("state").jsonPrimitive.content)
+            assertEquals("No catalogue", none.getValue("label").jsonPrimitive.content)
+            assertEquals("No catalogue of it on the phone yet: Settings › Download the site catalogues, or a sync.",
+                         none.getValue("detail").jsonPrimitive.content)
+            database.writeBlocking { db ->
+                db.execute("INSERT INTO gtptabs_index (path, artist_path, artist_key, title_key, base_key, sitemap) " +
+                           "VALUES ('/tabs/1.html', '/a', 'a', 't', 't', 's')")
+            }
+            val part = line(data(database), "gtptabs").getValue("status").jsonObject
+            assertEquals("indexing", part.getValue("state").jsonPrimitive.content)
+            assertEquals("In part", part.getValue("label").jsonPrimitive.content)
+            assertEquals("The phone holds part of its catalogue: a sync or newer catalogues bring the rest.",
+                         part.getValue("detail").jsonPrimitive.content)
         }
     }
 

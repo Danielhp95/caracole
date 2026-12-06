@@ -49,6 +49,29 @@ nothing downloads until you tap, and Settings' **Look for newer ones weekly** tu
 Otherwise nothing is asked of GitHub until you tap. If the newest file is for a different version of the app, it says so: update the app, or
 wait for new catalogues. Your own songs, sheets and lookups don't depend on them.
 
+### What the phone says of its own
+
+The phone says what the computer says, word for word, except where those words aren't true on a
+phone. There it says its own:
+
+- With no catalogue of a site, a lookup and the search say the phone has none yet and how to get
+  it (Settings › Download the site catalogues, or a sync), never that the site doesn't list the
+  song: nothing was asked. The Journal says a lookup that met no Ultimate Guitar catalogue waits
+  for the catalogues.
+- What the computer leaves for "tonight's run": on a phone that synced in the last 14 days, the
+  computer does it after a sync ("fetched after a sync"); on a phone alone nothing happens by
+  itself, so it says Fetch ("Fetch to get it", "Fetch again later").
+- A song waiting for a pick: its card's Pick, never `caracole review` or overrides.toml.
+- An artist Ultimate Guitar names by number alone: paste a link to their page, or to one of their
+  tabs, into the search box.
+- A lookup that found no sheet, on a phone with nothing of iReal Pro's forum's catalogue, says the
+  forum wasn't asked; the search shows the forum's mark as having no catalogue.
+- A site turned off: off in the computer's settings, taken at the last sync. In the Sites tab, a
+  site whose catalogue the phone hasn't got, or holds in part, says "No catalogue" or "In part"
+  (never "Cataloguing": the phone catalogues nothing itself).
+- A song with no lyrics and a chords-only sheet: the phone can't hear words; a computer can, from
+  its own audio of the song.
+
 ## Sync
 
 The sync button compares the two libraries, and each side takes what the other changed. You

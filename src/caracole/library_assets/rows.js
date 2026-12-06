@@ -1459,12 +1459,17 @@ const caracoleRows = (icons, does) => {
       .join(" · ");
   };
   // Why the query may name an artist the Ultimate Guitar index can't see (``unseen``), folded: what to paste into
-  // overrides.toml, and the line that adds a song by its title.
+  // overrides.toml, and the line that adds a song by its title; or, where the answer says its own way (``said``: the
+  // phone's, which has neither overrides.toml nor a nightly run), those words alone.
   const whyUnseen = (unseen, query) => {
     const u = unseen && typeof unseen === "object" ? unseen : null;
     if (!u) return null;
     const fold = el("details", "why-unseen");
     fold.appendChild(el("summary", null, "Why isn't it found?"));
+    if (u.said) {
+      fold.appendChild(el("p", null, String(u.said)));
+      return fold;
+    }
     fold.appendChild(el("p", null, "UG's sitemaps name some artists by a number only, mostly names with " +
       "accents or non-Latin letters (Joaquín Sabina, Maná, 宋冬野), so we can't see their tabs. If “" + query +
       "” is one, find their page on ultimate-guitar.com and paste its address into overrides.toml:"));

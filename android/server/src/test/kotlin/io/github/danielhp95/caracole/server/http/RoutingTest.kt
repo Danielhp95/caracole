@@ -1,5 +1,7 @@
 package io.github.danielhp95.caracole.server.http
 
+import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.server.PhoneWords
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
@@ -163,15 +165,15 @@ class RoutingTest {
         }
     }
 
-    @Test fun theStubsSayWhatIsntOnThePhoneYet() {
+    @Test fun theStubsSayWhatIsntOnThePhoneForGood() {
         TestApp(tmp.root).use { test ->
             val page = test.get("/lookup?song=1")
             assertEquals(409, page.status)
             assertEquals("text/html; charset=utf-8", page.header("Content-Type"))
-            assertTrue("not on the phone yet." in page.text,
+            assertTrue(PyText.escape(PhoneWords.LOOKUP_PAGE) in page.text,
                        page.text.substringAfter("<p class=\"message\">").substringBefore("</p>"))
             val said = test.script("/lookup?song=1").json.jsonObject["error"]!!.jsonPrimitive.content
-            assertTrue(said.endsWith(" on the phone yet."), said)
+            assertEquals("The lookup page is the computer's alone: on the phone, the search box does its work.", said)
             // no form is a stub: a sheet from a video, its panel and a search's suggested video are YouTubeRoutes'
             assertEquals(emptyList(), Stubs().routes.filter { it.method == "POST" }.map { it.path })
             assertTrue(Stubs().routes.none {

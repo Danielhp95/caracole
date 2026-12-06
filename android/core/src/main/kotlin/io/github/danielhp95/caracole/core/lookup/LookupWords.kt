@@ -112,16 +112,25 @@ object LookupWords {
 
     // --- the envelope (get.py's `_usable` and `asking`) -----------------------------------------------------------
 
+    /** Where a provider is turned off, as get.py's `_usable` (and the lookup commands) say it after "is off". */
+    const val OFF_WHERE = "(caracole.toml)"
+
+    /** What get.py says the nightly run does for a site's part a lookup left: tried again, the rest done, asked again
+     * once a block is waited out. */
+    const val TRIED_AGAIN = "tried again tonight"
+    const val RUN_DOES_REST = "tonight's run does the rest"
+    const val BLOCKED_WAITS = "we wait it out, and tonight's run asks again"
+
     /** `_usable`: a provider turned off. */
-    fun off(provider: String): String = "${name(provider)} is off (caracole.toml)"
+    fun off(provider: String): String = "${name(provider)} is off $OFF_WHERE"
 
     /** `_usable`: a provider that blocked caracole earlier in this lookup. */
     fun blockedEarlier(provider: String): String =
-        "${name(provider)} turned us back; we wait it out, and tonight's run asks again"
+        "${name(provider)} turned us back; $BLOCKED_WAITS"
 
     /** `_usable`: a provider that failed earlier in this lookup. */
     fun failedEarlier(provider: String): String =
-        "${name(provider)} failed earlier in this fetch; tried again tonight"
+        "${name(provider)} failed earlier in this fetch; $TRIED_AGAIN"
 
     /** A cooldown's end as get.py says it, `stamps.said_soon` ("4 Nov, 14:00"), or "later" for none. */
     fun until(at: Instant?): String = at?.let { Dates.saidSoon(it) } ?: "later"
@@ -146,7 +155,7 @@ object LookupWords {
             hour -> "no more asks of ${name(provider)} this hour (${policy.lookupPerHour} spent)"
             else -> "this fetch's ${policy.lookupRequests} asks of ${name(provider)} are spent"
         }
-        return "$spent; tonight's run does the rest"
+        return "$spent; $RUN_DOES_REST"
     }
 
     /** The phone's own words for bulk work's client spent (an automatic YouTube job's lyrics, Clients.bulk), by the
@@ -160,7 +169,7 @@ object LookupWords {
 
     /** `asking`'s ProviderError: the site's part ends for this lookup. */
     fun failed(error: ProviderError): String =
-        "${name(error.provider)} failed (${error.message}); tried again tonight"
+        "${name(error.provider)} failed (${error.message}); $TRIED_AGAIN"
 
     /** report.shared_folder: a file that would go where another song keeps one. */
     fun sharedFolder(error: SharedFolder): String =
@@ -221,7 +230,7 @@ object LookupWords {
     /** The songbooks stage's end once the songbooks [names] (", "-joined) list were made again as [stats] says. */
     fun songbooksEnd(names: String, stats: SongbookStats): StageEnd = when {
         stats.failed.isNotEmpty() ->
-            StageEnd("failed", "a file of ${stats.failed.joinToString(", ")} wasn't made; tried again tonight")
+            StageEnd("failed", "a file of ${stats.failed.joinToString(", ")} wasn't made; $TRIED_AGAIN")
         stats.fontError != null -> StageEnd("skipped", stats.fontError)
         else -> StageEnd("done", if (stats.rendered > 0) "$names remade" else "$names up to date")
     }

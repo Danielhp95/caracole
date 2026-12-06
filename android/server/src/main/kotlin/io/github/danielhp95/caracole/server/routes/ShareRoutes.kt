@@ -187,6 +187,6 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
         private const val LIMIT = 2000
 
         /** The search's answer with no Ultimate Guitar index (Looked.UG_EMPTY, the computer's words), the phone's. */
-        private const val NO_INDEX = "No Ultimate Guitar catalogue on the phone yet: Settings › Download the site catalogues brings it, or a sync with your computer."
+        private const val NO_INDEX = io.github.danielhp95.caracole.server.PhoneWords.NO_INDEX
     }
 }

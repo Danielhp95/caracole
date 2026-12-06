@@ -22,6 +22,7 @@ import io.github.danielhp95.caracole.server.jobs.JobNotRepeatable
 import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.JobsRoutes
+import io.github.danielhp95.caracole.server.jobs.Outcome
 import io.github.danielhp95.caracole.server.jobs.Outcomes
 import io.github.danielhp95.caracole.server.jobs.QueueFull
 import io.github.danielhp95.caracole.server.jobs.SongFacts
@@ -45,9 +46,12 @@ import java.time.ZoneId
  * from the history) is refused: there is nothing to queue again.
  *
  * Times are the phone's: [clock], and [zone], whose days Today and Earlier are and whose clock the tab's times are on.
+ * [outcomeWords], each outcome /requests.json says as the phone says it (PhoneWords.outcome: a lookup that met no
+ * catalogue), the debugging files' Journal keeping the ports'; none, the ports' alone.
  */
 class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant.now() },
-                     val zone: () -> ZoneId = { ZoneId.systemDefault() }) : RouteModule {
+                     val zone: () -> ZoneId = { ZoneId.systemDefault() },
+                     val outcomeWords: ((Job, Outcome) -> Outcome)? = null) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/requests.json", "the Journal's requests, for the page's script (open)", scriptOnly = true,
               get = GetAnswer { request -> requestsJson(PyUrl.query(request.target)["open"]) }),
@@ -71,11 +75,11 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
      * caracole serve's.
      */
     private fun requestsJson(open: String?): Response =
-        Answers.json(journal(queue.snapshot(), JobsRoutes.jobIds(open) ?: emptySet()))
+        Answers.json(journal(queue.snapshot(), JobsRoutes.jobIds(open) ?: emptySet(), outcomeWords))
 
     /** `/requests.json`'s answer for [jobs] (the queue's snapshot), what each command printed for those of [opened]:
      * the Journal as it draws it, which the debugging files hold too (JournalExportRoutes; jobs_routes.journal). */
-    fun journal(jobs: List<Job>, opened: Set<Int>): JsonObject {
+    fun journal(jobs: List<Job>, opened: Set<Int>, words: ((Job, Outcome) -> Outcome)? = null): JsonObject {
         val now = clock()
         var songs: Map<Int, Pair<Long?, SongFacts?>> = emptyMap()
         var books: Map<Int, String?> = emptyMap()
@@ -94,7 +98,8 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
                                     behind = JobViews.behind(job, jobs))
         }
         val outcomes = jobs.filter { !it.active }.associate { job ->
-            job.id to Outcomes.outcome(job, lines.getValue(job.id), facts[job.id], songs[job.id]?.first)
+            val outcome = Outcomes.outcome(job, lines.getValue(job.id), facts[job.id], songs[job.id]?.first)
+            job.id to (words?.invoke(job, outcome) ?: outcome)
         }
         val steps = jobs.filter { it.state == Job.RUNNING || Outcomes.listsSteps(it) }
             .associate { job -> job.id to Outcomes.steps(job, facts[job.id]) }
