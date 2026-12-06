@@ -1114,6 +1114,16 @@ def sites_failed(tmp: Path) -> list[dict[str, Any]]:
                              hollow_knight_sites()))
     finally:
         w.close()
+    w = World(tmp, "lacuerda-pick-unlisted")
+    try:
+        w.song("Soda Stereo", "De Música Ligera")
+        sites = Sites(lrclib_get=ok(lrclib_record("Soda Stereo", "De Música Ligera", 213.0), JSON),
+                      pages={f"{LACUERDA}soda_stereo/": ok(fixture_ref("lacuerda/artist.html"))})
+        made.append(w.record("a LaCuerda song picked that its artist's page doesn't list: no version to read",
+                             _request_of(artist="Soda Stereo", title="De Música Ligera",
+                                         lacuerda=f"{LACUERDA}soda_stereo/no_esta_aqui"), sites))
+    finally:
+        w.close()
     w = World(tmp, "azlyrics-off", providers={"azlyrics": {"enabled": False}})
     try:
         sites = Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),

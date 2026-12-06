@@ -134,6 +134,12 @@ read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (U
 again = { unrun = 2, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
 "Reread.look" = { unrun = 8, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
 
+[unreachable."lacuerda_fetch.py"]
+lacuerda_sheets = { unrun = 4, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"lacuerda_sheets.<locals>.still_to_try" = { unrun = 5, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"lacuerda_sheets.<locals>.songs" = { unrun = 4, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"_Lookups.look" = { unrun = 7, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+
 [unreachable."gtptabs.py"]
 parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (/tabs/<n>/<slug>) is one robots.txt closes" }
 
@@ -188,24 +194,6 @@ _same = 1
 # Not yet swept: this module waits for its records.
 [not_yet_swept."match.py"]
 _rests = 2
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."lacuerda.py"]
-artist_slug_candidates = 2
-artist_url = 1
-version_url = 2
-song_url = 1
-"SearchSong.url" = 1
-"SearchSong.sheet_url" = 2
-_other_pages = 1
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."lacuerda_fetch.py"]
-lacuerda_sheets = 4
-"lacuerda_sheets.<locals>.still_to_try" = 5
-"lacuerda_sheets.<locals>.songs" = 4
-"_Lookups.look" = 7
-_picked_sheet = 1
 
 # Not yet swept: this module waits for its records.
 [not_yet_swept."web/outcome.py"]
