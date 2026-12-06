@@ -859,8 +859,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - The reader steps over the music by code point, `unscramble`'s blocks are 50 code points, and its one error is
     `IRealParseError` in Python's words, on any input; the sitemaps' children and the forum's page are the
     computer's (unported.toml).
-  - A link quoted in a post is any link with a `<blockquote>` above it, to the document: Python's `_quoted` means
-    below the post's body, but selectolax's `.parent` is a new object each time, so its `is not` never stops there.
+  - A link quoted in a post is one with a `<blockquote>` between it and the post's body (a quote above the body is
+    none: Python's `_quoted` stops at the body by its `mem_id`, `HtmlNode`'s `==` the node's identity).
   - tests/test_conformance_ireal.py writes vectors/ireal/reader.jsonl (every fixture thread page, links, the token
     tour of musics, the names) and hostile.jsonl (seeded and cut input): `IRealReplay`.
 - gtptabs.com and MuseScore (tab-files), core.sites' `GtpTabsPages`, `GtpTabsFetch` and `MuseScorePages`: gtptabs.py's,
