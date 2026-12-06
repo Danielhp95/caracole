@@ -1,4 +1,4 @@
-{"corpus":"py/format_sequence","header":true,"made_by":"tests/test_conformance_py.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"py/format_sequence","header":true,"made_by":"tests/test_conformance_py.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["",""],"fn":"difflib.SequenceMatcher","out":{"matching_blocks":[[0,0,0]],"ratio":1.0}}
 {"args":["","a"],"fn":"difflib.SequenceMatcher","out":{"matching_blocks":[[0,1,0]],"ratio":0.0}}
 {"args":["a",""],"fn":"difflib.SequenceMatcher","out":{"matching_blocks":[[1,0,0]],"ratio":0.0}}

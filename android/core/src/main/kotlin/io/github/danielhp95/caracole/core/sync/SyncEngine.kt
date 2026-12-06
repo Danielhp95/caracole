@@ -1248,7 +1248,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
         /** The phone's library's name, and its caracole's version, as its push names them unless it is given others
          * (the app gives its versionName): caracole's one version, pyproject.toml's (tests/test_version.py). */
         const val PHONE_NAME = "Phone"
-        const val CARACOLE = "1.0.1"
+        const val CARACOLE = "1.0.2"
 
         const val KEPT_SECONDS = 600L
         const val POLL_EVERY_MS = 1_000L

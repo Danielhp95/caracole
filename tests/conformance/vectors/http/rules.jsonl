@@ -1,4 +1,4 @@
-{"corpus":"http/rules","header":true,"made_by":"tests/test_conformance_http.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"http/rules","header":true,"made_by":"tests/test_conformance_http.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[false,null,"2026-10-18T03:30:00Z",2592000],"fn":"stale","out":false}
 {"args":[true,"2026-09-19T03:30:00Z","2026-10-18T03:30:00Z",2592000],"fn":"stale","out":false}
 {"args":[true,"2026-09-17T03:30:00Z","2026-10-18T03:30:00Z",2592000],"fn":"stale","out":true}

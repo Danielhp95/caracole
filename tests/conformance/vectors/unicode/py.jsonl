@@ -1,4 +1,4 @@
-{"corpus":"unicode/py","header":true,"made_by":"tests/test_conformance_unicode.py","versions":{"caracole":"1.0.1","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"unicode/py","header":true,"made_by":"tests/test_conformance_unicode.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[0.25,0],"fn":"round","out":0.0}
 {"args":[0.25,1],"fn":"round","out":0.2}
 {"args":[0.25,2],"fn":"round","out":0.25}
