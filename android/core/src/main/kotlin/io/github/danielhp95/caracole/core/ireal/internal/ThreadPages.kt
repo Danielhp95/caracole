@@ -22,13 +22,10 @@ internal object ThreadPages {
     /** `_text`: the node's text, its whitespace made single spaces; "" for none. */
     private fun text(node: HtmlNode?): String = if (node == null) "" else Py.split(node.text(deep = true)).joinToString(" ")
 
-    /** `_quoted`: whether a quote holds the node. Python means "below the post's body" (`parent is not top`), but
-     * selectolax makes a new object for each `.parent`, so `is not` is always true there and its loop reads every
-     * ancestor up to the document: a body inside a quote has every link quoted (vectors/ireal/reader.jsonl, "a body
-     * inside a quote"). The phone reads as Python does. */
-    private fun quoted(node: HtmlNode): Boolean {
+    /** `_quoted`: whether a quote between the node and the post's body ([top]) holds it, a quote of another post. */
+    private fun quoted(node: HtmlNode, top: HtmlNode): Boolean {
         var parent = node.parent
-        while (parent != null) {
+        while (parent != null && parent != top) {
             if (parent.tag == "blockquote") return true
             parent = parent.parent
         }
@@ -59,7 +56,8 @@ internal object ThreadPages {
         for (article in articles) {
             val found = PyRe.fullmatch(POST_ID, article.attributes["data-content"] ?: "") ?: continue
             val body = article.cssFirst(".message-body")
-            val links = body?.css("a[href]").orEmpty().filter { !quoted(it) }.map { it.attributes["href"] ?: "" }
+            val links = if (body == null) emptyList()
+                        else body.css("a[href]").filter { !quoted(it, body) }.map { it.attributes["href"] ?: "" }
             posts.add(IRealPost(found.groupValues[1].toLong(), links.flatMap { Links.parseLink(it) }))
         }
         val thread = checkNotNull(Names.threadOf(path)) { "a path ANY_PAGE read is a thread's" }

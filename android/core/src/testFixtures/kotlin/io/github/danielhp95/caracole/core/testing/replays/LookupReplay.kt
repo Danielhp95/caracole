@@ -136,7 +136,8 @@ object LookupReplay : AreaReplay {
             "NAMES" to LookupWords.NAMES, "SHEETS_SHARE" to LookupWords.SHEETS_SHARE,
             "SHEET_FROM" to LookupWords.SHEET_FROM, "MATCH_NOT_FOUND" to LookupWords.MATCH_NOT_FOUND,
             "GTPTABS_KEPT" to LookupWords.GTPTABS_KEPT, "HARPTABS_KEPT" to LookupWords.HARPTABS_KEPT,
-            "GAMETABS_KEPT" to LookupWords.GAMETABS_KEPT, "NOT_IN_INDEX" to LookupWords.NOT_IN_INDEX,
+            "GAMETABS_KEPT" to LookupWords.GAMETABS_KEPT, "IREAL_KEPT" to LookupWords.IREAL_KEPT,
+            "IREAL_NONE" to LookupWords.IREAL_NONE, "NOT_IN_INDEX" to LookupWords.NOT_IN_INDEX,
             "ADDED" to LookupWords.ADDED, "NO_PDFS" to LookupWords.NO_PDFS, "PAGES_MADE" to LookupWords.PAGES_MADE,
             "LIBRARY_PAGE" to LookupWords.LIBRARY_PAGE,
         )

@@ -15,8 +15,6 @@ with the phone's tables, its library, an offline Ultimate Guitar index and whate
 - the lookup those fields ask for (``kw.request``, as search_routes.py ``lookup_request`` hands them to ``caracole
   get``), recorded as test_conformance_lookup_scenarios.py records ``caracole get`` (``World.record``: the same
   ``fixture``, ``kw``, ``now``, ``cache``, ``answers``, ``leaves_out`` and ``out``, in the phone's words);
-- ``computer_only``, for a record whose lookup the phone passes over, why (iReal Pro's forum: the phone's lookup has
-  no stage for it yet); its search's rows the phone gives all the same (SearchFetchRowsTest).
 
 **The property, every record** (``reached``): the lookup asked the row's site at the row's address or its artist's
 page, and kept what the row counted (a sheet for "chords n" or "ukulele n", a tab for "tabs n", LaCuerda's sheet, a
@@ -131,8 +129,6 @@ NOT_ROWS: dict[str, str] = {
 MIXED = ("a song the index lists with chords alone, a text tab of it at a bare id on its artist's page: the sheet, "
          "then the artist's tabs list and the tab")
 SHORT: dict[str, tuple[str, str]] = {}
-COMPUTER_ONLY = ("the phone's lookup has no iReal Pro stage yet: its search's rows are the phone's too "
-                 "(SearchFetchRowsTest), the lookup from them the computer's alone")
 
 
 # --- a record -------------------------------------------------------------------------------------------------
@@ -168,7 +164,7 @@ def search(w: World, query: str, tables: set[str] | None = None) -> dict[str, An
 
 
 def from_search(w: World, case: str, origin: str, query: str, line: str, sites: Sites, *,
-                computer_only: str | None = None, tables: set[str] | None = None) -> dict[str, Any]:
+                tables: set[str] | None = None) -> dict[str, Any]:
     """The lookup the Fetch of ``line`` in ``query``'s answer asks for, recorded (the module's docstring)."""
     answer = search(w, query, tables)
     item = search_rows.lines(answer).get(line)
@@ -178,8 +174,6 @@ def from_search(w: World, case: str, origin: str, query: str, line: str, sites: 
     made = w.record(case, search_rows.request_of(form), sites)
     head = {"origin": origin, "tables": [t for t, o in ORIGINS.items() if origin in o], "query": query,
             "search": answer, "line": line, "posted": form}
-    if computer_only:
-        head["computer_only"] = computer_only
     return {**head, **made}
 
 
@@ -463,7 +457,7 @@ def ireal_chart(tmp: Path, tables: set[str]) -> dict[str, Any]:
         ireal_index.store_thread_page(w.conn, page, NOW)
         return from_search(w, "a chart of an iReal Pro thread caracole read: kept as the sheet", "ireal-chart",
                            "groove merchant thad jones", "thad-jones/groove-merchant", ireal_sites(),
-                           computer_only=COMPUTER_ONLY, tables=tables)
+                           tables=tables)
     finally:
         w.close()
 
@@ -473,7 +467,7 @@ def ireal_thread(tmp: Path, tables: set[str]) -> dict[str, Any]:
     try:
         return from_search(w, "an iReal Pro thread its sitemaps name, never read, by an artist caracole knows: the "
                               "thread read, its chart the sheet", "ireal-thread", "groove merchant",
-                           "thad-jones/groove-merchant", ireal_sites(), computer_only=COMPUTER_ONLY, tables=tables)
+                           "thad-jones/groove-merchant", ireal_sites(), tables=tables)
     finally:
         w.close()
 
@@ -617,10 +611,9 @@ def test_the_posted_fields_are_the_lookup_the_route_queues(made, tmp_path):
         assert record["kw"]["request"] == dataclasses.asdict(request), record["case"]
 
 
-def test_the_phone_passes_over_the_computers_alone(made):
-    alone = {r["case"]: r.get("computer_only") for r in made[0] if r.get("computer_only")}
-    assert {r["origin"] for r in made[0] if r["case"] in alone} == {"ireal-chart", "ireal-thread"}
-    assert set(alone.values()) == {COMPUTER_ONLY}
+def test_the_phone_replays_every_records_lookup(made):
+    """No lookup is the computer's alone: iReal Pro's were, until the phone's lookup had its stage."""
+    assert [r["case"] for r in made[0] if "computer_only" in r] == []
 
 
 def test_each_record_starts_from_a_row_its_tables_hold(made):

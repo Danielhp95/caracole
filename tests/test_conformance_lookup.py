@@ -422,7 +422,8 @@ def constants() -> dict[str, Any]:
     return {"fn": "caracole.get", "case": "constants", "out": {
         "STAGES": [list(s) for s in get.STAGES], "NAMES": get.NAMES, "SHEETS_SHARE": get.SHEETS_SHARE,
         "SHEET_FROM": get.SHEET_FROM, "MATCH_NOT_FOUND": get.MATCH_NOT_FOUND, "GTPTABS_KEPT": get.GTPTABS_KEPT,
-        "HARPTABS_KEPT": get.HARPTABS_KEPT, "GAMETABS_KEPT": get.GAMETABS_KEPT, "NOT_IN_INDEX": get.NOT_IN_INDEX,
+        "HARPTABS_KEPT": get.HARPTABS_KEPT, "GAMETABS_KEPT": get.GAMETABS_KEPT, "IREAL_KEPT": get.IREAL_KEPT,
+        "IREAL_NONE": get.IREAL_NONE, "NOT_IN_INDEX": get.NOT_IN_INDEX,
         "ADDED": get.ADDED, "NO_PDFS": get.NO_PDFS, "PAGES_MADE": get.PAGES_MADE, "LIBRARY_PAGE": get.LIBRARY_PAGE}}
 
 

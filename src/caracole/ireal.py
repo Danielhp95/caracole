@@ -548,8 +548,10 @@ def _text(node: LexborNode | None) -> str:
 
 
 def _quoted(node: LexborNode, top: LexborNode) -> bool:
+    """Whether a ``<blockquote>`` between the node and the post's body (``top``) holds it: a quote of another post.
+    selectolax makes a new object at each ``.parent``, so the body is known by its node's address (``mem_id``)."""
     parent = node.parent
-    while parent is not None and parent is not top:
+    while parent is not None and parent.mem_id != top.mem_id:
         if parent.tag == "blockquote":
             return True
         parent = parent.parent

@@ -87,6 +87,12 @@ object OverrideWriters {
         setEntry(db, "gametabs", key, display, JsonPrimitive(Addresses.gametabsPickFromUrl(JsonPrimitive(url)).url))
     }
 
+    /** overrides.add_ireal: the song's `[ireal]`, the chart of iReal Pro's forum at [url], as caracole writes it. */
+    fun addIreal(db: Db, display: String, url: String) {
+        val key = Addresses.overrideKey(display)
+        setEntry(db, "ireal", key, display, JsonPrimitive(Addresses.irealPickFromUrl(JsonPrimitive(url)).url))
+    }
+
     /** overrides.add_youtube: the song's `[youtube]`, the video at [url] (a YouTube address, as youtube_urls'
      * video_id_from_url reads one: a bare id is none) written as its plain address, or "none"; the same video, or
      * "none" again, writes nothing (each row holds its value as song_entries yields it). */

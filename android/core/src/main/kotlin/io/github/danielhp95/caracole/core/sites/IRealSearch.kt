@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.core.sites
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.ireal.IReal
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
@@ -12,7 +13,6 @@ import io.github.danielhp95.caracole.core.search.SearchLimits.SITE_ROWS
 import io.github.danielhp95.caracole.core.search.SearchLimits.SITE_ROWS_READ
 import io.github.danielhp95.caracole.core.search.SiteHit
 import io.github.danielhp95.caracole.core.search.ThreadHit
-import io.github.danielhp95.caracole.core.sites.internal.ireal.IRealNames
 
 /**
  * search.py's iReal Pro's forum on the phone: the charts of the thread pages caracole read ([searchIreal]) and the
@@ -30,6 +30,16 @@ object IRealSearch {
 
     /** search._thread_hit's split of a slug into its words. */
     private val SLUG_PARTS = PyRegex.compile("[-_]+")
+
+    /** ireal._TRAILING_ARTICLE, re.IGNORECASE: a title iReal Pro writes with its article last. */
+    private val TRAILING_ARTICLE = PyRegex.compile("(?i)^(.*\\S)\\s*,\\s*(the|a|an)\\s*$")
+
+    /** search._article_first: a title iReal Pro writes with its article last ("Girl From Ipanema, The"), as people
+     * write it. */
+    private fun articleFirst(title: String): String {
+        val m = PyRe.match(TRAILING_ARTICLE, title) ?: return title
+        return "${m.groupValues[2]} ${m.groupValues[1]}"
+    }
 
     /**
      * search.search_ireal: the charts that match [q], best first, by any reading, as the index's songs are scored:
@@ -53,8 +63,8 @@ object IRealSearch {
         for ((group, charts) in groups) {
             val (key, composer) = group
             val best = charts.minWith(CHART_ORDER)
-            val name = IRealNames.composerName(composer)
-            val shown = IRealNames.articleFirst(best.title)
+            val name = IReal.composerName(composer)
+            val shown = articleFirst(best.title)
             val artists = if (composer.isNotEmpty()) LinkedHashSet(listOf(name, composer)).toList() else listOf("")
             val reading = Queries.namesReading(queries, artists, shown)
             if (reading.score >= MIN_SCORE) {
@@ -67,7 +77,7 @@ object IRealSearch {
                 .thenComparing({ it.title }, Py.CODE_POINT_ORDER).thenComparing({ it.name }, Py.CODE_POINT_ORDER),
         )
         return ordered.take(maxOf(limit, 0)).map { s ->
-            SiteHit("ireal", s.title, "${IRealNames.pageUrl(s.page)}#post-${s.post}", s.score, artist = s.name,
+            SiteHit("ireal", s.title, "${IReal.pageUrl(s.page)}#post-${s.post}", s.score, artist = s.name,
                     artistKey = Normalize.identityKey(s.name, "").substringBefore('/'), titleKey = s.key,
                     uploads = s.charts, via = s.via, page = s.page)
         }
@@ -78,7 +88,7 @@ object IRealSearch {
 
     /** The order a group's charts are ranked in (ireal_fetch.py's): the curated playlist's first, then the oldest
      * thread's latest post, its first place; then by page, post and title, as Python sorts their tuples. */
-    private val CHART_ORDER: Comparator<Chart> = compareBy<Chart>({ it.page != IRealNames.JAZZ_1460 }, { it.thread },
+    private val CHART_ORDER: Comparator<Chart> = compareBy<Chart>({ it.page != IReal.JAZZ_1460 }, { it.thread },
                                                                  { -it.post }, { it.place })
         .thenComparing({ it.page }, Py.CODE_POINT_ORDER).thenBy { it.post }.thenComparing({ it.title }, Py.CODE_POINT_ORDER)
 
@@ -94,7 +104,7 @@ object IRealSearch {
      * chart of [charts] (the query's chart hits) again.
      */
     fun searchIrealThreads(db: Db, q: String, limit: Int = THREAD_ROWS, charts: List<SiteHit> = emptyList()): List<ThreadHit> {
-        val key = IRealNames.titleKey(q)
+        val key = IReal.titleKey(q)
         val words = key.split("-").filter { it.isNotEmpty() }
         if (limit <= 0 || words.none { Py.len(it) >= 3 && it != "the" }) return emptyList()
         val inside = words.all { Py.len(it) >= 3 }  // in the middle of a name: no short word
@@ -116,7 +126,7 @@ object IRealSearch {
             if (r.named in seen || charted(r.named, charts)) continue
             seen.add(r.named)
             val how = if (r.begins) "begins" else if (r.ends) "ends" else ""
-            hits.add(threadHit(r.path, r.slug, key, how, IRealNames.pageUrl(r.path), known))
+            hits.add(threadHit(r.path, r.slug, key, how, IReal.pageUrl(r.path), known))
         }
         return hits
     }
@@ -127,8 +137,8 @@ object IRealSearch {
      * title and the words after it hold every word of its composer's name. */
     private fun charted(key: String, charts: List<SiteHit>): Boolean {
         for (chart in charts) {
-            if (chart.source == "ireal" && IRealNames.beginsWith(key, chart.titleKey)) {
-                val composer = IRealNames.composerWords(chart.artist)
+            if (chart.source == "ireal" && IReal.beginsWith(key, chart.titleKey)) {
+                val composer = IReal.composerWords(chart.artist)
                 val after = Py.slice(key, Py.len(chart.titleKey), null).split("-").toSet()
                 if (composer.isNotEmpty() && after.containsAll(composer)) return true
             }
@@ -148,9 +158,9 @@ object IRealSearch {
 
         operator fun invoke(parts: List<String>): Boolean {
             val found = composers ?: db.query("SELECT DISTINCT composer FROM ireal_charts WHERE composer != ''") {
-                IRealNames.composerWords(it.text(0)!!)
+                IReal.composerWords(it.text(0)!!)
             }.toSet().also { composers = it }
-            if (IRealNames.composerWords(parts.joinToString(" ")) in found) return true
+            if (IReal.composerWords(parts.joinToString(" ")) in found) return true
             val key = Normalize.ugSlugKey(parts.joinToString("-"))
             if (key.split("-").size < 2) return false
             val songs = mine ?: db.query("SELECT key FROM songs") { it.text(0)!!.substringBefore('/') }.toSet()
@@ -172,7 +182,7 @@ object IRealSearch {
         var artist = emptyList<String>()
         var via = "title"
         if (how == "begins") {
-            val start = (1..parts.size).firstOrNull { IRealNames.slugKeyOf(parts.subList(0, it).joinToString("-")) == key }
+            val start = (1..parts.size).firstOrNull { IReal.slugKeyOf(parts.subList(0, it).joinToString("-")) == key }
             val cut = if (start != null) (start until parts.size).firstOrNull { known(parts.subList(it, parts.size)) }
             else null
             if (cut != null) {
@@ -181,7 +191,7 @@ object IRealSearch {
             }
         } else if (how == "ends") {
             val cut = (parts.size - 1 downTo 1).firstOrNull {
-                IRealNames.slugKeyOf(parts.subList(it, parts.size).joinToString("-")) == key
+                IReal.slugKeyOf(parts.subList(it, parts.size).joinToString("-")) == key
             }
             if (cut != null) {
                 title = parts.subList(0, cut)

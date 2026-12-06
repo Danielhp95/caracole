@@ -63,14 +63,14 @@ class NoSheetNoteTest {
         override val cacheDir = File("/nowhere")
     }
 
-    private fun <T> phone(youtube: YouTubeEngine? = Engine, block: (Phone) -> T): T {
+    private fun <T> phone(youtube: YouTubeEngine? = Engine, transport: Transport = Missing, block: (Phone) -> T): T {
         val scope = CoroutineScope(SupervisorJob())
         try {
             return TestDb.fresh(tmp.newFolder()).use { database ->
                 val dir = tmp.newFolder()
                 val deps = PhoneDeps(database, File(dir, "library").apply { mkdirs() }, File(dir, "state").apply { mkdirs() },
                                      null, scope, NoAddress, secret = "s".repeat(64), csrf = "tok",
-                                     transport = { Missing }, youtube = youtube)
+                                     transport = { transport }, youtube = youtube)
                 database.writeBlocking { db ->  // UG's index read whole, of another song alone
                     db.kvSet("ug:index:built_at", "2026-11-01T00:00:00Z")
                     db.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) " +
@@ -133,6 +133,45 @@ class NoSheetNoteTest {
         assertTrue(Outcomes.NOT_ON_THE_SITES !in said(phone, job), said(phone, job))
         assertNull(noted(phone, "Calla Lake", "River Road"))
         assertEquals(0, told.get())
+    }
+
+    /** iReal Pro's forum is one of the sites asked before the automatic pass takes audio (spec
+     * 2026-12-06-ireal-pro-on-the-phone.md): a standard only its forum charts, its thread named in the index the
+     * computer's sync brought, gets the chart as its sheet, and no audio is wanted for it. */
+    @Test fun aStandardTheForumChartsGetsItsChartAndNoAudio() {
+        val thread = "https://forums.irealpro.com/threads/groove-merchant-thad-jones.9518/"
+        val page = io.github.danielhp95.caracole.core.testing.Corpus.fixture("ireal/thread_groove-merchant-thad-jones.9518.html")
+        val asked = java.util.Collections.synchronizedList(ArrayList<String>())
+        val forum = object : Transport {
+            override fun send(request: HttpRequest): HttpAnswer {
+                if ("irealpro" in request.url) asked += request.url
+                return if (request.url == thread) HttpAnswer(200, listOf("content-type" to "text/html"), page)
+                       else Missing.send(request)
+            }
+        }
+        phone(transport = forum) { phone ->
+            val told = AtomicInteger()
+            phone.onNoSheet = { told.incrementAndGet() }
+            phone.parts.database.writeBlocking { db ->
+                db.execute("INSERT INTO ireal_index (path, thread, slug, key, sitemap) VALUES (?, ?, ?, ?, ?)",
+                           "threads/groove-merchant-thad-jones.9518/", 9518L, "groove-merchant-thad-jones",
+                           "groove-merchant-thad-jones", "sitemap-1")
+            }
+            val job = lookUp(phone, "Thad Jones", "Groove Merchant")
+            assertEquals(Job.DONE, job.state, said(phone, job))
+            assertEquals(listOf(thread), asked.toList())
+            val (kept, due) = phone.parts.database.read { db ->
+                val song = Songs.byKey(db, io.github.danielhp95.caracole.core.keys.Normalize.identityKey("Thad Jones", "Groove Merchant"))!!
+                Kept.keptFiles(db, song.id).map { it.name to Versions.get(db, it.versionId)!!.provider }.toSet() to
+                    Due.songs(db, io.github.danielhp95.caracole.core.library.Overrides.read(db), java.time.Instant.now(),
+                              paired = false).map { it.id }
+            }
+            assertTrue(("sheet.txt" to "ireal") in kept, said(phone, job))
+            assertTrue(Outcomes.NOT_ON_THE_SITES !in said(phone, job), said(phone, job))
+            assertNull(noted(phone, "Thad Jones", "Groove Merchant"))
+            assertEquals(0, told.get())
+            assertEquals(emptyList(), due)
+        }
     }
 
     @Test fun aBuildWithNoYtDlpNotesNothing() = phone(youtube = null) { phone ->

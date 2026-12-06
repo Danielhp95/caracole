@@ -16,8 +16,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
   - `search/`, `ug/`, `sites/`, `lacuerda/`: search.py, ug/key_search.py, ug/artist_tabs.py, lacuerda_index.py and
-    the other sites' search (iReal Pro's forum's: `IRealSearch`, `IRealIndex`, and its names in
-    `sites/internal/ireal/IRealNames`, which the chart reader's `core.ireal` replaces where they meet); `ireal/`: ireal.py's chart reader and thread pages; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
+    the other sites' search (iReal Pro's forum's: `IRealSearch`, `IRealIndex`, on `core.ireal`'s names; its lookup
+    `IRealFetch`); `ireal/`: ireal.py's chart reader and thread pages; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
     tables alone, read in its `sqlite_master` before any table, `trusted_schema` off while attached, kv's columns
     checked; its `progress`, `MergeProgress`, index_transfer.merge's events one for one: `planning`, each site, each
     action, `tab` after each `UG_CHUNK` of UG's sitemap rows, by `tab_id` range in one statement's order, and the
@@ -581,8 +581,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - the song found, or added (`LibraryStore.add`, the phone's wanted.txt line), the pages picked recorded through
     `OverrideWriters`; a refusal (ignored, a tab of a kind caracole doesn't use, a pick that can't be recorded) the song
     stage failed and the rest skipped;
-  - the sheet's order (a LaCuerda pick first, Ultimate Guitar's first pass, LaCuerda when no sheet is kept, asked once
-    a lookup), its running detail `SHEET_FROM`; the lyrics put together as `_then` does; what follows the sheet within
+  - the sheet's order (a LaCuerda pick first, an iReal Pro chart picked, Ultimate Guitar's first pass, LaCuerda when no
+    sheet is kept, asked once a lookup, then iReal Pro's forum for a song its index has a candidate for), its running
+    detail `SHEET_FROM`; the lyrics put together as `_then` does; what follows the sheet within
     `SHEETS_SHARE`; `_owed`; the sheet readable as `_check_readable` says it; the closing `record_ok` and kv
     `lookup:songs`.
 - Each site's stage is its lane's file of core/lookup/sites/, called with a `StageContext` whose `asking` is the
@@ -603,8 +604,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   says "not on the phone yet" while `SongbookPages` is `NONE`.
 - A lookup that starts from a search row's Fetch, an origin of rows a record (vectors/search-fetch/lookups.jsonl):
   `SearchFetchReplay` (area `search-fetch`) replays each as get.jsonl's, `SearchFetchRowsTest` (:server) holds the
-  phone's `/api/search` to the rows the record's line came from; iReal Pro's records, the computer's alone, passed over
-  by name (`COMPUTER_ONLY`).
+  phone's `/api/search` to the rows the record's line came from; iReal Pro's two among them (`COMPUTER_ONLY` empty:
+  a lookup a record holds that the phone can't make goes there, with why).
 - `Lookup.run` blocks: a runner calls it inside one `Database.writeBlocking` on the queue's worker, in autocommit, so
   each event, block and kv record commits as it happens; a write inside it throws; a queue that stops stops it at its
   next stage.
@@ -853,16 +854,29 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     helpers/gametabs_site.py's pages and an edge set; `title_key`, `game_forms`, `song_forms`, `fits`) and
     vectors/lookup/gametabs.jsonl (the pass's scenarios, each request with caracole's user agent): `GameTabsReplay`.
 - iReal Pro's forum (ireal), the chart's reader (docs/superpowers/specs/2026-12-06-ireal-pro-on-the-phone.md, lane
-  A; no stage of the lookup yet): core.ireal's `IReal` (ireal.py's addresses, names and keys; `parseLink`, a chart
+  A): core.ireal's `IReal` (ireal.py's addresses, names and keys; `parseLink`, a chart
   link's tunes; `parseThreadPage`, a thread page through core.html) and `IRealTune` (`chart()`, `time`, `raw()`),
   and `IRealNames` (ireal_fetch.py's `artist_names`, `names_an_artist`, `composer_surnames`, `composer_fits`).
   - The reader steps over the music by code point, `unscramble`'s blocks are 50 code points, and its one error is
     `IRealParseError` in Python's words, on any input; the sitemaps' children and the forum's page are the
     computer's (unported.toml).
-  - A link quoted in a post is any link with a `<blockquote>` above it, to the document: Python's `_quoted` means
-    below the post's body, but selectolax's `.parent` is a new object each time, so its `is not` never stops there.
+  - A link quoted in a post is one with a `<blockquote>` between it and the post's body (a quote above the body is
+    none: Python's `_quoted` stops at the body by its `mem_id`, `HtmlNode`'s `==` the node's identity).
   - tests/test_conformance_ireal.py writes vectors/ireal/reader.jsonl (every fixture thread page, links, the token
     tour of musics, the names) and hostile.jsonl (seeded and cut input): `IRealReplay`.
+- iReal Pro's forum at a lookup (ireal-lookup, the spec's lane C): core.sites' `IRealFetch`, ireal_fetch.py for a
+  lookup's song over the index a sync or the catalogues bring (no sitemap or playlist read; no hand-over: the phone
+  has no lock), and `IRealIndex.readThread` and `storeThreadPage` (ireal_index.py's), each page stored noted for the
+  next push (`Reads.note`, site `ireal`, its path).
+  - Its candidates (`CANDIDATES`, 3), the chart that is the song's (`IRealNames.composerFits`, a slug's name, the
+    Jazz 1460 by its title alone), `best`, the pick (`[ireal]`, `OverrideWriters.addIreal`; a post on a later page by
+    its own address, each hop a request), the versions, `sheet.json` then `sheet.txt`, kv `ireal:checked:<id>` and
+    `:pick`; a song with no candidate asks nothing and marks nothing.
+  - `IRealStage` is get.py's `_ireal` (`NOTHING_TO_ASK` its None; a shared folder failed in report.py's words), which
+    LookupRun's sheet stage asks as get.py's `sheet` and `_sheet_from_ug` do: a chart picked first, else after
+    LaCuerda; `GetRunner`'s `--ireal`, LookupForms' `ireal` field (the search row's Fetch).
+  - tests/test_conformance_ireal_lookup.py writes vectors/lookup/ireal.jsonl (`IRealLookupReplay`, area
+    `ireal-lookup`, each record's `noted`); whole lookups are get.jsonl's and search-fetch's.
 - gtptabs.com and MuseScore (tab-files), core.sites' `GtpTabsPages`, `GtpTabsFetch` and `MuseScorePages`: gtptabs.py's,
   gtptabs_fetch.py's and musescore.py's rules for a lookup's song, every regex PyRegex's.
   - `GtpTabsPages.parseArtistPage`: an artist page through core.html's tree, its link text collapsed as `split()`
