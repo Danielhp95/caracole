@@ -101,6 +101,12 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   - `shifted_lrc` moves line and word stamps alike, so word-timed lines keep their words;
   - the shift said on a line of the sheet's after the song's name, after the video's credit for audio from YouTube,
     and kept as `raw["lyrics_shift"]`.
+- The song's tempo (merge.py `tempo`: 60 over the median period of `_beat_grid`'s beats, halved past `TEMPO_MAX` and
+  doubled under `TEMPO_MIN`, the sheet page's 40–200, then rounded; None under two beats) is the head's last line,
+  after every note (sheet.py `tempo_line`, "Tempo: 120 bpm"), `Made.tempo`, and `raw["tempo"]` after `columns`, always
+  (null for none); viewer/sheet.py reads the line as the page's `tempoSheet`, where Play starts. A raw without the
+  member (made before 2026-12-06) is `relay_due`'s last reason, so each heard sheet is re-laid once, with no model
+  (Relay.kt's `due` alike).
 - A song's lyrics transcribed from its own audio, which hearing.py composes from, for transcribe_job.py:
   - words.py, pure Python: where someone sings, from the stem's loudness against the mix's (`sung_spans`); the words
     outside it dropped (`guard`); nothing sung (`too_little_sung`: under `MIN_SUNG_S`, 10 s; `too_few_words`: under
