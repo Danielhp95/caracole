@@ -59,16 +59,27 @@ internal object UgStages {
         return LookupWords.NOT_IN_INDEX
     }
 
-    /** The sheet stage's words for what its pass kept: "tab N from UG", or that it kept none. */
-    fun sheetSaid(out: SongFetchOutcome): String =
-        if (out.sheet != null) "tab ${out.sheet} from UG" else "UG has no sheet to keep"
+    /** `_sheet_said`: the sheet stage's end for what its pass kept: "tab N from UG", or that it kept none; skipped
+     * with [LookupWords.UG_PAGE_UNKNOWN] when it asked nothing, the artist's page unknown, and
+     * [LookupWords.UG_PAGE_UNFOUND] when the tab pages read named none. */
+    fun sheetSaid(out: SongFetchOutcome): StageEnd = when {
+        out.sheet != null -> StageEnd("done", "tab ${out.sheet} from UG")
+        out.artistPage == UgFetch.PAGE_UNKNOWN -> StageEnd("skipped", LookupWords.UG_PAGE_UNKNOWN)
+        out.artistPage == UgFetch.PAGE_UNFOUND -> StageEnd("done", LookupWords.UG_PAGE_UNFOUND)
+        else -> StageEnd("done", "UG has no sheet to keep")
+    }
 
-    /** The ug stage's words for what its pass kept: "sheet N · tab M · kept beside it: tab A, tab B". */
-    fun restSaid(out: SongFetchOutcome): String {
+    /** `_rest_said`: the ug stage's end for what its pass kept: "sheet N · tab M · kept beside it: tab A, tab B";
+     * with nothing kept, why when the artist's page wasn't read (as [sheetSaid]). */
+    fun restSaid(out: SongFetchOutcome): StageEnd {
+        if (out.sheet == null && out.tab == null && out.keptVersions.isEmpty()) {
+            if (out.artistPage == UgFetch.PAGE_UNKNOWN) return StageEnd("skipped", LookupWords.UG_PAGE_UNKNOWN)
+            if (out.artistPage == UgFetch.PAGE_UNFOUND) return StageEnd("done", LookupWords.UG_PAGE_UNFOUND)
+        }
         val parts = mutableListOf(if (out.sheet != null) "sheet ${out.sheet}" else "no UG sheet")
         if (out.tab != null) parts += "tab ${out.tab}"
         if (out.keptVersions.isNotEmpty()) parts += "kept beside it: " + out.keptVersions.joinToString(", ") { "tab $it" }
-        return parts.joinToString(" · ")
+        return StageEnd("done", parts.joinToString(" · "))
     }
 
     /** `_fetch_context`: the first pass scores one sheet alone, and the versions kept beside it wait for the ug stage. */
@@ -86,11 +97,11 @@ internal object UgStages {
      * `LookupWords.end`'s for why it sent nothing more. The envelope marks a matched song whose pass a cooldown, a
      * block, a spent budget or an error cut short owed a fetch (`_owed`: InteractiveAsk's).
      */
-    fun ask(ctx: StageContext, first: Boolean, said: (SongFetchOutcome) -> String): StageEnd {
+    fun ask(ctx: StageContext, first: Boolean, said: (SongFetchOutcome) -> StageEnd): StageEnd {
         val song = Songs.byId(ctx.db, ctx.song.id) ?: ctx.song
         val asked = ctx.asking.ask(UgFetch.PROVIDER) { client ->
             try {
-                StageEnd("done", said(UgFetch.processSong(context(ctx, client, first), song, guitar = !first)))
+                said(UgFetch.processSong(context(ctx, client, first), song, guitar = !first))
             } catch (e: SharedFolder) {
                 StageEnd("failed", LookupWords.sharedFolder(e))
             }

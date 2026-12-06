@@ -50,6 +50,12 @@ internal class SongRun(val ctx: FetchContext, var song: SongRow) {
     val closed = LinkedHashSet<Long>()
     var keptVersions: List<String> = emptyList()
 
+    /** [UgFetch.PAGE_UNKNOWN] or [UgFetch.PAGE_UNFOUND] once the artist's page was needed and not read; "" else. */
+    var artistPage: String = ""
+
+    /** Tab pages read (or tried) to learn the artist's page. */
+    var taught: Int = 0
+
     val db: Db get() = ctx.db
 
     /** The song's lists read at its fetch's pace and budget. */

@@ -51,7 +51,7 @@ log = logging.getLogger(__name__)
 
 KEYS_KEY = "ug:artist_tabs:keys"  # the normalize.KEY_VERSION the keys were made with
 BACKFILL_KEY = "ug:artist_tabs:backfill"  # set once the backfill has read the cache
-KINDS = tuple(KIND_FILTERS)  # the lists of an artist page caracole reads: chords, tabs
+KINDS = tuple(KIND_FILTERS)  # the lists of an artist page caracole reads: chords, tabs, ukulele
 ROWS_READ = 2000  # rows the prefilter reads, at most
 _TAB_HOST = urlsplit(TAB_BASE_URL).netloc
 _COLUMNS = ("page", "tab_id", "type", "artist", "title", "label", "rating", "votes", "url", "artist_key",

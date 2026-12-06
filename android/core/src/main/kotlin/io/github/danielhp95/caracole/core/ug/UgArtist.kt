@@ -17,7 +17,8 @@ data class UgArtistPage(val artistId: Long, val name: String, val tabs: List<UgV
 
 /**
  * ug/artist.py: UG's artist pages, every tab of an artist, bare-id tabs too, 100 a page, filterable by type
- * (`?filter=chords|tabs|…&page=N`): caracole reads the chords and tabs lists alone. The data is where a tab page
+ * (`?filter=chords|tabs|…&page=N`): caracole reads the chords and tabs lists, and the ukulele chords list of a song
+ * whose listed tabs count ukulele chords alone (SongFetch's `listedKinds`). The data is where a tab page
  * keeps it (UgPage.readPageData): `data.artist`, `data.other_tabs`, `data.pagination` and `data.filters.types`,
  * their links relative (`/artist/soda_stereo_2946?filter=chords`) or absolute.
  *
@@ -28,7 +29,7 @@ object UgArtist {
     const val WWW = "https://www.ultimate-guitar.com"
 
     /** KIND_FILTERS: caracole's kind → the artist page's `filter` value. */
-    val KIND_FILTERS: Map<String, String> = linkedMapOf("chords" to "chords", "tabs" to "tabs")
+    val KIND_FILTERS: Map<String, String> = linkedMapOf("chords" to "chords", "tabs" to "tabs", "ukulele" to "ukulele")
     private val FILTER_KINDS = KIND_FILTERS.entries.associate { (kind, value) -> value to kind }
 
     private fun mapping(value: JsonElement?): JsonObject = value as? JsonObject ?: JsonObject(emptyMap())

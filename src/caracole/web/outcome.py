@@ -87,8 +87,10 @@ the job and what the library knows of its song:
 A reason is a site's own answer, worded for a person: a lookup's stage that ended in a wait or an error
 says which site, what it answered and what waits ("LRCLIB answered 503. The lyrics wait until
 tonight."); a Not found says Ultimate Guitar has no chords for it only when the fetch asked it
-(``SongFacts.asked_ug``), and else, for a song the offline index didn't match, that the index doesn't
-have it under this name; then what the indexes have elsewhere. A reason that can't be told from the job
+(``SongFacts.asked_ug``), its artist's page found (else that it wasn't: get.py's ``UG_PAGE_UNFOUND``), and else,
+for a song the offline index didn't match, that the index doesn't have it under this name; then what the indexes
+have elsewhere. A lookup that asked UG nothing, its page for the artist unknown, is no Not found: it is Not fetched
+yet, in its sheet stage's words (``UG_PAGE_UNKNOWN``). A reason that can't be told from the job
 is left out, never made up.
 """
 
@@ -101,7 +103,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
 from urllib.parse import urlencode
 
-from caracole.get import GTPTABS_KEPT, MATCH_NOT_FOUND, NAMES, SHEET_FROM
+from caracole.get import GTPTABS_KEPT, MATCH_NOT_FOUND, NAMES, SHEET_FROM, UG_PAGE_UNFOUND, UG_PAGE_UNKNOWN
 from caracole.icons import AUTO, INBOX, tag
 from caracole.logs import plural
 from caracole.lyrics_pick import NO_NEW
@@ -604,12 +606,15 @@ def indexes_skipped(stages: list[Stage]) -> str | None:
 
 
 def _not_found(job: Job, facts: SongFacts | None, song_id: int | None) -> Outcome:
-    """Not found: Ultimate Guitar has no chords for it once the fetch asked it, else, for a song the offline
+    """Not found: Ultimate Guitar has no chords for it once the fetch asked it (or, when the tab pages read for it
+    named no page of the artist's, that their page wasn't found: ``UG_PAGE_UNFOUND``), else, for a song the offline
     index didn't match, the index lacks it under this name; then what the lookup got elsewhere, or what the
     local indexes have elsewhere. A song the index didn't match goes on to what caracole search finds for
     it; any other, with nothing elsewhere, is requested by name."""
     unmatched = facts is not None and facts.not_found
-    head = NO_CHORDS if facts is not None and facts.asked_ug else NOT_INDEXED if unmatched else ""
+    unfound = any(s.name in ("sheet", "ug") and UG_PAGE_UNFOUND in s.detail for s in job.stages)
+    head = (UG_PAGE_UNFOUND if unfound else NO_CHORDS) if facts is not None and facts.asked_ug else (
+        NOT_INDEXED if unmatched else "")
     search = (Action("Search the catalogue", href=f"/review?song={song_id}")
               if unmatched and song_id is not None else None)
     if any(s.name == "gtptabs" and s.state == "done" and s.detail == GTPTABS_KEPT for s in job.stages):
@@ -691,6 +696,8 @@ def _stage_reason(stage: Stage) -> str:
         return f"{m['site']} {answered}. {waits} until tonight."
     if stage.state != "skipped":
         return ""
+    if UG_PAGE_UNKNOWN in detail:  # UG asked nothing, its page for the artist unknown: no wait, the way on
+        return _sentence(UG_PAGE_UNKNOWN)
     if m := _BLOCKED.match(detail):
         return f"{m['site']} turned us back. {waits} until {m['until'] or 'it cools down'}."
     if m := _COOLING.match(detail):

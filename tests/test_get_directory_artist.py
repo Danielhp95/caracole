@@ -1,6 +1,6 @@
-"""A lookup of a song whose artist only UG's artist directory names a page for: Daði Freyr's (the owner's report of
-2026-12-05: "I searched for dady freyr, which had songs in ultimate guitar. But when I requested to fetch them, they
-were not downloaded and sheets were not made").
+"""A lookup of a song whose tabs only its artist's UG page lists: Daði Freyr's (the owner's report of 2026-12-05: "I
+searched for dady freyr, which had songs in ultimate guitar. But when I requested to fetch them, they were not
+downloaded and sheets were not made").
 
 The world is the owner's computer's, as ``GET /api/search`` and ``/api/ug/link`` showed it that day: UG lists every
 tab of Daði Freyr by a bare ``/tab/{id}`` (a name with a letter outside ASCII), so ``ug_index`` has no row of theirs;
@@ -8,16 +8,12 @@ their page is ``https://www.ultimate-guitar.com/artist/530789``, a bare address 
 (``ug_directory``), which the directory's pass read into ``ug_artist_tabs``: the rows a search lists, filed under
 ``dadi-freyr``. No ``[artist_url]``, no kv ``ug:artist_url:dadi-freyr``.
 
-The first three pass: the computer finds the page through ``ug/directory.py``'s ``artist_page_for`` (ug/fetch.py
-``_known_artist_page`` and ``artist_is_known``). They are the reference the phone is held to: its port of the fetch
-(android core's ``ArtistPages.knownArtistPage``, ``ArtistRoute.artistIsKnown``) never reads the directory, which
-tests/test_conformance_ug_fetch.py's ``directory`` records state as data (vectors/lookup/ug_artist.jsonl), and
-ArtistRouteTest replays.
-
-The last is expected to fail (``xfail(strict=True)``), on the computer and the phone alike: with no address known for
-the artist's page, a matched song's fetch asks Ultimate Guitar nothing and still marks the song checked, so the
-Journal says "Not on the sites · UG has no chords for it" of a song UG was never asked about (the phone's Journal of
-2026-12-05, to the word).
+The fetch looks for the artist's page in four places, in order (ug/fetch.py ``_known_artist_page``): ``[artist_url]``,
+the address a tab page taught, the page the song's listed tabs name (ug/artist_tabs.py ``artist_page``), the directory
+(ug/directory.py ``artist_page_for``). A song picked from a search row whose keys the index doesn't hold is read as an
+artist-page song: the lists of the kinds its rows count. With no address at all, Ultimate Guitar is asked nothing and
+nothing is marked checked; the stages say so in words of their own (get.py ``UG_PAGE_UNKNOWN``). The phone's port is
+held to the same by tests/test_conformance_ug_fetch.py's records.
 """
 
 from __future__ import annotations
@@ -29,6 +25,7 @@ from test_get import LINES, NOW, TAB, Sites, look_up, sheet, write_cfg
 
 from caracole import db
 from caracole.commands import _common
+from caracole.get import UG_PAGE_UNKNOWN
 from caracole.songs import find_song
 from caracole.ug import artist_tabs, directory
 from caracole.ug.artist import parse_artist_page
@@ -39,6 +36,8 @@ from caracole.ug.index import mark_built, upsert_rows
 DADI, DADI_ID = "Daði Freyr", 530789
 DADI_URL = f"https://www.ultimate-guitar.com/artist/{DADI_ID}"
 CHORDS_LIST = f"{DADI_URL}?filter=chords"
+TABS_LIST = f"{DADI_URL}?filter=tabs"
+UKULELE_LIST = f"{DADI_URL}?filter=ukulele"
 TITLE = "Somebody Else Now"
 
 
@@ -73,22 +72,29 @@ CHORDS = [dadi_tab(3635354, "10 Years"), dadi_tab(3756575, TITLE, rating=4.74),
           dadi_tab(3022190, "Think About Things", rating=4.8, votes=120),
           dadi_tab(3022191, "Think About Things", version=2, rating=4.1, votes=6)]
 SOLO = dadi_tab(3756580, TITLE, kind="Tabs", rating=4.5, votes=3)
+SABADA = dadi_tab(4410001, "Sabada", kind="Tabs", rating=4.2, votes=4)  # a song with a text tab alone
+UKULELE = dadi_tab(4410002, "Whole Again", kind="Ukulele Chords", rating=4.6, votes=8)  # ukulele chords alone
+
+
+def listing(tabs):
+    return make_artist_page_html(DADI_ID, DADI, tabs, path=f"/artist/{DADI_ID}",
+                                 types=["Chords", "Tabs", "Ukulele Chords"])
 
 
 def serve_dadi(sites: Sites, conn, *, read: bool) -> None:
-    """Their page on UG, the directory's row of them, and (``read``) the tabs the directory's pass read from it."""
-    def listing(tabs):
-        return make_artist_page_html(DADI_ID, DADI, tabs, path=f"/artist/{DADI_ID}", types=["Chords", "Tabs"])
-
+    """Their page on UG, the directory's row of them, and (``read``) the tabs read from it: the chords and tabs lists,
+    and the ukulele chords an unfiltered page names."""
     sites.pages[CHORDS_LIST] = (200, listing(CHORDS))
-    sites.pages[f"{DADI_URL}?filter=tabs"] = (200, listing([SOLO]))
-    for tab in [*CHORDS, SOLO]:
-        others = [t for t in [*CHORDS, SOLO] if t["song_name"] == tab["song_name"] and t["type"] == tab["type"]
+    sites.pages[TABS_LIST] = (200, listing([SABADA, SOLO]))
+    sites.pages[UKULELE_LIST] = (200, listing([UKULELE]))
+    every = [*CHORDS, SOLO, SABADA, UKULELE]
+    for tab in every:
+        others = [t for t in every if t["song_name"] == tab["song_name"] and t["type"] == tab["type"]
                   and t is not tab]
         sites.pages[tab["tab_url"]] = (200, make_tab_page_html(tab, others, artist_url=DADI_URL,
                                                                content=sheet(f"sheet {tab['id']}", LINES)))
-    sites.lyrics[(DADI, TITLE)] = "\n".join(LINES)
-    sites.lyrics[(DADI, "Think About Things")] = "\n".join(LINES)
+    for title in (TITLE, "Think About Things", "Sabada", "Whole Again"):
+        sites.lyrics[(DADI, title)] = "\n".join(LINES)
     # The index is whole and knows nothing of them: another artist's slugged tab alone.
     upsert_rows(conn, [(5263722, "freyr", "nicotine-bunker", "chords", "freyr/nicotine-bunker-chords-5263722")],
                 "1", NOW)
@@ -97,9 +103,18 @@ def serve_dadi(sites: Sites, conn, *, read: bool) -> None:
     directory.store_page(conn, ListingPage("d", 1, 1, 1, (named,)), seen_at="2026-11-18T05:00:00Z",
                          started="2026-11-18T05:00:00Z", now=NOW)
     if read:
-        for url in (CHORDS_LIST, f"{DADI_URL}?filter=tabs"):
+        for url in (CHORDS_LIST, TABS_LIST, UKULELE_LIST):
             page = parse_artist_page(sites.pages[url][1].encode("utf-8"), url=url)
             artist_tabs.store(conn, DADI_URL, page.name, page.tabs, read_at="2026-11-18T06:04:38Z")
+
+
+def said_of(progress) -> dict[str, tuple[str, str]]:
+    return {name: (state, detail) for name, state, detail in progress.said if state != "running"}
+
+
+def checked(conn, song) -> tuple[str | None, str | None]:
+    """What marks the song checked: ``ug_checked_at`` and kv ``ug:artist_page_checked:``."""
+    return song.ug_checked_at, db.kv_get(conn, f"ug:artist_page_checked:{song.id}")
 
 
 def test_the_songs_a_search_lists_are_filed_as_the_owners(cfg, conn, sites):
@@ -113,17 +128,59 @@ def test_the_songs_a_search_lists_are_filed_as_the_owners(cfg, conn, sites):
 
 def test_a_search_rows_pick_of_a_song_only_its_artists_page_lists_is_fetched_from_the_page_the_directory_names(
         cfg, conn, sites):
-    serve_dadi(sites, conn, read=True)
+    serve_dadi(sites, conn, read=False)
 
     result, progress = look_up(cfg, sites=sites, artist=DADI, title=TITLE, ug="dadi-freyr/somebody-else-now")
 
-    said = {name: detail for name, state, detail in progress.said if state != "running"}
-    assert said["match"] == "matched to dadi-freyr/somebody-else-now"
+    said = said_of(progress)
+    assert said["match"] == ("done", "matched to dadi-freyr/somebody-else-now")
     assert sites.ug()[:2] == [CHORDS_LIST, f"{TAB}3756575"]  # the page the directory names, then the tab it lists
-    assert said["sheet"] == "tab 3756575 from UG"
+    assert said["sheet"] == ("done", "tab 3756575 from UG")
     song = find_song(conn, "dadi-freyr/somebody-else-now")
     assert (song.status, song.match_decision, song.match_step) == ("found", "accept", "override")
     assert result.ok and "sheet 3756575" in result.sheet.read_text(encoding="utf-8")
+
+
+def test_a_picked_song_is_read_at_the_page_its_listed_tabs_name_with_no_directory_row(cfg, conn, sites):
+    # A page read from a pasted artist link, or merged from another caracole, before the listings named the artist.
+    serve_dadi(sites, conn, read=True)
+    conn.execute("DELETE FROM ug_directory")
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title=TITLE, ug="dadi-freyr/somebody-else-now")
+
+    assert sites.ug()[:2] == [CHORDS_LIST, f"{TAB}3756575"]
+    assert said_of(progress)["sheet"] == ("done", "tab 3756575 from UG")
+    assert result.ok and "sheet 3756575" in result.sheet.read_text(encoding="utf-8")
+
+
+def test_a_picked_songs_text_tab_its_rows_count_is_fetched_beside_its_sheet(cfg, conn, sites):
+    serve_dadi(sites, conn, read=True)
+
+    look_up(cfg, sites=sites, artist=DADI, title=TITLE, ug="dadi-freyr/somebody-else-now")
+
+    # The sheet pass reads the chords list alone; the ug pass the tabs list its rows count, then the tab.
+    assert sites.ug() == [CHORDS_LIST, f"{TAB}3756575", TABS_LIST, f"{TAB}3756580"]
+    assert (cfg.library_dir / DADI / TITLE / "tab.txt").exists()
+
+
+def test_a_picked_song_with_a_text_tab_alone_asks_the_tabs_list_alone(cfg, conn, sites):
+    serve_dadi(sites, conn, read=True)
+
+    _, progress = look_up(cfg, sites=sites, artist=DADI, title="Sabada", ug="dadi-freyr/sabada")
+
+    assert sites.ug() == [TABS_LIST, f"{TAB}4410001"]  # no chords list: its rows count none
+    assert said_of(progress)["ug"] == ("done", "no UG sheet · tab 4410001")
+    assert (cfg.library_dir / DADI / "Sabada" / "tab.txt").exists()
+
+
+def test_a_picked_song_with_ukulele_chords_alone_gets_them_as_its_sheet(cfg, conn, sites):
+    serve_dadi(sites, conn, read=True)
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title="Whole Again", ug="dadi-freyr/whole-again")
+
+    assert sites.ug()[:2] == [UKULELE_LIST, f"{TAB}4410002"]
+    assert said_of(progress)["sheet"] == ("done", "tab 4410002 from UG")
+    assert result.ok and "sheet 4410002" in result.sheet.read_text(encoding="utf-8")
 
 
 def test_a_song_of_theirs_typed_by_name_is_found_on_the_page_the_directory_names(cfg, conn, sites):
@@ -132,29 +189,63 @@ def test_a_song_of_theirs_typed_by_name_is_found_on_the_page_the_directory_names
     result, progress = look_up(cfg, sites=sites, artist=DADI, title="Think About Things")
 
     # Not in the index: both lists of the page the directory names are read for the title, then the tab it lists.
-    assert sites.ug()[:3] == [CHORDS_LIST, f"{DADI_URL}?filter=tabs", f"{TAB}3022190"]
+    assert sites.ug()[:3] == [CHORDS_LIST, TABS_LIST, f"{TAB}3022190"]
     song = find_song(conn, "dadi-freyr/think-about-things")
     assert (song.status, song.match_decision, song.match_step) == ("found", "accept", "artist_page")
     assert result.ok and "sheet 3022190" in result.sheet.read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "ug/fetch.py _artist_page_versions: with no address known for the artist's page (base is None) it marks the song "
-    "checked all the same, and _finish sets ug_checked_at, so checked_since says UG lacks a song UG was never asked "
-    "about; the phone's port (ArtistPages.versions) alike. The rows a search lists (ug_artist_tabs) name the page and "
-    "the tab."))
-def test_a_picked_song_ug_was_asked_nothing_about_is_never_said_to_be_missing_there(cfg, conn, sites):
-    # The artist's tabs as a search lists them, and nothing the fetch reads names their page: here no directory row
-    # (a page read from a pasted artist link, or merged from another caracole, before the listings named the artist);
-    # on the phone, any artist only the directory names, as its fetch never reads the directory.
+def test_a_song_of_theirs_typed_by_name_is_found_on_the_page_its_listed_tabs_name(cfg, conn, sites):
     serve_dadi(sites, conn, read=True)
+    conn.execute("DELETE FROM ug_directory")
+
+    result, _ = look_up(cfg, sites=sites, artist=DADI, title="Think About Things")
+
+    assert sites.ug()[:3] == [CHORDS_LIST, TABS_LIST, f"{TAB}3022190"]
+    assert result.ok and "sheet 3022190" in result.sheet.read_text(encoding="utf-8")
+
+
+def test_a_picked_song_ug_was_asked_nothing_about_is_never_said_to_be_missing_there(cfg, conn, sites):
+    # Nothing names the artist's page: no directory row, no listed tabs, no [artist_url], nothing to learn it from.
+    serve_dadi(sites, conn, read=False)
     conn.execute("DELETE FROM ug_directory")
 
     _, progress = look_up(cfg, sites=sites, artist=DADI, title=TITLE, ug="dadi-freyr/somebody-else-now")
 
-    said = {name: (state, detail) for name, state, detail in progress.said if state != "running"}
-    assert said["sheet"] == ("skipped", "UG has no sheet to keep") and said["ug"] == ("done", "no UG sheet")  # today's
+    said = said_of(progress)
+    assert sites.ug() == []
+    assert said["sheet"] == ("skipped", UG_PAGE_UNKNOWN) and said["ug"] == ("skipped", UG_PAGE_UNKNOWN)
     song = find_song(conn, "dadi-freyr/somebody-else-now")
-    # Either Ultimate Guitar was asked (the page ug_artist_tabs names, or the tab's own), or the song isn't settled:
-    # the Journal's "UG has no chords for it" is checked_since (web/jobs_routes.py, outcome.py NO_CHORDS).
-    assert sites.ug() or not checked_since(conn, song, NOW)
+    assert checked(conn, song) == (None, None) and song.ug_dirty  # nothing asked, nothing marked: still owed
+    assert not checked_since(conn, song, NOW)
+
+
+def test_the_owners_songs_marked_by_the_faulty_pass_are_fetched_at_the_next_lookup(cfg, conn, sites):
+    """The phone's state of 2026-12-05: the song in the library with its [match], a fetch done with nothing asked
+    (``ug_checked_at`` and the artist page's check set, ``ug_dirty`` clear), no version, no file; then a Fetch."""
+    from caracole.overrides import add_match
+    from caracole.songs import update_song, upsert_song
+    from caracole.wanted import append_wanted
+
+    bitter = dadi_tab(5160763, "Im Not Bitter")
+    sites.pages[bitter["tab_url"]] = (200, make_tab_page_html(bitter, [], artist_url=DADI_URL,
+                                                              content=sheet("sheet 5160763", LINES)))
+    serve_dadi(sites, conn, read=False)
+    sites.pages[CHORDS_LIST] = (200, listing([*CHORDS, bitter]))
+    sites.lyrics[(DADI, "Im Not Bitter")] = "\n".join(LINES)
+    page = parse_artist_page(sites.pages[CHORDS_LIST][1].encode("utf-8"), url=CHORDS_LIST)
+    artist_tabs.store(conn, DADI_URL, page.name, page.tabs, read_at="2026-11-18T06:04:38Z")
+    append_wanted(cfg.wanted_file, DADI, "Im Not Bitter")
+    add_match(cfg.overrides_file, f"{DADI} - Im Not Bitter", "dadi-freyr/im-not-bitter")
+    song_id, _ = upsert_song(conn, artists=[DADI], title="Im Not Bitter", album=None, duration_ms=None, isrc=None,
+                             source="wanted", source_id="dadi-freyr/im-not-bitter", added_at="2026-12-05T17:33:00Z")
+    update_song(conn, song_id, match_decision="accept", match_step="override", match_score=100.0,
+                match_artist_key="dadi-freyr", match_song_key="im-not-bitter", ug_dirty=False,
+                ug_checked_at="2026-11-30T17:33:01Z")
+    db.kv_set(conn, f"ug:artist_page_checked:{song_id}", "2026-11-30T17:33:01Z")
+
+    result, progress = look_up(cfg, sites=sites, artist=DADI, title="Im Not Bitter", ug="dadi-freyr/im-not-bitter")
+
+    assert sites.ug()[:2] == [CHORDS_LIST, f"{TAB}5160763"]
+    assert said_of(progress)["sheet"] == ("done", "tab 5160763 from UG")
+    assert result.ok and "sheet 5160763" in result.sheet.read_text(encoding="utf-8")

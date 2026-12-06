@@ -815,6 +815,10 @@ OUTCOMES = [
     {"sheet": 103, "tab": None, "kept_versions": [104]},
     {"sheet": None, "tab": 202, "kept_versions": []},
     {"sheet": None, "tab": None, "kept_versions": [102]},
+    # The artist's page needed and not read: no address known, nothing asked; or the tab pages read named none.
+    {"sheet": None, "tab": None, "kept_versions": [], "artist_page": "unknown"},
+    {"sheet": None, "tab": None, "kept_versions": [], "artist_page": "unfound"},
+    {"sheet": None, "tab": 202, "kept_versions": [], "artist_page": "unfound"},
 ]
 
 # ``_ug_ready``'s cases: the song (its decision, candidates and artists), the offline index's artist keys, kv and
@@ -868,7 +872,7 @@ def stage_records(tmp: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for outcome in OUTCOMES:
         done = SongFetchOutcome(1, outcome["sheet"], outcome["tab"], 3, settled=True,
-                                kept_versions=outcome["kept_versions"])
+                                kept_versions=outcome["kept_versions"], artist_page=outcome.get("artist_page", ""))
         lk = _lookup(None, mock.Mock(id=1), Overrides())
         lk._ug_ready = lambda: None
         lk._kept_sheet = lambda: object()  # a sheet kept: the stage says what UG gave, LaCuerda not asked
@@ -908,7 +912,63 @@ def stage_records(tmp: Path) -> list[dict[str, Any]]:
                                         "match_decision": song.match_decision,
                                         "match_candidates": song.match_candidates},
                                "index": index, "kv": kv, "overrides": written}, "out": said})
-    return records
+    return records + directory_records(tmp)
+
+
+# UG's artist directory's namesakes, as its letter listings name them: (id, name, slug, place, tabs).
+NAMESAKES = [
+    (530789, "Daði Freyr", "", 3, 19),
+    (634073, "Song Dongye (宋冬野)", "", 7, 43),
+    (634074, "Song Dongye (宋冬野) & Friends", "", 1, 90),
+    (90, "Toto", "toto", 4, 300),
+    (91, "Toto", "toto_2", 1, 12),
+    (13474, "Kino", "kino_2", 1, 41),
+    (13473, "Kino", "kino_3", 1, 41),
+    (13472, "Kino", "kino", 2, 41),
+    (274, "Simon & Garfunkel", "simon_garfunkel", 9, 210),
+    (275, "Paul Simon", "paul_simon", 5, 160),
+]
+# ``artist_page_for``'s cases: the keys asked (ug/fetch.py ``artist_keys``' order) and what each shows.
+PAGE_FOR = [
+    ("an artist the directory names by their key", ["dadi-freyr"]),
+    ("an artist it doesn't name", ["los-prisioneros"]),
+    ("no key at all", []),
+    ("the first key that names any wins over a later one", ["paul-simon", "simon-garfunkel"]),
+    ("a whole name before one that holds it as a part", ["song-dongye-宋冬野", "宋冬野"]),
+    ("of two that hold it as a part, the one it is more of", ["宋冬野"]),
+    ("of namesakes, the most tabs", ["toto"]),
+    ("of namesakes alike in tabs, the listing's first place, then the lowest id", ["kino"]),
+    ("a key written together meets a hyphenated one", ["simongarfunkel"]),
+]
+
+
+def directory_records(tmp: Path) -> list[dict[str, Any]]:
+    """ug/directory.py ``artist_page_for``'s answers over one directory of namesakes (``NAMESAKES``), as the fetch
+    asks it last for an artist's page (``_known_artist_page``): the first key that names any, a whole name before a
+    part, the larger share of the name, the most tabs, then the listing's place, then UG's id. One record: ``kw.rows``
+    the directory's rows as stored (each column), ``kw.keys`` each case's keys, ``out`` each case's answer."""
+    from caracole import db
+    from caracole.ug import directory
+    from caracole.ug.bands import ListedArtist, ListingPage
+
+    conn = db.connect(tmp / "directory.sqlite")
+    try:
+        phone_schema(conn)
+        with clock():
+            for artist_id, name, slug, place, tabs in NAMESAKES:
+                named = ListedArtist(artist_id, name, slug, directory.page_address(artist_id, slug), tabs, None)
+                directory.store_page(conn, ListingPage("t", place, 1, 1, (named,)), seen_at=LATELY, started=LATELY,
+                                     now=NOW)
+                conn.execute("UPDATE ug_directory SET place = ? WHERE artist_id = ?", (place, artist_id))
+        columns = ("artist_id", "name", "slug", "letter", "place", "tabs", "updated_at", "artist_key", "forms",
+                   "seen_at")
+        rows = [dict(zip(columns, r)) for r in conn.execute(
+            f"SELECT {', '.join(columns)} FROM ug_directory ORDER BY artist_id").fetchall()]
+        return [{"fn": "caracole.ug.directory.artist_page_for", "case": "; ".join(case for case, _ in PAGE_FOR),
+                 "kw": {"rows": rows, "keys": [keys for _, keys in PAGE_FOR]},
+                 "out": [directory.artist_page_for(conn, keys) for _, keys in PAGE_FOR]}]
+    finally:
+        conn.close()
 
 
 # --- keep_version's answers -------------------------------------------------------------------------------------
@@ -1309,8 +1369,8 @@ def errors(tmp: Path) -> list[dict[str, Any]]:
         w.close()
     w = artist_world(tmp, "nothing-known", index=[])
     try:
-        made.append(route(w, "an artist nothing names a page for: not on their page, checked, nothing asked", [REST],
-                          {}))
+        made.append(route(w, "an artist nothing names a page for and no tab teaches: nothing asked, nothing checked",
+                          [REST], {}))
     finally:
         w.close()
     return made
@@ -1325,44 +1385,79 @@ DADI_LIST = f"{DADI_URL}?filter=chords"
 DIRECTORY_ALONE = "UG's directory alone"  # in the case of each record whose artist's page nothing else names
 
 
-def dadi_listed(tab_id: int, title: str, *, rating: float = 4.5, votes: int = 10) -> dict[str, Any]:
-    return version_dict(tab_id, type="Chords", rating=rating, votes=votes, song=title, artist=DADI, song_id=tab_id,
+def dadi_listed(tab_id: int, title: str, *, rating: float = 4.5, votes: int = 10, kind: str = "Chords"
+                ) -> dict[str, Any]:
+    return version_dict(tab_id, type=kind, rating=rating, votes=votes, song=title, artist=DADI, song_id=tab_id,
                         tab_url=f"{TAB}{tab_id}")
 
 
 DADI_CHORDS = [dadi_listed(3635354, "10 Years"), dadi_listed(3756575, "Somebody Else Now", rating=4.74, votes=15),
                dadi_listed(3022190, "Think About Things", rating=4.8, votes=120)]
+DADI_TABS = [dadi_listed(4410001, "Sabada", kind="Tabs", rating=4.2, votes=4),
+             dadi_listed(3756580, "Somebody Else Now", kind="Tabs", rating=4.5, votes=3)]
+DADI_UKULELE = [dadi_listed(4410002, "Whole Again", kind="Ukulele Chords", rating=4.6, votes=8)]
+DADI_TABS_LIST = f"{DADI_URL}?filter=tabs"
+DADI_UKULELE_LIST = f"{DADI_URL}?filter=ukulele"
 
 
 def dadi_chords_list() -> str:
     return make_artist_page_html(DADI_ID, DADI, DADI_CHORDS, path=f"/artist/{DADI_ID}", types=["Chords"])
 
 
+def dadi_list(tabs: list[dict[str, Any]]) -> str:
+    """One of their lists, its filter bar offering chords, tabs and ukulele chords."""
+    return make_artist_page_html(DADI_ID, DADI, tabs, path=f"/artist/{DADI_ID}",
+                                 types=["Chords", "Tabs", "Ukulele Chords"])
+
+
+DADI_LISTS = {DADI_LIST: lambda: dadi_list(DADI_CHORDS), DADI_TABS_LIST: lambda: dadi_list(DADI_TABS),
+              DADI_UKULELE_LIST: lambda: dadi_list(DADI_UKULELE)}
+
+
+def dadi_page(tab_id: int) -> tuple[str, dict[str, Any]]:
+    """The bare page of one of their tabs, which links their page."""
+    tab = next(t for t in [*DADI_CHORDS, *DADI_TABS, *DADI_UKULELE] if t["id"] == tab_id)
+    markup = tab_markup(f"tab {tab_id}") if tab["type"] == "Tabs" else sheet_markup(f"version {tab_id}", LINES)
+    return got(f"{TAB}{tab_id}", make_tab_page_html(tab, [], content=markup, artist_url=DADI_URL))
+
+
 def dadi_answers(tab_id: int) -> dict[str, dict[str, Any]]:
     """Their chords list, at their page's bare address, and the bare page of one of its tabs."""
-    tab = next(t for t in DADI_CHORDS if t["id"] == tab_id)
-    return dict([got(DADI_LIST, dadi_chords_list()),
-                 got(f"{TAB}{tab_id}", make_tab_page_html(tab, [], content=sheet_markup(f"version {tab_id}", LINES),
-                                                          artist_url=DADI_URL))])
+    return dict([got(DADI_LIST, dadi_chords_list()), dadi_page(tab_id)])
 
 
-def dadi_world(tmp: Path, name: str, title: str, key: str, *, listed_tabs: bool) -> "World":
-    """A song of theirs matched to ``dadi-freyr/<key>`` in a library whose index lists no tab of theirs, UG's artist
-    directory naming their page (``directory.store_page``: a bare address, no slug) and, with ``listed_tabs``, the tabs
-    of that page as an index merge brings a phone them (``ug_artist_tabs``, what a search lists), the page itself never
-    in this caracole's HTTP cache. No ``[artist_url]``, no kv ``ug:artist_url:``."""
+def dadi_world(tmp: Path, name: str, title: str, key: str, *, listed_tabs: bool = False, named: bool = True,
+               lists: tuple[str, ...] = ()) -> "World":
+    """A song of theirs matched to ``dadi-freyr/<key>`` in a library whose index lists no tab of theirs; with
+    ``named``, UG's artist directory naming their page (``directory.store_page``: a bare address, no slug); with
+    ``listed_tabs``, the tabs of their chords list as an index merge brings a phone them (``ug_artist_tabs``, what a
+    search lists), and of each of ``lists`` (``DADI_LISTS``' addresses) too; the page itself never in this caracole's
+    HTTP cache. No ``[artist_url]``, no kv ``ug:artist_url:``."""
     from caracole.ug import artist_tabs, directory
     from caracole.ug.artist import parse_artist_page
     from caracole.ug.bands import ListedArtist, ListingPage
 
     w = World(tmp, name, index=[], artist=DADI, title=title, match=(DADI_KEY, key))
     with clock():
-        named = ListedArtist(DADI_ID, DADI, "", DADI_URL, 19, None)
-        directory.store_page(w.conn, ListingPage("d", 1, 1, 1, (named,)), seen_at=LATELY, started=LATELY, now=NOW)
-        if listed_tabs:
-            page = parse_artist_page(dadi_chords_list().encode("utf-8"), url=DADI_LIST)
+        if named:
+            artist = ListedArtist(DADI_ID, DADI, "", DADI_URL, 19, None)
+            directory.store_page(w.conn, ListingPage("d", 1, 1, 1, (artist,)), seen_at=LATELY, started=LATELY,
+                                 now=NOW)
+        pages = [(DADI_LIST, dadi_chords_list())] if listed_tabs else []
+        for url in lists:
+            pages.append((url, DADI_LISTS[url]()))
+        for url, html in pages:
+            page = parse_artist_page(html.encode("utf-8"), url=url)
             artist_tabs.store(w.conn, DADI_URL, page.name, page.tabs, read_at=LATELY)
     return w
+
+
+def not_found(w: "World") -> None:
+    from caracole.songs import update_song
+
+    with clock():
+        update_song(w.conn, w.song_id, match_decision="not_found", match_step=None, match_score=None,
+                    match_artist_key=None, match_song_key=None, match_candidates=[])
 
 
 def directory(tmp: Path) -> list[dict[str, Any]]:
@@ -1370,8 +1465,6 @@ def directory(tmp: Path) -> list[dict[str, Any]]:
     resort, ``directory.artist_page_for``): a lookup's two passes of a song matched to the keys a search's row picks,
     none of its tabs in the index, whose chords list gives the sheet; and a song the index can't place, found on that
     page."""
-    from caracole.songs import update_song
-
     made = []
     w = dadi_world(tmp, "directory-matched", "Somebody Else Now", "somebody-else-now", listed_tabs=True)
     try:
@@ -1379,11 +1472,9 @@ def directory(tmp: Path) -> list[dict[str, Any]]:
                              "the chords list the sheet", [FIRST, REST], dadi_answers(3756575)))
     finally:
         w.close()
-    w = dadi_world(tmp, "directory-route", "Think About Things", "think-about-things", listed_tabs=False)
+    w = dadi_world(tmp, "directory-route", "Think About Things", "think-about-things")
     try:
-        with clock():
-            update_song(w.conn, w.song_id, match_decision="not_found", match_step=None, match_score=None,
-                        match_artist_key=None, match_song_key=None, match_candidates=[])
+        not_found(w)
         made.append(route(w, f"a song the index can't place, found on its artist's page named by {DIRECTORY_ALONE}",
                           [REST], dadi_answers(3022190)))
     finally:
@@ -1391,8 +1482,92 @@ def directory(tmp: Path) -> list[dict[str, Any]]:
     return made
 
 
+def listed_records(tmp: Path) -> list[dict[str, Any]]:
+    """A song a search's row picks whose tabs the index doesn't hold and an artist page's listed tabs do
+    (``ug_artist_tabs``): its page the one those tabs name, with no directory row (``_known_artist_page``'s third
+    place); the lists of the kinds its rows count read, the tabs list in the pass that fills the tab slot alone
+    (``_listed_kinds``); an artist's page read from a pasted link, then one of their songs fetched; nothing naming the
+    page (nothing asked, nothing checked: ``PAGE_UNKNOWN``); and the owner's songs of 2026-12-05, which a pass that
+    asked nothing marked checked, fetched at the next lookup."""
+    from caracole.db import kv_set
+    from caracole.songs import update_song
+    from caracole.ug import link as ug_link
+    from caracole.ug_urls import read_link
+
+    made = []
+    w = dadi_world(tmp, "listed-matched", "Somebody Else Now", "somebody-else-now", listed_tabs=True, named=False)
+    try:
+        made.append(route(w, "a matched song with no tab in the index, its artist's page named by its listed tabs "
+                             "alone: the chords list the sheet", [FIRST, REST], dadi_answers(3756575)))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "listed-route", "Think About Things", "think-about-things", listed_tabs=True, named=False)
+    try:
+        not_found(w)
+        made.append(route(w, "a song the index can't place, found on its artist's page named by their listed tabs "
+                             "alone", [REST], dadi_answers(3022190)))
+    finally:
+        w.close()
+    lists_of = {url: dict([got(url, f())]) for url, f in DADI_LISTS.items()}
+    w = dadi_world(tmp, "listed-chords-and-tab", "Somebody Else Now", "somebody-else-now",
+                   lists=(DADI_LIST, DADI_TABS_LIST))
+    try:
+        made.append(route(w, "a picked song whose listed tabs count chords and a text tab: the chords list for the "
+                             "sheet, then the tabs list and the tab in the pass that fills the tab slot",
+                          [FIRST, REST], lists_of[DADI_LIST] | lists_of[DADI_TABS_LIST] |
+                          dict([dadi_page(3756575), dadi_page(3756580)])))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "listed-tab-alone", "Sabada", "sabada", lists=(DADI_LIST, DADI_TABS_LIST))
+    try:
+        made.append(route(w, "a picked song whose listed tabs count a text tab alone: no list in the sheet pass, the "
+                             "tabs list and the tab in the next", [FIRST, REST],
+                          lists_of[DADI_TABS_LIST] | dict([dadi_page(4410001)])))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "listed-ukulele", "Whole Again", "whole-again", lists=(DADI_LIST, DADI_UKULELE_LIST))
+    try:
+        made.append(route(w, "a picked song whose listed tabs count ukulele chords alone: the ukulele list, its "
+                             "sheet", [FIRST, REST], lists_of[DADI_UKULELE_LIST] | dict([dadi_page(4410002)])))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "pasted-link", "Think About Things", "think-about-things", named=False)
+    try:
+        link = lists_of[DADI_LIST] | lists_of[DADI_TABS_LIST]
+        with w.client(link) as client, clock():
+            ug_link.read(w.context(client, REST), read_link(DADI_URL), lambda *said: None)  # caracole ug --link
+        w.settle()
+        made.append(route(w, "an artist's page read from a pasted link, then one of their songs picked: the lists "
+                             "from the cache, the tab at its page", [FIRST, REST], dict([dadi_page(3022190)]),
+                          cache=cached(link, fetched_at=LATELY)))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "nothing-names", "Somebody Else Now", "somebody-else-now", named=False)
+    try:
+        made.append(route(w, "a picked song whose artist's page nothing names and no tab teaches: UG asked nothing, "
+                             "nothing marked checked, the song still owed", [FIRST, REST], {}))
+    finally:
+        w.close()
+    w = dadi_world(tmp, "owners-state", "Im Not Bitter", "im-not-bitter", listed_tabs=True)
+    try:
+        with clock():
+            update_song(w.conn, w.song_id, match_step="override", ug_dirty=False, ug_checked_at=LATELY)
+            kv_set(w.conn, f"ug:artist_page_checked:{w.song_id}", LATELY)
+        bitter = dadi_listed(5160763, "Im Not Bitter")
+        chords = make_artist_page_html(DADI_ID, DADI, [*DADI_CHORDS, bitter], path=f"/artist/{DADI_ID}",
+                                       types=["Chords"])
+        page = make_tab_page_html(bitter, [], content=sheet_markup("version 5160763", LINES), artist_url=DADI_URL)
+        made.append(route(w, "the owner's song of 2026-12-05, matched by a search row's pick and marked checked by a "
+                             "pass that asked nothing: fetched at the next lookup", [FIRST, REST],
+                          dict([got(DADI_LIST, chords), got(f"{TAB}5160763", page)])))
+    finally:
+        w.close()
+    return made
+
+
 def artist_records(tmp: Path) -> list[dict[str, Any]]:
-    return [*learned(tmp), *pasted(tmp), *lists(tmp), *titles(tmp), *matched(tmp), *errors(tmp), *directory(tmp)]
+    return [*learned(tmp), *pasted(tmp), *lists(tmp), *titles(tmp), *matched(tmp), *errors(tmp), *directory(tmp),
+            *listed_records(tmp)]
 
 
 # --- caracole versions --keep and --keep-more -------------------------------------------------------------------
@@ -1672,11 +1847,13 @@ def test_the_stages_words_cover_every_answer_of_ug_ready(made):
 
 
 def test_a_song_found_on_its_artists_page_is_matched_there(made):
-    found = [r for r in _records(made[ARTIST_ROUTE]) if "out" in r and r["out"]["result"][-1]["settled"]]
+    found = [r for r in _records(made[ARTIST_ROUTE])
+             if "out" in r and r["out"]["result"][-1]["settled"] and not r["out"]["result"][-1]["artist_page"]]
     assert len(found) >= 6
     for r in found:
         song = r["out"]["rows"]["songs"][0]
-        step = "exact" if r["case"].startswith("a matched song") else "artist_page"  # the match stands
+        [before] = [f["row"] for f in r["fixture"] if f.get("table") == "songs"]
+        step = before["match_step"] if before["match_decision"] == "accept" else "artist_page"  # a match stands
         assert (song["match_decision"], song["match_step"]) == ("accept", step), r["case"]
         assert r["out"]["kv"].get("ug:artist_page_checked:1") == STAMP, r["case"]
         assert r["noted"], r["case"]  # every list stored is noted for the computer
@@ -1743,13 +1920,18 @@ def test_an_artist_whose_page_cant_be_found_is_asked_nothing(made):
     assert {r["case"] for r in unknown} == {
         "an artist whose pasted tab page led nowhere and whom the index doesn't list: their page unknown, nothing "
         "asked, nothing checked",
-        "an artist nothing names a page for: not on their page, checked, nothing asked"}
+        "an artist nothing names a page for and no tab teaches: nothing asked, nothing checked",
+        "a picked song whose artist's page nothing names and no tab teaches: UG asked nothing, nothing marked "
+        "checked, the song still owed"}
     for r in unknown:
         assert r["out"]["requests"] == [], r["case"]
-    led_nowhere, nothing = sorted(unknown, key=lambda r: r["case"].startswith("an artist nothing"))
-    assert "ug:artist_page_checked:1" not in led_nowhere["out"]["kv"]
-    assert led_nowhere["paste_problem"] == [slugged(101), "UG answers 404 for it"]
-    assert nothing["out"]["kv"].get("ug:artist_page_checked:1") == STAMP
+        assert "ug:artist_page_checked:1" not in r["out"]["kv"], r["case"]  # nothing asked is no check
+    by_case = {r["case"][:12]: r for r in unknown}
+    assert by_case["an artist wh"]["paste_problem"] == [slugged(101), "UG answers 404 for it"]
+    assert [p["artist_page"] for p in by_case["an artist no"]["out"]["result"]] == ["unknown"]
+    picked = by_case["a picked son"]["out"]
+    assert [p["artist_page"] for p in picked["result"]] == ["unknown", "unknown"]
+    assert "songs" not in picked["rows"]  # neither ug_checked_at moved nor ug_dirty cleared: still owed
 
 
 def test_an_artist_whose_page_ugs_directory_alone_names_is_read_there(made):
@@ -1763,6 +1945,44 @@ def test_an_artist_whose_page_ugs_directory_alone_names_is_read_there(made):
         assert r["artist_known"] is True, r["case"]
         assert r["out"]["requests"][:2] == [f"GET {DADI_LIST}", f"GET {TAB}{r['out']['result'][-1]['sheet']}"]
         assert r["noted"] == {DADI_URL: STAMP}, r["case"]
+
+
+def test_a_picked_song_its_artists_page_lists_is_read_there_the_lists_of_the_kinds_its_rows_count(made):
+    records = _records(made[ARTIST_ROUTE])
+
+    def asked(prefix: str) -> tuple[list[str], list[dict[str, Any]], dict[str, Any]]:
+        [r] = [r for r in records if r["case"].startswith(prefix)]
+        assert r["artist_known"] is True, r["case"]
+        return r["out"]["requests"], r["out"]["result"], r
+
+    requests, result, r = asked("a matched song with no tab in the index, its artist's page named by its listed")
+    assert requests == [f"GET {DADI_LIST}", f"GET {TAB}3756575"] and result[-1]["sheet"] == 3756575
+    assert not [f for f in r["fixture"] if f.get("table") == "ug_directory"]
+    requests, result, _ = asked("a song the index can't place, found on its artist's page named by their listed")
+    assert result[-1]["sheet"] == 3022190
+    requests, result, _ = asked("a picked song whose listed tabs count chords and a text tab")
+    assert requests == [f"GET {DADI_LIST}", f"GET {TAB}3756575", f"GET {DADI_TABS_LIST}", f"GET {TAB}3756580"]
+    assert (result[-1]["sheet"], result[-1]["tab"]) == (3756575, 3756580)
+    requests, result, _ = asked("a picked song whose listed tabs count a text tab alone")
+    assert requests == [f"GET {DADI_TABS_LIST}", f"GET {TAB}4410001"] and result[0]["requests"] == 0
+    assert (result[-1]["sheet"], result[-1]["tab"]) == (None, 4410001)
+    requests, result, _ = asked("a picked song whose listed tabs count ukulele chords alone")
+    assert requests == [f"GET {DADI_UKULELE_LIST}", f"GET {TAB}4410002"] and result[0]["sheet"] == 4410002
+    requests, result, r = asked("an artist's page read from a pasted link")
+    assert requests == [f"GET {TAB}3022190"] and result[-1]["sheet"] == 3022190  # its lists from the cache
+    assert not [f for f in r["fixture"] if f.get("table") == "ug_directory"]
+    requests, result, r = asked("the owner's song of 2026-12-05")
+    [song] = [f["row"] for f in r["fixture"] if f.get("table") == "songs"]
+    assert (song["ug_checked_at"], song["ug_dirty"]) == (LATELY, 0)
+    assert requests[:2] == [f"GET {DADI_LIST}", f"GET {TAB}5160763"] and result[-1]["sheet"] == 5160763
+    assert r["out"]["rows"]["songs"][0]["ug_checked_at"] == STAMP
+
+
+def test_artist_page_for_picks_among_namesakes_as_its_rules_say(made):
+    [record] = [r for r in _records(made[STAGES]) if r["fn"] == "caracole.ug.directory.artist_page_for"]
+    base = "https://www.ultimate-guitar.com/artist/"
+    assert record["out"] == [f"{base}530789", None, None, f"{base}paul_simon_275", f"{base}634073", f"{base}634073",
+                             f"{base}toto_90", f"{base}kino_3_13473", f"{base}simon_garfunkel_274"]
 
 
 def test_keep_and_keep_more_say_what_versions_cmd_says(made):

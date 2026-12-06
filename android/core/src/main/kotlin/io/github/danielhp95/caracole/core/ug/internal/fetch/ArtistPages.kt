@@ -14,8 +14,11 @@ import io.github.danielhp95.caracole.core.match.Match
 import io.github.danielhp95.caracole.core.ug.ArtistRoute
 import io.github.danielhp95.caracole.core.ug.ArtistTabs
 import io.github.danielhp95.caracole.core.ug.IndexTab
+import io.github.danielhp95.caracole.core.ug.ListedTabs
 import io.github.danielhp95.caracole.core.ug.UgArtist
 import io.github.danielhp95.caracole.core.ug.UgArtistPage
+import io.github.danielhp95.caracole.core.ug.UgDirectory
+import io.github.danielhp95.caracole.core.ug.UgFetch
 import io.github.danielhp95.caracole.core.ug.UgLookup
 import io.github.danielhp95.caracole.core.ug.UgVersion
 import kotlinx.serialization.json.JsonNull
@@ -27,10 +30,13 @@ import kotlinx.serialization.json.JsonPrimitive
  * on its artist's UG page ([route]), and a matched song's entries in its artist's lists read as its versions
  * ([versions]). UG's artist page lists the bare-id tabs the sitemap index can't see.
  *
- * - **The page's address**: your `[artist_url]` (the artist's page, or one of their tab pages, read once for the page
- *   it links to: kv `ug:pasted_tab:<tab>`, and what is wrong with it when it leads nowhere), else one learned from a
- *   tab page (kv `ug:artist_url:<artist key>`), else learned now from a slugged tab of the artist in the index,
- *   [ArtistRoute.LEARN_TRIES] at most (a matched song's own index tabs first).
+ * - **The page's address** ([knownArtistPage], four places in order): your `[artist_url]` (the artist's page, or one
+ *   of their tab pages, read once for the page it links to: kv `ug:pasted_tab:<tab>`, and what is wrong with it when
+ *   it leads nowhere); one learned from a tab page (kv `ug:artist_url:<artist key>`); the page the artist's listed
+ *   tabs name ([ListedTabs.artistPage]); the one UG's artist directory names ([UgDirectory.artistPageFor]); else
+ *   learned now from a slugged tab of the artist in the index, [ArtistRoute.LEARN_TRIES] at most (a matched song's
+ *   own index tabs first). With none and no tab page to read, nothing is asked and nothing is marked checked
+ *   ([UgFetch.PAGE_UNKNOWN]); tab pages read that named none are a check ([UgFetch.PAGE_UNFOUND]).
  * - **The lists**: the chords list first, then the others its filter bar offers (a list that answers 404 sends
  *   caracole to the unfiltered page, whose bar names them; a 404 there too is a page gone, forgotten). A list is read
  *   page by page until the title's entries end, [io.github.danielhp95.caracole.core.ug.FetchContext.artistPagesPerKind]
@@ -65,6 +71,7 @@ internal object ArtistPages {
         val base = knownArtistPage(run.db, keys, overrides) ?: learnArtistPage(run, keys)
         if (base == null) {
             if (pasteProblem(run.db, keys, overrides) != null) return false
+            if (!taughtNone(run)) return false  // nothing asked: no check
             return notOnArtistPage(run)
         }
         val listing = readArtistPage(run.lists, base, ArtistRoute.ARTIST_PAGE_KINDS,
@@ -83,10 +90,12 @@ internal object ArtistPages {
 
     /**
      * `_artist_page_versions`: a matched song's entries in its artist's UG lists of [kinds] read as its versions, for
-     * tabs the index can't watch (bare ids): every list of a song accepted on its artist's page, or the chords list of
-     * a song whose index tabs hold no chords, [own] those tabs, whose pages teach the artist page first. The match
-     * stands whatever the lists say. False when this run's page cap cut a list short; the check is recorded once the
-     * lists are read, the song marked dirty first.
+     * tabs the index can't watch (bare ids): every list of a song accepted on its artist's page, the chords list of a
+     * song whose index tabs hold no chords ([own] those tabs, whose pages teach the artist page first), or the lists of
+     * the kinds a song's listed tabs count when the index holds none of its tabs. The match stands whatever the lists
+     * say. False when this run's page cap cut a list short; the check is recorded once the lists are read, the song
+     * marked dirty first. With no address, a pass that read no tab page for it asked nothing and marks nothing
+     * ([UgFetch.PAGE_UNKNOWN]); one that read some is a check ([UgFetch.PAGE_UNFOUND]).
      */
     fun versions(run: SongRun, kinds: List<String>, own: List<IndexTab> = emptyList()): Boolean {
         Versions.updateSong(run.db, run.song.id, mapOf("ug_dirty" to true), now = run.stamp)
@@ -95,14 +104,16 @@ internal object ArtistPages {
         readPastedTabPage(run, keys)
         val base = knownArtistPage(run.db, keys, overrides) ?: learnFromOwnTabs(run, own, keys)
             ?: learnArtistPage(run, keys)
-        if (base != null) {
-            val listing = readArtistPage(run.lists, base, kinds, matchedTitleForms(run.song))
-            if (!listing.complete) return false
-            if (listing.gone) {
-                artistPageGone(run, keys, base)
-            } else {
-                recordHits(run, usableHits(run, listing.hits, listing.name))
-            }
+        if (base == null) {
+            if (taughtNone(run)) markChecked(run)
+            return true
+        }
+        val listing = readArtistPage(run.lists, base, kinds, matchedTitleForms(run.song))
+        if (!listing.complete) return false
+        if (listing.gone) {
+            artistPageGone(run, keys, base)
+        } else {
+            recordHits(run, usableHits(run, listing.hits, listing.name))
         }
         markChecked(run)
         return true
@@ -129,15 +140,21 @@ internal object ArtistPages {
         return text(pastedRecord(db, url), "artist_url")
     }
 
-    /** `_known_artist_page`: the artist page you pasted under `[artist_url]` (or the one the tab page you pasted there
-     * links to, once read), else one learned from a tab page. */
+    /** `_known_artist_page`: where the artist's UG page is, in this order, with no request: the page you pasted under
+     * `[artist_url]` (or the one the tab page you pasted there links to, once read); one learned from a tab page (kv
+     * `ug:artist_url:`); the page the artist's listed tabs name ([ListedTabs.artistPage]: what a search lists, from an
+     * artist page read here, by the computer's directory pass, from a pasted link, or merged); the one UG's artist
+     * directory names ([UgDirectory.artistPageFor]). */
     fun knownArtistPage(db: Db, keys: List<String>, overrides: Overrides): String? {
         val entry = overrides.artistUrlEntry(keys)
         if (entry != null) pastedPage(db, entry.second)?.let { return it }
         for (key in keys) {
             UgLookup.learnedArtistUrl(db, key)?.takeIf { it.isNotEmpty() }?.let { return it }
         }
-        return null
+        for (key in keys) {
+            ListedTabs.artistPage(db, key)?.takeIf { it.isNotEmpty() }?.let { return it }
+        }
+        return UgDirectory.artistPageFor(db, keys)
     }
 
     /** `_failed_paste`: your `[artist_url]` address for an artist with these keys and what is wrong with it, when it
@@ -216,6 +233,7 @@ internal object ArtistPages {
         for (key in keys) {
             for (tab in UgLookup.artistTabs(run.db, key, limit = ArtistRoute.LEARN_TRIES)) {
                 val url = tab.url
+                run.taught += 1  // robots.txt closing it is an answer too: UG may not be asked there
                 if (Pages.closed(url)) continue
                 val page = try {
                     Pages.getPage(run.ctx.client, url, Pages::tabPage).first
@@ -232,6 +250,7 @@ internal object ArtistPages {
      * page. */
     private fun learnFromOwnTabs(run: SongRun, tabs: List<IndexTab>, keys: List<String>): String? {
         for (tab in tabs.take(ArtistRoute.LEARN_TRIES)) {
+            run.taught += 1
             val page = Pages.page(run, tab.tabId, tab.url, tab.type)
             if (page != null) knownArtistPage(run.db, keys, run.ctx.overrides)?.let { return it }
         }
@@ -440,6 +459,14 @@ internal object ArtistPages {
     // --- the check ---------------------------------------------------------------------------------------------------
 
     private fun markChecked(run: SongRun) = run.db.kvSet("ug:artist_page_checked:${run.song.id}", run.stamp)
+
+    /** `_taught_none`: no address of the artist's page: whether UG was asked for it all the same (tab pages read that
+     * named none, [UgFetch.PAGE_UNFOUND], a check), or nothing was asked ([UgFetch.PAGE_UNKNOWN]: nothing asked is no
+     * check), as the run notes. */
+    private fun taughtNone(run: SongRun): Boolean {
+        run.artistPage = if (run.taught > 0) UgFetch.PAGE_UNFOUND else UgFetch.PAGE_UNKNOWN
+        return run.taught > 0
+    }
 
     /** `_not_on_artist_page`: the artist's page settled it for now: the song isn't there. The check recorded, and an
      * undone match's files dropped. False. */

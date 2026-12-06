@@ -64,6 +64,14 @@ object LookupWords {
     /** get.NOT_IN_INDEX: the sheet stage's detail for a song Ultimate Guitar can't be asked about. */
     const val NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
 
+    /** get.UG_PAGE_UNKNOWN: the two UG stages' detail, skipped, for a pass that asked UG nothing, no address of the
+     * artist's page being known (SongFetchOutcome.artistPage UgFetch.PAGE_UNKNOWN: nothing marked checked). */
+    const val UG_PAGE_UNKNOWN = "UG not asked: its page for this artist isn't known; paste a link to one of their tabs on UG"
+
+    /** get.UG_PAGE_UNFOUND: theirs for a pass whose tab pages read named no page of the artist's (UgFetch.PAGE_UNFOUND:
+     * a check, as UG was asked). */
+    const val UG_PAGE_UNFOUND = "UG's page for this artist wasn't found; paste a link to one of their tabs on UG"
+
     /** get.ADDED: the song stage's detail for a song new to the phone (the computer's says its wanted.txt line). */
     const val ADDED = "added to the library"
 

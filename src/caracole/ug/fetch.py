@@ -174,6 +174,12 @@ ARTIST_PAGE_KINDS = ("chords", "tabs")  # the sheet's list first; UG's Guitar Pr
 TITLE_MATCH = 90  # rapidfuzz ratio of title keys, the matcher's accept score
 TITLE_MARGIN = 8  # a fuzzy title must lead the next different title by this much
 LEARN_TRIES = 3  # slugged tabs read at most to learn an artist's page
+# Why an artist's page a song needed wasn't read (``SongFetchOutcome.artist_page``): no address of it known, so
+# nothing was asked and nothing is marked checked (nothing asked is no check); or the tab pages read named none.
+PAGE_UNKNOWN = "unknown"
+PAGE_UNFOUND = "unfound"
+# The kinds whose lists a matched song's listed tabs may send the fetch to (``_listed_kinds``), the sheet's first.
+LISTED_KINDS = ("chords", "tabs", "ukulele")
 
 # A tab page that won't parse, even fetched again, is asked for again after a week, then after
 # twice as long each time it still won't.
@@ -219,6 +225,9 @@ class SongFetchOutcome:
     ``requests`` counts the requests sent to UG for the song (cache hits are free).
     ``settled`` says the sheet slot was decided (the tab slot may still wait).
     ``kept_versions`` are the UG tab ids kept beside the sheet (``version-<tab>.txt``), in rank order.
+    ``artist_page`` says why the artist's page the song needed wasn't read: ``PAGE_UNKNOWN`` when no address of it
+    was known and nothing was asked (nothing marked checked either), ``PAGE_UNFOUND`` when the tab pages read to
+    learn it named none; "" otherwise.
     """
 
     song_id: int
@@ -227,6 +236,7 @@ class SongFetchOutcome:
     requests: int
     settled: bool = False
     kept_versions: tuple[str, ...] = ()
+    artist_page: str = ""
 
 
 @dataclass
@@ -256,6 +266,8 @@ class _SongRun:
     unreadable: set[int] = field(default_factory=set)  # tabs whose pages couldn't be read this run
     closed: set[int] = field(default_factory=set)  # tabs whose pages UG moved where robots.txt closes, this run
     kept_versions: tuple[str, ...] = ()  # the tabs kept beside the sheet, once the sheet slot is settled
+    artist_page: str = ""  # PAGE_UNKNOWN or PAGE_UNFOUND once the artist's page was needed and not read
+    taught: int = 0  # tab pages read (or tried) to learn the artist's page
 
     @property
     def conn(self) -> sqlite3.Connection:
@@ -293,15 +305,15 @@ def artist_keys(song: Song, overrides: Overrides) -> list[str]:
 
 def artist_is_known(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> bool:
     """Whether the song's artist page can be found: pasted in [artist_url] (a tab page there counts
-    until reading it shows it leads to no artist page), learned, in the index, or named by UG's
-    artist directory (ug/directory.py)."""
+    until reading it shows it leads to no artist page), learned, in the index, named by the artist's
+    listed tabs (ug/artist_tabs.py) or by UG's artist directory (ug/directory.py)."""
     from caracole.ug.directory import artist_page_for
 
     keys = artist_keys(song, overrides)
     if artist_url_entry(overrides, keys) is not None and _failed_paste(conn, keys, overrides) is None:
         return True
-    return any(learned_artist_url(conn, k) or artist_known(conn, k) for k in keys) or (
-        artist_page_for(conn, keys) is not None)
+    return any(learned_artist_url(conn, k) or artist_known(conn, k) or listed_tabs.artist_page(conn, k)
+               for k in keys) or artist_page_for(conn, keys) is not None
 
 
 def pasted_page_problem(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> tuple[str, str] | None:
@@ -1179,9 +1191,11 @@ def _best_title(hits: list[_Hit]) -> list[_Hit]:
 
 
 def _known_artist_page(conn: sqlite3.Connection, keys: list[str], overrides: Overrides) -> str | None:
-    """The artist page you pasted under [artist_url] (or the one the tab page you pasted there links
-    to, once read), else one learned from a tab page, else the one UG's artist directory names
-    (ug/directory.py ``artist_page_for``: a whole name before a part, then the most tabs)."""
+    """Where the artist's UG page is, in this order, with no request: the page you pasted under [artist_url] (or the
+    one the tab page you pasted there links to, once read); one learned from a tab page (kv ``ug:artist_url:``); the
+    page the artist's listed tabs name (ug/artist_tabs.py ``artist_page``: what a search lists, from an artist page
+    read here, by UG's directory's pass, or from a pasted link, or merged from another caracole); the one UG's artist
+    directory names (ug/directory.py ``artist_page_for``: a whole name before a part, then the most tabs)."""
     from caracole.ug.directory import artist_page_for
 
     entry = artist_url_entry(overrides, keys)
@@ -1189,6 +1203,9 @@ def _known_artist_page(conn: sqlite3.Connection, keys: list[str], overrides: Ove
         return page
     for key in keys:
         if url := learned_artist_url(conn, key):
+            return url
+    for key in keys:
+        if url := listed_tabs.artist_page(conn, key):
             return url
     return artist_page_for(conn, keys)
 
@@ -1294,6 +1311,7 @@ def _learn_artist_page(run: _SongRun, keys: list[str]) -> str | None:
     """
     for key in keys:
         for tab in artist_tabs(run.conn, key, limit=LEARN_TRIES):
+            run.taught += 1  # robots.txt closing it is an answer too: UG may not be asked there
             if _closed(tab.url):
                 continue
             try:
@@ -1481,15 +1499,17 @@ def _artist_page_route(run: _SongRun) -> bool:
     """Look a not-found song up on its artist's UG page (A6); True when it was found and accepted.
 
     The page lists bare-id tabs the sitemap index can't see. Its address
-    comes from [artist_url] (the artist's page, or one of their tab pages,
-    read once for the page it links to), a learned address, or a slugged tab
-    of the artist. The chords list is read first; its filter bar tells which
+    comes from ``_known_artist_page`` ([artist_url]: the artist's page, or one
+    of their tab pages, read once for the page it links to; a learned address;
+    the page their listed tabs name; UG's directory), or a slugged tab of the
+    artist. The chords list is read first; its filter bar tells which
     guitar lists the artist has. A list cut short by the page cap leaves the
     song as it was, for the next run; otherwise the check is recorded, found
     or not. Not found, the song loses what an undone match kept
     (``_drop_undone``). A tab page you pasted that leads to no artist page,
     or can't be read, records no check: the song wasn't looked for, and the
-    to-do page says why.
+    to-do page says why; nor does an address no source gives, with no tab
+    page to learn it from (``PAGE_UNKNOWN``): nothing was asked.
     """
     keys = artist_keys(run.song, run.ctx.overrides)
     _read_pasted_tab_page(run, keys)
@@ -1497,6 +1517,8 @@ def _artist_page_route(run: _SongRun) -> bool:
     if base is None:
         if _paste_problem(run.conn, keys, run.ctx.overrides) is not None:
             return False
+        if not _taught_none(run):
+            return False  # nothing asked: no check
         return _not_on_artist_page(run)
     listing = read_artist_page(run.ctx, base, ARTIST_PAGE_KINDS, name_forms(clean_title(run.song.title)))
     if not listing.complete:
@@ -1510,6 +1532,13 @@ def _artist_page_route(run: _SongRun) -> bool:
     _mark_checked(run)
     _accept_artist_page_match(run, best, listing.name)
     return True
+
+
+def _taught_none(run: _SongRun) -> bool:
+    """No address of the artist's page: whether UG was asked for it all the same (tab pages read that named none,
+    ``PAGE_UNFOUND``, a check), or nothing was asked (``PAGE_UNKNOWN``: nothing asked is no check), as the run notes."""
+    run.artist_page = PAGE_UNFOUND if run.taught else PAGE_UNKNOWN
+    return bool(run.taught)
 
 
 def _not_on_artist_page(run: _SongRun) -> bool:
@@ -1559,6 +1588,7 @@ def _matched_title_forms(song: Song) -> list[str]:
 def _learn_from_own_tabs(run: _SongRun, tabs: Sequence[IndexTab], keys: list[str]) -> str | None:
     """Read the song's own slugged tabs, which its tab slot needs anyway, for the artist page."""
     for tab in tabs[:LEARN_TRIES]:
+        run.taught += 1
         page = _page(run, tab.tab_id, tab.url, tab.type)
         if page is not None and (url := _known_artist_page(run.conn, keys, run.ctx.overrides)):
             return url
@@ -1570,9 +1600,13 @@ def _artist_page_versions(run: _SongRun, kinds: tuple[str, ...], own: Sequence[I
 
     For tabs the index can't watch, because they are bare ids: every list of a
     song accepted on its artist's page (fresh ratings, versions added since),
-    or the chords list of a song whose index tabs hold no chords. The page's
-    address comes from [artist_url] or a learned one, else from a tab page:
-    the song's own index tabs (``own``) first, then the artist's others.
+    the chords list of a song whose index tabs hold no chords, or the lists of
+    the kinds a song's listed tabs count when the index holds none of its tabs
+    (``_listed_kinds``). The page's address is the first ``_known_artist_page``
+    finds, else one a tab page teaches: the song's own index tabs (``own``)
+    first, then the artist's others. With none, a pass that read no tab page
+    for it asked nothing and marks nothing (``PAGE_UNKNOWN``); one that read
+    some is a check (``PAGE_UNFOUND``).
     ``songs_to_fetch`` brings these songs back once ``artist_page_max_age``
     has passed; the 30-day cache serves the lists in between, one request per
     artist. The match stands whatever the lists say. False when this run's
@@ -1587,14 +1621,17 @@ def _artist_page_versions(run: _SongRun, kinds: tuple[str, ...], own: Sequence[I
     _read_pasted_tab_page(run, keys)
     base = (_known_artist_page(run.conn, keys, run.ctx.overrides) or _learn_from_own_tabs(run, own, keys)
             or _learn_artist_page(run, keys))
-    if base is not None:
-        listing = read_artist_page(run.ctx, base, kinds, _matched_title_forms(run.song))
-        if not listing.complete:
-            return False
-        if listing.gone:
-            _artist_page_gone(run, keys, base)
-        else:
-            _record_hits(run, _usable_hits(run, listing.hits, listing.name))
+    if base is None:
+        if _taught_none(run):
+            _mark_checked(run)
+        return True
+    listing = read_artist_page(run.ctx, base, kinds, _matched_title_forms(run.song))
+    if not listing.complete:
+        return False
+    if listing.gone:
+        _artist_page_gone(run, keys, base)
+    else:
+        _record_hits(run, _usable_hits(run, listing.hits, listing.name))
     _mark_checked(run)
     return True
 
@@ -1635,7 +1672,7 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     run = _SongRun(ctx, song)
 
     def unfinished() -> SongFetchOutcome:
-        return SongFetchOutcome(song.id, None, None, ctx.client.requests_made - start)
+        return SongFetchOutcome(song.id, None, None, ctx.client.requests_made - start, artist_page=run.artist_page)
 
     if needs_artist_page(song):
         if not _artist_page_route(run):
@@ -1656,12 +1693,22 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
                 _rate_group(run, [t for t in tabs if t.type == kind], pages)
         return pinned.get(group)
 
+    # A song whose tabs the index doesn't hold and its artist's page lists (bare ids, a search row's pick) is read as
+    # one found there: the lists of the kinds its listed tabs count, the tabs list in the pass that fills the tab slot.
+    listed = () if tabs or song.match_step == ARTIST_PAGE else _listed_kinds(ctx.conn, song)
     sheet_kinds = CHORDS_KINDS
     if UKULELE_KINDS in pinned and CHORDS_KINDS not in pinned:  # your ukulele pin chooses the sheet
         sheet_pins, sheet_kinds = pinned[UKULELE_KINDS], UKULELE_KINDS
     else:
         sheet_pins = rated(CHORDS_KINDS)
-        if sheet_pins is None and song.match_step != ARTIST_PAGE and not _live_chords(ctx.conn, song, tabs):
+        if listed:
+            sheet_list = () if sheet_pins is not None else (
+                CHORDS_KINDS if "chords" in listed else UKULELE_KINDS if "ukulele" in listed else ())
+            tab_list = TAB_KINDS if guitar and "tabs" in listed and TAB_KINDS not in pinned else ()
+            kinds = sheet_list + tab_list
+            if kinds and not _artist_page_versions(run, kinds):
+                return unfinished()
+        elif sheet_pins is None and song.match_step != ARTIST_PAGE and not _live_chords(ctx.conn, song, tabs):
             own = [t for t in tabs if t.type not in CHORDS_KINDS]
             if not _artist_page_versions(run, CHORDS_KINDS, own):
                 return unfinished()
@@ -1674,11 +1721,20 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     if not guitar:
         # The sheet pass of fetch_songs: the song stays dirty until its tab slot is done.
         return SongFetchOutcome(song.id, sheet, None, ctx.client.requests_made - start, settled=True,
-                                kept_versions=run.kept_versions)
+                                kept_versions=run.kept_versions, artist_page=run.artist_page)
     tab = _tab_slot(run, rated(TAB_KINDS))
     _finish(run)
     return SongFetchOutcome(song.id, sheet, tab, ctx.client.requests_made - start, settled=True,
-                            kept_versions=run.kept_versions)
+                            kept_versions=run.kept_versions, artist_page=run.artist_page)
+
+
+def _listed_kinds(conn: sqlite3.Connection, song: Song) -> tuple[str, ...]:
+    """The kinds of the tabs an artist page lists for a matched song (``ug_artist_tabs`` under its match's keys, what a
+    search's row counts), in ``LISTED_KINDS``' order; none for a song with none."""
+    if not song.match_artist_key or not song.match_song_key:
+        return ()
+    kinds = {t.type for t in listed_tabs.song_tabs(conn, song.match_artist_key, song.match_song_key)}
+    return tuple(k for k in LISTED_KINDS if k in kinds)
 
 
 def _finish(run: _SongRun) -> None:
@@ -1687,10 +1743,12 @@ def _finish(run: _SongRun) -> None:
     A song with a page that couldn't be read is neither checked nor clean (an
     error is never a miss): it is fetched again, from the cache, until that
     page is due and read. The tabs [block] left out are remembered, so that
-    taking one out of [block] brings the song back (``songs_to_fetch``).
+    taking one out of [block] brings the song back (``songs_to_fetch``). Nor is a song whose pass asked UG
+    nothing, its artist's page unknown and no tab page read (``PAGE_UNKNOWN``): nothing asked is no check, and it
+    stays owed.
     """
     refresh_status(run.conn, run.song.id, ignored=False)
-    if run.unreadable:
+    if run.unreadable or (run.artist_page == PAGE_UNKNOWN and not run.pages):
         update_song(run.conn, run.song.id, ug_dirty=True)
     else:
         update_song(run.conn, run.song.id, ug_dirty=False, ug_checked_at=_iso(run.ctx.now))

@@ -46,7 +46,7 @@ from urllib.parse import urlencode
 import pytest
 
 from caracole import download_names, inline, page_icon
-from caracole.get import GTPTABS_KEPT, MATCH_NOT_FOUND, SHEET_FROM
+from caracole.get import GTPTABS_KEPT, MATCH_NOT_FOUND, SHEET_FROM, UG_PAGE_UNFOUND, UG_PAGE_UNKNOWN
 from caracole.get import NAMES as NAMES_OF_SITES
 from caracole.library_name import SCRATCH_LINK, LibraryName
 from caracole.youtube_sheet import HOLDS as _YOUTUBE_HOLDS
@@ -695,6 +695,12 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
         checked_now=True, asked_ug=True, elsewhere=("gtptabs", "https://gtptabs.com/tabs/1/radiohead-creep.html")))
     add("done, not found, a Guitar Pro file kept", in_state(look, "done", _with(nothing, gtptabs=("done", GTPTABS_KEPT))),
         facts=_status.SongFacts(checked_now=True, asked_ug=True))
+    unasked = _with(nothing, sheet=("skipped", UG_PAGE_UNKNOWN), ug=("skipped", UG_PAGE_UNKNOWN))
+    add("done, UG asked nothing: its page for the artist unknown, nothing marked checked",
+        in_state(look, "done", unasked), facts=_status.SongFacts())
+    add("done, not found, the tab pages read named no page of the artist's",
+        in_state(look, "done", _with(nothing, sheet=("skipped", UG_PAGE_UNFOUND))),
+        facts=_status.SongFacts(not_found=True, checked_now=True, asked_ug=True))
     unmatched = _with(nothing, match=("done", MATCH_NOT_FOUND), sheet=("skipped", "not in the index"))
     add("done, not in the offline index", in_state(look, "done", unmatched),
         facts=_status.SongFacts(not_found=True, checked_now=True))

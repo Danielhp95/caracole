@@ -14,6 +14,8 @@ class FetchContext(val db: Db, val client: Client, val overrides: Overrides, val
                    val guitarPagesPerGroup: Int = 1, val artistPageMaxAge: Duration = Duration.ofDays(30),
                    val artistPagesPerKind: Int = 3, val versions: Boolean = true)
 
-/** ug/fetch.SongFetchOutcome. */
+/** ug/fetch.SongFetchOutcome; [artistPage] [UgFetch.PAGE_UNKNOWN] or [UgFetch.PAGE_UNFOUND] when the artist's page the
+ * song needed wasn't read, "" otherwise. */
 data class SongFetchOutcome(val songId: Long, val sheet: Long?, val tab: Long?, val requests: Int,
-                            val settled: Boolean = false, val keptVersions: List<String> = emptyList())
+                            val settled: Boolean = false, val keptVersions: List<String> = emptyList(),
+                            val artistPage: String = "")

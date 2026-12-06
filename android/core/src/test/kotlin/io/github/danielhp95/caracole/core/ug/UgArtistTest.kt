@@ -27,11 +27,11 @@ class UgArtistTest {
         assertEquals("Invalid IPv6 URL", assertFailsWith<IllegalArgumentException> { UgArtist.pageUrl("http://[::1") }.message)
     }
 
-    @Test fun theSodaStereoPageListsItsTabsItsPagesAndItsTwoLists() {
+    @Test fun theSodaStereoPageListsItsTabsItsPagesAndItsThreeLists() {
         val page = UgArtist.parse(Corpus.fixture("ug/artist.html"), soda)
         assertEquals(2946L to "Soda Stereo", page.artistId to page.name)
         assertEquals(1 to 6, page.page to page.pages)
-        assertEquals(setOf("chords", "tabs"), page.filters)
+        assertEquals(setOf("chords", "tabs", "ukulele"), page.filters)
         assertEquals(27, page.tabs.size)
     }
 }

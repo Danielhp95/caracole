@@ -95,7 +95,9 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - Search across your songs and the sites, offline, once a sync or the catalogues download has brought
   the site catalogues. Filter › Status › **On device** keeps the songs the phone can open itself (its
   own files, and the computer's pages it keeps), and a search then stays among them.
-- **Fetch**: the phone looks a song up itself, over Wi-Fi or mobile data.
+- **Fetch**: the phone looks a song up itself, over Wi-Fi or mobile data. It finds an artist's UG
+  page as the computer does (see [caracole fetch](usage.md#caracole-fetch)), so a song a search
+  lists from an artist's page is fetched from it.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick

@@ -133,6 +133,11 @@ IREAL_KEPT = "chart kept from iReal Pro"  # the sheet stage's detail for iReal P
 IREAL_NONE = "iReal Pro's forum: no chart titled “{title}” in that thread"  # a chart you picked that is no chart kept
 # The sheet stage's detail for a song Ultimate Guitar can't be asked about, which caracole serve reads.
 NOT_IN_INDEX = "not in UG's catalogue, and its artist's UG page is unknown"
+# The two UG stages' detail for a pass that asked UG nothing, no address of the artist's page being known
+# (ug/fetch.py's ``SongFetchOutcome.artist_page`` UNKNOWN: nothing marked checked), and for one whose tab pages
+# read taught none (UNFOUND: checked, as UG was asked); caracole serve's outcome says either (web/outcome.py).
+UG_PAGE_UNKNOWN = "UG not asked: its page for this artist isn't known; paste a link to one of their tabs on UG"
+UG_PAGE_UNFOUND = "UG's page for this artist wasn't found; paste a link to one of their tabs on UG"
 # The words of a caracole with no ChordPro, no wanted.txt and no index.html to write (the phone's: android/): its
 # song stage for a song new to it, its pdf stage while it makes no page of the song (skipped) and once it makes them,
 # and its pages stage, whose library page is made as it is asked for. Used by nothing here but the conformance corpus
@@ -244,6 +249,37 @@ def readable_files(conn, library_dir: Path, song, *, auto: bool = False) -> dict
         if (folder / file).is_file():
             files[name] = (base / file).as_posix()
     return files
+
+
+def _sheet_said(out) -> tuple[str, str] | str:
+    """The sheet stage's words for what its UG pass (a ``SongFetchOutcome``) kept: the tab, or that UG kept none;
+    skipped with ``UG_PAGE_UNKNOWN`` when it asked nothing, the artist's page unknown, and ``UG_PAGE_UNFOUND`` when
+    the tab pages read named none."""
+    from caracole.ug.fetch import PAGE_UNFOUND, PAGE_UNKNOWN
+
+    if out.sheet is not None:
+        return f"tab {out.sheet} from UG"
+    if out.artist_page == PAGE_UNKNOWN:
+        return "skipped", UG_PAGE_UNKNOWN
+    return UG_PAGE_UNFOUND if out.artist_page == PAGE_UNFOUND else "UG has no sheet to keep"
+
+
+def _rest_said(out) -> tuple[str, str] | str:
+    """The ug stage's words for what its pass kept: "sheet N · tab M · kept beside it: tab A, tab B"; with nothing
+    kept, why when the artist's page wasn't read (as ``_sheet_said``)."""
+    from caracole.ug.fetch import PAGE_UNFOUND, PAGE_UNKNOWN
+
+    if out.sheet is None and out.tab is None and not out.kept_versions:
+        if out.artist_page == PAGE_UNKNOWN:
+            return "skipped", UG_PAGE_UNKNOWN
+        if out.artist_page == PAGE_UNFOUND:
+            return UG_PAGE_UNFOUND
+    parts = [f"sheet {out.sheet}" if out.sheet is not None else "no UG sheet"]
+    if out.tab is not None:
+        parts.append(f"tab {out.tab}")
+    if out.kept_versions:
+        parts.append("kept beside it: " + ", ".join(f"tab {t}" for t in out.kept_versions))
+    return " · ".join(parts)
 
 
 class _Stop(Exception):
@@ -702,11 +738,10 @@ class _Lookup:
         why = self._ug_ready()
         ug: tuple[str, str] | str
         if why is None:
-            def first(client) -> str:
+            def first(client) -> tuple[str, str] | str:
                 self._sheet_from("ug")
                 out = process_song(self._fetch_context(client, first=True), self.song, guitar=False)
-                return (f"tab {out.sheet} from UG" if out.sheet is not None
-                        else "UG has no sheet to keep")
+                return _sheet_said(out)
             ug = self.asking("ug", first)
             self.song = get_song(self.conn, self.song.id)
         else:
@@ -877,14 +912,9 @@ class _Lookup:
         if why is not None:
             return "skipped", why
 
-        def rest(client) -> str:
-            out = process_song(self._fetch_context(client, first=False), get_song(self.conn, self.song.id))
-            parts = [f"sheet {out.sheet}" if out.sheet is not None else "no UG sheet"]
-            if out.tab is not None:
-                parts.append(f"tab {out.tab}")
-            if out.kept_versions:
-                parts.append("kept beside it: " + ", ".join(f"tab {t}" for t in out.kept_versions))
-            return " · ".join(parts)
+        def rest(client) -> tuple[str, str] | str:
+            return _rest_said(process_song(self._fetch_context(client, first=False),
+                                           get_song(self.conn, self.song.id)))
 
         out = self.after_the_sheet("ug", rest)
         self.song = get_song(self.conn, self.song.id)

@@ -9,7 +9,8 @@ import io.github.danielhp95.caracole.core.ug.internal.fetch.ArtistPages
 /**
  * ug/fetch.py's artist-page route (A6) as the rest of the phone reads it: a song the index can't place is looked up on
  * its artist's UG page by [UgFetch.processSong] (internal/fetch/ArtistPages.kt, the route itself), whose address comes
- * from `[artist_url]`, a learned one or a slugged tab of the artist; here, whether that page can be found
+ * from `[artist_url]`, a learned one, the page the artist's listed tabs name, UG's artist directory, or a slugged tab
+ * of the artist; here, whether that page can be found
  * ([artistIsKnown], what a lookup's UG stages and the to-do words ask before they ask UG), and what is wrong with a
  * tab page you pasted under `[artist_url]` ([pastedPageProblem]).
  */
@@ -46,11 +47,15 @@ object ArtistRoute {
     }
 
     /** `artist_is_known`: whether the song's artist page can be found: pasted under `[artist_url]` (a tab page there
-     * counts until reading it shows it leads to no artist page), learned, or in the index. */
+     * counts until reading it shows it leads to no artist page), learned, in the index, named by the artist's listed
+     * tabs ([ListedTabs.artistPage]) or by UG's artist directory ([UgDirectory.artistPageFor]). */
     fun artistIsKnown(db: Db, song: SongRow, overrides: Overrides): Boolean {
         val keys = artistKeys(song, overrides)
         if (overrides.artistUrlEntry(keys) != null && ArtistPages.failedPaste(db, keys, overrides) == null) return true
-        return keys.any { !UgLookup.learnedArtistUrl(db, it).isNullOrEmpty() || UgLookup.artistKnown(db, it) }
+        return keys.any {
+            !UgLookup.learnedArtistUrl(db, it).isNullOrEmpty() || UgLookup.artistKnown(db, it) ||
+                !ListedTabs.artistPage(db, it).isNullOrEmpty()
+        } || UgDirectory.artistPageFor(db, keys) != null
     }
 
     /** `pasted_page_problem`: the tab page you pasted under `[artist_url]` for the song's artist and what is wrong with

@@ -1071,6 +1071,18 @@ in 30 days. Those are songs not found, songs in review on their title alone or o
 quite UG's, and songs whose chords the index can't offer (bare ids, or pages robots.txt closes).
 Every list read on an artist's page is kept for searches.
 
+caracole looks for the artist's page in four places, in this order: your `[artist_url]`, the page a
+tab page of theirs linked to, the page their tabs a search lists came from, and
+[UG's artist directory](#ugs-artist-directory). Failing those, it reads up to three of their tabs in
+the index for the link. A song you picked from a search whose tabs only that page lists is read as
+the page lists it: its chords list for the sheet (its Ukulele Chords list when it has no chords),
+then its tabs list for the tab, only the lists of the kinds the search counted.
+
+When no page is known and there is nothing to read, Ultimate Guitar is asked nothing and the song
+is not marked checked. The lookup says `UG not asked: its page for this artist isn't known; paste a
+link to one of their tabs on UG`. Paste one in the search box and fetch that version: its page
+teaches caracole the artist's.
+
 `--song` fetches that one song now, even when nothing about it changed. The song must be matched,
 or be one of the songs above with its artist's page known. It prints that song's line alone, or why
 nothing came: `not fetched (the error); it waits for the next run`, a spent budget, or UG's
@@ -3338,9 +3350,9 @@ How it ends:
 | Line | Meaning |
 |---|---|
 | **Ready** | The bar goes and the song's title opens the sheet. |
-| **Not on the sites · To-do page** | UG had no sheet, or its index has no such song (and the artist's UG page isn't known). |
+| **Not on the sites · To-do page** | UG had no sheet, or its index has no such song (and the artist's UG page isn't known), or the tabs read for the artist's page named none. |
 | **Needs your pick · Pick** | caracole isn't sure which UG song it is. Without candidates: **Needs your pick · To-do page**. |
-| **Not fetched yet · Details** | A cooldown, a block, a spent budget or an error stopped it. An error is never a miss: the song waits for the next run. |
+| **Not fetched yet · Details** | A cooldown, a block, a spent budget or an error stopped it. An error is never a miss: the song waits for the next run. Or UG wasn't asked, its page for the artist unknown: paste a link to one of their tabs. |
 | **Added · fetched tonight** | A request without Fetch. **Added · your LaCuerda pick comes tonight** when a LaCuerda pick waits. |
 | **Read: …**, **Not found: …**, **Not read: …** | A LaCuerda artist page read, in the command's words, with Details. |
 | an error | A command failed. **Details** links to its output. |

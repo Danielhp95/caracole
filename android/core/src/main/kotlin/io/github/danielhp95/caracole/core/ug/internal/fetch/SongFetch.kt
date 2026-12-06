@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.ug.ArtistRoute
 import io.github.danielhp95.caracole.core.ug.FetchContext
 import io.github.danielhp95.caracole.core.ug.IndexTab
+import io.github.danielhp95.caracole.core.ug.ListedTabs
 import io.github.danielhp95.caracole.core.ug.SheetVersions
 import io.github.danielhp95.caracole.core.ug.SongFetchOutcome
 import io.github.danielhp95.caracole.core.ug.UgFetch
@@ -50,7 +51,8 @@ internal object SongFetch {
         val start = ctx.client.requestsMade
         val run = SongRun(ctx, given)
         var song = given
-        fun unfinished() = SongFetchOutcome(given.id, null, null, ctx.client.requestsMade - start)
+        fun unfinished() = SongFetchOutcome(given.id, null, null, ctx.client.requestsMade - start,
+                                            artistPage = run.artistPage)
 
         if (needsArtistPage(song)) {
             if (!ArtistPages.route(run)) return unfinished()
@@ -72,6 +74,10 @@ internal object SongFetch {
             return pinned[group]
         }
 
+        // A song whose tabs the index doesn't hold and its artist's page lists (bare ids, a search row's pick) is read
+        // as one found there: the lists of the kinds its listed tabs count, the tabs list in the pass that fills the
+        // tab slot.
+        val listed = if (tabs.isNotEmpty() || song.matchStep == Match.ARTIST_PAGE) emptyList() else listedKinds(ctx.db, song)
         var sheetKinds = UgFetch.CHORDS_KINDS
         val sheetPins: List<Long>?
         if (UgFetch.UKULELE_KINDS in pinned && UgFetch.CHORDS_KINDS !in pinned) {  // your ukulele pin chooses the sheet
@@ -79,7 +85,20 @@ internal object SongFetch {
             sheetKinds = UgFetch.UKULELE_KINDS
         } else {
             sheetPins = rated(UgFetch.CHORDS_KINDS)
-            if (sheetPins == null && song.matchStep != Match.ARTIST_PAGE && liveChords(ctx.db, song, tabs).isEmpty()) {
+            if (listed.isNotEmpty()) {
+                val sheetList = when {
+                    sheetPins != null -> emptyList()
+                    "chords" in listed -> UgFetch.CHORDS_KINDS
+                    "ukulele" in listed -> UgFetch.UKULELE_KINDS
+                    else -> emptyList()
+                }
+                val tabList = if (guitar && "tabs" in listed && UgFetch.TAB_KINDS !in pinned) UgFetch.TAB_KINDS
+                              else emptyList()
+                val kinds = sheetList + tabList
+                if (kinds.isNotEmpty() && !ArtistPages.versions(run, kinds)) return unfinished()
+            } else if (sheetPins == null && song.matchStep != Match.ARTIST_PAGE &&
+                liveChords(ctx.db, song, tabs).isEmpty()
+            ) {
                 val own = tabs.filter { it.type !in UgFetch.CHORDS_KINDS }
                 if (!ArtistPages.versions(run, UgFetch.CHORDS_KINDS, own)) return unfinished()
             }
@@ -94,24 +113,34 @@ internal object SongFetch {
         if (!guitar) {
             // The sheet pass: the song stays dirty until its tab slot is done.
             return SongFetchOutcome(given.id, sheet, null, ctx.client.requestsMade - start, settled = true,
-                                    keptVersions = run.keptVersions)
+                                    keptVersions = run.keptVersions, artistPage = run.artistPage)
         }
         val tab = Slots.tabSlot(run, rated(UgFetch.TAB_KINDS))
         finish(run)
         return SongFetchOutcome(given.id, sheet, tab, ctx.client.requestsMade - start, settled = true,
-                                keptVersions = run.keptVersions)
+                                keptVersions = run.keptVersions, artistPage = run.artistPage)
+    }
+
+    /** `_listed_kinds`: the kinds of the tabs an artist page lists for a matched song (`ug_artist_tabs` under its
+     * match's keys, what a search's row counts), in [UgFetch.LISTED_KINDS]' order; none for a song with none. */
+    private fun listedKinds(db: Db, song: SongRow): List<String> {
+        val artist = song.matchArtistKey?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val title = song.matchSongKey?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val kinds = ListedTabs.songTabs(db, artist, title).mapTo(HashSet()) { it.type }
+        return UgFetch.LISTED_KINDS.filter { it in kinds }
     }
 
     /**
      * `_finish`: every slot is done: the status refreshed and the song marked checked. A song with a page that
      * couldn't be read is neither checked nor clean (an error is never a miss). The tabs [block] left out are
-     * remembered (kv `ug:blocked:<song id>`), so that taking one out of [block] brings the song back. info.json is
-     * the viewer's (M5): the phone writes none.
+     * remembered (kv `ug:blocked:<song id>`), so that taking one out of [block] brings the song back. Nor is a song
+     * whose pass asked UG nothing, its artist's page unknown and no tab page read ([UgFetch.PAGE_UNKNOWN]): nothing
+     * asked is no check, and it stays owed. info.json is the viewer's (M5): the phone writes none.
      */
     private fun finish(run: SongRun) {
         val db = run.db
         Versions.refreshStatus(db, run.song.id, ignored = false, now = run.stamp)
-        if (run.unreadable.isNotEmpty()) {
+        if (run.unreadable.isNotEmpty() || (run.artistPage == UgFetch.PAGE_UNKNOWN && run.pages.isEmpty())) {
             Versions.updateSong(db, run.song.id, mapOf("ug_dirty" to true), now = run.stamp)
         } else {
             Versions.updateSong(db, run.song.id, mapOf("ug_dirty" to false, "ug_checked_at" to run.stamp), now = run.stamp)

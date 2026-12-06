@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from caracole.get import GTPTABS_KEPT, MATCH_NOT_FOUND, NOT_IN_INDEX, SHEET_FROM, STAGES
+from caracole.get import (GTPTABS_KEPT, MATCH_NOT_FOUND, NOT_IN_INDEX, SHEET_FROM, STAGES, UG_PAGE_UNFOUND,
+                          UG_PAGE_UNKNOWN)
 from caracole.songs import get_song, update_song
 from caracole.youtube_sheet import HOLDS
 from caracole.web.jobs import (
@@ -463,6 +464,19 @@ def test_not_found_says_ultimate_guitar_has_no_chords_only_once_it_was_asked():
                       state="failed")], fetching=True, state="failed")
     assert said(fetch, SongFacts(not_found=True), song_id=3).reason == (
         "Not in UG's catalogue under this name.")
+
+
+def test_a_lookup_that_asked_ug_nothing_says_why_and_never_that_it_is_not_on_the_sites():
+    # The artist's page unknown: UG asked nothing, nothing marked checked (no asked_ug, no checked_now).
+    job = ended({"sheet": ("skipped", UG_PAGE_UNKNOWN), "ug": ("skipped", UG_PAGE_UNKNOWN)},
+                display="Daði Freyr - Im Not Bitter")
+    got = said(job, SongFacts(), song_id=3)
+    assert (got.tone, got.word, got.reason) == ("waiting", "Not fetched yet", UG_PAGE_UNKNOWN
+                                                + ".")
+    # Tab pages read that named no artist's page: UG was asked, so not on the sites, in those words, never "no chords".
+    unfound = ended({"sheet": ("skipped", UG_PAGE_UNFOUND)}, display="Daði Freyr - Im Not Bitter")
+    got = said(unfound, SongFacts(not_found=True, checked_now=True, asked_ug=True), song_id=3)
+    assert (got.word, got.reason) == ("Not on the sites", UG_PAGE_UNFOUND + ".")
 
 
 def test_not_found_with_something_elsewhere_gets_it_from_there():

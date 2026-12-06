@@ -680,9 +680,20 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `ug-fetch`).
 - UG's artist pages (ug-fetch-artist): a song the index can't place looked up on its artist's UG page, ug/fetch.py's
   route, in internal/fetch/`ArtistPages` (`processSong` calls it, as `process_song` calls `_artist_page_route`):
-  - the page's address: `[artist_url]`, a tab page there read once for the page it links to (kv
-    `ug:pasted_tab:<tab>`, or what is wrong with it: `ArtistRoute.pastedPageProblem`), a learned one (kv
-    `ug:artist_url:<artist key>`), else `LEARN_TRIES` slugged tabs of the artist read for it;
+  - the page's address (`ArtistPages.knownArtistPage`, four places in order, as `_known_artist_page`):
+    `[artist_url]`, a tab page there read once for the page it links to (kv `ug:pasted_tab:<tab>`, or what is wrong
+    with it: `ArtistRoute.pastedPageProblem`); a learned one (kv `ug:artist_url:<artist key>`); the page the
+    artist's listed tabs name (`ListedTabs.artistPage`); the one UG's artist directory names
+    (`UgDirectory.artistPageFor`, `artist_page_for`'s namesake rules, its answers vectors/lookup/
+    ug_sheet_stages.jsonl's); else `LEARN_TRIES` slugged tabs of the artist read for it; `ArtistRoute.artistIsKnown`
+    counts the same places;
+  - nothing asked is no check: with no address and no tab page to read, nothing is sent and nothing marked
+    (`SongFetchOutcome.artistPage` `PAGE_UNKNOWN`, the stages' `LookupWords.UG_PAGE_UNKNOWN`, `ug_checked_at` left
+    and the song dirty); tab pages read that named none are a check (`PAGE_UNFOUND`, `UG_PAGE_UNFOUND`), and
+    Outcomes says either in those words;
+  - a matched song whose index tabs are none and whose listed tabs (`ug_artist_tabs`) are some is read as its rows
+    count (`SongFetch.listedKinds`): the chords list for the sheet (the ukulele list with no chords), the tabs list in
+    the pass that fills the tab slot alone;
   - the chords list, then those its filter bar offers (the unfiltered page when a list answers 404, a 404 there a
     page gone), `artistPagesPerKind` pages a kind, 30 days from the cache (a stale copy no answer: BudgetExhausted
     once the budget is spent), every page stored for searches (`ArtistTabs.store`, `Reads.note`d for the computer);

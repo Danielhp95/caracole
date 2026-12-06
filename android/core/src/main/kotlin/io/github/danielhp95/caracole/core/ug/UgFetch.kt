@@ -41,6 +41,15 @@ object UgFetch {
     val SHEET_FILES: List<String> = listOf("sheet.txt", "sheet.json")
     val TAB_FILES: List<String> = listOf("tab.txt", "tab.json")
 
+    /** PAGE_UNKNOWN and PAGE_UNFOUND, [SongFetchOutcome.artistPage]'s: why an artist's page a song needed wasn't read.
+     * No address of it known, so nothing was asked and nothing is marked checked (nothing asked is no check); or the
+     * tab pages read named none (a check). */
+    const val PAGE_UNKNOWN = "unknown"
+    const val PAGE_UNFOUND = "unfound"
+
+    /** LISTED_KINDS: the kinds whose lists a matched song's listed tabs may send the fetch to, the sheet's first. */
+    val LISTED_KINDS: List<String> = listOf("chords", "tabs", "ukulele")
+
     /** ug/fetch.py's KEPT_WITHOUT: what a kept version's JSON leaves out of UG's raw record, the tab's rating and votes
      * as they are the day its page is read, so that one tab read on two days, here or by the computer, is kept in the
      * same bytes (a sync's digest leaves them out of the raw record too: Units.VOLATILE_RAW). */

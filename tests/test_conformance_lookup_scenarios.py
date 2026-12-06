@@ -805,6 +805,49 @@ def artist_page(tmp: Path) -> dict[str, Any]:
         w.close()
 
 
+def ug_row_picked(tmp: Path) -> list[dict[str, Any]]:
+    """A search's UG row picked (``{artist, title, ug}``, rows.js's Fetch): a song the index doesn't list, whose tabs
+    an artist page caracole read lists (``ug_artist_tabs``, as an index merge brings a phone them), fetched at that
+    page with no other address known, the lists of the kinds its rows count (chords for the sheet, then tabs); and a
+    pick of a song whose artist's page nothing names: Ultimate Guitar asked nothing, nothing marked checked, the
+    stages saying why."""
+    from caracole.ug import artist_tabs
+    from caracole.ug.artist import parse_artist_page
+
+    listed = [v.listed() for v in LANTERN.values()]
+
+    def page(kind: str) -> str:
+        return make_artist_page_html(5150, ARTIST, [t for t in listed if t["type"] == UG_TYPES[kind]],
+                                     types=["Chords", "Tabs"])
+
+    made = []
+    w = World(tmp, "ug-row-picked")
+    try:
+        for kind in ("chords", "tabs"):
+            url = f"{LAKE_URL}?filter={kind}"
+            read = parse_artist_page(page(kind).encode("utf-8"), url=url)
+            artist_tabs.store(w.conn, LAKE_URL, read.name, read.tabs, read_at=EARLIER)
+        sites = river_sites(lrclib_get=ok(lrclib_record(ARTIST, "Paper Lantern", 198.0), JSON))
+        sites.ug |= {f"{LAKE_URL}?filter={kind}": ok(page(kind)) for kind in ("chords", "tabs")}
+        sites.ug |= {v.url: ok(tab_page(LANTERN, t)) for t, v in LANTERN.items()}
+        made.append(w.record("a search's UG row picked, a song only its artist's page lists: the page its listed tabs "
+                             "name, the chords list for the sheet, then the tabs list and the tab",
+                             _request_of(title="Paper Lantern", duration_ms=198000, ug=f"{ARTIST_KEY}/paper-lantern"),
+                             sites))
+    finally:
+        w.close()
+    w = World(tmp, "ug-row-unknown")
+    try:
+        sites = Sites(lrclib_get=ok(lrclib_record("Hollow Pines", "Paper Lantern", 198.0), JSON))
+        made.append(w.record("a search's UG row picked whose artist's page nothing names: Ultimate Guitar asked "
+                             "nothing, nothing marked checked, the stages say why",
+                             _request_of(artist="Hollow Pines", title="Paper Lantern", duration_ms=198000,
+                                         ug="hollow-pines/paper-lantern"), sites))
+    finally:
+        w.close()
+    return made
+
+
 DML_3 = f"{LACUERDA}soda_stereo/de_musica_ligera-3.shtml"
 
 
@@ -920,7 +963,8 @@ def scenarios(tmp: Path) -> list[dict[str, Any]]:
             kept_for_sheets(tmp), ignored(tmp), unused_kind(tmp), lyrics_then(tmp), timed_by_megalobiz(tmp),
             artist_page(tmp), lacuerda_unpicked(tmp), gtptabs_and_harptabs(tmp), harptabs_picked(tmp),
             gametabs_kept(tmp), gametabs_picked(tmp), lyrics_named(tmp), lyrics_record_kept(tmp),
-            lyrics_record_gone(tmp), lyrics_record_again(tmp), *lyrics_record_not_asked(tmp), lyrics_named_missed(tmp)]
+            lyrics_record_gone(tmp), lyrics_record_again(tmp), *lyrics_record_not_asked(tmp), lyrics_named_missed(tmp),
+            *ug_row_picked(tmp)]
 
 
 # --- the versions commands' cases ----------------------------------------------------------------------------
@@ -1001,6 +1045,21 @@ def test_the_stage_stream_is_the_phones_words(made):
         said = json.dumps(record["out"]["result"]["progress"]) + json.dumps(record["out"]["result"]["result"])
         for words in ("wanted.txt", "_todo.md", "in no songbook", '"up to date"'):
             assert words not in said, (record["case"], words)
+
+
+def test_a_ug_rows_pick_reaches_what_the_row_shows_or_says_why_not(made):
+    from caracole.get import UG_PAGE_UNKNOWN
+
+    found, unknown = [r for r in _records(made[GET]) if r["kw"]["request"]["ug"]]
+    assert "a song only its artist's page lists" in found["case"] and "nothing names" in unknown["case"]
+    ug = [r for r in found["out"]["requests"] if "ultimate-guitar" in r]
+    assert ug == [f"GET {LAKE_URL}?filter=chords", f"GET {TAB}401", f"GET {LAKE_URL}?filter=tabs", f"GET {TAB}402"]
+    assert (_ends(found)["sheet"], _ends(found)["ug"]) == (("done", "tab 401 from UG"), ("done", "sheet 401 · tab 402"))
+    assert not [r for r in unknown["out"]["requests"] if "ultimate-guitar" in r]
+    assert _ends(unknown)["sheet"] == _ends(unknown)["ug"] == ("skipped", UG_PAGE_UNKNOWN)
+    [song] = unknown["out"]["rows"]["songs"]
+    assert (song["ug_checked_at"], song["ug_dirty"]) == (None, 1)
+    assert not any(k.startswith("ug:artist_page_checked:") for k in unknown["out"]["kv"])
 
 
 def test_the_cases_come_to_what_they_say(made):

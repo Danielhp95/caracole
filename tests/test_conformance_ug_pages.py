@@ -538,7 +538,7 @@ def test_the_artist_pages_cover_each_outcome():
     pages = [r for r in records if r["fn"].endswith("parse_artist_page")]
     assert sum("err" in r for r in pages) >= 8 and any(r.get("err", "").startswith("ValueError") for r in pages)
     soda = pages[0]["out"]
-    assert (soda["artist_id"], soda["pages"], soda["filters"]) == (2946, 6, ["chords", "tabs"])
+    assert (soda["artist_id"], soda["pages"], soda["filters"]) == (2946, 6, ["chords", "tabs", "ukulele"])
 
 
 # --- the artist pages' tabs kept ---------------------------------------------------------------------------

@@ -31,6 +31,7 @@ import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.core.ug.ArtistRoute
 import io.github.danielhp95.caracole.core.ug.FetchContext
 import io.github.danielhp95.caracole.core.ug.SongFetchOutcome
+import io.github.danielhp95.caracole.core.ug.UgDirectory
 import io.github.danielhp95.caracole.core.ug.UgFetch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -122,11 +123,18 @@ object UgFetchReplay : AreaReplay {
             val want = record.getValue("out")
             when (val fn = record.getValue("fn").jsonPrimitive.content) {
                 "caracole.get._Lookup._sheet_from_ug" -> {
-                    val got = JsonArray(listOf(JsonPrimitive("done"), JsonPrimitive(UgStages.sheetSaid(cameTo(kw)))))
+                    val end = UgStages.sheetSaid(cameTo(kw))
+                    val got = JsonArray(listOf(JsonPrimitive(end.state), JsonPrimitive(end.detail)))
                     misses.check(got == want) { "$case: $got, Python's $want" }
                 }
                 "caracole.get._Lookup.ug" -> {
-                    val got = JsonPrimitive(UgStages.restSaid(cameTo(kw)))
+                    val end = UgStages.restSaid(cameTo(kw))  // a done stage's words alone, as Python's str
+                    val got = if (end.state == "done") JsonPrimitive(end.detail)
+                              else JsonArray(listOf(JsonPrimitive(end.state), JsonPrimitive(end.detail)))
+                    misses.check(got == want) { "$case: $got, Python's $want" }
+                }
+                "caracole.ug.directory.artist_page_for" -> {
+                    val got = JsonArray(pagesFor(kw).map { it?.let(::JsonPrimitive) ?: JsonNull })
                     misses.check(got == want) { "$case: $got, Python's $want" }
                 }
                 "caracole.get._Lookup._ug_ready" -> {
@@ -139,12 +147,39 @@ object UgFetchReplay : AreaReplay {
         }
     }
 
-    /** A record's `outcome`, `{sheet, tab, kept_versions}`, as the pass's SongFetchOutcome. */
+    /** A record's `outcome`, `{sheet, tab, kept_versions[, artist_page]}`, as the pass's SongFetchOutcome. */
     private fun cameTo(kw: JsonObject): SongFetchOutcome {
         val o = kw.getValue("outcome").jsonObject
         return SongFetchOutcome(1, o["sheet"]?.jsonPrimitive?.longOrNull, o["tab"]?.jsonPrimitive?.longOrNull, 3,
                                 settled = true,
-                                keptVersions = o.getValue("kept_versions").jsonArray.map { it.jsonPrimitive.content })
+                                keptVersions = o.getValue("kept_versions").jsonArray.map { it.jsonPrimitive.content },
+                                artistPage = o["artist_page"]?.jsonPrimitive?.content.orEmpty())
+    }
+
+    /** `artist_page_for` of each of a record's `keys` over a directory of its `rows`, each column as stored. */
+    private fun pagesFor(kw: JsonObject): List<String?> {
+        val dir = Files.createTempDirectory("caracole-artist-page-for").toFile()
+        try {
+            return TestDb.fresh(dir).use { database ->
+                database.writeBlocking { db ->
+                    for (row in kw.getValue("rows").jsonArray) {
+                        val r = row.jsonObject
+                        val columns = r.keys.toList()
+                        db.execute("INSERT INTO ug_directory (${columns.joinToString(", ")}) VALUES " +
+                                       "(${columns.joinToString(", ") { "?" }})",
+                                   *columns.map { c ->
+                                       val v = r.getValue(c).jsonPrimitive
+                                       if (v.isString) v.content else v.long
+                                   }.toTypedArray())
+                    }
+                    kw.getValue("keys").jsonArray.map { keys ->
+                        UgDirectory.artistPageFor(db, keys.jsonArray.map { it.jsonPrimitive.content })
+                    }
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     /** `_ug_ready` of a record's song in a database of its index's artists and its kv, with its overrides. */
@@ -317,6 +352,6 @@ object UgFetchReplay : AreaReplay {
     /** SongFetchOutcome as helpers.corpus.plain writes it. */
     fun outcome(o: SongFetchOutcome): Map<String, Any?> = linkedMapOf(
         "song_id" to o.songId, "sheet" to o.sheet, "tab" to o.tab, "requests" to o.requests, "settled" to o.settled,
-        "kept_versions" to o.keptVersions,
+        "kept_versions" to o.keptVersions, "artist_page" to o.artistPage,
     )
 }

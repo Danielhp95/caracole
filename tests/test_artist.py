@@ -85,9 +85,9 @@ def test_pagination():
 
 
 def test_filters_name_the_kinds_ug_offers_a_list_of():
-    # The fixture's bar also offers Guitar Pro, Power Tab, official, bass, drums, video and
-    # ukulele lists, none a kind caracole reads.
-    assert soda_page().filters == {"chords", "tabs"}
+    # The fixture's bar also offers Guitar Pro, Power Tab, official, bass, drums and video lists, none a kind
+    # caracole reads; its ukulele chords list is read for a song whose listed tabs count those alone.
+    assert soda_page().filters == {"chords", "tabs", "ukulele"}
 
 
 def test_absolute_filter_links_name_kinds_as_relative_ones_do():

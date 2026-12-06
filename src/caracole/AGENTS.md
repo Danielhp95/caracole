@@ -22,8 +22,10 @@ sitemaps list by bare ids alone, and the fetch their page.
   - A listing never removes an artist; an artist's own page's 404 does (`_gone`). A page cut short, unparseable or a
     404 is an error, the round going on from it the next time.
   - `artist_page_for`: the page the directory names for an artist's keys (ug/fetch.py's `_known_artist_page` and
-    `artist_is_known`, after `[artist_url]` and the learned kv): the first key that names any, a whole name before a
-    part, the part that is more of the name, the most tabs, the most popular.
+    `artist_is_known`, after `[artist_url]`, the learned kv and the page the artist's listed tabs name,
+    `artist_tabs.artist_page`): the first key that names any, a whole name before a part, the part that is more of
+    the name, the most tabs, the most popular. Its answers are data (vectors/lookup/ug_sheet_stages.jsonl), the
+    phone's `UgDirectory.artistPageFor`.
   - `index_state` (`DirectoryState`: letters, artists, bare, read, `complete`), `letter_of`, `ensure_current_keys`
     (kv `ug:directory:keys`).
   - Its keys join `ug_artists` (the artist vocabulary) by triggers that state no conflict clause; a key goes with the
@@ -150,6 +152,16 @@ sitemaps list by bare ids alone, and the fetch their page.
 
 - ug/fetch.py: UG's chords and text tabs, and its Ukulele Chords as the sheet of a song with no chords there:
   `UKULELE_KINDS`, `sheet_group`.
+  - An artist's page (`_known_artist_page`, `artist_is_known`): `[artist_url]`, kv `ug:artist_url:`, the page the
+    artist's listed tabs name (`artist_tabs.artist_page`), UG's directory (`directory.artist_page_for`), in that
+    order; else up to `LEARN_TRIES` of their tab pages read for it.
+  - A matched song whose tabs the index doesn't hold and `ug_artist_tabs` does (a search row's pick of bare ids) is
+    read as its rows count (`_listed_kinds`): the chords list for the sheet (the ukulele list with no chords), the
+    tabs list in the pass that fills the tab slot alone.
+  - Nothing asked is no check: with no address and no tab page to read, nothing is sent, kv
+    `ug:artist_page_checked:` and `ug_checked_at` stay as they were and the song stays dirty
+    (`SongFetchOutcome.artist_page` `PAGE_UNKNOWN`; get.py's `UG_PAGE_UNKNOWN`); tab pages read that named none are a
+    check (`PAGE_UNFOUND`, `UG_PAGE_UNFOUND`), web/outcome.py saying either in those words.
 - ug/page.py: tab pages; `KINDS`, the types caracole uses: chords, tabs, ukulele.
 - ug/artist.py: artist pages.
 - ug/artist_tabs.py: the tabs of every artist page read, kept for searches: `ug_artist_tabs`, schema 7.

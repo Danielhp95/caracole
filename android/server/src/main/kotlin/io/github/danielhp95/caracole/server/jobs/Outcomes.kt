@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.jobs
 
+import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUnicode
@@ -490,11 +491,15 @@ object Outcomes {
         return Outcome("waiting", word, reason + also, action)
     }
 
-    /** Not found (outcome.py's _not_found): Ultimate Guitar has no chords for it once the fetch asked it, else the
-     * offline index lacks it under this name, then what the lookup got elsewhere or the indexes have elsewhere. */
+    /** Not found (outcome.py's _not_found): Ultimate Guitar has no chords for it once the fetch asked it (or, when the
+     * tab pages read for it named no page of the artist's, that their page wasn't found: LookupWords.UG_PAGE_UNFOUND),
+     * else the offline index lacks it under this name, then what the lookup got elsewhere or the indexes have
+     * elsewhere. */
     private fun notFound(job: Shape, facts: SongFacts?, songId: Long?): Outcome {
         val unmatched = facts != null && facts.notFound
-        val head = if (facts != null && facts.askedUg) NO_CHORDS else if (unmatched) NOT_INDEXED else ""
+        val unfound = job.stages.any { (it.name == "sheet" || it.name == "ug") && LookupWords.UG_PAGE_UNFOUND in it.detail }
+        val head = if (facts != null && facts.askedUg) (if (unfound) LookupWords.UG_PAGE_UNFOUND else NO_CHORDS)
+                   else if (unmatched) NOT_INDEXED else ""
         val search = if (unmatched && songId != null) Action("Search the catalogue", href = "/review?song=$songId")
                      else null
         if (job.stages.any { it.name == "gtptabs" && it.state == Job.DONE && it.detail == GTPTABS_KEPT }) {
@@ -585,6 +590,8 @@ object Outcomes {
             }
         }
         if (stage.state != Job.SKIPPED) return ""
+        // UG asked nothing, its page for the artist unknown: no wait, the way on
+        if (LookupWords.UG_PAGE_UNKNOWN in detail) return sentence(LookupWords.UG_PAGE_UNKNOWN)
         BLOCKED.find(detail)?.let { m ->
             val until = m.groups[2]?.value?.takeIf { it.isNotEmpty() } ?: "it cools down"
             return "${m.groupValues[1]} turned us back. $waits until $until."
