@@ -3293,10 +3293,12 @@
       chords.push(c);
     };
     if (wait > 0) add({ position: null }, null, from, (wait * state.bpm) / 60);
+    let begun = false;
     for (let k = 0; k + 1 < HEARD.length; k++) {
       const [ms, c] = HEARD[k], end = HEARD[k + 1][0];
       if (end <= from) continue;
-      if (ms > from && !list.length) add({ position: null }, null, from, (ms - from) / beat);  // before it: a rest
+      if (ms > from && !begun) add({ position: null }, null, from, (ms - from) / beat);  // before it: a rest
+      begun = true;
       const start = Math.max(ms, from);
       add(c === null ? { position: null } : soundOf(c), c, start, (end - start) / beat);
     }

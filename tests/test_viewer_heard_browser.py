@@ -136,6 +136,23 @@ def test_the_chords_sound_at_their_times_heard_the_pill_naming_each_and_the_end_
 
 
 @in_chromium
+def test_begun_in_the_count_in_the_first_chord_waits_for_the_count_in_and_its_own_time(tmp_path):
+    late = Heard([ChordSegment(1.0, 2.0, "C"), ChordSegment(2.0, 3.0, "G")], BEATS, BEATS[::4], 6.0)
+    with along(tmp_path, heard=late) as b:
+        b.click("#scroll")
+        clicked = b.js("performance.now()")
+        assert b.wait(SHOWN, 2)
+        b.click("#pill-along")
+        ctx, now = b.js("[log.context.currentTime, performance.now()]")
+        assert b.wait("strumsNow().length >= 1", 8)
+        first = strums(b)[0]
+        b.click("#pill-end")
+    # the count-in's three seconds from Scroll, then the second before C: on the context's clock
+    due = ctx + (clicked + 3000 + 1000 - now) / 1000
+    assert first["heard"] == C_OPEN and first["when"] >= due - 0.15, (first["when"], due)
+
+
+@in_chromium
 def test_a_finger_pauses_the_chords_and_resume_takes_them_on_from_there_through_the_count_in(tmp_path):
     with along(tmp_path) as b:
         played(b)
