@@ -16,7 +16,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
   - `search/`, `ug/`, `sites/`, `lacuerda/`: search.py, ug/key_search.py, ug/artist_tabs.py, lacuerda_index.py and
-    the other sites' search; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
+    the other sites' search; `ireal/`: ireal.py's chart reader and thread pages; `names/`: song_names.py; `index/`: index_transfer.py's merge (its guards: a file of
     tables alone, read in its `sqlite_master` before any table, `trusted_schema` off while attached, kv's columns
     checked; its `progress`, `MergeProgress`, index_transfer.merge's events one for one: `planning`, each site, each
     action, `tab` after each `UG_CHUNK` of UG's sitemap rows, by `tab_id` range in one statement's order, and the
@@ -851,6 +851,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - tests/test_conformance_gametabs.py writes vectors/sites/gametabs.jsonl (the parsers over tests/fixtures/gametabs,
     helpers/gametabs_site.py's pages and an edge set; `title_key`, `game_forms`, `song_forms`, `fits`) and
     vectors/lookup/gametabs.jsonl (the pass's scenarios, each request with caracole's user agent): `GameTabsReplay`.
+- iReal Pro's forum (ireal), the chart's reader (docs/superpowers/specs/2026-12-06-ireal-pro-on-the-phone.md, lane
+  A; no stage of the lookup yet): core.ireal's `IReal` (ireal.py's addresses, names and keys; `parseLink`, a chart
+  link's tunes; `parseThreadPage`, a thread page through core.html) and `IRealTune` (`chart()`, `time`, `raw()`),
+  and `IRealNames` (ireal_fetch.py's `artist_names`, `names_an_artist`, `composer_surnames`, `composer_fits`).
+  - The reader steps over the music by code point, `unscramble`'s blocks are 50 code points, and its one error is
+    `IRealParseError` in Python's words, on any input; the sitemaps' children and the forum's page are the
+    computer's (unported.toml).
+  - A link quoted in a post is any link with a `<blockquote>` above it, to the document: Python's `_quoted` means
+    below the post's body, but selectolax's `.parent` is a new object each time, so its `is not` never stops there.
+  - tests/test_conformance_ireal.py writes vectors/ireal/reader.jsonl (every fixture thread page, links, the token
+    tour of musics, the names) and hostile.jsonl (seeded and cut input): `IRealReplay`.
 - gtptabs.com and MuseScore (tab-files), core.sites' `GtpTabsPages`, `GtpTabsFetch` and `MuseScorePages`: gtptabs.py's,
   gtptabs_fetch.py's and musescore.py's rules for a lookup's song, every regex PyRegex's.
   - `GtpTabsPages.parseArtistPage`: an artist page through core.html's tree, its link text collapsed as `split()`
