@@ -224,7 +224,7 @@ class PhoneScenarioTest {
             val job = done(phone.await(phone.jobOf(asked)))
             if (fetch == "1") {
                 refusedLookup(phone, job)
-            } else {  // an add asks no site: status.py's line for one, as the page shows it
+            } else {  // an add asks no site: its line as a paired phone says it (PhoneWords: status.py's "fetched tonight" is the computer's)
                 assertEquals(ADDED, shownLine(phone, job.id).text("text"), "${song.key}, fetch=$fetch")
             }
         }
@@ -1466,8 +1466,9 @@ class PhoneScenarioTest {
         const val DONE = "done"
         const val SKIPPED = "skipped"
 
-        /** status.py's line for a song added, no site asked (phase 2's add). */
-        const val ADDED = "Added · fetched tonight"
+        /** A paired phone's line for a song added, no site asked (phase 2's add): PhoneWords', where status.py says
+         * "Added · fetched tonight" of the computer's nightly run. */
+        const val ADDED = "Added · fetched after a sync"
 
         /** status.py's line for a lookup over that found no sheet and checked nothing (phase 2's, every site refused). */
         const val NOT_FETCHED = "Not fetched yet"

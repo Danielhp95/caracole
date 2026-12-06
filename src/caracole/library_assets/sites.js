@@ -88,7 +88,7 @@
   const ledger = el("div", "ledger");
   const columns = el("div", "site-row head");
   columns.setAttribute("aria-hidden", "true");
-  const asked = sent ? "Requests" : "Last run";
+  const asked = sent ? "Asked" : "Last run";
   for (const name of ["Site", "Catalogued", "In your library", asked, "Status", ""]) columns.append(el("span", "", name));
   ledger.append(columns);
 

@@ -461,7 +461,7 @@ It is rows.js's, shared by both pages:
 - Two members are the phone's alone, drawn only where present (the computer's data has neither): the document's
   `lookups` (`{today, hour}`) and each line's `lookups` (`{today, hour, perHour, unit}`: what the phone sent the site
   today, and of a lookup's hour; YouTube's `hour` null, its yt-dlp runs a day's) stand where the computer's nightly run
-  is (the head's pill "N requests today", the column and the opened line's figure "Requests" in place of "Last run",
+  is (the head's pill "N requests today", the column and the opened line's figure "Asked" in place of "Last run" (never "Requests", the Journal tab's old name: tests/test_vocabulary.py),
   never "No run yet"); each line's `fresh` (when its catalogue's newest listing is from) is "as of …" under its
   figure and "Newest listing from …" in its catalogue's facts (test_sites_tab.py's phone-shaped tests).
 

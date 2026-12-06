@@ -267,10 +267,10 @@ def test_a_phones_tab_says_the_requests_it_sent_never_a_run(conn, cfg, on_the_ph
     """, size=size, scheme=scheme)
     assert "4 requests today" in out["head"], out
     assert "run" not in out["head"].lower(), out  # a phone has no run: never "No run yet" nor "Last run"
-    assert out["columns"][3] == "Requests" and "Last run" not in out["columns"], out
+    assert out["columns"][3] == "Asked" and "Last run" not in out["columns"], out
     assert out["cell"] == "3 today2 of 60 in the last hour" and out["meter"] is True, out
     assert out["youtube"] == "1 todayyt-dlp run", out
-    assert any(f.startswith("Requests") and "3 today" in f for f in out["figures"]), out
+    assert any(f.startswith("Asked") and "3 today" in f for f in out["figures"]), out
     assert not any(f.startswith("Last run") for f in out["figures"]), out
     assert "Newest listing from 1 Dec, 03:00" in out["facts"] and "as of 1 Dec, 03:00" in out["indexed"], out
     assert out["line"] == [True, True] and out["scroll"] <= out["page"], out
