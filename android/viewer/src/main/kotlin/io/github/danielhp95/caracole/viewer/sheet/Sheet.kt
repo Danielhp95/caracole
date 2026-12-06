@@ -40,11 +40,13 @@ data object Blank : Line
 data class Section(val label: String?, val chorus: Boolean = false, val lines: List<Line> = emptyList())
 
 /** sheet.Sheet: a ChordPro sheet as caracole writes it, read; [chords] as written, each once, in order of
- * appearance; [defines] each `{define}` and `{chord}` as written after its colon. A `{capo}` past what an Int holds
+ * appearance; [defines] each `{define}` and `{chord}` as written after its colon; [tempo] the song's tempo it states
+ * (a line alone, `_TEMPO`, within TEMPO_MIN to TEMPO_MAX: an auto sheet's heard). A `{capo}` past what an Int holds
  * is none (Python keeps its whole number). */
 data class Sheet(val title: String = "", val artist: String = "", val key: String? = null, val capo: Int? = null,
                  val auto: Boolean = false, val chords: List<String> = emptyList(),
-                 val sections: List<Section> = emptyList(), val defines: List<String> = emptyList())
+                 val sections: List<Section> = emptyList(), val defines: List<String> = emptyList(),
+                 val tempo: Int? = null)
 
 /** sheet.Bars: a line of chords alone as the bars it writes ([Sheets.bars]): the marks before its first chord
  * ([lead]), each bar's items with their beats ([cells]: a chord or a mark, and how many of [Sheets.BEATS] it holds), and
@@ -58,7 +60,8 @@ data class Preamble(val notes: List<String>, val legend: List<Pair<Chord, Positi
 
 /**
  * viewer/sheet.py: the ChordPro file caracole writes (ChordPro.toChordPro), read back for the viewer. Only what that
- * file holds is read: the `title`, `artist`, `key` and `capo` directives, `comment` (a section's name), tab and
+ * file holds is read: the `title`, `artist`, `key` and `capo` directives, a line alone that states the song's tempo
+ * (`_TEMPO`, the first within TEMPO_MIN to TEMPO_MAX; it stays a line), `comment` (a section's name), tab and
  * chorus environments, and lines with `[Chord]` and `[*mark]` in them; and the fingerings a sheet may give its chords
  * (`define` and `chord`, kept as written for Voicings.parseDefine). Other directives and `#` comment lines are
  * skipped. The escapes ChordPro needed (a backslash written `\`) are undone. Lines are Python's (str.splitlines),
@@ -73,6 +76,9 @@ object Sheets {
     private val TUNING_NAME by lazy { S.pattern("_TUNING_NAME") }
     private val TUNING_LABEL by lazy { S.pattern("_TUNING_LABEL") }
     private val CAPO by lazy { S.pattern("_CAPO") }
+    private val TEMPO by lazy { S.pattern("_TEMPO") }
+    private val TEMPO_MIN by lazy { S.int("TEMPO_MIN") }
+    private val TEMPO_MAX by lazy { S.int("TEMPO_MAX") }
     private val NOT_A_LETTER by lazy { PyRegex.compile("[^a-z]") }
     private val ESCAPED_BACKSLASH by lazy { S.text("_ESCAPED_BACKSLASH") }
     private val STANDARD by lazy { S.list("_STANDARD").toSet() }
@@ -95,6 +101,7 @@ object Sheets {
         var artist = ""
         var key: String? = null
         var capo: Int? = null
+        var tempo: Int? = null
         var auto = false
         val chords = ArrayList<String>()
         val index = HashMap<String, Int>()
@@ -142,6 +149,10 @@ object Sheets {
                 continue
             }
             if (line.startsWith("#")) continue
+            if (tempo == null) {
+                val t = PyRe.fullmatch(TEMPO, line)?.groupValues?.get(1)?.toInt() // 1 to 3 ASCII digits
+                if (t != null && t in TEMPO_MIN..TEMPO_MAX) tempo = t
+            }
             section.lines += line(line, ::chord)
         }
         tab?.let { section.lines += Tab(it.toList()) }
@@ -154,7 +165,7 @@ object Sheets {
             val lines = s.lines.subList(from, to).toList()
             if (lines.isNotEmpty() || !s.label.isNullOrEmpty()) kept += Section(s.label, s.chorus, lines)
         }
-        return Sheet(title, artist, key, capo, auto, chords.toList(), kept.toList(), defines.toList())
+        return Sheet(title, artist, key, capo, auto, chords.toList(), kept.toList(), defines.toList(), tempo)
     }
 
     private val END_OF_TAB = setOf("end_of_tab", "eot")

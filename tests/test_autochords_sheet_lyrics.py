@@ -685,3 +685,42 @@ def test_a_sheet_made_here_from_audio_since_replaced_is_the_models_when_words_ar
     song = _words(conn, song, "synced")
     assert relay_onto_sheets(conn, cfg) == []
     assert _skip_reason(conn, get_song(conn, song.id), Overrides()) is None
+
+
+
+def _before_the_tempo(conn, cfg, song):
+    """The song's auto sheet as a caracole of before 2026-12-06 kept it: no tempo in its raw, none on its head."""
+    from caracole.versions import set_raw
+
+    auto = next(f for f in kept_files(conn, song.id) if f.name == AUTO_SHEET)
+    version = get_version(conn, auto.version_id)
+    set_raw(conn, version.id, {m: v for m, v in version.raw.items() if m != "tempo"})
+    path = song_dir(cfg.library_dir, song) / AUTO_SHEET
+    path.write_text(path.read_text(encoding="utf-8").replace("Tempo: 120 bpm\n", ""), encoding="utf-8")
+    assert "Tempo" not in sheet(cfg, song)
+    return version
+
+
+def test_a_sheet_made_before_its_head_said_the_tempo_is_re_laid_once_with_no_model(conn, cfg, tmp_path):
+    from caracole.autochords.run import RELAID, autochords_pending
+    from caracole.autochords.sheet import relay_due
+
+    song = _heard_sheet(conn, cfg, tmp_path, "plain")
+    made = sheet(cfg, song)
+    version = _before_the_tempo(conn, cfg, song)
+    assert relay_due(song, raw(conn, song)) == "its song's tempo not yet said on it"
+    assert _skip_reason(conn, song, Overrides()) == RELAID
+    stats = autochords_pending(conn, cfg, recognizer=Refusing(), beats_fn=Refusing(), now=NOW)
+    assert (stats.generated, stats.relaid, stats.failed, stats.errors) == (0, 1, 0, [])
+    assert sheet(cfg, song) == made and raw(conn, song) == version.raw  # as the models would have made it
+    assert relay_due(song, raw(conn, song)) is None
+    assert _skip_reason(conn, get_song(conn, song.id), Overrides()) == "up to date"
+    assert relay_onto_sheets(conn, cfg) == []  # once
+
+
+def test_a_render_gives_a_sheet_made_before_the_tempo_its_line(conn, cfg, tmp_path):
+    song = _heard_sheet(conn, cfg, tmp_path, "no lyrics")
+    _before_the_tempo(conn, cfg, song)
+    assert [s.id for s in relay_onto_sheets(conn, cfg)] == [song.id]
+    assert raw(conn, song)["tempo"] == 120 and "Tempo: 120 bpm" in sheet(cfg, song)
+    assert relay_onto_sheets(conn, cfg) == []

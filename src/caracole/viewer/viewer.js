@@ -34,6 +34,9 @@
   const SPEED = { min: 1, max: 30, start: 6, px: 2 };
   // The Harmony tab's tempo, in beats a minute: a chord a bar of four.
   const BPM = { min: 40, max: 200, start: 80, step: 5 };
+  // The song's tempo the sheet states (an auto sheet's, heard from its beats), where Play starts; null for none.
+  const sheetTempo = Number.isInteger(data.tempoSheet) && data.tempoSheet >= BPM.min && data.tempoSheet <= BPM.max
+    ? data.tempoSheet : null;
   // The capo goes on any fret up to the 11th (past it the shapes come round again), or the sheet's.
   const CAPO_MAX = Math.max(11, Number(data.capoSheet) || 0);
   // A chord heard (strum.js), as loud as this: the setting's names and caracoleSound's volumes; each drawn as a
@@ -60,7 +63,7 @@
   // inst: the instrument the chords are drawn and heard for (data.instruments' id), the player's: kept once for every
   // page, as the rail of necks is.
   const state = { t: Number(data.transpose) || 0, mode: null, alt: {}, at: {}, capo: null, fs: FS.start, shapes: null,
-    speed: SPEED.start, nm: null, roles: true, kn: "scale", bpm: BPM.start, vol: VOL, necks: true, py: false,
+    speed: SPEED.start, nm: null, roles: true, kn: "scale", bpm: sheetTempo === null ? BPM.start : sheetTempo, vol: VOL, necks: true, py: false,
     trad: false, inst: "guitar" };
   // Where its settings are kept: the page's name, or the one a songbook gives its song (book.js songStore).
   const store = typeof data.store === "string" && data.store ? data.store : "caracole-viewer:" + location.pathname;
@@ -140,7 +143,10 @@
       }
       if (saved.roles === false) state.roles = false;
       if (saved.kn === "penta") state.kn = "penta";
-      if (Number(saved.bpm) >= BPM.min && Number(saved.bpm) <= BPM.max) state.bpm = Math.round(Number(saved.bpm));
+      // The reader's tempo, set on this sheet as it stated the tempo it states now (none, or the same): a sheet that
+      // came to state the song's starts there instead.
+      if ((saved.tempo === undefined ? null : saved.tempo) === sheetTempo
+        && Number(saved.bpm) >= BPM.min && Number(saved.bpm) <= BPM.max) state.bpm = Math.round(Number(saved.bpm));
       if (sizeOf(saved.fs) !== null) state.fs = sizeOf(saved.fs);
       if (speedOf(saved.speed) !== null) state.speed = speedOf(saved.speed);
       if (volOf(saved.vol) !== null) state.vol = volOf(saved.vol);
@@ -295,7 +301,7 @@
       const atSigns = {};
       for (const i of Object.keys(state.at)) if (own.call(atSeen, i)) atSigns[i] = atSeen[i];
       localStorage.setItem(store, JSON.stringify(Object.assign({ base: keptFor, chords: sheetChords }, state,
-        { atSigns })));
+        { atSigns, tempo: sheetTempo })));
     } catch (err) { /* private mode, or a server's sandbox */ }
     // The address keeps where the song is played too, and the text size and the scroll speed,
     // read back above: without storage (a server's sandbox), a reload and Back still keep them.
@@ -2903,6 +2909,9 @@
       drawPlaying();
     }
   };
+  // The tempo row's words: whether the tempo set is the song's, the one the sheet states.
+  const tempoWords = () => (sheetTempo !== null && state.bpm === sheetTempo ? "bpm · the song's · 1 chord a bar"
+    : "bpm · 1 chord a bar");
   // Drawn into the overlay's pane (overlay.js) each time it draws the tab, every control with the data-f the focus
   // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n and prog-named:n:j (its
   // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck where the sheet's instrument's pane has none (below).
@@ -2941,7 +2950,7 @@
     stepButton("bpm-down", "Slower", "−", -BPM.step);
     make(stepper, "output", "", String(state.bpm)).id = "bpm";
     stepButton("bpm-up", "Faster", "+", BPM.step);
-    make(tempo, "span", "hint-inline", "bpm · 1 chord a bar");
+    make(tempo, "span", "hint-inline", tempoWords());
     const list = make(box, "ol", "progs");
     list.id = "progs";
     const found = table("progressions") || [];
@@ -2995,6 +3004,9 @@
     state.bpm = Math.max(BPM.min, Math.min(BPM.max, n));
     const out = $("bpm");
     if (out) out.textContent = String(state.bpm);
+    const row = $("tempo-row");
+    const words = row && row.querySelector(".hint-inline");
+    if (words) words.textContent = tempoWords();
     if (playing && playing.handle && typeof playing.handle.tempo === "function") playing.handle.tempo(state.bpm);
     save();
   };

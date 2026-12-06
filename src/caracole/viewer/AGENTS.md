@@ -157,6 +157,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while
     one plays `#harmony[data-playing]` keeps a songbook's arrows (book.js `busy()`; test_viewer_harmony_tab.py,
     test_viewer_sound.py, test_viewer_songbook_browser.py);
+  - its tempo (`#tempo-row`, `state.bpm`, `BPM`'s 40–200) starts at the song's where the sheet states one (sheet.py
+    `_TEMPO`: a line alone, "Tempo: 120 bpm", an auto sheet's head's, merge.tempo of the beats heard; the data's
+    `tempoSheet`, `sheetTempo`), else at 80; a kept `bpm` counts only where the record's `tempo` is the sheet's now
+    (none, or the same), so a sheet that came to state one starts there; its words say "the song's" while it is
+    (`tempoWords`, test_viewer_harmony_tab.py, test_viewer_reload.py);
   - viewer.js and harptab.js hand it what they look up, and Harmonica's notes, scales and harps are harp.py's tables,
     by steps above the tonic as the song sounds, a transposition moving every harp and a capo none
     (test_viewer_harp.py, test_viewer_overlay.py, test_viewer_harptab_browser.py).

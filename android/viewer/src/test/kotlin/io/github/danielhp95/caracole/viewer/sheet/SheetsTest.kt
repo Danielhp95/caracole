@@ -88,6 +88,17 @@ class SheetsTest {
         assertEquals(listOf<String?>(null), auto.sections.map { it.label })
     }
 
+    @Test fun aLineAloneThatStatesATempoInThePagesRangeIsTheSheetsAndStaysALine() {
+        val s = Sheets.parse("{title: T}\nTempo: 300\ntempo = 96 BPM\n[Am]x\nTempo: 120\n")
+        assertEquals(96, s.tempo)
+        assertTrue(Text("tempo = 96 BPM") in s.sections[0].lines)
+        for (line in listOf("Tempo: 39", "Tempo: 1200", "Tempo: ١٢٠", "Tempo: 120 bpm, swung", "BPM: 120")) {
+            assertEquals(null, Sheets.parse("{title: T}\n$line\n").tempo, line)
+        }
+        val auto = Sheets.parse(ChordPro.toChordPro("Tempo: 120 bpm\n\n[ch]Am[/ch]\nla la", "T", "A", auto = true))
+        assertEquals(120, auto.tempo)
+    }
+
     @Test fun escapesChordProNeededAreUndone() {
         val s = Sheets.parse(ChordPro.toChordPro("Ends with \\\nWorth 100%{title}", "Back\\slash", "A"))
         assertEquals("Back\\slash", s.title)

@@ -1199,3 +1199,11 @@ def test_a_bar_line_is_still_a_line_of_the_song_for_the_pinyin_after_it():
 def test_a_legends_line_is_never_drawn_as_bars():
     html = build_viewer("{title: T}\n{artist: A}\n[Am] [*x02210] [*|] [C] [*x32010]\n{comment: Verse}\n[Am]la\n")
     assert '<p class="l chords legend">' in html and "barcell" not in sheet_of(html)
+
+
+
+def test_a_sheets_tempo_is_its_data():
+    assert data_of(build_viewer(UG_CHO))["tempoSheet"] is None
+    data = data_of(build_viewer("{title: T}\n{artist: A}\nTempo: 96 bpm\n[C]Words\n"))
+    assert data["tempoSheet"] == 96
+    assert list(data)[list(data).index("capoSheet") + 1] == "tempoSheet"

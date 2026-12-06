@@ -48,10 +48,12 @@ data class Timed(val text: String, val shift: Double? = null, val longer: Double
 
 /** sheet.Made: one song's auto sheet ([text]), the lyrics it used ("synced", "plain", "none"), the key heard, the
  * shift of its timed lyrics, the transcript it was made over, nothing sung (by the owner's word: [said]), what it was
- * laid out from ([heard]) and, a re-lay's, the raw's members kept as they were ([kept], `RELAY_KEEPS`). */
+ * laid out from ([heard]), a re-lay's raw's members kept as they were ([kept], `RELAY_KEEPS`) and the song's tempo
+ * heard ([tempo], AutoSheet.tempo of its beats; null with fewer than two). */
 data class Made(
     val text: String, val used: String, val key: String?, val shift: Double?, val transcript: Transcript? = null,
     val silent: Boolean = false, val said: Boolean = false, val heard: Heard? = null, val kept: JsonObject? = null,
+    val tempo: Int? = null,
 )
 
 /**
@@ -79,6 +81,10 @@ object SheetHalf {
     private val NOTE by lazy { words.getValue("NOTE").jsonPrimitive.content }
     private val SILENT by lazy { words.getValue("SILENT").jsonPrimitive.content }
     private val NOT_SUNG by lazy { words.getValue("NOT_SUNG").jsonPrimitive.content }
+    private val TEMPO_LINE by lazy { sheet.getValue("TEMPO_LINE").jsonPrimitive.content }
+
+    /** sheet.tempo_line: the head's line that says the song's tempo, which the sheet's page plays at. */
+    fun tempoLine(bpm: Int): String = TEMPO_LINE.replace("{}", bpm.toString())
     /** transcript.TRANSCRIPT and HEARD_NOTHING: the kv prefixes of a song's transcript and nothing-sung verdict. */
     internal val TRANSCRIPT_KV: String by lazy { words.getValue("TRANSCRIPT").jsonPrimitive.content }
     internal val HEARD_NOTHING_KV: String by lazy { words.getValue("HEARD_NOTHING").jsonPrimitive.content }
@@ -126,7 +132,8 @@ object SheetHalf {
      * word that it is instrumental wins too), else [transcript] (no shift searched, NOTE after the shift's line), else
      * none; [silent] puts SILENT (NOT_SUNG, the owner's word, [said]) there instead where no site has words, none says
      * it is instrumental and no transcript is used. [source] is the line after the song's name. The key is estimated
-     * from the chords as heard, each weighed by how long it sounds, before they are snapped to beats.
+     * from the chords as heard, each weighed by how long it sounds, before they are snapped to beats. The song's tempo
+     * ([AutoSheet.tempo] of the beats heard) is the head's last line ([tempoLine]), none with fewer than two beats.
      */
     fun make(song: SongRow, lyrics: Lyrics?, heard: Heard, source: String? = null, transcript: Transcript? = null,
              silent: Boolean = false, said: Boolean = false): Made {
@@ -140,13 +147,14 @@ object SheetHalf {
         val plain = sung?.plain
         val quiet = silent && sung == null && over == null && !music
         val owners = said && quiet
+        val bpm = AutoSheet.tempo(heard.beats)
         val notes = listOf(source, timed?.note(), if (over != null) NOTE else null,
-                           if (quiet) (if (owners) NOT_SUNG else SILENT) else null)
+                           if (quiet) (if (owners) NOT_SUNG else SILENT) else null, bpm?.let(::tempoLine))
         val note = notes.filter { !it.isNullOrEmpty() }.joinToString("\n")
         val text = AutoSheet.build(heard.chords, song.title, song.artist, synced, wordTimed(synced), plain, heard.beats,
                                    heard.downbeats, note.ifEmpty { null })
         val used = if (!synced.isNullOrEmpty()) "synced" else if (!plain.isNullOrEmpty()) "plain" else "none"
-        return Made(text, used, key, timed?.shift, over, quiet, owners, heard)
+        return Made(text, used, key, timed?.shift, over, quiet, owners, heard, tempo = bpm)
     }
 
     /** sheet._word_timed: the timed lyrics read with their word stamps, when they time words. */
@@ -158,7 +166,7 @@ object SheetHalf {
     /**
      * sheet.raw_of: the record the sheet's version keeps, its members in raw_of's order (json.dumps writes them so,
      * and the song's sync unit hashes them): `audio` (the song's [SongRow.audioPath], or the re-laid raw's), `model`,
-     * `lyrics`, `columns`, then each that applies: `key`, `lyrics_shift`, `lyrics_source`, `transcript`,
+     * `lyrics`, `columns`, `tempo` (the song's, null for none), then each that applies: `key`, `lyrics_shift`, `lyrics_source`, `transcript`,
      * `transcript_made_at`, `heard_nothing`, `not_sung_by`, `synced_lyrics`, `lyrics_key`, `youtube` ([video], the
      * video's as_json, or the re-laid raw's), `heard` ([Heard.record]), and who made it: [maker]'s, or a re-lay's
      * kept as they were. [lyrics] are the song's stored ones, as [make] read them.
@@ -170,6 +178,7 @@ object SheetHalf {
         raw["model"] = JsonPrimitive(MODEL)
         raw["lyrics"] = JsonPrimitive(made.used)
         raw["columns"] = JsonPrimitive(COLUMNS)
+        raw["tempo"] = made.tempo?.let(::JsonPrimitive) ?: JsonNull
         made.key?.let { raw["key"] = JsonPrimitive(it) }
         made.shift?.let { raw["lyrics_shift"] = PyJson.float(it) }
         made.transcript?.let {

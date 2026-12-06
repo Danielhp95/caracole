@@ -27,7 +27,8 @@ written ``\\u003c``:
   own version (overrides.toml's ``[version]``, "Make this my version"), as the
   viewer's address writes it (viewer/version.py), or null for none: the script starts
   there when its address names no version (``t``, ``mode``, ``capo``, ``alt``, ``at``);
-  ``capoSheet``: the sheet's own capo; ``tuningName``: the tuning its notes name ("Drop D": ``sheet.split_preamble``,
+  ``capoSheet``: the sheet's own capo; ``tempoSheet``: the song's tempo the sheet states (``sheet.parse_sheet``'s
+  ``tempo``, an auto sheet's heard), where Play starts, or null; ``tuningName``: the tuning its notes name ("Drop D": ``sheet.split_preamble``,
   the PDF's rule), for the header's Tuning line (``facts_html``), where they name one;
 - ``names[""]``: each pitch class's name with no key (``theory.spelling(None)``), on every page: the chords' names on a
   sheet with no key, and an instrument's strings on the header's Tuning line (viewer.js ``tuningNow``);
@@ -196,8 +197,9 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 4  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
-# Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04)
+PAGES_VERSION = 5  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+# Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
+# the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -606,6 +608,7 @@ def _data(sheet: Sheet, chords: list[Chord | None], key: Key | None, origin: str
         "key": None if key is None else {"tonic": key.tonic, "mode": key.mode, "from": origin},
         "transpose": transpose,
         "capoSheet": sheet.capo,
+        "tempoSheet": sheet.tempo,
         "modes": [],
         "mapped": {},
         "alts": {},

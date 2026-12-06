@@ -42,6 +42,14 @@ call. `[providers.youtube] enabled = false` in caracole.toml turns it off, and t
 works from your own files only. caracole never tries to get around a block.
 More on this: [the sites caracole reads](sources.md).
 
+## Tempo
+
+The sheet's head says the song's tempo, worked out from the beats heard ("Tempo: 120 bpm": 60 over the median beat,
+halved or doubled into 40–200, rounded). The Harmony tab's Play starts at it, and says "the song's" while it does; − and
++ still change it for that sheet. A sheet with no beats heard says none, and plays at 80 as before. A human sheet that
+states its tempo on a line of its own ("Tempo: 96", "Tempo = 96 bpm") plays at it too. A sheet made before this gains
+the line once, laid out again from what was heard, with no model; the phone does the same.
+
 ## Lyrics
 
 When a site has the lyrics, the chords go over the words. If the lyrics were timed for a

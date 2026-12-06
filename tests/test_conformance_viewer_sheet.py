@@ -14,7 +14,8 @@ text, "ignorecase": bool}}`` (``.pattern``, as Python writes it; no flag but IGN
 as a leading ``(?i)``, true only for a pattern that doesn't start with its own ``(?i)``):
 
 - ``sheet``: ``_DIRECTIVE``, ``_TOKEN``, ``_FRET``, ``_CHORUS``, ``_TUNING_NAME``, ``_TUNING_LABEL``, ``_CAPO``,
-  ``BAR``; ``BEATS``, ``_ESCAPED_BACKSLASH``, ``COMMENTS``, ``_STANDARD`` and autochords.merge's ``AUTO_MARKER``;
+  ``BAR``, ``_TEMPO``; ``BEATS``, ``_ESCAPED_BACKSLASH``, ``COMMENTS``, ``_STANDARD`` and autochords.merge's
+  ``AUTO_MARKER``, ``TEMPO_MIN`` and ``TEMPO_MAX``;
 - ``page``: ``_SOURCES`` and ``_OF_THE_SHAPES``;
 - ``chordpro``: ``_CHORD``, ``_TAB_MARK``, ``_SECTION``, ``_MARK``, ``_CHORD_LINE_REST``, ``_STAFF``,
   ``_SOLFEGE``, ``_LEAD_GAP``, ``_WORD``, ``_MARKUP_START``, ``_DECODED_BACKSLASH``, ``_DIRECTIVE_LIKE``;
@@ -32,7 +33,7 @@ The vectors (``helpers.corpus.jsonl``). A chord is ``[root, quality, bass, shown
 left out, a key ``[tonic, mode]`` (test_conformance_viewer_theory.py's rows); a sheet's line is ``["L", [[item,
 text], …]]`` (Lyrics: ``item`` a chord's index, a mark's text or null), ``["C", [item, …]]`` (ChordRow), ``["T",
 text]``, ``["Tab", [line, …]]`` or ``["B"]`` (Blank); a section ``[label, chorus, [line, …]]``; a sheet ``{"title",
-"artist", "key", "capo", "auto", "chords", "sections", "defines"}``; a preamble (``sheet.Preamble``) ``{"notes",
+"artist", "key", "capo", "tempo", "auto", "chords", "sections", "defines"}``; a preamble (``sheet.Preamble``) ``{"notes",
 "legend": [[chord, position], …], "tabs", "tuning", "capo_note", "end"}``.
 
 ``vectors/viewer/sheet.jsonl``, each record one of:
@@ -103,7 +104,7 @@ import re
 from pathlib import Path
 
 from caracole import chordpro, keys, render
-from caracole.autochords.merge import AUTO_MARKER
+from caracole.autochords.merge import AUTO_MARKER, TEMPO_MAX, TEMPO_MIN
 from caracole.chordpro import display_columns, is_chord_line, merge_chord_line, normalize_chord, tag_forgotten
 from caracole.chordpro import directive_text, to_chordpro
 from caracole.library import keep_file
@@ -162,6 +163,9 @@ EDGE_TEXTS = (
     "(Tuning: DADGAD)", "Eb standard tuning", "half-step down", "Drop a comment", "Tuning: Standard",
     "A", "Am", "A minor", "a min", "La", "la menor", "Do mayor", "SOL", "B♭m", "E♭", "C♯", "Hm", "Cm7", "A/E",
     "A ", " Bb major ", "Mi7", "Sib", "Fa#m",
+    "Tempo: 120 bpm", "tempo = 76 BPM", "TEMPO:140bpm", "  Tempo :  40 bpm\t", "Tempo: 200", "Tempo: 39 bpm",
+    "Tempo: 201", "Tempo: 0120", "Tempo: 1200 bpm", "Tempo: ١٢٠ bpm", "Tempo: 120.5 bpm", "Tempo 120", "BPM: 120",
+    "Tempo: 120 bpm, swung",
 )
 # Sheets whose key keys.py reads from their words (test_keys.py's, and more).
 _HOTEL = (
@@ -224,12 +228,14 @@ def constants() -> dict:
     return {
         "sheet": {
             "patterns": _patterns(sheet, ("_DIRECTIVE", "_TOKEN", "_FRET", "_CHORUS", "_TUNING_NAME", "_TUNING_LABEL",
-                                          "_CAPO", "BAR")),
+                                          "_CAPO", "_TEMPO", "BAR")),
             "BEATS": sheet.BEATS,
             "_ESCAPED_BACKSLASH": sheet._ESCAPED_BACKSLASH,
             "COMMENTS": sorted(sheet.COMMENTS),
             "_STANDARD": sorted(sheet._STANDARD),
             "AUTO_MARKER": AUTO_MARKER,
+            "TEMPO_MIN": TEMPO_MIN,
+            "TEMPO_MAX": TEMPO_MAX,
         },
         "page": {"_SOURCES": dict(page._SOURCES), "_OF_THE_SHAPES": sorted(page._OF_THE_SHAPES)},
         "chordpro": {
@@ -338,7 +344,7 @@ def section_row(section: Section | None) -> list | None:
 
 
 def sheet_row(s: sheet.Sheet) -> dict:
-    return {"title": s.title, "artist": s.artist, "key": s.key, "capo": s.capo, "auto": s.auto,
+    return {"title": s.title, "artist": s.artist, "key": s.key, "capo": s.capo, "tempo": s.tempo, "auto": s.auto,
             "chords": list(s.chords), "sections": [section_row(x) for x in s.sections], "defines": list(s.defines)}
 
 

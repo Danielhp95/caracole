@@ -68,7 +68,8 @@ object Relay {
 
     /** sheet.relay_due: why the sheet ([raw], its version's) is to be laid out again from what was heard, its words
      * alone having changed (or their timing: a timed sheet whose `synced_lyrics` isn't the song's syncedKey now), or
-     * null. [noted] defaults to [notedIn]. Lyrics stored that can't be read are none. */
+     * its raw keeping no `tempo` (made before its head said the song's tempo: re-laid once, with it), or null. [noted]
+     * defaults to [notedIn]. Lyrics stored that can't be read are none. */
     fun due(song: SongRow, raw: JsonObject, noted: Noted? = null): String? {
         val lyrics = try {
             lyricsFromJson(song.lyricsJson)
@@ -114,6 +115,7 @@ object Relay {
         if (used == "synced" && !sameText(raw["columns"], SheetHalf.COLUMNS) && SheetHalf.widerLines(stored)) {
             return "its chords at their characters' indexes, before they went at display columns"
         }
+        if (!raw.containsKey("tempo")) return "its song's tempo not yet said on it"
         return null
     }
 

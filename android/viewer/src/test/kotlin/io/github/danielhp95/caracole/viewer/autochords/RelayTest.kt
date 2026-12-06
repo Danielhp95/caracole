@@ -34,6 +34,18 @@ class RelayTest {
         assertTrue(Relay.relaysHere(song("/a.m4a", 200.0, 100.0), elsewhere = true))
     }
 
+    @Test fun aSheetMadeBeforeItsHeadSaidTheTempoIsReLaidOnceWithIt() {
+        val s = song(null, null, null)
+        val heard = Heard(Heard.CONTRACT, 10.0, listOf(ChordSegment(0.0, 10.0, "C")), (0..20).map { it * 0.5 }, emptyList())
+        val raw = SheetHalf.raw(s, null, SheetHalf.make(s, null, heard))
+        assertEquals(null, Relay.due(s, raw))
+        val before = kotlinx.serialization.json.JsonObject(raw.filterKeys { it != "tempo" })
+        assertEquals("its song's tempo not yet said on it", Relay.due(s, before))
+        val again = Relay.relay(s, before)
+        assertTrue("Tempo: 120 bpm" in again.text)
+        assertEquals(raw, SheetHalf.raw(s, null, again))
+    }
+
     @Test fun aReLayThatFailsIsReportedInWordsAndCostsTheOtherSongsNothing() {
         AutochordsReplay.relayLibrary { database, library ->
             database.writeBlocking { db ->

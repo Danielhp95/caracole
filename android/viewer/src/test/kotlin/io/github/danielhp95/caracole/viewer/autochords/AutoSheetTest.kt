@@ -40,6 +40,16 @@ class AutoSheetTest {
         assertEquals(listOf("[ch]G[/ch]       [ch]D[/ch]", "第一行歌词在这里"), lines.subList(3, 5))
     }
 
+    @Test fun theTempoIsSixtyOverTheBeatsPeriodFoldedIntoThePagesRangeThenRounded() {
+        assertEquals(120, AutoSheet.tempo(beats))
+        assertEquals(120, AutoSheet.tempo(beats.filter { it != 3.0 && it != 10.0 })) // a beat missed: filled
+        assertEquals(120, AutoSheet.tempo((0 until 200).map { it * 0.25 })) // 240 heard: the eighths
+        assertEquals(60, AutoSheet.tempo((0 until 40).map { it * 2.0 })) // 30: every other beat
+        assertEquals(103, AutoSheet.tempo((0 until 100).map { Math.round(it * 290.0) / 1000.0 })) // 206.9, halved
+        assertNull(AutoSheet.tempo(emptyList()))
+        assertNull(AutoSheet.tempo(listOf(1.0, 1.0)))
+    }
+
     @Test fun aChangeHalfWayBetweenTwoBeatsGoesToTheEarlier() {
         assertEquals(listOf(seg(0.0, 1.0, "G"), seg(1.0, 2.0, "D")),
                      AutoSheet.snapToBeats(listOf(seg(0.25, 1.25, "G"), seg(1.25, 2.0, "D")), beats))

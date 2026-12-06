@@ -28,6 +28,7 @@ from caracole.autochords.merge import (
     build_sheet,
     parse_lrc,
     parse_lrc_words,
+    tempo,
     youtube_credit,
 )
 from caracole.autochords.transcript import LYRICS_SOURCE, NOT_SUNG, NOTE, SILENT, Transcript
@@ -45,6 +46,13 @@ MODEL = "btc_large_voca"
 CONTRACT = 1  # the shape of ``raw["heard"]`` (``heard_record``): a sheet is laid out again from it with no model
 SYNC_TOLERANCE_S = 2.0  # LRCLIB's own tolerance when it matches a duration
 COLUMNS = "display"  # what a sheet's chord lines count, in its version's raw: display columns (merge._on_words)
+TEMPO_LINE = "Tempo: {} bpm"  # the head's line of the song's tempo (merge.tempo), as a human sheet states one
+
+
+def tempo_line(bpm: int) -> str:
+    """The line of an auto sheet's head that says its song's tempo, which the sheet's page reads (viewer/sheet.py
+    ``_TEMPO``) and plays its progressions at."""
+    return TEMPO_LINE.format(bpm)
 
 
 @dataclass(frozen=True)
@@ -183,6 +191,7 @@ class Made:
     said: bool = False  # silent by the owner's word, not by what was heard
     heard: Heard | None = None  # what it was laid out from: ``make_sheet``'s own
     kept: Mapping[str, object] | None = None  # a re-lay's: the raw's members it keeps as they were (``RELAY_KEEPS``)
+    tempo: int | None = None  # the song's tempo heard (merge.tempo of its beats), None with fewer than two beats
 
 
 def instrumental(song: Song) -> bool:
@@ -302,7 +311,8 @@ def make_sheet(song: Song, heard: Heard, *, source: str | None = None, transcrip
     very audio: timed lyrics whose duration is the audio's, so they fit as they are and no shift is searched,
     with NOTE on the line after the shift's), else none. ``silent`` (the audio noted as having nothing sung)
     puts SILENT there instead, only where no site has lyrics, none says it is instrumental and no transcript is used;
-    NOT_SUNG where it is the owner's word (``said``, ``transcript.said_not_sung``), not what was heard.
+    NOT_SUNG where it is the owner's word (``said``, ``transcript.said_not_sung``), not what was heard. The song's
+    tempo (``merge.tempo`` of the beats heard) is the head's last line (``tempo_line``), none with fewer than two beats.
 
     The key is estimated from the chords as recognized, each weighed by how long it sounds,
     before they are snapped to beats and laid out.
@@ -318,8 +328,9 @@ def make_sheet(song: Song, heard: Heard, *, source: str | None = None, transcrip
     # a sheet from YouTube draws the video in its place, so the shift is the first of the sheet's own words
     silent = silent and lyrics is None and over is None and not instrumental(song)
     said = said and silent
+    bpm = tempo(beats)
     notes = (source, timed.note() if timed is not None else None, NOTE if over is not None else None,
-             (NOT_SUNG if said else SILENT) if silent else None)
+             (NOT_SUNG if said else SILENT) if silent else None, tempo_line(bpm) if bpm is not None else None)
     note = "\n".join(part for part in notes if part)
     text = build_sheet(
         segments,
@@ -333,13 +344,15 @@ def make_sheet(song: Song, heard: Heard, *, source: str | None = None, transcrip
         source=note or None,
     )
     shift = timed.shift if timed is not None else None
-    return Made(text, "synced" if synced else "plain" if plain else "none", key, shift, over, silent, said, heard)
+    return Made(text, "synced" if synced else "plain" if plain else "none", key, shift, over, silent, said, heard,
+                tempo=bpm)
 
 
 def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker | None = None) -> dict:
     """The record an auto sheet's version keeps (its ``raw``). The key heard goes into it, for ``keys.song_key``, and
     so does the shift of timed lyrics LRCLIB timed for audio of another length (``lyrics_shift``), what its chord
-    lines' columns count (``columns``: ``COLUMNS``), and the timed lyrics the song had, used or not
+    lines' columns count (``columns``: ``COLUMNS``), the song's tempo its head says (``tempo``, ``Made.tempo``: always
+    there, null for none, so that a sheet made before it is told by its absence, ``relay_due``), and the timed lyrics the song had, used or not
     (``synced_lyrics``, ``synced_key``); a sheet over those lyrics, the key of their words (``lyrics_key``,
     ``song_lyrics_key``). A sheet made over a transcript keeps it as ``lyrics_source``, ``transcript`` (its LRC, for
     the viewer's sung line) and ``transcript_made_at`` (``_skip_reason`` compares it with the transcript kept now).
@@ -350,7 +363,8 @@ def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker |
     is the one a fresh hearing would write but for those."""
     kept = made.kept or {}
     audio = kept["audio"] if "audio" in kept else song.audio_path
-    raw: dict[str, object] = {"audio": audio, "model": MODEL, "lyrics": made.used, "columns": COLUMNS}
+    raw: dict[str, object] = {"audio": audio, "model": MODEL, "lyrics": made.used, "columns": COLUMNS,
+                              "tempo": made.tempo}
     if made.key is not None:
         raw["key"] = made.key
     if made.shift is not None:
@@ -453,7 +467,8 @@ def relay_due(song: Song, raw: Mapping[str, object], noted: Noted | None = None)
     isn't its ``synced_key``: the same words timed otherwise, a record picked for another cut; none, untimed, is no
     reason, nor is it for a sheet with no ``lyrics_key``). ``noted`` defaults to what the
     sheet was laid out with (``noted_in``): a caracole that knows of no transcript or verdict of its own. Lyrics stored
-    that can't be read are none. Reads no file. Whether the sheet may be re-laid on this side at all is
+    that can't be read are none. And last, a sheet whose raw has no ``tempo`` (made before its head said the song's
+    tempo): laid out again once, with the line. Reads no file. Whether the sheet may be re-laid on this side at all is
     ``relays_here``'s, its callers' to ask first."""
     try:  # the song's stored lyrics, which may not read: then nothing to lay over
         lyrics, music = sung_lyrics(song), instrumental(song)
@@ -492,6 +507,8 @@ def _relay_due(song: Song, raw: Mapping[str, object], noted: Noted, lyrics: Lyri
         return "timed lyrics came to a plain sheet"
     if raw.get("lyrics") == "synced" and raw.get("columns") != COLUMNS and wider_lines(song):
         return "its chords at their characters' indexes, before they went at display columns"
+    if "tempo" not in raw:
+        return "its song's tempo not yet said on it"
     return None
 
 

@@ -14,7 +14,9 @@
   "WORD_PIECE": "(<\\d+:\\d{1,2}(?:[.:]\\d+)?>)|(\\s+)|((?:(?!<\\d+:\\d{1,2}(?:[.:]\\d+)?>)\\S)+)",
   "UNSPACED": "[぀-ヿ㐀-䶿一-鿿豈-﫿𠀀-𮯯]",
   "APOSTROPHES": "'’",
-  "NO_CHORD_CELL": "[ch]N.C.[/ch]"
+  "NO_CHORD_CELL": "[ch]N.C.[/ch]",
+  "TEMPO_MIN": 40,
+  "TEMPO_MAX": 200
  },
  "align": {
   "MAX_SHIFT": 30.0,
@@ -59,7 +61,8 @@
    "runtime",
    "audio_name",
    "audio_sha16"
-  ]
+  ],
+  "TEMPO_LINE": "Tempo: {} bpm"
  },
  "transcript": {
   "LYRICS_SOURCE": "transcript",

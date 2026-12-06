@@ -1497,7 +1497,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `parse_lrc_words`), never core's LyricsFiles (lyrics.py's): its patterns through PyRegex, a stamp's numbers
     `int()` and `float()` of any script's digits (PyInt, PyFloat), int()'s ValueError and a float's OverflowError
     raised as Python raises them;
-  - `AutoSheet` (`build`, `snapToBeats`, `youtubeCredit`, `withPlainLyrics`, which PlainLyrics calls; internal,
+  - `AutoSheet` (`build`, `snapToBeats`, `youtubeCredit`, `withPlainLyrics`, which PlainLyrics calls, `tempo`, merge.tempo,
+    the song's tempo the sheet's head says, SheetHalf's `tempoLine`; internal,
     the vectors' too, `beatGrid`, `barStarts`, `wordStart`, `onWords`, `chordLine`): Python's `round`, `int()`, `statistics.median`, `bisect`, `max` and `min`
     (the first of those tied) and stable sorts by `<` (0.0 and -0.0 tied); lengths and indexes in code points, a chord
     line's columns ChordPro.displayColumns', a word's letters PyUnicode.category's;

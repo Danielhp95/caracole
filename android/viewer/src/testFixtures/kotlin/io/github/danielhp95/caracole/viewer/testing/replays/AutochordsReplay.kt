@@ -87,6 +87,9 @@ object AutochordsReplay : AreaReplay {
                 "snap_to_beats" -> check(misses, record, record.out!!) {
                     segs(AutoSheet.snapToBeats(segments(a[0]), times(a[1])))
                 }
+                "tempo" -> check(misses, record, record.out!!) {
+                    AutoSheet.tempo(times(a[0]))?.let(::JsonPrimitive) ?: JsonNull
+                }
                 "_beat_grid" -> check(misses, record, record.out!!) {
                     JsonArray(AutoSheet.beatGrid(times(a[0]), a[1].jsonPrimitive.double).map(::num))
                 }
@@ -113,7 +116,7 @@ object AutochordsReplay : AreaReplay {
             }
         }
         val kinds = setOf("parse_lrc_words", "parse_lrc", "snap_to_beats", "_beat_grid", "_bar_starts", "youtube_credit", "_word_start", "_on_words",
-                          "_chord_line", "with_plain_lyrics", "build_sheet")
+                          "_chord_line", "with_plain_lyrics", "build_sheet", "tempo")
         assertTrue("records of every kind: $counts", counts.keys == kinds && counts.getValue("build_sheet") > 100)
         misses.assertNone()
     }
@@ -276,6 +279,7 @@ object AutochordsReplay : AreaReplay {
         "text" to text(made.text, want.getValue("text")), "used" to JsonPrimitive(made.used),
         "key" to (made.key?.let(::JsonPrimitive) ?: JsonNull), "shift" to (made.shift?.let(::num) ?: JsonNull),
         "silent" to JsonPrimitive(made.silent), "said" to JsonPrimitive(made.said),
+        "tempo" to (made.tempo?.let(::JsonPrimitive) ?: JsonNull),
     )
 
     // --- vectors/autochords-sheet/relay.jsonl ------------------------------------------------------------------

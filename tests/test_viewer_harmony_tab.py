@@ -413,3 +413,37 @@ def test_the_two_menus_fit_the_rails_head_beside_hide(tmp_path, width):
         on_harmony = [b.js(MENUS_FIT), b.js(scrolls)]
     assert seen[0] == [["Sheet for: Guitar ▾", True], ["Showing: Guitar ▾", True]] and seen[1], seen
     assert on_harmony[0] == [["Sheet for: Guitar ▾", True], ["Showing: Harmony ▾", True]] and on_harmony[1], on_harmony
+
+
+
+# --- the song's tempo -------------------------------------------------------------------------------------------------
+
+# SONG as an auto sheet's head states its tempo: a line alone before its first section (viewer/sheet.py _TEMPO).
+TIMED = SONG.replace("{key: C}\n", "{key: C}\nTempo: 96 bpm\n", 1)
+WORDS = "document.querySelector('#tempo-row .hint-inline').textContent"
+
+
+@in_chromium
+def test_play_starts_at_the_tempo_the_sheet_states_and_says_it_is_the_songs(tmp_path):
+    with viewer(tmp_path, written(tmp_path, SONG, name="Plain")) as b:
+        b.js(FAKE_SOUND)
+        harmony_tab(b)
+        plain = [b.js(HARMONY), b.js(WORDS)]
+        b.js(PLAY)
+        plain.append(b.js("window.asked.bpm"))
+    with viewer(tmp_path, written(tmp_path, TIMED, name="Timed")) as b:
+        b.js(FAKE_SOUND)
+        harmony_tab(b)
+        shown = b.js(HARMONY)
+        said = [b.js(WORDS)]
+        b.js(PLAY)
+        asked = b.js("window.asked.bpm")
+        b.click("#bpm-up")
+        said.append([b.js("document.getElementById('bpm').textContent"), b.js(WORDS)])
+        b.click("#bpm-down")
+        said.append([b.js("document.getElementById('bpm').textContent"), b.js(WORDS)])
+    assert plain[0]["bpm"] == "80" and plain[1:] == ["bpm · 1 chord a bar", 80]  # no tempo stated: as ever
+    assert shown["bpm"] == "96" and asked == 96
+    assert [r["section"] for r in shown["rows"]] == [r["section"] for r in plain[0]["rows"]]  # the line plays nothing
+    assert said == ["bpm · the song's · 1 chord a bar", ["101", "bpm · 1 chord a bar"],
+                    ["96", "bpm · the song's · 1 chord a bar"]]
