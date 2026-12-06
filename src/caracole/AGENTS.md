@@ -274,13 +274,17 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   their names alone (`/api/search`'s `ireal`, those `read: false` after the charts, and its mark last in `looked`,
   both once its index holds a thread read or the sitemaps' threads, search_routes.py `_ireal_read`); a card's site
   mark once it was asked or gave the chart (song_sites.py); its mark `IR`.
-- Its index is the computer's alone: it isn't in `index_transfer.SITES`, so no export, merge or sync carries it, and
-  the phone's tables of it (schema 17) stay empty; a song's chart, its versions and `[ireal]` travel in its unit. A
-  lookup with nothing to ask there (`ireal_fetch.wants_a_chart`, no request, no client, no kv) says and writes nothing
-  of it, so the phone, whose lookup never asks it, answers alike; its search gives no `ireal`, as an empty index's.
-- What it adds to the conformance corpus is kept to a few KB (vectors/web's budget): nothing while its index is empty
-  or a song has nothing to ask there (no fixture's index holds a thread, read or named: the phone's search answers
-  none).
+- Its index crosses as every site's (`index_transfer.SITES`' `ireal`, docs/superpowers/specs/2026-12-06-ireal-pro-on-the-phone.md):
+  `ireal_index` by sitemap, `ireal_threads` and `ireal_charts` a thread page at a time by `read_at` (a partial
+  export's `_TIMED`), kv `ireal:sitemaps`, `ireal:index:complete_at`, `ireal:charts:keys` and `ireal:forums` (each
+  forum's page taken where the file read it later); a thread page a lookup read goes back as other sites' pages do
+  (`PAGES`: `ireal_threads.path`, `ireal_charts.page`). The phone reads neither its sitemaps nor its playlists: the
+  computer's, or the published catalogues'. `newest` leaves it out of an older caracole's file, which holds none of its
+  tables. A song's chart, its versions and `[ireal]` travel in its unit. A lookup with nothing to ask there
+  (`ireal_fetch.wants_a_chart`, no request, no client, no kv) says and writes nothing of it, so the phone, whose
+  lookup doesn't ask it yet, answers alike.
+- Its search's rows (`search_ireal`, `search_ireal_threads`, the answer's `ireal` and its mark) are the phone's too
+  (core.sites.IRealSearch; the search corpus's `sites` and `titles` fixtures hold its index, read in part and whole).
 
 ### harptabs
 
@@ -760,7 +764,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   UG's etag, date, rows and `indexed_at`, its record having no keys; a listing page's etag, date, rows, pages, total
   and `gone`), LaCuerda's artist pages' and search's rows whole (no time), the rows of the tables read a row or a page
   at a time (`_TIMED`: UG's artist pages' tabs and directory, harptabs.com's artist pages, gametabs.net's game pages,
-  each page with all its tabs) read or seen at or after `_bound` (`since` less `SINCE_MARGIN`, an hour, for a read
+  iReal Pro's forum's thread pages, each page with all its tabs or charts) read or seen at or after `_bound` (`since` less `SINCE_MARGIN`, an hour, for a read
   stamped before an export's snapshot and stored after it; and earlier, to the earliest time of their rows, for each
   merge here since that took rows of those tables, kv `index:arrived`, `ARRIVED_KEY`, this side's own: a phone's
   pushed pages, another caracole's, a file's, whose times are another clock's; every row with no `since`: a
@@ -774,6 +778,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   `SINCE_MARGIN`, pages stamped between the stepped-back time and the cut less an hour reach the phone only once read
   again. `read_have`'s count (`HAVE_SITEMAPS`) never refuses a body the route's 1 MiB lets through (a sitemap named
   in 6 bytes at the least), so its 413 is the one size refusal.
+- **Old and new together**: a merge takes the sites it knows of a file's META `sites` and leaves any other's tables
+  alone (the phone's 1.0.1 alike, which the catalogues job says as a site it doesn't read), so a site joins `SITES`
+  with no schema bump; a phone gives a site's pages only to a computer whose `GET /api/sync/indexes` names it
+  (core.sync's `given`), as an older one's `check_pages` refuses a file holding tables it doesn't know.
 - **Merge**: such a file into the database under the lock:
   - refused whole (`TransferError`, status 2) for another schema or other columns, or META `sites` that aren't a
     list of names (the phone's merge alike; `POST /peer/index` then 400, the file unstaged), its words naming a copy caracole
@@ -788,7 +796,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
       read) never read as gone: neither its rows nor its record taken unless the database's record says it holds
       those rows already (`_held`; the phone's Merged.unheld names the others, after which the sync records nothing
       as held);
-    - harptabs.com's artist and gametabs.net's game pages by `read_at`;
+    - harptabs.com's artist, gametabs.net's game and iReal Pro's thread pages by `read_at`; iReal Pro's playlist
+      forums' records (kv `ireal:forums`) each by its `read_at`, never back;
     - UG's artist pages' tabs a row at a time;
     - UG's artist directory (`ug_directory`): a row seen later in a listing (`seen_at`) its listing columns, a page
       read later (`read_at`) its read columns, a listing's round in kv `ug:directory:letters` where it got further

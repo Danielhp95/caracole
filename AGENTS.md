@@ -592,7 +592,7 @@ picks one).
   uploads it to the GitHub release `indexes` of this repo with their `gh` login (nix/publish-indexes.sh, `publish-indexes
   DIR`); the Android app downloads it with one tap (Settings, and a first-start offer when no computer is set) and merges
   it as a sync's index stage does. The public file leaves out the database's path and LaCuerda's search rows
-  (`index_transfer.PUBLIC_OMIT`), and keeps the artist pages read.
+  (`index_transfer.PUBLIC_OMIT`), and keeps the pages read (artist pages, iReal Pro's thread pages since 2026-12).
 - The phone asks GitHub's REST API, never `github.com/…/releases/download/…`, whose path github.com's robots.txt closes:
   `api.github.com/repos/Danielhp95/caracole/releases/tags/indexes` (the files, their states and digests), then the
   chosen asset's address, redirected to `release-assets.githubusercontent.com`, a redirect to any other host refused.

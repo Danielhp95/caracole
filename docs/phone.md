@@ -146,8 +146,9 @@ sync.
 
 ## What stays on the computer
 
-The nightly run, building the site catalogues, hearing the words of a song, PDF files and iReal Pro
-charts. A song you add on the phone without fetching it is picked up by the computer's next
+The nightly run, building the site catalogues, hearing the words of a song, PDF files and keeping an
+iReal Pro chart as a song's sheet (the phone's search lists the charts and threads the catalogues
+hold). A song you add on the phone without fetching it is picked up by the computer's next
 nightly run, after a sync.
 
 | | Computer | Phone |
@@ -161,7 +162,7 @@ nightly run, after a sync.
 | Chords from audio | Optional | From a file you give it (an arm64 phone) |
 | YouTube | Optional | A sheet from a video (an arm64 phone) |
 | Words heard from the audio | Optional | No |
-| iReal Pro charts | Yes | No |
+| iReal Pro charts | Yes | In search; kept as a sheet by the computer |
 | Watch your `Music/` and `_inbox/` folders | Yes | No, share files to the app |
 | Share from another app | No | Yes |
 | Web page for other devices | Yes, `caracole serve` | No |

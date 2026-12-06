@@ -4326,8 +4326,9 @@ moves into the service's with the two commands below.
     caracole index export FILE [--site SITE]...   # the site indexes into a new SQLite file
     caracole index merge FILE [--site SITE]...    # what FILE read more recently, into this database
 
-The sites are `ug`, `lacuerda`, `gtptabs`, `musescore`, `harptabs` and `gametabs`. With no
-`--site`, both commands take every one.
+The sites are `ug`, `lacuerda`, `gtptabs`, `musescore`, `harptabs`, `gametabs` and `ireal`. With no
+`--site`, both commands take every one. A file that names a site this caracole doesn't know is merged
+for the sites it knows; the rest of it is left alone.
 
 `export` copies the sites' indexes and how far each has got, and nothing of your songs. It takes
 no lock, so it runs beside a nightly run. It never writes over a file, so name a new one. On a
@@ -4343,7 +4344,9 @@ and the file lacks stays, and how far an index has got never moves back.
 - New Ultimate Guitar tabs mark their songs to be fetched again, as a refresh does.
 - LaCuerda's artist pages and search answers carry no time, so only those the database lacks come
   in.
-- A gtptabs.com, MuseScore, harptabs.com or gametabs.net sitemap, or a LaCuerda listing page, the
+- iReal Pro's forum's thread pages come by when they were read, with their charts, and its playlist
+  forums' pages likewise.
+- A gtptabs.com, MuseScore, harptabs.com, gametabs.net or iReal Pro sitemap, or a LaCuerda listing page, the
   file only checked again and found unchanged moves its record on, and none of its rows is written
   ("its progress (sitemaps found unchanged)"); a sync's report leaves such a site out.
 - A file that holds only part of an index (the phone's download, `POST /peer/index/newer`) says
@@ -4769,8 +4772,9 @@ wrote it on its last line: "Updated by caracole 0.9.9 · 4 Dec, 10:43."
 ### The phone's reads go to the computer (POST /peer/index)
 
 The pages the phone's lookups read are useful to the computer too: an artist's Ultimate Guitar
-pages, LaCuerda's artist pages and search answers, harptabs.com's artist pages and gametabs.net's
-game pages. At the end of every sync, the phone posts the ones it read since its last push to that
+pages, LaCuerda's artist pages and search answers, harptabs.com's artist pages, gametabs.net's
+game pages and iReal Pro's forum's thread pages (only to a computer that knows that index: an older one
+would refuse the whole file). At the end of every sync, the phone posts the ones it read since its last push to that
 computer (`POST /peer/index`, 64 MiB at most). `caracole serve` stages the file as
 `state_dir/peer/index-<16 hex>.sqlite` and queues its merge, "Index pages from another scribe" in
 the Journal:
