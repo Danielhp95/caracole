@@ -597,6 +597,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   used by nothing on the computer: `ADDED` (the song stage), `NO_PDFS` (the pdf stage, skipped while `SongPages` is
   `NONE`), `PAGES_MADE` (once the phone makes the song's pages), `LIBRARY_PAGE` (the pages stage). The songbooks stage
   says "not on the phone yet" while `SongbookPages` is `NONE`.
+- A lookup that starts from a search row's Fetch, an origin of rows a record (vectors/search-fetch/lookups.jsonl):
+  `SearchFetchReplay` (area `search-fetch`) replays each as get.jsonl's, `SearchFetchRowsTest` (:server) holds the
+  phone's `/api/search` to the rows the record's line came from; iReal Pro's records, the computer's alone, passed over
+  by name (`COMPUTER_ONLY`).
 - `Lookup.run` blocks: a runner calls it inside one `Database.writeBlocking` on the queue's worker, in autocommit, so
   each event, block and kv record commits as it happens; a write inside it throws; a queue that stops stops it at its
   next stage.

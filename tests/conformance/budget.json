@@ -1,5 +1,5 @@
 {
- "vectors_total": 91623000,
+ "vectors_total": 91898000,
  "data_total": 12000000,
  "areas": {
   "autochords": 7300000,
@@ -22,6 +22,7 @@
   "py": 2000000,
   "schema": 300000,
   "search": 6000000,
+  "search-fetch": 275000,
   "sites": 2000000,
   "songbook": 1000000,
   "sync": 2000000,

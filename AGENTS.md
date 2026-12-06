@@ -121,6 +121,8 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
 - **A suggested video's thumbnail**: the served library page shows the thumbnail of a YouTube video it suggests for a
   search from caracole serve (`GET /youtube/thumb/<id>.jpg`, youtube_routes.py: a JPEG of caracole's cache, checked by
   its bytes), which its policy allows with `img-src 'self'` alone; the file on disk has none.
+- **A search row's Fetch** carries what the lookup needs to reach what the row shows; a row whose tabs the lookup can't
+  reach says so (tests/test_conformance_search_fetch.py).
 - **The sheets' design, `PAGES_VERSION`** (viewer/page.py; docs/superpowers/specs/2026-12-04-sheet-design-version.md):
   every page caracole writes says it in its head, `<meta name="caracole-pages" content="N">`, on both sides (the phone
   reads it from the corpus). Bump it by one, by hand, in a change that alters how a sheet's, a version's, a harmonica
