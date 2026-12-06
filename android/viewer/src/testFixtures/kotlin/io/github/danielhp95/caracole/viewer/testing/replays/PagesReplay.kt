@@ -5,6 +5,8 @@ import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.viewer.ViewerAssets
+import io.github.danielhp95.caracole.viewer.autochords.ChordSegment
+import io.github.danielhp95.caracole.viewer.autochords.Heard
 import io.github.danielhp95.caracole.viewer.pages.SheetPage
 import io.github.danielhp95.caracole.viewer.pages.ViewerInputs
 import io.github.danielhp95.caracole.viewer.sheet.Blank
@@ -101,10 +103,17 @@ object PagesReplay : AreaReplay {
                 }
                 S + "line_key" -> misses.expect(record) { strings(a[0]).map(Sung::lineKey) }
                 S + "sung_lines" -> misses.expect(record) { sung(Sung.lines(strings(a[0]), timed(a[1]))) }
+                S + "heard_chords" -> misses.expect(record) {
+                    val segments = a[1].jsonArray.map { s ->
+                        val (start, end, label) = s.jsonArray
+                        ChordSegment(start.jsonPrimitive.double, end.jsonPrimitive.double, label.jsonPrimitive.content)
+                    }
+                    heard(Sung.heardChords(strings(a[0]), segments, a[2].jsonPrimitive.double))
+                }
                 else -> misses.check(false) { "an unknown record: ${record.fn}" }
             }
         }
-        misses.check(counts.size == 12 && (counts["shown_html"] ?: 0) >= 20) { "records of every kind: $counts" }
+        misses.check(counts.size == 13 &&(counts["shown_html"] ?: 0) >= 20) { "records of every kind: $counts" }
     }
 
     /** The page files, pages-1.jsonl on, as many as there are. */
@@ -166,8 +175,14 @@ object PagesReplay : AreaReplay {
             harmonica = kw["harmonica"]?.jsonArray?.map { it.jsonObject } ?: emptyList(),
             pdfTraditional = string("pdf_traditional"), video = kw["video"] as? JsonObject,
             kinds = kw["kinds"] as? JsonObject, timed = kw["timed"]?.let(::timed) ?: emptyList(),
+            heard = kw["heard"]?.let(Heard::of), shift = (kw["shift"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.double,
         )
     }
+
+    /** Sung.heardChords' answer as heard_chords' JSON: `[[ms, c or null], …]`, or null. */
+    private fun heard(chords: List<Pair<Long, Int?>>?): JsonElement = chords?.let {
+        JsonArray(it.map { (ms, c) -> JsonArray(listOf(JsonPrimitive(ms), c?.let(::JsonPrimitive) ?: JsonNull)) })
+    } ?: JsonNull
 
     /** A song's timed lyrics as a record holds them, `[[seconds, text], …]`. */
     private fun timed(e: JsonElement): List<Pair<Double, String>> = e.jsonArray.map { line ->

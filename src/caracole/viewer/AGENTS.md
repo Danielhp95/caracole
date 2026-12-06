@@ -257,6 +257,24 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     edges, so nothing on the line moves and a Chinese line keeps its columns with pinyin; its words and chords 4.5:1
     on it; no transition; none on paper (`@media print`);
   - none without `sung` (no timed lyrics, too few lines met) nor in a songbook, whose data carries no lyrics.
+- **Playing along** (viewer.js, after the line being sung; test_viewer_heard_browser.py, test_viewer_sung.py; the
+  owner's choices of 2026-12-06): an auto sheet's chords as they were heard, the data's `heard` (page.py
+  `build_viewer`'s `heard` and `shift`: sung.py `heard_chords` of merge.py `snap_to_beats`, `[[ms, c or null], …]` on
+  the lyrics' clock, before `sung`), strummed in time with the song while autoscroll runs:
+  - the pill's ♪ (`#pill-along`, after its first button), shown only where the data has them and sound is on
+    (`alongCan`: strum.js, the volume above Off), `aria-pressed` while it is on (`state.along`, kept for the sheet in
+    its record alone), the chord sounding named beside it (`#pill-chord`, `label` of `current`), and the pill's number
+    then the tempo (`drawSpeed`, "bpm" under it), which its − and + set (`setBpm`, Harmony's `state.bpm` too); none on
+    a human sheet's, a version's page or a songbook;
+  - each chord its own beats at the sheet's tempo (`sheetTempo`, else 80), from where the lyrics' clock is
+    (`startAlong`), a strum a beat (strum.js `play`, a chord's own `beats`), begun by the tap that starts the count-in,
+    after its rest; the sound leads: each chord as it begins sets `sungClock` at its time heard, and the clock moves
+    at the tempo played over the tempo heard (`sungClock.rate`, `rateClock`);
+  - whatever pauses or ends the scroll stops it as asked (`stopAlong`: a finger on the page, a card, ❚❚, ×); a sound
+    asked elsewhere (Harmony's ▶, a chord tapped) or the page hidden ends it unasked, which pauses the scroll; ▶
+    resumes it through the count-in; a tap on a timed line's words takes it there;
+  - while it plays the line lit is brought a third of the way down the window, never back up (the frame, in place of
+    `pace()`), and the song's end waits for its last chord (`SUNG_END()`, `run`'s end test).
 - **No page takes a key** (the owner's choice of 2026-11-22, for Vimium: "Remove the keybindings that caracole takes
   entirely", D16 B's pedal map among them; test_viewer_keys.py, test_web_page_search.py's slash test,
   test_web_guitar_browser.py): no viewer page (a sheet, a version's, a songbook, a harmonica tab's), the library page or

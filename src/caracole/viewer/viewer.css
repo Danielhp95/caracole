@@ -642,6 +642,13 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   .pill[data-state="counting"] .ring .arc { animation: drain 3s linear forwards; }
 }
 @keyframes drain { to { stroke-dashoffset: 100; } }
+/* Playing along (an auto sheet's: viewer.js): the pill's ♪, in the accent's colour while it is on, the chord sounding
+   beside it, and its number the tempo then, "bpm" small under it. */
+.pill .along[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
+.pill-chord { min-width: 4ch; padding: 0 4px; text-align: center; font-weight: 700; white-space: nowrap; }
+.pill[data-along] output { line-height: 1; }
+.pill[data-along] output::after { content: "bpm"; display: block; font-size: .6rem; font-weight: 400;
+  color: var(--muted); }
 /* Full screen (viewer.js: html[data-full], a layer): every control marked data-controls (the bar), the header's facts
    and the why go, and the rail of necks with them, so that the song has the screen; a thin handle stays at the
    window's foot, its bar a grip, a thumb's target on a touch screen, and a tap on it brings them back. Printed, a page

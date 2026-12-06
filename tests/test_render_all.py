@@ -762,6 +762,40 @@ def test_an_auto_sheet_remade_over_a_sites_lyrics_lights_its_lines_from_them_not
         20000, 24000, 28000, 32000, 36000]
 
 
+HEARD = {"contract": 1, "duration": 9.0, "chords": [[0.02, 3.98, "C"], [3.98, 6.0, "N"], [6.0, 8.0, "G"]],
+         "beats": [0.5 * n for n in range(17)], "downbeats": [2.0 * n for n in range(5)]}
+
+
+def test_an_auto_sheet_plays_the_chords_heard_on_the_lyrics_clock(conn, cfg, monkeypatch):
+    song = add_song(conn, "Placeholder Band", "Synthetic Song")
+    auto_sheet(conn, cfg, song, raw={"heard": HEARD, "lyrics_shift": 0.5})
+    # as laid out over lyrics shifted half a second to fit the audio: no re-lay over other words
+    monkeypatch.setattr("caracole.autochords.sheet_lyrics.relay_onto_sheets", lambda *a, **k: [])
+    render(conn, cfg)
+    data = viewer_data(viewer_of(cfg, song, "sheet (auto).html"))
+    # snapped to the beats, then less the half second the lyrics were shifted by; C and G as the sheet writes them
+    assert [c[0] for c in data["chords"]] == [0, 7]
+    assert data["heard"] == [[-500, 0], [3500, None], [5500, 1], [7500, None]]
+
+
+@pytest.mark.parametrize("heard", [None, {**HEARD, "contract": 2}, {**HEARD, "chords": "C"}, {**HEARD, "chords": []}],
+                         ids=["none", "another-contract", "unreadable", "nothing-heard"])
+def test_an_auto_sheet_that_keeps_no_readable_hearing_plays_nothing(conn, cfg, heard):
+    song = add_song(conn, "Placeholder Band", "Synthetic Song")
+    auto_sheet(conn, cfg, song, raw={"heard": heard, "lyrics_shift": "x"} if heard is not None else None)
+    stats = render(conn, cfg)
+    assert stats.failed == 0, stats
+    assert "heard" not in viewer_data(viewer_of(cfg, song, "sheet (auto).html"))
+
+
+def test_a_human_sheet_beside_an_auto_one_plays_nothing_and_the_auto_one_plays_along(conn, cfg):
+    song = rendered_song(conn, cfg, content=SUNG_SHEET)
+    auto_sheet(conn, cfg, song, raw={"heard": HEARD})
+    render(conn, cfg, force=True)
+    assert "heard" not in viewer_data(viewer_of(cfg, song))
+    assert viewer_data(viewer_of(cfg, song, "sheet (auto).html"))["heard"][0] == [0, 0]
+
+
 @pytest.mark.parametrize("stored", ["[1, 2]", "lrc of a long minute"], ids=["not-an-object", "a-minute-too-long"])
 def test_lyrics_that_cant_be_read_leave_the_viewer_without_sung_lines(conn, cfg, stored):
     song = rendered_song(conn, cfg, content=SUNG_SHEET)

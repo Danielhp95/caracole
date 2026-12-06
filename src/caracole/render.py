@@ -161,6 +161,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -175,7 +176,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import parse_qsl, quote, unquote
 
 from caracole import pages_design, progressions
@@ -241,6 +242,9 @@ from caracole.viewer.version import (
     version_query,
 )
 from caracole.youtube_urls import VIDEO_ID, watch_url
+
+if TYPE_CHECKING:
+    from caracole.autochords.sheet import Heard
 
 log = logging.getLogger(__name__)
 
@@ -847,7 +851,8 @@ def _render_song(
                                   harmonica=tuple({**h, "harp": harps[h["name"]]} if h["name"] in harps else h
                                                   for h in harmonica),
                                   video=video, viewer_text=_sheet_cho(song, sheet, credit=False) if video else None,
-                                  timed=timed if sheet.timed is None else sheet.timed)
+                                  timed=timed if sheet.timed is None else sheet.timed,
+                                  heard=sheet.heard, shift=sheet.shift)
         done.extend([twin, own] if twin is not None else [own])  # the sheet's own last: done[-1] below
         if done[-1].outcome == "rendered":
             _say_if_keyless(overrides, song, text, mine[0], Path(kept.name).stem + ".pdf")
@@ -1681,6 +1686,8 @@ def _render_sheet(
     video: Mapping[str, Any] | None = None,
     viewer_text: str | None = None,
     timed: tuple[tuple[float, str], ...] = (),
+    heard: Heard | None = None,
+    shift: float = 0.0,
 ) -> tuple[_Done, _Done | None]:
     """Write one sheet's .cho, ``text`` (``_sheet_cho``), render its PDF in ``version`` unless kv ``state_key``
     says it is up to date, and, for a sheet whose words are Chinese, its PDF in Traditional characters beside it
@@ -1695,7 +1702,8 @@ def _render_sheet(
     song's Guitar Pro files its viewer links; ``harmonica``, its harmonica tabs, which its viewer names; ``video``, the
     YouTube video an auto sheet's audio came from (``_video_data``), which its viewer draws, made from ``viewer_text``
     (the .cho without the credit's line that names it) in place of ``text``; ``timed``, the song's timed lyrics
-    (``_timed_lyrics``), which its viewer matches to its lines.
+    (``_timed_lyrics``), which its viewer matches to its lines; ``heard`` and ``shift``, an auto sheet's hearing and
+    its lyrics' shift, which its viewer plays along with the song.
 
     The PDF, the viewer and the record of the .cho are made from the text written, never read
     back: a synced device may write there a moment later."""
@@ -1713,7 +1721,7 @@ def _render_sheet(
         page = folder / f"{stem}.html"
         data = _write_viewer(conn, song, viewer_text or text, page, pdf, key=key, transpose=version.t, start=start,
                              export=export, versions=versions, kinds=kinds, guitar=guitar, harmonica=harmonica,
-                             twin=twin, video=video, timed=timed)
+                             twin=twin, video=video, timed=timed, heard=heard, shift=shift)
         if data is not None:
             _note_written(conn, song.id, page.name, data)
         return data is not None
@@ -1884,7 +1892,8 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
                   versions: dict[str, Any] | None = None, kinds: Mapping[str, Any] | None = None,
                   guitar: tuple[str, ...] = (), harmonica: tuple[Mapping[str, Any], ...] = (),
                   twin: Path | None = None, video: Mapping[str, Any] | None = None,
-                  timed: tuple[tuple[float, str], ...] = ()) -> bytes | None:
+                  timed: tuple[tuple[float, str], ...] = (), heard: Heard | None = None,
+                  shift: float = 0.0) -> bytes | None:
     """Write the sheet's viewer (``viewer.build_viewer``) beside its PDF, linking the PDF when
     there is one (a version page has none: ``pdf`` None), and return the page's bytes. It starts where the
     PDF is: at ``transpose``, in the song's own version (``start``) when it has one, and takes the sheet's
@@ -1894,7 +1903,10 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
     its harmonica tabs (``inbox.harmonica_files``); ``twin``, the sheet's PDF in Traditional characters, which the
     PDF's link opens while the viewer shows them, when it is there;
     ``video``, the YouTube video an auto sheet's audio came from, which it draws under its notice; ``timed``, the
-    song's timed lyrics (``_timed_lyrics``), which it matches to its lines, lighting the one being sung.
+    song's timed lyrics (``_timed_lyrics``), which it matches to its lines, lighting the one being sung; ``heard``,
+    what was heard in an auto sheet's audio, and ``shift``, its lyrics' shift, which it plays the chords along with the
+    song by (``build_viewer``'s). Neither is in the inputs a page is held by (``_inputs``): what was heard is what the
+    sheet's text was laid out from, which changes with it.
     A viewer that hasn't changed isn't written again, nor, while the library's pages are in an older design than
     this caracole draws (``pages_design.pending``), one built from what it was built from before (``_held``).
 
@@ -1911,7 +1923,8 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
     try:
         html = build_viewer(text, key=key[0], key_source=key[1], transpose=transpose, start=start, pdf=linked,
                             export=export, versions=versions, guitar=guitar, harmonica=harmonica,
-                            pdf_traditional=traditional, video=video, kinds=kinds, timed=timed)
+                            pdf_traditional=traditional, video=video, kinds=kinds, timed=timed, heard=heard,
+                            shift=shift)
     except Exception:  # a sheet the viewer can't read must never cost the PDFs
         log.warning("no viewer for %s: cannot build %s", song.display, page.name, exc_info=True)
         return None
@@ -2085,7 +2098,9 @@ class _Video:
 class _Sheet:
     """What a song's ChordPro file is made from: an auto sheet's ``credit`` too, the line on where its audio came
     from, and the ``video`` it came from, if any (``_auto_sheet``); ``timed``, the lines of the transcript it was
-    made over, if any, which it lights by in place of the song's timed lyrics."""
+    made over, if any, which it lights by in place of the song's timed lyrics; ``heard``, what was heard in its audio,
+    and ``shift``, the seconds its timed lyrics were shifted by, which its viewer plays its chords along with the
+    song by."""
 
     markup: str
     key: str | None = None
@@ -2094,6 +2109,8 @@ class _Sheet:
     credit: str | None = None
     video: _Video | None = None
     timed: tuple[tuple[float, str], ...] | None = None  # over a transcript: its timed lines, in place of the song's
+    heard: Heard | None = None  # an auto sheet's: what was heard, which its viewer plays along with the song
+    shift: float = 0.0  # and the seconds its timed lyrics were shifted by to fit the audio (raw["lyrics_shift"])
 
 
 def _read_text(path: Path) -> str:
@@ -2144,7 +2161,11 @@ def _auto_sheet(conn: sqlite3.Connection, library_dir: Path, kept: KeptFile) -> 
     """An auto-chords sheet without its two header lines, which to_chordpro writes as directives, nor the line after
     them that says where its audio came from, if any (``merge.build_sheet``'s ``source``), which is its ``credit``
     (``_sheet_cho`` writes it first). Its ``video``, the YouTube video its version names (autochords/run.py), makes
-    the credit as autochords writes one now (``merge.youtube_credit``): an older sheet's gave the video's address."""
+    the credit as autochords writes one now (``merge.youtube_credit``): an older sheet's gave the video's address.
+    What was heard in its audio (``sheet.heard_of``: none where its raw keeps none it can read) and its lyrics' shift
+    (``_shift_of``) go to its viewer, which plays the chords along with the song."""
+    from caracole.autochords.sheet import heard_of
+
     lines = _read_text(library_dir / kept.path).splitlines()
     credit = None
     if lines and lines[0].strip() == AUTO_MARKER:
@@ -2155,7 +2176,22 @@ def _auto_sheet(conn: sqlite3.Connection, library_dir: Path, kept: KeptFile) -> 
     video = _video_of(raw)
     if video is not None and credit is not None:
         credit = youtube_credit(video.title, video.channel, video.id)
-    return _Sheet("\n".join(lines), auto=True, credit=credit, video=video, timed=_transcript_timed(raw))
+    return _Sheet("\n".join(lines), auto=True, credit=credit, video=video, timed=_transcript_timed(raw),
+                  heard=heard_of(raw), shift=_shift_of(raw))
+
+
+def _shift_of(raw: Mapping[str, Any]) -> float:
+    """The seconds an auto sheet's timed lyrics were shifted by to fit its audio (``raw["lyrics_shift"]``), which
+    its viewer takes off the times heard to play them on the lyrics' clock; 0 for none, or one that isn't a number
+    (a bool, a text, an infinity)."""
+    value = raw.get("lyrics_shift")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0.0
+    try:
+        found = float(value)
+    except OverflowError:
+        return 0.0
+    return found if math.isfinite(found) else 0.0
 
 
 def _transcript_timed(raw: Mapping[str, Any]) -> tuple[tuple[float, str], ...] | None:

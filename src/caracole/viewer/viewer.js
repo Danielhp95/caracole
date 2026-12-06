@@ -64,7 +64,7 @@
   // page, as the rail of necks is.
   const state = { t: Number(data.transpose) || 0, mode: null, alt: {}, at: {}, capo: null, fs: FS.start, shapes: null,
     speed: SPEED.start, nm: null, roles: true, kn: "scale", bpm: sheetTempo === null ? BPM.start : sheetTempo, vol: VOL, necks: true, py: false,
-    trad: false, inst: "guitar" };
+    trad: false, inst: "guitar", along: false };
   // Where its settings are kept: the page's name, or the one a songbook gives its song (book.js songStore).
   const store = typeof data.store === "string" && data.store ? data.store : "caracole-viewer:" + location.pathname;
   // Chords chosen instead of others are kept for the sheet's chords by index: they only hold
@@ -150,6 +150,7 @@
       if (sizeOf(saved.fs) !== null) state.fs = sizeOf(saved.fs);
       if (speedOf(saved.speed) !== null) state.speed = speedOf(saved.speed);
       if (volOf(saved.vol) !== null) state.vol = volOf(saved.vol);
+      if (saved.along === true) state.along = true;  // the pill's ♪, on this sheet
       if (typeof saved.shapes === "boolean") state.shapes = saved.shapes;  // an old record's `strip` says nothing
     }
   } catch (err) { /* no storage: the page still works */ }
@@ -2875,19 +2876,22 @@
     if (synth && typeof synth.stop === "function") synth.stop();
     drawPlaying();
   }
+  // What chord i sounds as, for strum.js's play: the shape the sheet shows it with now, at the capo, on the
+  // instrument played (its notes, on one that plays them one by one).
+  const soundOf = (i) => {
+    const c = String(i);
+    if (partsOf()) return { position: notesBy(c, current(c)), capo: 0, voice: inst().voice };
+    const shapes = shapesOf(current(c), shift());
+    const at = Math.min(state.at[c] || 0, shapes.list.length - 1);
+    return { position: shapes.list.length ? shapes.list[at] : null, capo: capoNow(), tuning: inst().tuning,
+      voice: inst().voice };
+  };
   const playSection = (n, repeats, chords) => {
     const again = Boolean(playing) && playing.n === n;
     stopPlaying();
     const synth = state.vol > 0 ? synthesis() : null;
     if (again || !synth) return;
-    const cycle = chords.map((i) => {
-      const c = String(i);
-      if (partsOf()) return { position: notesBy(c, current(c)), capo: 0, voice: inst().voice };
-      const shapes = shapesOf(current(c), shift());
-      const at = Math.min(state.at[c] || 0, shapes.list.length - 1);
-      return { position: shapes.list.length ? shapes.list[at] : null, capo: capoNow(), tuning: inst().tuning,
-        voice: inst().voice };
-    });
+    const cycle = chords.map(soundOf);
     const all = [];
     for (let r = 0; r < repeats; r++) all.push(...cycle);
     const me = { n, at: -1, handle: null, sounds: soundsNow() };
@@ -3008,6 +3012,7 @@
     const words = row && row.querySelector(".hint-inline");
     if (words) words.textContent = tempoWords();
     if (playing && playing.handle && typeof playing.handle.tempo === "function") playing.handle.tempo(state.bpm);
+    alongTempo();  // the song played along, and its clock
     save();
   };
   // --- the version line and its list (kinds.js) --------------------------------------------------
@@ -3128,8 +3133,11 @@
       ? String(Math.max(1, Math.ceil((scroll.ends - performance.now()) / 1000))) : "";
     if (said !== undefined) $("scroll-status").textContent = said;
   };
+  // The pill's number: the scroll's speed, or with ♪ on the tempo the chords are played at (its − and + set it);
+  // and its ♪, shown where the song can be played along, pressed while it is on.
   const drawSpeed = () => {
-    $("pill-speed").textContent = String(state.speed);
+    $("pill-speed").textContent = String(alongOn() ? state.bpm : state.speed);
+    drawAlong();
   };
   const setSpeed = (n) => {
     state.speed = Math.max(SPEED.min, Math.min(SPEED.max, n));
@@ -3158,12 +3166,14 @@
     .sort((a, b) => a[0] - b[0]);
   const timeOf = new Map();  // each line lit, its first time
   for (const [ms, n] of SUNG) if (n !== null && !timeOf.has(songLines[n])) timeOf.set(songLines[n], ms);
-  const sungClock = { at: 0, since: null, started: false };
+  // Its rate: 1, or while the song is played along (below) the tempo played over the tempo heard, so that the line lit
+  // keeps with the chords heard.
+  const sungClock = { at: 0, since: null, started: false, rate: 1 };
   // The clock stands where the song is (a pause, a count-in again, the page hidden), or goes on from there: never
   // while the page is hidden, which draws no frames, so the song scrolls no further and the light keeps with it.
   const standClock = () => {
     if (sungClock.since === null) return;
-    sungClock.at += performance.now() - sungClock.since;
+    sungClock.at += (performance.now() - sungClock.since) * sungClock.rate;
     sungClock.since = null;
   };
   const goClock = () => {
@@ -3176,11 +3186,20 @@
     else if (sungClock.since === null) goClock();
   });
   let lit = null;
-  const clockNow = () => sungClock.at + (sungClock.since === null ? 0 : performance.now() - sungClock.since);
+  const clockNow = () => sungClock.at
+    + (sungClock.since === null ? 0 : (performance.now() - sungClock.since) * sungClock.rate);
+  // On from where it is at another rate.
+  const rateClock = (rate) => {
+    if (sungClock.since !== null) {
+      sungClock.at = clockNow();
+      sungClock.since = performance.now();
+    }
+    sungClock.rate = rate;
+  };
   // When the lyrics are over, on their clock: the last timed line's time where the sheet sings it nowhere (LRCLIB's
   // empty stamp at the lyrics' end, which marks the song's end), else the last timed line's and a grace after it, the
   // median gap between timed lines, 3 s at least, for that line to be sung; 0 for a song with no timed lyrics.
-  const SUNG_END = (() => {
+  const SUNG_END_LYRICS = (() => {
     if (!SUNG.length) return 0;
     const [last, n] = SUNG[SUNG.length - 1];
     if (n === null) return last;
@@ -3189,6 +3208,8 @@
     const median = !gaps.length ? 0 : gaps.length % 2 ? gaps[half] : (gaps[half - 1] + gaps[half]) / 2;
     return last + Math.max(3000, median);
   })();
+  // And while the chords are played along, once the last of them is over too.
+  const SUNG_END = () => (along.me ? Math.max(SUNG_END_LYRICS, HEARD_END) : SUNG_END_LYRICS);
   const lightSung = () => {
     let line = null;
     if (scroll.state !== "off" && sungClock.started) {
@@ -3209,18 +3230,133 @@
     sungClock.at = timeOf.get(line);
     sungClock.started = true;
     if (sungClock.since !== null) sungClock.since = performance.now();  // still scrolling: on from there
+    if (along.me) startAlong(0);  // and the chords played along, from there
     lightSung();
+  });
+
+  // --- playing along: an auto sheet's chords, as they were heard, strummed in time with the song ------------------
+  // data.heard (page.py, sung.py heard_chords: an auto sheet's alone): for each chord heard, in time order, [ms, c],
+  // its start on the lyrics' clock and its index in data.chords (null for a rest: none heard, or one the sheet doesn't
+  // write), the last one the end of the last chord. The pill's ♪ (#pill-along), there only where the page has them
+  // and sound is on (strum.js, the volume above Off), turns it on and off (state.along, kept for the sheet); on, the
+  // chords sound from where the lyrics' clock is while the scroll runs, each as long as it was heard, strummed a beat
+  // at a time (strum.js play, each chord its own beats), the pill naming the one sounding: begun with the count-in
+  // (its rest first, so that a tap starts the sound), stopped by whatever pauses or ends the scroll (a finger on the
+  // page, a card, ❚❚, ×), and by a sound asked elsewhere or the page hidden, which pause it. No recording plays: the
+  // chords alone, at the song's tempo heard (the sheet's, sheetTempo), at another one the pill's − and + set while ♪
+  // is on (state.bpm, Harmony's too), the clock moving as much faster (sungClock.rate). The sound leads: each chord as
+  // it begins sets the clock at its time heard. While it plays, the line lit is brought a third of the way down the
+  // window, never back up (frame); the song's end waits for the last chord (SUNG_END's, run's).
+  const HEARD = (Array.isArray(data.heard) ? data.heard : [])
+    .filter((e) => Array.isArray(e) && Number.isFinite(e[0])
+      && (e[1] === null || (Number.isInteger(e[1]) && e[1] >= 0 && e[1] < count)))
+    .sort((a, b) => a[0] - b[0]);
+  const HEARD_END = HEARD.length ? HEARD[HEARD.length - 1][0] : 0;
+  const HEARD_TEMPO = sheetTempo === null ? BPM.start : sheetTempo;  // the song's tempo heard, its beat's length
+  const along = { me: null };  // what plays along: {handle, at, chords}, null while nothing does
+  const alongCan = () => HEARD.length >= 2 && Boolean(synthesis()) && state.vol > 0;
+  function alongOn() {
+    return state.along && alongCan();
+  }
+  function drawAlong() {
+    const button = $("pill-along"), on = alongOn();
+    button.hidden = !alongCan();
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    pill.toggleAttribute("data-along", on);
+    const name = $("pill-chord");
+    name.hidden = !along.me;
+    if (!along.me) name.textContent = "";
+  }
+  // Stopped as asked: its end heard as nobody's (onEnd below), the clock back at the song's own rate.
+  const stopAlong = () => {
+    const me = along.me;
+    along.me = null;
+    if (me && me.handle) {
+      try {
+        me.handle.stop();
+      } catch (err) { /* already over */ }
+    }
+    rateClock(1);
+    drawAlong();
+  };
+  // Played from where the lyrics' clock is, after ``wait`` seconds of rest (the count-in's): from a tap, which lets it
+  // sound (strum.js). Where it can't start (no tap to wake the sound), ♪ goes off.
+  function startAlong(wait) {
+    stopAlong();
+    if (!alongOn() || scroll.state === "off" || scroll.state === "paused") return;
+    const synth = synthesis();
+    const from = clockNow(), beat = 60000 / HEARD_TEMPO;
+    const list = [], at = [], chords = [];
+    const add = (sound, c, start, beats) => {
+      list.push(Object.assign(sound, { beats }));
+      at.push(start);
+      chords.push(c);
+    };
+    if (wait > 0) add({ position: null }, null, from, (wait * state.bpm) / 60);
+    let begun = false;
+    for (let k = 0; k + 1 < HEARD.length; k++) {
+      const [ms, c] = HEARD[k], end = HEARD[k + 1][0];
+      if (end <= from) continue;
+      if (ms > from && !begun) add({ position: null }, null, from, (ms - from) / beat);  // before it: a rest
+      begun = true;
+      const start = Math.max(ms, from);
+      add(c === null ? { position: null } : soundOf(c), c, start, (end - start) / beat);
+    }
+    if (!list.length || !synth) return;
+    const me = { handle: null, at, chords };
+    along.me = me;
+    me.handle = synth.play(list, { bpm: state.bpm, beats: 4, every: 1,
+      onChord: (i) => {
+        if (along.me !== me) return;
+        sungClock.at = at[i];  // the sound leads: the clock at the chord's time heard
+        if (sungClock.since !== null) sungClock.since = performance.now();
+        const c = chords[i];
+        $("pill-chord").textContent = c === null ? "" : label(String(c), current(String(c)));
+        lightSung();
+      },
+      onEnd: (done) => {
+        if (along.me !== me) return;  // stopped as asked
+        along.me = null;
+        rateClock(1);
+        drawAlong();
+        if (!done) pauseScroll();  // another sound asked, the page hidden: the song stops with it
+      } });
+    if (!me.handle || me.handle.playing === false) {
+      along.me = null;
+      state.along = false;
+      drawSpeed();
+      return;
+    }
+    rateClock(state.bpm / HEARD_TEMPO);
+    drawAlong();
+  }
+  // A new tempo (setBpm): the chords from their next strum on, the clock at once.
+  function alongTempo() {
+    if (!along.me) return;
+    if (along.me.handle && typeof along.me.handle.tempo === "function") along.me.handle.tempo(state.bpm);
+    rateClock(state.bpm / HEARD_TEMPO);
+  }
+  $("pill-along").addEventListener("click", () => {
+    state.along = !state.along;
+    save();
+    if (!state.along) stopAlong();
+    else if (scroll.state === "running") startAlong(0);
+    else if (scroll.state === "counting") startAlong(Math.max(0, scroll.ends - performance.now()) / 1000);
+    drawSpeed();
+    $("scroll-status").textContent = alongOn() ? "Playing along at " + state.bpm + " bpm" : "Not playing along";
   });
 
   const countdown = () => {
     clearTimeout(scroll.timer);
     standClock();  // pressed again while it runs: the clock stands through the count-in, then goes on
+    stopAlong();
     scroll.state = "counting";
     scroll.ends = performance.now() + COUNTDOWN;
+    startAlong(COUNTDOWN / 1000);  // the chords played along, after the count-in's rest: begun by this tap
     const tick = () => {
       const left = scroll.ends - performance.now();
       if (left <= 0) {
-        run();
+        run(true);
         return;
       }
       showScroll();
@@ -3247,13 +3383,16 @@
   // Each frame scrolls to a whole pixel counted from where it began, Math.round(from + travelled),
   // never a pixel on from where the page is: a browser that rounds a scroll to its device pixels
   // (WebKit at a zoom other than 100 %, bug 281786) would lose every such step and stall.
-  const run = () => {
+  // ``counted``: the count-in over, the chords begun with it playing on; else (▶ pressed while it counts in) begun
+  // again from here.
+  const run = (counted) => {
     clearTimeout(scroll.timer);
     scroll.state = "running";
     scroll.from = scroll.at = window.scrollY;
     scroll.travelled = 0;
     scroll.last = 0;
     goClock();  // the lyrics' clock goes on, from where it stood
+    if (!(counted === true && along.me)) startAlong(0);
     const loop = ++scroll.loop;
     const frame = (now) => {
       if (scroll.state !== "running" || loop !== scroll.loop) return;
@@ -3265,7 +3404,13 @@
       }
       if (scroll.last) {
         // A frame long in coming (a tab in the background) moves no further than a quarter second.
-        scroll.travelled += (Math.min(now - scroll.last, 250) / 1000) * pace();
+        const dt = Math.min(now - scroll.last, 250);
+        if (along.me && lit) {
+          // played along: the line lit brought a third of the way down the window, never back up
+          const gap = window.scrollY + lit.getBoundingClientRect().top - window.innerHeight / 3
+            - (scroll.from + scroll.travelled);
+          if (gap > 0) scroll.travelled += gap * Math.min(1, dt / 600);
+        } else scroll.travelled += (dt / 1000) * pace();
         let y = Math.round(scroll.from + scroll.travelled);
         const most = columnsEnd();
         if (y > most) {  // held there: on from it at once should the columns go (a window made narrower)
@@ -3276,9 +3421,9 @@
           window.scrollTo(0, y);
           scroll.at = window.scrollY;
         }
-        const end = most === Infinity
-          ? window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-          : y >= most && clockNow() >= SUNG_END;  // in columns, at the cap once the lyrics are over
+        const end = most === Infinity  // at the page's end, once the chords played along are over
+          ? window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && !along.me
+          : y >= most && clockNow() >= SUNG_END();  // in columns, at the cap once the lyrics are over
         if (end) {
           pauseScroll("Paused · end of song");
           return;
@@ -3295,6 +3440,7 @@
     if (!moving()) return;
     clearTimeout(scroll.timer);
     standClock();
+    stopAlong();
     scroll.state = "paused";
     showScroll(said || "Paused");
     awake();
@@ -3303,6 +3449,7 @@
   const endScroll = () => {
     const mine = pill.contains(document.activeElement);
     clearTimeout(scroll.timer);
+    stopAlong();
     scroll.state = "off";
     sungClock.at = 0;  // back at the song's start
     sungClock.since = null;
@@ -3337,7 +3484,11 @@
   });
   $("pill-end").addEventListener("click", endScroll);
   for (const b of document.querySelectorAll("[data-speed]")) {
-    b.addEventListener("click", () => setSpeed(state.speed + Number(b.dataset.speed)));
+    b.addEventListener("click", () => {
+      if (alongOn()) setBpm(state.bpm + Number(b.dataset.speed) * BPM.step);  // the chords played along
+      else setSpeed(state.speed + Number(b.dataset.speed));
+      if (alongOn()) drawSpeed();
+    });
   }
   window.addEventListener("touchstart", (e) => {
     if (!(e.target instanceof Element && e.target.closest("#pill"))) pauseScroll();

@@ -6,6 +6,8 @@ import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.web.DownloadNames
 import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.viewer.ViewerAssets
+import io.github.danielhp95.caracole.viewer.autochords.AutoSheet
+import io.github.danielhp95.caracole.viewer.autochords.Heard
 import io.github.danielhp95.caracole.viewer.chinese.Hanzi
 import io.github.danielhp95.caracole.viewer.chinese.ViewerPinyin
 import io.github.danielhp95.caracole.viewer.pages.internal.PageConstants
@@ -27,13 +29,16 @@ import java.math.BigInteger
 
 /** page.build_viewer's arguments, in its order. [kinds] is render._kinds_data's: what else the song keeps to play
  * from, which the data holds right after its `versions`; [timed] render._timed_lyrics': the song's timed lyrics,
- * Lyrics.syncedLines' `(seconds, text)`, which the page matches to its lines (Sung, the data's `sung`). */
+ * Lyrics.syncedLines' `(seconds, text)`, which the page matches to its lines (Sung, the data's `sung`); [heard] what
+ * was heard in an auto sheet's audio and [shift] its lyrics' shift (`raw["lyrics_shift"]`, null for none), whose
+ * chords the page plays along with the song (Sung.heardChords, the data's `heard`). */
 data class ViewerInputs(val cho: String, val key: String? = null, val keySource: String? = null, val transpose: Int = 0,
                         val start: String? = null, val pdf: String? = null, val export: Boolean = true,
                         val versions: JsonObject? = null, val guitar: List<String> = emptyList(),
                         val harmonica: List<JsonObject> = emptyList(), val pdfTraditional: String? = null,
                         val video: JsonObject? = null, val kinds: JsonObject? = null,
-                        val timed: List<Pair<Double, String>> = emptyList())
+                        val timed: List<Pair<Double, String>> = emptyList(), val heard: Heard? = null,
+                        val shift: Double? = null)
 
 /** page._read_song: a sheet as its page shows it: the sheet read, the key of its shapes and where it came from in
  * words, and the data its block gives the script, which a caller may change before the page is written (book.py
@@ -78,6 +83,14 @@ object SheetPage {
             data["guitar"] = JsonArray(i.guitar.map(::JsonPrimitive))
             val clean = Normalize.cleanTitle(sheet.title)
             data["guitarDownload"] = JsonArray(i.guitar.map { JsonPrimitive(DownloadNames.downloadName(sheet.artist, clean, it)) })
+        }
+        if (i.heard != null) {
+            // an auto sheet's chords heard, snapped to the beats, on the lyrics' clock: each one's time and its chord
+            Sung.heardChords(sheet.chords, AutoSheet.snapToBeats(i.heard.chords, i.heard.beats), i.shift ?: 0.0)?.let {
+                data["heard"] = JsonArray(it.map { (ms, c) ->
+                    JsonArray(listOf(JsonPrimitive(ms), c?.let(::JsonPrimitive) ?: JsonNull))
+                })
+            }
         }
         if (i.timed.isNotEmpty()) {
             // the last member: each timed line's time in ms and the drawn line it is sung on, or null

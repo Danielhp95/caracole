@@ -1460,11 +1460,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     their match to the lines it draws (`SheetView.drawnLines`) last in its data, `sung`, `[ms, n or null]` each:
     `viewer.sung.Sung` is sung.py's (`lineKey`: Normalize.romanize then `nameWords`; `lines`: the longest monotone
     match by Fuzz.ratio, a time PyFormat.roundHalfEven's), its numbers page.json's `sung` (`PageConstants.SUNG_*`).
+  - And an auto sheet's `heard` (`ViewerInputs.heard`, a `Heard`, and `.shift`, its lyrics' shift), before `sung`:
+    `Sung.heardChords` of `AutoSheet.snapToBeats`, sung.py's `heard_chords` (each chord's start on the lyrics' clock
+    and its index among the sheet's chords as written), which the page's ♪ plays along with the song; SongPass's
+    auto sheet gives them from its version's raw (`Sources.heardOf`, `Sources.shiftOf`: sheet.heard_of and
+    render._shift_of).
   - Its HTML and constants are page.py's, data/caracole/viewer/page.json, which tests/test_conformance_viewer_pages.py
     writes from the module (`_CONTROLS`, `_SHEET_CONTROLS`, `_VERSIONS`…, chords-db's notice, `_META_POLICY` run over
     a page's bytes read as Latin-1); its icon page/icon.json's; `build_version` is Python's alone.
   - `PagesReplay` (area `pages`): vectors/viewer/pages_parts.jsonl (the frame, function by function, and sung.py's
-    `line_key` and `sung_lines`, SungTest its cases by hand), pages-1.jsonl to pages-6.jsonl (every corpus sheet's
+    `line_key`, `sung_lines` and `heard_chords`, SungTest its cases by hand), pages-1.jsonl to pages-6.jsonl (every corpus sheet's
     page with every option, as digests: the page, its body, each data member, its names) and page_whole.json (a small
     page whole, the files it inlines by name).
   - A page record is the generator's `page_out` and `PagesReplay.out`: `sha256` and `size` of the whole page, `body`
