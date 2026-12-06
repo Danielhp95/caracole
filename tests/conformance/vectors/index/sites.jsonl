@@ -5,3 +5,4 @@
 {"args":["musescore"],"fn":"caracole.index_transfer.SITES","out":{"kv":["musescore:sitemaps","musescore:index:complete_at"],"name":"musescore","tables":["musescore_index"],"title":"MuseScore"}}
 {"args":["harptabs"],"fn":"caracole.index_transfer.SITES","out":{"kv":["harptabs:sitemaps","harptabs:index:complete_at","harptabs:index:keys","harptabs:artists:keys"],"name":"harptabs","tables":["harptabs_index","harptabs_artists","harptabs_artist_tabs"],"title":"harptabs.com"}}
 {"args":["gametabs"],"fn":"caracole.index_transfer.SITES","out":{"kv":["gametabs:sitemaps","gametabs:index:complete_at","gametabs:games:keys"],"name":"gametabs","tables":["gametabs_index","gametabs_games","gametabs_game_tabs"],"title":"gametabs.net"}}
+{"args":["ireal"],"fn":"caracole.index_transfer.SITES","out":{"kv":["ireal:sitemaps","ireal:index:complete_at","ireal:charts:keys","ireal:forums"],"name":"ireal","tables":["ireal_index","ireal_threads","ireal_charts"],"title":"iReal Pro's forum"}}

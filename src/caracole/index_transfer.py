@@ -134,6 +134,8 @@ def _sites() -> dict[str, Site]:
         gtptabs_fetch,
         harptabs_fetch,
         harptabs_index,
+        ireal_fetch,
+        ireal_index,
         lacuerda_index,
         musescore_fetch,
     )
@@ -155,6 +157,8 @@ def _sites() -> dict[str, Site]:
              (*sitemaps(harptabs_fetch.SITE), harptabs_fetch.KEYS_KEY, harptabs_index.KEYS_KEY)),
         Site("gametabs", "gametabs.net", ("gametabs_index", "gametabs_games", "gametabs_game_tabs"),
              (*sitemaps(gametabs_fetch.SITE), gametabs_index.KEYS_KEY)),
+        Site("ireal", "iReal Pro's forum", ("ireal_index", "ireal_threads", "ireal_charts"),
+             (*sitemaps(ireal_fetch.SITE), ireal_index.KEYS_KEY, ireal_index.FORUMS_KEY)),
     )}
 
 
@@ -171,7 +175,7 @@ class Pages:
 
 
 def _pages() -> dict[str, Pages]:
-    from caracole import gametabs_index, harptabs_index, lacuerda_index
+    from caracole import gametabs_index, harptabs_index, ireal_index, lacuerda_index
     from caracole.ug import artist_tabs
 
     return {
@@ -180,6 +184,7 @@ def _pages() -> dict[str, Pages]:
         "harptabs": Pages((("harptabs_artists", "path"), ("harptabs_artist_tabs", "artist")),
                           (harptabs_index.KEYS_KEY,)),
         "gametabs": Pages((("gametabs_games", "path"), ("gametabs_game_tabs", "page")), (gametabs_index.KEYS_KEY,)),
+        "ireal": Pages((("ireal_threads", "path"), ("ireal_charts", "page")), (ireal_index.KEYS_KEY,)),
     }
 
 
@@ -208,7 +213,7 @@ _SAME_LISTING = ("etag", "last_modified", "rows", "pages", "total", "gone")
 
 
 def _sitemapped() -> dict[str, Sitemapped]:
-    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, lacuerda_index, musescore_fetch
+    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, ireal_fetch, lacuerda_index, musescore_fetch
     from caracole.ug import index as ug
 
     def site_index(site: Any) -> Sitemapped:
@@ -217,7 +222,8 @@ def _sitemapped() -> dict[str, Sitemapped]:
     return {"ug": Sitemapped(ug.SITEMAPS_KEY, "ug_index", "sitemap", _SAME_UG),
             "lacuerda": Sitemapped(lacuerda_index.PAGES_KEY, "lacuerda_index", "page", _SAME_LISTING),
             "gtptabs": site_index(gtptabs_fetch.SITE), "musescore": site_index(musescore_fetch.SITE),
-            "harptabs": site_index(harptabs_fetch.SITE), "gametabs": site_index(gametabs_fetch.SITE)}
+            "harptabs": site_index(harptabs_fetch.SITE), "gametabs": site_index(gametabs_fetch.SITE),
+            "ireal": site_index(ireal_fetch.SITE)}
 
 
 SITEMAPPED: dict[str, Sitemapped] = _sitemapped()
@@ -239,17 +245,22 @@ _TIMED: dict[str, dict[str, str]] = {
     "gametabs": {"gametabs_games": "typeof(read_at) != 'text' OR read_at >= :b",
                  "gametabs_game_tabs": "page IN (SELECT path FROM main.gametabs_games WHERE "
                                        "typeof(read_at) != 'text' OR read_at >= :b)"},
+    "ireal": {"ireal_threads": "typeof(read_at) != 'text' OR read_at >= :b",
+              "ireal_charts": "page IN (SELECT path FROM main.ireal_threads WHERE "
+                              "typeof(read_at) != 'text' OR read_at >= :b)"},
 }
 _TIMES: dict[str, tuple[tuple[str, str], ...]] = {
     "ug": (("ug_artist_tabs", "read_at"), ("ug_directory", "seen_at"), ("ug_directory", "read_at")),
     "harptabs": (("harptabs_artists", "read_at"),),
     "gametabs": (("gametabs_games", "read_at"),),
+    "ireal": (("ireal_threads", "read_at"),),
 }
 # A merge's actions that take rows of those tables, by site.
 _TIMED_NOUNS: dict[str, frozenset[str]] = {
     "ug": frozenset({"tab of its artist pages", "artist page read of its directory", "artist of its directory"}),
     "harptabs": frozenset({"artist page"}),
     "gametabs": frozenset({"game page"}),
+    "ireal": frozenset({"thread page"}),
 }
 
 
@@ -926,7 +937,7 @@ class _Plan:
 def _plan(conn: sqlite3.Connection, name: str, tell: Progress = _untold, left: Iterable[str] = ()) -> _Plan:
     plan = _Plan(name, tell, left=frozenset(left))
     {"ug": _plan_ug, "lacuerda": _plan_lacuerda, "gtptabs": _plan_sitemaps, "musescore": _plan_sitemaps,
-     "harptabs": _plan_harptabs, "gametabs": _plan_gametabs}[name](conn, plan)
+     "harptabs": _plan_harptabs, "gametabs": _plan_gametabs, "ireal": _plan_ireal}[name](conn, plan)
     return plan
 
 
@@ -1050,6 +1061,24 @@ def _plan_gametabs(conn: sqlite3.Connection, plan: _Plan) -> None:
     _pages(conn, plan, "game page", "gametabs_games", "gametabs_game_tabs", "page")
     if len(plan.actions) > sitemap_actions:
         _keys_again(conn, plan, gametabs_index.KEYS_KEY)
+
+
+def _plan_ireal(conn: sqlite3.Connection, plan: _Plan) -> None:
+    """iReal Pro's forum: its sitemaps as any site_index.py site's; each thread page the file read later (``read_at``)
+    with its charts, the keys of the charts made again whole after where the file's were made otherwise; and each
+    playlist forum's page the file read later (kv ``ireal:forums``, by its ``read_at``), never back."""
+    from caracole import ireal_fetch, ireal_index
+
+    _sitemaps(conn, plan, ireal_fetch.SITE)
+    sitemap_actions = len(plan.actions)
+    _pages(conn, plan, "thread page", "ireal_threads", "ireal_charts", "page")
+    if len(plan.actions) > sitemap_actions:
+        _keys_again(conn, plan, ireal_index.KEYS_KEY)
+    read = _newer_records(conn, ireal_index.FORUMS_KEY, "read_at")
+    if read:
+        mine, theirs = _records(conn, "main", ireal_index.FORUMS_KEY), _records(conn, THEIRS, ireal_index.FORUMS_KEY)
+        plan.kv[ireal_index.FORUMS_KEY] = json.dumps({**mine, **{n: theirs[n] for n in read}}, ensure_ascii=False)
+        plan.records.append("its playlist forums")
 
 
 def _plan_lacuerda(conn: sqlite3.Connection, plan: _Plan) -> None:
@@ -1246,7 +1275,15 @@ def newest(conn: sqlite3.Connection) -> dict[str, str]:
     search's rows (a night that reads only those, its popular pages or a search, leaves ``lacuerda`` where it was,
     and the other side has them at the next listing page read), and UG's sitemap rows apart from their sitemap's
     record."""
-    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, lacuerda_index, musescore_fetch
+    from caracole import (
+        gametabs_fetch,
+        gtptabs_fetch,
+        harptabs_fetch,
+        ireal_fetch,
+        ireal_index,
+        lacuerda_index,
+        musescore_fetch,
+    )
     from caracole.ug import index as ug
 
     def recorded(key: str, stamp: str) -> list[Any]:
@@ -1271,8 +1308,14 @@ def newest(conn: sqlite3.Connection) -> dict[str, str]:
         "harptabs": [*site_index(harptabs_fetch.SITE), *read_at("harptabs_artists")],
         "gametabs": [*site_index(gametabs_fetch.SITE), *read_at("gametabs_games")],
     }
+    # An older caracole's export (a .caracole file's, an index file's) holds no table of iReal Pro's forum: it read none.
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ireal_threads'").fetchone():
+        times["ireal"] = [*site_index(ireal_fetch.SITE), *read_at("ireal_threads"),
+                          *recorded(ireal_index.FORUMS_KEY, "read_at")]
     found = {}
     for name in SITES:
+        if name not in times:
+            continue
         latest = max(filter(None, (stamps.parse(t) if isinstance(t, str) else None for t in times[name])),
                      default=None)
         if latest is not None:
@@ -1361,3 +1404,7 @@ def _current_keys(conn: sqlite3.Connection, name: str) -> None:
         from caracole import gametabs_index
 
         gametabs_index.ensure_current_keys(conn)
+    elif name == "ireal":
+        from caracole import ireal_index
+
+        ireal_index.ensure_current_keys(conn)

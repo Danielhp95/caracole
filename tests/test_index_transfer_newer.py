@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 import test_index_transfer as tt
 
-from caracole import backup, db, gtptabs_fetch, harptabs_fetch, lacuerda_index, stamps
+from caracole import backup, db, gtptabs_fetch, harptabs_fetch, ireal_fetch, lacuerda_index, stamps
 from caracole import index_transfer as transfer
 
 WEEK = datetime(2026, 10, 29, 18, 0, tzinfo=UTC)  # last week's sync: the export the phone merged
@@ -83,6 +83,10 @@ def computer(conn: sqlite3.Connection) -> None:
     tt.harp_page(conn, "artist/50/the-beatles", ["Yesterday"], tt.EARLY)
     tt.game_page(conn, "tabs/actraiser", ["Fillmore", "Bloodpool"], tt.EARLY)
     tt.game_page(conn, "tabs/hollow-knight", ["Greenpath"], tt.EARLY)
+    tt.sitemap(conn, ireal_fetch.SITE, "sitemap-1", [f"{tt.IREAL}{tt.GROOVE}", f"{tt.IREAL}{tt.MISTY}"], tt.EARLY)
+    tt.ireal_page(conn, tt.GROOVE, ["Groove Merchant"], tt.EARLY)
+    tt.ireal_page(conn, tt.MISTY, ["Misty"], tt.EARLY, composer="Garner Erroll")
+    tt.ireal_forum(conn, "forums/jazz.6/", [tt.STANDARDS], tt.EARLY)
 
 
 def night(conn: sqlite3.Connection) -> None:
@@ -101,6 +105,8 @@ def night(conn: sqlite3.Connection) -> None:
     tt.artist_tab(conn, "https://www.ultimate-guitar.com/artist/634073", 2002, "安和桥", NIGHT)
     tt.directory_page(conn, "t", 1, 1, [(90, "Toto", "toto", 301)], NIGHT)
     tt.harp_page(conn, "artist/1178/billy-joel", ["Piano Man", "Honesty", "Vienna"], NIGHT)
+    tt.ireal_page(conn, tt.GROOVE, ["Groove Merchant", "A Child Is Born"], NIGHT)
+    tt.ireal_forum(conn, "forums/jazz.6/", [tt.STANDARDS, "threads/gypsy-jazz.5/"], NIGHT)
 
 
 def tables() -> list[str]:
@@ -162,6 +168,9 @@ def test_a_partial_export_holds_only_the_sitemaps_that_differ(week, tmp_path):
     assert {r[0] for r in rows["harptabs_artist_tabs"]} == {"artist/1178/billy-joel"}  # its tabs, all of them
     assert len(rows["harptabs_artist_tabs"]) == 3
     assert rows["gametabs_games"] == [] and rows["gametabs_game_tabs"] == []
+    assert rows["ireal_index"] == []  # its sitemap the phone holds alike
+    assert [r[0] for r in rows["ireal_threads"]] == [tt.GROOVE]  # the thread read tonight, its charts all of them
+    assert sorted(r[3] for r in rows["ireal_charts"]) == ["A Child Is Born", "Groove Merchant"]
     said = meta(path)
     assert json.loads(said["sites"]) == list(transfer.SITES) and said["exported_at"] == stamps.stamp(TONIGHT)
     cut = json.loads(said[transfer.PARTIAL])

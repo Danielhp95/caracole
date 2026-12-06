@@ -49,6 +49,10 @@ object IndexExport {
      *   its tabs follow by `harptabs_artist_tabs.artist`), store_gone's too.
      * - `gametabs`: `gametabs_games.path`, the game page's path store_game_page is given ("tabs/actraiser"; its tabs by
      *   `gametabs_game_tabs.page`).
+     * - `ireal`: `ireal_threads.path`, the thread page's path ireal_index.store_thread_page is given
+     *   ("threads/groove-merchant-thad-jones.9518/", the slash too; its charts by `ireal_charts.page`), store_gone's
+     *   too. A computer older than this crossing refuses a file that holds its tables (index_transfer.check_pages):
+     *   the sync's push gives them only to one whose count names the site (SyncEngine.pushReads).
      * ExportTest's `aPageNotedAsItsStoreWritesItIsSentAndAnotherSpellingIsNot` pins it.
      */
     internal class Pages(val tables: List<Pair<String, String>>, val kv: List<String>)
@@ -60,7 +64,13 @@ object IndexExport {
                             listOf(Merge.HARP_SONG_KEYS)),
         "gametabs" to Pages(listOf("gametabs_games" to "path", "gametabs_game_tabs" to "page"),
                             listOf(Merge.GAME_TITLE_KEYS)),
+        "ireal" to Pages(listOf("ireal_threads" to "path", "ireal_charts" to "page"), listOf(Merge.IREAL_CHART_KEYS)),
     )
+
+    /** The sites whose index crossed after the computers that can't count their indexes (`GET /api/sync/indexes`, 404)
+     * were made: iReal Pro's forum (2026-12). Such a computer refuses a file holding their tables, so it is given none
+     * (SyncEngine.given). */
+    val CROSSED_LATER: Set<String> = setOf("ireal")
 
     private const val EXPORTED = "exported"
 

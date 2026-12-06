@@ -83,7 +83,7 @@ class ExportTest {
                 database.writeBlocking { IndexExport.export(it, File(dir, "x.sqlite"), mapOf("musescore" to listOf("x"))) }
             }
             assertEquals("MuseScore's index has no pages a lookup reads, its sitemaps alone: pages are of ug, " +
-                             "lacuerda, harptabs, gametabs", sitemaps.message)
+                             "lacuerda, harptabs, gametabs, ireal", sitemaps.message)
         }
         assertEquals(listOf("caracole.sqlite", "there.sqlite"),
                      dir.list()!!.filter { !it.startsWith("caracole.sqlite-") }.sorted())

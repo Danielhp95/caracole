@@ -281,10 +281,10 @@ class CataloguesRunnerTest {
 
     @Test fun aSiteItDoesntKnowIsImportedAndSaid() {
         val phone = phone()
-        publish(newest to export(sites = """["gtptabs", "musescore", "ireal"]"""))
+        publish(newest to export(sites = """["gtptabs", "musescore", "newsite"]"""))
         val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals("Catalogues of 24 Nov. It also holds ireal's, which this version doesn't read. Update " +
+        assertEquals("Catalogues of 24 Nov. It also holds newsite's, which this version doesn't read. Update " +
                          "the app to search it.", detail(job))
         assertEquals(4L, phone.tabs())
         assertEquals(newest, phone.kv(Catalogues.IMPORTED))

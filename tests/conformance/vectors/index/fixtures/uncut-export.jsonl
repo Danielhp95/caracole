@@ -11,6 +11,9 @@
 {"sql":"CREATE TABLE gametabs_index (\n  path TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  game TEXT NOT NULL,\n  slug TEXT NOT NULL,\n  page INTEGER NOT NULL,\n  key TEXT NOT NULL,\n  slug_key TEXT NOT NULL,\n  sitemap TEXT NOT NULL\n)"}
 {"sql":"CREATE TABLE gametabs_games (\n  path TEXT PRIMARY KEY,\n  game TEXT NOT NULL,\n  name TEXT NOT NULL,\n  tabs INTEGER NOT NULL DEFAULT 0,\n  read_at TEXT NOT NULL\n)"}
 {"sql":"CREATE TABLE gametabs_game_tabs (\n  page TEXT NOT NULL,\n  path TEXT NOT NULL,\n  game TEXT NOT NULL,\n  title TEXT NOT NULL,\n  title_key TEXT NOT NULL,\n  instruments TEXT NOT NULL DEFAULT '[]',\n  composers TEXT NOT NULL DEFAULT '[]',\n  views INTEGER NOT NULL DEFAULT 0,\n  rating REAL,\n  place INTEGER NOT NULL,\n  PRIMARY KEY (page, path)\n)"}
+{"sql":"CREATE TABLE ireal_index (\n  path TEXT PRIMARY KEY,\n  thread INTEGER NOT NULL,\n  slug TEXT NOT NULL,\n  key TEXT NOT NULL,\n  sitemap TEXT NOT NULL\n)"}
+{"sql":"CREATE TABLE ireal_threads (\n  path TEXT PRIMARY KEY,\n  thread INTEGER NOT NULL,\n  title TEXT NOT NULL DEFAULT '',\n  forum TEXT NOT NULL DEFAULT '',\n  charts INTEGER NOT NULL DEFAULT 0,\n  read_at TEXT NOT NULL\n)"}
+{"sql":"CREATE TABLE ireal_charts (\n  page TEXT NOT NULL,\n  post INTEGER NOT NULL,\n  place INTEGER NOT NULL,\n  title TEXT NOT NULL,\n  title_key TEXT NOT NULL,\n  composer TEXT NOT NULL DEFAULT '',\n  composer_key TEXT NOT NULL DEFAULT '',\n  style TEXT NOT NULL DEFAULT '',\n  key TEXT NOT NULL DEFAULT '',\n  playlist TEXT NOT NULL DEFAULT '',\n  PRIMARY KEY (page, post, place)\n)"}
 {"sql":"CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)"}
 {"sql":"CREATE TABLE caracole_export (key TEXT PRIMARY KEY, value TEXT NOT NULL)"}
 {"row":{"artist_key":"muse","first_seen":"2026-10-28T03:30:00Z","path":"muse/uprising-chords-555","sitemap":"3","song_key":"uprising","tab_id":555,"type":"chords"},"table":"ug_index"}
@@ -45,6 +48,13 @@
 {"row":{"composers":"[\"Yuzo Koshiro\"]","game":"actraiser","instruments":"[]","page":"tabs/actraiser","path":"tabs/actraiser/fillmore","place":0,"rating":null,"title":"Fillmore","title_key":"fillmore","views":0},"table":"gametabs_game_tabs"}
 {"row":{"composers":"[\"Yuzo Koshiro\"]","game":"actraiser","instruments":"[]","page":"tabs/actraiser","path":"tabs/actraiser/bloodpool","place":1,"rating":null,"title":"Bloodpool","title_key":"stale-key","views":0},"table":"gametabs_game_tabs"}
 {"row":{"composers":"[\"Yuzo Koshiro\"]","game":"hollow-knight","instruments":"[]","page":"tabs/hollow-knight","path":"tabs/hollow-knight/greenpath","place":0,"rating":null,"title":"Greenpath","title_key":"greenpath","views":0},"table":"gametabs_game_tabs"}
+{"row":{"charts":2,"forum":"forums/jazz.6/","path":"threads/jazz-1460-standards.12753/","read_at":"2026-10-19T03:30:00Z","thread":12753,"title":"jazz-1460-standards"},"table":"ireal_threads"}
+{"row":{"charts":3,"forum":"forums/jazz.6/","path":"threads/groove-merchant-thad-jones.9518/","read_at":"2026-11-04T03:00:00Z","thread":9518,"title":"groove-merchant-thad-jones"},"table":"ireal_threads"}
+{"row":{"composer":"Garner Erroll","composer_key":"garner-erroll","key":"C","page":"threads/jazz-1460-standards.12753/","place":1,"playlist":"","post":1002,"style":"Medium Swing","title":"Misty","title_key":"misty"},"table":"ireal_charts"}
+{"row":{"composer":"Garner Erroll","composer_key":"garner-erroll","key":"C","page":"threads/jazz-1460-standards.12753/","place":2,"playlist":"","post":1002,"style":"Medium Swing","title":"Girl From Ipanema, The","title_key":"girl-from-ipanema"},"table":"ireal_charts"}
+{"row":{"composer":"Jones Thad","composer_key":"jones-thad","key":"C","page":"threads/groove-merchant-thad-jones.9518/","place":1,"playlist":"","post":1003,"style":"Medium Swing","title":"Groove Merchant","title_key":"groove-merchant"},"table":"ireal_charts"}
+{"row":{"composer":"Jones Thad","composer_key":"jones-thad","key":"C","page":"threads/groove-merchant-thad-jones.9518/","place":2,"playlist":"","post":1003,"style":"Medium Swing","title":"A Child Is Born","title_key":"child-is-born"},"table":"ireal_charts"}
+{"row":{"composer":"Jones Thad","composer_key":"jones-thad","key":"C","page":"threads/groove-merchant-thad-jones.9518/","place":3,"playlist":"","post":1003,"style":"Medium Swing","title":"Groove Merchant (2)","title_key":"groove-merchant-2"},"table":"ireal_charts"}
 {"row":{"key":"gametabs:games:keys","value":"2"},"table":"kv"}
 {"row":{"key":"gametabs:index:complete_at","value":"2026-10-28T03:30:00Z"},"table":"kv"}
 {"row":{"key":"gametabs:sitemaps","value":"{\"sitemap-games.xml\": {\"etag\": \"\\\"sitemap-games.xml-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 2, \"keys\": 2}, \"junk\": 5}"},"table":"kv"}
@@ -54,6 +64,10 @@
 {"row":{"key":"harptabs:index:complete_at","value":"2026-10-28T03:30:00Z"},"table":"kv"}
 {"row":{"key":"harptabs:index:keys","value":"1"},"table":"kv"}
 {"row":{"key":"harptabs:sitemaps","value":"{\"sitemap\": {\"etag\": \"\\\"sitemap-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 3, \"keys\": 2}}"},"table":"kv"}
+{"row":{"key":"ireal:charts:keys","value":"2"},"table":"kv"}
+{"row":{"key":"ireal:forums","value":"{\"forums/jazz.6/\": {\"read_at\": \"2026-11-04T03:00:00Z\", \"sticky\": [\"threads/jazz-1460-standards.12753/\", \"threads/blue-bossa-kenny-dorham.77/\"]}}"},"table":"kv"}
+{"row":{"key":"ireal:index:complete_at","value":"2026-10-28T03:30:00Z"},"table":"kv"}
+{"row":{"key":"ireal:sitemaps","value":"{\"sitemap-1\": {\"etag\": \"\\\"sitemap-1-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 3, \"keys\": 2}}"},"table":"kv"}
 {"row":{"key":"lacuerda:index:complete_at","value":"2026-10-28T03:30:00Z"},"table":"kv"}
 {"row":{"key":"lacuerda:index:keys","value":"2"},"table":"kv"}
 {"row":{"key":"lacuerda:index:pages","value":"{\"tabs/e/index0.html\": {\"etag\": \"\\\"tabs/e/index0.html-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-11-04T03:00:00Z\", \"rows\": 2, \"pages\": [\"index0.html\"], \"total\": 2}, \"tabs/s/index0.html\": {\"etag\": \"\\\"tabs/s/index0.html-19\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-19T03:30:00Z\", \"rows\": 1, \"pages\": [\"index0.html\"], \"total\": 1}}"},"table":"kv"}
@@ -70,6 +84,6 @@
 {"row":{"key":"keys","value":"2"},"table":"caracole_export"}
 {"row":{"key":"caracole","value":"1.0.1"},"table":"caracole_export"}
 {"row":{"key":"exported_at","value":"2026-11-04T12:00:00Z"},"table":"caracole_export"}
-{"row":{"key":"sites","value":"[\"ug\", \"lacuerda\", \"gtptabs\", \"musescore\", \"harptabs\", \"gametabs\"]"},"table":"caracole_export"}
+{"row":{"key":"sites","value":"[\"ug\", \"lacuerda\", \"gtptabs\", \"musescore\", \"harptabs\", \"gametabs\", \"ireal\"]"},"table":"caracole_export"}
 {"row":{"key":"source","value":"/var/lib/caracole/state/caracole.sqlite"},"table":"caracole_export"}
-{"row":{"key":"partial","value":"{\"ug\": {\"since\": null, \"from\": null, \"same\": [\"1\"]}, \"lacuerda\": {\"since\": null, \"from\": null, \"same\": [\"tabs/e/index0.html\"]}, \"gtptabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap-tabs-1.xml\", \"sitemap-tabs-9.xml\"]}, \"musescore\": {\"since\": null, \"from\": null, \"same\": [\"song-1\"]}, \"harptabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap\"]}, \"gametabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap-games.xml\"]}}"},"table":"caracole_export"}
+{"row":{"key":"partial","value":"{\"ug\": {\"since\": null, \"from\": null, \"same\": [\"1\"]}, \"lacuerda\": {\"since\": null, \"from\": null, \"same\": [\"tabs/e/index0.html\"]}, \"gtptabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap-tabs-1.xml\", \"sitemap-tabs-9.xml\"]}, \"musescore\": {\"since\": null, \"from\": null, \"same\": [\"song-1\"]}, \"harptabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap\"]}, \"gametabs\": {\"since\": null, \"from\": null, \"same\": [\"sitemap-games.xml\"]}, \"ireal\": {\"since\": null, \"from\": null, \"same\": [\"sitemap-1\"]}}"},"table":"caracole_export"}
