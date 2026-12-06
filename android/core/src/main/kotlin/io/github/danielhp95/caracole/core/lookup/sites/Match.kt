@@ -30,6 +30,9 @@ object MatchStage : SiteStage {
      * reads ("Match · not on UG"). */
     const val MATCH_NOT_FOUND = "not in UG's catalogue"
 
+    /** get.py's words, in brackets after the stage's, for a match against an index that holds nothing. */
+    const val EMPTY = "UG's catalogue is empty: run caracole index build once"
+
     override fun run(ctx: StageContext): StageEnd {
         val dir = ctx.cacheDir
         if (dir != null) ArtistTabs.backfill(ctx.db, CachedAnswers("ug", dir), ctx.overrides, Stamps.of(ctx.now))
@@ -50,7 +53,7 @@ object MatchStage : SiteStage {
         )
         var said = words[decision.takeUnless { it.isNullOrEmpty() } ?: "not_found"] ?: decision.orEmpty()
         if (state != "complete" && r.step != "override" && r.step != "pin") {
-            said += if (state == "empty") " (UG's catalogue is empty: run caracole index build once)"
+            said += if (state == "empty") " ($EMPTY)"
                     else " (UG's catalogue is incomplete)"
         }
         return said

@@ -350,7 +350,7 @@ object LyricsSearchCommands {
      * null to ask it. A search's and a pick's alike. */
     fun notNow(config: PhoneConfig, db: Db, now: Instant, site: String): Pair<String, String>? {
         val name = LookupWords.name(site)
-        if (!config.provider(site).enabled) return OFF to "$name is off (caracole.toml)"
+        if (!config.provider(site).enabled) return OFF to "$name is off ${LookupWords.OFF_WHERE}"
         if (Health.isCooling(db, site, now)) return COOLING to "waiting out $name until ${shown(Health.state(db, site).cooldownUntil)}"
         return null
     }
@@ -418,7 +418,7 @@ object LyricsSearchCommands {
         if (answered.isNotEmpty()) {
             return "Nothing found: ${joined(answered)} ${if (answered.size == 1) "lists" else "list"} nothing for $quoted."
         }
-        return "Not searched: every lyrics site is off (caracole.toml); nothing asked."
+        return "Not searched: every lyrics site is off ${LookupWords.OFF_WHERE}; nothing asked."
     }
 
     /** lyrics_search.notes: each site that listed no row in its words, then the instrumental records counted. */

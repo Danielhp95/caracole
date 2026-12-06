@@ -59,6 +59,9 @@ internal data class LookupAsk(val spec: JobSpec, val full: String)
  * queue's refusal says nothing was added ([NOTHING_ADDED]).
  */
 internal object LookupForms {
+    /** library_routes.fetch's way on for a song whose match waits for a pick, after why it can't be fetched yet. */
+    const val REVIEW_FIRST = "Run caracole review or settle it in overrides.toml, then fetch."
+
     /** What a full queue's refusal says of a song new to the library, which the phone added nowhere. */
     const val NOTHING_ADDED = LibraryRoutes.FULL
 
@@ -293,8 +296,7 @@ internal object LookupForms {
         notIgnored(song, overrides)
         if (reviewFirst(song, overrides)) {
             throw Refused(409, "Pick its match first",
-                          "Not sure which UG song ${song.display} is, so we can't fetch it yet. Run caracole review " +
-                              "or settle it in overrides.toml, then fetch.")
+                          "Not sure which UG song ${song.display} is, so we can't fetch it yet. $REVIEW_FIRST")
         }
         return LookupAsk(spec("Fetch ${song.display}", song.key, JobCommands.lookupSteps(song.artist, song.title),
                               display = song.display, fetching = true), QUEUE_FULL)

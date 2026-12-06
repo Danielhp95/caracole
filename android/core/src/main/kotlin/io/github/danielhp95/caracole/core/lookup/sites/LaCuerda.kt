@@ -31,6 +31,9 @@ object LaCuerdaPickStage : SiteStage {
  * what leaves `SHEETS_SHARE` for sheets once the song has one, and says what that came to again at this stage.
  */
 object LaCuerdaStage : SiteStage {
+    /** get.py's words for a LaCuerda pick noted and not asked now: the nightly run's (status.py's line says them). */
+    const val PICK_WAITS = "your LaCuerda pick comes tonight"
+
     override fun run(ctx: StageContext): StageEnd = LaCuerdaStages.ask(ctx)
 }
 
@@ -47,7 +50,7 @@ internal object LaCuerdaStages {
 
     /** get.LACUERDA_LISTS_NO_CHORDS: the pick's row in the index names no chords version (ToTry.listsNoChords). */
     const val PICK_LISTS_NO_CHORDS = "your LaCuerda pick waits: LaCuerda lists no chords for it"
-    const val PICK_WAITS = "your LaCuerda pick comes tonight"
+    const val PICK_WAITS = LaCuerdaStage.PICK_WAITS
 
     /** `lacuerda()`'s `ask` through the stage's asking, and its end in get.py's words. */
     fun ask(ctx: StageContext): StageEnd {

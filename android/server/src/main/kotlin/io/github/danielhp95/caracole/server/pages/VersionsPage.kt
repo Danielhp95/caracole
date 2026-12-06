@@ -48,6 +48,9 @@ internal class VersionsAsked(val song: SongRow, val sheet: String, val folder: S
  * `render:files:<id>`): a path of any other names no sheet (404), the computer's pages the mirror serves among them.
  */
 internal object VersionsPage {
+    /** versions_routes.py's words for a choice noted under [pin] that isn't the sheet yet: what makes it the one. */
+    const val NOTED_LATER = "tonight's run or a later fetch makes it the one"
+
     /** versions_routes.DOINGS: the versions page's. */
     val DOINGS = listOf("choose", "keep", "clear")
 
@@ -292,8 +295,7 @@ internal object VersionsPage {
             if (!v.chosen) {
                 val why = stageDetail(job, "sheet")
                 val words = if (tabNumber(v)?.let { it in asked.pins } == true) {
-                    "Done. Your choice is noted under [pin], but isn't the sheet yet: tonight's run or a later " +
-                        "fetch makes it the one"
+                    "Done. Your choice is noted under [pin], but isn't the sheet yet: $NOTED_LATER"
                 } else {
                     "Done, but not the one"
                 }

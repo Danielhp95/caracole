@@ -29,10 +29,10 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         for ((source, name, table) in listOf(Triple("gtptabs", "gtptabs.com", "gtptabs_index"),
                                              Triple("musescore", "MuseScore", "musescore_index"))) {
             val why = when {
-                source !in enabled -> "off in caracole.toml"
+                source !in enabled -> OFF
                 holds(table) -> continue
                 source == "musescore" && strikes(source) != 0L -> "MuseScore turned us back: its catalogue is empty"
-                else -> "its catalogue is empty: tonight's run reads its sitemaps"
+                else -> "its $SITEMAPS_EMPTY"
             }
             left.add(Left(source, name, why))
         }
@@ -49,12 +49,12 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
     /** search_routes._harptabs_left_out: ("off", …), ("empty", …) before its sitemap is read, ("partial", …) while
      * its artist pages aren't all read; null once every one is. */
     private fun harptabsLeftOut(): Pair<String, String>? {
-        if ("harptabs" !in enabled) return "off" to "off in caracole.toml"
-        if (!holds("harptabs_index")) return "empty" to "its catalogue is empty: tonight's run reads its sitemap"
+        if ("harptabs" !in enabled) return "off" to OFF
+        if (!holds("harptabs_index")) return "empty" to "its $SITEMAP_EMPTY"
         val (read, artists) = harptabsState()
         if (read >= artists) return null
         return "partial" to ("its artist pages are being read: ${grouped(read)} of ${grouped(artists)} artists " +
-            "so far; caracole harptabs --index reads the rest")
+            "so far; ${indexReadsRest("harptabs")}")
     }
 
     /** search_routes._looked: a mark a site, Ultimate Guitar's index, gtptabs.com's, LaCuerda's, MuseScore's,
@@ -80,7 +80,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             }
             looked.add(when {
                 s == null -> mark(source, name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
-                why.startsWith("off ") -> mark(source, name, "off", "$name: off", "$name is off in caracole.toml.")
+                why.startsWith("off ") -> mark(source, name, "off", "$name: off", "$name is $OFF.")
                 "turned us back" in why -> mark(source, name, "blocked", "$name turned us back", upperFirst(why) + ".")
                 s in inPart -> {
                     val read = LaCuerda.letters(db)
@@ -106,13 +106,13 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
      * off, in part while some of its playlists aren't read ("1 of 7 playlists"), else whole. */
     private fun ireal(): JsonObject {
         val name = "iReal Pro"
-        if ("ireal" !in enabled) return mark("ireal", name, "off", "$name: off", "iReal Pro's forum is off in caracole.toml.")
+        if ("ireal" !in enabled) return mark("ireal", name, "off", "$name: off", "iReal Pro's forum is $OFF.")
         val state = IRealIndex.indexState(db)
         if (!state.complete) {
             return mark("ireal", name, "partial",
                         "$name: ${grouped(state.playlistsRead)} of ${grouped(state.playlists)} playlists",
                         "iReal Pro's forum's playlists are being read: ${grouped(state.playlistsRead)} of " +
-                            "${grouped(state.playlists)} so far; caracole ireal --index reads the rest.")
+                            "${grouped(state.playlists)} so far; ${indexReadsRest("ireal")}.")
         }
         return mark("ireal", name, "done", "$name ✓",
                     "iReal Pro's forum: our copy of its playlists, the threads read and the names of the threads its " +
@@ -124,11 +124,11 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
     private fun gametabs(): JsonObject {
         val name = "gametabs.net"
         if ("gametabs" !in enabled) {
-            return mark("gametabs", name, "off", "$name: off", "$name is off in caracole.toml.")
+            return mark("gametabs", name, "off", "$name: off", "$name is $OFF.")
         }
         if (!holds("gametabs_index")) {
             return mark("gametabs", name, "empty", "$name: empty",
-                        "$name's catalogue is empty: tonight's run reads its sitemaps.")
+                        "$name's $SITEMAPS_EMPTY.")
         }
         val state = SiteKeys.gametabsIndexState(db)
         val read = state.number("read")
@@ -136,7 +136,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         if (read < pages) {
             return mark("gametabs", name, "partial", "$name: ${grouped(read)} of ${grouped(pages)} games",
                         "$name's game pages are being read: ${grouped(read)} of ${grouped(pages)} so far; " +
-                            "caracole gametabs --index reads the rest.")
+                            "${indexReadsRest("gametabs")}.")
         }
         return mark("gametabs", name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
     }
@@ -166,6 +166,14 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
                 db.one("SELECT 1 FROM ireal_index LIMIT 1") { true } != null
 
         const val UG_EMPTY = "Our copy of UG's catalogue is empty. Run caracole index build once (about 4 minutes)."
+
+        /** search_routes.py's words for a site turned off, and for an index whose sitemaps (or sitemap) no run read. */
+        const val OFF = "off in caracole.toml"
+        const val SITEMAPS_EMPTY = "catalogue is empty: tonight's run reads its sitemaps"
+        const val SITEMAP_EMPTY = "catalogue is empty: tonight's run reads its sitemap"
+
+        /** search_routes.py's way to the rest of a [site]'s index being read: its `--index` command. */
+        fun indexReadsRest(site: String): String = "caracole $site --index reads the rest"
 
         /** `f"{n:,}"`: thousands by commas. */
         fun grouped(n: Long): String {

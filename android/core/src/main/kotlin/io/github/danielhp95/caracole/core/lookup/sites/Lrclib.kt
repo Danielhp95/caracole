@@ -99,9 +99,9 @@ internal object LyricsStages {
                 asked.hour -> "no more asks of ${name(provider)} this hour (${p.lookupPerHour} spent)"
                 else -> "this fetch's ${p.lookupRequests} asks of ${name(provider)} are spent"
             }
-            StageEnd("skipped", if (asked.bulk) spent else "$spent; tonight's run does the rest")
+            StageEnd("skipped", if (asked.bulk) spent else "$spent; ${LookupWords.RUN_DOES_REST}")
         }
-        is Asked.Failed -> StageEnd("failed", "${name(asked.error.provider)} failed (${asked.error.message}); tried " +
-            "again tonight")
+        is Asked.Failed -> StageEnd("failed", "${name(asked.error.provider)} failed (${asked.error.message}); " +
+            LookupWords.TRIED_AGAIN)
     }
 }
