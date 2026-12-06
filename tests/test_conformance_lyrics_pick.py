@@ -26,6 +26,7 @@ Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test
 from __future__ import annotations
 
 import json
+import shutil
 from contextlib import nullcontext
 from datetime import timedelta
 from pathlib import Path
@@ -36,7 +37,8 @@ import pytest
 from helpers.corpus import VECTORS, check, fixture_ref, jsonl
 from helpers.scenario import LEAVES_OUT, record_lookup
 from test_conformance_lookup_scenarios import NOW, STAMP, Heard, World, clock
-from test_conformance_lyrics_search import NAME, POMME, POMME_PAGE, SONG, _cached, answered, lrc, mz, sites
+from test_conformance_lyrics_search import (NAME, POMME, POMME_PAGE, SONG, _cached, answered, audio_length_of, lrc,
+                                            mz, sites)
 
 MADE_BY = "tests/test_conformance_lyrics_pick.py"
 # What the phone never writes, beside LEAVES_OUT's: the to-do page's record of an auto-chords pass.
@@ -86,7 +88,7 @@ def _heard_sheet(w: World, song_id: int) -> None:
 
 
 def pick(w: World, case: str, display: str, record: str | None, answers, cache: dict[str, Any], *,
-         row: int | None = None, models: bool = False) -> dict[str, Any]:
+         row: int | None = None, models: bool = False, audio_length: float | None = None) -> dict[str, Any]:
     """``caracole lyrics --song DISPLAY --record RECORD --progress`` at ``NOW``, recorded."""
     from caracole import lyrics_pick
 
@@ -116,7 +118,9 @@ def pick(w: World, case: str, display: str, record: str | None, answers, cache: 
 
     made = record_lookup(w.cfg, fn="caracole.lyrics_pick.pick_lyrics", call=call, answers=answers, now=NOW, case=case,
                          kw={"song": display, "record": record, "pick": row, "models": models,
-                             "providers": w.providers}, cache=cache, leaves_out=LEAVES,
+                             "providers": w.providers,
+                             **({"audio_length": audio_length} if audio_length is not None else {})},
+                         cache=cache, leaves_out=LEAVES,
                          settle=w.settled(NOW))
     assert "out" in made, made.get("raises")
     made["out"]["result"] = phone_words(made["out"]["result"])
@@ -226,6 +230,81 @@ def megalobiz_record() -> dict[str, Any]:
     return answered(record(lrc_id=5001, title="Vikingos veganos", artist="Nick Cani", duration=201.5))
 
 
+def refusals_and_reads(tmp: Path, listing) -> list[dict[str, Any]]:
+    """The song stage's refusals (a song not in the library, an ignored one, one never searched, a search over a week
+    old, a row past the search's); LRCLIB's record when the cache no longer holds the search's answers, or holds one
+    that won't read (asked for), and while LRCLIB cools down (a wait); a record of no lyrics now; lyric files that
+    can't be written (put back, nothing kept); the audio's length far from the lyrics'; an auto sheet another caracole
+    made whose heard won't read."""
+    from caracole import db
+    from caracole.health import record_block
+
+    made: list[dict[str, Any]] = []
+    get77 = "https://lrclib.net/api/get/77"
+
+    w = World(tmp, "not-in-library")
+    made.append(pick(w, "a song not in the library: refused", NAME, "lrclib:77", {}, {}))
+    w = World(tmp, "ignored-song")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing", status="ignored")
+    made.append(pick(w, "an ignored song: refused", NAME, "lrclib:77", {}, {}))
+    w = World(tmp, "never-searched")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    made.append(pick(w, "a song never searched: refused, search first", NAME, "lrclib:77", {}, {}))
+    w = World(tmp, "old-search")
+    song_id = w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    cache = _searched(w, NAME, NAME, listing)
+    key = f"lyrics-search:{song_id}"
+    kept = json.loads(db.kv_get(w.conn, key))
+    db.kv_set(w.conn, key, json.dumps({**kept, "at": "2026-10-20T12:00:00Z"}, ensure_ascii=False))
+    made.append(pick(w, "a search over a week old: refused, search again", NAME, "lrclib:77", {}, cache))
+    w = World(tmp, "row-past")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    cache = _searched(w, NAME, NAME, listing)
+    made.append(pick(w, "--pick past the search's rows: refused", NAME, None, {}, cache, row=9))
+
+    w = World(tmp, "uncached")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    _searched(w, NAME, NAME, listing)
+    shutil.rmtree(w.cfg.cache_dir / "http" / "lrclib")  # the search's answers gone from the cache
+    made.append(pick(w, "LRCLIB's record the cache no longer holds: asked for, one request", NAME, "lrclib:77",
+                     {f"GET {get77}": answered(lrc(77))}, {}))
+    w = World(tmp, "unreadable-cache")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    cache = _searched(w, NAME, NAME, listing)
+    cache["lrclib"] = {said: {**held, "body": "<html>busy</html>"} for said, held in cache["lrclib"].items()}
+    made.append(pick(w, "LRCLIB's search cached as a page that won't read: the record asked for", NAME, "lrclib:77",
+                     {f"GET {get77}": answered(lrc(77))}, cache))
+    w = World(tmp, "lrclib-cooling")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    _searched(w, NAME, NAME, listing)
+    shutil.rmtree(w.cfg.cache_dir / "http" / "lrclib")  # the search's answers gone from the cache
+    record_block(w.conn, "lrclib", NOW - timedelta(minutes=10), "429 Too Many Requests")
+    made.append(pick(w, "LRCLIB's record not cached while LRCLIB cools down: a wait, nothing kept", NAME, "lrclib:77",
+                     {}, {}))
+    w = World(tmp, "no-lyrics-now")
+    w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    _searched(w, NAME, NAME, listing)
+    shutil.rmtree(w.cfg.cache_dir / "http" / "lrclib")  # the search's answers gone from the cache
+    made.append(pick(w, "LRCLIB's record an instrumental now: no lyrics, nothing kept", NAME, "lrclib:77",
+                     {f"GET {get77}": answered(lrc(77, instrumental=True))}, {}))
+    w = World(tmp, "audio-far")
+    song_id = w.song("Nick Cani", "Vikingos veganos", duration_ms=None, lyrics_status="missing")
+    own_audio(w, song_id)
+    cache = _searched(w, NAME, NAME, listing)
+    made.append(pick(w, "the song's own audio far shorter than the record: said", NAME, "lrclib:77", {}, cache,
+                     audio_length=audio_length_of(AUDIO)))
+    w = World(tmp, "elsewhere-unread")
+    song_id = w.song("Nick Cani", "Vikingos veganos", duration_ms=200000, lyrics_status="missing")
+    cache = _searched(w, NAME, NAME, listing)
+    _heard_sheet(w, song_id)
+    raw = json.loads(w.conn.execute("SELECT raw FROM versions WHERE provider = 'auto'").fetchone()[0])
+    w.conn.execute("UPDATE versions SET raw = ? WHERE provider = 'auto'",
+                   (json.dumps({**raw, "made_by": "another-caracole", "heard": "x"}, ensure_ascii=False),))
+    made.append(pick(w, "a pick over a sheet another caracole made whose heard won't read: no chords", NAME,
+                     "lrclib:77", {}, cache))
+    return made
+
+
 def records(tmp: Path) -> list[dict[str, Any]]:
     from caracole.health import record_block
 
@@ -315,6 +394,8 @@ def records(tmp: Path) -> list[dict[str, Any]]:
     site_sheet(w, song_id)
     cache = _searched(w, NAME, NAME, listing)
     made.append(pick(w, "a pick over a site's sheet: no auto sheet to make", NAME, "lrclib:77", {}, cache))
+
+    made += refusals_and_reads(tmp, listing)
 
     # --clear
     from caracole.overrides import set_lyrics_record

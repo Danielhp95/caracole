@@ -91,9 +91,13 @@ from caracole.lacuerda import (
     SearchAnswer,
     SearchSong,
     _language_counts,
+    artist_slug_candidates,
+    artist_url,
     best_acordes_version,
     is_missing_artist_page,
     is_spanish,
+    song_url,
+    version_url,
     looks_spanish,
     match_title,
     parse_artist_name,
@@ -354,6 +358,9 @@ def parse_search_records() -> list[dict[str, Any]]:
         ("more results than its page holds", search_page(one_row, stated=120, pages=3)),
         ("fewer rows than it counts, on its only page", search_page(("uno", "Uno", [("primera", "Primera", "R-1")]),
                                                                     stated=3)),
+        ("fewer rows than it counts, and no list of pages", re.sub(
+            r"<div class='multipag'[^>]*>.*?<br clear=all></div>", "", search_page(("uno", "Uno", [("primera", "Primera", "R-1")]),
+                                                                       stated=3), flags=re.DOTALL)),
         ("a count in thousands, and a link to another page", search_page(one_row, stated=1234, pages=2)
             .replace(". 1234 resultados.", ". 1.234 resultados.")),
         ("a count with a comma", search_page(one_row, stated=2).replace(". 2 resultados.", ". 2,0 resultados.")),
@@ -440,6 +447,20 @@ def batch_records() -> list[dict[str, Any]]:
         batch("caracole.lacuerda._language_counts", "each function word alone, then the texts",
               sorted(_SPANISH_WORDS | _ENGLISH_WORDS) + ["", "x", "Ünder dé"] + texts, _language_counts),
         batch("caracole.lacuerda.is_spanish", "texts", texts, is_spanish),
+        batch("caracole.lacuerda.artist_slug_candidates", "names with y, &, and an article", [
+            "Fito y Fitipaldis", "Fito & Fitipaldis", "Los Fabulosos Cadillacs", "Y", "&", "Rock y Roll & Co", ""],
+            artist_slug_candidates),
+        batch("caracole.lacuerda.artist_url", "slugs, one empty", ["soda_stereo", ""], artist_url),
+        batch("caracole.lacuerda.song_url", "slugs, one of each empty", [["soda_stereo", "persiana"],
+                                                                          ["", "persiana"], ["soda_stereo", ""]],
+              lambda x: song_url(*x)),
+        batch("caracole.lacuerda.version_url", "versions 1, 3, 0, and empty slugs", [
+            ["soda_stereo", "persiana", 1], ["soda_stereo", "persiana", 3], ["soda_stereo", "persiana", 0],
+            ["", "persiana", 1]], lambda x: version_url(*x)),
+        batch("caracole.lacuerda.SearchSong", "a search's song: its page and its sheet's", [
+            ["soda_stereo", "persiana", "RT", [2, 1]], ["soda_stereo", "persiana", "T", [1]]],
+            lambda x: (lambda s: [s.url, s.sheet_url])(SearchSong(x[0], "Soda Stereo",
+                                                                  LCSong(x[1], "Persiana", x[2], tuple(x[3]))))),
         batch("caracole.lacuerda.looks_spanish", "titles, and lyrics when there are", titles,
               lambda x: looks_spanish(x[0], x[1])),
     ]

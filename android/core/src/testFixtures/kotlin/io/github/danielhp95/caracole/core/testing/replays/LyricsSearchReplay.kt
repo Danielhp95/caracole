@@ -11,6 +11,7 @@ import io.github.danielhp95.caracole.core.lookup.sites.LyricsSearchCommands
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Misses
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -46,7 +47,7 @@ object LyricsSearchReplay : AreaReplay {
             val ask = InteractiveAsk(w.clients(), db, Pace.lookupRunId(w.now), w.now, Alerts.NONE, w.config)
             try {
                 // The phone's examiner of the song's own audio file: the length music.py read of it, the record's.
-                val length = w.kw["audio_length"]?.jsonPrimitive?.content?.toDouble()
+                val length = w.kw["audio_length"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content?.toDouble()
                 val found = LyricsSearchCommands.search(context(db, ask, w.now, lines), song, name, w.config) { length }
                 lines += LyricsSearchCommands.lines(song, name, found)
             } finally {

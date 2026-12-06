@@ -49,13 +49,6 @@ functions = [
 ]
 
 [[computer_only]]
-module = "lyrics.py"
-why = "no caller in caracole (the fetch uses coverage.lyric_lines): dead code in Python, reported"
-functions = [
-    "lyric_lines", "_normalize_line",
-]
-
-[[computer_only]]
 module = "lyrics_search.py"
 why = "the nightly lyrics step's sweep of kept searches (pipeline.py): the phone has no nightly run"
 functions = [
@@ -108,8 +101,10 @@ functions = [
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ignored songs first" }
 
 [unreachable."ug/link.py"]
+_cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
 
 [unreachable."ug/artist_tabs.py"]
@@ -124,15 +119,24 @@ read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (U
 
 [unreachable."get.py"]
 "_Lookup.stage" = { unrun = 10, why = "a stage's _Stop comes from a turn of the lock (the computer's alone); the rest is a bug's path, which no record makes without a bug" }
-"_Lookup.find_song" = { unrun = 6, why = "wanted.txt unwritable (the phone keeps none), a line its sync doesn't bring (a guard), and an iReal Pro pick (the computer's alone)" }
-"_Lookup.sheet" = { unrun = 9, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup.find_song" = { unrun = 3, why = "wanted.txt unwritable (the phone keeps none), a line its sync doesn't bring (a guard), and an iReal Pro pick (the computer's alone)" }
+"_Lookup.sheet" = { unrun = 6, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
 "_Lookup._sheet_from_ug" = { unrun = 1, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
 "_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
 "_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
 
+[unreachable."match.py"]
+_rests = { unrun = 1, why = "a guard: _rests is asked only of a name the title was just found to hold as whole words" }
+
 [unreachable."provider_pass.py"]
 again = { unrun = 2, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
 "Reread.look" = { unrun = 8, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
+
+[unreachable."lacuerda_fetch.py"]
+lacuerda_sheets = { unrun = 4, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"lacuerda_sheets.<locals>.still_to_try" = { unrun = 5, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"lacuerda_sheets.<locals>.songs" = { unrun = 4, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"_Lookups.look" = { unrun = 7, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
 
 [unreachable."gtptabs.py"]
 parse_page_url = { unrun = 1, why = "a guard: no address of the shape it reads (/tabs/<n>/<slug>) is one robots.txt closes" }
@@ -146,95 +150,40 @@ harptabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (re
 [unreachable."gametabs_fetch.py"]
 gametabs_tabs = { unrun = 14, why = "the site's sitemaps read into its index (refresh_index): the phone reads no sitemap, its index is the computer's (refresh_index=False in every lookup)" }
 
-# Not yet swept: the to-do's and the cards' fetch_due (their world holds a [block] and no ignored song it asks about); the rest of ug/fetch.py is swept.
+[unreachable."lyrics.py"]
+expected_seconds = { unrun = 2, why = "lyrics stored that can't be read (a corrupt record): the stages after it fail in their own language's exception words (Python's JSONDecodeError), which no record can hold the phone to" }
+picked_due = { unrun = 1, why = "an ignored song: a lookup refuses it before any site is asked" }
+fetch_pending_lyrics = { unrun = 1, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"Turns.answered" = { unrun = 2, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+"Turns.still_asked" = { unrun = 1, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+
+[unreachable."lyrics_search.py"]
+_record = { unrun = 2, why = "a guard: megalobiz.parse_search reads Megalobiz's ids as numbers (another id is a parse error)" }
+audio_length = { unrun = 2, why = "a guard: music.read_audio answers a file it can't read with no length rather than raising" }
+_azlyrics = { unrun = 2, why = "a guard: a name with no address of its artist's page never reaches AZLyrics' search" }
+last_line = { unrun = 1, why = "a guard (its own comment): LRCLIB is no switchable provider, so no site list is all off" }
+
+[unreachable."lyrics_pick.py"]
+_readable = { unrun = 2, why = "lyrics stored that can't be read (a corrupt record): the stages after it fail in their own language's exception words (Python's JSONDecodeError), which no record can hold the phone to" }
+"_Pick.lyrics" = { unrun = 1, why = "a local failure: a lyric file that can't be written (Python's error names the run's temporary path, the same on no two runs), overrides.toml that can't be written (the phone holds it as rows), or info.json (the viewer's, stood still in these records)" }
+"_Pick._keep" = { unrun = 7, why = "a local failure: a lyric file that can't be written (Python's error names the run's temporary path, the same on no two runs), overrides.toml that can't be written (the phone holds it as rows), or info.json (the viewer's, stood still in these records)" }
+"_Pick._put_back" = { unrun = 9, why = "a local failure: a lyric file that can't be written (Python's error names the run's temporary path, the same on no two runs), overrides.toml that can't be written (the phone holds it as rows), or info.json (the viewer's, stood still in these records)" }
+"_Pick._heard_reads" = { unrun = 1, why = "a guard: it is asked only of a song whose auto sheet another caracole made" }
+"_Pick.chords" = { unrun = 1, why = "what a lookup let in at the hand-over before the models did: the computer's alone (no lock)" }
+"_Pick.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
+
+[unreachable."megalobiz_fetch.py"]
+_lyrics = { unrun = 2, why = "lyrics stored that can't be read (a corrupt record): the stages after it fail in their own language's exception words (Python's JSONDecodeError), which no record can hold the phone to" }
+megalobiz_lyrics = { unrun = 1, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+
+[unreachable."azlyrics_fetch.py"]
+fetch_azlyrics = { unrun = 1, why = "a guard: songs_to_ask and the search ask AZLyrics only for a name with an address" }
+azlyrics_lyrics = { unrun = 1, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
+
+[unreachable."web/outcome.py"]
+progress = { unrun = 1, why = "a guard: the queue gives a lookup's and a staged job's request stages, whose steps are drawn" }
+elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that isn't ignored" }
+
+# Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
-fetch_due = 1
-process_song = 2  # a listed text tab's list cut short by the page cap: the sheet stands, the song stays dirty
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."sheet_versions.py"]
-_same = 1
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."match.py"]
-_rests = 2
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."lacuerda.py"]
-artist_slug_candidates = 2
-artist_url = 1
-version_url = 2
-song_url = 1
-"SearchSong.url" = 1
-"SearchSong.sheet_url" = 2
-_other_pages = 1
-
-# Not yet swept: the lane that changed lacuerda_fetch.py and its records has merged; this module waits for its records.
-[not_yet_swept."lacuerda_fetch.py"]
-_picked_sheet = 1
-lacuerda_sheets = 4
-"lacuerda_sheets.<locals>.still_to_try" = 5
-"lacuerda_sheets.<locals>.songs" = 4
-"_Lookups.look" = 7
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."lyrics.py"]
-expected_seconds = 5
-picked_due = 1
-fetch_pending_lyrics = 1
-"Turns.answered" = 2
-"Turns.still_asked" = 1
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."lyrics_search.py"]
-_record = 2
-audio_length = 2
-"_lrclib.<locals>.take" = 1
-_megalobiz = 1
-_azlyrics = 3
-last_line = 1
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."lyrics_pick.py"]
-_readable = 2
-"_Pick.find_song" = 5
-"_Pick._cached_lrclib" = 4
-"_Pick._read" = 1
-"_Pick.lyrics" = 1
-"_Pick._keep" = 7
-"_Pick._put_back" = 9
-"_Pick._kept_said" = 2
-"_Pick._heard_reads" = 3
-"_Pick.chords" = 1
-"_Pick.pdf" = 2
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."megalobiz_fetch.py"]
-_lyrics = 2
-megalobiz_lyrics = 1
-
-# Not yet swept: the lane that changed azlyrics_fetch.py and its records has merged; this module waits for its records.
-[not_yet_swept."azlyrics_fetch.py"]
-fetch_azlyrics = 1
-_due = 1
-azlyrics_lyrics = 1
-
-# Not yet swept: a lookup with AZLyrics turned off, its stage's line since the lane that merged after get.py's sweep.
-[not_yet_swept."get.py"]
-"_Lookup._azlyrics" = 1
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."web/outcome.py"]
-progress = 1
-_in_hand = 1
-_state = 1
-_staged_holds = 1
-elsewhere = 1
-
-# Not yet swept: the first fill reached ug/, get.py and the tab sites; this module waits for its records.
-[not_yet_swept."web/status.py"]
-_harmonica_page = 1
-_stage_line = 1
-_failure = 1
-_short = 2

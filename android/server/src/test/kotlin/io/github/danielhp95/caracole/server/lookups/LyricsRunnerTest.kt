@@ -131,8 +131,13 @@ class LyricsRunnerTest {
                                    searchesLacuerda = false)
             val told = Told(w.progress)
             val stamped = w.database.read { db -> db.query("SELECT id, created_at FROM files") { it.long(0)!! to it.text(1) }.toMap() }
+            // The phone's examiner of the song's own audio file: the length music.py read of it, the record's.
+            val length = w.kw["audio_length"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content?.toDouble()
             val runner = if (models) LyricsRunner(parts, chords = noModel, store = AudioStore(state, { _, _ ->
-                error("no file examined") })) else LyricsRunner(parts)
+                error("no file examined") }))
+                else if (length != null) LyricsRunner(parts, store = AudioStore(state, { _, format ->
+                    AudioStore.Audio(format, length, emptyMap()) }))
+                else LyricsRunner(parts)
             val exit = try {
                 runBlocking { runner.run(args, told) }
                 0

@@ -1423,11 +1423,12 @@ def read_artist_page(ctx: FetchContext, base: str, kinds: tuple[str, ...] = ARTI
         if offered is not None and kind not in offered:
             continue
         found, complete, first = _read_list(ctx, base, kind, list(forms))
+        if first is not None:  # UG's name of the artist, a list cut short or not
+            listing.name = listing.name or first.name
         if not complete:
             listing.complete = False
             return listing
         if first is not None:
-            listing.name = listing.name or first.name
             if offered is None and first.filters:
                 offered = set(first.filters)
         elif offered is None:

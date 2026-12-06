@@ -228,17 +228,23 @@ def _cached_name(cache: Any, page: str) -> str:
 
 
 def _read_at(conn: sqlite3.Connection, cache: Any, page: str) -> str | None:
-    """When caracole read the artist page: its tabs' latest read, else the cache's copy of one of its lists; None for
-    a page it never read."""
-    from caracole.ug.artist import artist_page_url
+    """When caracole read the artist page: its tabs' latest read, else the cache's copy of one of its lists that reads
+    as one; None for a page it never read. A copy that won't parse is no read: an error is never an answer."""
+    from caracole.ug.artist import artist_page_url, parse_artist_page
     from caracole.ug.artist_tabs import page_artist
+    from caracole.ug.page import PageParseError
 
     held = page_artist(conn, page)
     if held is not None:
         return held[3]
     for kind in ("chords", "tabs", None):
-        answer: Response | None = cache.cached(artist_page_url(page, kind=kind), accept=(200,))
+        url = artist_page_url(page, kind=kind)
+        answer: Response | None = cache.cached(url, accept=(200,))
         if answer is not None:
+            try:
+                parse_artist_page(answer.content, url=url)
+            except PageParseError:
+                continue
             return answer.fetched_at or ""
     return None
 

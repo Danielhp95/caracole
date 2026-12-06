@@ -210,6 +210,18 @@ object LaCuerdaReplay : AreaReplay {
             JsonPrimitive(LaCuerdaPages.looksSpanish(title.jsonPrimitive.content,
                                                      lyrics.takeUnless { it is JsonNull }?.jsonPrimitive?.content))
         }
+        "artist_slug_candidates" -> JsonArray(LaCuerda.artistSlugCandidates(x.jsonPrimitive.content).map { JsonPrimitive(it) })
+        "artist_url" -> JsonPrimitive(LaCuerdaPages.artistUrl(x.jsonPrimitive.content))
+        "song_url" -> x.jsonArray.let { (a, s) -> JsonPrimitive(LaCuerdaPages.songUrl(a.jsonPrimitive.content, s.jsonPrimitive.content)) }
+        "version_url" -> x.jsonArray.let { (a, s, n) ->
+            JsonPrimitive(LaCuerdaPages.versionUrl(a.jsonPrimitive.content, s.jsonPrimitive.content, n.jsonPrimitive.int))
+        }
+        "SearchSong" -> x.jsonArray.let { (a, s, types, ranking) ->
+            val found = LaCuerdaSearchSong(a.jsonPrimitive.content, "Soda Stereo",
+                                           LaCuerdaSong(s.jsonPrimitive.content, "Persiana", types.jsonPrimitive.content,
+                                                        ranking.jsonArray.map { it.jsonPrimitive.int }))
+            JsonArray(listOf(JsonPrimitive(found.url), found.sheetUrl?.let { JsonPrimitive(it) } ?: JsonNull))
+        }
         else -> throw AssertionError("no batch $fn")
     }
 

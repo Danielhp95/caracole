@@ -633,7 +633,8 @@ def build_library(lib) -> None:
     t = version("tabs", "501", kind="tabs")
     version("tabs", "502")
     keep("tabs", t, "sheet.txt")
-    # Blur: every version gone
+    # Blur: every version gone, and a record of the same texts that isn't one of pages: none
+    kv_set_json(conn, same_key(_song_id(conn, "gone")), ["601"])
     mark_gone(conn, version("gone", "601"))
     mark_gone(conn, version("gone", "602", kind="ukulele"))
     # Queen: ratings and versions tied, tab ids of every length

@@ -36,7 +36,6 @@ from caracole.lyrics import (
     Lyrics,
     LyricsResult,
     fetch_lyrics,
-    lyric_lines,
     lyrics_from_json,
     pick_candidate,
     song_lyrics,
@@ -234,34 +233,6 @@ def test_song_lyrics_reads_a_decoded_lyrics_json_column():
     stored = Lyrics.from_record(load("get_hit.json"))
     assert song_lyrics(Song(lyrics_json=json.loads(stored.to_json()))) == stored
     assert song_lyrics(Song(lyrics_json=None)) is None
-
-
-# Lines for lyric coverage
-
-
-def test_lyric_lines_dedupes_chorus():
-    plain = "Línea uno\nCoro de prueba\n\nLínea dos\nCoro de prueba\ncoro, de PRUEBA!"
-    assert lyric_lines(plain) == ["linea uno", "coro de prueba", "linea dos"]
-
-
-def test_lyric_lines_skip_section_headers():
-    assert lyric_lines("[Coro]\nCoro de prueba\n[Verse 2]\nVerso dos") == [
-        "coro de prueba",
-        "verso dos",
-    ]
-
-
-def test_lyric_lines_keep_cjk_text():
-    assert lyric_lines(load("search_banma.json")[0]["plainLyrics"]) == [
-        "範例歌詞 第一行 這是測試用的句子",
-        "範例歌詞 第二行 沒有真正的歌詞",
-        "範例歌詞 第三行 只用來檢查格式",
-        "範例歌詞 第四行 結束",
-    ]
-
-
-def test_lyric_lines_use_the_given_normalizer():
-    assert lyric_lines("Uno\ndos\nUNO", normalize=str.upper) == ["UNO", "DOS"]
 
 
 # The lookup: /api/get

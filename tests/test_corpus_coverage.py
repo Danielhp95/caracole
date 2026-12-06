@@ -47,7 +47,7 @@ GENERATORS = tuple(f"tests/test_conformance_{name}.py" for name in (
     "ug_fetch", "ug_link", "ug_pages", "lookup", "lookup_scenarios", "lookup_routes", "lacuerda_lookups", "tab_files",
     "harptabs", "gametabs", "lyrics", "lyrics_search", "lyrics_pick", "lyrics_routes", "match", "requests", "web",
     "cards", "review", "rank", "index", "overrides", "library_writes", "library_page", "choices", "viewer_render",
-    "youtube_sheet", "audio_sheet", "sync", "sync_routes"))
+    "youtube_sheet", "audio_sheet", "sync", "sync_routes", "search_fetch"))
 
 # The modules the phone's lookup ports, and those they call that the phone ports beside them (android/AGENTS.md).
 MODULES = (
