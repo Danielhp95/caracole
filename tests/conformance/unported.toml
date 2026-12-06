@@ -42,6 +42,13 @@ functions = [
 ]
 
 [[computer_only]]
+module = "get.py"
+why = "caracole serve reading a child command's progress lines: the phone's jobs run in its process and read none"
+functions = [
+    "read_progress_line",
+]
+
+[[computer_only]]
 module = "lyrics.py"
 why = "no caller in caracole (the fetch uses coverage.lyric_lines): dead code in Python, reported"
 functions = [
@@ -69,72 +76,38 @@ functions = [
     "listing_url", "parse_listing_page",
 ]
 
+[unreachable."ug/fetch.py"]
+_learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+_read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+_offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+
+[unreachable."ug/link.py"]
+_song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
+
+[unreachable."ug/artist_tabs.py"]
+rows_like = { unrun = 1, why = "a guard: search.py asks with one pattern at least" }
+
+[unreachable."ug/key_search.py"]
+rows_like = { unrun = 1, why = "a guard: search.py asks with one pattern at least" }
+
+[unreachable."ug_urls.py"]
+ug_path = { unrun = 1, why = "a type guard: the phone's port takes a String (OverrideUrls.ugPath)" }
+read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (UgUrls.readLink)" }
+
+[unreachable."get.py"]
+"_Lookup.stage" = { unrun = 10, why = "a stage's _Stop comes from a turn of the lock (the computer's alone); the rest is a bug's path, which no record makes without a bug" }
+"_Lookup.find_song" = { unrun = 6, why = "wanted.txt unwritable (the phone keeps none), a line its sync doesn't bring (a guard), and an iReal Pro pick (the computer's alone)" }
+"_Lookup.sheet" = { unrun = 9, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup._sheet_from_ug" = { unrun = 1, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
+"_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
+"_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
+
 [not_yet_swept."ug/fetch.py"]
-_on_tab_host = 2
-_same_artist = 1
-_same_text = 1
-_make_way = 1
-_keep_beside = 6
-_cached_text_page = 2
-_yours = 1
-_ranked_guitar = 1
-_learn_artist_page = 2
-_read_list = 1
-_offered_kinds = 3
-_drop_undone = 1
-_artist_page_versions = 3
-process_song = 3
-_listed_kinds = 1
 _block_changed = 2
 fetch_due = 1
 
-[not_yet_swept."ug/directory.py"]
-artist_key_of = 1
-artist_page_for = 1
-
-[not_yet_swept."ug/link.py"]
-_tab_known = 4
-_artist_known = 2
-_cached_name = 11
-_read_at = 1
-_song_of = 2
-known_line = 4
-read = 2
-_page_gone = 1
-lists = 1
-said = 7
-
-[not_yet_swept."ug/artist.py"]
-artist_page_of = 2
-
-[not_yet_swept."ug/artist_tabs.py"]
-rows_like = 1
-
-[not_yet_swept."ug/key_search.py"]
-rows_like = 1
-
-[not_yet_swept."ug_urls.py"]
-ug_path = 1
-read_link = 1
-
 [not_yet_swept."sheet_versions.py"]
 _same = 1
-
-[not_yet_swept."get.py"]
-read_progress_line = 2
-"_Lookup.stage" = 10
-"_Lookup.find_song" = 11
-"_Lookup._refuse_an_unused_kind" = 2
-"_Lookup._other_pins" = 2
-"_Lookup.sheet" = 9
-"_Lookup._sheet_from_ug" = 1
-"_Lookup.pdf" = 2
-"_Lookup.lyrics" = 3
-"_Lookup._lrclib.<locals>.ask" = 3
-"_Lookup._megalobiz.<locals>.ask" = 2
-"_Lookup._azlyrics.<locals>.ask" = 3
-"_Lookup.gametabs.<locals>.ask" = 3
-"_Lookup.run" = 5
 
 [not_yet_swept."match.py"]
 _rests = 2

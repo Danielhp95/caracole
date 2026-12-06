@@ -34,9 +34,12 @@ import io.github.danielhp95.caracole.core.lookup.sites.NotYet
 import io.github.danielhp95.caracole.core.lyrics.Lrclib
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
 import io.github.danielhp95.caracole.core.lyrics.Megalobiz
+import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyPath
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyRegex
+import io.github.danielhp95.caracole.core.py.PyStr
+import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.songbooks.Songbooks
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -256,6 +259,7 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
         var song = Songs.byKey(db, key)
         var said = "in the library"
         if (song == null) {
+            refuseWhatWantedCantHold()
             song = try {
                 lookup.store.add(db, request.artist, request.title, request.album, request.durationMs,
                                  now = Stamps.of(now))
@@ -478,7 +482,26 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
         db.kvSetJson(LOOKED_UP, JsonArray((ids + id).takeLast(LOOKED_UP_KEPT).map(::JsonPrimitive)))
     }
 
+    /** What get.py's `find_song` refuses before it adds a song, as wanted.append_wanted's `_checked_line` and
+     * `format_line` do: an artist whose name, cleaned as its line writes it, holds " - ", and an artist or a title that
+     * is nothing once cleaned. The phone keeps no wanted.txt, but its song syncs to one. */
+    private fun refuseWhatWantedCantHold() {
+        val artist = wantedClean(request.artist)
+        if (PyRe.search(SEPARATOR, artist) != null) {
+            throw Stop("Can't add this song: an artist name can't hold ' - ': ${PyStr.repr(request.artist)}")
+        }
+        if (artist.isEmpty() || wantedClean(request.title).isEmpty()) {
+            throw Stop("Can't add this song: it needs an artist and a title")
+        }
+    }
+
+    /** wanted._clean: NFC, single spaces, no stray zero-width characters at the ends. */
+    private fun wantedClean(s: String): String =
+        Py.strip(Py.split(PyUnicode.nfc(s)).joinToString(" ").trim { it in INVISIBLE })
+
     private companion object {
+        val SEPARATOR = PyRegex.compile("""\s+[-–—]\s+""")  // wanted._SEPARATOR
+        const val INVISIBLE = "\u200b\u200e\u200f\ufeff"  // wanted._INVISIBLE
         /** get.py's `_other_pins` groups, the kinds a pin replaces: ug/fetch.py's CHORDS_KINDS + UKULELE_KINDS (either
          * is the sheet), and TAB_KINDS. */
         val PIN_GROUPS: List<Set<String>> = listOf(setOf("chords", "ukulele"), setOf("tabs"))

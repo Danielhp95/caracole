@@ -55,8 +55,10 @@ from helpers.ug_pages import (
     NOT_FOUND,
     SONG_DONGYE_CHORDS_URL,
     SONG_DONGYE_TABS_URL,
+    SONG_DONGYE_ID,
     SONG_DONGYE_URL,
     FakeUG,
+    make_artist_page_html,
     make_tab_page_html,
     song_dongye_tab,
     version_dict,
@@ -302,6 +304,70 @@ def command_records(tmp: Path) -> list[dict[str, Any]]:
     w.conn.execute("INSERT INTO kv (key, value) VALUES ('ug:link-failed', ?)", (json.dumps(
         {FOUND: {"at": "2026-11-17T11:30:00Z", "error": "ug: 500: oops"}}),))
     out.append(w.run("a read that failed within the hour, run again by hand", FOUND, pages))
+    half = {f"{TAB}5555": ok("<html><body>half a page</body></html>")}
+    w = world()
+    w.run("", f"{TAB}5555", half)
+    out.append(w.run("a cached page that won't parse, nor asked for again: unreadable, asked again in a week",
+                     f"{TAB}5555", half))
+    out.append(w.run("a page that proved unreadable, not due again: nothing asked", f"{TAB}5555", {}))
+    out.append(world().run("a tab UG sends where robots.txt closes", f"{TAB}5556", {
+        f"{TAB}5556": {"status": 301, "headers": [["location", f"{TAB}print?id=5556"]], "body": ""}}))
+    gone = {f"{SONG_DONGYE_URL}?filter={kind}": status(404) for kind in ("chords", "tabs")}
+    out.append(world().run("a tab read, its artist's page gone: the page learned for them forgotten", FOUND,
+                           {**pages, **gone, SONG_DONGYE_URL: status(404)}))
+    big = "https://www.ultimate-guitar.com/artist/big_band_77"
+    big_pages = {f"{big}?filter=chords" + (f"&page={n}" if n > 1 else ""): ok(make_artist_page_html(
+        77, "Big Band", [version_dict(7700 + n, song=f"Song {n}", artist="Big Band")], page=n, pages=4))
+        for n in (1, 2, 3)}
+    out.append(world().run("an artist's page longer than a read: so far, the rest the next time",
+                           f"{big}?filter=chords", big_pages))
+    big_tab = make_tab_page_html(version_dict(7710, song="Song 10", artist="Big Band", artist_url=big), [],
+                                 content="[ch]C[/ch]")
+    out.append(world().run("a tab read, its artist's page longer than a read", f"{TAB}7710",
+                           {f"{TAB}7710": ok(big_tab), **big_pages}))
+    w = world()
+    w.run("", f"{TAB}999", {f"{TAB}999": status(404)})
+    out.append(w.run("a page UG answered 404 for, pasted again: nothing asked", f"{TAB}999", {}))
+    w = world()
+    w.run("", "https://www.ultimate-guitar.com/artist/1", {
+        "https://www.ultimate-guitar.com/artist/1?filter=chords": status(404),
+        "https://www.ultimate-guitar.com/artist/1": status(404)})
+    out.append(w.run("an artist's page gone, pasted again: nothing asked", "https://www.ultimate-guitar.com/artist/1",
+                     {}))
+    w = world()
+    w.run("", SONG_DONGYE_URL, pages)
+    out.append(w.run("an artist's page read, pasted again: nothing asked", SONG_DONGYE_URL, pages))
+    w = world()
+    pro_only = ok(make_artist_page_html(SONG_DONGYE_ID, "Song Dongye (宋冬野)",
+                                        [version_dict(7020, type="Pro", song="One", artist="宋冬野")],
+                                        path=f"/artist/{SONG_DONGYE_ID}"))
+    w.run("", SONG_DONGYE_URL, {SONG_DONGYE_CHORDS_URL: pro_only, SONG_DONGYE_TABS_URL: pro_only})
+    out.append(w.run("an artist's page read that lists nothing caracole keeps, pasted again: nothing asked",
+                     SONG_DONGYE_URL, {}))
+    w = world()
+    w.conn.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) VALUES "
+                   "(85053, 'soda-stereo', 'de-musica-ligera', 'chords', 'last', ?, "
+                   "'soda-stereo/de-musica-ligera-chords-85053')", (ADDED,))
+    out.append(w.run("a tab of the index, its page never read: nothing asked",
+                     f"{TAB}soda-stereo/de-musica-ligera-chords-85053", {}))
+    w = world()
+    w.run("", FOUND, pages)
+    w.run("", f"{TAB}7002", {f"{TAB}7002": ok(make_tab_page_html(alone, [], content="[ch]C[/ch]"))})
+    out.append(w.run("a tab that links to no artist page, its artist's page learned from another: nothing asked",
+                     f"{TAB}7002", {}))
+    w = world()
+    w.run("", f"{TAB}7002", {f"{TAB}7002": ok(make_tab_page_html(alone, [], content="[ch]C[/ch]"))})
+    out.append(w.run("a tab that links to no artist page, read again: nothing asked", f"{TAB}7002", {}))
+    garbled = song_dongye_tab(7004, "旧歌 Old Song")
+    garbled["artist_url"] = "https://[www.ultimate-guitar.com/artist/634073"
+    out.append(world().run("a tab whose artist link urllib can't parse links to no artist page", f"{TAB}7004",
+                           {f"{TAB}7004": ok(make_tab_page_html(garbled, [], content="[ch]C[/ch]"))}))
+    out.append(world().run("a tab's address robots.txt closes: nothing asked",f"{TAB}track/x-chords-123", {}))
+    w = world()
+    w.run("", SONG_DONGYE_URL, {SONG_DONGYE_CHORDS_URL: ok("<html><body>half a page</body></html>")})
+    out.append(w.run("an artist's page whose copy won't parse, pasted again: nothing asked", SONG_DONGYE_URL, {}))
+    out.append(world().run("an error on an artist's page pasted: the command's to say",
+                           f"{SONG_DONGYE_URL}?filter=chords", {SONG_DONGYE_CHORDS_URL: status(500, "oops")}))
     for w in worlds:
         w.close()
     return out
