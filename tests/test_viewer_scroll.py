@@ -95,7 +95,11 @@ def test_the_pill_is_on_the_page_hidden_until_scrolling_starts():
     attrs, inside = pill.groups()
     assert " hidden" in attrs and 'role="group"' in attrs and 'aria-label="Auto-scroll"' in attrs
     assert re.findall(r'<button type="button"[^>]*id="([^"]+)"[^>]*aria-label="([^"]*)"', inside) == [
-        ("go", "Pause"), ("pill-slower", "Slower"), ("pill-faster", "Faster"), ("pill-end", "Stop scrolling")]
+        ("go", "Pause"), ("pill-along", "Play along"), ("pill-slower", "Slower"), ("pill-faster", "Faster"),
+        ("pill-end", "Stop scrolling")]
+    # ♪ hidden but on an auto sheet that keeps what was heard (test_viewer_heard_browser.py)
+    assert re.search(r'<button type="button" class="along" id="pill-along" aria-pressed="false"[^>]* hidden>♪</button>',
+                     inside)
     assert '<output id="pill-speed">6</output>' in inside
     # The countdown's ring: a track and the arc that empties, named apart from the bar's rules.
     assert re.search(r'<svg class="ring"[^>]*><circle class="track"[^>]*/><circle class="arc"[^>]*/></svg>', inside)
@@ -503,7 +507,7 @@ def test_it_scrolls_to_rounded_targets_so_no_step_is_lost_at_a_zoom(tmp_path):
 def test_the_pill_fits_a_phone_and_a_desktop_and_holds_still(tmp_path):
     box = """(() => { const r = document.querySelector('#pill').getBoundingClientRect();
       return [r.left, r.top, r.width, r.height].map(Math.round); })()"""
-    sizes = """[...document.querySelectorAll('#pill button')].map((e) => {
+    sizes = """[...document.querySelectorAll('#pill button')].filter((e) => !e.hidden).map((e) => {
       const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); })"""
     room = """(() => { const r = document.querySelector('#pill').getBoundingClientRect();
       return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight

@@ -1050,8 +1050,9 @@ def _words(text: str) -> list[str]:
 # which its name holds (WCAG 2.5.3): the necks' two and ⋯ are named by their words alone, with what they do in their
 # titles; Scroll keeps a name that holds its word (Auto-scroll).
 # The pill steers the scroll once it starts, above the bar's place, the bar out of the way while the song moves: its
-# first button counts down (a ring and the seconds), pauses (❚❚) and resumes (▶); the status line says so to a screen
-# reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
+# first button counts down (a ring and the seconds), pauses (❚❚) and resumes (▶); on an auto sheet that keeps what
+# was heard (the data's ``heard``), ♪ after it plays the chords along with the song, pressed while it is on, the chord
+# sounding named beside it and − and + its tempo then (viewer.js); the status line says so to a screen reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
 # screen) says the key's whole line as − and + move it, the key being a button and no live region. The settings, the
 # key list and the card are dialogs that are not modal: nothing dims the song or takes it out of reach while they are
 # open (viewer.js).
@@ -1146,6 +1147,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 </div>
 <div class="pill" id="pill" role="group" aria-label="Auto-scroll" hidden>
 <button type="button" class="go" id="go" aria-label="Pause"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19" pathLength="100"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><span class="tick" id="tick"></span></button>
+<button type="button" class="along" id="pill-along" aria-pressed="false" aria-label="Play along" title="Play the chords along with the song" hidden>♪</button>
+<span class="pill-chord" id="pill-chord" hidden></span>
 <button type="button" class="step" id="pill-slower" data-speed="-1" aria-label="Slower">−</button>
 <output id="pill-speed">6</output>
 <button type="button" class="step" id="pill-faster" data-speed="1" aria-label="Faster">+</button>
