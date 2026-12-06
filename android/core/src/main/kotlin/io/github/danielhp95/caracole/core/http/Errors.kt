@@ -64,6 +64,9 @@ class HarpTabsParseError(message: String, url: String? = null) : ProviderError("
 /** gametabs.py's: provider "gametabs". */
 class GameTabsParseError(message: String, url: String? = null) : ProviderError("gametabs", url = url, msg = message)
 
+/** ireal.py's: provider "ireal": a thread page without the expected markup, or a tune whose music won't read. */
+class IRealParseError(message: String, url: String? = null) : ProviderError("ireal", url = url, msg = message)
+
 /** gtptabs_fetch.py's: downloads answered, several in a row, with a page instead of a file: the pass stops. */
 class PagesNotFiles(provider: String, url: String? = null, status: Int? = null, msg: String? = null) :
     ProviderError(provider, url, status, msg)

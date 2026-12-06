@@ -122,6 +122,10 @@ class HtmlNode internal constructor(internal val node: Node, private val documen
 
     val next: HtmlNode? get() = node.next?.let { HtmlNode(it, document) }
 
+    /** The node's parent, as selectolax's `parent`: the `<html>` element's is the document ("-document"), whose
+     * parent is null. */
+    val parent: HtmlNode? get() = node.parent?.let { HtmlNode(it, document) }
+
     val isText: Boolean get() = node is Text
 
     /** Every element [sel] matches among this node and its descendants, in document order (a combinator reads the
