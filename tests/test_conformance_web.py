@@ -942,6 +942,24 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
         "vocals": ("done", "sung 6.2 s"), "words": ("done", "nothing sung was heard (6.2 s sung)"),
         "chords": ("done", _YOUTUBE_HOLDS["silent"]), "pdf": ("done", ""), "pages": ("done", "")}),
         facts=ready)
+    add("a sheet from YouTube, its lyrics failed", in_state(youtube, "done", {
+        "song": ("done", ""), "audio": ("done", "downloaded"), "lyrics": ("failed", LRCLIB_DOWN),
+        "chords": ("done", "chords only"), "pdf": ("done", ""), "pages": ("done", "")}), facts=ready)
+    # The rarer lines: a lookup every stage of which ended while the queue still runs it; a command that failed with
+    # no step failed; one whose error is longer than a line holds; a harmonica reading of no song named.
+    add("a lookup running, every stage ended", in_state(look, "running", DONE_ALL), facts=ready)
+    add("a sheet from YouTube between its vocals and its words", in_state(youtube, "running", sheet_stages | {
+        "vocals": ("done", "sung from 9.3 s")}), facts=ready)
+    stopped = in_state(pull, "done")
+    stopped.state = "failed"
+    add("a pull failed with no step failed", stopped, None)
+    add("a pull failed, its error longer than a line", in_state(pull, "failed", output=[
+        "error: " + " ".join(["the other caracole answered with a page this one can't read"] * 4) + ". Try again."],
+        code=1), None)
+    nameless = queued_job(f"Read harmonica-1.txt of {V_DISPLAY}", f"{_jobs.READING}{V_KEY}:harmonica-1.txt:x",
+                          [("Reading the harmonica tab as you set it", ("harmonica", "--tab=harmonica-1.txt"))],
+                          display=V_DISPLAY, song_id=V_ID)
+    add("a harmonica reading of no song named, done", in_state(nameless, "done"), None, facts=ready)
     # A song's lyrics transcribed from its audio (caracole transcribe: transcribe_job.STAGES).
     transcription = queued_job(f"Lyrics from the audio: {V_DISPLAY}", _jobs.TRANSCRIBE + V_KEY,
                                _jobs.transcribe_steps(V_DISPLAY), display=V_DISPLAY)

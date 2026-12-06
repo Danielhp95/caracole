@@ -341,6 +341,8 @@ CATCH_ALLS = (
     ("misc-mashups", ("radiohead-creep-mitski-my-love-mine-all-mine",)),
     ("misc-praise-songs", ("how-great-is-our-god", "amazing-grace")),
     ("misc-christmas", ("silent-night",)),
+    # A show's words before the name ("original cast"), which say only what the name is.
+    ("misc-musicals", ("original-cast-hamilton-satisfied",)),
 )
 SYLLABLES = ("ka", "lo", "mi", "ra", "su", "te", "vo", "na", "di", "pe", "ro", "ba", "ne", "ti", "go", "za", "lu")
 VARIANTS = ("", "", "", "", "-acoustic", "-live", "-intro", "-solo")
@@ -431,7 +433,8 @@ def seeded_songs(rng: random.Random) -> list[tuple[str, str, list[str] | None]]:
                 songs.append((name, title + " and More", None))
     songs += [
         ("Epic", "Get in the Water", None), ("Jorge Rivera-Herrans", "Not Sorry for Loving You", None),
-        ("Jorge Rivera-Herrans", "Open Arms", None), ("Hamilton", "My Shot", None), ("Frozen", "Let It Go", None),
+        ("Jorge Rivera-Herrans", "Open Arms", None), ("Hamilton", "My Shot", None), ("Hamilton", "Satisfied", None),
+        ("Frozen", "Let It Go", None),
         ("Idina Menzel", "Let It Go", None), ("Ray Porter", "Red Sarah", None), ("Kiss", "You", None),
         ("Mitski", "My Love Mine All Mine", None), ("Chris Tomlin", "Great Is Our God", None),
         ("Traditional", "Silent Night", None), ("Coldplya", "Yelow", None), ("Tolo", "Schism", None),

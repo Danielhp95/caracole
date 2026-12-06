@@ -108,6 +108,7 @@ functions = [
 _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
+fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ignored songs first" }
 
 [unreachable."ug/link.py"]
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
@@ -129,6 +130,9 @@ read_link = { unrun = 1, why = "a type guard: the phone's port takes a String (U
 "_Lookup._sheet_from_ug" = { unrun = 1, why = "an iReal Pro chart picked or kept: the computer's alone (the phone has no iReal Pro stage)" }
 "_Lookup.pdf" = { unrun = 2, why = "the PDF's failures: the phone makes no PDF (these records stand render.py still)" }
 "_Lookup.run" = { unrun = 5, why = "overrides.toml unreadable (the phone holds it as rows) and a song gone at a turn of the lock (the computer's alone)" }
+
+[unreachable."match.py"]
+_rests = { unrun = 1, why = "a guard: _rests is asked only of a name the title was just found to hold as whole words" }
 
 [unreachable."provider_pass.py"]
 again = { unrun = 2, why = "a song gone or overrides.toml read again after a hand-over of the lock between two turns: the computer's alone (the phone has no lock)" }
@@ -182,30 +186,10 @@ megalobiz_lyrics = { unrun = 1, why = "a pick, a clear or a name read again afte
 fetch_azlyrics = { unrun = 1, why = "a guard: songs_to_ask and the search ask AZLyrics only for a name with an address" }
 azlyrics_lyrics = { unrun = 1, why = "a pick, a clear or a name read again after a hand-over of the lock between two turns, or a song left before its turn in a pass of many songs: the computer's alone (a lookup asks one song, and the phone has no lock)" }
 
-# Not yet swept: the to-do's and the cards' fetch_due (their world holds a [block] and no ignored song it asks about); the rest of ug/fetch.py is swept.
+[unreachable."web/outcome.py"]
+progress = { unrun = 1, why = "a guard: the queue gives a lookup's and a staged job's request stages, whose steps are drawn" }
+elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that isn't ignored" }
+
+# Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
-fetch_due = 1
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."sheet_versions.py"]
-_same = 1
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."match.py"]
-_rests = 2
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."web/outcome.py"]
-progress = 1
-_in_hand = 1
-_state = 1
-_staged_holds = 1
-elsewhere = 1
-
-# Not yet swept: this module waits for its records.
-[not_yet_swept."web/status.py"]
-_harmonica_page = 1
-_stage_line = 1
-_failure = 1
-_short = 2
