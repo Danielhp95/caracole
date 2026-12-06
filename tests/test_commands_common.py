@@ -384,7 +384,7 @@ def test_an_interactive_client_keeps_the_lookup_pace(cfg, conn, site):
     try:
         ug = cfg.provider("ug")
         assert client.policy.delay == ug.lookup_delay == (0.125, 0.375)
-        assert client.policy.budget == ug.lookup_requests == 6
+        assert client.policy.budget == ug.lookup_requests == 10
     finally:
         client.close()
     assert _common.lookup_run_id(now).startswith(_common.LOOKUP_RUN)
@@ -397,13 +397,13 @@ def test_a_lookup_sends_at_most_a_few_requests_to_a_site(cfg, conn, site, monkey
                          policy=None)
     client._sleep = lambda seconds: None  # the gap itself is another test's
     try:
-        for n in range(6):
+        for n in range(10):  # Ultimate Guitar's lookup_requests, 6 before 2026-12-05
             client.get(f"https://tabs.ultimate-guitar.com/tab/{n}")
         with pytest.raises(BudgetExhausted):
             client.get("https://tabs.ultimate-guitar.com/tab/99")
     finally:
         client.close()
-    assert len(site.requests) == 6
+    assert len(site.requests) == 10
     runs = {r[0] for r in conn.execute("SELECT run FROM events WHERE provider = 'ug'")}
     assert all(run.startswith(_common.LOOKUP_RUN) for run in runs)  # the hourly budget counts them
 

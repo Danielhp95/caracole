@@ -65,10 +65,10 @@ demucs_bin = "demucs"             # or $CARACOLE_DEMUCS_BIN (demucs-rs)
 # url = "https://ntfy.sh/a-long-private-topic"
 
 [providers.ug]                    # Ultimate Guitar
-budget = 60                       # requests per run
+budget = 100                      # requests per run
 delay = [2.5, 5]                  # seconds between two requests, chosen at random
 lookup_delay = [0.125, 0.375]     # the same, for a lookup (caracole get); [0, 0]: none
-lookup_requests = 6               # requests to the site for one lookup, at most
+lookup_requests = 10              # requests to the site for one lookup, at most (6 for every other site)
 lookup_per_hour = 60              # requests to the site for all lookups of an hour
 [providers.lrclib]                # lyrics
 budget = 200
@@ -542,8 +542,8 @@ The options that pick something record the pick in overrides.toml.
 | `--progress` | Adds a JSON line per stage, which `caracole serve` reads. |
 
 `caracole get` keeps the lookup pace (Two paces, under [Configure](#configure)): about a quarter
-of a second between two requests to a site, six requests to a site at most, and sixty an hour for
-all lookups together. A site cooling down after a block is left alone. A block, a spent budget or a
+of a second between two requests to a site, six requests to a site at most (ten to Ultimate Guitar),
+and sixty an hour for all lookups together. A site cooling down after a block is left alone. A block, a spent budget or a
 site's error leaves the song to the nightly run, never marks it not found, and exits 0.
 
 A nightly run that holds caracole's lock lets the lookup go first at its next pause
@@ -587,7 +587,7 @@ says so and no version is the one.
 | Option | What it does |
 |---|---|
 | `--keep TAB` | Keeps one more version beside the sheet, now, for one request at the lookup pace. TAB is the tab's id or its page's address. The version is written as `version-<tab>.txt` and `.json`, with its viewer page, and stays kept while Ultimate Guitar has it and you don't `[block]` it. A version whose text is the song's text tab (`tab.txt`) isn't kept. |
-| `--keep-more` | Keeps the versions not kept yet, in the list's order, until the lookup's six requests or the hour's sixty are spent. It says how many are left, so run it again for the rest. It passes over versions under `[block]`, those Ultimate Guitar took down, and those it found it can't keep. |
+| `--keep-more` | Keeps the versions not kept yet, in the list's order, until the lookup's ten requests or the hour's sixty are spent. It says how many are left, so run it again for the rest. It passes over versions under `[block]`, those Ultimate Guitar took down, and those it found it can't keep. |
 | `--choose TAB` | Makes a version the sheet. It is `caracole get --tab` for that version, so it is recorded under `[pin]`, and the PDF, the viewer and the songbooks use it. caracole's top versions stay kept beside it. |
 | `--clear` | Takes the song's chords pins out of `[pin]` (a text tab pin stays) and looks the song up again. caracole's pick is the sheet once more, and a version you had chosen outside the top three leaves the folder. |
 | `--progress` | Adds a JSON line per stage, for `caracole serve`. |
@@ -846,7 +846,7 @@ in wanted.txt, no index yet and LRCLIB overloaded, it reads:
 
     1 thing on your to-do page needs you: /home/you/Tabs/_todo.md
     LRCLIB didn't answer (HTTP 503), so the lyrics of 1 song will be tried again on the next run.
-    Requests: Ultimate Guitar 0 of 60, LRCLIB 2 of 200, LaCuerda 30 of 30 (used up: the rest waits for the next run).
+    Requests: Ultimate Guitar 0 of 100, LRCLIB 2 of 200, LaCuerda 30 of 30 (used up: the rest waits for the next run).
     Took 3 s.
 
 It leads with the one thing that unblocks the rest, when there is one: build or finish the index, or
@@ -865,7 +865,7 @@ Each site gets a fixed number of requests a run, one at a time, with a random pa
 
 | Site | At most, a run | Pause |
 |---|---|---|
-| Ultimate Guitar | 60, the index refresh included | 2.5–5 s |
+| Ultimate Guitar | 100, the index refresh included | 2.5–5 s |
 | gtptabs.com | 20 | 2.5–5 s |
 | harptabs.com | 20 | 2.5–5 s |
 | gametabs.net | 20 | 0.25 s. Its robots.txt asks for 5 s, which caracole doesn't keep. |
@@ -2127,7 +2127,7 @@ Served, the rows' buttons do what [`caracole versions`](#caracole-versions) does
 | **✓ Default** or **✓ Unpin**, where you chose caracole's own pick or it isn't kept | Drops your pin | `--clear` |
 | **Fetch them** | Keeps the versions not kept yet, as many as one lookup may | `--keep-more` |
 
-When more versions are left than one lookup may keep, the button says **Fetch 6 more**. Press it
+When more versions are left than one lookup may keep, the button says **Fetch 10 more**. Press it
 again for the next ones. On a LaCuerda row, **Use** looks the song up and keeps that sheet. A
 `[pin]` on Ultimate Guitar outranks it, so LaCuerda's rows have no Use until **Default**, **✓ Default**
 or **✓ Unpin** drops the pin. The auto chords row has no Use. From the folder, the drawer gives the
@@ -3549,7 +3549,7 @@ beside it that take turns with caracole's lock
 lookup runs or waits. So the server is never more aggressive than you at a terminal. Each command
 takes the lock, keeps the pause after the last request any caracole sent, and keeps the budgets
 and cooldowns. A lookup keeps the interactive pace (`lookup_delay`, 0.125–0.375 seconds between
-two requests to a site, six for the song, sixty an hour), and a nightly run lets it go first at
+two requests to a site, six for the song, ten at Ultimate Guitar, sixty an hour), and a nightly run lets it go first at
 its next pause.
 
 The queue holds 20 requests, one per song. The lookups' lane runs three and holds ten waiting.
@@ -4744,7 +4744,7 @@ A sync does carry the computer's settings to the phone, as `settings` in `GET /a
 
 ```json
 {"name": "Canciones", "user_agent": "caracole/0.1 (personal tab library)",
- "providers": {"ug": {"enabled": true, "lookup_delay": [0.125, 0.375], "lookup_requests": 6, "lookup_per_hour": 60,
+ "providers": {"ug": {"enabled": true, "lookup_delay": [0.125, 0.375], "lookup_requests": 10, "lookup_per_hour": 60,
                       "per_day": null}, "…": {}},
  "match": {"accept": 90, "margin": 8, "review": 75, "artist_gate": 90},
  "rank": {"coverage_threshold": 0.8, "line_match": 85, "prior_votes": 10, "scored_sheets": 3,

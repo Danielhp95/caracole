@@ -58,7 +58,9 @@ class ProviderPolicy:
 # The pauses are a quarter of what they were before 2026-11-03, the owner's choice that day ("reduce by a factor of 4
 # the wait times"); the budgets and limits are as they were.
 DEFAULT_PROVIDERS: dict[str, ProviderPolicy] = {
-    "ug": ProviderPolicy(budget=60, delay=(2.5, 5.0)),
+    # 100 a run and 10 a lookup's song, 60 and 6 before 2026-12-05, the owner's choice that day ("Increase the limit
+    # for lookup to 10, and the nightly to 100"): an artist page's list costs a song one more request.
+    "ug": ProviderPolicy(budget=100, delay=(2.5, 5.0), lookup_requests=10),
     "lrclib": ProviderPolicy(budget=200, delay=(0.25, 0.5)),
     # Timed lyrics for the songs LRCLIB has none of, or none timed (megalobiz.py): a search and a record a song. Its
     # API allows 1,000 requests a day from one address: 900 a UTC day at most, every run's and lookup's together,
@@ -150,7 +152,7 @@ class DirectoryPolicy:
     artist's page, ``concurrency`` requests in flight at once, a random pause from ``delay`` before each, and
     ``budget`` requests a run, of its own beside UG's. The owner's choice of 2026-11-17 ("Ignore the politeness for
     this"): the whole read in about an hour, some 20,000 requests at about five a second, where every other UG request
-    goes one at a time, 2.5–5 s apart, 60 a night. Politeness, so never a setting the phone takes (politeness.py)."""
+    goes one at a time, 2.5–5 s apart, 100 a night. Politeness, so never a setting the phone takes (politeness.py)."""
 
     concurrency: int = 6
     delay: tuple[float, float] = (0.0, 0.0)

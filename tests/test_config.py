@@ -23,7 +23,7 @@ def test_defaults(tmp_path):
     assert cfg.db_path == tmp_path / ".local/state/caracole/caracole.sqlite"
     assert cfg.user_agent == "caracole/0.1 (personal tab library)"
     assert cfg.chordpro_bin == "chordpro"
-    assert cfg.providers["ug"] == ProviderPolicy(budget=60, delay=(2.5, 5.0))
+    assert cfg.providers["ug"] == ProviderPolicy(budget=100, delay=(2.5, 5.0), lookup_requests=10)
     assert cfg.providers["lrclib"] == ProviderPolicy(budget=200, delay=(0.25, 0.5))
     assert cfg.providers["lacuerda"] == ProviderPolicy(budget=30, delay=(2.5, 5.0))
     assert cfg.providers["gametabs"] == ProviderPolicy(budget=20, delay=(0.25, 0.25))
@@ -74,7 +74,7 @@ url = "https://ntfy.sh/caracole-test"
     assert cfg.music_dir == tmp_path / "music"
     assert cfg.state_dir == Path("/srv/state")
     assert cfg.overrides_file == Path("/home/u/Lib/overrides.toml")
-    assert cfg.providers["ug"] == ProviderPolicy(budget=20, delay=(12.0, 18.0))
+    assert cfg.providers["ug"] == ProviderPolicy(budget=20, delay=(12.0, 18.0), lookup_requests=10)
     assert cfg.providers["lrclib"].budget == 200
     assert cfg.match.accept == 92 and cfg.match.margin == 8
     assert cfg.ntfy.url == "https://ntfy.sh/caracole-test"
@@ -471,25 +471,28 @@ def test_settings_caracole_never_reads_are_unknown_keys(tmp_path, toml, named):
 def test_every_provider_has_an_interactive_pace_by_default(tmp_path):
     # Bulk work keeps 2.5-5 s between requests; a lookup sends its few requests a quarter of a second apart.
     cfg = load_config(None, env={"HOME": str(tmp_path)})
+    # Ultimate Guitar's song gets 10 requests, 6 before the owner's choice of 2026-12-05 ("Increase the limit for
+    # lookup to 10, and the nightly to 100"); every other site's 6.
     for name in ("ug", "lrclib", "lacuerda", "gtptabs", "musescore"):
         policy = cfg.provider(name)
         assert policy.lookup_delay == (0.125, 0.375), name
-        assert policy.lookup_requests == 6, name
+        assert policy.lookup_requests == (10 if name == "ug" else 6), name
         assert policy.lookup_per_hour == 60, name
 
 
 def test_the_interactive_pace_is_set_per_provider(tmp_path):
-    cfg = load(tmp_path, "[providers.ug]\nlookup_delay = [0, 0]\nlookup_requests = 10\nlookup_per_hour = 100\n")
+    cfg = load(tmp_path, "[providers.ug]\nlookup_delay = [0, 0]\nlookup_requests = 4\nlookup_per_hour = 100\n")
     ug = cfg.provider("ug")
-    assert (ug.budget, ug.delay) == (60, (2.5, 5.0))  # the bulk pace is untouched
-    assert (ug.lookup_delay, ug.lookup_requests, ug.lookup_per_hour) == ((0.0, 0.0), 10, 100)
+    assert (ug.budget, ug.delay) == (100, (2.5, 5.0))  # the bulk pace is untouched
+    assert (ug.lookup_delay, ug.lookup_requests, ug.lookup_per_hour) == ((0.0, 0.0), 4, 100)
     assert cfg.provider("lacuerda").lookup_requests == 6
 
 
 def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing_else_changed(tmp_path):
     # The owner's choice of 2026-11-03, "reduce by a factor of 4 the wait times": each pause between two requests
     # (bulk work's delay, a lookup's lookup_delay, the icons') is a quarter of what it was; the budgets, the hour's
-    # and the day's caps are as they were.
+    # and the day's caps are as they were (but Ultimate Guitar's budget and lookup_requests, 100 and 10 since the
+    # owner's choice of 2026-12-05).
     from caracole.commands.icons import ICON_POLICY
     from caracole.config import NO_BUDGET, SHARE_PROVIDERS
 
@@ -503,12 +506,13 @@ def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing
         "itunes": (none, lookup), "spotify": (none, lookup), "tidal": (none, lookup), "youtube-oembed": (none, lookup),
     }
     assert {name: p.budget for name, p in cfg.providers.items()} == {
-        "ug": 60, "lrclib": 200, "megalobiz": 60, "azlyrics": NO_BUDGET, "lacuerda": 30, "gtptabs": 20,
+        "ug": 100, "lrclib": 200, "megalobiz": 60, "azlyrics": NO_BUDGET, "lacuerda": 30, "gtptabs": 20,
         "musescore": 10, "harptabs": 20, "gametabs": 20, "ireal": 20, "youtube": 50, "ytimg": 20,
         "itunes": 0, "spotify": 0, "tidal": 0, "youtube-oembed": 0,
     }
     assert {(p.lookup_requests, p.lookup_per_hour) for name, p in cfg.providers.items()
-            if name not in SHARE_PROVIDERS} == {(6, 60)}
+            if name not in SHARE_PROVIDERS and name != "ug"} == {(6, 60)}
+    assert (cfg.provider("ug").lookup_requests, cfg.provider("ug").lookup_per_hour) == (10, 60)
     assert {name: p.per_day for name, p in cfg.providers.items() if p.per_day is not None} == {"megalobiz": 900}
     assert (ICON_POLICY.budget, ICON_POLICY.delay) == (4, (2.5, 5.0))
 

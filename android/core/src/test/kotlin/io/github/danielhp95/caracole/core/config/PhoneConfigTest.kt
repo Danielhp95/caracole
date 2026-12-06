@@ -29,7 +29,9 @@ class PhoneConfigTest {
 
     @Test fun theDefaultsAreConfigPys() {
         val ug = PhoneConfig.DEFAULTS.provider("ug")
-        assertEquals(60, ug.budget)
+        assertEquals(100, ug.budget)  // and 10 a lookup's song, the owner's choice of 2026-12-05
+        assertEquals(10, ug.lookupRequests)
+        assertEquals(6, PhoneConfig.DEFAULTS.provider("lacuerda").lookupRequests)
         assertEquals(2.5 to 5.0, ug.delay)
         assertEquals(0.125 to 0.375, ug.lookupDelay)
         assertEquals(PhoneConfig.NO_BUDGET, PhoneConfig.DEFAULTS.provider("azlyrics").budget)

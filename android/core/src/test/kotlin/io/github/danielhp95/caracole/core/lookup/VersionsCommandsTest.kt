@@ -123,7 +123,7 @@ class VersionsCommandsTest {
             Asked.Failed(ProviderError("ug", "https://x", 500)) to
                 "UG failed (ug: 500: https://x). Nothing kept. Ask again later.",
             Asked.Spent(hour = true, keptForSheets = false) to
-                "No more asks of UG (6 a fetch, 60 an hour). Nothing kept. Ask again later.",
+                "No more asks of UG (10 a fetch, 60 an hour). Nothing kept. Ask again later.",
         )
         for ((asked, said) in words) {
             assertEquals(said, VersionsCommands.keep(Said(db, Answers(asked)), library, song, 103))
