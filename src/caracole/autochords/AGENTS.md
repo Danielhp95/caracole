@@ -107,6 +107,12 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   (null for none); viewer/sheet.py reads the line as the page's `tempoSheet`, where Play starts. A raw without the
   member (made before 2026-12-06) is `relay_due`'s last reason, so each heard sheet is re-laid once, with no model
   (Relay.kt's `due` alike).
+- What was heard plays along on the sheet's page (the owner's ask of 2026-12-06): render.py's `_auto_sheet` reads
+  `raw["heard"]` (`heard_of`) and `raw["lyrics_shift"]` (`_shift_of`) into `_Sheet.heard` and `.shift`, which
+  `build_viewer` snaps to the beats (merge.py `snap_to_beats`, as `build_sheet` does) and puts in the data as `heard`
+  (viewer/sung.py `heard_chords`: each chord's start on the lyrics' clock, the audio's less the shift, and its index
+  among the sheet's chords as written); viewer.js's pill plays them (viewer/AGENTS.md). Neither is in a page's inputs
+  (render.py `_inputs`): what was heard is what the text was laid out from. Sources.kt's `auto` alike.
 - A song's lyrics transcribed from its own audio, which hearing.py composes from, for transcribe_job.py:
   - words.py, pure Python: where someone sings, from the stem's loudness against the mix's (`sung_spans`); the words
     outside it dropped (`guard`); nothing sung (`too_little_sung`: under `MIN_SUNG_S`, 10 s; `too_few_words`: under

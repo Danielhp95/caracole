@@ -50,6 +50,13 @@ halved or doubled into 40–200, rounded). The Harmony tab's Play starts at it, 
 states its tempo on a line of its own ("Tempo: 96", "Tempo = 96 bpm") plays at it too. A sheet made before this gains
 the line once, laid out again from what was heard, with no model; the phone does the same.
 
+## Playing along
+
+The sheet's page plays its chords along with the song as it scrolls: **♪** in the scroll's pill, each chord as long
+as it was heard (snapped to the beats, as the sheet was laid out), at the song's tempo or the one − and + set while it
+is on, the line being sung kept a third of the way down. It needs what was heard, which a sheet keeps since 2026-11-27;
+a sheet made before shows no **♪**. The computer's pages and the phone's play the same chords at the same times.
+
 ## Lyrics
 
 When a site has the lyrics, the chords go over the words. If the lyrics were timed for a
