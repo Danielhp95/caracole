@@ -60,6 +60,9 @@ object OverrideUrls {
     fun harptabsPickFromUrl(s: String): HarpTabsPick = Addresses.harptabsPickFromUrl(JsonPrimitive(s))
     fun gametabsPickFromUrl(s: String): GameTabsPick = Addresses.gametabsPickFromUrl(JsonPrimitive(s))
 
+    /** overrides.ireal_pick_from_url: the chart of iReal Pro's forum a thread page's address names. */
+    fun irealPickFromUrl(s: String): IRealPick = Addresses.irealPickFromUrl(JsonPrimitive(s))
+
     /** overrides.azlyrics_page_from_url: the lyrics page an address names, as caracole asks for it. */
     fun azlyricsPageFromUrl(s: String): String = Addresses.azlyricsPageFromUrl(JsonPrimitive(s))
 

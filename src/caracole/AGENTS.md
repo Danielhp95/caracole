@@ -281,8 +281,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   (`PAGES`: `ireal_threads.path`, `ireal_charts.page`). The phone reads neither its sitemaps nor its playlists: the
   computer's, or the published catalogues'. `newest` leaves it out of an older caracole's file, which holds none of its
   tables. A song's chart, its versions and `[ireal]` travel in its unit. A lookup with nothing to ask there
-  (`ireal_fetch.wants_a_chart`, no request, no client, no kv) says and writes nothing of it, so the phone, whose
-  lookup doesn't ask it yet, answers alike.
+  (`ireal_fetch.wants_a_chart`, no request, no client, no kv) says and writes nothing of it.
+- The phone's lookup asks it as get.py does (core.sites.IRealFetch, core.lookup.sites.IRealStage):
+  tests/test_conformance_ireal_lookup.py writes vectors/lookup/ireal.jsonl (the pass for one song and `_ireal`'s
+  words), and its whole lookups are get.jsonl's and search-fetch's; the nightly pass's hand-overs and its sitemaps stay
+  the computer's (unported.toml).
 - Its search's rows (`search_ireal`, `search_ireal_threads`, the answer's `ireal` and its mark) are the phone's too
   (core.sites.IRealSearch; the search corpus's `sites` and `titles` fixtures hold its index, read in part and whole).
 

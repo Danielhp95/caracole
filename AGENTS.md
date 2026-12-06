@@ -829,6 +829,9 @@ picks one).
   lookup's song alone, the sheet sites having none: never a thread for a song nobody asked for, and its playlists'
   thread pages, which robots.txt allows, read for their charts' titles and composers, each once in 30 days, never a
   mirror. Never its search, its members' pages, its attachments or a login.
+- On the phone too, the owner's word of 2026-12-06, "Fix the ireal pro on phones": a lookup's chart as the computer's,
+  on the phone's own politeness (a lookup's pace and limits, its cooldown), from the index a sync or the catalogues
+  bring; the phone reads no sitemap or playlist (core.sites.IRealFetch).
 - The iReal Pro app is paid; the forum's charts are free to anyone, and caracole draws its own chord grid, none of the
   app's paid parts (its backing tracks, its playback): no paywall is worked around.
 

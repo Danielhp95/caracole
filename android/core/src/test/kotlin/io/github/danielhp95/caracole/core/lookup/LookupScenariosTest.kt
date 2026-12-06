@@ -37,7 +37,7 @@ class LookupScenariosTest {
                             "this hour's lookups spent", "kept for sheets", "an ignored song refused",
                             "a tab of a kind caracole doesn't use", "lyrics put together", "through its artist's page",
                             "an error on Ultimate Guitar", "LaCuerda's sheet unpicked", "gtptabs.com and harptabs.com",
-                            "gametabs.net", "a harmonica tab picked", "a game's tab picked")
+                            "gametabs.net", "a harmonica tab picked", "a game's tab picked", "iReal Pro's thread")
         for (w in wanted) assertTrue(cases.any { w in it }, "no case of $w among $cases")
         val commands = Corpus.lines(LookupScenariosReplay.COMMANDS).filter { it["header"] != JsonPrimitive(true) }
             .map { it.getValue("case").jsonPrimitive.content }
@@ -51,7 +51,7 @@ class LookupScenariosTest {
             r.getValue("out").jsonObject.getValue("rows").jsonObject["versions"]?.jsonArray.orEmpty()
                 .map { it.jsonObject.getValue("provider").jsonPrimitive.content }
         }.toSet()
-        assertEquals(setOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs"), kept)
+        assertEquals(setOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"), kept)
     }
 
     @Test

@@ -39,7 +39,7 @@ import java.util.concurrent.CancellationException
  * `caracole get --progress -- ARTIST TITLE` on the phone (commands/get.py): one song looked up now, [Lookup] run in
  * one `database.writeBlocking` on the queue's worker, in autocommit, its stages its job's ([JobContext.stage]) and its
  * lines `caracole get`'s ([LookupLines], then [LookupWords.totals]). Its options are get.py's (`--album`, `--duration`,
- * `--ug`, `--tab`, `--lacuerda`, `--harptabs`, `--gametabs`, `--no-songbooks`), checked as commands/get.py checks
+ * `--ug`, `--tab`, `--lacuerda`, `--harptabs`, `--gametabs`, `--ireal`, `--no-songbooks`), checked as commands/get.py checks
  * them (a usage error exits 2); a lookup refused or one a bug cut short fails its step (exit 1), a block or a spent
  * budget never. A queue that stops stops the lookup at its next stage. [readOverrides] and [stages] stand in for
  * the phone's overrides and its sites' stages, a test's.
@@ -90,21 +90,22 @@ internal object LookupJobs {
 
     /** commands/get.py's `get`: the lookup its command line asks for, its options checked ([check]). */
     fun request(parts: PhoneParts, args: List<String>, context: JobContext): LookupRequest {
-        val line = line(args, setOf("--album", "--duration", "--ug", "--tab", "--lacuerda", "--harptabs", "--gametabs"))
+        val line = line(args, setOf("--album", "--duration", "--ug", "--tab", "--lacuerda", "--harptabs", "--gametabs",
+                                    "--ireal"))
         val o = line.options
         for (name in o.keys) {
             if (name !in KNOWN) throw CommandExit(2, "No such option: $name")
         }
-        check(o["--ug"], o["--tab"], o["--lacuerda"], o["--harptabs"], o["--gametabs"])
+        check(o["--ug"], o["--tab"], o["--lacuerda"], o["--harptabs"], o["--gametabs"], o["--ireal"])
         val duration = o["--duration"]?.let(::duration)
         val (artist, title) = artistTitle(parts, line.words, context)
         return LookupRequest(artist, title, album = o["--album"], durationMs = duration, ug = o["--ug"], tab = o["--tab"],
                              lacuerda = o["--lacuerda"], harptabs = o["--harptabs"], gametabs = o["--gametabs"],
-                             songbooks = "--no-songbooks" !in o)
+                             songbooks = "--no-songbooks" !in o, ireal = o["--ireal"])
     }
 
     private val KNOWN = setOf("--album", "--duration", "--ug", "--tab", "--lacuerda", "--harptabs", "--gametabs",
-                              "--print", "--progress", "--songbooks", "--no-songbooks")
+                              "--ireal", "--print", "--progress", "--songbooks", "--no-songbooks")
 
     /** commands/get.py's `_artist_title`: ARTIST TITLE as given; one text read as the pages read a query
      * (song_names.read_names, said when it isn't the text as written). */
@@ -120,7 +121,7 @@ internal object LookupJobs {
     }
 
     /** commands/get.py's `_check_pick`. */
-    private fun check(ug: String?, tab: String?, lacuerda: String?, harptabs: String?, gametabs: String?) {
+    private fun check(ug: String?, tab: String?, lacuerda: String?, harptabs: String?, gametabs: String?, ireal: String?) {
         if (ug != null) {
             val ref = Py.strip(ug)
             val slash = ref.indexOf('/')
@@ -136,6 +137,7 @@ internal object LookupJobs {
             Triple("--lacuerda", lacuerda) { OverrideUrls.lacuerdaPickFromUrl(it) },
             Triple("--harptabs", harptabs) { OverrideUrls.harptabsPickFromUrl(it) },
             Triple("--gametabs", gametabs) { OverrideUrls.gametabsPickFromUrl(it) },
+            Triple("--ireal", ireal) { OverrideUrls.irealPickFromUrl(it) },
         )) {
             if (value == null) continue
             try {

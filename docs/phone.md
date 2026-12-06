@@ -97,7 +97,8 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   own files, and the computer's pages it keeps), and a search then stays among them.
 - **Fetch**: the phone looks a song up itself, over Wi-Fi or mobile data. It finds an artist's UG
   page as the computer does (see [caracole fetch](usage.md#caracole-fetch)), so a song a search
-  lists from an artist's page is fetched from it.
+  lists from an artist's page is fetched from it. A jazz standard the sheet sites lack gets its iReal Pro
+  chart, and a search's iReal Pro line fetches that chart.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick
@@ -146,10 +147,8 @@ sync.
 
 ## What stays on the computer
 
-The nightly run, building the site catalogues, hearing the words of a song, PDF files and keeping an
-iReal Pro chart as a song's sheet (the phone's search lists the charts and threads the catalogues
-hold). A song you add on the phone without fetching it is picked up by the computer's next
-nightly run, after a sync.
+The nightly run, building the site catalogues, hearing the words of a song and PDF files. A song you
+add on the phone without fetching it is picked up by the computer's next nightly run, after a sync.
 
 | | Computer | Phone |
 |---|---|---|
@@ -162,7 +161,7 @@ nightly run, after a sync.
 | Chords from audio | Optional | From a file you give it (an arm64 phone) |
 | YouTube | Optional | A sheet from a video (an arm64 phone) |
 | Words heard from the audio | Optional | No |
-| iReal Pro charts | Yes | In search; kept as a sheet by the computer |
+| iReal Pro charts | Yes | Yes, from the catalogues a sync or a tap gives |
 | Watch your `Music/` and `_inbox/` folders | Yes | No, share files to the app |
 | Share from another app | No | Yes |
 | Web page for other devices | Yes, `caracole serve` | No |

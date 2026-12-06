@@ -9,11 +9,11 @@ import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.lookup.internal.LookupRun
 
 /** What `caracole get` is asked: the song's names (and what its wanted.txt line would say), and the pages a lookup
- * picks (`--ug`, `--tab`, `--lacuerda`, `--harptabs`, `--gametabs`); [songbooks]: its songbooks stage too. */
+ * picks (`--ug`, `--tab`, `--lacuerda`, `--harptabs`, `--gametabs`, `--ireal`); [songbooks]: its songbooks stage too. */
 data class LookupRequest(val artist: String, val title: String, val album: String? = null,
                          val durationMs: Long? = null, val ug: String? = null, val tab: String? = null,
                          val lacuerda: String? = null, val harptabs: String? = null, val gametabs: String? = null,
-                         val songbooks: Boolean = true) {
+                         val songbooks: Boolean = true, val ireal: String? = null) {
     /** get.LookupRequest.display: "Artist - Title", as given. */
     val display: String get() = "$artist - $title"
 }
@@ -40,10 +40,11 @@ interface Progress {
  *
  * - `song`: the song found in the library or added to it ([LibraryStore.add], the phone's wanted.txt line), the
  *   pages picked recorded in its overrides (OverrideWriters' `[match]`, `[pin]` in place of the song's pin of its
- *   kind group alone, `[lacuerda]`, `[harptabs]`, `[gametabs]`); an ignored song, a tab of a kind caracole doesn't use
- *   or a pick that can't be recorded refuses the lookup: the song stage failed, the others skipped;
- * - `match`, then `sheet`: a LaCuerda pick first, else Ultimate Guitar's first pass, then LaCuerda's when no sheet is
- *   kept, its running detail the site it asks ([LookupWords.SHEET_FROM]); the sheet readable from here on
+ *   kind group alone, `[lacuerda]`, `[harptabs]`, `[gametabs]`, `[ireal]`); an ignored song, a tab of a kind caracole
+ *   doesn't use or a pick that can't be recorded refuses the lookup: the song stage failed, the others skipped;
+ * - `match`, then `sheet`: a LaCuerda pick first, else an iReal Pro chart picked, else Ultimate Guitar's first pass,
+ *   then LaCuerda's when no sheet is kept, then iReal Pro's forum's chart for a song its index has a candidate for
+ *   ([SiteStages.ireal]), its running detail the site it asks ([LookupWords.SHEET_FROM]); the sheet readable from here on
  *   ([Progress.readable]);
  * - `pdf`: the song's pages ([pages], milestone 5's PhoneRender; while it is [SongPages.NONE], skipped with get.py's
  *   [LookupWords.NO_PDFS]);

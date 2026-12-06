@@ -268,7 +268,8 @@ caracole reads at most three thread pages per song and keeps the chart as `sheet
 `sheet.json`. A chart has no words, so a sheet from Ultimate Guitar or LaCuerda that covers the
 lyrics replaces it, unless you picked the chart. `caracole ireal --index` and the nightly run read
 the forum's playlists into the local index, so a song can meet a chart whose thread isn't named for
-it.
+it. The phone fetches a chart the same way, at its own lookup's pace, from the index a sync or the
+site catalogues give it; it reads no sitemap or playlist itself.
 
 The commands for these sites are in [One step at a time](#one-step-at-a-time).
 

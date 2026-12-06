@@ -56,10 +56,13 @@ fun interface SiteStage {
     fun run(ctx: StageContext): StageEnd
 }
 
-/** A lookup's site stages, in get.py's order; [ALL] the phone's. */
+/** A lookup's site stages, in get.py's order; [ALL] the phone's. [ireal] is the sheet stage's iReal Pro part, asked
+ * when the sheet sites left none (IRealStage by default: it asks nothing for a song the phone's index of the forum has
+ * no candidate for). */
 class SiteStages(val match: SiteStage, val ugSheet: SiteStage, val ug: SiteStage, val lacuerdaPick: SiteStage,
                  val lacuerda: SiteStage, val lrclib: SiteStage, val megalobiz: SiteStage, val azlyrics: SiteStage,
-                 val gtptabs: SiteStage, val harptabs: SiteStage, val gametabs: SiteStage) {
+                 val gtptabs: SiteStage, val harptabs: SiteStage, val gametabs: SiteStage,
+                 val ireal: SiteStage = io.github.danielhp95.caracole.core.lookup.sites.IRealStage) {
     companion object {
         val ALL: SiteStages = SiteStages(
             match = io.github.danielhp95.caracole.core.lookup.sites.MatchStage,
@@ -73,6 +76,7 @@ class SiteStages(val match: SiteStage, val ugSheet: SiteStage, val ug: SiteStage
             gtptabs = io.github.danielhp95.caracole.core.lookup.sites.GtpTabsStage,
             harptabs = io.github.danielhp95.caracole.core.lookup.sites.HarpTabsStage,
             gametabs = io.github.danielhp95.caracole.core.lookup.sites.GameTabsStage,
+            ireal = io.github.danielhp95.caracole.core.lookup.sites.IRealStage,
         )
     }
 }

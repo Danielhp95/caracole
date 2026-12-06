@@ -13,23 +13,17 @@ import kotlinx.serialization.json.jsonPrimitive
  * from a search's answer, a record an origin of rows (Ultimate Guitar's index, an artist's listed tabs, its directory,
  * LaCuerda's index and search, harptabs.com's artist pages, gametabs.net's sitemaps and game pages, gtptabs.com),
  * its lookup the fields the library page posts for that row's Fetch (`posted`, `kw.request`). Each is replayed as
- * [LookupScenariosReplay] replays get.jsonl's ([LookupScenariosReplay.LOOK_UP], the same world and comparisons), but
- * the lookups that are the computer's alone ([COMPUTER_ONLY], each record's `computer_only` saying why: iReal Pro's
- * forum, for which the phone's lookup has no stage yet), passed over by name. Their search's rows are the phone's
- * all the same: SearchFetchRowsTest asks every record's query of the phone's `/api/search`, these too.
+ * [LookupScenariosReplay] replays get.jsonl's ([LookupScenariosReplay.LOOK_UP], the same world and comparisons), iReal
+ * Pro's forum's two among them; SearchFetchRowsTest asks every record's query of the phone's `/api/search`.
  */
 object SearchFetchReplay : AreaReplay {
     override val area = "search-fetch"
 
     const val LOOKUPS = "search-fetch/lookups.jsonl"
 
-    /** The records whose lookup the phone passes over, by case: its lookup has no iReal Pro stage yet (the lookup
-     * lane's to port, which then empties this); their rows are replayed (SearchFetchRowsTest). */
-    val COMPUTER_ONLY: Set<String> = setOf(
-        "a chart of an iReal Pro thread caracole read: kept as the sheet",
-        "an iReal Pro thread its sitemaps name, never read, by an artist caracole knows: the thread read, its chart " +
-            "the sheet",
-    )
+    /** The records whose lookup the phone passes over, by case: none since its lookup has iReal Pro's stage (spec
+     * 2026-12-06-ireal-pro-on-the-phone.md); a lookup a record holds that the phone can't make goes here, with why. */
+    val COMPUTER_ONLY: Set<String> = emptySet()
 
     fun records(): List<JsonObject> = Corpus.lines(LOOKUPS).filter { it["header"] != JsonPrimitive(true) }
 
