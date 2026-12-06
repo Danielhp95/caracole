@@ -245,6 +245,29 @@ def records(tmp: Path) -> list[dict[str, Any]]:
                        sites([lrc(82, track="𝄞 Song 2", artist="𝄞 Band")],
                              pages={f"{AZLYRICS}b/band.html": NOT_FOUND})))
 
+    # What the sites list twice is one row.
+    w = world(tmp, "twice")
+    missing_song(w)
+    odd = answered({"query": {}, "count": 2, "results": [
+        {"id": i, "title": "Vikingos veganos", "artist": "Nick Cani", "duration": 201.5, "sync": "manual", "score": 1,
+         "url": "https://megalobiz.com/lrc/5001/vikingos-veganos"} for i in (5001, 5001)]})
+    made.append(search(w, "a record listed twice: one row", display, NAME,
+                       sites([lrc(77), lrc(77)], megalobiz=odd)))
+    w = world(tmp, "pomme-twice")
+    w.song("Pomme", "Mononoké", duration_ms=None)
+    page = Path("tests/fixtures/azlyrics/artist_pomme.html").read_text(encoding="utf-8")
+    twice = page.replace('<div class="listalbum-item"><a href="/lyrics/pomme/mononoke.html" target="_blank">mononoke</a>'
+                         '</div>', '<div class="listalbum-item"><a href="/lyrics/pomme/mononoke.html" target="_blank">'
+                         'mononoke</a></div>' * 2, 1)
+    assert twice != page
+    made.append(search(w, "AZLyrics' page listing the title twice: one row", "Pomme - Mononoké", "Pomme - Mononoke",
+                       sites(pages={POMME_PAGE: {"status": 200, "headers": HTML, "body": twice}})))
+    w = world(tmp, "file-unread")
+    song_id = w.song(*SONG, duration_ms=None, lyrics_status="missing")
+    w.conn.execute("UPDATE songs SET audio_path = ? WHERE id = ?", ("tests/fixtures/azlyrics/not_found.html", song_id))
+    made.append(search(w, "the song's own audio file can't be read: no length, the rows asked without one", display,
+                       NAME, listing, kw={"audio_length": None}))
+
     w = world(tmp, "file")
     song_id = w.song(*SONG, duration_ms=None, lyrics_status="missing")
     w.conn.execute("UPDATE songs SET audio_path = ? WHERE id = ?", (AUDIO, song_id))

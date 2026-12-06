@@ -21,7 +21,7 @@ class YouTubeSheetReplayTest {
         val misses = Misses("youtube-sheet")
         YouTubeSheetReplay.replay(misses)
         misses.assertNone()
-        assertEquals(18, YouTubeSheetReplay.cases().size)
+        assertEquals(19, YouTubeSheetReplay.cases().size)
     }
 
     /** Its stages are youtube_sheet.py's as recorded, the queue's YOUTUBE_SHEET_STAGES. */

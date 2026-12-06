@@ -1114,6 +1114,24 @@ def sites_failed(tmp: Path) -> list[dict[str, Any]]:
                              hollow_knight_sites()))
     finally:
         w.close()
+    w = World(tmp, "azlyrics-off", providers={"azlyrics": {"enabled": False}})
+    try:
+        sites = Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                      megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON))
+        made.append(w.record("AZLyrics turned off after the others missed: nothing asked of it, never said",
+                             _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+    finally:
+        w.close()
+    w = World(tmp, "azlyrics-only-the-song")
+    try:
+        w.song("Other Band", "Other Song", duration_ms=None)  # pending too: the lookup's sites ask about its song alone
+        sites = Sites(lrclib_get=GONE, lrclib_search=ok(fixture_ref("lrclib/search_empty.json"), JSON),
+                      megalobiz_search=ok(fixture_ref("megalobiz/search_empty.json"), JSON),
+                      pages={f"{AZLYRICS}p/pomme.html": status(404, "<html><title>Not found</title></html>")})
+        made.append(w.record("another song pending lyrics: the lookup's sites asked about its own song alone",
+                             _request_of(artist="Pomme", title="mononoke", duration_ms=None), sites))
+    finally:
+        w.close()
     w = hollow_knight(tmp, "gametabs-failed")
     try:
         sites = hollow_knight_sites()

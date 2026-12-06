@@ -324,6 +324,22 @@ def picked(tmp: Path) -> dict[str, Any]:
                   "lyrics", None, plan)
 
 
+def picked_by_lyrics_length(tmp: Path) -> list[dict[str, Any]]:
+    """A song of no length of its own: the length of its stored lyrics chooses among the videos."""
+    from caracole.lyrics import Lyrics
+
+    made = []
+    stored = Lyrics(plain="la la", synced=None, instrumental=False, duration=float(LENGTH), lrclib_id=7).to_json()
+    for name, lyrics_json, case in (
+            ("lyrics-length", stored, "a song of no length of its own: its lyrics' length chooses the video"),):
+        w = world(tmp, name)
+        w.song(duration_ms=None, lyrics_status="found", lyrics_json=lyrics_json, lyrics_at=STAMP)
+        searched = search(w, entry(OTHER, "Somebody Else - Another Song", "Somebody Else", 180),
+                          entry(PICKED, f"{ARTIST} - {TITLE} (Official Audio)", ARTIST, LENGTH))
+        made.append(job(w, case, None, plan_of({PICKED: video(w, PICKED)}, searched)))
+    return made
+
+
 def none_fits(tmp: Path) -> dict[str, Any]:
     w = world(tmp, "none-fits")
     w.song()
@@ -513,7 +529,8 @@ def given_up_searched(tmp: Path) -> dict[str, Any]:
 
 def records(tmp: Path) -> list[dict[str, Any]]:
     kept = kept_already(tmp)
-    return [pasted(tmp), picked(tmp), none_fits(tmp), pass_over(tmp), *searched_pass_over(tmp), unavailable(tmp),
+    return [pasted(tmp), picked(tmp), *picked_by_lyrics_length(tmp), none_fits(tmp), pass_over(tmp),
+            *searched_pass_over(tmp), unavailable(tmp),
             blocked(tmp), cooling(tmp), upload(tmp), human_sheet(tmp), upload_meanwhile(tmp), kept,
             kept_after_let_go(kept), network_error(tmp), counted_error(tmp), given_up_pasted(tmp),
             given_up_searched(tmp)]
