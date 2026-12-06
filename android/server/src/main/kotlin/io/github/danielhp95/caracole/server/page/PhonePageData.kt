@@ -25,10 +25,12 @@ import java.time.temporal.ChronoUnit
 /**
  * The library page's data and cards from the phone's own library (library_page.song_cards; lane library-cards): every
  * song's card made by the phone as the computer makes it of the same library (internal/cards' [Cards]), in place of
- * the mirror's cards re-identified and the minimal ones; its icons, its sites, its catalogue, its fold table, its
- * generated time and its songbooks still the mirror's ([MirrorPageData.mirrored]), and the mirror's cards of songs
- * the phone hasn't got (their negative ids) after the phone's. With no mirror, the page's data is
- * library_page.build_library_page's of the same library but its `sites` (vectors/web/cards_full.jsonl's).
+ * the mirror's cards re-identified and the minimal ones; its Sites tab's data the phone's own ([SitesTab] over the
+ * phone's records and its own cards, never the computer's mirrored numbers and cooldowns, with or without a mirror;
+ * [youtubeProblem]: why YouTube is no route on this phone, Phone.youtubeProblem's reasons); its icons, its catalogue,
+ * its fold table, its generated time and its songbooks still the mirror's ([MirrorPageData.mirrored]), and the
+ * mirror's cards of songs the phone hasn't got (their negative ids) after the phone's. With no mirror, the page's data
+ * is library_page.build_library_page's of the same library but its `sites` (vectors/web/cards_full.jsonl's).
  *
  * A song's folder holds what the phone keeps and the pages it made; beside them a card links the files of its folder
  * the mirror serves now, as LibraryFiles serves them: those `Mirror.pageFor` answers with a page under the phone's
@@ -46,19 +48,30 @@ import java.time.temporal.ChronoUnit
 class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
                     val config: (Db) -> PhoneConfig = { db -> PhoneConfig.read(db) },
                     val clock: () -> Instant = { Instant.now() },
-                    val caracole: String = SyncEngine.CARACOLE) : PageData, SongCards {
+                    val caracole: String = SyncEngine.CARACOLE,
+                    val youtubeProblem: (PhoneConfig) -> String? = { null }) : PageData, SongCards {
+    /** The Sites tab's data, the phone's own (its counts of the tables read from sitemaps kept between pages). */
+    private val sites = SitesTab()
+
     override fun data(db: Db, now: String): JsonObject {
         val base = mirror.mirrored(db, now)
         val at = runCatching { Instant.parse(now) }.getOrElse { clock() }.truncatedTo(ChronoUnit.SECONDS)
         val mine = made(db, now = at).cards(Songs.list(db), only = false)
         val theirs = (base["songs"] as? JsonArray).orEmpty()
+        val cfg = config(db)
         val out = LinkedHashMap<String, JsonElement>()
         for ((name, value) in base) {
             if (name == VERSION) continue  // the computer's, which wrote the mirror's page
-            out[name] = if (name == "songs") JsonArray(mine + theirs) else value
+            out[name] = when (name) {
+                "songs" -> JsonArray(mine + theirs)
+                // The phone's own, never the computer's mirrored numbers and cooldowns.
+                "sites" -> sites.data(db, cfg, mine, at, youtubeProblem(cfg))
+                else -> value
+            }
             if (name == "generated") out[VERSION] = JsonPrimitive(caracole)
         }
         out.putIfAbsent(VERSION, JsonPrimitive(caracole))
+        if ("sites" !in out) out["sites"] = sites.data(db, cfg, mine, at, youtubeProblem(cfg))
         return JsonObject(out)
     }
 

@@ -32,7 +32,7 @@ import java.time.Instant
  *
  * - every `song_cards` record: PhonePageData's cards of every song (Songs.list's order) or of the songs it names, at
  *   its time, with the providers it turns off, against library_page.song_cards' whole;
- * - every `build_library_page` record: PhonePageData's page data with no mirror, but its `sites` (the mirror's), the
+ * - every `build_library_page` record: PhonePageData's page data with no mirror, but its `sites` (the phone's own), the
  *   phone's version given as the vector's `caracole`;
  * - every `result_cards` record: PhonePageData's result cards of the songs it names, /api/search's rows';
  * - every `/api/search` record: the answer's `progression` and its `library` rows' id, via and score.
@@ -98,7 +98,8 @@ object CardsReplay : AreaReplay {
                 val data = PhonePageData(MirrorPageData(null), store, { PhoneConfig.DEFAULTS }, caracole = version)
                 val made = app.database.read { db -> data.data(db, text(record, "now")) }
                 compare(misses, "$library's page data", record.getValue("out"), JsonObject(made - "sites"))
-                misses.check(made["sites"] == JsonArray(emptyList())) { "$library's page data: no mirror, no sites" }
+                // The Sites tab's data is the phone's own (SitesTab: vectors/web/sites_tab.jsonl holds it).
+                misses.check(made["sites"] is JsonObject) { "$library's page data: the phone's own sites" }
             }
             RESULT_CARDS -> {
                 val ids = record.getValue("songs").jsonArray.map { it.jsonPrimitive.long }

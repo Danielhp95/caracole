@@ -15,6 +15,7 @@ import io.github.danielhp95.caracole.server.testing.replays.LookupRoutesReplay
 import io.github.danielhp95.caracole.server.testing.replays.QueueReplay
 import io.github.danielhp95.caracole.server.testing.replays.RequestsReplay
 import io.github.danielhp95.caracole.server.testing.replays.ReviewReplay
+import io.github.danielhp95.caracole.server.testing.replays.SitesReplay
 import io.github.danielhp95.caracole.server.testing.replays.SongbookTabReplay
 import io.github.danielhp95.caracole.server.testing.replays.UgLinkReplay
 import io.github.danielhp95.caracole.server.testing.replays.WebReplay
@@ -24,6 +25,6 @@ import io.github.danielhp95.caracole.server.testing.replays.WebReplay
 object ServerReplays {
     val all: List<AreaReplay> = listOf(WebReplay, LibraryNameReplay, QueueReplay, JobViewsReplay, RequestsReplay,
                                        LookupRoutesReplay, CardsReplay, SongbookTabReplay, ChoicesReplay, GuitarReplay,
-                                       ExportReplay, ReviewReplay, UgLinkReplay, AudioSheetReplay, YouTubeSheetReplay,
+                                       ExportReplay, ReviewReplay, SitesReplay, UgLinkReplay, AudioSheetReplay, YouTubeSheetReplay,
                                        YouTubeVideoReplay, YouTubeSearchReplay)
 }
