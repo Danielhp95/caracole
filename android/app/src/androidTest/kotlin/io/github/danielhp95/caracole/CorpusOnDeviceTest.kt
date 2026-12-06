@@ -10,6 +10,8 @@ import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.Replays
 import io.github.danielhp95.caracole.server.testing.ServerReplays
 import io.github.danielhp95.caracole.viewer.testing.ViewerReplays
+import java.util.TimeZone
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +25,10 @@ import org.junit.runners.Parameterized
  * (app/build.gradle.kts copies both). The autochords area's scores (how close each front end came, not only that it
  * passed) are the instrumentation's output, which `am instrument -w` prints.
  *
+ * The replays run in UTC, the zone the corpus says a time in where a record names none (a cooldown's "until 4 Nov,
+ * 14:00"): the Gradle test JVMs are given it (android/build.gradle.kts, `user.timezone`), and a device has a zone
+ * of its own, so the test sets it for its replay and puts the device's back after.
+ *
  *     android/scripts/device-test.sh --area unicode,keys      # some areas; none named: every one
  *     adb shell am instrument -w -e class io.github.danielhp95.caracole.CorpusOnDeviceTest -e area unicode \
  *         io.github.danielhp95.caracole.debug.test/io.github.danielhp95.caracole.CaracoleTestRunner
@@ -30,6 +36,17 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 class CorpusOnDeviceTest(private val area: String) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val devicesZone: TimeZone = TimeZone.getDefault()
+
+    @Before
+    fun theReplayRunsInTheCorpusZone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    }
+
+    @After
+    fun theDevicesZoneIsBack() {
+        TimeZone.setDefault(devicesZone)
+    }
 
     @Before
     fun theVectorsAreTheTestsAssets() {
