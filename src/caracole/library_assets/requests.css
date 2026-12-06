@@ -3,6 +3,13 @@
    reason, its next step, when it ended and its Output, folded. On a phone a request's parts stack: its line, the
    reason, the steps; its next step with Output beside it. From 640 px its next step sits beside its line. */
 .reqs { padding-top: 10px; }
+/* A file for debugging: the whole Journal's at the tab's head, a request's in its Output; a quiet button, and beside
+   it, muted, what a file holds; under it what went wrong, if anything. */
+.reqs-export, .req-export { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; }
+.req-export { margin: 10px 0 0; }
+.reqs-export .btn, .req-export .btn { min-height: 44px; }
+.reqs-export .hint, .req-export .hint { flex: 1 1 14rem; margin: 0; color: var(--muted); font-size: .82rem; }
+.reqs-export .req-error:empty, .req-export .req-error:empty { display: none; }
 .reqs-status { margin: 0 0 8px; color: var(--failed); font-weight: 600; }
 .reqs-status:empty { display: none; }
 .reqs-empty { margin: 24px 0; color: var(--muted); }

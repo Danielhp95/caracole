@@ -1024,6 +1024,20 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - vectors/web/requests.jsonl (feed.py's answer byte for byte under UTC and Europe/Madrid, `_ordinal`, `_ago`,
     the tab for a count, feed.py's words) and requests.json, written by tests/test_conformance_requests.py (`RequestsReplay`, area
     `requests`), with library_page.json's pages whole, the tab in them.
+- **Its files for debugging** (`server/routes/JournalExportRoutes.kt`, `server/jobs/DebugExport.kt`,
+  `core/debug/DebugRecords.kt`; web/journal_export_routes.py and debug_export.py): `POST /journal/export` and `GET
+  /api/journal/export`, the whole Journal's file or a request's, built to the byte as caracole serve's
+  (vectors/web/debug_export.jsonl, `DebugExportTest`), its `side` "phone", its `app` the whole versionName, its Journal
+  `RequestsRoutes.journal`'s (every Output opened), its song's overrides `OverridesStore.songEntries` and
+  `Overrides.read`'s `[artist_url]`; the form token, the launch's secret and the computer's address as SyncSettings
+  keeps it put out of every string (`DebugExport.dumps`, `[left out]`). The app's download listener hands the file to
+  the share sheet as JSON (`Exports.JOURNAL_PATH`, `Exports.typeOf`).
+  - A job's asks (`Job.asks`, `asksDropped`, web/jobs.py's): each request its run and its commands asked, heard on its
+    coroutine's thread wherever it resumes (`core.http.Asks.hearer`, a ThreadLocal JobQueue sets with
+    `asContextElement` around each job's run; PoliteClient tells it each request sent, a redirect's hop each, with its
+    status or TransportError's kind and its ms, and each answer read from the cache, as http.py's `_log_request` tells
+    its watchers), kept in JobHistory's line once the job ran (`asks`, `asks_dropped`, history.py's;
+    vectors/web/history.jsonl and queue.jsonl hold it).
 
 ### The computer's settings on the phone
 

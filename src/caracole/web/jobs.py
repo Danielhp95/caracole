@@ -120,6 +120,8 @@ LANE = 3  # the lookups' lane's jobs running at once beside the queue's one (``J
 LANE_WAITING = 10  # and those waiting there for a slot, its room apart from the queue's ``LIMIT``
 KEEP = 100  # finished jobs remembered, as the history keeps them (history.py)
 MAX_LINES = 400  # output kept per step: the last lines
+ASKS_KEPT = 200  # requests a job keeps of what its commands asked the sites (``Job.asks``): the first, the rest counted
+ASK_FIELDS = ("site", "method", "url", "status", "error", "cached", "ms")  # an ask's, http.py ``Ask.as_json``'s
 # A job the server stopped before it was over (``JobQueue.stop``, or a restart: history.py), and its step and stage
 # that ran then: over, never run to its end; Try again queues its steps again.
 INTERRUPTED = "interrupted"
@@ -191,6 +193,12 @@ class Job:
     # Whether it is the lookups' lane's (``lane_of``, ``JobQueue.submit``), decided as it is queued: in memory alone,
     # never in ``as_json`` nor the history, as ``report``, so a job read back after a restart is the queue's
     lane: bool = field(default=False, compare=False)
+    # What its commands asked the sites, in order (``caracole --asks``' lines: http.py ``Ask.as_json``, each sent or
+    # read from the cache), its first ``ASKS_KEPT`` and how many came after them (``asks_dropped``): None until it
+    # runs, and for a request the history kept from before caracole serve kept them; for its debugging file
+    # (debug_export.py), kept in the history
+    asks: list[dict[str, Any]] | None = None
+    asks_dropped: int = 0
 
     @property
     def active(self) -> bool:
@@ -248,6 +256,16 @@ class Job:
             "files": dict(self.files), "seconds_to_sheet": self.seconds_to_sheet,
             "units": [list(unit) for unit in self.units],
         }
+
+    def heard_ask(self, ask: Mapping[str, Any]) -> None:
+        """Take in one request a command asked a site for (``caracole --asks``' ``{"ask": …}``): kept with its fields
+        alone, its first ``ASKS_KEPT``, the rest counted."""
+        if self.asks is None:
+            self.asks = []
+        if len(self.asks) >= ASKS_KEPT:
+            self.asks_dropped += 1
+            return
+        self.asks.append({name: ask.get(name) for name in ASK_FIELDS})
 
     def heard(self, event: Mapping[str, Any]) -> None:
         """Take in one event of ``caracole get --progress`` (get.py), or of a sync's (``{"event": "unit", "id",
@@ -1033,6 +1051,9 @@ class JobQueue:
 
     def _run(self, job: Job) -> None:
         failed = False
+        with self._lock:
+            if job.asks is None:
+                job.asks = []
         for step in job.steps:
             with self._lock:
                 if failed or self._stopping:
@@ -1043,9 +1064,12 @@ class JobQueue:
                     _afresh(job.stages)
 
             def emit(line: str, step: Step = step) -> None:
-                event = read_progress_line(line) if _reports(step.args) else None
+                event = read_progress_line(line)
                 with self._lock:
-                    if event is not None:  # a lookup's progress: data, not output
+                    if event is not None and isinstance(event.get("ask"), Mapping):  # what it asked a site: data
+                        job.heard_ask(event["ask"])
+                        return
+                    if event is not None and _reports(step.args):  # a lookup's progress: data, not output
                         job.heard(event)
                         return
                     step.output.append(line)
@@ -1120,7 +1144,7 @@ class CaracoleRunner:
     """
 
     def __init__(self, config_path: Path | None, *, python: str = sys.executable, home: bool = False):
-        self._argv = [python, "-P", "-m", "caracole", "-v",
+        self._argv = [python, "-P", "-m", "caracole", "-v", "--asks",
                       *(["--config", str(config_path)] if config_path else ["--home"] if home else [])]
         self._env = child_env()
         self._lock = threading.Lock()

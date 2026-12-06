@@ -473,6 +473,27 @@ class JobQueueTest {
         assertEquals(2, ran.size)
     }
 
+    /** web/jobs.py's `Job.asks`: what each command and each run of the phone's own asked the sites, heard on its
+     * thread ([io.github.danielhp95.caracole.core.http.Asks]) across its suspensions, kept in order for its debugging
+     * file; none said for a job that never ran, and nobody's after it. */
+    @Test fun whatAJobAskedTheSitesIsKeptInOrderAndNoOtherJobsIs() = runTest {
+        fun heard(url: String) = io.github.danielhp95.caracole.core.http.Asks.heard(
+            io.github.danielhp95.caracole.core.http.Ask("lrclib", "GET", url, 200, null, cached = false, ms = 5))
+        val queue = queue(mapOf("get" to CommandRunner { _, _ ->
+            heard("https://lrclib.net/api/get?a=1")
+            delay(10)  // a suspension: the job's hearer goes with it, whatever thread it resumes on
+            heard("https://lrclib.net/api/get?a=2")
+        }))
+        val own = queue.submit(spec("muse/hysteria") { heard("https://lrclib.net/api/get?own") }).first
+        val job = queue.submit(lookup("Radiohead", "Creep")).first
+        assertNull(job.asks)
+        assertEquals(listOf("https://lrclib.net/api/get?a=1", "https://lrclib.net/api/get?a=2"),
+                     queue.await(job.id).asks!!.map { it.url })
+        assertEquals(listOf("https://lrclib.net/api/get?own"), queue.await(own.id).asks!!.map { it.url })
+        heard("https://lrclib.net/api/get?nobody")  // no job's
+        assertEquals(2, queue.job(job.id)!!.asks!!.size)
+    }
+
     @Test fun aLookupTakesThePlaceOfThePhonesOwnAddThatWaitsAndAKeepItComesAfterIt() = runTest {
         val log = mutableListOf<String>()
         val queue = queue(mapOf("get" to CommandRunner { _, _ -> log += "get" },

@@ -73,6 +73,45 @@ class PoliteClientTest {
         }.cacheRoot)
     }
 
+    /** test_http.py's `test_a_watcher_hears_every_ask_sent_or_read_from_the_cache_in_order`: this thread's hearer
+     * ([Asks]) is told each request sent, its status and time, and each answer read from the cache; with none, none. */
+    @Test fun aHearerHearsEveryAskSentOrReadFromTheCacheInOrder() {
+        val one = "https://tabs.ultimate-guitar.com/tab/1"
+        val two = "https://tabs.ultimate-guitar.com/tab/2"
+        var clock = 0.0
+        val site = FakeTransport(mapOf("GET $one" to FakeTransport.answer(200, "page"),
+                                       "GET $two" to FakeTransport.answer(404, "gone")))
+        val c = PoliteClient("ug", ProviderPolicy(budget = 6, delay = 0.0 to 0.0), tmp.root, "caracole/test",
+                             { request -> clock += 0.25; site.send(request) }, sleep = {}, draws = { low, _ -> low },
+                             monotonic = { clock }, wallClock = { Instant.parse("2026-11-03T12:00:00Z") })
+        val heard = ArrayList<Ask>()
+        Asks.hearer.set { heard += it }
+        try {
+            c.get(one)
+            c.get(one)
+            assertFailsWith<ProviderError> { c.get(two) }
+        } finally {
+            Asks.hearer.remove()
+        }
+        c.get(one)
+        assertEquals(listOf(Ask("ug", "GET", one, 200, null, false, 250), Ask("ug", "GET", one, 200, null, true, null),
+                            Ask("ug", "GET", two, 404, null, false, 250)), heard)
+    }
+
+    @Test fun aHearerHearsARequestThatEndedOnAnErrorByItsKind() {
+        val url = "https://tabs.ultimate-guitar.com/tab/1"
+        val heard = ArrayList<Ask>()
+        Asks.hearer.set { heard += it }
+        try {
+            assertFailsWith<ProviderError> {
+                client(Transport { throw TransportError("ReadTimeout", "slow") }).get(url)
+            }
+        } finally {
+            Asks.hearer.remove()
+        }
+        assertEquals(listOf(Ask("ug", "GET", url, null, "ReadTimeout", false, 0)), heard)
+    }
+
     @Test fun readOnceMoreAsksPastTheCacheForACopyThatWontRead() {
         val url = "https://x.test/page"
         val first = FakeTransport(mapOf("GET $url" to FakeTransport.answer(200, "<html>Maintenance</html>")))

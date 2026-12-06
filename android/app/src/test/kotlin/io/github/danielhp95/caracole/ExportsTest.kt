@@ -45,6 +45,17 @@ class ExportsTest {
         assertFalse(Exports.isExport(export, null), "no server yet")
     }
 
+    /** The Journal's debugging files (JournalExportRoutes): an export too, to the share sheet as JSON. */
+    @Test
+    fun `a debugging file of the journal is an export shared as json`() {
+        val journal = "$origin/api/journal/export?export=0123456789abcdef"
+        assertTrue(Exports.isExport(journal, origin))
+        assertFalse(Exports.isExport("$origin/api/journal/export", origin), "no file named")
+        assertFalse(Exports.isExport("$origin/journal/export?export=0123456789abcdef", origin), "the making, a POST's")
+        assertEquals("application/json", Exports.typeOf(journal))
+        assertEquals(Exports.TYPE, Exports.typeOf(export))
+    }
+
     @Test
     fun `the shared file is named as the server's attachment names it`() {
         assertEquals("horde_logbook-03-11-26.caracole",

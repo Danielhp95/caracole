@@ -76,7 +76,10 @@ class PoliteClient(override val provider: String, override var policy: ProviderP
         var cached = if (cache || conditional) this.cache.read(key) else null
         if (cached != null && cached.status !in accept) cached = null
         val expired = cached != null && maxAge != null && HttpRules.stale(cached, wallClock(), maxAge)
-        if ((cache && cached != null && !conditional && !expired) || (expired && made >= policy.budget)) return cached!!
+        if ((cache && cached != null && !conditional && !expired) || (expired && made >= policy.budget)) {
+            Asks.heard(Ask(provider, "GET", full, cached!!.status, null, cached = true, ms = null))
+            return cached
+        }
 
         if (rule != null) throw RobotsClosed(provider, full, null, "robots.txt disallows it ($rule)")
         val extra = ArrayList<Pair<String, String>>()
@@ -183,11 +186,14 @@ class PoliteClient(override val provider: String, override var policy: ProviderP
         pause()
         made++
         lastRequest = monotonic()
+        val began = monotonic()
         val got = try {
             transport.send(sent.request)
         } catch (e: TransportError) {
+            heard(sent, null, e.kind, began)
             throw fail(url, null, "${e.kind}: ${e.message}")
         }
+        heard(sent, got.status, null, began)
         val next = try {
             redirect(sent, got)
         } catch (e: UrlError) {
@@ -225,6 +231,13 @@ class PoliteClient(override val provider: String, override var policy: ProviderP
         }
         basicAuth(url)?.let { headers = withHeader(headers, "Authorization", it) }
         return Sent(url, HttpRequest("GET", url.toString(), headers))
+    }
+
+    /** A request sent, to this thread's hearer ([Asks]): its status or its error's kind, and its time since [began],
+     * in whole milliseconds, as http.py's `_log_request` tells its watchers. */
+    private fun heard(sent: Sent, status: Int?, error: String?, began: Double) {
+        Asks.heard(Ask(provider, sent.request.method, sent.request.url, status, error, cached = false,
+                       ms = Math.round((monotonic() - began) * 1000)))
     }
 
     private fun pause() {

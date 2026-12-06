@@ -25,6 +25,9 @@ import java.security.SecureRandom
  * ([share]: ACTION_SEND of [TYPE] through a chooser, the copy exposed by the FileProvider), to send it or save it to
  * Files.
  *
+ * The Journal's debugging files (`GET /api/journal/export?export=<id>`, [JOURNAL_PATH]) are exports too, shared as
+ * [JSON] ([typeOf]).
+ *
  * An export is read once ([copy]: a second ask of the same address is the copy made), and a copy a day old goes. A
  * large one ([readies]: one with the site indexes is hundreds of MB) says it is being got ready before its copy
  * begins ([readying]), so the screen isn't silent until the share sheet comes.
@@ -38,6 +41,15 @@ object Exports {
 
     /** The export's route on the phone's server (the redesign's §3.4.2). */
     const val PATH = "/api/sync/export"
+
+    /** The Journal's debugging files' route (JournalExportRoutes): an export too, shared as [JSON]. */
+    const val JOURNAL_PATH = "/api/journal/export"
+
+    /** A debugging file's type on the share sheet. */
+    const val JSON = "application/json"
+
+    /** The type the share sheet is given for the export at [url]: a debugging file's [JSON], else [TYPE]. */
+    fun typeOf(url: String): String = if (parse(url)?.rawPath == JOURNAL_PATH) JSON else TYPE
 
     /** A file's name when the server's attachment names none (sync.js's own). */
     const val DEFAULT_NAME = "caracole.caracole"
@@ -82,7 +94,7 @@ object Exports {
         val o = parse(origin) ?: return false
         if (u.scheme?.lowercase() != o.scheme?.lowercase() || u.host?.lowercase() != o.host?.lowercase() ||
             port(u) != port(o) || u.rawUserInfo != null) return false
-        if (u.rawPath != PATH) return false
+        if (u.rawPath != PATH && u.rawPath != JOURNAL_PATH) return false
         return exportOf(u.rawQuery).isNotEmpty()
     }
 
@@ -153,7 +165,7 @@ object Exports {
             return
         }
         when (got) {
-            is Copied.File -> send(activity, got.file)
+            is Copied.File -> send(activity, got.file, typeOf(url))
             is Copied.Refused -> Handoff.toast(activity, when {
                 got.status == 404 -> activity.getString(R.string.export_gone)
                 got.message != null -> got.message
@@ -162,10 +174,10 @@ object Exports {
         }
     }
 
-    private fun send(activity: Activity, file: File) {
+    private fun send(activity: Activity, file: File, type: String) {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
-            .setType(TYPE)
+            .setType(type)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_TITLE, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -173,7 +185,7 @@ object Exports {
         try {
             activity.startActivity(Intent.createChooser(send, file.name))
         } catch (e: ActivityNotFoundException) {
-            Handoff.toast(activity, activity.getString(R.string.no_app, file.name, TYPE))
+            Handoff.toast(activity, activity.getString(R.string.no_app, file.name, type))
         }
     }
 

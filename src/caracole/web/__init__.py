@@ -34,6 +34,7 @@ A small server from the standard library (``http.server``), in these parts:
   Each area's routes are a module: library_routes.py (the library page,
   requests, Fetch now), review_routes.py (the picker), jobs_routes.py (the
   library page's Requests tab, /requests.json: feed.py; its Cancel and Try again, /jobs.json, /api/jobs),
+  journal_export_routes.py (the Journal's debugging files, the whole Journal's and a request's: debug_export.py),
   search_routes.py (the lookup page,
   search as you type, lookups, LaCuerda's pages read and its own search), remove_routes.py, songbook_routes.py,
   export_routes.py (a sheet's PDF in the version its viewer was left in,

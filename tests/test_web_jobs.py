@@ -429,6 +429,49 @@ def test_a_lookups_progress_becomes_its_stages_and_stays_out_of_its_output():
     assert job.steps[0].output == ["Sheet: tab 101 from Ultimate Guitar: /lib/Radiohead/Creep/sheet.txt"]
 
 
+def ask_line(site, url, *, status=200, cached=False, ms=12):
+    return PROGRESS + json.dumps({"ask": {"site": site, "method": "GET", "url": url, "status": status, "error": None,
+                                          "cached": cached, "ms": None if cached else ms}})
+
+
+def test_what_each_command_asked_the_sites_is_kept_as_the_requests_asks_out_of_its_output():
+    """``caracole --asks`` (cli.py), each request a command asked for: the job's asks, in order, for the request's
+    debugging file (debug_export.py), every command's (a lookup's, an add's), never in what it printed."""
+    asked = [ask_line("lrclib", "https://lrclib.net/api/get?x=1"),
+             ask_line("ug", "https://tabs.ultimate-guitar.com/tab/1", cached=True)]
+    queue = JobQueue(FakeRunner(lines={"get": asked + lookup_output(), "add": ["added", asked[0]]}))
+    queue.submit("Get Radiohead - Creep", "radiohead|creep", lookup_steps("Radiohead", "Creep"), fetching=True)
+    queue.submit("Add Muse - Uprising", "muse|uprising", add_steps("Muse", "Uprising"))
+    queue.run_pending()
+    got, added = sorted(queue.snapshot(), key=lambda j: j.id)
+    assert [(a["site"], a["cached"]) for a in got.asks] == [("lrclib", False), ("ug", True)]
+    assert [a["url"] for a in added.asks] == ["https://lrclib.net/api/get?x=1"]
+    assert added.steps[0].output == ["added"]
+    assert got.steps[0].output == ["Sheet: tab 101 from Ultimate Guitar: /lib/Radiohead/Creep/sheet.txt"]
+
+
+def test_a_job_keeps_its_first_asks_and_counts_those_past_them():
+    from caracole.web.jobs import ASKS_KEPT
+
+    many = [ask_line("lrclib", f"https://lrclib.net/api/get?n={n}") for n in range(ASKS_KEPT + 3)]
+    queue = JobQueue(FakeRunner(lines={"add": many}))
+    queue.submit("Add Muse - Uprising", "muse|uprising", add_steps("Muse", "Uprising"))
+    queue.run_pending()
+    job = queue.snapshot()[0]
+    assert len(job.asks) == ASKS_KEPT and job.asks_dropped == 3
+    assert job.asks[-1]["url"].endswith(f"n={ASKS_KEPT - 1}")
+
+
+def test_a_job_that_never_ran_has_no_asks_said():
+    queue = JobQueue(FakeRunner())
+    job, _ = queue.submit("Add Muse - Uprising", "muse|uprising", add_steps("Muse", "Uprising"))
+    assert queue.job(job.id).asks is None
+
+
+def test_the_runner_asks_its_commands_to_say_their_asks():
+    assert CaracoleRunner(None)._argv[3:6] == ["caracole", "-v", "--asks"]
+
+
 def test_a_stage_keeps_what_it_said_last_while_it_ran_once_it_ends():
     # The site a sheet stage asked when it failed (get.SHEET_FROM): its Sheet step names it (outcome.py).
     queue = JobQueue(FakeRunner())

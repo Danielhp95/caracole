@@ -79,6 +79,24 @@ def test_a_finished_request_is_there_after_a_restart_as_it_was(path):
     assert isinstance(after[0].steps[0].args, tuple) and after[0].queued_at.tzinfo is not None
 
 
+def test_what_a_request_asked_the_sites_is_there_after_a_restart_and_a_line_of_before_says_none(path):
+    """A request's asks (jobs.py ``Job.asks``, its debugging file's), kept in its line once it ran; a line written
+    before caracole serve kept them has no ``asks``, read back as none said (None), never as nothing asked."""
+    ask = PROGRESS_PREFIX + json.dumps({"ask": {"site": "lrclib", "method": "GET", "url": "https://lrclib.net/api/get",
+                                                "status": 404, "error": None, "cached": False, "ms": 80}})
+    queue = restart(path, Runner(lines={"get": [ask, *LOOKUP_LINES]}))
+    queue.submit("Fetch Radiohead - Creep", "radiohead|creep", lookup_steps("Radiohead", "Creep"), fetching=True)
+    waiting, _ = queue.submit("Add Oasis - Wonderwall", "oasis|wonderwall", add_steps("Oasis", "Wonderwall"))
+    queue.cancel(waiting.id)
+    queue.run_pending()
+    record = json.loads(lines_of(path)[-1])
+    assert record["asks"] == [{"site": "lrclib", "method": "GET", "url": "https://lrclib.net/api/get", "status": 404,
+                               "error": None, "cached": False, "ms": 80}] and record["asks_dropped"] == 0
+    assert "asks" not in json.loads(next(line for line in lines_of(path) if '"Add Oasis' in line))
+    after = {job.id: job for job in restart(path).snapshot()}
+    assert [a["status"] for a in after[1].asks] == [404] and after[waiting.id].asks is None
+
+
 def test_the_next_ids_follow_the_reloaded_ones(path):
     queue = restart(path)
     for n in range(3):

@@ -3423,6 +3423,26 @@ last 200 lines of output at 1,000 characters each. It rewrites the file whole wh
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
 delete it to forget them all.
 
+**Export for debugging**, at the tab's head, saves the whole Journal as one JSON file
+(`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request
+alone (`caracole-request-<id>-<day>.json`). Beside each a line says what a file holds: "Your songs'
+names, the sites' addresses asked and this device's records of them. No password or token." Each
+file starts with when and where it was made (`side`: computer or phone, caracole's version, the
+schema, key and sheet-design versions), then each site (on or off, its cooldown, the requests sent
+it in the last hour of lookups and today, its index's newest read and rows) and the library's songs
+counted by status. The Journal's file then lists every request it holds, newest first; a request's
+own file has that request and also its song's records (its row, its per-song notes, its versions and
+files, its overrides.toml entries) and what this device's indexes hold for its keys and its
+artist's (UG's sitemap index, the artist's listed tabs and the page they name, UG's artist
+directory, the learned artist page, LaCuerda's, gtptabs.com's, harptabs.com's, gametabs.net's and
+iReal Pro's rows; 200 rows a table at most, `more` when cut). Each request says what was asked (its
+command, options such as `ug` or `tab`, and words), its state, times, outcome, steps and whole Output,
+and its `asks`: every request it sent a site, in order, with its address, the status or the error's
+kind, whether it came from the cache and how long it took, and a count by site. Requests from before
+this was kept say `"said": false`. Making a file sends no request, writes nothing and takes no lock;
+the form token is replaced by `[left out]` wherever it would appear. The file is sent once
+(`POST /journal/export`, then `GET /api/journal/export?export=…`) and kept for an hour at most.
+
 `/api/jobs` and `/api/jobs/N` give each request as JSON: its steps with their states, its song and
 the library files its sheet can be read in. The `/api/…` addresses answer caracole's own pages,
 the address bar and programs such as curl. A browser fetching one for another site's page gets
