@@ -402,9 +402,10 @@ through `CorpusOnDeviceTest`, under Android's runtime (AGENTS.md, "android/", ha
 
 **What is left:**
 
-- YouTube's first video for a search: its route says so ("…: not on the phone yet."); a sheet from a video and a
-  pasted video are built ([below](#built-a-sheet-from-a-youtube-video));
-- caracole serve's lookup page (`GET /lookup`): the library page's search does its work on the phone;
+- caracole serve's lookup page (`GET /lookup`), for good: the library page's search does its work on the phone, and the
+  stub says so in the phone's words ("The lookup page is the computer's alone: …"); YouTube's first video for a
+  search, a sheet from a video and a pasted video are built (`POST /youtube/search`, YouTubeRoutes;
+  [below](#built-a-sheet-from-a-youtube-video));
 - ChordPro's PDFs, the nightly run, building the indexes, Music/ and the to-do page: the computer's;
 - a score's MusicXML header read on the phone (a score is placed by its name alone);
 - a backup restored from an exported file (only from those the phone lists);

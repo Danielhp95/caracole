@@ -421,8 +421,9 @@ with the reason; upgrade caracole there.
 
 **Your changes on the phone.** A song you add on the phone is in your library at once. A search row's Fetch, or
 the request form with Fetch ticked, looks it up on the phone then ([Lookups on the phone](#lookups-on-the-phone)), and
-the phone makes its pages; one asked for without Fetch asks no site, its line saying "Added · fetched tonight", and
-the computer's next run fetches it once a sync gives it there. A song you remove on the phone
+the phone makes its pages; one asked for without Fetch asks no site, its line saying "Added · fetched after a sync" (a phone
+that synced within 14 days: the computer's next run fetches it once a sync gives it there) or, alone, "Added · Fetch to
+get it". A song you remove on the phone
 leaves the library page at once, and its pages answer "Removed from the phone's book." until a sync settles it:
 given to the computer, which removes it too, or taken back from it. A song the phone holds otherwise than the
 computer did when it made its pages is shown in the pages the phone makes of it ([Pages built on the
