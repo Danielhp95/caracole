@@ -1,0 +1,232 @@
+# What the corpus's records don't run of the modules the phone's lookup ports, and why
+# (tests/test_corpus_coverage.py, tests/AGENTS.md). A failure of that test prints each entry as it should read.
+#
+# [[computer_only]]            whole functions the phone has no port of: module, why, functions.
+# [unreachable."<module>"]    a ported function with lines no record can reach: { unrun = N, why = "..." },
+#                             N only ever going down.
+# [not_yet_swept."<module>"]  NOT YET SWEPT: a ported function with N lines no record runs yet, nobody having
+#                             written their records: a debt, each one a place the phone's port is held by
+#                             nothing but its porter's reading.
+
+[[computer_only]]
+module = "ug/fetch.py"
+why = "ug/fetch.py's bulk work, the nightly fetch and its rescoring: core.ug's UgFetch ports the lookup's path alone (\"no fetch_songs, rescore_kept_sheets or handoffs\")"
+functions = [
+    "songs_to_fetch", "_looked_up", "_Handoffs.__init__", "_Handoffs.count", "_Handoffs.current", "_Handoffs.after",
+    "fetch_songs", "_fetch_turn", "rescore_kept_sheets", "_rescore_kept_versions", "_complete_beside",
+    "_send_back_lost", "_unranked_rivals", "_kept_markup",
+]
+
+[[computer_only]]
+module = "ug/directory.py"
+why = "UG's artist directory pass and its state: the phone reads no listing and runs no directory pass (core.ug.UgDirectory ports the keys and artist_page_for alone)"
+functions = [
+    "DirectoryArtist.bare", "LetterState.reading", "DirectoryState.counted", "_gone", "DirectoryStats.stopped",
+    "PassProgress.words", "_say", "_due_rounds", "_queue", "_batch_size", "_between", "_get_many", "_raise_stop",
+    "directory_pass", "_listings", "_max_age", "_listing_batch", "_ask", "_read", "_unreadable", "_letter_error",
+    "_Miss.__init__", "_Planned.__init__", "_Planned.get", "due_bare", "_bare_pages", "_bare_batch", "_read_whole",
+]
+
+[[computer_only]]
+module = "get.py"
+why = "the lock's turns and hand-overs: the phone has no lock and no nightly run (root AGENTS.md)"
+functions = [
+    "_Lookup._turn", "_Lookup._overrides_now", "_Lookup._gone", "_Lookup._left", "_Lookup.run.<locals>.waiting",
+]
+
+[[computer_only]]
+module = "get.py"
+why = "iReal Pro's forum is asked by the computer alone: the phone has no iReal Pro stage"
+functions = [
+    "_Lookup._ireal", "_Lookup._ireal.<locals>.ask", "_Lookup._holds_chart",
+]
+
+[[computer_only]]
+module = "lyrics.py"
+why = "no caller in caracole (the fetch uses coverage.lyric_lines): dead code in Python, reported"
+functions = [
+    "lyric_lines", "_normalize_line",
+]
+
+[[computer_only]]
+module = "lyrics_search.py"
+why = "the nightly lyrics step's sweep of kept searches (pipeline.py): the phone has no nightly run"
+functions = [
+    "sweep_searches",
+]
+
+[[computer_only]]
+module = "lacuerda_fetch.py"
+why = "the nightly pass's pages of LaCuerda's most popular artists: the phone reads LaCuerda's index from the computer or the published catalogues"
+functions = [
+    "popular_pages",
+]
+
+[[computer_only]]
+module = "lacuerda.py"
+why = "LaCuerda's listings, read by the computer's index refresh alone"
+functions = [
+    "listing_url", "parse_listing_page",
+]
+
+[not_yet_swept."ug/fetch.py"]
+_on_tab_host = 2
+_same_artist = 1
+_same_text = 1
+_make_way = 1
+_keep_beside = 6
+_cached_text_page = 2
+_yours = 1
+_ranked_guitar = 1
+_learn_artist_page = 2
+_read_list = 1
+_offered_kinds = 3
+_drop_undone = 1
+_artist_page_versions = 3
+process_song = 3
+_listed_kinds = 1
+_block_changed = 2
+fetch_due = 1
+
+[not_yet_swept."ug/directory.py"]
+artist_key_of = 1
+artist_page_for = 1
+
+[not_yet_swept."ug/link.py"]
+_tab_known = 4
+_artist_known = 2
+_cached_name = 11
+_read_at = 1
+_song_of = 2
+known_line = 4
+read = 2
+_page_gone = 1
+lists = 1
+said = 7
+
+[not_yet_swept."ug/artist.py"]
+artist_page_of = 2
+
+[not_yet_swept."ug/artist_tabs.py"]
+rows_like = 1
+
+[not_yet_swept."ug/key_search.py"]
+rows_like = 1
+
+[not_yet_swept."ug_urls.py"]
+ug_path = 1
+read_link = 1
+
+[not_yet_swept."sheet_versions.py"]
+_same = 1
+
+[not_yet_swept."get.py"]
+read_progress_line = 2
+"_Lookup.stage" = 10
+"_Lookup.find_song" = 11
+"_Lookup._refuse_an_unused_kind" = 2
+"_Lookup._other_pins" = 2
+"_Lookup.sheet" = 9
+"_Lookup._sheet_from_ug" = 1
+"_Lookup.pdf" = 2
+"_Lookup.lyrics" = 3
+"_Lookup._lrclib.<locals>.ask" = 3
+"_Lookup._megalobiz.<locals>.ask" = 2
+"_Lookup._azlyrics.<locals>.ask" = 3
+"_Lookup.gametabs.<locals>.ask" = 3
+"_Lookup.run" = 5
+
+[not_yet_swept."match.py"]
+_rests = 2
+
+[not_yet_swept."provider_pass.py"]
+again = 2
+"Reread.look" = 8
+
+[not_yet_swept."lacuerda.py"]
+artist_slug_candidates = 2
+artist_url = 1
+version_url = 2
+song_url = 1
+"SearchSong.url" = 1
+"SearchSong.sheet_url" = 2
+_other_pages = 1
+
+[not_yet_swept."lacuerda_fetch.py"]
+lacuerda_sheets = 4
+"lacuerda_sheets.<locals>.still_to_try" = 5
+"lacuerda_sheets.<locals>.songs" = 4
+"_Lookups.look" = 7
+
+[not_yet_swept."gtptabs.py"]
+parse_page_url = 1
+
+[not_yet_swept."gtptabs_fetch.py"]
+"GtpTabsStats.sitemap_errors" = 1
+gtptabs_files = 13
+"gtptabs_files.<locals>.read" = 1
+
+[not_yet_swept."harptabs_fetch.py"]
+"HarpTabsStats.sitemap_errors" = 1
+harptabs_tabs = 14
+"harptabs_tabs.<locals>.read" = 1
+_tab = 2
+
+[not_yet_swept."gametabs.py"]
+sitemap_child = 2
+
+[not_yet_swept."gametabs_fetch.py"]
+"GameTabsStats.sitemap_errors" = 1
+gametabs_tabs = 14
+"gametabs_tabs.<locals>.read" = 1
+_listed = 2
+"_Index.candidates" = 1
+
+[not_yet_swept."lyrics.py"]
+expected_seconds = 5
+picked_due = 1
+fetch_pending_lyrics = 1
+"Turns.answered" = 2
+"Turns.still_asked" = 1
+
+[not_yet_swept."lyrics_search.py"]
+_record = 2
+audio_length = 2
+"_lrclib.<locals>.take" = 1
+_megalobiz = 1
+_azlyrics = 3
+last_line = 1
+
+[not_yet_swept."lyrics_pick.py"]
+_readable = 2
+"_Pick.find_song" = 5
+"_Pick._cached_lrclib" = 4
+"_Pick._read" = 1
+"_Pick.lyrics" = 1
+"_Pick._keep" = 7
+"_Pick._put_back" = 9
+"_Pick._kept_said" = 2
+"_Pick._heard_reads" = 3
+"_Pick.chords" = 1
+"_Pick.pdf" = 2
+
+[not_yet_swept."megalobiz_fetch.py"]
+_lyrics = 2
+megalobiz_lyrics = 1
+
+[not_yet_swept."azlyrics_fetch.py"]
+_due = 1
+azlyrics_lyrics = 1
+
+[not_yet_swept."web/outcome.py"]
+progress = 1
+_in_hand = 1
+_state = 1
+_staged_holds = 1
+elsewhere = 1
+
+[not_yet_swept."web/status.py"]
+_harmonica_page = 1
+_stage_line = 1
+_failure = 1
+_short = 2

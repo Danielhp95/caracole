@@ -163,6 +163,8 @@ fails when another test file calls `check`).
   models.jsonl's meta holds. On the device it runs in the ml shell alone (`device-test.sh --area autochords`, whose
   libsoxr is `:ml`'s). The other chords-from-audio areas, `autochords-sheet`, `audio-store`, `audio-sheet` and
   `lyrics-search`, are the default shell's on both sides.
+- A function the phone ports has every line run by a corpus record, or is named in tests/conformance/unported.toml
+  with its reason (tests/test_corpus_coverage.py).
 - What the JVM can't show, the device does: `CorpusOnDeviceTest` answers every record of the `unicode`, `keys`,
   `pinyin`, `fuzz` and `canonical` vectors under Android's runtime and ICU-backed regex (it found ICU reading a `\G`
   inside a lookaround otherwise than the JDK: py/PyRe.kt's guard after an empty match uses no `\G`).
