@@ -453,6 +453,18 @@ It is rows.js's, shared by both pages:
 - Every request relative, the reads with the form token in their header; no `innerHTML`
   (test_sync_sheet.py's `FakeSync` answers §3.4's shapes, which test_web_sync.py holds to the real routes).
 
+### The Sites tab
+
+- sites.js draws the data's `sites`, sites.py's `sites_data` on the computer, the phone's own on the phone
+  (android/server's `SitesTab`, sites.py ported and held by vectors/web/sites_tab.jsonl): a line a site under its
+  group, its figures, its status, and opened, robots.txt in words, its terms, its pace and its last request.
+- Two members are the phone's alone, drawn only where present (the computer's data has neither): the document's
+  `lookups` (`{today, hour}`) and each line's `lookups` (`{today, hour, perHour, unit}`: what the phone sent the site
+  today, and of a lookup's hour; YouTube's `hour` null, its yt-dlp runs a day's) stand where the computer's nightly run
+  is (the head's pill "N requests today", the column and the opened line's figure "Requests" in place of "Last run",
+  never "No run yet"); each line's `fresh` (when its catalogue's newest listing is from) is "as of …" under its
+  figure and "Newest listing from …" in its catalogue's facts (test_sites_tab.py's phone-shaped tests).
+
 ### The Songbooks tab
 
 - The library page's Songbooks tab (`#tab=songbooks`) is songbooks.js's, drawn from the data's `songbooks`
