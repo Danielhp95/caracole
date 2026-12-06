@@ -25,6 +25,7 @@ import io.github.danielhp95.caracole.core.testing.replays.PaceReplay
 import io.github.danielhp95.caracole.core.testing.replays.PinyinReplay
 import io.github.danielhp95.caracole.core.testing.replays.PyReplay
 import io.github.danielhp95.caracole.core.testing.replays.RankReplay
+import io.github.danielhp95.caracole.core.testing.replays.SearchFetchReplay
 import io.github.danielhp95.caracole.core.testing.replays.SearchReplay
 import io.github.danielhp95.caracole.core.testing.replays.SettingsReplay
 import io.github.danielhp95.caracole.core.testing.replays.SongbookReplay
@@ -53,8 +54,9 @@ object Replays {
         UnicodeReplay, KeysReplay, PinyinReplay, FuzzReplay, CanonicalReplay, SearchReplay, IndexReplay, SyncReplay,
         PyReplay, HtmlReplay, HttpReplay, HealthReplay, PaceReplay, LibraryWritesReplay, OverridesReplay,
         UgPagesReplay, RankReplay, MatchReplay, UgFetchReplay, LyricsReplay, LaCuerdaReplay, HarpTabsReplay,
-        GameTabsReplay, TabFilesReplay, LookupReplay, LookupScenariosReplay, SettingsReplay, IndexExportReplay,
-        SongbookReplay, InboxReplay, CataloguesReplay, YouTubeReplay, AudioStoreReplay, LyricsSearchReplay,
+        GameTabsReplay, TabFilesReplay, LookupReplay, LookupScenariosReplay, SearchFetchReplay, SettingsReplay,
+        IndexExportReplay, SongbookReplay, InboxReplay, CataloguesReplay, YouTubeReplay, AudioStoreReplay,
+        LyricsSearchReplay,
     )
 
     /** The areas named (every one when [names] is empty), [IllegalArgumentException] for a name no area has. An area

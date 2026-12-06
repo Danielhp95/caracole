@@ -12,6 +12,9 @@ How the tests are laid out, browser tests, and the programs and models they need
   - fake sites behind a real `PoliteClient`, a fake yt-dlp, synthetic files, a song rendered;
   - a PDF's text where it is drawn (pdf_pages.py), a wait for caracole's lock seen, Chromium (Browser tests, below).
 - test_harness.py tests what makes the suite fast.
+- test_conformance_search_fetch.py holds every origin of a search's rows to its Fetch (the corpus area
+  `search-fetch`): a new table /api/search reads fails it until a record starts a lookup from its row
+  (helpers/search_rows.py, rows.js's pick in Python, pinned by test_web_page_search_fetch.py).
 - fixtures/ holds samples of what each site answers (real response shapes, trimmed) and synthetic lyrics, sheets and
   files; fixtures/audio/ the MP3s whose length a reader guesses wrong and three every reader agrees on, written once by
   its make.sh with FFmpeg (no test runs it).
