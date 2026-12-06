@@ -70,6 +70,28 @@ object PhoneWords {
             "can't see their tabs. If “$query” is one, paste a link to their page on Ultimate Guitar, or to one of " +
             "their tabs, into the search box."
 
+    // --- the Sites tab (SitesTab, its phone's side): sites.py's words where they aren't true on a phone ---------------
+
+    /** status_of's detail for a site off, `[providers.X] enabled = false`: the switch is the computer's, taken at a
+     * sync, as the phone says it of a site off everywhere ([SWAPS]' search-off and lookup-off). Always. */
+    fun siteOff(provider: String): String =
+        "Off in the computer's settings, taken at the last sync ([providers.$provider] enabled = false there)"
+
+    /** keeps_blocking_words' "…: caracole asks it again after each wait; to stop asking it, set [providers.X] enabled =
+     * false in caracole.toml", after [said]: the phone has no caracole.toml, and takes the computer's switches at a
+     * sync. Always. */
+    fun siteKeepsBlocking(said: String, provider: String): String =
+        "$said: the phone asks it again after each wait; to stop asking it, turn it off in your computer's settings " +
+            "([providers.$provider] enabled = false), which the phone takes at a sync"
+
+    /** status_of's [SitesTab.CATALOGUING][io.github.danielhp95.caracole.server.page.SitesTab.CATALOGUING], with no
+     * detail, for a catalogue not read whole: a phone catalogues nothing, it holds what a sync or the catalogues'
+     * download gave it. Chosen by whether the phone holds any of that site's catalogue ([holdsAny]): its label, and
+     * the tab's opened line. */
+    fun cataloguing(holdsAny: Boolean): Pair<String, String> =
+        if (holdsAny) "In part" to "The phone holds part of its catalogue: a sync or newer catalogues bring the rest."
+        else "No catalogue" to "No catalogue of it on the phone yet: $CATALOGUES."
+
     /** What is true of this phone, which chooses its words: [paired] with a computer, and the sites whose catalogue
      * it holds ([held], of [SITES]). */
     class Facts(val paired: Boolean, val held: Set<String>) {

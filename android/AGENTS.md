@@ -1286,8 +1286,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     phone's own cards keep, its status from the phone's health records, never the computer's. `Side.PHONE` adds what
     is the phone's alone (SitesTabTest): no run, each site's `lookups` (Pace.requestsToday, Pace.lookupRequestsUsed of
     `lookup_per_hour`) and the head's, each catalogue's `fresh` (ListedIndexes.newestBySite), a lookup's pace, YouTube
-    off by Phone.youtubeProblem's reasons, and the sentences of `PhoneSitesWords` where sites.py names caracole.toml
-    (a switch is the computer's, taken at a sync).
+    off by Phone.youtubeProblem's reasons, and the phone's own words (PhoneWords' `siteOff`, `siteKeepsBlocking`:
+    a switch is the computer's, taken at a sync; `cataloguing`: "No catalogue" or "In part" where sites.py says
+    "Cataloguing", a phone holding what a sync or the download gave it).
   - Layers are kept until a unit changes or the app's data is cleared; `storageBytes` counts them.
 - **Export and Import a file** (server/routes/SyncFileRoutes.kt, web/sync_file_routes.py's routes on the phone:
   `GET /api/sync/sizes`, `POST /sync/export`, `GET /api/sync/export`, `POST /sync/import/open`, `/part`, `/compare`,

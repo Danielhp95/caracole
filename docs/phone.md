@@ -64,7 +64,9 @@ phone. There it says its own:
 - A song waiting for a pick: its card's Pick, never `caracole review` or overrides.toml.
 - An artist Ultimate Guitar names by number alone: paste a link to their page, or to one of their
   tabs, into the search box.
-- A site turned off: off in the computer's settings, taken at the last sync.
+- A site turned off: off in the computer's settings, taken at the last sync. In the Sites tab, a
+  site whose catalogue the phone hasn't got, or holds in part, says "No catalogue" or "In part"
+  (never "Cataloguing": the phone catalogues nothing itself).
 - A song with no lyrics and a chords-only sheet: the phone can't hear words; a computer can, from
   its own audio of the song.
 

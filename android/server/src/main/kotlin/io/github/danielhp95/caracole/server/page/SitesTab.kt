@@ -17,6 +17,7 @@ import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.sites.IRealIndex
 import io.github.danielhp95.caracole.core.ug.UgDirectory
 import io.github.danielhp95.caracole.core.web.Dates
+import io.github.danielhp95.caracole.server.PhoneWords
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -56,7 +57,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - each catalogue's `fresh`: when the newest of its sitemap and listing records was read (ListedIndexes.newestBySite),
  *   whoever merged it (a sync, the site catalogues' download);
  * - a site turned off is off by the computer's setting, which the phone took at a sync, and one that keeps blocking is
- *   turned off there ([PhoneSitesWords]); the pace is the phone's, a lookup's (`lookup_delay`), YouTube's its runs';
+ *   turned off there (PhoneWords' siteOff, siteKeepsBlocking); a catalogue the phone holds in part or
+ *   not at all is said so, never "Cataloguing" (PhoneWords.cataloguing); the pace is the phone's, a lookup's (`lookup_delay`), YouTube's its runs';
  * - YouTube's route is the phone's own ([youtubeProblem]: Phone.youtubeProblem's reasons), never the computer's.
  *
  * Reads alone, through the caller's [Db]: nothing is written, nothing is asked of any site. The counts of the tables
@@ -85,7 +87,14 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
             val (indexed, progress) = figures.getValue(site.key)
             val partial = (if (site.key == "lacuerda") !lacuerdaComplete else progress != null && progress.done < progress.of) ||
                 !whole(db, site.key)
-            val status = statusOf(db, cfg, site.key, now, partial, youtubeProblem)
+            val status = statusOf(db, cfg, site.key, now, partial, youtubeProblem).let { said ->
+                // a phone catalogues nothing: it holds a catalogue a sync or the download gave it, whole, in part or none
+                if (side == Side.PHONE && said.state == INDEXING) {
+                    PhoneWords.cataloguing(holdsAny = (indexed?.songs ?: 0L) > 0L).let { (label, detail) ->
+                        Status(said.state, label, detail)
+                    }
+                } else said
+            }
             val last = db.one("SELECT MAX(at) FROM events WHERE provider = ?", site.key) { it.text(0) }
             val line = linkedMapOf<String, JsonElement>(
                 "key" to JsonPrimitive(site.key), "name" to JsonPrimitive(site.name), "role" to JsonPrimitive(site.role),
@@ -281,7 +290,7 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
     /** status_of: off, waiting out a block, errors since its last good answer, else OK or Cataloguing. */
     fun statusOf(db: Db, cfg: PhoneConfig, provider: String, now: Instant, partial: Boolean, youtubeProblem: String?): Status {
         if (!cfg.provider(provider).enabled) {
-            return Status("off", "Off", if (side == Side.PHONE) PhoneSitesWords.off(provider) else "[providers.$provider] enabled = false")
+            return Status("off", "Off", if (side == Side.PHONE) PhoneWords.siteOff(provider) else "[providers.$provider] enabled = false")
         }
         if (provider == YOUTUBE && youtubeProblem != null) return Status("off", "Off", youtubeProblem)
         val s = Health.state(db, provider)
@@ -297,7 +306,7 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
             val why = listOf(s.lastError, note).filter { !it.isNullOrEmpty() }.joinToString(" · ")
             return Status("errors", "Errors", why.ifEmpty { null })
         }
-        return if (partial) Status("indexing", "Cataloguing") else Status("ok", "OK")
+        return if (partial) Status(INDEXING, CATALOGUING) else Status("ok", "OK")
     }
 
     /** keeps_blocking_words: what the tab says of a provider blocked health.STREAK times in a row or more. */
@@ -305,7 +314,7 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
         if (state.strikes < BigInteger.valueOf(STATIC.streak)) return null
         val said = "${STATIC.providerName(state.provider)} has blocked caracole ${state.strikes} times in a row"
         if (state.provider in PhoneConfig.SWITCHABLE) {
-            return if (side == Side.PHONE) PhoneSitesWords.keepsBlocking(said, state.provider) else
+            return if (side == Side.PHONE) PhoneWords.siteKeepsBlocking(said, state.provider) else
                 "$said: caracole asks it again after each wait; to stop asking it, set " +
                     "[providers.${state.provider}] enabled = false in caracole.toml"
         }
@@ -414,6 +423,10 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
     }
 
     companion object {
+        /** status_of's state and label for a site whose catalogue isn't read whole. */
+        const val INDEXING = "indexing"
+        const val CATALOGUING = "Cataloguing"
+
         /** sites.py's words and tables, on the classpath (:core's runtime data). */
         const val STATIC_PATH = "caracole/page/sites.json"
 
@@ -474,20 +487,4 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
         private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
         private fun JsonObject.long(name: String): Long = (this[name] as JsonPrimitive).content.toLong()
     }
-}
-
-/**
- * The Sites tab's sentences of the phone's own, where sites.py's aren't true on a phone (the phone's-own-words lane can
- * take them into its vocabulary): each beside the computer's it stands in for.
- */
-object PhoneSitesWords {
-    /** status_of's `[providers.X] enabled = false`: the setting is the computer's, which the phone took at a sync. */
-    fun off(provider: String): String =
-        "[providers.$provider] enabled = false in the computer's caracole.toml, which the phone took at its last sync"
-
-    /** keeps_blocking_words' "…; to stop asking it, set [providers.X] enabled = false in caracole.toml": the phone has
-     * no caracole.toml, and takes the computer's switches at a sync. */
-    fun keepsBlocking(said: String, provider: String): String =
-        "$said: the phone asks it again after each wait; to stop asking it, set [providers.$provider] enabled = false " +
-            "in your computer's caracole.toml, which the phone takes at a sync"
 }
