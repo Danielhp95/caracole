@@ -116,6 +116,7 @@ as written (``data-zh``), and the script shows it in the characters chosen, as i
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import sys
 import unicodedata
@@ -126,7 +127,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping
 from urllib.parse import quote
 
-from caracole.autochords.merge import snap_to_beats
+from caracole.autochords.merge import chart_rows, snap_to_beats
 from caracole.download_names import download_name
 from caracole.inline import json_block, sha256_source
 from caracole.normalize import clean_title, has_han
@@ -150,7 +151,7 @@ from caracole.viewer.sheet import (
     split_preamble,
     written,
 )
-from caracole.viewer.sung import heard_chords, sung_lines
+from caracole.viewer.sung import chart_lines, heard_chords, sung_lines
 from caracole.viewer.theory import (
     DISPLAY,
     MODES,
@@ -201,11 +202,12 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 7  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 8  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
-# above the pill with its shape, and a bar under the line lit filling with its time (2026-12-07)
+# above the pill with its shape, and a bar under the line lit filling with its time (2026-12-07); 8: an auto sheet's
+# chart rows lit as they play, the bar playing marked and its own bar filling (2026-12-07)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -405,7 +407,9 @@ def build_viewer(
     ``snap_to_beats``), goes in its data as ``heard``, right before ``sung``: ``sung.heard_chords``' ``[[ms, c or
     null], …]``, each time on the lyrics' clock, the audio's less ``shift`` (``raw["lyrics_shift"]``, the seconds its
     timed lyrics were shifted by to fit the audio; none, 0), which the page plays along with the song; without it, or
-    with no chord heard, the data has none.
+    with no chord heard, the data has none. With it, the sheet's chart rows (its lines of chords alone) are timed bar
+    by bar in ``sung`` too (``_with_chart``: ``sung.chart_lines`` of merge.py ``chart_rows``), where the layout run
+    again writes them as the sheet does, so that a sheet of a chart alone has a ``sung`` of its own.
     """
     sheet, song_key, origin, data = _read_song(cho, key, key_source, transpose)
     data["start"] = start
@@ -428,7 +432,10 @@ def build_viewer(
     if heard is not None and (chords := heard_chords(sheet.chords, snap_to_beats(heard.segments, heard.beats),
                                                      shift or 0.0)) is not None:
         data["heard"] = chords
-    if timed and (sung := sung_lines(_drawn_lines(sheet), timed)) is not None:
+    sung = sung_lines(_drawn_lines(sheet), timed) if timed else None
+    if heard is not None:
+        sung = _with_chart(sheet, heard, shift or 0.0, timed, sung)
+    if sung is not None:
         data["sung"] = sung
     style, script = _assets()
     title = sheet.title or "Untitled"
@@ -444,6 +451,38 @@ def build_viewer(
         names=names,
         head_scripts=(_screen(),),
     )
+
+
+_CHORD_MARKUP = re.compile(r"\[/?ch\]")
+
+
+def _with_chart(sheet: Sheet, heard: Heard, shift: float, timed: Sequence[Sequence],
+                sung: list[list[int | None]] | None) -> list[list[int | None]] | None:
+    """``sung`` with an auto sheet's chart rows timed bar by bar (``sung.chart_lines``): the layout run again over what
+    was heard (merge.py ``chart_rows``), over the timed lyrics as it laid them out (on the audio's clock, the lyrics'
+    plus ``shift``, to the millisecond; none before 0), then over none (a chart of the whole song, whose rows alone
+    light); the first whose rows are the sheet's lines of chords alone as written, in order, times them. Neither:
+    ``sung`` as it was (the sheet was edited, or laid out over other lyrics). Right or nothing."""
+    found = chart_timing(sheet, heard, shift, timed)
+    return sung if found is None else chart_lines(sung, found[0], shift, found[1])
+
+
+def chart_timing(sheet: Sheet, heard: Heard, shift: float, timed: Sequence[Sequence]
+                 ) -> tuple[list[tuple[int, tuple[tuple[float, float], ...]]], bool] | None:
+    """``_with_chart``'s rows: each of the sheet's lines of chords alone, its index among the lines the page draws
+    (``_drawn``) and the bars it stands for (merge.py ``ChartRow.bars``), and whether the sheet is a chart of the whole
+    song (laid out over no timed lines); None where neither layout writes the sheet's rows, or it writes none."""
+    drawn = _drawn(sheet)
+    written_rows = [(n, written(line, sheet.chords)) for n, line in enumerate(drawn) if isinstance(line, ChordRow)]
+    times = [x for s in heard.segments for x in (s.start, s.end)] + list(heard.beats) + list(heard.downbeats)
+    if not written_rows or not all(math.isfinite(x) for x in times):
+        return None  # a hearing no model gives (NaN, an infinity) is laid out by no rule both sides share
+    laid = [(at, text) for t, text in timed if (at := round(t + shift, 3)) >= 0]
+    for lines in ([laid, []] if laid else [[]]):
+        rows = chart_rows(heard.segments, heard.beats, heard.downbeats, lines)
+        if [_CHORD_MARKUP.sub("", row.text) for row in rows] == [text for _, text in written_rows]:
+            return [(n, row.bars) for (n, _), row in zip(written_rows, rows)], not any(text for _, text in lines)
+    return None
 
 
 def names_table(chinese: bool, texts: list[str]) -> dict[str, dict[str, str]] | None:
@@ -671,7 +710,12 @@ def _drawn_lines(sheet: Sheet) -> list[str]:
     """The text of each line of the song's sections as the page draws one (a ``p.l``: a sung line's words, none
     for a line of chords alone, a line of text's), in the page's order: the lines the data's ``pinyin`` reads.
     The notes before the song are none of them."""
-    return [_words_of(line) for section in _shown(sheet)[1] for line in section.lines
+    return [_words_of(line) for line in _drawn(sheet)]
+
+
+def _drawn(sheet: Sheet) -> list[Line]:
+    """The lines of the song's sections the page draws as a ``p.l`` (``_drawn_lines``' lines), in the page's order."""
+    return [line for section in _shown(sheet)[1] for line in section.lines
             if isinstance(line, (Lyrics, ChordRow, Text))]
 
 

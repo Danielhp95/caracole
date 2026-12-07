@@ -40,12 +40,28 @@ along with the song (viewer.js).
 - **Forward alone.** A chord that would start before the one before it ends starts at that end, and one left with no
   millisecond to sound is left out: the times only go forward.
 
+``chart_lines(sung, rows, shift, whole)`` times an auto sheet's chart (its lines of chords alone, ``| G | D | Em | C |
+x3``) bar by bar, for the page to light the row playing and mark its bar: ``rows`` each chart row's line, its index
+in the lines the page draws, and the bars it stands for in the audio's seconds (merge.py ``chart_rows``: the
+layout's own code run again over the hearing, page.py ``build_viewer``), merged into ``sung``, the page's ``sung``.
+
+- **A bar an entry.** Each bar of a row is ``[ms, n]``, ``n`` the row's line, on the lyrics' clock (the audio's less
+  ``shift``, as ``heard_chords``), so a row played three times (``x3``) is three times its bars, each in turn: the page
+  finds the bar playing by the entry's place in its row's run.
+- **Beside the lines sung.** The lyrics' entries keep their place, but for a break (``[ms, null]``) that falls inside
+  a bar, which would put out the row while it plays; at a tie the bar comes after the line, so it is the one lit.
+  ``whole``: the sheet is a chart of the whole song over plain lyrics, whose rows alone light (the owner's choice of
+  2026-12-07), so the lyrics' entries are dropped.
+- **The song's end.** After a row's last bar, where nothing starts within a bar of its end (a bar the median of all
+  the rows' bars, in whole milliseconds: the song's end, a long rest), ``[its end, null]``: the page's song ends there, never at the last bar's start.
+
 rapidfuzz is imported by ``sung_lines`` alone, when there are enough timed lines to match: a page with no timed
 lyrics, and importing ``caracole.cli``, never load it; pypinyin by ``romanize`` alone, for a line that holds Chinese.
 """
 
 from __future__ import annotations
 
+import statistics
 from collections.abc import Sequence
 
 from typing import TYPE_CHECKING
@@ -130,3 +146,35 @@ def heard_chords(written: Sequence[str], segments: Sequence[ChordSegment],
         return None
     out.append([end, None])
     return out
+
+
+def chart_lines(sung: Sequence[Sequence] | None, rows: Sequence[tuple[int, Sequence[tuple[float, float]]]],
+                shift: float = 0.0, whole: bool = False) -> list[list[int | None]] | None:
+    """``sung`` (``sung_lines``' ``[[ms, n or null], …]``, or None) with each bar of ``rows`` (``(n, bars)``: a chart
+    row's line among those the page draws and its bars, ``(start, end)`` in the audio's seconds, in time order) as
+    ``[ms, n]`` on the lyrics' clock, the audio's less ``shift``, in time order (the module's docstring says how they
+    meet); ``whole`` drops the lyrics' entries. A bar whose start or end, shifted, is not under ``MAX_SECONDS`` either
+    way, or that has no millisecond, is left out. None when nothing is left."""
+    bars: list[tuple[int, int, int]] = []
+    last: list[tuple[int, int]] = []  # each row's last bar
+    for n, spans in rows:
+        found = None
+        for start, end in spans:
+            a, b = start - shift, end - shift
+            if not (-MAX_SECONDS < a < MAX_SECONDS and -MAX_SECONDS < b < MAX_SECONDS):
+                continue
+            at, to = round(a * 1000), round(b * 1000)
+            if to <= at:
+                continue
+            bars.append((at, to, n))
+            found = (at, to)
+        if found is not None:
+            last.append(found)
+    lyrics = [] if whole or sung is None else [
+        [ms, n] for ms, n in sung if n is not None or not any(at <= ms < to for at, to, _ in bars)]
+    entries = lyrics + [[at, n] for at, _, n in bars]
+    starts = [ms for ms, _ in entries]
+    bar = statistics.median(to - at for at, to, _ in bars) if bars else 0
+    ends: list[list[int | None]] = [[to, None] for _, to in last if not any(to <= ms < to + bar for ms in starts)]
+    out = sorted(entries + ends, key=lambda e: e[0])
+    return out or None

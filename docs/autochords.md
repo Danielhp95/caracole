@@ -58,6 +58,11 @@ is on, the line being sung kept a third of the way down with a bar under it fill
 and its shape on a small card above the pill. It needs what was heard, which a sheet keeps since 2026-11-27;
 a sheet made before shows no **♪**. The computer's pages and the phone's play the same chords at the same times.
 
+Its chart rows (the intro, an instrumental, the outro, or a whole song's chart) are lit as they play too, the bar
+playing in a darker cell, with a short bar under it filling over its beats while **♪** plays. Nothing more is kept for
+it: the page lays the sheet out again from what was heard (over its timed lyrics, then over none) and times only rows
+that come out exactly as the sheet writes them.
+
 ## Lyrics
 
 When a site has the lyrics, the chords go over the words. If the lyrics were timed for a

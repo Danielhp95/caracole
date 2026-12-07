@@ -2506,6 +2506,13 @@ the countdown. Tapping a line's words takes them there too. The song's end waits
 chord. Only the chords play, never a recording, and the page remembers **♪** for that sheet.
 There is no **♪** on a sheet from the sites, a version's page or a songbook.
 
+Such a sheet's lines of bars (its chord chart: an intro, an instrumental, a song with no words)
+light up too as the song scrolls, with or without **♪**: the row being played, and inside it
+the bar being played in a darker cell. A row marked `x3` marks its bars three times over. While
+**♪** is on, a short bar under that cell fills over the bar's beats, then jumps to the next bar.
+A sheet that is a chart of the whole song with plain lyrics under it lights its chart alone. A
+chart you edited by hand lights nothing.
+
 #### What the page remembers
 
 The browser remembers each song's key, mode, capo, chord names, swapped chords, chosen shapes,

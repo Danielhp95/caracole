@@ -38,6 +38,10 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   or null], …]`` or null), for every page drawn with ``heard`` (``sheet`` names it; ``written`` its chords as written),
   then the edges (``_heard_edges``: tests/test_viewer_sung.py's cases but NaN, which JSON doesn't hold, and the edges of
   a time), so a mismatch names the function before a page's ``heard`` digest does;
+- ``caracole.viewer.sung.chart_lines(sung, rows, shift, whole)``: an auto sheet's chart rows timed bar by bar and
+  merged into its ``sung`` (``sung`` ``sung_lines``' answer or null, ``rows`` ``[[n, [[start, end], …]], …]``), for
+  every page drawn with ``heard`` whose rows ``page.chart_timing`` times (``sheet`` names it), then the edges
+  (``_chart_inputs``), so a mismatch names the function before a page's ``sung`` digest does;
 - ``facts_html(key, [[origin, capo, tuning, chords, suffix], …])``: the song's facts' HTML for each (``key`` null for
   a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``);
 - ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
@@ -55,7 +59,8 @@ them ``timed``, the song's timed lyrics, ``[[seconds, text], …]``, drawn by th
 most auto sheets ``heard``, what the models heard, as an auto sheet's raw keeps it (``heard_record``'s, drawn by the
 sheet's name on a stream of its own, ``_heard``, which ``_call`` reads with ``read_heard``), a third of them with a
 ``shift``), then
-``EXTRA`` pages (every option at once, names to escape, a title that would end a script, an empty sheet). ``kw`` holds
+``EXTRA`` pages (every option at once, names to escape, a title that would end a script, an empty sheet) and auto
+sheets laid out from their own hearing (``_laid``: their chart rows timed bar by bar). ``kw`` holds
 what isn't build_viewer's default; ``sheet`` names the corpus sheet. A page is 200–650 KB, so a record holds its digests
 (the corpus plan's page records): ``out`` is ``{"sha256", "size"}`` of the page's UTF-8, ``body`` (the first ``PART``
 hex digits of the SHA-256 of the markup between ``<body>\\n`` and the ``song`` block: ``_body``'s), ``data`` (each
@@ -88,8 +93,9 @@ from typing import Any
 import pytest
 
 from caracole import page_icon
-from caracole.autochords.merge import ChordSegment, snap_to_beats
+from caracole.autochords.merge import ChordSegment, build_sheet, snap_to_beats
 from caracole.autochords.sheet import read_heard
+from caracole.render import _chordpro_text
 from caracole.viewer import page, sung
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import Key
@@ -361,6 +367,36 @@ def _heard_inputs() -> list[tuple[str | None, list[str], list[list[Any]], float]
     return out + [(None, written, segments, shift) for written, segments, shift in _heard_edges()]
 
 
+def _chart_inputs() -> list[tuple[str | None, list[list[Any]] | None, list[list[Any]], float, bool]]:
+    """chart_lines' records: every page drawn with ``heard`` whose chart rows the page times (``page.chart_timing``),
+    its ``sung`` before them (``sung_lines``' answer, or null), each row ``[n, [[start, end], …]]``, its shift and
+    whether it is a whole chart; then the edges (tests/test_viewer_sung.py's cases, a time past a day)."""
+    out: list[tuple[str | None, list[list[Any]] | None, list[list[Any]], float, bool]] = []
+    for name, cho, kw in _pages():
+        if "heard" not in kw:
+            continue
+        sheet, shift, timed = parse_sheet(cho), kw.get("shift") or 0.0, [tuple(x) for x in kw.get("timed", [])]
+        found = page.chart_timing(sheet, read_heard(kw["heard"]), shift, timed)
+        if found is not None:
+            before = sung.sung_lines(page._drawn_lines(sheet), timed) if timed else None
+            out.append((name, before, [[n, [list(bar) for bar in bars]] for n, bars in found[0]], shift, found[1]))
+
+    def bars(start: float, n: int, length: float = 2.0) -> list[list[float]]:
+        return [[start + length * k, start + length * (k + 1)] for k in range(n)]
+
+    return out + [(None, *edge) for edge in (
+        (None, [[0, bars(0.0, 12)], [2, bars(24.0, 2)]], 0.0, True),
+        ([[0, None], [4000, 1], [8000, 3]], [[2, bars(5.5, 2, 1.0)]], 1.5, False),
+        ([[1000, 0], [4500, None], [6000, None], [8000, 3]], [[2, bars(4.0, 2)]], 0.0, False),
+        ([[1000, 4], [5000, 5]], [[0, bars(0.0, 4)]], 0.0, True),
+        ([[9000, 3]], [[0, bars(0.0, 2)], [2, bars(10.0, 1)]], 0.0, False),
+        ([[5000, 3]], [[0, bars(0.0, 2)]], 0.0, False), ([[1000, 1]], [], 0.0, False), (None, [], 0.0, False),
+        (None, [[0, [[0.0, 1.0], [2.0, 2.0], [1.0, 86400.5]]]], 0.0, True),  # no millisecond, past a day
+        (None, [[0, [[0.0005, 0.0015], [0.0015, 0.0025], [0.0025, 1.0]]], [1, bars(1.5, 3, 0.75)]], -0.25, True),
+        (None, [[0, bars(0.0, 1, 1.5)], [1, bars(3.0, 1, 1.0)]], 0.0, False),  # a median of two bars, half a ms
+    )]
+
+
 def _timed_rng(name: str) -> random.Random:
     """The draws of a sheet's timed lyrics, by its name: a stream of their own, so the pages' other options stay as
     they were drawn before ``timed``."""
@@ -462,6 +498,11 @@ def parts_records() -> list[dict[str, Any]]:
         records.append({"fn": S + "heard_chords", **({"sheet": name} if name else {}),
                         "args": [written, segments, shift],
                         "out": sung.heard_chords(written, [ChordSegment(*x) for x in segments], shift)})
+    for name, before, rows, shift, whole in _chart_inputs():
+        records.append({"fn": S + "chart_lines", **({"sheet": name} if name else {}),
+                        "args": [before, rows, shift, whole],
+                        "out": sung.chart_lines(before, [(n, [tuple(bar) for bar in spans]) for n, spans in rows],
+                                                shift, whole)})
     origins = (None, "from the tab", "estimated from the chords", "from the sheet", "from <b>x & y</b>")
     for n, key in enumerate([None, *viewer_corpus.keys()]):
         # capos 0 and 2, and one higher drawn; each a tuning, whether the sheet has chords and a suffix drawn; the
@@ -632,6 +673,58 @@ def _extra(rng: random.Random) -> list[tuple[str, str, dict[str, Any]]]:
     for name, cho in EXTRA_SHEETS:
         out.append((f"extra:{name}", cho, {"pdf": "sheet.pdf", "guitar": GUITARS[1], "export": name != "empty"}))
         out.append((f"extra:{name}", cho, {"key": "C", "key_source": "tab", "video": _video(rng)}))
+    return out + _laid()
+
+
+LAID = ["Walking down the river road", "Singing to the morning light", "Paper boats are drifting by",
+        "Nobody counts the hours", "Over the hills and home", "Sing it back to me", "Lanterns swaying slowly"]
+
+
+def _laid_cho(segs: list[ChordSegment], beats: list[float], **lyrics: Any) -> str:
+    """An auto sheet laid out by merge.py from a hearing, as render.py makes its ChordPro (its head lines dropped)."""
+    text = build_sheet(segs, title="Laid Out", artist="The Placeholders", beats=beats, downbeats=beats[::4], **lyrics)
+    return _chordpro_text("\n".join(text.splitlines()[2:]), title="Laid Out", artist="The Placeholders", auto=True)
+
+
+def _laid_heard(segs: list[ChordSegment], beats: list[float]) -> dict[str, Any]:
+    return {"contract": 1, "duration": None, "chords": [[s.start, s.end, s.label] for s in segs], "beats": beats,
+            "downbeats": beats[::4]}
+
+
+def _laid() -> list[tuple[str, str, dict[str, Any]]]:
+    """Auto sheets laid out from their own hearing, whose chart rows the page times bar by bar (page.py
+    ``chart_timing``): a chart of the whole song (a row played three times, two chords in a bar, a bar where nothing
+    sounds); a sheet over timed lyrics with an intro, an instrumental (a break inside one of its bars) and an outro,
+    its lyrics shifted to fit the audio; a chart over plain lyrics with the song's timed lyrics, which light nothing
+    but its rows; a row written otherwise than the hearing lays it out, which times nothing; and a seeded hearing off
+    the beat, over timed lyrics shifted the other way."""
+    rng = random.Random(f"{SEED}:laid")
+    beats = [0.5 * k for k in range(161)]
+    four = ["G", "D", "Em", "C"]
+    whole = [ChordSegment(2.0 * k, 2.0 * k + 2.0, four[k % 4]) for k in range(12)] + [
+        ChordSegment(24.0, 25.0, "Am"), ChordSegment(25.0, 26.0, "F"), ChordSegment(28.0, 30.0, "G")]
+    chart = _laid_cho(whole, beats[:65])
+    out = [("laid:chart", chart, {"heard": _laid_heard(whole, beats[:65])})]
+    out.append(("laid:edited", chart.replace("[*x3]", "[*x2]"), {"heard": _laid_heard(whole, beats[:65])}))
+    plain = "\n".join(LAID)
+    out.append(("laid:plain", _laid_cho(whole, beats[:65], plain=plain),
+                {"heard": _laid_heard(whole, beats[:65]), "timed": [[1.0 + 3.0 * k, t] for k, t in enumerate(LAID)]}))
+    song = [ChordSegment(2.0 * k + 0.5, 2.0 * k + 2.5, four[k % 4]) for k in range(36)]
+    stamps = [8.5, 12.5, 16.5, 20.5, 36.5, 40.5, 44.5]
+    laid = [(t, text) for t, text in zip(stamps, LAID)] + [(29.0, "")]
+    laid.sort()
+    synced = "".join(f"[00:{t:05.2f}]{text}\n" for t, text in laid)
+    for name, shift in (("laid:gaps", 1.25), ("laid:early", -0.5)):
+        out.append((name, _laid_cho(song, beats, synced=synced),
+                    {"heard": _laid_heard(song, beats), "shift": shift,
+                     "timed": [[round(t - shift, 3), text] for t, text in laid if t - shift >= 0]}))
+    jitter = [ChordSegment(round(s.start + rng.uniform(-0.08, 0.08), 3), round(s.end + rng.uniform(-0.08, 0.08), 3),
+                           s.label) for s in song]
+    jitter = [ChordSegment(s.start, max(s.end, s.start + 0.1), s.label) for s in jitter]
+    missed = [b for b in beats if rng.random() > 0.05]
+    out.append(("laid:jitter", _laid_cho(jitter, missed, synced=synced),
+                {"heard": _laid_heard(jitter, missed), "shift": 0.75,
+                 "timed": [[round(t - 0.75, 3), text] for t, text in laid]}))
     return out
 
 

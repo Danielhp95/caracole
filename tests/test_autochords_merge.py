@@ -870,3 +870,4 @@ def test_the_tempos_range_is_the_viewers():
     found = re.search(r"const BPM = \{ min: (\d+), max: (\d+),", js)
     assert found is not None
     assert (merge.TEMPO_MIN, merge.TEMPO_MAX) == (int(found.group(1)), int(found.group(2)))
+

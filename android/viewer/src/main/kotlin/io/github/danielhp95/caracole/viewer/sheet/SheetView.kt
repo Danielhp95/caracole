@@ -41,10 +41,12 @@ object SheetView {
     /** _drawn_lines: the text of each line of the song's sections as the page draws one (a `p.l`: a sung line's
      * words, none for a line of chords alone, a line of text's), in the page's order: the lines the data's `pinyin`
      * reads. The notes before the song are none of them. */
-    fun drawnLines(s: Sheet): List<String> =
-        shown(s).second.flatMap { section ->
-            section.lines.filter { it is Lyrics || it is ChordRow || it is Text }.map(::wordsOf)
-        }
+    fun drawnLines(s: Sheet): List<String> = drawn(s).map(::wordsOf)
+
+    /** _drawn: the lines of the song's sections the page draws as a `p.l` ([drawnLines]' lines), in the page's
+     * order. */
+    fun drawn(s: Sheet): List<Line> =
+        shown(s).second.flatMap { section -> section.lines.filter { it is Lyrics || it is ChordRow || it is Text } }
 
     /** _words_of: a line's words as its page writes them (a `p.l`'s, its chords left out; a tab whole), "" for a
      * line of chords alone or a blank one. */

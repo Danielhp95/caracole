@@ -664,6 +664,21 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .l.sung[data-along]::after { content: ""; position: absolute; left: -.2em; right: -.2em; bottom: calc(-.2em - 2px);
   height: 4px; border-radius: 2px; pointer-events: none;
   background: linear-gradient(to right, var(--accent) calc(var(--along, 0) * 100%), var(--accent-soft) 0); }
+/* An auto sheet's chart row lit (the owner's picks of 2026-12-07, 4.B and 5.B: viewer.js lightSung): washed as any
+   line lit, the bar playing in a darker cell (--accent-soft, 6 px corners, inside its bar lines: a layer under its
+   chords, the cell its own stacking context over the wash), and while the chords play along a short bar under that
+   cell alone, 4 px, its track a shade darker, the accent filling it over the bar's beats (its --along), in place of
+   the line's. */
+.l.sung .barcell.at { position: relative; z-index: 0; }
+.l.sung .barcell.at::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px;
+  background: var(--accent-soft); pointer-events: none; }
+.l.sung .barcell.at[data-along]::after { content: ""; position: absolute; left: .3em; right: .3em;
+  bottom: calc(-.2em - 2px); height: 4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(to right, var(--accent) calc(var(--along, 0) * 100%),
+    color-mix(in srgb, var(--accent-soft), var(--accent) 30%) 0); }
+@media print {
+  .l.sung .barcell.at::before, .l.sung .barcell.at[data-along]::after { content: none; }  /* the screen's */
+}
 /* Full screen (viewer.js: html[data-full], a layer): every control marked data-controls (the bar), the header's facts
    and the why go, and the rail of necks with them, so that the song has the screen; a thin handle stays at the
    window's foot, its bar a grip, a thumb's target on a touch screen, and a tap on it brings them back. Printed, a page

@@ -13,11 +13,20 @@ from pathlib import Path
 
 import pytest
 
-from caracole.autochords.merge import ChordSegment, snap_to_beats
+from caracole.autochords.merge import ChordSegment, build_sheet, snap_to_beats
 from caracole.autochords.sheet import Heard
 from caracole.viewer import build_viewer, page
 from caracole.viewer.sheet import parse_sheet
-from caracole.viewer.sung import LINE_MATCH, MAX_SECONDS, MIN_LINES, MIN_SHARE, heard_chords, line_key, sung_lines
+from caracole.viewer.sung import (
+    LINE_MATCH,
+    MAX_SECONDS,
+    MIN_LINES,
+    MIN_SHARE,
+    chart_lines,
+    heard_chords,
+    line_key,
+    sung_lines,
+)
 
 from conftest import subprocess_pythonpath
 
@@ -205,3 +214,125 @@ def test_build_viewer_puts_the_chords_heard_snapped_to_the_beats_before_the_sung
     assert list(data)[-3:] == ["guitarDownload", "heard", "sung"]
     assert "heard" not in data_of(build_viewer(AUTO))
     assert "heard" not in data_of(build_viewer(AUTO, heard=Heard([], [], [], None)))
+
+
+# --- an auto sheet's chart rows, timed bar by bar --------------------------------------------------------------------
+
+
+def bars_of(start: float, n: int, length: float = 2.0) -> list[tuple[float, float]]:
+    return [(start + length * k, start + length * (k + 1)) for k in range(n)]
+
+
+def test_each_bar_of_a_chart_row_is_an_entry_of_its_line_and_a_row_played_three_times_each_of_its_bars():
+    found = chart_lines(None, [(0, bars_of(0.0, 12)), (2, bars_of(24.0, 2))], whole=True)
+    assert found == [*([2000 * k, 0] for k in range(12)), [24000, 2], [26000, 2], [28000, None]]
+
+
+def test_the_bars_are_on_the_lyrics_clock_and_lyrics_lines_keep_their_place():
+    sung = [[0, None], [4000, 1], [8000, 3]]
+    found = chart_lines(sung, [(2, bars_of(5.5, 2, 1.0))], shift=1.5)
+    # a tie: the bar after the line; a rest of more than a bar after the row: its end
+    assert found == [[0, None], [4000, 1], [4000, 2], [5000, 2], [6000, None], [8000, 3]]
+
+
+def test_a_break_inside_a_bar_is_dropped_never_a_line_sung():
+    sung = [[1000, 0], [4500, None], [6000, None], [8000, 3]]
+    found = chart_lines(sung, [(2, bars_of(4.0, 2))])
+    assert found == [[1000, 0], [4000, 2], [6000, 2], [8000, 3]]
+
+
+def test_a_whole_chart_over_plain_lyrics_lights_its_rows_alone():
+    found = chart_lines([[1000, 4], [5000, 5]], [(0, bars_of(0.0, 4))], whole=True)
+    assert found == [[0, 0], [2000, 0], [4000, 0], [6000, 0], [8000, None]]
+
+
+def test_the_song_ends_after_a_rows_last_bar_only_where_nothing_starts_within_a_bar():
+    found = chart_lines([[9000, 3]], [(0, bars_of(0.0, 2)), (2, bars_of(10.0, 1))])
+    assert found == [[0, 0], [2000, 0], [4000, None], [9000, 3], [10000, 2], [12000, None]]
+    assert chart_lines([[5000, 3]], [(0, bars_of(0.0, 2))]) == [[0, 0], [2000, 0], [5000, 3]]
+    assert chart_lines([[1000, 1]], []) == [[1000, 1]]
+    assert chart_lines(None, []) is None
+    assert chart_lines(None, [(0, [(float("nan"), 1.0), (2.0, 2.0)])]) is None
+
+
+def auto_cho(sheet: str) -> str:
+    """An auto sheet's text as render.py makes its ChordPro (``_auto_sheet``, ``_sheet_cho``): no head lines."""
+    from caracole.render import _chordpro_text
+
+    return _chordpro_text("\n".join(sheet.splitlines()[2:]), title="Blow", artist="The Placeholders", auto=True)
+
+
+PROGRESSION = ["G", "D", "Em", "C"]
+
+
+def chart_hearing(n: int = 12) -> Heard:
+    beats = [0.5 * k for k in range(4 * n + 9)]
+    segs = [seg(2.0 * k, 2.0 * (k + 1), PROGRESSION[k % 4]) for k in range(n)] + [seg(2.0 * n, 2.0 * n + 2, "A")]
+    return Heard(segs, beats, beats[::4], 2.0 * n + 2)
+
+
+def test_a_chart_only_auto_sheet_times_its_rows_bar_by_bar():
+    heard = chart_hearing()
+    cho = auto_cho(build_sheet(heard.segments, title="Blow", artist="The Placeholders", beats=heard.beats,
+                               downbeats=heard.downbeats))
+    data = data_of(build_viewer(cho, heard=heard))
+    assert page._drawn_lines(parse_sheet(cho)) == ["", ""]
+    assert data["sung"] == [*([2000 * k, 0] for k in range(12)), [24000, 1], [26000, None]]
+    assert list(data)[-2:] == ["heard", "sung"]
+
+
+def test_a_row_written_otherwise_than_the_hearing_lays_it_out_times_nothing():
+    heard = chart_hearing()
+    cho = auto_cho(build_sheet(heard.segments, title="Blow", artist="The Placeholders", beats=heard.beats,
+                               downbeats=heard.downbeats))
+    edited = cho.replace("[*x3]", "[*x2]")
+    assert edited != cho
+    assert "sung" not in data_of(build_viewer(edited, heard=heard))
+    assert "sung" not in data_of(build_viewer(cho))  # nothing heard
+
+
+def test_a_sheet_over_timed_lyrics_shifted_times_its_gaps_on_the_lyrics_clock_beside_its_lines():
+    words = ["Walking down the river road", "Singing to the morning light", "Paper boats are drifting by",
+             "Nobody counts the hours", "Over the hills and home", "Sing it back to me"]
+    shift = 1.5
+    laid = [(8.0 + 4 * k, text) for k, text in enumerate(words[:3])] + \
+           [(32.0 + 4 * k, text) for k, text in enumerate(words[3:])]
+    synced = "".join(f"[00:{t:05.2f}]{text}\n" for t, text in laid)
+    beats = [0.5 * k for k in range(105)]
+    segs = [seg(2.0 * k, 2.0 * (k + 1), PROGRESSION[k % 4]) for k in range(26)]
+    heard = Heard(segs, beats, beats[::4], 52.0)
+    sheet = build_sheet(segs, title="Blow", artist="The Placeholders", synced=synced, beats=beats,
+                        downbeats=beats[::4])
+    assert "[Intro]" in sheet and "[Instrumental]" in sheet and "[Outro]" in sheet
+    cho = auto_cho(sheet)
+    timed = [(t - shift, text) for t, text in laid]  # the song's lyrics, which the sheet was laid over shifted
+    data = data_of(build_viewer(cho, heard=heard, shift=shift, timed=timed))
+    drawn = page._drawn_lines(parse_sheet(cho))
+    sung = data["sung"]
+    assert [e for e in sung if e[1] is not None and drawn[e[1]]] == sung_lines(drawn, timed)
+    chart = [e for e in sung if e[1] is not None and not drawn[e[1]]]
+    assert chart[0] == [-1500, chart[0][1]]  # the intro's first bar, before the lyrics' clock starts
+    assert all(b[0] - a[0] in (2000, 0) or b[1] != a[1] for a, b in zip(chart, chart[1:]))
+    assert sung == sorted(sung, key=lambda e: e[0])
+    assert sung[-1][1] is None  # the outro's end, the song's
+
+
+def test_a_whole_chart_over_plain_lyrics_with_timed_lyrics_lights_its_rows_alone():
+    heard = chart_hearing()
+    plain = "\n".join(DRAWN)
+    cho = auto_cho(build_sheet(heard.segments, title="Blow", artist="The Placeholders", plain=plain,
+                               beats=heard.beats, downbeats=heard.downbeats))
+    data = data_of(build_viewer(cho, heard=heard, timed=lrc(*[line for line in DRAWN if line], start=1.0)))
+    assert data["sung"] == [*([2000 * k, 0] for k in range(12)), [24000, 1], [26000, None]]
+
+
+def test_a_hearing_with_a_time_no_model_gives_times_no_row():
+    heard = chart_hearing()
+    cho = auto_cho(build_sheet(heard.segments, title="Blow", artist="The Placeholders", beats=heard.beats,
+                               downbeats=heard.downbeats))
+    for odd in (Heard([*heard.segments, seg(float("nan"), 30.0, "G")], heard.beats, heard.downbeats, None),
+                Heard(heard.segments, [*heard.beats, float("nan")], heard.downbeats, None)):
+        assert page.chart_timing(parse_sheet(cho), odd, 0.0, ()) is None
+        assert "sung" not in data_of(build_viewer(cho, heard=odd))
+    infinite = Heard(heard.segments, heard.beats, [*heard.downbeats, float("inf")], None)
+    assert page.chart_timing(parse_sheet(cho), infinite, 0.0, ()) is None

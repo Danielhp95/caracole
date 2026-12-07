@@ -109,4 +109,51 @@ object Sung {
         out += end to null
         return out
     }
+
+    /** chart_lines: [sung] (the [lines] answer, or null) with each bar of [rows] (a chart row's index among the lines
+     * the page draws and its bars, (start, end) in the audio's seconds, in time order) as (ms, row) on the lyrics'
+     * clock, the audio's less [shift], half to even, in time order, a tie keeping its place (the lyrics' entries, then
+     * the bars, then the ends); a break (a null line) of [sung] inside a bar dropped, and with [whole] (a chart of the
+     * whole song over plain lyrics, whose rows alone light) every entry of [sung]; after a row's last bar where nothing
+     * starts within a bar of its end (the median of every bar's milliseconds), (its end, null). A bar whose start or
+     * end, shifted, is not under [MAX_SECONDS] either way, or that has no millisecond, is left out. Null when nothing
+     * is left. */
+    fun chartLines(
+        sung: List<Pair<Long, Int?>>?, rows: List<Pair<Int, List<Pair<Double, Double>>>>, shift: Double = 0.0,
+        whole: Boolean = false,
+    ): List<Pair<Long, Int?>>? {
+        data class Bar(val at: Long, val to: Long, val n: Int)
+        val bars = ArrayList<Bar>()
+        val last = ArrayList<Pair<Long, Long>>() // each row's last bar
+        for ((n, spans) in rows) {
+            var found: Pair<Long, Long>? = null
+            for ((start, end) in spans) {
+                val a = start - shift
+                val b = end - shift
+                if (!(-MAX_SECONDS < a && a < MAX_SECONDS && -MAX_SECONDS < b && b < MAX_SECONDS)) continue
+                val at = PyFormat.roundHalfEven(a * 1000)
+                val to = PyFormat.roundHalfEven(b * 1000)
+                if (to <= at) continue
+                bars += Bar(at, to, n)
+                found = at to to
+            }
+            if (found != null) last += found
+        }
+        val lyrics = if (whole || sung == null) emptyList() else sung.filter { (ms, n) ->
+            n != null || bars.none { it.at <= ms && ms < it.to }
+        }
+        val entries = lyrics + bars.map { it.at to it.n }
+        val bar = if (bars.isEmpty()) 0.0 else median(bars.map { it.to - it.at })
+        val ends = last.filter { (_, to) -> entries.none { (ms, _) -> to <= ms && ms.toDouble() < to + bar } }
+            .map { (_, to) -> to to (null as Int?) }
+        val out = (entries + ends).sortedBy { it.first }
+        return out.ifEmpty { null }
+    }
+
+    /** statistics.median of whole milliseconds: the middle one, or the mean of the middle two. */
+    private fun median(xs: List<Long>): Double {
+        val data = xs.sorted()
+        val n = data.size
+        return if (n % 2 == 1) data[n / 2].toDouble() else (data[n / 2 - 1] + data[n / 2]) / 2.0
+    }
 }

@@ -112,12 +112,14 @@ object AutochordsReplay : AreaReplay {
                     text(AutoSheet.withPlainLyrics(str(a[0]), str(a[1])), record.out!!)
                 }
                 "build_sheet" -> check(misses, record, record.out!!) { text(build(record.kw), record.out!!) }
+                "chart_rows" -> check(misses, record, record.out!!) { chartRows(record.kw) }
                 else -> fail("an unknown record: ${record.fn}")
             }
         }
         val kinds = setOf("parse_lrc_words", "parse_lrc", "snap_to_beats", "_beat_grid", "_bar_starts", "youtube_credit", "_word_start", "_on_words",
-                          "_chord_line", "with_plain_lyrics", "build_sheet", "tempo")
-        assertTrue("records of every kind: $counts", counts.keys == kinds && counts.getValue("build_sheet") > 100)
+                          "_chord_line", "with_plain_lyrics", "build_sheet", "tempo", "chart_rows")
+        assertTrue("records of every kind: $counts", counts.keys == kinds && counts.getValue("build_sheet") > 100 &&
+                   counts.getValue("chart_rows") >= 20)
         misses.assertNone()
     }
 
@@ -133,6 +135,20 @@ object AutochordsReplay : AreaReplay {
             kw["plain"].orNull()?.jsonPrimitive?.content, kw["beats"].orNull()?.let(::times),
             kw["downbeats"].orNull()?.let(::times), kw["source"].orNull()?.jsonPrimitive?.content,
         )
+    }
+
+    /** chart_rows of a sheet's hearing over the timed lines it was laid out with (its `synced_words`' where they are
+     * given, else Lrc.parse of `synced`, else none): each row's text and its bars, `[[text, [[start, end], …]], …]`. */
+    private fun chartRows(kw: JsonObject): JsonElement {
+        val words = kw["synced_words"]
+        val synced = kw["synced"].orNull()?.jsonPrimitive?.content
+        val lines = if (words is JsonArray && words.isNotEmpty()) words.map { lrcLine(it).let { l -> l.time to l.text } }
+                    else if (!synced.isNullOrEmpty()) Lrc.parse(synced) else emptyList()
+        val rows = AutoSheet.chartRows(segments(kw.getValue("segments")), kw["beats"].orNull()?.let(::times),
+                                       kw["downbeats"].orNull()?.let(::times), lines)
+        return JsonArray(rows.map { row ->
+            JsonArray(listOf(JsonPrimitive(row.text), JsonArray(row.bars.map { (a, b) -> JsonArray(listOf(num(a), num(b))) })))
+        })
     }
 
     // --- vectors/autochords-sheet/align.jsonl ------------------------------------------------------------------

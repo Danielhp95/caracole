@@ -43,7 +43,8 @@ exception's class name):
   (``_seeded_hearings``: segments, beats with gaps, doubles and jitter, downbeats in 4/4, in 3/4, missed, spurious or
   none) and lyrics of each kind (none, plain, timed by line, timed by word, CJK, a break, a long line, a source of one
   line or several), and over the literals as synced and plain lyrics; ``with_plain_lyrics`` over sheets of no lyrics
-  and the literals.
+  and the literals; ``chart_rows`` of the ``build_sheet`` records' hearings and timed lines, the smallest of each kind
+  first, within ``CHART_ROWS_BYTES`` (``_chart_rows_records``, ``_within``).
 - ``vectors/autochords-sheet/align.jsonl``: every call test_autochords_align.py makes of ``lyrics_offset`` and
   ``shifted_lrc``, and ``lyrics_offset`` over seeded songs heard with something more at one end (or cut, or another
   song's lines), each with its candidates' scores to the bit (``fits``, ``_fits``); ``shifted_lrc`` over the
@@ -750,7 +751,59 @@ def merge_records() -> list[dict]:
     records += _seeded_hearings()
     records += _tie_records()
     records += _tempo_records(records)
+    records += _chart_rows_records(records)
     return _once(records)
+
+
+def _chart_rows_records(records: list[dict]) -> list[dict]:
+    """``chart_rows`` of each sheet's hearing among ``records``, over the timed lines it was laid out with (its
+    ``synced_words``' lines where they are given otherwise than read from ``synced``, else ``parse_lrc`` of
+    ``synced``, else none): its ``kw`` that sheet's hearing and lyrics, its ``out`` each row's text and bars."""
+    out = []
+    for record in records:
+        if record["fn"] != "build_sheet":
+            continue
+        kw = record["kw"]
+        words = kw["synced_words"]
+        if isinstance(words, list) and words:
+            lines = [(line[0], line[1]) for line in words]
+        else:
+            lines = merge.parse_lrc(kw["synced"]) if kw["synced"] else []
+        segments = [ChordSegment(a, b, label) for a, b, label in kw["segments"]]
+        rows = merge.chart_rows(segments, _times(kw["beats"]) if kw["beats"] is not None else None,
+                                _times(kw["downbeats"]) if kw["downbeats"] is not None else None, lines)
+        said = {name: kw[name] for name in ("segments", "beats", "downbeats", "synced", "synced_words")}
+        out.append({"fn": "chart_rows", "kw": said,
+                    "out": [[row.text, [list(bar) for bar in row.bars]] for row in rows]})
+    return _within(out)
+
+
+CHART_ROWS_BYTES = 12_000  # the area's budget leaves this much for them
+
+
+def _within(records: list[dict]) -> list[dict]:
+    """Of ``chart_rows``' records, one of each hearing and answer: the smallest of each kind first (a whole chart, a
+    sheet over timed lines with rows, a line played again, a bar where nothing sounds, none written), then the
+    smallest others, while they keep within ``CHART_ROWS_BYTES``."""
+    def text(record: dict) -> str:
+        return json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+    seen: dict[str, dict] = {}
+    for record in records:
+        kw = record["kw"]
+        seen.setdefault(json.dumps([kw["segments"], kw["beats"], kw["downbeats"], record["out"]]), record)
+    found = sorted(seen.values(), key=lambda r: (len(text(r)), text(r)))
+    kinds = (lambda r: r["out"] and not r["kw"]["synced"], lambda r: r["out"] and r["kw"]["synced"],
+             lambda r: any(" x" in row[0] for row in r["out"]), lambda r: any("N.C." in row[0] for row in r["out"]),
+             lambda r: not r["out"])
+    picked = [next(r for r in found if kind(r)) for kind in kinds]
+    picked = list({text(r): r for r in picked}.values())
+    size = sum(len(text(r)) for r in picked)
+    for record in found:
+        if record not in picked and size + len(text(record)) <= CHART_ROWS_BYTES:
+            picked.append(record)
+            size += len(text(record))
+    return picked
 
 
 def _times(said) -> list[float]:

@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.viewer.pages
 
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.web.DownloadNames
@@ -14,6 +15,7 @@ import io.github.danielhp95.caracole.viewer.pages.internal.PageConstants
 import io.github.danielhp95.caracole.viewer.pages.internal.PageData
 import io.github.danielhp95.caracole.viewer.pages.internal.PageFrame
 import io.github.danielhp95.caracole.viewer.pages.internal.PageHtml
+import io.github.danielhp95.caracole.viewer.sheet.ChordRow
 import io.github.danielhp95.caracole.viewer.sheet.Section
 import io.github.danielhp95.caracole.viewer.sheet.Sheet
 import io.github.danielhp95.caracole.viewer.sheet.SheetView
@@ -92,13 +94,14 @@ object SheetPage {
                 })
             }
         }
-        if (i.timed.isNotEmpty()) {
-            // the last member: each timed line's time in ms and the drawn line it is sung on, or null
-            Sung.lines(SheetView.drawnLines(sheet), i.timed)?.let { sung ->
-                data["sung"] = JsonArray(sung.map { (ms, n) ->
-                    JsonArray(listOf(JsonPrimitive(ms), n?.let(::JsonPrimitive) ?: JsonNull))
-                })
-            }
+        // the last member: each timed line's time in ms and the drawn line it is sung on, or null; an auto sheet's chart
+        // rows timed bar by bar among them
+        var sung = if (i.timed.isNotEmpty()) Sung.lines(SheetView.drawnLines(sheet), i.timed) else null
+        if (i.heard != null) sung = withChart(sheet, i.heard, i.shift ?: 0.0, i.timed, sung)
+        sung?.let {
+            data["sung"] = JsonArray(it.map { (ms, n) ->
+                JsonArray(listOf(JsonPrimitive(ms), n?.let(::JsonPrimitive) ?: JsonNull))
+            })
         }
         val title = sheet.title.ifEmpty { "Untitled" }
         val pageTitle = if (sheet.artist.isNotEmpty()) "$title · ${sheet.artist}" else title
@@ -111,6 +114,50 @@ object SheetPage {
         return page(pageTitle, body, ViewerAssets.styles(ViewerAssets.Page.SHEET),
                     ViewerAssets.scripts(ViewerAssets.Page.SHEET), names,
                     ViewerAssets.headScripts(ViewerAssets.Page.SHEET))
+    }
+
+    /** _with_chart: [sung] with an auto sheet's chart rows timed bar by bar (Sung.chartLines of [chartTiming]); [sung]
+     * as it was where the layout run again doesn't write the sheet's rows. */
+    private fun withChart(
+        sheet: Sheet, heard: Heard, shift: Double, timed: List<Pair<Double, String>>, sung: List<Pair<Long, Int?>>?,
+    ): List<Pair<Long, Int?>>? {
+        val found = chartTiming(sheet, heard, shift, timed) ?: return sung
+        return Sung.chartLines(sung, found.first, shift, found.second)
+    }
+
+    /** chart_timing: each of the sheet's lines of chords alone, its index among the lines the page draws
+     * (SheetView.drawn) and the bars it stands for (AutoSheet.ChartRow), the layout run again over what was heard
+     * (AutoSheet.chartRows), over the timed lyrics as it laid them out (on the audio's clock, the lyrics' plus [shift],
+     * Python's round to the millisecond; none before 0), then over none; the first whose rows are the sheet's as
+     * written, in order, and whether it was the whole song's chart (laid out over no timed line with words). Null
+     * where neither writes the sheet's rows, or it writes none. */
+    fun chartTiming(
+        sheet: Sheet, heard: Heard, shift: Double, timed: List<Pair<Double, String>>,
+    ): Pair<List<Pair<Int, List<Pair<Double, Double>>>>, Boolean>? {
+        val writtenRows = SheetView.drawn(sheet).withIndex()
+            .filter { it.value is ChordRow }.map { it.index to Sheets.written(it.value, sheet.chords) }
+        val times = heard.chords.flatMap { listOf(it.start, it.end) } + heard.beats + heard.downbeats
+        // a hearing no model gives (NaN, an infinity) is laid out by no rule both sides share
+        if (writtenRows.isEmpty() || !times.all { it.isFinite() }) return null
+        val laid = timed.map { (t, text) -> Py.round(t + shift, 3) to text }.filter { it.first >= 0 }
+        for (lines in if (laid.isNotEmpty()) listOf(laid, emptyList()) else listOf(emptyList())) {
+            val rows = AutoSheet.chartRows(heard.chords, heard.beats, heard.downbeats, lines)
+            if (rows.map { plainChords(it.text) } == writtenRows.map { it.second }) {
+                return writtenRows.zip(rows).map { (w, row) -> w.first to row.bars } to lines.none { it.second.isNotEmpty() }
+            }
+        }
+        return null
+    }
+
+    /** page._CHORD_MARKUP's sub: [text] without its `[ch]` and `[/ch]`, left to right. */
+    private fun plainChords(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val tag = listOf("[ch]", "[/ch]").firstOrNull { text.startsWith(it, i) }
+            if (tag != null) i += tag.length else out.append(text[i++])
+        }
+        return out.toString()
     }
 
     /** viewer_csp: the Content-Security-Policy a server sends with [page], a viewer caracole wrote: its own policy

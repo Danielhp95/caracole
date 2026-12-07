@@ -93,27 +93,52 @@ object AutoSheet {
             lines = if (!synced.isNullOrEmpty()) Lrc.parse(synced) else emptyList()
             words = null
         }
+        val out = arrayListOf(AUTO_MARKER, "$artist - $title")
+        val credit = source?.let { Py.strip(it) }
+        if (!credit.isNullOrEmpty()) out += credit
+        out += ""
+        out += body(segs, lines, words, beats, downbeats, plain)
+        return out.joinToString("\n").trimEnd('\n') + "\n"
+    }
+
+    /** merge.ChartRow: a line of chords alone that [build] writes (`| G | D | Em | C | x3`), as [text], and the bars it
+     * stands for, [bars]: each bar's (start, end) in the audio's seconds, of each time the line is played, in time
+     * order. */
+    data class ChartRow(val text: String, val bars: List<Pair<Double, Double>>)
+
+    /** chart_rows: the lines of chords alone that [build] writes of this hearing over the timed [lines] (`(seconds,
+     * text)` in time order, as Lrc.parse reads them; none for a sheet over plain lyrics or none, a chart of the whole
+     * song), in the sheet's order, each with the bars it stands for: the layout's own code run again, so that the
+     * sheet's page can time its chart's rows (Sung.chartLines) with nothing kept. */
+    fun chartRows(
+        segments: List<ChordSegment>, beats: List<Double>? = null, downbeats: List<Double>? = null,
+        lines: List<Pair<Double, String>> = emptyList(),
+    ): List<ChartRow> {
+        val rows = ArrayList<ChartRow>()
+        body(snapToBeats(segments, beats.orEmpty()), lines, null, beats, downbeats, null, rows)
+        return rows
+    }
+
+    /** _body: a sheet's lines after its head ([build]'s); [rows], given, gets each chart line written ([chart]). */
+    private fun body(
+        segs: List<ChordSegment>, lines: List<Pair<Double, String>>, words: List<List<WordStart>?>?,
+        beats: List<Double>?, downbeats: List<Double>?, plain: String?, rows: MutableList<ChartRow>? = null,
+    ): List<String> {
         val until = (segs.map { it.end } + lines.map { it.first } + listOf(0.0)).reduce(::pyMax)
         val grid = beatGrid(beats.orEmpty(), until)
         val beat = truthy(period(grid)) ?: DEFAULT_BEAT
         val bars = barStarts(grid, segs.map { it.start }, downbeats.orEmpty())
         val bar = truthy(period(bars)) ?: (BEATS_PER_BAR * beat)
-        val out = arrayListOf(AUTO_MARKER, "$artist - $title")
-        val credit = source?.let { Py.strip(it) }
-        if (!credit.isNullOrEmpty()) out += credit
-        out += ""
-        if (lines.any { it.second.isNotEmpty() }) {
-            out += syncedBody(segs, lines, beat / 2, bars, bar, words)
-        } else {
-            val whole = if (segs.isNotEmpty()) chart(segs, bars, barAt(bars, segs[0].start), segs.last().end) else emptyList()
-            if (whole.isNotEmpty()) {
-                out += "[Chords]"
-                out += whole
-                out += ""
-            }
-            out += lyricsBlock(plain)
+        if (lines.any { it.second.isNotEmpty() }) return syncedBody(segs, lines, beat / 2, bars, bar, words, rows)
+        val out = ArrayList<String>()
+        val whole = if (segs.isNotEmpty()) chart(segs, bars, barAt(bars, segs[0].start), segs.last().end, rows) else emptyList()
+        if (whole.isNotEmpty()) {
+            out += "[Chords]"
+            out += whole
+            out += ""
         }
-        return out.joinToString("\n").trimEnd('\n') + "\n"
+        out += lyricsBlock(plain)
+        return out
     }
 
     /** with_plain_lyrics: a sheet [build] made with no lyrics, as it would have made it with [plain]: its chart, then
@@ -159,7 +184,7 @@ object AutoSheet {
 
     private fun syncedBody(
         segs: List<ChordSegment>, lines: List<Pair<Double, String>>, tol: Double, bars: List<Double>, bar: Double,
-        words: List<List<WordStart>?>?,
+        words: List<List<WordStart>?>?, rows: MutableList<ChartRow>? = null,
     ): List<String> {
         // Each sung line, with the time of the LRC entry after it and whether that entry is empty (a break).
         val sung = ArrayList<Sung>()
@@ -177,7 +202,7 @@ object AutoSheet {
         val out = ArrayList<String>()
         val first = sung[0].t - tol
         if (segs.isNotEmpty() && first - segs[0].start >= bar - EPS) {
-            val intro = chart(segs, bars, barAt(bars, segs[0].start), first)
+            val intro = chart(segs, bars, barAt(bars, segs[0].start), first, rows)
             if (intro.isNotEmpty()) {
                 out += "[Intro]"
                 out += intro
@@ -193,7 +218,7 @@ object AutoSheet {
             val gapEnd = nxt ?: pyMax(musicEnd, sungEnd)
             val gapStart = barOnOrAfter(bars, sungEnd)
             var gap: List<String> = emptyList()
-            if (gapEnd - gapStart >= GAP_BARS * bar - EPS) gap = chart(segs, bars, gapStart, gapEnd - tol)
+            if (gapEnd - gapStart >= GAP_BARS * bar - EPS) gap = chart(segs, bars, gapStart, gapEnd - tol, rows)
             val end = if (gap.isNotEmpty()) gapStart else gapEnd
             val span = pyMax(end - t, EPS)
             val length = Py.len(text)
@@ -330,9 +355,13 @@ object AutoSheet {
 
     /** _chart: chord-only lines for the bars that start in [lo, hi), four bars a line; a bar shows the chord sounding
      * when it starts, then each that starts within it, "N.C." where nothing sounds; a line repeated right away
-     * written once, with a count (`| G | D | Em | C | x3`). */
-    private fun chart(segs: List<ChordSegment>, bars: List<Double>, lo: Double, hi: Double): List<String> {
+     * written once, with a count (`| G | D | Em | C | x3`). [rows], given, gets each line written and the bars it
+     * stands for ([ChartRow]): each bar from its start to the next one's, or to [hi]. */
+    private fun chart(
+        segs: List<ChordSegment>, bars: List<Double>, lo: Double, hi: Double, rows: MutableList<ChartRow>? = null,
+    ): List<String> {
         val cells = ArrayList<String>()
+        val spans = ArrayList<Pair<Double, Double>>()
         for ((k, start) in bars.withIndex()) {
             if (start < lo - EPS || start >= hi - EPS) continue
             val end = if (k + 1 < bars.size) pyMin(bars[k + 1], hi) else hi
@@ -343,15 +372,22 @@ object AutoSheet {
                 }
             }
             cells += if (names.isNotEmpty()) names.joinToString(" ") { "[ch]$it[/ch]" } else NO_CHORD_CELL
+            spans += start to end
         }
-        while (cells.isNotEmpty() && cells.last() == NO_CHORD_CELL) cells.removeAt(cells.size - 1)
-        val rows = cells.chunked(BARS_PER_LINE).map { "| " + it.joinToString(" | ") + " |" }
+        while (cells.isNotEmpty() && cells.last() == NO_CHORD_CELL) {
+            cells.removeAt(cells.size - 1)
+            spans.removeAt(spans.size - 1)
+        }
+        val lines = cells.chunked(BARS_PER_LINE).map { "| " + it.joinToString(" | ") + " |" }
+        val lineSpans = spans.chunked(BARS_PER_LINE)
         val out = ArrayList<String>()
         var i = 0
-        while (i < rows.size) {
+        while (i < lines.size) {
             var n = 1
-            while (i + n < rows.size && rows[i + n] == rows[i]) n++
-            out += if (n == 1) rows[i] else "${rows[i]} x$n"
+            while (i + n < lines.size && lines[i + n] == lines[i]) n++
+            val text = if (n == 1) lines[i] else "${lines[i]} x$n"
+            out += text
+            rows?.add(ChartRow(text, (i until i + n).flatMap { lineSpans[it] }))
             i += n
         }
         return out
