@@ -263,9 +263,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   the lyrics' clock, before `sung`), strummed in time with the song while autoscroll runs:
   - the pill's ♪ (`#pill-along`, after its first button), shown only where the data has them and sound is on
     (`alongCan`: strum.js, the volume above Off), `aria-pressed` while it is on (`state.along`, kept for the sheet in
-    its record alone), the chord sounding named beside it (`#pill-chord`, `label` of `current`), and the pill's number
-    then the tempo (`drawSpeed`, "bpm" under it), which its − and + set (`setBpm`, Harmony's `state.bpm` too); none on
-    a human sheet's, a version's page or a songbook;
+    its record alone), and the pill's number then the tempo (`drawSpeed`, "bpm" under it), which its − and + set
+    (`setBpm`, Harmony's `state.bpm` too); none on a human sheet's, a version's page or a songbook;
+  - the chord sounding on a small card just above the pill (the owner's pick of 2026-12-07, 2.C: `#along-card`, the
+    pill's last child, absolute, so the pill never moves; right-aligned with it, its surface, border and shadow,
+    14 px corners; from 1200 px under it): its name large in the accent (`#along-chord`, `label` of `current`) and its
+    shape on the instrument played as the strip draws it (`#along-shape`, a `.diagram` of the instrument's kind:
+    `drawnBy`, else `diagram` of `state.at`'s shape); hidden at a rest and while nothing plays (`drawAlongCard`,
+    from `onChord` and `drawAlong`); no chord name in the pill;
+  - a bar under the line lit while the chords play (3.B: `lightSung`, `.l.sung[data-along]::after`, 4 px, the
+    wash's width, `--accent-soft` track, `--accent` fill to `--along`): from its timed line's time to the next one's
+    (the last's to `SUNG_END()`) on the lyrics' clock, so at the rate played; a beat at a time with reduced motion
+    (`calm`); never while scrolling alone, paused or on paper;
   - each chord its own beats at the sheet's tempo (`sheetTempo`, else 80), from where the lyrics' clock is
     (`startAlong`), a strum a beat (strum.js `play`, a chord's own `beats`), begun by the tap that starts the count-in,
     after its rest; the sound leads: each chord as it begins sets `sungClock` at its time heard, and the clock moves

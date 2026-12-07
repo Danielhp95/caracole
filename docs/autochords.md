@@ -54,7 +54,8 @@ the line once, laid out again from what was heard, with no model; the phone does
 
 The sheet's page plays its chords along with the song as it scrolls: **♪** in the scroll's pill, each chord as long
 as it was heard (snapped to the beats, as the sheet was laid out), at the song's tempo or the one − and + set while it
-is on, the line being sung kept a third of the way down. It needs what was heard, which a sheet keeps since 2026-11-27;
+is on, the line being sung kept a third of the way down with a bar under it filling as it goes, the chord sounding
+and its shape on a small card above the pill. It needs what was heard, which a sheet keeps since 2026-11-27;
 a sheet made before shows no **♪**. The computer's pages and the phone's play the same chords at the same times.
 
 ## Lyrics

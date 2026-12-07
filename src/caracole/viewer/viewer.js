@@ -3210,19 +3210,44 @@
   })();
   // And while the chords are played along, once the last of them is over too.
   const SUNG_END = () => (along.me ? Math.max(SUNG_END_LYRICS, HEARD_END) : SUNG_END_LYRICS);
+  // While the chords are played along and the song scrolls, a bar under the line lit (the owner's pick of 2026-12-07,
+  // 3.B: data-along on the line, viewer.css) fills left to right as its time passes, from its timed line's time
+  // to the next one's (the last's to SUNG_END) on the lyrics' clock, so at the rate played: its --along, 0 to 1, each
+  // frame, or a whole beat at a time with reduced motion (calm).
+  const unbar = (line) => {
+    line.removeAttribute("data-along");
+    line.style.removeProperty("--along");
+  };
   const lightSung = () => {
-    let line = null;
+    let line = null, k = -1;
+    const now = clockNow();
     if (scroll.state !== "off" && sungClock.started) {
-      const now = clockNow();
-      for (const [ms, n] of SUNG) {
-        if (ms > now) break;
-        line = n === null ? null : songLines[n];
+      for (let j = 0; j < SUNG.length && SUNG[j][0] <= now; j++) {
+        line = SUNG[j][1] === null ? null : songLines[SUNG[j][1]];
+        k = j;
       }
     }
-    if (line === lit) return;
-    if (lit) lit.classList.remove("sung");
-    if (line) line.classList.add("sung");
-    lit = line;
+    if (line !== lit) {
+      if (lit) {
+        lit.classList.remove("sung");
+        unbar(lit);
+      }
+      if (line) line.classList.add("sung");
+      lit = line;
+    }
+    if (!line) return;
+    if (!along.me || scroll.state !== "running") {
+      if (line.hasAttribute("data-along")) unbar(line);
+      return;
+    }
+    const from = SUNG[k][0], to = k + 1 < SUNG.length ? SUNG[k + 1][0] : SUNG_END();
+    let gone = Math.max(0, now - from);
+    if (calm.matches) {
+      const beat = 60000 / HEARD_TEMPO;
+      gone = Math.floor(gone / beat + 1e-9) * beat;
+    }
+    line.setAttribute("data-along", "");
+    line.style.setProperty("--along", String(to > from ? Math.min(1, gone / (to - from)) : 1));
   };
   sheet.addEventListener("click", (e) => {
     const line = scroll.state === "off" || e.target.closest(".c") ? null : e.target.closest("p.l");
@@ -3240,7 +3265,8 @@
   // write), the last one the end of the last chord. The pill's ♪ (#pill-along), there only where the page has them
   // and sound is on (strum.js, the volume above Off), turns it on and off (state.along, kept for the sheet); on, the
   // chords sound from where the lyrics' clock is while the scroll runs, each as long as it was heard, strummed a beat
-  // at a time (strum.js play, each chord its own beats), the pill naming the one sounding: begun with the count-in
+  // at a time (strum.js play, each chord its own beats), a card above the pill showing the one sounding, a bar under
+  // the line lit filling with its time (lightSung): begun with the count-in
   // (its rest first, so that a tap starts the sound), stopped by whatever pauses or ends the scroll (a finger on the
   // page, a card, ❚❚, ×), and by a sound asked elsewhere or the page hidden, which pause it. No recording plays: the
   // chords alone, at the song's tempo heard (the sheet's, sheetTempo), at another one the pill's − and + set while ♪
@@ -3263,9 +3289,32 @@
     button.hidden = !alongCan();
     button.setAttribute("aria-pressed", on ? "true" : "false");
     pill.toggleAttribute("data-along", on);
-    const name = $("pill-chord");
-    name.hidden = !along.me;
-    if (!along.me) name.textContent = "";
+    drawAlongCard();
+  }
+  // The card just above the pill (the owner's pick of 2026-12-07, 2.C): the chord sounding, its name and beside it its
+  // shape on the instrument played, drawn as the strip draws it (its script's picture, else the shape current(c)
+  // plays, state.at's, at the capo and transposition shown); hidden while nothing sounds (a rest, the count-in's, ♪
+  // off), out of the pill's row, so the pill never moves.
+  const alongCard = $("along-card");
+  function drawAlongCard() {
+    const c = along.me ? along.me.c : null;
+    if (c === null || !own.call(written, c)) {
+      alongCard.hidden = true;
+      return;
+    }
+    const rep = current(c);
+    const name = label(c, rep);
+    const shapes = rep ? shapesOf(rep, shift()) : { list: [] };
+    const at = Math.min(state.at[c] || 0, shapes.list.length - 1);
+    alongCard.hidden = false;
+    $("along-chord").textContent = name;
+    const pic = $("along-shape");
+    pic.textContent = "";
+    pic.dataset.kind = inst().kind;
+    const drawing = rep ? drawnBy(c, rep, true) : null;
+    if (drawing) pic.appendChild(drawing);
+    else if (shapes.list.length) pic.appendChild(diagram(shapes.list[at], name, true));
+    pic.hidden = !pic.firstChild;
   }
   // Stopped as asked: its end heard as nobody's (onEnd below), the clock back at the song's own rate.
   const stopAlong = () => {
@@ -3278,6 +3327,7 @@
     }
     rateClock(1);
     drawAlong();
+    lightSung();  // its bar gone with it
   };
   // Played from where the lyrics' clock is, after ``wait`` seconds of rest (the count-in's): from a tap, which lets it
   // sound (strum.js). Where it can't start (no tap to wake the sound), ♪ goes off.
@@ -3303,15 +3353,15 @@
       add(c === null ? { position: null } : soundOf(c), c, start, (end - start) / beat);
     }
     if (!list.length || !synth) return;
-    const me = { handle: null, at, chords };
+    const me = { handle: null, at, chords, c: null };  // c: the chord sounding (data.chords' index), null at a rest
     along.me = me;
     me.handle = synth.play(list, { bpm: state.bpm, beats: 4, every: 1,
       onChord: (i) => {
         if (along.me !== me) return;
         sungClock.at = at[i];  // the sound leads: the clock at the chord's time heard
         if (sungClock.since !== null) sungClock.since = performance.now();
-        const c = chords[i];
-        $("pill-chord").textContent = c === null ? "" : label(String(c), current(String(c)));
+        me.c = chords[i] === null ? null : String(chords[i]);
+        drawAlongCard();
         lightSung();
       },
       onEnd: (done) => {
@@ -3319,6 +3369,7 @@
         along.me = null;
         rateClock(1);
         drawAlong();
+        lightSung();
         if (!done) pauseScroll();  // another sound asked, the page hidden: the song stops with it
       } });
     if (!me.handle || me.handle.playing === false) {

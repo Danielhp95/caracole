@@ -2496,9 +2496,11 @@ when caracole can't match the timed lyrics to the sheet's lines.
 
 On an auto-chords sheet (one caracole made from audio, which kept what it heard), the pill has a
 **♪**: press it to play the chords along with the song as it scrolls, each as long as it was
-heard, a strum a beat at the song's tempo, the chord sounding named beside **♪**. While **♪** is
+heard, a strum a beat at the song's tempo. A small card above the pill shows the chord sounding,
+its name and its shape on the instrument you chose; it hides during a rest. While **♪** is
 on, − and + set the tempo (the pill shows it, in bpm) instead of the scroll's speed, and the page
-keeps the line being sung a third of the way down. Touching the page, a chord's card, ❚❚ or the
+keeps the line being sung a third of the way down, with a thin bar under it that fills as the
+line goes by. Touching the page, a chord's card, ❚❚ or the
 page going out of sight pause the chords with the scroll; ▶ goes on from where it stopped, after
 the countdown. Tapping a line's words takes them there too. The song's end waits for the last
 chord. Only the chords play, never a recording, and the page remembers **♪** for that sheet.

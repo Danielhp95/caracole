@@ -642,13 +642,28 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   .pill[data-state="counting"] .ring .arc { animation: drain 3s linear forwards; }
 }
 @keyframes drain { to { stroke-dashoffset: 100; } }
-/* Playing along (an auto sheet's: viewer.js): the pill's ♪, in the accent's colour while it is on, the chord sounding
-   beside it, and its number the tempo then, "bpm" small under it. */
+/* Playing along (an auto sheet's: viewer.js): the pill's ♪, in the accent's colour while it is on, and its number the
+   tempo then, "bpm" small under it. */
 .pill .along[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
-.pill-chord { min-width: 4ch; padding: 0 4px; text-align: center; font-weight: 700; white-space: nowrap; }
 .pill[data-along] output { line-height: 1; }
 .pill[data-along] output::after { content: "bpm"; display: block; font-size: .6rem; font-weight: 400;
   color: var(--muted); }
+/* The chord sounding (the owner's pick of 2026-12-07, 2.C): a small card just above the pill, its right edge the
+   pill's, the pill's surface, border and shadow, its name large in the accent's colour and its shape beside it as the
+   card's row draws it (.diagram, by the instrument's kind); out of the pill's row, so the pill never moves as it comes
+   and goes. From 1200 px, where the pill hangs under the toolbar, it hangs under the pill. */
+.along-card { position: absolute; right: -1px; bottom: calc(100% + 8px); display: flex; align-items: center;
+  gap: 10px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); box-shadow: 0 2px 12px rgb(0 0 0 / .14); }
+.along-chord { color: var(--accent); font-size: 1.9rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.along-card .diagram { flex: none; }
+@media screen and (min-width: 1200px) { .along-card { top: calc(100% + 8px); bottom: auto; } }
+/* And the line lit's bar (3.B): 4 px under its wash, as wide, the accent filling its soft track left to right as
+   viewer.js's --along (0 to 1) says. */
+.l.sung[data-along] { position: relative; }
+.l.sung[data-along]::after { content: ""; position: absolute; left: -.2em; right: -.2em; bottom: calc(-.2em - 2px);
+  height: 4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(to right, var(--accent) calc(var(--along, 0) * 100%), var(--accent-soft) 0); }
 /* Full screen (viewer.js: html[data-full], a layer): every control marked data-controls (the bar), the header's facts
    and the why go, and the rail of necks with them, so that the song has the screen; a thin handle stays at the
    window's foot, its bar a grip, a thumb's target on a touch screen, and a tap on it brings them back. Printed, a page
@@ -1151,6 +1166,7 @@ a.ver-main .ver-name { color: var(--accent); }
   .c { color: #b4441e; }
   .sheet ruby.py > rt { color: #645f57; }
   .l.sung { background: none; box-shadow: none; }  /* the line being sung is the screen's */
+  .l.sung[data-along]::after { content: none; }  /* and so is its bar */
   .tab { background: none; padding: 0; }
 }
 
