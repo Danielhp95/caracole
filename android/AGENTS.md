@@ -1464,7 +1464,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `Sung.heardChords` of `AutoSheet.snapToBeats`, sung.py's `heard_chords` (each chord's start on the lyrics' clock
     and its index among the sheet's chords as written), which the page's ♪ plays along with the song; SongPass's
     auto sheet gives them from its version's raw (`Sources.heardOf`, `Sources.shiftOf`: sheet.heard_of and
-    render._shift_of).
+    render._shift_of). With them its chart rows are timed bar by bar into `sung` (`SheetPage.chartTiming`, page.py's
+    `chart_timing`: `AutoSheet.chartRows` over the timed lines plus the shift, `Py.round` to the millisecond, then
+    over none, held to `SheetView.drawn`'s `ChordRow`s as `Sheets.written` writes them; `Sung.chartLines`, sung.py's
+    `chart_lines`; the corpus's `chart_lines` records in pages_parts.jsonl and the `laid:` pages).
   - Its HTML and constants are page.py's, data/caracole/viewer/page.json, which tests/test_conformance_viewer_pages.py
     writes from the module (`_CONTROLS`, `_SHEET_CONTROLS`, `_VERSIONS`…, chords-db's notice, `_META_POLICY` run over
     a page's bytes read as Latin-1); its icon page/icon.json's; `build_version` is Python's alone.

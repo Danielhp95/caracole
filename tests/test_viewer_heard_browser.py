@@ -351,3 +351,113 @@ def test_with_reduced_motion_the_bar_moves_a_beat_at_a_time(tmp_path):
             beats = v * SPANS[n] / 500
             assert abs(beats - round(beats)) < 1e-6, (n, v)
     assert 2 <= len(set(lines[1])) <= 3  # 1.5 s: three beats, a step each
+
+
+# --- a chart alone: its rows lit and followed, the bar playing marked, its own bar filling (4.B, 5.B) ---------------
+
+def chart_song(rows: int = 1, times: int = 3) -> tuple[str, Heard]:
+    """An auto sheet of a chart alone, as render.py makes its page: ``rows`` lines of four bars, the first played
+    ``times`` times over (written once, ``x3``), then a last bar of C; a bar half a second (a beat an eighth), so a
+    bar is a strum at the sheet's 120 bpm."""
+    from test_viewer_sung import auto_cho
+
+    from caracole.autochords.merge import build_sheet
+
+    names = ["C", "G", "Am", "F", "Dm", "Em", "E", "A"]
+    first = [names[k % 4] for k in range(4)] * times
+    later = [names[(4 + k + r) % len(names)] for r in range(rows - 1) for k in range(4)]
+    labels = first + later + ["C"]
+    beats = [0.125 * k for k in range(4 * len(labels) + 9)]
+    segs = [ChordSegment(0.5 * k, 0.5 * (k + 1), name) for k, name in enumerate(labels)]
+    heard = Heard(segs, beats, beats[::4], 0.5 * len(labels))
+    sheet = build_sheet(segs, title="Played Along", artist="Synthetic", beats=beats, downbeats=beats[::4])
+    cho = auto_cho(sheet).replace("{comment: auto-generated, unverified}",
+                                  "{comment: auto-generated, unverified}\nTempo: 120 bpm")
+    return cho, heard
+
+
+# Each frame, the row lit and its bar marked: [the row's index among the sheet's lines, the cell's index in it, the
+# cell's bar shown, how far it is filled, the line's own bar shown].
+CELLS = """(() => {
+  window.cells = [];
+  const lines = [...document.querySelectorAll('#sheet section.sec > p.l')];
+  const f = () => {
+    const l = document.querySelector('#sheet .l.sung'), c = document.querySelector('#sheet .barcell.at');
+    if (l) {
+      const after = c ? getComputedStyle(c, '::after') : null;
+      cells.push([lines.indexOf(l), c ? [...l.querySelectorAll(':scope > .barcell')].indexOf(c) : -1,
+                  Boolean(after) && after.content !== 'none' && c.hasAttribute('data-along'),
+                  c ? parseFloat(c.style.getPropertyValue('--along')) || 0 : 0,
+                  getComputedStyle(l, '::after').content !== 'none' && l.hasAttribute('data-along')]);
+    }
+    requestAnimationFrame(f);
+  };
+  f();
+})()"""
+# The marked cell's looks: [its background (the layer under it), its corners, its bar's height, its bar's background].
+CELL = """(() => {
+  const c = document.querySelector('#sheet .barcell.at'), under = getComputedStyle(c, '::before');
+  const after = getComputedStyle(c, '::after');
+  return [under.backgroundColor, under.borderTopLeftRadius, after.height, after.backgroundImage];
+})()"""
+
+
+def steps(log: list[list]) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
+    for row, cell, *_ in log:
+        if not out or out[-1] != (row, cell):
+            out.append((row, cell))
+    return out
+
+
+@in_chromium
+def test_a_chart_alone_lights_its_row_marks_each_bar_in_turn_and_fills_its_bar_while_the_chords_play(tmp_path):
+    cho, heard = chart_song()
+    with along(tmp_path, "#speed=30", html=build_viewer(cho, heard=heard), height=600) as b:
+        played(b)
+        b.js(CELLS)
+        assert b.wait("document.querySelector('#sheet .barcell.at[data-along]') !== null", 5)
+        looks = b.js(CELL)
+        assert b.wait("document.getElementById('scroll-status').textContent === 'Paused · end of song'", 20)
+        log = b.js("cells")
+        ended = [t for t, text in b.js("said") if text == "Paused · end of song"][0]
+        started = b.js("said")[0][0]
+    # the row played three times: each of its four bars in turn, three times over, then the last row's
+    assert steps(log) == [(0, k % 4) for k in range(12)] + [(1, 0)]
+    assert not any(line for *_, line in log)  # the cell's bar alone, never the line's
+    assert sum(shown for _, _, shown, _, _ in log) > 0.8 * len(log)  # but before the chords begin and once over
+    for bar in range(12):  # each bar's own bar filling over its half second, left to right
+        values = [v for row, cell, _, v, _ in log if (row, cell) == (0, bar % 4)]
+        assert values and min(values) >= 0 and max(values) <= 1
+    assert looks[1] == "6px" and looks[2] == "4px" and "linear-gradient" in looks[3]
+    assert looks[0] == "rgb(239, 217, 207)"  # --accent-soft, light
+    assert ended - started >= 6000  # the song's end waits for the last bar
+
+
+@in_chromium
+def test_with_the_chords_off_a_chart_lights_its_rows_and_marks_its_bars_with_no_bar_filling(tmp_path):
+    cho, heard = chart_song()
+    with along(tmp_path, "#speed=1", html=build_viewer(cho, heard=heard)) as b:
+        b.click("#scroll")
+        b.click("#go")
+        b.js(CELLS)
+        assert b.wait("cells.some((e) => e[1] === 2)", 5)
+        log = b.js("cells")
+        b.click("#pill-end")
+    assert steps(log)[:3] == [(0, 0), (0, 1), (0, 2)]  # the row washed, each bar marked in turn
+    assert all(not shown and not line for _, _, shown, _, line in log)
+
+
+@in_chromium
+def test_while_the_chords_play_the_chart_row_lit_is_followed_a_third_of_the_way_down(tmp_path):
+    cho, heard = chart_song(rows=8, times=1)
+    with along(tmp_path, html=build_viewer(cho, heard=heard), height=600) as b:
+        played(b)
+        assert b.wait("(() => { const l = document.querySelector('#sheet .l.sung');"
+                      " return l && [...document.querySelectorAll('#sheet section.sec > p.l')].indexOf(l) >= 5; })()",
+                      15)
+        found = b.js("[window.scrollY, document.querySelector('#sheet .l.sung').getBoundingClientRect().top,"
+                     " window.innerHeight]")
+        b.click("#pill-end")
+    scrolled, top, height = found
+    assert scrolled > 0 and abs(top - height / 3) < 60, found

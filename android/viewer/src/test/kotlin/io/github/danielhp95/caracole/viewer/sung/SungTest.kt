@@ -89,4 +89,39 @@ class SungTest {
         val timed = listOf(0.0005 to five[0], 0.0015 to five[1], 0.0025 to five[2], 12.3456 to five[3], 20.0 to five[4])
         assertEquals(listOf(0L, 2L, 2L, 12346L, 20000L), Sung.lines(drawn, timed)!!.map { it.first })
     }
+
+    // --- an auto sheet's chart rows, timed bar by bar (sung.py chart_lines) ---------------------------------------
+
+    private fun bars(start: Double, n: Int, length: Double = 2.0) =
+        List(n) { k -> start + length * k to start + length * (k + 1) }
+
+    @Test fun eachBarOfAChartRowIsAnEntryOfItsLineAndARowPlayedThreeTimesEachOfItsBars() {
+        val found = Sung.chartLines(null, listOf(0 to bars(0.0, 12), 2 to bars(24.0, 2)), whole = true)
+        assertEquals(List(12) { 2000L * it to 0 } + listOf(24000L to 2, 26000L to 2, 28000L to null), found)
+    }
+
+    @Test fun theBarsAreOnTheLyricsClockAndLyricsLinesKeepTheirPlace() {
+        val sung = listOf(0L to null, 4000L to 1, 8000L to 3)
+        assertEquals(listOf(0L to null, 4000L to 1, 4000L to 2, 5000L to 2, 6000L to null, 8000L to 3),
+                     Sung.chartLines(sung, listOf(2 to bars(5.5, 2, 1.0)), shift = 1.5))
+    }
+
+    @Test fun aBreakInsideABarIsDroppedNeverALineSung() {
+        val sung = listOf(1000L to 0, 4500L to null, 6000L to null, 8000L to 3)
+        assertEquals(listOf(1000L to 0, 4000L to 2, 6000L to 2, 8000L to 3), Sung.chartLines(sung, listOf(2 to bars(4.0, 2))))
+    }
+
+    @Test fun aWholeChartOverPlainLyricsLightsItsRowsAlone() {
+        assertEquals(listOf(0L to 0, 2000L to 0, 4000L to 0, 6000L to 0, 8000L to null),
+                     Sung.chartLines(listOf(1000L to 4, 5000L to 5), listOf(0 to bars(0.0, 4)), whole = true))
+    }
+
+    @Test fun theSongEndsAfterARowsLastBarOnlyWhereNothingStartsWithinABar() {
+        assertEquals(listOf(0L to 0, 2000L to 0, 4000L to null, 9000L to 3, 10000L to 2, 12000L to null),
+                     Sung.chartLines(listOf(9000L to 3), listOf(0 to bars(0.0, 2), 2 to bars(10.0, 1))))
+        assertEquals(listOf(0L to 0, 2000L to 0, 5000L to 3), Sung.chartLines(listOf(5000L to 3), listOf(0 to bars(0.0, 2))))
+        assertEquals(listOf(1000L to 1), Sung.chartLines(listOf(1000L to 1), emptyList()))
+        assertNull(Sung.chartLines(null, emptyList()))
+        assertNull(Sung.chartLines(null, listOf(0 to listOf(Double.NaN to 1.0, 2.0 to 2.0))))
+    }
 }

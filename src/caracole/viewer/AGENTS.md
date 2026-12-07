@@ -284,6 +284,16 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     resumes it through the count-in; a tap on a timed line's words takes it there;
   - while it plays the line lit is brought a third of the way down the window, never back up (the frame, in place of
     `pace()`), and the song's end waits for its last chord (`SUNG_END()`, `run`'s end test).
+- **An auto sheet's chart rows lit** (the owner's picks of 2026-12-07, 4.B and 5.B; test_viewer_sung.py,
+  test_viewer_heard_browser.py's chart tests): page.py `_with_chart` merges into `sung` an entry a bar of each line of
+  bars (`chart_timing`: merge.py `chart_rows`, the layout run again over `heard`, over the timed lyrics plus `shift`
+  to the millisecond, then over none; the first whose rows are the sheet's `ChordRow`s as written, in order; else
+  nothing; sung.py `chart_lines`: a row `x3` its bars three times, a break inside a bar dropped, a whole chart over
+  plain lyrics its rows alone, `[end, null]` after a row where nothing starts within a bar, the median bar). viewer.js
+  `lightSung` washes the row as any line and marks the bar playing (`cellOf`: the entry's place in its row's run,
+  modulo its `.barcell`s) `.barcell.at`, a `--accent-soft` cell of 6 px corners (its `::before`, the cell its own
+  stacking context over the wash); while ♪ plays the filling bar is that cell's (`.barcell.at[data-along]::after`,
+  4 px, a track a shade darker), never the line's; none on paper. Nothing is stored: no raw, relay or input changes.
 - **No page takes a key** (the owner's choice of 2026-11-22, for Vimium: "Remove the keybindings that caracole takes
   entirely", D16 B's pedal map among them; test_viewer_keys.py, test_web_page_search.py's slash test,
   test_web_guitar_browser.py): no viewer page (a sheet, a version's, a songbook, a harmonica tab's), the library page or

@@ -3218,6 +3218,20 @@
     line.removeAttribute("data-along");
     line.style.removeProperty("--along");
   };
+  // An auto sheet's chart row (its line of bars, timed bar by bar: sung.py chart_lines, an entry a bar, a row played
+  // three times its bars three times over) lit (the owner's picks of 2026-12-07, 4.B and 5.B): the row washed as any
+  // line lit, the bar playing marked in a darker cell (.barcell.at), found by its entry's place in the row's run of
+  // entries; and while the chords play along, the filling bar under that cell alone, over its own time (its entry's to
+  // the next one's), in place of the line's.
+  let litCell = null;
+  const cellOf = (line, k) => {
+    if (!line.classList.contains("bars")) return null;
+    const cells = line.querySelectorAll(":scope > .barcell");
+    if (!cells.length) return null;
+    let first = k;
+    while (first > 0 && SUNG[first - 1][1] === SUNG[k][1]) first--;
+    return cells[(k - first) % cells.length];
+  };
   const lightSung = () => {
     let line = null, k = -1;
     const now = clockNow();
@@ -3235,19 +3249,30 @@
       if (line) line.classList.add("sung");
       lit = line;
     }
+    const cell = line ? cellOf(line, k) : null;
+    if (cell !== litCell) {
+      if (litCell) {
+        litCell.classList.remove("at");
+        unbar(litCell);
+      }
+      if (cell) cell.classList.add("at");
+      litCell = cell;
+    }
     if (!line) return;
+    const barred = cell || line;
     if (!along.me || scroll.state !== "running") {
-      if (line.hasAttribute("data-along")) unbar(line);
+      if (barred.hasAttribute("data-along")) unbar(barred);
       return;
     }
+    if (cell && line.hasAttribute("data-along")) unbar(line);
     const from = SUNG[k][0], to = k + 1 < SUNG.length ? SUNG[k + 1][0] : SUNG_END();
     let gone = Math.max(0, now - from);
     if (calm.matches) {
       const beat = 60000 / HEARD_TEMPO;
       gone = Math.floor(gone / beat + 1e-9) * beat;
     }
-    line.setAttribute("data-along", "");
-    line.style.setProperty("--along", String(to > from ? Math.min(1, gone / (to - from)) : 1));
+    barred.setAttribute("data-along", "");
+    barred.style.setProperty("--along", String(to > from ? Math.min(1, gone / (to - from)) : 1));
   };
   sheet.addEventListener("click", (e) => {
     const line = scroll.state === "off" || e.target.closest(".c") ? null : e.target.closest("p.l");

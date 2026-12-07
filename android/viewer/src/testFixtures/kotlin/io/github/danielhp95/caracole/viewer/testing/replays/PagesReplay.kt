@@ -31,6 +31,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -110,10 +111,25 @@ object PagesReplay : AreaReplay {
                     }
                     heard(Sung.heardChords(strings(a[0]), segments, a[2].jsonPrimitive.double))
                 }
+                S + "chart_lines" -> misses.expect(record) {
+                    val before = (a[0] as? JsonArray)?.map { e ->
+                        val (ms, n) = e.jsonArray
+                        ms.jsonPrimitive.long to (n as? JsonPrimitive)?.takeIf { it !is JsonNull }?.int
+                    }
+                    val rows = a[1].jsonArray.map { row ->
+                        val (n, bars) = row.jsonArray
+                        n.jsonPrimitive.int to bars.jsonArray.map { bar ->
+                            bar.jsonArray[0].jsonPrimitive.double to bar.jsonArray[1].jsonPrimitive.double
+                        }
+                    }
+                    sung(Sung.chartLines(before, rows, a[2].jsonPrimitive.double, a[3].jsonPrimitive.boolean))
+                }
                 else -> misses.check(false) { "an unknown record: ${record.fn}" }
             }
         }
-        misses.check(counts.size == 13 &&(counts["shown_html"] ?: 0) >= 20) { "records of every kind: $counts" }
+        misses.check(counts.size == 14 && (counts["shown_html"] ?: 0) >= 20 && (counts["chart_lines"] ?: 0) >= 12) {
+            "records of every kind: $counts"
+        }
     }
 
     /** The page files, pages-1.jsonl on, as many as there are. */
