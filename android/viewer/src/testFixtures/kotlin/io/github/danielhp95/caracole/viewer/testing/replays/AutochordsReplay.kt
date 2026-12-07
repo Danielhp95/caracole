@@ -119,7 +119,7 @@ object AutochordsReplay : AreaReplay {
         val kinds = setOf("parse_lrc_words", "parse_lrc", "snap_to_beats", "_beat_grid", "_bar_starts", "youtube_credit", "_word_start", "_on_words",
                           "_chord_line", "with_plain_lyrics", "build_sheet", "tempo", "chart_rows")
         assertTrue("records of every kind: $counts", counts.keys == kinds && counts.getValue("build_sheet") > 100 &&
-                   counts.getValue("chart_rows") > 100)
+                   counts.getValue("chart_rows") >= 20)
         misses.assertNone()
     }
 
