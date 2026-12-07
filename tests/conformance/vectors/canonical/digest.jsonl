@@ -1,4 +1,4 @@
-{"corpus":"canonical/digest","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"canonical/digest","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[null],"fn":"caracole.canonical.digest","kw":{},"out":"74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"}
 {"args":[true],"fn":"caracole.canonical.digest","kw":{},"out":"b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"}
 {"args":[false],"fn":"caracole.canonical.digest","kw":{},"out":"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"}

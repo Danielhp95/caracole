@@ -1,4 +1,4 @@
-{"corpus":"index/stamps","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"index/stamps","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["2026-10-18T03:30:00Z"],"fn":"caracole.stamps.parse","out":"2026-10-18T03:30:00+00:00"}
 {"args":["2026-10-18T03:30:00"],"fn":"caracole.stamps.parse","out":"2026-10-18T03:30:00+00:00"}
 {"args":["2026-10-18"],"fn":"caracole.stamps.parse","out":"2026-10-18T00:00:00+00:00"}

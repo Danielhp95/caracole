@@ -1,4 +1,4 @@
-{"corpus":"index/fixtures/tonight-export","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"index/fixtures/tonight-export","header":true,"made_by":"tests/test_conformance_index.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"sql":"CREATE TABLE ug_index (\n  tab_id INTEGER PRIMARY KEY,\n  artist_key TEXT NOT NULL,\n  song_key TEXT NOT NULL,\n  type TEXT NOT NULL,\n  sitemap TEXT NOT NULL,\n  first_seen TEXT NOT NULL,\n  path TEXT NOT NULL DEFAULT ''\n)"}
 {"sql":"CREATE TABLE ug_artist_tabs (\n  page TEXT NOT NULL,\n  tab_id INTEGER NOT NULL,\n  type TEXT NOT NULL,\n  artist TEXT NOT NULL,\n  title TEXT NOT NULL,\n  label TEXT,\n  rating REAL NOT NULL DEFAULT 0,\n  votes INTEGER NOT NULL DEFAULT 0,\n  url TEXT NOT NULL,\n  artist_key TEXT NOT NULL,\n  song_key TEXT NOT NULL,\n  artist_forms TEXT NOT NULL,\n  title_forms TEXT NOT NULL,\n  forms TEXT NOT NULL,\n  read_at TEXT NOT NULL,\n  PRIMARY KEY (page, tab_id)\n)"}
 {"sql":"CREATE TABLE ug_directory (\n  artist_id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  slug TEXT NOT NULL DEFAULT '',\n  letter TEXT NOT NULL,\n  place INTEGER NOT NULL DEFAULT 0,\n  tabs INTEGER NOT NULL DEFAULT 0,\n  updated_at TEXT NOT NULL DEFAULT '',\n  artist_key TEXT NOT NULL,\n  forms TEXT NOT NULL,\n  seen_at TEXT NOT NULL,\n  read_at TEXT NOT NULL DEFAULT '',\n  read_tabs INTEGER NOT NULL DEFAULT 0,\n  read_updated TEXT NOT NULL DEFAULT ''\n)"}
@@ -99,7 +99,7 @@
 {"row":{"key":"format","value":"1"},"table":"caracole_export"}
 {"row":{"key":"schema","value":"17"},"table":"caracole_export"}
 {"row":{"key":"keys","value":"2"},"table":"caracole_export"}
-{"row":{"key":"caracole","value":"1.0.2"},"table":"caracole_export"}
+{"row":{"key":"caracole","value":"1.0.3"},"table":"caracole_export"}
 {"row":{"key":"exported_at","value":"2026-11-04T12:00:00Z"},"table":"caracole_export"}
 {"row":{"key":"sites","value":"[\"ug\", \"lacuerda\", \"gtptabs\", \"musescore\", \"harptabs\", \"gametabs\", \"ireal\"]"},"table":"caracole_export"}
 {"row":{"key":"source","value":"/var/lib/caracole/state/caracole.sqlite"},"table":"caracole_export"}

@@ -1,4 +1,4 @@
-{"corpus":"sites/musescore","header":true,"made_by":"tests/test_conformance_tab_files.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sites/musescore","header":true,"made_by":"tests/test_conformance_tab_files.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["https://musescore.com/song/yesterday-123"],"fn":"caracole.musescore.parse_song_url","out":{"page_id":123,"path":"song/yesterday-123","title_key":"yesterday"}}
 {"args":["https://musescore.com/song/ave_maria-1"],"fn":"caracole.musescore.parse_song_url","out":{"page_id":1,"path":"song/ave_maria-1","title_key":"ave-maria"}}
 {"args":["https://musescore.com/song/x-0"],"fn":"caracole.musescore.parse_song_url","out":{"page_id":0,"path":"song/x-0","title_key":"x"}}

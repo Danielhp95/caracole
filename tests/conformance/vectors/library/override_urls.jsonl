@@ -1,4 +1,4 @@
-{"corpus":"library/override_urls","header":true,"made_by":"tests/test_conformance_overrides.py","versions":{"caracole":"1.0.2","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"library/override_urls","header":true,"made_by":"tests/test_conformance_overrides.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[" Pomme -  Mononoke "],"fn":"caracole.overrides.override_key","out":"pomme/mononoke"}
 {"args":["\"billy joel - piano man\" = \"https://www.harptabs.com/tab/23862/piano-man-c-harmonica\""],"fn":"caracole.overrides.override_key","out":"billy-joel/piano-man-https-www-harptabs-com-tab-23862-piano-man-c-harmonica"}
 {"args":["\"estopa - como camarón\" = \"https://acordes.lacuerda.net/estopa/como_camaron-2.shtml\""],"fn":"caracole.overrides.override_key","out":"estopa/como-camaron-https-acordes-lacuerda-net-estopa-como-camaron-2-shtml"}
