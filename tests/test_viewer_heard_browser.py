@@ -4,7 +4,8 @@ the data's ``heard``: viewer/sung.py ``heard_chords``, tests/test_viewer_sung.py
 The pill's ♪ shows only on a page whose data has chords heard and that can sound (strum.js, the volume above Off);
 never on a human sheet's page nor in a songbook. On, the chords sound from where the lyrics' clock is while the scroll
 runs, each as long as it was heard at the sheet's tempo (``Tempo: 120 bpm``: a beat half a second), a strum a beat,
-the pill naming the one sounding; a finger on the page pauses them with the scroll, ▶ resumes them through the
+a card above the pill showing the one sounding, its name and its shape on the instrument played (the owner's pick of
+2026-12-07, 2.C), and a bar under the line lit filling as its time passes (3.B); a finger on the page pauses them with the scroll, ▶ resumes them through the
 count-in, a tap on a line's words takes them there, − and + set their tempo, the page hidden pauses them, and the
 song's end waits for the last of them. Each test runs a Chromium of its own on real time, with test_viewer_sound.py's
 ``SCHEDULE`` recording every note the page schedules.
@@ -39,13 +40,20 @@ BEATS = [0.5 * n for n in range(13)]
 HEARD = Heard([ChordSegment(0.0, 1.0, "C"), ChordSegment(1.0, 2.0, "G"), ChordSegment(2.0, 2.5, "N"),
                ChordSegment(2.5, 3.5, "Am"), ChordSegment(3.5, 4.5, "F")], BEATS, BEATS[::4], 6.0)
 TIMED = [(0.0, LINES[0]), (1.0, LINES[1]), (2.5, LINES[2]), (3.5, LINES[3])]
-# Every change of the chord the pill names, and of the scroll's status, with when (the page's clock).
+# Every change of the card's chord ("" while it is hidden) and of what it shows ([hidden, name, its shape's class and
+# name]), and of the scroll's status, with when (the page's clock).
 WATCH = """(() => {
   window.named = [];
+  window.carded = [];
   window.said = [];
-  const name = document.getElementById('pill-chord'), status = document.getElementById('scroll-status');
-  new MutationObserver(() => named.push([performance.now(), name.textContent])).observe(name,
-    {childList: true, characterData: true, subtree: true});
+  const card = document.getElementById('along-card'), name = document.getElementById('along-chord');
+  const status = document.getElementById('scroll-status');
+  new MutationObserver(() => {
+    const shape = card.querySelector('#along-shape svg');
+    named.push([performance.now(), card.hidden ? '' : name.textContent]);
+    carded.push([card.hidden, name.textContent, shape ? shape.getAttribute('class') : null,
+                 shape ? shape.getAttribute('aria-label') : null]);
+  }).observe(card, {attributes: true, childList: true, characterData: true, subtree: true});
   new MutationObserver(() => said.push([performance.now(), status.textContent])).observe(status,
     {childList: true, characterData: true, subtree: true});
 })()"""
@@ -86,7 +94,7 @@ def played(b: Browser) -> None:
 
 
 def names(b: Browser) -> list[str]:
-    """The chords the pill named, one change at a time."""
+    """The chords the card named, one change at a time ("" while it hides)."""
     out: list[str] = []
     for _, name in b.js("named"):
         if (out or name) and (not out or out[-1] != name):
@@ -123,7 +131,7 @@ def test_the_chords_sound_at_their_times_heard_the_pill_naming_each_and_the_end_
         assert b.wait("document.getElementById('scroll-status').textContent === 'Paused · end of song'", 30)
         found = strums(b)
         ended = [t for t, text in b.js("said") if text == "Paused · end of song"][0]
-        shown = b.js("document.getElementById('pill-chord').hidden")
+        shown = b.js("document.getElementById('along-card').hidden")
         named = names(b)
     # a strum a beat within each chord, none in the rest: C, G, the rest, Am, F
     assert [s["heard"] for s in found] == [C_OPEN, C_OPEN, G_OPEN, G_OPEN, AM_OPEN, AM_OPEN, F_BARRE, F_BARRE]
@@ -185,7 +193,7 @@ def test_a_line_clicked_takes_the_chords_there_and_minus_and_plus_set_their_temp
         speed = b.js("document.getElementById('pill-speed').textContent")
         b.click("#pill-along")  # off: the chords stop, the pill's number the scroll's speed again
         off = b.js("[document.getElementById('pill-speed').textContent, document.getElementById('go')"
-                   ".getAttribute('aria-label'), document.getElementById('pill-chord').hidden]")
+                   ".getAttribute('aria-label'), document.getElementById('along-card').hidden]")
         b.click("#pill-faster")
         faster = b.js("document.getElementById('pill-speed').textContent")
     assert there["heard"] == F_BARRE  # its line's chord (3.5 s), at once
@@ -208,3 +216,138 @@ def test_hidden_the_page_pauses_the_chords_with_the_scroll(tmp_path):
         assert len(b.js("strumsNow()")) == before
         assert b.wait("log.context.state === 'suspended'", 8)
         assert strum_timers(b) == []
+
+
+# The card, the pill and the pill's buttons shown, each [left, top, right, bottom]; the card's corners; the pill's own
+# text, the card's left out.
+PLACES = """(() => {
+  const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+  const card = document.getElementById('along-card'), pill = document.getElementById('pill');
+  const buttons = [...pill.querySelectorAll('button')].filter((b) => b.getClientRects().length > 0);
+  return [r(card), r(pill), buttons.map(r), getComputedStyle(card).borderRadius,
+          [...pill.childNodes].filter((n) => n !== card).map((n) => n.textContent).join('')];
+})()"""
+
+
+def shown_states(b: Browser) -> list[tuple[str, str, str] | None]:
+    """What the card showed, one change at a time: its chord, its shape's class and name, or None while it hid."""
+    out: list[tuple[str, str, str] | None] = []
+    for hidden, name, cls, title in b.js("carded"):
+        state = None if hidden else (name, cls, title)
+        if (out or state) and (not out or out[-1] != state):
+            out.append(state)
+    return out
+
+
+@in_chromium
+@pytest.mark.parametrize(("address", "shape"), [("#speed=30", "box"), ("#speed=30&inst=piano", "kb")])
+def test_a_card_above_the_pill_shows_the_chord_sounding_and_its_shape_on_the_instrument_played(tmp_path, address,
+                                                                                              shape):
+    with along(tmp_path, address, height=600) as b:
+        played(b)
+        assert b.wait("!document.getElementById('along-card').hidden", 5)
+        card, pill, buttons, radius, text = b.js(PLACES)
+        assert b.wait("document.getElementById('scroll-status').textContent === 'Paused · end of song'", 30)
+        states = shown_states(b)
+        gone = b.js("document.getElementById('along-card').hidden")
+    shapes = [s for s in states if s]
+    assert [s and s[0] for s in states] == ["C", "G", None, "Am", "F", None]  # hidden at the rest and at the end
+    assert all(shape in cls.split() and title == name for name, cls, title in shapes), shapes
+    assert gone is True
+    # just above the pill, its right edge the pill's, covering none of its buttons, each a finger's 44 px at least
+    assert card[3] <= pill[1] and pill[1] - card[3] < 16 and abs(card[2] - pill[2]) < 1
+    for left, top, right, bottom in buttons:
+        assert right - left >= 44 and bottom - top >= 44
+        assert bottom <= card[1] or top >= card[3] or right <= card[0] or left >= card[2]
+    assert radius == "14px"
+    assert not any(name in text for name in ("C", "G", "Am", "F")), text  # the pill names no chord
+
+
+@in_chromium
+def test_from_1200_px_the_card_hangs_under_the_pill_under_the_toolbar(tmp_path):
+    with along(tmp_path, width=1280, height=800, mobile=False) as b:
+        played(b)
+        assert b.wait("!document.getElementById('along-card').hidden", 5)
+        card, pill, _, _, _ = b.js(PLACES)
+        b.click("#pill-end")
+    assert card[1] >= pill[3] and card[1] - pill[3] < 16 and abs(card[2] - pill[2]) < 1
+
+
+# Each frame, the line lit: [its index among the sheet's lines, its bar shown, how far it is filled].
+BARS = """(() => {
+  window.bars = [];
+  const lines = [...document.querySelectorAll('#sheet section.sec > p.l')];
+  const f = () => {
+    const l = document.querySelector('#sheet .l.sung');
+    if (l) {
+      const after = getComputedStyle(l, '::after');
+      bars.push([lines.indexOf(l), after.content !== 'none' && l.hasAttribute('data-along'),
+                 parseFloat(l.style.getPropertyValue('--along')) || 0]);
+    }
+    requestAnimationFrame(f);
+  };
+  f();
+})()"""
+# The line lit's bar: [shown, its height, its width, the line's, its background].
+BAR = """(() => {
+  const l = document.querySelector('#sheet .l.sung'), after = getComputedStyle(l, '::after');
+  return [after.content !== 'none', after.height, parseFloat(after.width), l.getBoundingClientRect().width,
+          after.backgroundImage];
+})()"""
+# Each line's time to the next line's (TIMED), the last's to the lyrics' end (3 s after it), in ms.
+SPANS = {0: 1000, 1: 1500, 2: 1000, 3: 3000}
+
+
+def filled(b: Browser) -> dict[int, list[float]]:
+    """How far each line's bar was filled, frame by frame, while it showed."""
+    out: dict[int, list[float]] = {}
+    for n, on, value in b.js("bars"):
+        if on:
+            out.setdefault(n, []).append(value)
+    return out
+
+
+@in_chromium
+def test_a_bar_under_the_line_lit_fills_as_its_time_passes_only_while_the_chords_play(tmp_path):
+    with along(tmp_path) as b:
+        played(b)
+        b.js(BARS)
+        assert b.wait("document.querySelector('#sheet .l.sung[data-along]') !== null", 5)
+        bar = b.js(BAR)
+        assert b.wait("bars.some((e) => e[0] === 2)", 6)  # on into the third line
+        lines = filled(b)
+        b.click("#pill-along")  # ♪ off: the song scrolls on, its line lit, no bar
+        off = b.js("[document.getElementById('go').getAttribute('aria-label'),"
+                   " document.querySelector('#sheet .l.sung') !== null]")
+        unbarred = b.js(BAR)[0]
+    assert bar[0] is True and bar[1] == "4px" and bar[2] >= bar[3] and "linear-gradient" in bar[4]
+    for n in (0, 1):  # filling left to right, from its start to near its end
+        values = lines[n]
+        assert values[0] < 0.35 and values[-1] > 0.6 and all(0 <= v <= 1 for v in values), (n, values)
+        assert max(a - b2 for a, b2 in zip(values, values[1:])) < 0.05, values  # never back (but a chord's lead)
+    assert off == ["Pause", True] and unbarred is False
+    # scrolling alone, the line lit has no bar
+    with along(tmp_path / "alone", heard=None) as b:
+        b.click("#scroll")
+        b.click("#go")
+        assert b.wait("document.querySelector('#sheet .l.sung') !== null", 5)
+        alone = b.js(BAR)[0]
+        b.click("#pill-end")
+    assert alone is False
+
+
+@in_chromium
+def test_with_reduced_motion_the_bar_moves_a_beat_at_a_time(tmp_path):
+    with along(tmp_path) as b:
+        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        played(b)
+        b.js(BARS)
+        assert b.wait("bars.some((e) => e[0] === 2)", 8)
+        lines = filled(b)
+        b.click("#pill-end")
+    assert {0, 1} <= set(lines)
+    for n, values in lines.items():  # each a whole number of beats (half a second) into its line
+        for v in values:
+            beats = v * SPANS[n] / 500
+            assert abs(beats - round(beats)) < 1e-6, (n, v)
+    assert 2 <= len(set(lines[1])) <= 3  # 1.5 s: three beats, a step each

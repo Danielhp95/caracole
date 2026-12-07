@@ -201,10 +201,11 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 6  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 7  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
-# played along with the song as it scrolls, the pill's ♪ (2026-12-06)
+# played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
+# above the pill with its shape, and a bar under the line lit filling with its time (2026-12-07)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -1051,8 +1052,9 @@ def _words(text: str) -> list[str]:
 # titles; Scroll keeps a name that holds its word (Auto-scroll).
 # The pill steers the scroll once it starts, above the bar's place, the bar out of the way while the song moves: its
 # first button counts down (a ring and the seconds), pauses (❚❚) and resumes (▶); on an auto sheet that keeps what
-# was heard (the data's ``heard``), ♪ after it plays the chords along with the song, pressed while it is on, the chord
-# sounding named beside it and − and + its tempo then (viewer.js); the status line says so to a screen reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
+# was heard (the data's ``heard``), ♪ after it plays the chords along with the song, pressed while it is on, − and +
+# its tempo then, and the chord sounding on a small card just above the pill, its name and its shape on the instrument
+# played (``along-card``, the pill's last child, out of its row: viewer.js); the status line says so to a screen reader, and the key's (``key-status``, beside it and outside the bar, which is hidden while it is away and in full
 # screen) says the key's whole line as − and + move it, the key being a button and no live region. The settings, the
 # key list and the card are dialogs that are not modal: nothing dims the song or takes it out of reach while they are
 # open (viewer.js).
@@ -1148,11 +1150,11 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="pill" id="pill" role="group" aria-label="Auto-scroll" hidden>
 <button type="button" class="go" id="go" aria-label="Pause"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19" pathLength="100"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><span class="tick" id="tick"></span></button>
 <button type="button" class="along" id="pill-along" aria-pressed="false" aria-label="Play along" title="Play the chords along with the song" hidden>♪</button>
-<span class="pill-chord" id="pill-chord" hidden></span>
 <button type="button" class="step" id="pill-slower" data-speed="-1" aria-label="Slower">−</button>
 <output id="pill-speed">6</output>
 <button type="button" class="step" id="pill-faster" data-speed="1" aria-label="Faster">+</button>
 <button type="button" class="end" id="pill-end" aria-label="Stop scrolling">×</button>
+<div class="along-card" id="along-card" hidden><span class="along-chord" id="along-chord"></span><span class="diagram" id="along-shape"></span></div>
 </div>
 """ + _HANDLE + """<p class="vh" id="scroll-status" role="status"></p>
 <p class="vh" id="key-status" role="status"></p>
