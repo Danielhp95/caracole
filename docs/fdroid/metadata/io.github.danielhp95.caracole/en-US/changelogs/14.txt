@@ -1,0 +1,5 @@
+- Looking a song up now asks each site up to 10 times (6 before)
+- The instrument buttons on a song's line are a little shorter, so lines no longer touch
+- Sheets made from audio play at the song's own tempo
+- Play along: ♪ beside the scroll plays a sheet made from audio in time with the song, showing each chord and its shape
+- Chord charts light row by row as the song plays, the bar playing marked
