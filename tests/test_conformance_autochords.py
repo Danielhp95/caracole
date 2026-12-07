@@ -43,7 +43,7 @@ exception's class name):
   (``_seeded_hearings``: segments, beats with gaps, doubles and jitter, downbeats in 4/4, in 3/4, missed, spurious or
   none) and lyrics of each kind (none, plain, timed by line, timed by word, CJK, a break, a long line, a source of one
   line or several), and over the literals as synced and plain lyrics; ``with_plain_lyrics`` over sheets of no lyrics
-  and the literals.
+  and the literals; ``chart_rows`` of every ``build_sheet`` record's hearing and timed lines (``_chart_rows_records``).
 - ``vectors/autochords-sheet/align.jsonl``: every call test_autochords_align.py makes of ``lyrics_offset`` and
   ``shifted_lrc``, and ``lyrics_offset`` over seeded songs heard with something more at one end (or cut, or another
   song's lines), each with its candidates' scores to the bit (``fits``, ``_fits``); ``shifted_lrc`` over the
@@ -750,7 +750,31 @@ def merge_records() -> list[dict]:
     records += _seeded_hearings()
     records += _tie_records()
     records += _tempo_records(records)
+    records += _chart_rows_records(records)
     return _once(records)
+
+
+def _chart_rows_records(records: list[dict]) -> list[dict]:
+    """``chart_rows`` of every sheet's hearing among ``records``, over the timed lines it was laid out with (its
+    ``synced_words``' lines where they are given otherwise than read from ``synced``, else ``parse_lrc`` of
+    ``synced``, else none): its ``kw`` that sheet's hearing and lyrics, its ``out`` each row's text and bars."""
+    out = []
+    for record in records:
+        if record["fn"] != "build_sheet":
+            continue
+        kw = record["kw"]
+        words = kw["synced_words"]
+        if isinstance(words, list) and words:
+            lines = [(line[0], line[1]) for line in words]
+        else:
+            lines = merge.parse_lrc(kw["synced"]) if kw["synced"] else []
+        segments = [ChordSegment(a, b, label) for a, b, label in kw["segments"]]
+        rows = merge.chart_rows(segments, _times(kw["beats"]) if kw["beats"] is not None else None,
+                                _times(kw["downbeats"]) if kw["downbeats"] is not None else None, lines)
+        said = {name: kw[name] for name in ("segments", "beats", "downbeats", "synced", "synced_words")}
+        out.append({"fn": "chart_rows", "kw": said,
+                    "out": [[row.text, [list(bar) for bar in row.bars]] for row in rows]})
+    return out
 
 
 def _times(said) -> list[float]:

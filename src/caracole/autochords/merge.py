@@ -217,20 +217,56 @@ def build_sheet(
         words: list[WordStarts | None] | None = [line.words for line in synced_words]
     else:
         lines, words = (parse_lrc(synced) if synced else []), None
+    out = [AUTO_MARKER, f"{artist} - {title}", *([source.strip()] if source and source.strip() else []), ""]
+    out += _body(segs, lines, words, beats, downbeats, plain)
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+@dataclass(frozen=True)
+class ChartRow:
+    """A line of chords alone that ``build_sheet`` writes (``| G | D | Em | C | x3``), as ``text``, and the bars it
+    stands for, ``bars``: each bar's ``(start, end)`` in the audio's seconds, of each time the line is played (a line
+    written with ``x3`` three times its bars), in time order."""
+
+    text: str
+    bars: tuple[tuple[float, float], ...]
+
+
+def chart_rows(
+    segments: Iterable[ChordSegment],
+    beats: Sequence[float] | None = None,
+    downbeats: Sequence[float] | None = None,
+    lines: Sequence[tuple[float, str]] = (),
+) -> list[ChartRow]:
+    """The lines of chords alone that ``build_sheet`` writes of this hearing over the timed lines ``lines`` (``(seconds,
+    text)`` in time order, as ``parse_lrc`` reads them; none for a sheet over plain lyrics or none, a chart of the
+    whole song), in the sheet's order, each with the bars it stands for (``ChartRow``): the layout's own code run
+    again, so that the sheet's page can time its chart's rows (viewer/sung.py ``chart_lines``) with nothing kept."""
+    rows: list[ChartRow] = []
+    _body(snap_to_beats(segments, beats or []), list(lines), None, beats, downbeats, None, rows)
+    return rows
+
+
+def _body(
+    segs: list[ChordSegment],
+    lines: list[tuple[float, str]],
+    words: Sequence[WordStarts | None] | None,
+    beats: Sequence[float] | None,
+    downbeats: Sequence[float] | None,
+    plain: str | None,
+    rows: list[ChartRow] | None = None,
+) -> list[str]:
+    """A sheet's lines after its head (``build_sheet``'s); ``rows``, given, gets each chart line written
+    (``_chart``)."""
     until = max([s.end for s in segs] + [t for t, _ in lines] + [0.0])
     grid = _beat_grid(beats or [], until=until)
     beat = _period(grid) or DEFAULT_BEAT
     bars = _bar_starts(grid, [s.start for s in segs], downbeats or [])
     bar = _period(bars) or BEATS_PER_BAR * beat
-    out = [AUTO_MARKER, f"{artist} - {title}", *([source.strip()] if source and source.strip() else []), ""]
     if any(text for _, text in lines):
-        out += _synced_body(segs, lines, tol=beat / 2, bars=bars, bar=bar, words=words)
-    else:
-        chart = _chart(segs, bars, _bar_at(bars, segs[0].start), segs[-1].end) if segs else []
-        if chart:
-            out += ["[Chords]", *chart, ""]
-        out += _lyrics_block(plain)
-    return "\n".join(out).rstrip("\n") + "\n"
+        return _synced_body(segs, lines, tol=beat / 2, bars=bars, bar=bar, words=words, rows=rows)
+    chart = _chart(segs, bars, _bar_at(bars, segs[0].start), segs[-1].end, rows) if segs else []
+    return (["[Chords]", *chart, ""] if chart else []) + _lyrics_block(plain)
 
 
 def _lyrics_block(plain: str | None) -> list[str]:
@@ -276,6 +312,7 @@ def _synced_body(
     bars: list[float],
     bar: float,
     words: Sequence[WordStarts | None] | None = None,
+    rows: list[ChartRow] | None = None,
 ) -> list[str]:
     # Each sung line, with the time of the LRC entry after it and whether that
     # entry is empty, which is how LRC files mark a break.
@@ -293,7 +330,7 @@ def _synced_body(
     out: list[str] = []
     first = sung[0][0] - tol
     if segs and first - segs[0].start >= bar - _EPS:
-        intro = _chart(segs, bars, _bar_at(bars, segs[0].start), first)
+        intro = _chart(segs, bars, _bar_at(bars, segs[0].start), first, rows)
         if intro:
             out += ["[Intro]", *intro, ""]
     block_start = True
@@ -304,7 +341,7 @@ def _synced_body(
         gap_start = _bar_on_or_after(bars, sung_end)
         chart: list[str] = []
         if gap_end - gap_start >= GAP_BARS * bar - _EPS:
-            chart = _chart(segs, bars, gap_start, gap_end - tol)
+            chart = _chart(segs, bars, gap_start, gap_end - tol, rows)
         end = gap_start if chart else gap_end
         span = max(end - t, _EPS)
         timed = _trusted_words(sung_words[i], text, t, after, tol)
@@ -425,14 +462,19 @@ def _bar_at(bars: Sequence[float], t: float) -> float:
     return bars[i] if i >= 0 else t
 
 
-def _chart(segs: Sequence[ChordSegment], bars: Sequence[float], lo: float, hi: float) -> list[str]:
+def _chart(
+    segs: Sequence[ChordSegment], bars: Sequence[float], lo: float, hi: float, rows: list[ChartRow] | None = None
+) -> list[str]:
     """Chord-only lines for the bars that start in [lo, hi), four bars per line.
 
     A bar shows the chord sounding when it starts, then any chord that starts
     within it; a bar where nothing sounds shows N.C. A line repeated right away
-    is written once, with a count: ``| G | D | Em | C | x3``.
+    is written once, with a count: ``| G | D | Em | C | x3``. ``rows``, given, gets
+    each line written and the bars it stands for (``ChartRow``): each bar from its
+    start to the next one's, or to ``hi``.
     """
     cells = []
+    spans: list[tuple[float, float]] = []
     for k, start in enumerate(bars):
         if start < lo - _EPS or start >= hi - _EPS:
             continue
@@ -442,14 +484,22 @@ def _chart(segs: Sequence[ChordSegment], bars: Sequence[float], lo: float, hi: f
             if start + _EPS < s.start < end - _EPS and (not names or names[-1] != s.label):
                 names.append(s.label)
         cells.append(" ".join(f"[ch]{n}[/ch]" for n in names) if names else _NO_CHORD_CELL)
+        spans.append((start, end))
     while cells and cells[-1] == _NO_CHORD_CELL:
         cells.pop()
-    rows = [
-        "| " + " | ".join(cells[i : i + BARS_PER_LINE]) + " |"
+        spans.pop()
+    lines = [
+        ("| " + " | ".join(cells[i : i + BARS_PER_LINE]) + " |", spans[i : i + BARS_PER_LINE])
         for i in range(0, len(cells), BARS_PER_LINE)
     ]
-    counted = [(row, len(list(group))) for row, group in itertools.groupby(rows)]
-    return [row if n == 1 else f"{row} x{n}" for row, n in counted]
+    out = []
+    for row, group in itertools.groupby(lines, key=lambda line: line[0]):
+        played = list(group)
+        text = row if len(played) == 1 else f"{row} x{len(played)}"
+        out.append(text)
+        if rows is not None:
+            rows.append(ChartRow(text, tuple(span for _, line in played for span in line)))
+    return out
 
 
 def _chord_line(placed: Sequence[tuple[int, str]]) -> str:

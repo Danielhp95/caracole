@@ -112,7 +112,12 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   `build_viewer` snaps to the beats (merge.py `snap_to_beats`, as `build_sheet` does) and puts in the data as `heard`
   (viewer/sung.py `heard_chords`: each chord's start on the lyrics' clock, the audio's less the shift, and its index
   among the sheet's chords as written); viewer.js's pill plays them (viewer/AGENTS.md). Neither is in a page's inputs
-  (render.py `_inputs`): what was heard is what the text was laid out from. Sources.kt's `auto` alike.
+  (render.py `_inputs`): what was heard is what the text was laid out from. Sources.kt's `auto` alike. Its chart
+  rows are timed from it too (2026-12-07): merge.py `chart_rows(segments, beats, downbeats, lines)` runs the layout
+  again (`_body`, `build_sheet`'s middle, whose `_synced_body` and `_chart` take a `rows` list to fill; `ChartRow`:
+  each line of bars written and each bar's start and end, every time a line `x3` plays), which page.py's
+  `chart_timing` holds to the sheet's rows as written (viewer/AGENTS.md); `build_sheet`'s bytes are unchanged
+  (AutoSheet.kt `chartRows`, `body`; the corpus's `chart_rows` records in merge.jsonl).
 - A song's lyrics transcribed from its own audio, which hearing.py composes from, for transcribe_job.py:
   - words.py, pure Python: where someone sings, from the stem's loudness against the mix's (`sung_spans`); the words
     outside it dropped (`guard`); nothing sung (`too_little_sung`: under `MIN_SUNG_S`, 10 s; `too_few_words`: under
