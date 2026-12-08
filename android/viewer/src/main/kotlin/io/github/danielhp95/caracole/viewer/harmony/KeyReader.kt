@@ -26,7 +26,7 @@ data class KeyReading(val key: Key, val blues: Boolean, val score: Long, val sec
 /**
  * viewer/keyread.py, function for function: the one key reader, a song's tonic first, then its mode among the seven, a
  * blues pass, the lifts read back down, a section's own key and how sure the reading is, in whole numbers (a weight is
- * a Long: 1 a chord on a sheet, the milliseconds a chord sounds on an auto sheet). Its constants are harmony.json's
+ * a Long: 1 a chord on a sheet, the milliseconds a chord sounds on an auto sheet; a tonic's score in EIGHTHS of one). Its constants are harmony.json's
  * `keyread`; keyread.py's docstring says why each rule is as it is. Every answer held by vectors/harmony/keyread.jsonl
  * (HarmonyReadReplay).
  */
@@ -43,6 +43,8 @@ object KeyReader {
     val LIFT_DISTINCT: Int by lazy { json.getValue("LIFT_DISTINCT").jsonPrimitive.int }
     val OWN_SHARE: List<Int> by lazy { ints("OWN_SHARE") }
     val FLAT_EDGE: List<Int> by lazy { ints("FLAT_EDGE") }
+    val HELD: Int by lazy { json.getValue("HELD").jsonPrimitive.int }
+    val EIGHTHS: Int by lazy { json.getValue("EIGHTHS").jsonPrimitive.int }
     private val MAJOR_THIRD: Set<String> by lazy { strings("_MAJOR_THIRD").toSet() }
 
     private fun third(chord: Chord): String? {
@@ -75,35 +77,51 @@ object KeyReader {
         return sevenths.size >= 2 && BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
     }
 
-    /** _score: the tonic [t]'s score; [edge], when given, the most the first and last sections' weights count for. */
+    /** _score: the tonic [t]'s score, in EIGHTHS of a weight; [edge], when given, in eighths too, the most the first
+     * and last sections' weights count for. */
     private fun score(t: Int, sections: List<List<Pair<Chord, Long>>>, edge: Long? = null): Long {
         val fifth = Math.floorMod(t + 7, 12)
         val fourth = Math.floorMod(t + 5, 12)
+        val aeolian = setOf(Token(Math.floorMod(t + 8, 12), "M"), Token(Math.floorMod(t + 10, 12), "M"))  // bVI and bVII
+        val major = Key(t, "ionian")
+        val minor = Key(t, "aeolian")
         var score = 0L
-        var before: Chord? = null
+        var heldMajor = 0L
+        var heldMinor = 0L
+        var before: Chord? = null  // the chord played before, across a section's end too
+        val played = ArrayList<Token>()  // the held chords played before, a chord held over several lines once
         for (section in sections) {
             for ((chord, w) in section) {
+                val token = Token(chord.root, third(chord))
                 if (chord.root == t) {
                     if (!diminished(chord)) score += 2 * w
                     if (before != null && before.root == fifth && third(before) == "M") score += 2 * w
+                    if (token.third == "m" && played.isNotEmpty() && played.last() != token &&
+                        played.takeLast(2).toSet() == aeolian) {
+                        score += 2 * w  // the Aeolian cadence, bVI-bVII-i or bVII-bVI-i
+                    }
                 } else if (chord.root == fifth && third(chord) == "M") {
                     score += w
                 } else if (chord.root == fourth) {
                     score += w
                 }
+                if (HarmonyChords.holds(major, chord)) heldMajor += w
+                if (HarmonyChords.holds(minor, chord)) heldMinor += w
                 before = chord
+                if (played.isEmpty() || played.last() != token) played += token
             }
         }
-        val played = sections.filter { it.isNotEmpty() }
-        if (played.isNotEmpty()) {
-            var first = played.first().sumOf { it.second }
-            var last = played.last().sumOf { it.second }
+        score = EIGHTHS * (score + HELD * maxOf(heldMajor, heldMinor))
+        val given = sections.filter { it.isNotEmpty() }
+        if (given.isNotEmpty()) {
+            var first = EIGHTHS * given.first().sumOf { it.second }
+            var last = EIGHTHS * given.last().sumOf { it.second }
             if (edge != null) {
                 first = minOf(first, edge)
                 last = minOf(last, edge)
             }
-            if (played.first().first().first.root == t) score += first
-            if (played.last().last().first.root == t) score += Math.floorDiv(last, 4L)
+            if (given.first().first().first.root == t) score += first
+            if (given.last().last().first.root == t) score += Math.floorDiv(last, 4L)
         }
         return score
     }
@@ -247,8 +265,8 @@ object KeyReader {
     fun readFlat(chords: List<Pair<Chord, Long>>): KeyReading? {
         val whole = chords.sumOf { it.second }
         val tokens = held(chords).map { it.first }
-        if (tokens.size > 1 && HarmonyProgressions.period(tokens) < tokens.size) return reading(listOf(chords), whole)
-        return reading(listOf(chords), Math.floorDiv(whole * FLAT_EDGE[0], FLAT_EDGE[1].toLong()))
+        if (tokens.size > 1 && HarmonyProgressions.period(tokens) < tokens.size) return reading(listOf(chords), EIGHTHS * whole)
+        return reading(listOf(chords), Math.floorDiv(EIGHTHS * whole * FLAT_EDGE[0], FLAT_EDGE[1].toLong()))
     }
 
     /** _read. */

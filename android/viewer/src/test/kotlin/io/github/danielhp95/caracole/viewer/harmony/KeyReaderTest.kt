@@ -42,16 +42,40 @@ class KeyReaderTest {
 
     @Test fun theScoreMarginAndDoubtAreWholeNumbers() {
         val blues = KeyReader.read(listOf(section("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7")))!!
-        assertEquals(Triple(31L, 16L, false), Triple(blues.score, blues.margin, blues.uncertain))
+        assertEquals(Triple(280L, 48L, false), Triple(blues.score, blues.margin, blues.uncertain))  // in eighths of a weight
         val vamp = KeyReader.read(listOf(section("C F C F C F")))!!
         assertEquals(Key(5, "ionian"), vamp.key)
-        assertEquals(Triple(16L, 1L, true), Triple(vamp.score, vamp.margin, vamp.uncertain))
+        assertEquals(Triple(228L, 12L, true), Triple(vamp.score, vamp.margin, vamp.uncertain))
     }
 
     @Test fun nothingToReadIsNull() {
         assertNull(KeyReader.read(emptyList()))
         assertNull(KeyReader.read(listOf(emptyList())))
-        assertTrue(KeyReader.read(listOf(section("Bdim")))!!.uncertain)
+        // A lone diminished chord: the key that holds it as its vii (C major) reads it, in doubt.
+        val alone = KeyReader.read(listOf(section("Bdim")))!!
+        assertEquals(Key(0, "ionian"), alone.key)
+        assertTrue(alone.uncertain)
+    }
+
+    @Test fun aMinorKeyByItsOwnCadences() {
+        for (names in listOf("Am F G Am F G Am F G", "Am G F G Am G F G", "Am Dm Em Am Am Dm Em Am",
+                             "F G Am F G Am", "F G Am F G Am F G Am", "G F Am G F Am", "Am C G Am Am C G Am")) {
+            val r = KeyReader.read(listOf(section(names)))!!
+            assertEquals(Key(9, "aeolian") to false, r.key to r.uncertain, names)
+        }
+        val loop = KeyReader.read(listOf(section("F G Am F G Am")))!!
+        assertEquals(28L, loop.margin)
+        assertEquals(Key(9, "aeolian"), Theory.estimateKey("F Am G F Am G Am G F Am".split(" ").map(::ch)))
+        assertEquals("A minor", MusicKeys.estimateKey("G F Am G F Am".split(" ")))
+    }
+
+    @Test fun aFlatReadingIsTheSameAtAnyWeightAChord() {
+        for (names in listOf("C F C F C F", "F G Am F G Am", "C G Am F C G Am F F G Em Am F G Em Am", "Bdim")) {
+            val one = KeyReader.readFlat(section(names, 1))!!
+            val thousand = KeyReader.readFlat(section(names, 1000))!!
+            assertEquals(Triple(one.key, one.second, one.uncertain), Triple(thousand.key, thousand.second, thousand.uncertain), names)
+            assertEquals(1000 * one.score to 1000 * one.margin, thousand.score to thousand.margin, names)
+        }
     }
 
     @Test fun liftsAndASectionsOwnKey() {
