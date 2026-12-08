@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from caracole.viewer.keyread import Lift, find_lifts, read_key, section_keys
-from caracole.viewer.theory import Key, parse_chord
+from caracole.viewer.theory import Key, parse_chord, scale
 
 CASES = [  # one section, a weight of 1 a chord -> (tonic, mode, blues)
     ("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7", (0, "ionian", True)),
@@ -167,9 +167,10 @@ def test_a_two_chord_sequence_a_tone_up_is_no_lift():
     # Satin Doll: ii-V chains a tone apart are a sequence, not the song lifted.
     whole = read_key([_section(f"{a} {b}") for a, b in zip(SATIN_DOLL[::2], SATIN_DOLL[1::2])])
     assert whole.lifts == () and whole.key.tonic in (0, 2) and whole.sections[0] is None
-    # Cut in 8 bars, no lift either and no shift carried on; the tonic is then in doubt, said so.
+    # Cut in 8 bars, no lift either and no shift carried on, and a key of C major's notes: the
+    # sections that start on ii no longer each count for the tonic (D Dorian, as the 16-bar cut).
     halves = read_key([_section(s) for s in SATIN_DOLL])
-    assert halves.lifts == () and halves.uncertain
+    assert halves.lifts == () and halves.key == Key(2, "dorian")
     assert find_lifts([_section("Dm7 G7 Dm7 G7 Em7 A7 Em7 A7")]) == ()
 
 
@@ -192,3 +193,86 @@ def test_a_runner_up_that_scores_more_leaves_a_margin_of_0_and_doubt():
     # The blues pass keeps A as the only candidate though E, a tonic it leaves out, scores more.
     r = read_key([_section("E7 A Gm Em D7")])
     assert r.second is not None and (r.margin, r.uncertain) == (0, True)
+
+
+# --- every song shape the reviews probed, in one table ----------------------------------------------
+
+POP_VERSE, POP_CHORUS = "C G Am F C G Am F", "F G Em Am F G Em Am"  # a chorus that starts on IV
+C_MAJOR_NOTES = frozenset({0, 2, 4, 5, 7, 9, 11})
+
+
+def _notes(key: Key) -> frozenset:
+    return frozenset(scale(key))
+
+
+SHAPES = [  # (id, sections as chord names, what the reading must be)
+    *[(f"case {names}", [names], {"key": Key(t, m), "blues": b}) for names, (t, m, b) in CASES],
+    ("blues in C", ["C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7"], {"key": Key(0, "ionian"), "blues": True}),
+    ("Dm7 G", ["Dm7 G Dm7 G"], {"key": Key(2, "dorian")}),
+    ("pop V CH V CH CH, chorus on IV", [POP_VERSE, POP_CHORUS, POP_VERSE, POP_CHORUS, POP_CHORUS],
+     {"key": Key(0, "ionian"), "certain": True}),
+    ("pop V CH V CH, chorus on IV", [POP_VERSE, POP_CHORUS, POP_VERSE, POP_CHORUS],
+     {"key": Key(0, "ionian"), "certain": True}),
+    *[(f"pop chorus {chorus}", [POP_VERSE, chorus, POP_VERSE, chorus],
+       {"key": Key(0, "ionian"), "sections": (None,) * 4})
+      for chorus in ("Am F C G", "Am G F G", "F C G Am", "F G C Am", "F G Am", "Dm G C Am")],
+    ("Eb bridge", ["C Am F G C Am F G", "Eb Cm Ab Bb Eb Cm Ab Bb Eb", "C Am F G C Am F G"],
+     {"key": Key(0, "ionian"), "sections": (None, Key(3, "ionian"), None)}),
+    ("last chorus a semitone up", ["C G Am F C G Am F Db Ab Bbm Gb Db Ab Bbm Gb"],
+     {"key": Key(0, "ionian"), "lifts": (Lift(0, 8, 1),)}),
+    ("chorus a tone up", [VERSE, CHORUS_UP], {"key": Key(0, "ionian"), "lifts": (Lift(1, 0, 2),)}),
+    ("V CHup V", [VERSE, CHORUS_UP, VERSE],
+     {"key": Key(0, "ionian"), "lifts": (Lift(1, 0, 2, until=2),), "sections": (None,) * 3}),
+    ("V CHup V CHup", [VERSE, CHORUS_UP, VERSE, CHORUS_UP],
+     {"key": Key(0, "ionian"), "lifts": (Lift(1, 0, 2, until=2), Lift(3, 0, 2)), "sections": (None,) * 4}),
+    ("two lifts", [VERSE, "Db Ab Bbm Gb Db Ab Bbm Gb", "D A Bm G D A Bm G"],
+     {"key": Key(0, "ionian"), "lifts": (Lift(1, 0, 1), Lift(2, 0, 1))}),
+    ("V CHup V bridge", [VERSE, CHORUS_UP, VERSE, "Eb Cm Ab Bb Eb Cm Ab Bb Eb"],
+     {"key": Key(0, "ionian"), "sections": (None, None, None, Key(3, "ionian"))}),
+    ("Satin Doll, 16 bars", [f"{a} {b}" for a, b in zip(SATIN_DOLL[::2], SATIN_DOLL[1::2])],
+     {"family": C_MAJOR_NOTES, "lifts": ()}),
+    ("Satin Doll, 8 bars", SATIN_DOLL, {"family_or_doubt": C_MAJOR_NOTES, "lifts": ()}),
+    ("diminished alone", ["Bdim Ddim Fdim"], {"certain": False}),
+    ("blues tonic outscored", ["E7 A Gm Em D7"], {"margin": 0, "certain": False}),
+]
+
+
+def shape_misses(sections: list[str], want: dict) -> list[str]:
+    """What the reading of ``sections`` gets wrong against ``want``: none when it is right."""
+    r = read_key([_section(s) for s in sections])
+    got = {"key": r.key, "blues": r.blues, "certain": not r.uncertain, "sections": r.sections,
+           "lifts": r.lifts, "margin": r.margin}
+    misses = [f"{k} {got[k]!r}, not {v!r}" for k, v in want.items() if k in got and got[k] != v]
+    if "family" in want and _notes(r.key) != want["family"]:
+        misses.append(f"key {r.key!r} out of the family")
+    if "family_or_doubt" in want and _notes(r.key) != want["family_or_doubt"] and not r.uncertain:
+        misses.append(f"key {r.key!r} out of the family, and certain")
+    return misses
+
+
+@pytest.mark.parametrize("sections, want", [s[1:] for s in SHAPES], ids=[s[0] for s in SHAPES])
+def test_every_shape_the_reviews_probed_reads_as_it_should(sections, want):
+    assert shape_misses(sections, want) == []
+
+
+# --- what a lift's end can't see -------------------------------------------------------------------
+
+
+def test_a_sheet_of_one_section_finds_no_lift_that_comes_back_down():
+    # A lift runs to its section's end and ends only at a section's start: in one section, the
+    # chorus a tone up and the verse back home after it are no one loop a tone up, so no lift.
+    one = _section(f"{VERSE} {CHORUS_UP} {VERSE}")
+    assert find_lifts([one]) == ()
+    assert find_lifts([_section(f"{VERSE} {CHORUS_UP}")]) == (Lift(0, 8, 2),)
+
+
+def test_a_lift_that_never_ends_adds_to_a_later_one():
+    # A semitone up and then a semitone more: the third section is read two down, by both.
+    r = read_key([_section(VERSE), _section("Db Ab Bbm Gb Db Ab Bbm Gb"), _section("D A Bm G D A Bm G")])
+    assert r.lifts == (Lift(1, 0, 1), Lift(2, 0, 1)) and all(x.until is None for x in r.lifts)
+
+
+def test_a_tonic_with_no_chord_but_diminished_ones_is_in_doubt():
+    r = read_key([_section("Bdim Ddim Fdim")])
+    assert (r.margin, r.uncertain) == (0, True)
+    assert read_key([[(parse_chord("Bdim"), 1)]]).uncertain

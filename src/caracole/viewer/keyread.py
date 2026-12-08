@@ -9,11 +9,16 @@ at least two of ``t``, ``t+5`` and ``t+7`` and chords rooted on those three hold
 quarters of the weight; the blues tonics are then the only candidates, else all twelve. Each
 candidate scores
 
-    2·R + 2·A + V + IV + Σ_s (W_s if s starts on t) + (W_s // 4 if s ends on t)
+    2·R + 2·A + V + IV + (W_first if the first section starts on t) + (W_last // 4 if the last ends on t)
 
 with R the weight of chords rooted ``t`` that aren't diminished, A of those that come right
 after a major chord a fifth above, V of major chords on ``t+7`` and IV of any chord on ``t+5``.
 The best is the highest score, then the song's first chord's root, then the lower pitch class.
+Only the song's first and last sections count for where it starts and ends: a bonus for every
+section that starts on ``t`` let a chorus played more often than the verse (one that starts on
+IV) carry the key away from the tonic its chords hold, and of the variants measured (each
+section, each distinct loop, start and end a quarter, the first and last chord alone, none) this
+is the one that reads every shape of test_viewer_keyread.py's ``SHAPES``.
 
 **The mode.** A blues is Ionian (its I7 and IV7 are home, not borrowed). Otherwise the modes
 whose third matches the thirds of the chords rooted on the tonic (all seven when none has one)
@@ -25,6 +30,9 @@ chords rooted on ``t``, ``t+5`` and ``t+7`` (three quarters at least, by the blu
 is the same song lifted, not a new key, so its chords are scored transposed back down, until a
 section plays what came before as it was first played (the lift's ``until``). A loop of fewer
 than ``LIFT_DISTINCT`` chords a step up is a sequence (a jazz standard's ii–V chain), no lift.
+A lifted run reaches its section's end and a lift ends only at a section's start, so a sheet
+of one section finds no lift that comes back down within it (no lift at all: the chords read as
+they are); and a lift that never ends adds to a later one, the later section read down by both.
 
 **A section's own key** (``section_keys``) only when its tonic holds the section whole: a
 section of at least ``LIFT_LEAST`` held chords, not lifted, read on its own as a certain key on
@@ -34,7 +42,8 @@ doesn't hold. Two borrowed chords are no modulation, nor is a chorus that starts
 of the song's own notes.
 
 **Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, never
-negative (0 when the blues pass kept a tonic the runner-up outscores), and a reading is
+negative (0 when the blues pass kept a tonic the runner-up outscores), and 0 too when no chord
+rooted on the tonic is other than diminished (nothing sounds the tonic as home); a reading is
 uncertain when ``10 * margin < score``. No float is compared anywhere here.
 """
 
@@ -131,12 +140,12 @@ def _score(t: int, sections: Sequence[Sequence[Weighted]]) -> int:
             elif chord.root == fourth:
                 score += w
             before = chord
-        if section:
-            weight = sum(w for _, w in section)
-            if section[0][0].root == t:
-                score += weight
-            if section[-1][0].root == t:
-                score += weight // 4
+    played = [section for section in sections if section]
+    if played:
+        if played[0][0][0].root == t:
+            score += sum(w for _, w in played[0])
+        if played[-1][-1][0].root == t:
+            score += sum(w for _, w in played[-1]) // 4
     return score
 
 
@@ -310,6 +319,8 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     if second is not None:
         runner = Key(second, "ionian" if _blues(second, chords, whole) else _mode(second, chords)[0])
     key = Key(best, mode)
+    rooted = any(c.root == best and not _diminished(c) for c, _ in chords)
+    margin = max(0, score - second_score) if rooted else 0
     # One section's own key is the song's: none to read again (and no reading reads itself).
     own = section_keys(sections, key, lifts) if len(secs) > 1 else (None,)
-    return KeyReading(key, blues, score, runner, max(0, score - second_score), 1000 * fit // whole, lifts, own)
+    return KeyReading(key, blues, score, runner, margin, 1000 * fit // whole, lifts, own)
