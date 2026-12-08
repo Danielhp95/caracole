@@ -49,7 +49,7 @@ NAMES = {"info.json": "info", "sheet.cho": "human", "sheet (auto).cho": "auto"}
 
 
 class FetchError(Exception):
-    """A GET that answered no file: its HTTP status ("404"), or why ("redirect")."""
+    """A GET that answered no file: its HTTP status ("404"), or why ("redirect", a refused connection, a timeout)."""
 
 
 class _Skip(Exception):
@@ -94,6 +94,10 @@ def serve_fetch(base: str) -> Fetch:
                 return answer.read()
         except urllib.error.HTTPError as error:
             raise FetchError(str(error.code)) from None
+        except urllib.error.URLError as error:  # refused, no route: one song's failure skips that song
+            raise FetchError(str(error.reason)) from None
+        except (TimeoutError, OSError) as error:  # no answer in TIMEOUT, or a connection hung up mid-answer
+            raise FetchError(str(error) or type(error).__name__) from None
 
     return fetch
 

@@ -162,6 +162,43 @@ def test_only_a_get_to_loopback_is_ever_sent():
     assert _Recording.methods == {"GET"}
 
 
+def test_a_get_that_cannot_reach_the_server_or_times_out_is_a_fetch_error(monkeypatch):
+    """One song's failure skips that song: library_songs skips on FetchError, so a refused connection (URLError), a
+    server that never answers (TimeoutError) and one that hangs up mid-answer (OSError) are each one."""
+    import socket
+
+    import helpers.harmony_survey as survey
+
+    closed = socket.socket()
+    closed.bind(("127.0.0.1", 0))
+    port = closed.getsockname()[1]
+    closed.close()  # nothing listens there: the connection is refused
+    with pytest.raises(FetchError):
+        serve_fetch(f"http://127.0.0.1:{port}")("/api/offline")
+
+    monkeypatch.setattr(survey, "TIMEOUT", 0.2)
+    silent = socket.socket()
+    silent.bind(("127.0.0.1", 0))
+    silent.listen(4)  # accepts and never answers
+    hangs_up = socket.socket()
+    hangs_up.bind(("127.0.0.1", 0))
+    hangs_up.listen(4)
+
+    def hang_up() -> None:
+        conn, _ = hangs_up.accept()
+        conn.recv(65536)
+        conn.close()  # read the request, answer nothing
+
+    threading.Thread(target=hang_up, daemon=True).start()
+    try:
+        for listening in (silent, hangs_up):
+            with pytest.raises(FetchError):
+                serve_fetch(f"http://127.0.0.1:{listening.getsockname()[1]}")("/api/offline")
+    finally:
+        silent.close()
+        hangs_up.close()
+
+
 # --- Task 2: the gold set, its targets and the report -----------------------------------------------------------
 
 BLUES = "{title: Blues}\n" + "".join(f"[{c}]la " for c in "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()) + "\n"
