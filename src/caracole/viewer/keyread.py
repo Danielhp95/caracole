@@ -1,0 +1,168 @@
+"""The one key reader: a song's tonic first, then its mode among the seven, a blues pass, and how
+sure the reading is, all in whole numbers so that the phone reads the same key to the byte.
+
+A song comes as its sections, each a list of ``(chord, weight)``: a weight of 1 a chord on a
+sheet, the milliseconds a chord sounds on an auto sheet. ``W`` is the song's whole weight.
+
+**The tonic.** A blues pass first: a tonic ``t`` is a blues tonic when dominant sevenths sit on
+at least two of ``t``, ``t+5`` and ``t+7`` and chords rooted on those three hold at least three
+quarters of the weight; the blues tonics are then the only candidates, else all twelve. Each
+candidate scores
+
+    2·R + 2·A + V + IV + Σ_s (W_s if s starts on t) + (W_s // 4 if s ends on t)
+
+with R the weight of chords rooted ``t`` that aren't diminished, A of those that come right
+after a major chord a fifth above, V of major chords on ``t+7`` and IV of any chord on ``t+5``.
+The best is the highest score, then the song's first chord's root, then the lower pitch class.
+
+**The mode.** A blues is Ionian (its I7 and IV7 are home, not borrowed). Otherwise the modes
+whose third matches the thirds of the chords rooted on the tonic (all seven when none has one)
+are tried, and the one that holds the most weight (``harmony._holds``) wins, then the earlier in
+``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``.
+
+**Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, and a
+reading is uncertain when ``10 * margin < score``. No float is compared anywhere here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from caracole.viewer import harmony
+from caracole.viewer.theory import Chord, Key
+
+Weighted = tuple[Chord, int]
+
+MODE_ORDER = ("ionian", "aeolian", "mixolydian", "dorian", "lydian", "phrygian", "locrian")
+BLUES_SHARE = (3, 4)  # a blues tonic's I, IV and V hold at least three quarters of the weight
+LIFT_STEPS = (1, 2)  # a lift is a semitone or a tone up
+LIFT_LEAST = 4  # held chords a lifted run, or a section with a key of its own, has at least
+
+_MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
+
+
+@dataclass(frozen=True)
+class Lift:
+    """A run lifted ``steps`` semitones from chord ``at`` (an index into section ``section``'s
+    chords as given) on."""
+
+    section: int
+    at: int
+    steps: int
+
+
+@dataclass(frozen=True)
+class KeyReading:
+    key: Key
+    blues: bool
+    score: int
+    second: Key | None
+    margin: int
+    fit: int
+    lifts: tuple[Lift, ...] = ()
+    sections: tuple[Key | None, ...] = ()
+
+    @property
+    def uncertain(self) -> bool:
+        return 10 * self.margin < self.score
+
+
+def _third(chord: Chord) -> str | None:
+    iv = chord.intervals
+    return "M" if 4 in iv else "m" if 3 in iv else None
+
+
+def _diminished(chord: Chord) -> bool:
+    iv = chord.intervals
+    return 3 in iv and 6 in iv and 7 not in iv
+
+
+def _dominant_seventh(chord: Chord) -> bool:
+    iv = chord.intervals
+    return 4 in iv and 10 in iv and 11 not in iv
+
+
+def _blues(t: int, chords: Sequence[Weighted], whole: int) -> bool:
+    degrees = {t, (t + 5) % 12, (t + 7) % 12}
+    sevenths = {c.root for c, _ in chords if c.root in degrees and _dominant_seventh(c)}
+    held = sum(w for c, w in chords if c.root in degrees)
+    return len(sevenths) >= 2 and BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
+
+
+def _score(t: int, sections: Sequence[Sequence[Weighted]]) -> int:
+    fifth, fourth = (t + 7) % 12, (t + 5) % 12
+    score = 0
+    before: Chord | None = None  # the chord played before, across a section's end too
+    for section in sections:
+        for chord, w in section:
+            if chord.root == t:
+                if not _diminished(chord):
+                    score += 2 * w
+                if before is not None and before.root == fifth and _third(before) == "M":
+                    score += 2 * w
+            elif chord.root == fifth and _third(chord) == "M":
+                score += w
+            elif chord.root == fourth:
+                score += w
+            before = chord
+        if section:
+            weight = sum(w for _, w in section)
+            if section[0][0].root == t:
+                score += weight
+            if section[-1][0].root == t:
+                score += weight // 4
+    return score
+
+
+def _mode(t: int, chords: Sequence[Weighted]) -> tuple[str, int]:
+    """The mode on ``t`` and the weight it holds."""
+    thirds = {_third(c) for c, _ in chords if c.root == t} - {None}
+    modes = [m for m in MODE_ORDER if not thirds or ("M" if m in _MAJOR_THIRD else "m") in thirds]
+    best: tuple[int, int, str] | None = None
+    for m in modes:
+        fit = sum(w for c, w in chords if harmony._holds(Key(t, m), c))
+        if best is None or (fit, -MODE_ORDER.index(m)) > best[:2]:
+            best = (fit, -MODE_ORDER.index(m), m)
+    assert best is not None
+    return best[2], best[0]
+
+
+def _tonics(sections: Sequence[Sequence[Weighted]]) -> tuple[int, int, int | None, int] | None:
+    """(tonic, its score, the runner-up, its score), or None for no weight."""
+    chords = [x for section in sections for x in section]
+    whole = sum(w for _, w in chords)
+    if not chords or whole <= 0:
+        return None
+    first = chords[0][0].root
+    blues = [t for t in range(12) if _blues(t, chords, whole)]
+    candidates = blues or list(range(12))
+    scores = {t: _score(t, sections) for t in range(12)}
+
+    def rank(t: int) -> tuple[int, bool, int]:
+        return scores[t], t == first, -t
+
+    best = max(candidates, key=rank)
+    others = [t for t in range(12) if t != best]
+    second = max(others, key=rank)
+    return best, scores[best], second, scores[second]
+
+
+def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
+    """The song's key, read from its sections; None when there is nothing to read."""
+    secs = [list(s) for s in sections]
+    found = _tonics(secs)
+    if found is None:
+        return None
+    best, score, second, second_score = found
+    chords = [x for s in secs for x in s]
+    whole = sum(w for _, w in chords)
+    blues = _blues(best, chords, whole)
+    if blues:
+        mode, fit = "ionian", sum(w for c, w in chords if harmony._holds(Key(best, "ionian"), c))
+    else:
+        mode, fit = _mode(best, chords)
+    runner: Key | None = None
+    if second is not None:
+        runner = Key(second, "ionian" if _blues(second, chords, whole) else _mode(second, chords)[0])
+    return KeyReading(Key(best, mode), blues, score, runner, score - second_score, 1000 * fit // whole)
