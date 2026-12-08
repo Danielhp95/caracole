@@ -339,6 +339,12 @@ def test_a_blues_is_read_on_its_own_tonic():
     assert estimate_key([parse_chord(n) for n in "Dm7 G Dm7 G".split()]) == Key(2, "dorian")
 
 
+@pytest.mark.parametrize("times", [2, 4, 8])
+@pytest.mark.parametrize(("loop", "tonic"), [("Am G F G", 9), ("Em D C D", 4)])
+def test_a_minor_loop_played_over_is_read_on_its_tonic_not_its_flat_seventh(loop, tonic, times):
+    assert estimate_key([parse_chord(n) for n in loop.split() * times]) == Key(tonic, "aeolian")
+
+
 # --- changing mode ----------------------------------------------------------------------------
 
 C_MINOR, C_MAJOR = Key(0, "aeolian"), Key(0, "ionian")

@@ -46,7 +46,10 @@ are one section, but where they start and end counts for at most ``FLAT_EDGE`` (
 weight, as the first and last of two sections would: the whole song's weight on where it starts
 read "F C G C F C G C C G Am F C G F C" in F. Half, measured on the survey's stated keys against
 a quarter, an eighth, the whole, none and the first repeated loop, reads the most tonics right
-and still reads a lone "Am F C G" in A minor.
+and still reads a lone "Am F C G" in A minor. Chords that are one loop played over whole (their
+held chords one cycle repeated) are the exception: there the start counts its whole weight, as in
+a song of one section, for half let a minor loop that plays its bVII twice and ends on it ("Am G
+F G", All Along the Watchtower's) read on the bVII once played twice or more.
 
 **Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, never
 negative (0 when the blues pass kept a tonic the runner-up outscores), and 0 too when no chord
@@ -322,8 +325,13 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
 def read_flat(chords: Sequence[Weighted]) -> KeyReading | None:
     """The key of chords given with no sections (a sheet's played chords, an auto sheet's heard
     ones), read as one section whose start and end count for at most ``FLAT_EDGE`` of its weight,
-    as the first and last of two sections would (the module's notes)."""
+    as the first and last of two sections would (the module's notes); chords that are one loop
+    played over whole, at least twice, count where they start at their whole weight, as one
+    section does."""
     whole = sum(w for _, w in chords)
+    tokens = [token for token, _ in _held(chords)]
+    if len(tokens) > 1 and harmony._period(tokens) < len(tokens):  # type: ignore[arg-type]
+        return _read([list(chords)], whole)
     return _read([list(chords)], whole * FLAT_EDGE[0] // FLAT_EDGE[1])
 
 

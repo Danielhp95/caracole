@@ -255,6 +255,13 @@ def test_one_reader_for_tabs_and_audio():
     assert estimate_key([("Am", 1.0), ("C", 20.0), ("G", 4.0), ("F", 4.0), ("C", 20.0)]) == "C"
 
 
+@pytest.mark.parametrize("times", [2, 4, 8])
+@pytest.mark.parametrize(("loop", "key"), [("Am G F G", "A minor"), ("Em D C D", "E minor"), ("Bm A G A", "B minor")])
+def test_a_minor_loop_played_over_reads_its_tonic_not_its_flat_seventh(loop, key, times):
+    # The bVII is played twice a loop and ends it, the loop's start is the tonic: All Along the Watchtower.
+    assert estimate_key(loop.split() * times) == key
+
+
 def test_a_chord_name_is_parsed_once_and_its_answer_cannot_be_changed():
     assert _chord("C7") is _chord("C7")  # cached: a sheet repeats a handful of chords
     assert isinstance(_chord("C7")[3], tuple)  # shared by every caller, so never a list
