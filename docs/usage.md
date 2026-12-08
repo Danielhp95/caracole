@@ -4202,9 +4202,24 @@ caracole gives each song with a sheet a musical key, from the first of these tha
 
 1. **The tab**: the key Ultimate Guitar gives the kept version, or one the sheet states before its
    first chords, such as `{key: Am}`, `Key: G`, `Key of Bb` or LaCuerda's `Tono: La menor`.
-2. **The chords** of the human sheet: the key whose notes they fit best. Chords that fit no key
-   give none.
-3. **The audio**, for a sheet auto-chords wrote: the key of the chords the model heard.
+2. **The chords** of the human sheet, read as described below. Chords that fit no key give none.
+3. **The audio**, for a sheet auto-chords wrote: the key of the chords the model heard, each chord
+   counted for as long as it sounds.
+
+caracole reads a key from chords in two steps. First it finds the tonic: the chord the song keeps
+coming home to, the one it starts on, and the one its major chord a fifth above leads to. Then it
+picks the mode that holds the most chords on that tonic: major, minor, Mixolydian (G F C G),
+Dorian (Dm7 G), Lydian (C D) and the rest. The viewer and the Harmony panel name that mode. The
+song's key in `info.json` says only major or minor: Mixolydian and Lydian count as major, the
+other modes as minor. Two more rules apply:
+
+- **A blues** is read on its own tonic. With dominant sevenths on two of I, IV and V, and those
+  three chords holding most of the song, a 12-bar blues in C is in C, not F.
+- **A last chorus lifted** a semitone or a tone up is the same song, not a new key. Its chords
+  are read in the key it was lifted to, with the same numerals as before.
+
+A section played wholly in another key (a bridge in E♭ in a song in C) is read in that key.
+When the two likeliest tonics score close together, caracole marks the key as uncertain.
 
 It is the key of the shapes you play, before any `[transpose]`. With a capo, the song sounds
 higher.

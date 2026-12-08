@@ -334,6 +334,11 @@ def test_no_chords_no_key():
     assert estimate_key([]) is None
 
 
+def test_a_blues_is_read_on_its_own_tonic():
+    assert estimate_key([parse_chord(n) for n in "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()]) == Key(0, "ionian")
+    assert estimate_key([parse_chord(n) for n in "Dm7 G Dm7 G".split()]) == Key(2, "dorian")
+
+
 # --- changing mode ----------------------------------------------------------------------------
 
 C_MINOR, C_MAJOR = Key(0, "aeolian"), Key(0, "ionian")
@@ -519,7 +524,7 @@ HOTEL = ("Am", "E7", "G", "D", "F", "C", "Dm", "E", "Am", "E7", "G", "D", "F", "
         ("A", 2, (), "A", "B"),  # no chords to tell: major
         ("A", 0, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "A", "A"),  # C major's notes, but it plays A: major
         ("A", 2, ("A7", "E", "Em", "C", "Am", "E7", "Em", "C"), "A", "B"),  # an A7 is A major's tonic too
-        ("B", 2, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "B", "Db"),  # named by the sound: A is the shapes' tonic
+        ("B", 2, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "A", "B"),  # named by the sound: A is the shapes' tonic
         ("A dorian", 0, HOTEL, "A dorian", "A dorian"),
     ],
 )

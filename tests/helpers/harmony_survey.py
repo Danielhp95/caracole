@@ -10,7 +10,9 @@ in ``nix develop``. It reads, and writes nothing but the report it is asked for 
 - ``GET /api/peer/unit?id=<unit>`` for a song with an auto sheet: its auto version's ``raw`` gives what was heard
   (``raw["heard"]``, autochords/sheet.py ``heard_record``), None where the sheet kept none.
 
-It then scores a key reader (``READERS``, ``--reader``) against three gold sets, each apart (``score_keys``):
+It then scores a key reader (``READERS``, ``--reader``: "theory" and "keys" the two modules' ``estimate_key``, which
+read through ``viewer.keyread`` since it replaced both, over the sheet's chords at once; "read" ``keyread.read_key``
+over its sections, as progressions.py reads them) against three gold sets, each apart (``score_keys``):
 the keys tabs state (a song whose ``key_source`` is "tab", against its human sheet's chords), the songs with both a
 human and an auto sheet (one sheet's reading against the other's), and the owner's own list, a TOML file outside the
 library and the repository (``$XDG_CONFIG_HOME/caracole/harmony-gold.toml``, ``read_gold``; none is fine), and says
@@ -321,7 +323,16 @@ def _keys(cho: str) -> Key | None:
     return parse_key(estimate_key(_played_names(cho)))
 
 
-READERS: dict[str, Callable[[str], Key | None]] = {"theory": _theory, "keys": _keys}
+def _read(cho: str) -> Key | None:
+    from caracole.viewer.keyread import read_key
+
+    reading = read_key([[(c, 1) for c in chords] for _, chords in sheet_sections(cho)])
+    return reading.key if reading is not None else None
+
+
+# "theory" and "keys" read through keyread since it replaced both estimators (flat, as their callers read a
+# sheet); "read" reads the sheet's sections as progressions.py does.
+READERS: dict[str, Callable[[str], Key | None]] = {"theory": _theory, "keys": _keys, "read": _read}
 
 
 def _major(key: Key) -> bool:

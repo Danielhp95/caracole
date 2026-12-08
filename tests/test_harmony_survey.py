@@ -170,6 +170,7 @@ AXIS_C = "{title: Axis}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d [C]e\n"
 SONGS = [
     SurveySong("blues/in-c", "C", "tab", "ug", BLUES, None, None),
     SurveySong("pop/in-g", "G", "tab", "ug", POP_G, None, None),
+    SurveySong("pop/on-vi", "C", "tab", "ug", "{title: Six}\n[Am]a [F]b [C]c [G]d\n", None, None),
     SurveySong("pair/axis", "C", "chords", "ug", AXIS_C, AXIS_C.replace("{title: Axis}", "{title: Axis}\n{comment: auto}"),
                None),
     SurveySong("auto/only", "C", "audio", None, None, AXIS_C, None),
@@ -195,17 +196,24 @@ def test_the_gold_file_reads_each_song_and_refuses_what_it_cannot_read():
 
 def test_stated_keys_human_and_auto_pairs_and_the_owners_list_are_scored_apart():
     report = score_keys(SONGS, GOLD, "theory")
-    assert report["stated"]["n"] == 2 and report["stated"]["tonic"] == 500  # the blues read as F: a miss
-    assert report["stated"]["misses"] == ["blues/in-c"]
+    # the blues read as C; a tab's C over a loop that starts on Am read as A minor: a miss
+    assert report["stated"]["n"] == 3 and report["stated"]["tonic"] == 666
+    assert report["stated"]["misses"] == ["pop/on-vi"]
     assert report["pairs"]["n"] == 1 and report["pairs"]["key"] == 1000
     assert report["owner"] == {"n": 1, "tonic": 1000, "major_minor": 1000, "key": 1000, "misses": []}
 
 
 def test_the_keys_reader_reads_the_same_sheets_through_keys_py():
     report = score_keys(SONGS, GOLD, "keys")
-    assert report["stated"]["n"] == 2 and report["owner"]["n"] == 1
-    assert set(READERS) == {"theory", "keys"}
+    assert report["stated"]["n"] == 3 and report["owner"]["n"] == 1
+    assert set(READERS) == {"theory", "keys", "read"}
     assert READERS["keys"](POP_G) == Key(7, "ionian") and READERS["theory"]("{title: none}\nwords\n") is None
+
+
+def test_the_read_reader_reads_the_sheets_sections_through_keyread():
+    blues = "{title: B}\n{comment: Verse}\n[C7]a [F7]b [C7]c [C7]d\n[F7]a [F7]b [C7]c [C7]d\n[G7]a [F7]b [C7]c [G7]d\n"
+    assert READERS["read"](blues) == Key(0, "ionian") and READERS["read"](POP_G) == Key(7, "ionian")
+    assert READERS["read"]("{title: none}\nwords\n") is None
 
 
 def test_nothing_to_score_is_no_number():
@@ -224,10 +232,10 @@ def test_the_report_names_each_target_met_or_not(capsys, monkeypatch, tmp_path):
     assert main(["--reader", "theory", "--serve", "fake", "--json", str(out)]) == 0
     printed = capsys.readouterr().out
     assert asked == ["fake"]
-    assert "tonic 500‰ (target 900‰): below" in printed
+    assert "tonic 666‰ (target 900‰): below" in printed
     assert "x/info.json: 404" in printed
     written = json.loads(out.read_text())
-    assert written["reader"] == "theory" and written["stated"]["tonic"] == 500 and written["owner"]["n"] == 0
+    assert written["reader"] == "theory" and written["stated"]["tonic"] == 666 and written["owner"]["n"] == 0
     assert written["targets"] == TARGETS == {"tonic": 900, "key": 800, "major_minor": 900, "colour_precision": 800}
 
 

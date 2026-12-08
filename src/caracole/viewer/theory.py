@@ -414,53 +414,12 @@ def scale(key: Key) -> frozenset[int]:
 
 
 def estimate_key(chords: list[Chord]) -> Key | None:
-    """The major or minor key the chords (in the order the sheet plays them) are most likely in.
+    """The key the chords (in the order the sheet plays them) are in, any of the seven modes, as
+    ``keyread.read_key`` reads them: one section, a weight of 1 a chord. None without chords."""
+    from caracole.viewer.keyread import read_key  # keyread imports harmony, which imports this module
 
-    Each chord whose notes are all in a key counts for it (in a minor key, a dominant or
-    leading-note chord may raise the seventh: E7 in A minor), and one with only its root in
-    the key counts a little. The tonic chord counts again, and more when the song starts or
-    ends on it; a major chord on the fifth, a little. Between relative
-    keys (G major and E minor share every note) that decides. None without chords.
-    """
-    if not chords:
-        return None
-    best: tuple[float, Key] | None = None
-    for mode in ("ionian", "aeolian"):
-        for tonic in range(12):
-            key = Key(tonic, mode)
-            score = _key_score(chords, key)
-            if best is None or score > best[0]:
-                best = (score, key)
-    return best[1] if best else None
-
-
-def _key_score(chords: list[Chord], key: Key) -> float:
-    notes = scale(key)
-    third = 3 if key.mode == "aeolian" else 4
-    dominant = (key.tonic + 7) % 12
-    leading = (key.tonic + 11) % 12
-
-    def is_tonic(chord: Chord) -> bool:
-        return chord.root == key.tonic and third in chord.intervals
-
-    score = 0.0
-    for chord in chords:
-        allowed = notes
-        if key.mode == "aeolian" and chord.root in (dominant, leading):
-            allowed = notes | {leading}
-        if chord.pitch_classes <= allowed:
-            score += 1
-        elif chord.root in notes:
-            score += 0.25
-        if is_tonic(chord):
-            score += 0.5
-        if chord.root == dominant and 4 in chord.intervals:
-            score += 0.25
-    if is_tonic(chords[0]):
-        score += 1.25
-    if is_tonic(chords[-1]):  # tabs often end on an outro or a fade, so no more than the start
-        score += 1.25
-    return score
+    reading = read_key([[(chord, 1) for chord in chords]])
+    return reading.key if reading is not None else None
 
 
 @functools.lru_cache(maxsize=4096)

@@ -563,7 +563,8 @@ def test_render_real_draws_the_chords_and_key_of_a_version(tmp_path):
     pdf = tmp_path / "sheet.pdf"
     render_pdf(cho, pdf, chordpro_bin=CHORDPRO)
     text = pdf_text(pdf)
-    assert "Bm7" in text and "G" in text and "A · Key D" in text
+    # its "E" over C#m7 A is E's relative minor, C# minor (keys.py's letter alone), and so Bm a tone down
+    assert "Bm7" in text and "G" in text and "A · Key Bm" in text
     assert "C#m7" not in text
 
 

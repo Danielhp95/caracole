@@ -2453,7 +2453,7 @@ def test_the_auto_viewer_beside_a_human_sheet_offers_no_export(conn, cfg):
     assert 'id="export"' in viewer_of(cfg, song, "sheet (auto).html")
     assert export_viewer(conn, song) == "sheet (auto).html"
     path, run = export(conn, cfg, song, "t=2")
-    assert path.name == "sheet (A Major, capo 0).pdf" and "[D]" in run.printed[-1].decode("utf-8")
+    assert path.name == "sheet (D Major, capo 0).pdf" and "[D]" in run.printed[-1].decode("utf-8")  # C G: in C
 
     set_coverage(conn, human_sheet(conn, cfg, song), 0.3)
     render(conn, cfg)

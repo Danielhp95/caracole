@@ -229,7 +229,7 @@ def test_auto_sheet_kept_with_its_version_and_the_song_becomes_found(conn, cfg, 
     assert v.url == "file://" + s.audio_path
     new = {member: v.raw.pop(member) for member in NEW_MEMBERS if member in v.raw}
     assert v.raw == {"audio": s.audio_path, "model": "btc_large_voca", "lyrics": "plain", "columns": "display",
-                     "tempo": 120, "key": "G", "lyrics_key": "109883467b713436"}  # sha256("Walking down\nSinging on")[:16]
+                     "tempo": 120, "key": "C", "lyrics_key": "109883467b713436"}  # sha256("Walking down\nSinging on")[:16]
     assert set(new) == {"heard", "made_on", "made_by", "audio_name", "audio_sha16"}  # a fake recognizer names none
     assert v.fetched_at == "2026-10-18T04:05:00Z"
 

@@ -190,7 +190,8 @@ CREDIT_URL = "https://github.com/tombatossals/chords-db"
 # Where a key came from (``keys.SongKey.source``), in words for the page: keys.SOURCES, copied, since
 # importing keys.py would bring db.py, songs.py and the rest into BUILD_FILES (test_viewer.py checks
 # that the two agree).
-_SOURCES = {"tab": "from the tab", "chords": "guessed from the chords", "audio": "from the audio"}
+GUESSED = "guessed from the chords"  # where a key the chords gave came from, in words
+_SOURCES = {"tab": "from the tab", "chords": GUESSED, "audio": "from the audio"}
 # Those whose key is the key of the chords as the sheet writes them, the shapes played (keys.py): estimated from
 # them, or heard in the chords an auto sheet writes. Never one that may name the sound, as a tab's own word may.
 _OF_THE_SHAPES = frozenset({"chords", "audio"})
@@ -629,7 +630,7 @@ def _song_key(sheet: Sheet, chords: list[Chord | None], key: str | None,
     if (found := named_key(sheet.key, capo, played)) is not None:
         return shapes_key(found, capo, played), "from the sheet"
     found = estimate_key(played)
-    return found, "guessed from the chords" if found else None
+    return found, GUESSED if found else None
 
 
 def _origin(source: str | None) -> str:
