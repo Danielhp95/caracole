@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from caracole.viewer.keyread import read_key
+from caracole.viewer.keyread import Lift, find_lifts, read_key
 from caracole.viewer.theory import Key, parse_chord
 
 CASES = [  # one section, a weight of 1 a chord -> (tonic, mode, blues)
@@ -54,3 +54,38 @@ def test_nothing_to_read_is_none():  # Review Focus 1
     alone = read_key([[(parse_chord("Bdim"), 1)]])
     assert (alone.key, alone.fit, alone.lifts, alone.blues) == (Key(11, "locrian"), 1000, (), False)
     assert read_key([[(parse_chord("Bdim"), 0)]]) is None  # no weight: nothing sounds
+
+
+# --- lifts ---------------------------------------------------------------------------------------
+
+
+def test_a_last_chorus_a_semitone_up_is_a_lift_not_a_new_key():
+    names = "C G Am F C G Am F Db Ab Bbm Gb Db Ab Bbm Gb".split()
+    r = read_key([[(parse_chord(n), 1) for n in names]])
+    assert r.lifts == (Lift(0, 8, 1),) and r.key == Key(0, "ionian")
+
+
+def test_a_lift_of_a_whole_section_and_a_tone():
+    verse, chorus = "C G Am F C G Am F".split(), "D A Bm G D A Bm G".split()
+    assert find_lifts([[(parse_chord(n), 1) for n in verse],
+                       [(parse_chord(n), 1) for n in chorus]]) == (Lift(1, 0, 2),)
+
+
+def test_a_bridge_on_other_chords_is_no_lift():
+    assert find_lifts([_section("C G Am F C G Am F Dm Em F G")]) == ()
+
+
+def test_a_lift_is_found_where_the_held_chord_starts_and_lifts_add_up():
+    # A chord held over two lines is one chord: the lift's ``at`` is the first of them, as given.
+    held = _section("C G Am F C G Am F Db Db Ab Bbm Gb")
+    assert find_lifts([held]) == (Lift(0, 8, 1),)
+    # Two lifts, a semitone each: the second is found on the first's chords read back.
+    twice = [_section("C G Am F C G Am F"), _section("Db Ab Bbm Gb Db Ab Bbm Gb"),
+             _section("D A Bm G D A Bm G")]
+    r = read_key(twice)
+    assert r.lifts == (Lift(1, 0, 1), Lift(2, 0, 1)) and r.key == Key(0, "ionian")
+
+
+@pytest.mark.parametrize("names, want", CASES)
+def test_none_of_the_plain_cases_is_lifted(names, want):
+    assert read_key([_section(names)]).lifts == ()

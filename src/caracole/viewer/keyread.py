@@ -20,6 +20,9 @@ whose third matches the thirds of the chords rooted on the tonic (all seven when
 are tried, and the one that holds the most weight (``harmony._holds``) wins, then the earlier in
 ``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``.
 
+**Lifts** are found before any of that (``find_lifts``): a last chorus a semitone or a tone up
+is the same song lifted, not a new key, so its chords are scored transposed back down.
+
 **Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, and a
 reading is uncertain when ``10 * margin < score``. No float is compared anywhere here.
 """
@@ -27,7 +30,7 @@ reading is uncertain when ``10 * margin < score``. No float is compared anywhere
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from caracole.viewer import harmony
 from caracole.viewer.theory import Chord, Key
@@ -148,9 +151,84 @@ def _tonics(sections: Sequence[Sequence[Weighted]]) -> tuple[int, int, int | Non
     return best, scores[best], second, scores[second]
 
 
+# --- lifts ---------------------------------------------------------------------------------------
+
+Token = tuple[int, str | None]  # a chord's root and its third
+
+
+def _held(section: Sequence[Weighted]) -> list[tuple[Token, int]]:
+    """The section's tokens, a chord held over several lines once, each with the index of its
+    first chord as given."""
+    held: list[tuple[Token, int]] = []
+    for i, (chord, _) in enumerate(section):
+        token = (chord.root, _third(chord))
+        if not held or held[-1][0] != token:
+            held.append((token, i))
+    return held
+
+
+def _down(token: Token, steps: int) -> Token:
+    return (token[0] - steps) % 12, token[1]
+
+
+def _cycle(tokens: Sequence[Token]) -> tuple[Token, ...]:
+    """The tokens folded to their shortest whole period (the whole run when none repeats)."""
+    return tuple(tokens[: harmony._period(tokens)])  # type: ignore[arg-type]
+
+
+def _rotation(a: tuple[Token, ...], b: tuple[Token, ...]) -> bool:
+    return len(a) == len(b) and any(a[i:] + a[:i] == b for i in range(len(a)))
+
+
+def find_lifts(sections: Sequence[Sequence[Weighted]]) -> tuple[Lift, ...]:
+    """The runs lifted a semitone or a tone (``LIFT_STEPS``, tried in that order): from a start
+    ``p`` of a section (never the song's first chord), the rest of the section, at least
+    ``LIFT_LEAST`` held chords, folded to its cycle, which shifted down is a rotation of an earlier
+    section's folded cycle or of the cycle the section played before ``p``. A lift holds to the
+    song's end, and the scan goes on with its chords read back down, so a second lift adds to it."""
+    lifts: list[Lift] = []
+    earlier: list[tuple[Token, ...]] = []  # each section's folded cycle, read back
+    shift = 0
+    for s, section in enumerate(sections):
+        held = _held(section)
+        tokens = [_down(token, shift) for token, _ in held]
+        for p in range(0 if s else 1, len(tokens) - LIFT_LEAST + 1):
+            cycle = _cycle(tokens[p:])
+            pool = [*earlier, _cycle(tokens[:p])] if p else earlier
+            for d in LIFT_STEPS:
+                lowered = tuple(_down(token, d) for token in cycle)
+                if any(_rotation(lowered, c) for c in pool):
+                    lifts.append(Lift(s, held[p][1], d))
+                    shift += d
+                    tokens[p:] = [_down(token, d) for token in tokens[p:]]
+                    break
+        if tokens:
+            earlier.append(_cycle(tokens))
+    return tuple(lifts)
+
+
+def _lowered(sections: Sequence[Sequence[Weighted]], lifts: Sequence[Lift]) -> list[list[Weighted]]:
+    """The sections with each lifted chord transposed down by the steps of the lifts before it."""
+    at = {(lift.section, lift.at): lift.steps for lift in lifts}
+    shift = 0
+    out: list[list[Weighted]] = []
+    for s, section in enumerate(sections):
+        row: list[Weighted] = []
+        for i, (chord, w) in enumerate(section):
+            shift += at.get((s, i), 0)
+            if shift:
+                bass = None if chord.bass is None else (chord.bass - shift) % 12
+                chord = replace(chord, root=(chord.root - shift) % 12, bass=bass)
+            row.append((chord, w))
+        out.append(row)
+    return out
+
+
 def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
-    """The song's key, read from its sections; None when there is nothing to read."""
-    secs = [list(s) for s in sections]
+    """The song's key, read from its sections with their lifts read back down; None when there is
+    nothing to read."""
+    lifts = find_lifts(sections)
+    secs = _lowered(sections, lifts)
     found = _tonics(secs)
     if found is None:
         return None
@@ -165,4 +243,5 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     runner: Key | None = None
     if second is not None:
         runner = Key(second, "ionian" if _blues(second, chords, whole) else _mode(second, chords)[0])
-    return KeyReading(Key(best, mode), blues, score, runner, score - second_score, 1000 * fit // whole)
+    return KeyReading(Key(best, mode), blues, score, runner, score - second_score, 1000 * fit // whole,
+                      lifts)
