@@ -171,3 +171,24 @@ def test_a_two_chord_sequence_a_tone_up_is_no_lift():
     halves = read_key([_section(s) for s in SATIN_DOLL])
     assert halves.lifts == () and halves.uncertain
     assert find_lifts([_section("Dm7 G7 Dm7 G7 Em7 A7 Em7 A7")]) == ()
+
+
+# --- a chorus on the song's own notes has not modulated -------------------------------------------
+
+
+@pytest.mark.parametrize("chorus", ["Am F C G", "Am G F G", "F C G Am", "F G C Am", "F G Am",
+                                    "Dm G C Am"])
+def test_a_chorus_the_songs_key_holds_has_no_key_of_its_own(chorus):
+    # Starting on vi, IV or ii reads a relative mode on the same seven notes: nothing modulated.
+    verse = _section("C G Am F C G Am F")
+    r = read_key([verse, _section(chorus), verse, _section(chorus)])
+    assert r.key == Key(0, "ionian") and r.sections == (None, None, None, None)
+
+
+# --- the margin is never negative ------------------------------------------------------------------
+
+
+def test_a_runner_up_that_scores_more_leaves_a_margin_of_0_and_doubt():
+    # The blues pass keeps A as the only candidate though E, a tonic it leaves out, scores more.
+    r = read_key([_section("E7 A Gm Em D7")])
+    assert r.second is not None and (r.margin, r.uncertain) == (0, True)

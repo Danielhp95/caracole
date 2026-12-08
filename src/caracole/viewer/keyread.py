@@ -29,10 +29,13 @@ than ``LIFT_DISTINCT`` chords a step up is a sequence (a jazz standard's ii–V 
 **A section's own key** (``section_keys``) only when its tonic holds the section whole: a
 section of at least ``LIFT_LEAST`` held chords, not lifted, read on its own as a certain key on
 another tonic that it starts or ends on, scoring more than the song's tonic does on it by at
-least a tenth of that. Two borrowed chords are no modulation.
+least a tenth of that, and with at least ``OWN_SHARE`` of its weight on chords the song's key
+doesn't hold. Two borrowed chords are no modulation, nor is a chorus that starts on vi, IV or ii
+of the song's own notes.
 
-**Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, and a
-reading is uncertain when ``10 * margin < score``. No float is compared anywhere here.
+**Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, never
+negative (0 when the blues pass kept a tonic the runner-up outscores), and a reading is
+uncertain when ``10 * margin < score``. No float is compared anywhere here.
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ BLUES_SHARE = (3, 4)  # a blues tonic's I, IV and V hold at least three quarters
 LIFT_STEPS = (1, 2)  # a lift is a semitone or a tone up
 LIFT_LEAST = 4  # held chords a lifted run, or a section with a key of its own, has at least
 LIFT_DISTINCT = 3  # different chords a lifted run's loop has at least: two a step up are a sequence
+OWN_SHARE = (1, 4)  # a section's own key: at least a quarter of its weight outside the song's key
 
 _MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
 
@@ -276,6 +280,10 @@ def _own_key(section: Sequence[Weighted], song: Key) -> Key | None:
         return None
     if own.key.tonic not in (section[0][0].root, section[-1][0].root):
         return None
+    weight = sum(w for _, w in section)
+    outside = sum(w for c, w in section if not harmony._holds(song, c))
+    if OWN_SHARE[1] * outside < OWN_SHARE[0] * weight:
+        return None  # the song's own notes: a relative mode, nothing modulated
     theirs = _score(song.tonic, [section])
     if own.score <= theirs or 10 * (own.score - theirs) < theirs:
         return None
@@ -304,4 +312,4 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     key = Key(best, mode)
     # One section's own key is the song's: none to read again (and no reading reads itself).
     own = section_keys(sections, key, lifts) if len(secs) > 1 else (None,)
-    return KeyReading(key, blues, score, runner, score - second_score, 1000 * fit // whole, lifts, own)
+    return KeyReading(key, blues, score, runner, max(0, score - second_score), 1000 * fit // whole, lifts, own)
