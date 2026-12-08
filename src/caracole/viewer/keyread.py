@@ -21,7 +21,9 @@ are tried, and the one that holds the most weight (``harmony._holds``) wins, the
 ``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``.
 
 **Lifts** are found before any of that (``find_lifts``): a last chorus a semitone or a tone up
-is the same song lifted, not a new key, so its chords are scored transposed back down.
+is the same song lifted, not a new key, so its chords are scored transposed back down, until a
+section plays what came before as it was first played (the lift's ``until``). A loop of fewer
+than ``LIFT_DISTINCT`` chords a step up is a sequence (a jazz standard's ii–V chain), no lift.
 
 **A section's own key** (``section_keys``) only when its tonic holds the section whole: a
 section of at least ``LIFT_LEAST`` held chords, not lifted, read on its own as a certain key on
@@ -46,6 +48,7 @@ MODE_ORDER = ("ionian", "aeolian", "mixolydian", "dorian", "lydian", "phrygian",
 BLUES_SHARE = (3, 4)  # a blues tonic's I, IV and V hold at least three quarters of the weight
 LIFT_STEPS = (1, 2)  # a lift is a semitone or a tone up
 LIFT_LEAST = 4  # held chords a lifted run, or a section with a key of its own, has at least
+LIFT_DISTINCT = 3  # different chords a lifted run's loop has at least: two a step up are a sequence
 
 _MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
 
@@ -53,11 +56,13 @@ _MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
 @dataclass(frozen=True)
 class Lift:
     """A run lifted ``steps`` semitones from chord ``at`` (an index into section ``section``'s
-    chords as given) on."""
+    chords as given) on, to the start of section ``until``, where the music comes back down, or
+    to the song's end (None)."""
 
     section: int
     at: int
     steps: int
+    until: int | None = None
 
 
 @dataclass(frozen=True)
@@ -189,16 +194,24 @@ def find_lifts(sections: Sequence[Sequence[Weighted]]) -> tuple[Lift, ...]:
     """The runs lifted a semitone or a tone (``LIFT_STEPS``, tried in that order): from a start
     ``p`` of a section (never the song's first chord), the rest of the section, at least
     ``LIFT_LEAST`` held chords, folded to its cycle, which shifted down is a rotation of an earlier
-    section's folded cycle or of the cycle the section played before ``p``. A lift holds to the
-    song's end, and the scan goes on with its chords read back down, so a second lift adds to it."""
+    section's folded cycle or of the cycle the section played before ``p``, and has at least
+    ``LIFT_DISTINCT`` different chords. The scan goes on with its chords read back down, so a
+    second lift adds to it; every lift running ends (``until``) at a section whose folded cycle,
+    as played, is a rotation of an earlier one's read back down: the music came home."""
     lifts: list[Lift] = []
     earlier: list[tuple[Token, ...]] = []  # each section's folded cycle, read back
     shift = 0
     for s, section in enumerate(sections):
         held = _held(section)
-        tokens = [_down(token, shift) for token, _ in held]
+        tokens = [token for token, _ in held]
+        if shift and tokens and any(_rotation(_cycle(tokens), c) for c in earlier):
+            lifts = [replace(x, until=s) if x.until is None else x for x in lifts]
+            shift = 0
+        tokens = [_down(token, shift) for token in tokens]
         for p in range(0 if s else 1, len(tokens) - LIFT_LEAST + 1):
             cycle = _cycle(tokens[p:])
+            if len(set(cycle)) < LIFT_DISTINCT:
+                continue
             pool = [*earlier, _cycle(tokens[:p])] if p else earlier
             for d in LIFT_STEPS:
                 lowered = tuple(_down(token, d) for token in cycle)
@@ -213,8 +226,12 @@ def find_lifts(sections: Sequence[Sequence[Weighted]]) -> tuple[Lift, ...]:
 
 
 def _lowered(sections: Sequence[Sequence[Weighted]], lifts: Sequence[Lift]) -> list[list[Weighted]]:
-    """The sections with each lifted chord transposed down by the steps of the lifts before it."""
-    at = {(lift.section, lift.at): lift.steps for lift in lifts}
+    """The sections with each lifted chord transposed down by the steps of the lifts running."""
+    at: dict[tuple[int, int], int] = {}
+    for lift in lifts:
+        at[lift.section, lift.at] = at.get((lift.section, lift.at), 0) + lift.steps
+        if lift.until is not None:
+            at[lift.until, 0] = at.get((lift.until, 0), 0) - lift.steps
     shift = 0
     out: list[list[Weighted]] = []
     for s, section in enumerate(sections):
@@ -235,12 +252,12 @@ def _lowered(sections: Sequence[Sequence[Weighted]], lifts: Sequence[Lift]) -> l
 def section_keys(sections: Sequence[Sequence[Weighted]], song: Key,
                  lifts: tuple[Lift, ...]) -> tuple[Key | None, ...]:
     """Each section's own key where its tonic holds it whole, else None. A section is lifted when
-    a lift starts in it or before it: its chords are read back down, and it keeps the song's."""
-    first_lifted = min((lift.section for lift in lifts), default=len(sections))
-    keys: list[Key | None] = []
-    for s, section in enumerate(sections):
-        keys.append(None if s >= first_lifted else _own_key(section, song))
-    return tuple(keys)
+    a lift starts in it or before it and hasn't ended: its chords are read back down, and it
+    keeps the song's."""
+    def lifted(s: int) -> bool:
+        return any(x.section <= s and (x.until is None or s < x.until) for x in lifts)
+
+    return tuple(None if lifted(s) else _own_key(section, song) for s, section in enumerate(sections))
 
 
 def _own_key(section: Sequence[Weighted], song: Key) -> Key | None:

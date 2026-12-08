@@ -118,3 +118,44 @@ def test_a_section_on_the_songs_tonic_in_another_mode_keeps_the_songs_key():
     verse = _section("C Am F G C Am F G")
     minor = _section("Cm Ab Bb Eb Cm Ab Bb Eb Cm")  # C minor: borrowed chords, the same tonic
     assert section_keys([verse, minor], Key(0, "ionian"), ()) == (None, None)
+
+
+# --- a lift ends where the music comes back down, and a sequence is no lift -----------------------
+
+VERSE, CHORUS_UP = "C G Am F C G Am F", "D A Bm G D A Bm G"
+
+
+def test_a_verse_back_home_after_a_chorus_a_tone_up_ends_the_lift():
+    r = read_key([_section(VERSE), _section(CHORUS_UP), _section(VERSE)])
+    assert r.key == Key(0, "ionian") and r.sections == (None, None, None)
+    assert r.lifts == (Lift(1, 0, 2, until=2),)
+
+
+def test_verse_chorus_verse_chorus_lifts_each_chorus_and_reads_the_verses_home():
+    r = read_key([_section(VERSE), _section(CHORUS_UP), _section(VERSE), _section(CHORUS_UP)])
+    assert r.key == Key(0, "ionian") and r.sections == (None, None, None, None)
+    assert r.lifts == (Lift(1, 0, 2, until=2), Lift(3, 0, 2))
+
+
+def test_a_lift_that_ended_leaves_a_later_bridge_its_own_key():
+    bridge = _section("Eb Cm Ab Bb Eb Cm Ab Bb Eb")
+    r = read_key([_section(VERSE), _section(CHORUS_UP), _section(VERSE), bridge])
+    assert r.key == Key(0, "ionian") and r.sections == (None, None, None, Key(3, "ionian"))
+
+
+SATIN_DOLL = [  # in 8-bar sections, AABA
+    "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7", "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+    "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7", "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+    "Gm7 C7 Gm7 C7 Fmaj7 Fmaj7", "Am7 D7 Am7 D7 Dm7 G7 Dm7 G7",
+    "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7", "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+]
+
+
+def test_a_two_chord_sequence_a_tone_up_is_no_lift():
+    # Satin Doll: ii-V chains a tone apart are a sequence, not the song lifted.
+    whole = read_key([_section(f"{a} {b}") for a, b in zip(SATIN_DOLL[::2], SATIN_DOLL[1::2])])
+    assert whole.lifts == () and whole.key.tonic in (0, 2) and whole.sections[0] is None
+    # Cut in 8 bars, no lift either and no shift carried on; the tonic is then in doubt, said so.
+    halves = read_key([_section(s) for s in SATIN_DOLL])
+    assert halves.lifts == () and halves.uncertain
+    assert find_lifts([_section("Dm7 G7 Dm7 G7 Em7 A7 Em7 A7")]) == ()
