@@ -41,6 +41,13 @@ least a tenth of that, and with at least ``OWN_SHARE`` of its weight on chords t
 doesn't hold. Two borrowed chords are no modulation, nor is a chorus that starts on vi, IV or ii
 of the song's own notes.
 
+**No sections** (``read_flat``: a sheet's chords as played, an auto sheet's as heard): the chords
+are one section, but where they start and end counts for at most ``FLAT_EDGE`` (half) of their
+weight, as the first and last of two sections would: the whole song's weight on where it starts
+read "F C G C F C G C C G Am F C G F C" in F. Half, measured on the survey's stated keys against
+a quarter, an eighth, the whole, none and the first repeated loop, reads the most tonics right
+and still reads a lone "Am F C G" in A minor.
+
 **Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, never
 negative (0 when the blues pass kept a tonic the runner-up outscores), and 0 too when no chord
 rooted on the tonic is other than diminished (nothing sounds the tonic as home); a reading is
@@ -63,6 +70,7 @@ LIFT_STEPS = (1, 2)  # a lift is a semitone or a tone up
 LIFT_LEAST = 4  # held chords a lifted run, or a section with a key of its own, has at least
 LIFT_DISTINCT = 3  # different chords a lifted run's loop has at least: two a step up are a sequence
 OWN_SHARE = (1, 4)  # a section's own key: at least a quarter of its weight outside the song's key
+FLAT_EDGE = (1, 2)  # chords read with no sections: the start and end count for half the weight at most
 
 _MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
 
@@ -124,7 +132,9 @@ def _blues(t: int, chords: Sequence[Weighted], whole: int) -> bool:
     return len(sevenths) >= 2 and BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
 
 
-def _score(t: int, sections: Sequence[Sequence[Weighted]]) -> int:
+def _score(t: int, sections: Sequence[Sequence[Weighted]], edge: int | None = None) -> int:
+    """The tonic ``t``'s score; ``edge``, when given, the most the first and last sections'
+    weights count for where the song starts and ends (``read_flat``)."""
     fifth, fourth = (t + 7) % 12, (t + 5) % 12
     score = 0
     before: Chord | None = None  # the chord played before, across a section's end too
@@ -142,10 +152,13 @@ def _score(t: int, sections: Sequence[Sequence[Weighted]]) -> int:
             before = chord
     played = [section for section in sections if section]
     if played:
+        first, last = (sum(w for _, w in played[i]) for i in (0, -1))
+        if edge is not None:
+            first, last = min(first, edge), min(last, edge)
         if played[0][0][0].root == t:
-            score += sum(w for _, w in played[0])
+            score += first
         if played[-1][-1][0].root == t:
-            score += sum(w for _, w in played[-1]) // 4
+            score += last // 4
     return score
 
 
@@ -162,7 +175,8 @@ def _mode(t: int, chords: Sequence[Weighted]) -> tuple[str, int]:
     return best[2], best[0]
 
 
-def _tonics(sections: Sequence[Sequence[Weighted]]) -> tuple[int, int, int | None, int] | None:
+def _tonics(sections: Sequence[Sequence[Weighted]],
+            edge: int | None = None) -> tuple[int, int, int | None, int] | None:
     """(tonic, its score, the runner-up, its score), or None for no weight."""
     chords = [x for section in sections for x in section]
     whole = sum(w for _, w in chords)
@@ -171,7 +185,7 @@ def _tonics(sections: Sequence[Sequence[Weighted]]) -> tuple[int, int, int | Non
     first = chords[0][0].root
     blues = [t for t in range(12) if _blues(t, chords, whole)]
     candidates = blues or list(range(12))
-    scores = {t: _score(t, sections) for t in range(12)}
+    scores = {t: _score(t, sections, edge) for t in range(12)}
 
     def rank(t: int) -> tuple[int, bool, int]:
         return scores[t], t == first, -t
@@ -302,9 +316,21 @@ def _own_key(section: Sequence[Weighted], song: Key) -> Key | None:
 def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     """The song's key, read from its sections with their lifts read back down; None when there is
     nothing to read."""
+    return _read(sections, None)
+
+
+def read_flat(chords: Sequence[Weighted]) -> KeyReading | None:
+    """The key of chords given with no sections (a sheet's played chords, an auto sheet's heard
+    ones), read as one section whose start and end count for at most ``FLAT_EDGE`` of its weight,
+    as the first and last of two sections would (the module's notes)."""
+    whole = sum(w for _, w in chords)
+    return _read([list(chords)], whole * FLAT_EDGE[0] // FLAT_EDGE[1])
+
+
+def _read(sections: Sequence[Sequence[Weighted]], edge: int | None) -> KeyReading | None:
     lifts = find_lifts(sections)
     secs = _lowered(sections, lifts)
-    found = _tonics(secs)
+    found = _tonics(secs, edge)
     if found is None:
         return None
     best, score, second, second_score = found

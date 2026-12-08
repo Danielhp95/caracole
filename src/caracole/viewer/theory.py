@@ -424,10 +424,10 @@ def scale(key: Key) -> frozenset[int]:
 
 def estimate_key(chords: list[Chord]) -> Key | None:
     """The key the chords (in the order the sheet plays them) are in, any of the seven modes, as
-    ``keyread.read_key`` reads them: one section, a weight of 1 a chord. None without chords."""
-    from caracole.viewer.keyread import read_key  # keyread imports harmony, which imports this module
+    ``keyread.read_flat`` reads them: a weight of 1 a chord, no sections. None without chords."""
+    from caracole.viewer.keyread import read_flat  # keyread imports harmony, which imports this module
 
-    reading = read_key([[(chord, 1) for chord in chords]])
+    reading = read_flat([(chord, 1) for chord in chords])
     return reading.key if reading is not None else None
 
 

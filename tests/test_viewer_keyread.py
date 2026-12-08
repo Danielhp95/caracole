@@ -276,3 +276,28 @@ def test_a_tonic_with_no_chord_but_diminished_ones_is_in_doubt():
     r = read_key([_section("Bdim Ddim Fdim")])
     assert (r.margin, r.uncertain) == (0, True)
     assert read_key([[(parse_chord("Bdim"), 1)]]).uncertain
+
+
+CADENCES_IN_C = "F C G C F C G C C G Am F C G F C".split()  # three G→C, ends on C, starts on IV
+
+
+def test_a_flat_reading_gives_its_start_no_more_than_half_the_song():
+    """A song read with no sections (the page's guessed key, keys.py's, an auto sheet's) is read
+    as the same chords cut in two halves are: its first chord's root doesn't win by the start alone;
+    a lone loop starting on vi still reads its minor."""
+    from caracole.viewer.keyread import read_flat
+
+    flat = read_flat([(parse_chord(n), 1) for n in CADENCES_IN_C])
+    halves = read_key([[(parse_chord(n), 1) for n in CADENCES_IN_C[:8]],
+                       [(parse_chord(n), 1) for n in CADENCES_IN_C[8:]]])
+    assert flat is not None and halves is not None
+    assert flat.key == halves.key == Key(0, "ionian")
+    assert read_flat([(parse_chord(n), 1) for n in "Am F C G".split()]).key.tonic == 9
+
+
+def test_the_shipped_estimators_read_a_song_starting_on_iv_in_its_cadences_key():
+    from caracole import keys
+    from caracole.viewer import theory
+
+    assert theory.estimate_key([parse_chord(n) for n in CADENCES_IN_C]) == Key(0, "ionian")
+    assert keys.estimate_key(CADENCES_IN_C) == "C"

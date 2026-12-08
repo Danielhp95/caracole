@@ -251,7 +251,7 @@ def test_how_long_each_chord_sounds_decides_between_the_same_chords():
 
 def test_one_reader_for_tabs_and_audio():
     assert estimate_key("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()) == "C"
-    assert estimate_key("Em D C D".split()) == "E minor"
+    assert estimate_key("Em C G D Em".split()) == "E minor"
     assert estimate_key([("Am", 1.0), ("C", 20.0), ("G", 4.0), ("F", 4.0), ("C", 20.0)]) == "C"
 
 

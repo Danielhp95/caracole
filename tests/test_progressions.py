@@ -90,8 +90,9 @@ def test_the_sheets_provider_is_kept_in_the_record():
 def test_the_key_given_wins_over_the_sheets_own_and_a_sheet_with_no_key_has_one_estimated():
     assert sheet_progressions(CHO, "Am")["key"] == "A minor"
     assert sheet_progressions(CHO, "Am")["sections"][0]["numerals"] == ["i", "♭VI", "♭III", "♭VII"]
-    # a letter alone over chords whose key is its relative minor (the verse starts on Am) is that minor
-    assert sheet_progressions(CHO.replace("{key: C major}", "{key: C}"), None)["key"] == "A minor"
+    # a letter alone over chords that start on Am but cadence to C and end there is C major (keyread.read_flat
+    # gives where the chords start half the song's weight at most)
+    assert sheet_progressions(CHO.replace("{key: C major}", "{key: C}"), None)["key"] == "C major"
     estimated = sheet_progressions(CHO.replace("{key: C major}\n", ""), None)
     assert estimated["key"] in ("C major", "A minor")
 

@@ -394,7 +394,7 @@ def test_a_lifted_chorus_reads_as_the_same_numerals_a_semitone_up():
 - [ ] **Step 4:** Run the gradle gate, the coverage test (`nix develop -c pytest -q tests/test_corpus_coverage.py`) and the e2e. Expected: PASS, with no unported entry for `keyread.py`.
 - [ ] **Step 5:** Commit: `git commit -m "feat(android): KeyReader, the key reader to the byte; Theory.estimateKey and MusicKeys.estimateWeighted read through it; the corpus regenerated, area harmony-read"`
 
-**Milestone check (owner):** run the survey with `--reader read`. Merge only when `stated.tonic` and `owner.key` meet the targets, or when the owner accepts the numbers.
+**Milestone check (owner):** run the survey with `--reader read`, and beside it with `--reader theory` and `--reader keys` (the flat readers the page, info.json and auto sheets ship, `keyread.read_flat`). Merge only when `stated.tonic` and `owner.key` meet the targets for each, or when the owner accepts the numbers.
 
 ---
 

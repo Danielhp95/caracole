@@ -26,7 +26,7 @@ the sheets the library keeps, most trusted first:
 ``key_source``, and ``index.html`` embeds the same two fields.
 
 ``estimate_key`` finds the key of a chord progression, offline and with the
-standard library, through the viewer's one key reader (``viewer.keyread.read_key``,
+standard library, through the viewer's one key reader (``viewer.keyread.read_flat``,
 in whole numbers): the tonic first, then its mode, a blues on its own tonic, a
 lifted last chorus read back down. A chord name weighs 1000, a chord heard for
 some seconds as many milliseconds. The key is said as major (Ionian, Lydian,
@@ -179,7 +179,7 @@ def estimate_key(chords: Iterable[str | tuple[str, float]]) -> str | None:
     reads them (``parse_chord(name, strict=False)``), a solfège name in letters first ("Lam" is Am);
     those that aren't chords ("N.C.", "x2"), and any of no weight, are skipped.
     """
-    from caracole.viewer.keyread import read_key  # the viewer's music, for the same answer
+    from caracole.viewer.keyread import read_flat  # the viewer's music, for the same answer
     from caracole.viewer.theory import parse_chord
 
     played = []
@@ -191,7 +191,7 @@ def estimate_key(chords: Iterable[str | tuple[str, float]]) -> str | None:
             continue
         played.append((chord, weight))
         names.append(name)
-    reading = read_key([played])
+    reading = read_flat(played)
     if reading is None or reading.fit < MIN_FIT:
         return None
     tonic, minor = reading.key.tonic, reading.key.mode not in _MAJOR_MODES
