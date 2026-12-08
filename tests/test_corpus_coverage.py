@@ -48,7 +48,7 @@ GENERATORS = tuple(f"tests/test_conformance_{name}.py" for name in (
     "harptabs", "gametabs", "lyrics", "lyrics_search", "lyrics_pick", "lyrics_routes", "match", "requests", "web",
     "cards", "review", "rank", "index", "overrides", "library_writes", "library_page", "choices", "viewer_render",
     "youtube_sheet", "audio_sheet", "sync", "sync_routes", "search_fetch", "ireal", "ireal_lookup", "search",
-    "sites_tab"))
+    "sites_tab", "harmony_read"))
 
 # The modules the phone's lookup ports, and those they call that the phone ports beside them (android/AGENTS.md); and
 # ireal_index.py and search.py, whose iReal Pro parts the phone's index and search port.
@@ -60,7 +60,7 @@ MODULES = (
     "harptabs.py", "harptabs_fetch.py", "gametabs.py", "gametabs_fetch.py", "ireal.py", "ireal_fetch.py",
     "lyrics.py", "lyrics_search.py", "lyrics_pick.py", "megalobiz.py", "megalobiz_fetch.py", "azlyrics.py",
     "azlyrics_fetch.py",
-    "web/outcome.py", "web/status.py", "ireal_index.py", "search.py", "sites.py",
+    "web/outcome.py", "web/status.py", "ireal_index.py", "search.py", "sites.py", "viewer/keyread.py",
 )
 
 

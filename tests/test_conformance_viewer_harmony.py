@@ -23,7 +23,9 @@ its own name, a dict's members in its order, a set's sorted (a set has no order)
   ``_ON_THE_TONIC``, ``_STEPS``, ``_ACCIDENTALS``: objects; ``_LONGEST_CYCLE``: a number;
 - ``patterns``: ``_TOKENS``, ``_NUMERAL``, ``_ROMAN_ONLY`` and ``_SEPARATORS`` as Python writes them (``.pattern``,
   no flag), which core.py.PyRegex reads as Python does;
-- ``harmony_tables``: harmony_tables.py's own, ``{"patterns": {"_NOTE": …, "_AFTER_NOTE": …}}``.
+- ``harmony_tables``: harmony_tables.py's own, ``{"patterns": {"_NOTE": …, "_AFTER_NOTE": …}}``;
+- ``keyread``: viewer/keyread.py's ``KEYREAD`` constants (its tuples as arrays), which viewer.harmony.KeyReader reads
+  (its answers are tests/test_conformance_harmony_read.py's area, ``harmony-read``).
 
 What harmony.py says in a sentence (an explanation's "the V of …", a glossary line's meaning, a scale's name by a
 chord's quality, an interval's name) is its code, and Kotlin's: every word of it is compared below.
@@ -76,7 +78,8 @@ first); a relation ``[kind, source, target]``; a chord's notes ``[[note, interva
   seeded other mode as the page's ``mapped`` has them (``map_chord``);
   ``SYNTHETIC`` seeded sections: a cycle of a progression's or a mode's chords played round, passes changed, added to
   or cut, chords dressed (an extension, a suspension, a bass), a home ending, a chord before, N.C.s, a section that
-  ends on the next's chord.
+  ends on the next's chord. And ``keyed_inputs``: every ``KEYED_EVERY``-th of those of several sections with
+  ``keys``, a fourth argument (``[key or null, …]``: the i-th section read in its own key where one is given).
 - ``fold_of(helds)``: ``[[cycle, repeats, varied, seams] for each held]`` (``_fold``), over ``FOLDS`` seeded
   sequences of numerals (cycles played round with passes varied, and random ones), ``BATCH`` a record.
 - ``contained_of(items)``: ``[held, mode, seams]`` → ``[[name, times, numerals, key], …]`` (``_contained``), over
@@ -124,7 +127,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from caracole.viewer import harmony, harmony_tables, page, theory
+from caracole.viewer import harmony, harmony_tables, keyread, page, theory
 from caracole.viewer.sheet import parse_sheet
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, spelling
 from helpers import viewer_corpus
@@ -135,6 +138,8 @@ HELPER = "test_conformance_viewer_harmony."
 SEED = viewer_corpus.SEED + 200
 PATTERNS = ("_TOKENS", "_NUMERAL", "_ROMAN_ONLY", "_SEPARATORS")
 TABLES_PATTERNS = ("_NOTE", "_AFTER_NOTE")
+KEYREAD = ("MODE_ORDER", "BLUES_SHARE", "LIFT_STEPS", "LIFT_LEAST", "LIFT_DISTINCT", "OWN_SHARE", "FLAT_EDGE",
+           "_MAJOR_THIRD")
 OTHER_TONICS = 1
 SHAPE_KEYS = 4
 OUTSIDE = 40
@@ -177,6 +182,8 @@ def constants() -> dict:
         "_LONGEST_CYCLE": harmony._LONGEST_CYCLE,
         "patterns": {name: _pattern(getattr(harmony, name)) for name in PATTERNS},
         "harmony_tables": {"patterns": {name: _pattern(getattr(harmony_tables, name)) for name in TABLES_PATTERNS}},
+        "keyread": {name: list(getattr(keyread, name)) if isinstance(getattr(keyread, name), tuple) else getattr(keyread, name)
+                    for name in KEYREAD},
     }
 
 
@@ -216,6 +223,9 @@ def test_the_data_reads_back_as_harmony_holds_it():
     for name, pattern in data["harmony_tables"]["patterns"].items():
         assert re.compile(pattern) == getattr(harmony_tables, name)
     assert list(harmony_tables.SHIFTS) == list(range(12)), "HarmonyTables.kt's twelve shifts"
+    for name in KEYREAD:
+        value = getattr(keyread, name)
+        assert (tuple(data["keyread"][name]) if isinstance(value, tuple) else data["keyread"][name]) == value
 
 
 # --- the inputs ----------------------------------------------------------------------------------------------------
@@ -426,6 +436,7 @@ SYNTHETIC = 200
 FOLDS = 250
 CONTAINED = 160
 TYPED = 120
+KEYED_EVERY = 3
 C = Key(0, "ionian")
 A_MINOR = Key(9, "aeolian")
 # tests/test_viewer_harmony.py's sections, as (key, [(section, chord names), …]); a single section is "Verse".
@@ -503,8 +514,8 @@ def contained_row(c: harmony.Contained) -> list:
     return [c.name, c.times, list(c.numerals), c.key]
 
 
-def progressions_of(sections: list[tuple[str, list[Chord | None]]], key: Key) -> list:
-    return [[name, progression_row(p)] for name, p in harmony.progressions(sections, key)]
+def progressions_of(sections: list[tuple[str, list[Chord | None]]], key: Key, keys: list[Key | None] = ()) -> list:
+    return [[name, progression_row(p)] for name, p in harmony.progressions(sections, key, keys)]
 
 
 def _hand_section(names: str) -> list[Chord | None]:
@@ -653,6 +664,21 @@ def _progression_inputs() -> tuple[tuple[list[tuple[str, list[Chord | None]]], K
     return tuple(inputs + _synthetic_sections(rng))
 
 
+def keyed_inputs() -> list[tuple[list[tuple[str, list[Chord | None]]], Key, list[Key | None]]]:
+    """Sections each read in a key of its own or the song's (``keys``, as ``progressions.sheet_progressions`` gives a
+    lifted part or a section in its own key): every ``KEYED_EVERY``-th input of several sections, each section's key
+    the song's (null), or a seeded one a step up or another; and fewer keys than sections."""
+    rng = random.Random(PROGRESSION_SEED + 4)
+    out = []
+    several = [(sections, key) for sections, key in progression_inputs() if len(sections) > 1]
+    for sections, key in several[::KEYED_EVERY]:
+        keys: list[Key | None] = [None if rng.random() < 0.4 else
+                                  Key((key.tonic + rng.choice((1, 2, 3, 5, 7))) % 12, rng.choice(MODES))
+                                  for _ in sections]
+        out.append((sections, key, keys[:rng.randint(1, len(keys))] if rng.random() < 0.2 else keys))
+    return out
+
+
 def _fold_inputs(rng: random.Random) -> list[list[str]]:
     out = []
     for _ in range(FOLDS):
@@ -775,6 +801,8 @@ def _token_row(t: tuple[int, str]) -> list:
 def progression_records() -> list[dict]:
     out = [{"fn": HELPER + "progressions_of", "args": [*sections_args(sections), key_row(key)],
             "out": progressions_of(sections, key)} for sections, key in progression_inputs()]
+    out += [{"fn": HELPER + "progressions_of", "args": [*sections_args(sections), key_row(key), [key_row(k) for k in keys]],
+             "out": progressions_of(sections, key, keys)} for sections, key, keys in keyed_inputs()]
     out += fold_records() + contained_records()
     endings = _ending_inputs()
     out += [{"fn": HELPER + "ending_of", "args": [batch], "out": [harmony._ending(c) for c in batch]}

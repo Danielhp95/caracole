@@ -16,6 +16,10 @@ docs/superpowers/specs/2026-11-03-conformance-corpus.md.
   lookup for each origin of a search's rows, from `/api/search`'s answer and the fields its line's Fetch posts
   (tests/helpers/search_rows.py, pinned to the page by tests/test_web_page_search_fetch.py); the phone replays them
   (`SearchFetchReplay`, `SearchFetchRowsTest`) but iReal Pro's, which it has none of.
+- `vectors/harmony/keyread.jsonl`, the area `harmony-read` (tests/test_conformance_harmony_read.py): viewer/keyread.py's
+  key reader (`read_key`, `read_flat`, `section_keys`) over the reader's own test cases, the corpus's progressions and
+  sheets and seeded song shapes, which `:viewer`'s KeyReader replays (`HarmonyReadReplay`); its constants are
+  `data/caracole/viewer/harmony.json`'s `keyread`.
 - `vectors/ireal/`, the area `ireal` (tests/test_conformance_ireal.py): iReal Pro's chart reader and thread pages,
   `reader.jsonl` (every fixture thread page parsed whole, chart links, a token tour of musics made by a stated rule,
   the names) and `hostile.jsonl` (seeded random and cut input, where the decoder raises its own error alone), which

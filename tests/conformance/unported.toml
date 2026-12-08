@@ -222,6 +222,9 @@ elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that
 sites_data = { unrun = 5, why = "the nightly run's summary (kv run:last) and each line's night: the phone has no run, and its SitesTab says the requests it sent each site in their place (its own, with no record)" }
 
 # Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
+[unreachable."viewer/keyread.py"]
+_own_key = { unrun = 1, why = "the section's own score at or under the song tonic's, or within a tenth of it: a certain reading's score beats every other tonic's (the song's among them) by a tenth, and the start bonus makes it more than 0, so only a negative weight, which no sheet or hearing has, reaches it; the phone ports the line" }
+
 [not_yet_swept."ug/fetch.py"]
 _block_changed = 2
 

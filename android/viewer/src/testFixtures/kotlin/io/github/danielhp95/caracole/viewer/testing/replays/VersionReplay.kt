@@ -290,14 +290,15 @@ object VersionReplay : AreaReplay {
             "key_words_of", "read_progression_of", "read_progression_digests", "songs_with_of"))
     }
 
-    /** The kv text record writes for a sheet `[cho, key, key source]`, and that record writes it so, into
+    /** The kv text record writes for a sheet `[cho, key, key source]` (or `[cho, key, key source, provider]`), and that record writes it so, into
      * [recording] (one database for them all: a record written again only when it changed). */
     private fun progressionText(misses: Misses, recording: Db, item: JsonElement): JsonElement {
         val (cho, k, source) = item.jsonArray
+        val provider = item.jsonArray.getOrNull(3)?.let(::text)
         val text = if (cho is JsonObject) Corpus.fixture(cho.getValue("fixture").jsonPrimitive.content).toString(Charsets.UTF_8)
                    else cho.jsonPrimitive.content
-        val found = Progressions.sheetProgressions(text, text(k), text(source))?.let { PyJson.dumps(it) }
-        Progressions.record(recording, 7, text, text(k), text(source))
+        val found = Progressions.sheetProgressions(text, text(k), text(source), provider)?.let { PyJson.dumps(it) }
+        Progressions.record(recording, 7, text, text(k), text(source), provider)
         val written = recording.kvGet("${Progressions.KV}7")
         misses.check(written == found) { "record($item) wrote $written, sheet_progressions said $found" }
         return json(found)

@@ -56,7 +56,8 @@ text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its ke
 
 ``vectors/viewer/progressions.jsonl``, each record one of:
 
-- ``sheet_progressions_of(whole, more)``: each ``[cho, key, key source]`` → the kv text ``record`` writes
+- ``sheet_progressions_of(whole, more)``: each ``[cho, key, key source]``, or ``[cho, key, key source, provider]``
+  (the human sheet's provider, which the record keeps), → the kv text ``record`` writes
   (``json.dumps(sheet_progressions(…), ensure_ascii=False)``), null for none: ``{"whole": […], "digests": […]}``, the
   tests' sheets whole, then the fixtures' and the edges' a digest each; ``sheet_progressions_digests(sheets,
   variants)``: those of each sheet in each ``[key, key source]``, a digest a sheet, for ``SHEETS`` drawn ones (the
@@ -742,6 +743,13 @@ CHO = ("{title: Synthetic Song}\n{artist: Placeholder Band}\n{key: C}\n{comment:
 WITHIN = ("{title: Within}\n{key: C}\n{comment: Verse}\n[Dm]a [C]b [G]c [Am]d [F]e\n[Bb]f [C]g [G]h [Am]i [F]j\n"
           "{comment: Chorus}\n[C]k [E]l [F]m [Fm]n\n")
 BLUES = "{title: X}\n{comment: A}\n[C]a [F]b [G]c\n"
+LIFTED = ("{title: X}\n{comment: Chorus}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d\n"
+          "[Db]a [Ab]b [Bbm]c [Gb]d [Db]a [Ab]b [Bbm]c [Gb]d\n")
+_VERSE = "{comment: Verse}\n[C]a [Am]b [F]c [G]d [C]a [Am]b [F]c [G]d\n"
+WITH_BRIDGE = ("{title: X}\n" + _VERSE + "{comment: Bridge}\n[Eb]a [Cm]b [Ab]c [Bb]d [Eb]a [Cm]b [Ab]c [Bb]d [Eb]e\n"
+               + _VERSE)
+TWELVE_BARS = "{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n"
+VAMP = "{title: X}\n[C]a [F]b [C]a [F]b [C]a [F]b\n"
 HAND_PROGRESSIONS = (
     (CHO, None, None), (CHO, "Am", None), (CHO.replace("{key: C}\n", ""), None, None),
     ("{title: X}\n[G]one [D]two\n[Em]three [C]four\n", "G", None),
@@ -754,13 +762,17 @@ HAND_PROGRESSIONS = (
     ("{title: X}\n{key: D}\n{comment: Riff}\n{start_of_tab}\ne|---0---|\n{end_of_tab}\n[D] [A] [*x2]\n[Bm] [G] [*(x4)]\n",
      None, None),
     ("{title: X}\n{key: E}\n{comment: Held}\n[E]a [E]b [E]c\n{comment: Two}\n[E]a [A]b\n", None, None),
+    # What keyread reads of the sections: a lift, a section in its own key, a blues, a key in doubt, the provider.
+    (LIFTED, None, None), (LIFTED, "C", "tab"), (WITH_BRIDGE, None, None), (WITH_BRIDGE, "G", None),
+    (TWELVE_BARS, None, None), (VAMP, None, None), (VAMP, "C", None), (CHO, None, None, "ireal"),
+    (LIFTED + "{comment: Verse}\n[C]a [G]b [Am]c [F]d\n", None, None, "ug"),
 )
 SHEETS = 14
 VARIANTS = ([None, None], ["C", "tab"], ["Am", None])
 
 
-def progression_text(cho: Any, key: str | None, source: str | None) -> str | None:
-    found = progressions.sheet_progressions(text_of(cho), key, source)
+def progression_text(cho: Any, key: str | None, source: str | None, provider: str | None = None) -> str | None:
+    found = progressions.sheet_progressions(text_of(cho), key, source, provider)
     return None if found is None else json.dumps(found, ensure_ascii=False)
 
 

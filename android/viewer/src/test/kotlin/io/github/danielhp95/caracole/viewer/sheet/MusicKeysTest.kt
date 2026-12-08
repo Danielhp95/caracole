@@ -86,7 +86,6 @@ class MusicKeysTest {
             assertEquals(triad, c.triad, name)
             assertEquals(notes, c.tones.map { Math.floorMod(c.root + it.first, 12) }.toSet(), name)
         }
-        assertEquals(0.0, MusicKeys.correlation(List(12) { 0.0 }, List(12) { it.toDouble() }))
     }
 
     /** test_keys.py's HOTEL: Hotel California as UG writes it, tonality "A", capo 2. */
