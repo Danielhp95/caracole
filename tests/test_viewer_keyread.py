@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from caracole.viewer.keyread import Lift, find_lifts, read_key
+from caracole.viewer.keyread import Lift, find_lifts, read_key, section_keys
 from caracole.viewer.theory import Key, parse_chord
 
 CASES = [  # one section, a weight of 1 a chord -> (tonic, mode, blues)
@@ -89,3 +89,32 @@ def test_a_lift_is_found_where_the_held_chord_starts_and_lifts_add_up():
 @pytest.mark.parametrize("names, want", CASES)
 def test_none_of_the_plain_cases_is_lifted(names, want):
     assert read_key([_section(names)]).lifts == ()
+
+
+# --- a section's own key -------------------------------------------------------------------------
+
+
+def test_a_bridge_wholly_in_another_key_has_its_own():
+    verse = [(parse_chord(n), 1) for n in "C Am F G C Am F G".split()]
+    bridge = [(parse_chord(n), 1) for n in "Eb Cm Ab Bb Eb Cm Ab Bb Eb".split()]
+    assert read_key([verse, bridge, verse]).sections == (None, Key(3, "ionian"), None)
+
+
+def test_two_borrowed_chords_are_no_modulation():
+    verse = [(parse_chord(n), 1) for n in "C Am F G C Ab Bb C".split()]
+    assert read_key([verse]).sections == (None,)
+    assert read_key([_section("C Am F G C Am F G"), verse]).sections == (None, None)
+
+
+def test_a_short_section_or_a_lifted_one_has_no_key_of_its_own():
+    verse, short = _section("C Am F G C Am F G"), _section("Eb Bb Eb")
+    assert section_keys([verse, short], Key(0, "ionian"), ()) == (None, None)
+    chorus = _section("D A Bm G D A Bm G")
+    r = read_key([_section("C G Am F C G Am F"), chorus])
+    assert r.lifts == (Lift(1, 0, 2),) and r.sections == (None, None)
+
+
+def test_a_section_on_the_songs_tonic_in_another_mode_keeps_the_songs_key():
+    verse = _section("C Am F G C Am F G")
+    minor = _section("Cm Ab Bb Eb Cm Ab Bb Eb Cm")  # C minor: borrowed chords, the same tonic
+    assert section_keys([verse, minor], Key(0, "ionian"), ()) == (None, None)

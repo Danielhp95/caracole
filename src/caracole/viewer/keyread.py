@@ -23,6 +23,11 @@ are tried, and the one that holds the most weight (``harmony._holds``) wins, the
 **Lifts** are found before any of that (``find_lifts``): a last chorus a semitone or a tone up
 is the same song lifted, not a new key, so its chords are scored transposed back down.
 
+**A section's own key** (``section_keys``) only when its tonic holds the section whole: a
+section of at least ``LIFT_LEAST`` held chords, not lifted, read on its own as a certain key on
+another tonic that it starts or ends on, scoring more than the song's tonic does on it by at
+least a tenth of that. Two borrowed chords are no modulation.
+
 **Doubt.** ``second`` is the runner-up tonic's key, ``margin`` the score between them, and a
 reading is uncertain when ``10 * margin < score``. No float is compared anywhere here.
 """
@@ -224,6 +229,34 @@ def _lowered(sections: Sequence[Sequence[Weighted]], lifts: Sequence[Lift]) -> l
     return out
 
 
+# --- a section's own key -------------------------------------------------------------------------
+
+
+def section_keys(sections: Sequence[Sequence[Weighted]], song: Key,
+                 lifts: tuple[Lift, ...]) -> tuple[Key | None, ...]:
+    """Each section's own key where its tonic holds it whole, else None. A section is lifted when
+    a lift starts in it or before it: its chords are read back down, and it keeps the song's."""
+    first_lifted = min((lift.section for lift in lifts), default=len(sections))
+    keys: list[Key | None] = []
+    for s, section in enumerate(sections):
+        keys.append(None if s >= first_lifted else _own_key(section, song))
+    return tuple(keys)
+
+
+def _own_key(section: Sequence[Weighted], song: Key) -> Key | None:
+    if len(_held(section)) < LIFT_LEAST:
+        return None
+    own = read_key([section])
+    if own is None or own.key.tonic == song.tonic or own.uncertain:
+        return None
+    if own.key.tonic not in (section[0][0].root, section[-1][0].root):
+        return None
+    theirs = _score(song.tonic, [section])
+    if own.score <= theirs or 10 * (own.score - theirs) < theirs:
+        return None
+    return own.key
+
+
 def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     """The song's key, read from its sections with their lifts read back down; None when there is
     nothing to read."""
@@ -243,5 +276,7 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     runner: Key | None = None
     if second is not None:
         runner = Key(second, "ionian" if _blues(second, chords, whole) else _mode(second, chords)[0])
-    return KeyReading(Key(best, mode), blues, score, runner, score - second_score, 1000 * fit // whole,
-                      lifts)
+    key = Key(best, mode)
+    # One section's own key is the song's: none to read again (and no reading reads itself).
+    own = section_keys(sections, key, lifts) if len(secs) > 1 else (None,)
+    return KeyReading(key, blues, score, runner, score - second_score, 1000 * fit // whole, lifts, own)
