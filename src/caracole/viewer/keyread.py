@@ -13,7 +13,8 @@ candidate scores
                                   + (2·W_last if the last ends on t)
 
 with R the weight of chords rooted ``t`` that aren't diminished, A of those that come right
-after a major chord a fifth above, V of major chords on ``t+7``, IV of any chord on ``t+5``,
+after a major chord a fifth above, or minor ones arrived at by the Aeolian cadence (the two held
+chords before them major on ``t+8`` and ``t+10``, bVI-bVII-i or bVII-bVI-i), V of major chords on ``t+7``, IV of any chord on ``t+5``,
 and H (``HELD``) the weight of the chords that ``t``'s major key holds, or its minor key
 (``harmony._holds``: a raised sixth and seventh on its V and vii, a raised seventh on i), the
 more of the two. The score is in eighths of a weight (``EIGHTHS``), so that the end's quarter
@@ -26,9 +27,12 @@ or vi (an intro, a loop begun on its second chord) took its first chord's root f
 mode on the same notes (bVI as Lydian, V as Mixolydian) that its major or minor scale doesn't
 hold; and a minor song's bIII and bVI collect V-I credit its own cadences (bVII-i, bVI-bVII-i,
 iv-i, v-i) don't. Measured on the survey's stated keys (the minor round,
-docs/superpowers/plans/2026-12-08-harmonic-sections.md): crediting those cadences read fewer
-tonics right, and counting H once, three or four times broke shapes of ``SHAPES``; twice reads
-every shape and the most tonics.
+docs/superpowers/plans/2026-12-08-harmonic-sections.md): counting H once, three or four times
+broke shapes of ``SHAPES``; twice reads every shape and the most tonics. Of minor's cadences,
+crediting v-i, iv-i or any bVII-i read fewer tonics right; the Aeolian cadence alone (bVI and
+bVII both, in either order, then i) reads more, and is what reads that loop played evenly from
+its bVI or bVII ("F G Am" or "G F Am" over and over) as minor: there the start's whole weight
+on F or G outweighed what H holds for A.
 Only the song's first and last sections count for where it starts and ends: a bonus for every
 section that starts on ``t`` let a chorus played more often than the verse (one that starts on
 IV) carry the key away from the tonic its chords hold, and of the variants measured (each
@@ -81,6 +85,7 @@ from caracole.viewer import harmony
 from caracole.viewer.theory import Chord, Key
 
 Weighted = tuple[Chord, int]
+Token = tuple[int, str | None]  # a chord's root and its third
 
 MODE_ORDER = ("ionian", "aeolian", "mixolydian", "dorian", "lydian", "phrygian", "locrian")
 BLUES_SHARE = (3, 4)  # a blues tonic's I, IV and V hold at least three quarters of the weight
@@ -157,16 +162,21 @@ def _score(t: int, sections: Sequence[Sequence[Weighted]], edge: int | None = No
     half of a weight are whole numbers there); ``edge``, when given, in eighths too, the most the
     first and last sections' weights count for where the song starts and ends (``read_flat``)."""
     fifth, fourth = (t + 7) % 12, (t + 5) % 12
+    aeolian = {((t + 8) % 12, "M"), ((t + 10) % 12, "M")}  # bVI and bVII, major
     major, minor = Key(t, "ionian"), Key(t, "aeolian")
     score = held_major = held_minor = 0
     before: Chord | None = None  # the chord played before, across a section's end too
+    played: list[Token] = []  # the held chords played before, a chord held over several lines once
     for section in sections:
         for chord, w in section:
+            token = (chord.root, _third(chord))
             if chord.root == t:
                 if not _diminished(chord):
                     score += 2 * w
                 if before is not None and before.root == fifth and _third(before) == "M":
                     score += 2 * w
+                if token[1] == "m" and played and played[-1] != token and set(played[-2:]) == aeolian:
+                    score += 2 * w  # the Aeolian cadence, bVI-bVII-i or bVII-bVI-i
             elif chord.root == fifth and _third(chord) == "M":
                 score += w
             elif chord.root == fourth:
@@ -174,15 +184,17 @@ def _score(t: int, sections: Sequence[Sequence[Weighted]], edge: int | None = No
             held_major += w if harmony._holds(major, chord) else 0
             held_minor += w if harmony._holds(minor, chord) else 0
             before = chord
+            if not played or played[-1] != token:
+                played.append(token)
     score = EIGHTHS * (score + HELD * max(held_major, held_minor))
-    played = [section for section in sections if section]
-    if played:
-        first, last = (EIGHTHS * sum(w for _, w in played[i]) for i in (0, -1))
+    given = [section for section in sections if section]
+    if given:
+        first, last = (EIGHTHS * sum(w for _, w in given[i]) for i in (0, -1))
         if edge is not None:
             first, last = min(first, edge), min(last, edge)
-        if played[0][0][0].root == t:
+        if given[0][0][0].root == t:
             score += first
-        if played[-1][-1][0].root == t:
+        if given[-1][-1][0].root == t:
             score += last // 4
     return score
 
@@ -222,8 +234,6 @@ def _tonics(sections: Sequence[Sequence[Weighted]],
 
 
 # --- lifts ---------------------------------------------------------------------------------------
-
-Token = tuple[int, str | None]  # a chord's root and its third
 
 
 def _held(section: Sequence[Weighted]) -> list[tuple[Token, int]]:

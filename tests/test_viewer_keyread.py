@@ -241,6 +241,11 @@ SHAPES = [  # (id, sections as chord names, what the reading must be)
     ("minor i bVI bVII", ["Am F G Am F G Am F G"], {"key": Key(9, "aeolian"), "certain": True}),
     ("minor i bVII bVI bVII", ["Am G F G Am G F G"], {"key": Key(9, "aeolian"), "certain": True}),
     ("minor i iv v i", ["Am Dm Em Am Am Dm Em Am"], {"key": Key(9, "aeolian"), "certain": True}),
+    # The Aeolian cadence looped from its bVI or bVII, every chord as long: the minor it arrives at, not the
+    # Lydian bVI or the Mixolydian bVII it starts on.
+    ("Aeolian loop from bVI, twice", ["F G Am F G Am"], {"key": Key(9, "aeolian"), "certain": True}),
+    ("Aeolian loop from bVI, three times", ["F G Am F G Am F G Am"], {"key": Key(9, "aeolian"), "certain": True}),
+    ("Aeolian loop from bVII, twice", ["G F Am G F Am"], {"key": Key(9, "aeolian"), "certain": True}),
     ("minor i bIII bVII i", ["Am C G Am Am C G Am"], {"key": Key(9, "aeolian"), "certain": True}),
     # The Andalusian cadence can be heard on its V as Phrygian: A minor, a doubtful reading accepted.
     ("Andalusian i bVII bVI V", ["Am G F E Am G F E Am"], {"key": Key(9, "aeolian")}),
@@ -346,6 +351,15 @@ def test_the_shipped_estimators_agree_on_every_shape(sections, want):
     info = theory.parse_key(keys.estimate_key(names) or "")
     if info is not None:  # keys.py gives none below its MIN_FIT
         assert (info.tonic, info.mode == "aeolian") == (page.tonic, theory._major_or_minor(page).mode == "aeolian")
+
+
+@pytest.mark.parametrize("names", ["F G Am F G Am", "F G Am F G Am F G Am", "G F Am G F Am"])
+def test_the_shipped_estimators_read_an_aeolian_loop_begun_on_its_bvi_or_bvii_in_its_minor(names):
+    from caracole import keys
+    from caracole.viewer import theory
+
+    assert theory.estimate_key([parse_chord(n) for n in names.split()]) == Key(9, "aeolian")
+    assert keys.estimate_key(names.split()) == "A minor"
 
 
 def test_a_minor_song_that_starts_on_its_bvi_reads_its_minor_not_a_lydian_bvi():
