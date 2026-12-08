@@ -42,6 +42,18 @@ def test_the_score_margin_and_doubt_are_whole_numbers():
     assert (vamp.key, vamp.score, vamp.margin, vamp.uncertain) == (Key(5, "ionian"), 16, 1, True)
 
 
+def test_a_blues_fit_is_the_weight_its_i_iv_and_v_hold():
+    # Its I7 and IV7 hold notes outside Ionian: a blues's fit is what its three degrees hold, at
+    # least three quarters by the blues test, so a reading of tabs or audio keeps it.
+    for name, tonic in (("C", 0), ("A", 9)):
+        at = {"C": ("C7", "F7", "G7"), "A": ("A7", "D7", "E7")}[name]
+        i, iv, v = at
+        blues = read_key([_section(f"{i} {i} {i} {i} {iv} {iv} {i} {i} {v} {iv} {i} {v}")])
+        assert (blues.key, blues.blues, blues.fit) == (Key(tonic, "ionian"), True, 1000)
+    with_a_turn = read_key([_section("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 Am")])
+    assert with_a_turn.blues and with_a_turn.fit == 1000 * 11 // 12
+
+
 def test_weights_count_as_long_as_the_chord_sounds():
     rows = [("Am", 1000), ("C", 20000), ("G", 4000), ("F", 4000), ("C", 20000)]
     assert read_key([[(parse_chord(n), w) for n, w in rows]]).key == Key(0, "ionian")

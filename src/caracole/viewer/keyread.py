@@ -18,7 +18,8 @@ The best is the highest score, then the song's first chord's root, then the lowe
 **The mode.** A blues is Ionian (its I7 and IV7 are home, not borrowed). Otherwise the modes
 whose third matches the thirds of the chords rooted on the tonic (all seven when none has one)
 are tried, and the one that holds the most weight (``harmony._holds``) wins, then the earlier in
-``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``.
+``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``; a blues's is the weight of its
+chords rooted on ``t``, ``t+5`` and ``t+7`` (three quarters at least, by the blues test).
 
 **Lifts** are found before any of that (``find_lifts``): a last chorus a semitone or a tone up
 is the same song lifted, not a new key, so its chords are scored transposed back down, until a
@@ -96,10 +97,17 @@ def _dominant_seventh(chord: Chord) -> bool:
     return 4 in iv and 10 in iv and 11 not in iv
 
 
+def _blues_held(t: int, chords: Sequence[Weighted]) -> int:
+    """The weight of chords rooted on ``t``, ``t+5`` and ``t+7``: a blues's fit, as its I7 and
+    IV7 hold notes no one mode holds."""
+    degrees = {t, (t + 5) % 12, (t + 7) % 12}
+    return sum(w for c, w in chords if c.root in degrees)
+
+
 def _blues(t: int, chords: Sequence[Weighted], whole: int) -> bool:
     degrees = {t, (t + 5) % 12, (t + 7) % 12}
     sevenths = {c.root for c, _ in chords if c.root in degrees and _dominant_seventh(c)}
-    held = sum(w for c, w in chords if c.root in degrees)
+    held = _blues_held(t, chords)
     return len(sevenths) >= 2 and BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
 
 
@@ -287,7 +295,7 @@ def read_key(sections: Sequence[Sequence[Weighted]]) -> KeyReading | None:
     whole = sum(w for _, w in chords)
     blues = _blues(best, chords, whole)
     if blues:
-        mode, fit = "ionian", sum(w for c, w in chords if harmony._holds(Key(best, "ionian"), c))
+        mode, fit = "ionian", _blues_held(best, chords)
     else:
         mode, fit = _mode(best, chords)
     runner: Key | None = None
