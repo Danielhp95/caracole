@@ -526,6 +526,12 @@ HOTEL = ("Am", "E7", "G", "D", "F", "C", "Dm", "E", "Am", "E7", "G", "D", "F", "
         ("A", 2, ("A7", "E", "Em", "C", "Am", "E7", "Em", "C"), "A", "B"),  # an A7 is A major's tonic too
         ("B", 2, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "A", "B"),  # named by the sound: A is the shapes' tonic
         ("A dorian", 0, HOTEL, "A dorian", "A dorian"),
+        # a modal song's key is major or minor by its tonic's third: Dorian, Phrygian minor, Mixolydian major
+        ("D", 0, ("Dm", "G", "Dm", "G", "C", "Dm"), "Dm", "Dm"),  # D dorian: minor
+        ("E", 0, ("Em", "A", "Em", "A", "Em"), "Em", "Em"),  # E dorian
+        ("A", 0, ("Am7", "D9", "Am7", "D9"), "Am", "Am"),  # A dorian
+        ("A", 2, ("G", "F", "C", "G"), "G", "A"),  # G mixolydian shapes sounding A
+        ("Em", 2, ("Dm", "G", "Dm", "G", "C", "Dm"), "Dm", "Em"),  # D dorian shapes, named by the sound
     ],
 )
 def test_a_key_named_by_its_letter_alone_is_minor_when_the_chords_say_its_parallel_minor(named, capo, played,

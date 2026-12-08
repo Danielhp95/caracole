@@ -387,7 +387,7 @@ def bare_key(named: Key, capo: int, played: list[Chord]) -> Key:
     on another tonic than the letter's."""
     if named.mode != "ionian":
         return named
-    found = estimate_key(played)
+    found = _major_or_minor(estimate_key(played))
     if found is None:
         return named
 
@@ -406,6 +406,15 @@ def bare_key(named: Key, capo: int, played: list[Chord]) -> Key:
         if notes == scale(Key(tonic, "aeolian")):
             return named if plays_major(tonic) else Key(named.tonic, "aeolian")
     return named
+
+
+def _major_or_minor(key: Key | None) -> Key | None:
+    """The key as major or minor on its tonic, by its tonic's third: Lydian and Mixolydian as Ionian, Dorian,
+    Phrygian and Locrian as Aeolian. ``bare_key`` and ``shapes_key`` ask whether the chords are in a letter's major
+    or minor, which a modal estimate (D dorian for Dm G Dm G C Dm) answers by its third, not by its notes."""
+    if key is None:
+        return None
+    return Key(key.tonic, "ionian" if key.mode in ("ionian", "lydian", "mixolydian") else "aeolian")
 
 
 def scale(key: Key) -> frozenset[int]:
@@ -585,5 +594,5 @@ def shapes_key(named: Key, capo: int, played: list[Chord]) -> Key:
     if capo % 12 == 0:
         return named
     lowered = Key((named.tonic - capo) % 12, named.mode)
-    found = estimate_key(played)
-    return lowered if found is not None and scale(found) == scale(lowered) else named
+    found = _major_or_minor(estimate_key(played))
+    return lowered if found is not None and scale(found) == scale(_major_or_minor(lowered)) else named
