@@ -8,7 +8,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from helpers.harmony_survey import FetchError, library_songs, serve_fetch
+from caracole.viewer.theory import Key
+from helpers.harmony_survey import (READERS, TARGETS, FetchError, GoldSong, SurveySong, library_songs, main,
+                                     read_gold, score_keys, serve_fetch)
 
 TOM_INFO = "/Bitter%20Ruin/Tom%20Thumb/info.json"
 CHO_URL = "/Bitter%20Ruin/Tom%20Thumb/sheet.cho"
@@ -159,3 +161,83 @@ def test_only_a_get_to_loopback_is_ever_sent():
         server.server_close()
     assert _Recording.methods == {"GET"}
 
+
+# --- Task 2: the gold set, its targets and the report -----------------------------------------------------------
+
+BLUES = "{title: Blues}\n" + "".join(f"[{c}]la " for c in "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()) + "\n"
+POP_G = "{title: Pop}\n{comment: Verse}\n[G]a [C]b [D]c [Em]d\n[G]a [C]b [D]c [G]d\n"
+AXIS_C = "{title: Axis}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d [C]e\n"
+SONGS = [
+    SurveySong("blues/in-c", "C", "tab", "ug", BLUES, None, None),
+    SurveySong("pop/in-g", "G", "tab", "ug", POP_G, None, None),
+    SurveySong("pair/axis", "C", "chords", "ug", AXIS_C, AXIS_C.replace("{title: Axis}", "{title: Axis}\n{comment: auto}"),
+               None),
+    SurveySong("auto/only", "C", "audio", None, None, AXIS_C, None),
+]
+GOLD = [GoldSong("pop/in-g", Key(7, "ionian"), False, frozenset(), frozenset(), None, None)]
+
+
+def test_the_gold_file_reads_each_song_and_refuses_what_it_cannot_read():
+    [g] = read_gold('[[song]]\nidentity = "a/b"\nkey = "A Dorian"\ncolours = ["flat-seven"]\n')
+    assert (g.key, g.colours, g.blues) == (Key(9, "dorian"), frozenset({"flat-seven"}), False)
+    [h] = read_gold('[[song]]\nidentity = "c/d"\nblues = true\nsections = ["Intro", "Verse"]\nlift = 1\n')
+    assert (h.key, h.blues, h.sections, h.lift, h.not_colours) == (None, True, ("Intro", "Verse"), 1, frozenset())
+    assert read_gold("") == []
+    with pytest.raises(ValueError, match="a/b: key"):
+        read_gold('[[song]]\nidentity = "a/b"\nkey = "H minor"\n')
+    with pytest.raises(ValueError, match="a/b: unknown member 'colour'"):
+        read_gold('[[song]]\nidentity = "a/b"\ncolour = ["axis"]\n')
+    with pytest.raises(ValueError, match="a/b: lift"):
+        read_gold('[[song]]\nidentity = "a/b"\nlift = true\n')
+    with pytest.raises(ValueError, match="song 1: identity"):
+        read_gold('[[song]]\nkey = "C"\n')
+
+
+def test_stated_keys_human_and_auto_pairs_and_the_owners_list_are_scored_apart():
+    report = score_keys(SONGS, GOLD, "theory")
+    assert report["stated"]["n"] == 2 and report["stated"]["tonic"] == 500  # the blues read as F: a miss
+    assert report["stated"]["misses"] == ["blues/in-c"]
+    assert report["pairs"]["n"] == 1 and report["pairs"]["key"] == 1000
+    assert report["owner"] == {"n": 1, "tonic": 1000, "major_minor": 1000, "key": 1000, "misses": []}
+
+
+def test_the_keys_reader_reads_the_same_sheets_through_keys_py():
+    report = score_keys(SONGS, GOLD, "keys")
+    assert report["stated"]["n"] == 2 and report["owner"]["n"] == 1
+    assert set(READERS) == {"theory", "keys"}
+    assert READERS["keys"](POP_G) == Key(7, "ionian") and READERS["theory"]("{title: none}\nwords\n") is None
+
+
+def test_nothing_to_score_is_no_number():
+    assert score_keys([], [], "theory")["owner"] == {"n": 0, "tonic": None, "major_minor": None, "key": None,
+                                                     "misses": []}
+
+
+def test_the_report_names_each_target_met_or_not(capsys, monkeypatch, tmp_path):
+    import helpers.harmony_survey as survey
+
+    asked = []
+    monkeypatch.setattr(survey, "serve_fetch", lambda base: asked.append(base) or "a fetch")
+    monkeypatch.setattr(survey, "library_songs", lambda fetch: (SONGS, [("x/info.json", "404")]))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))  # no gold file: none is fine
+    out = tmp_path / "out" / "baseline.json"
+    assert main(["--reader", "theory", "--serve", "fake", "--json", str(out)]) == 0
+    printed = capsys.readouterr().out
+    assert asked == ["fake"]
+    assert "tonic 500‰ (target 900‰): below" in printed
+    assert "x/info.json: 404" in printed
+    written = json.loads(out.read_text())
+    assert written["reader"] == "theory" and written["stated"]["tonic"] == 500 and written["owner"]["n"] == 0
+    assert written["targets"] == TARGETS == {"tonic": 900, "key": 800, "major_minor": 900, "colour_precision": 800}
+
+
+def test_the_gold_file_is_read_from_the_owners_config(capsys, monkeypatch, tmp_path):
+    import helpers.harmony_survey as survey
+
+    monkeypatch.setattr(survey, "serve_fetch", lambda base: None)
+    monkeypatch.setattr(survey, "library_songs", lambda fetch: (SONGS, []))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    (tmp_path / "caracole").mkdir()
+    (tmp_path / "caracole" / "harmony-gold.toml").write_text('[[song]]\nidentity = "pop/in-g"\nkey = "G major"\n')
+    assert main(["--reader", "keys"]) == 0
+    assert "owner's list, 1 song" in capsys.readouterr().out

@@ -12,6 +12,11 @@ How the tests are laid out, browser tests, and the programs and models they need
   - fake sites behind a real `PoliteClient`, a fake yt-dlp, synthetic files, a song rendered;
   - a PDF's text where it is drawn (pdf_pages.py), a wait for caracole's lock seen, Chromium (Browser tests, below).
 - test_harness.py tests what makes the suite fast.
+- helpers/harmony_survey.py is a developer tool, no test's helper: `python -m tests.helpers.harmony_survey --reader
+  NAME [--json OUT]` reads the owner's library from caracole serve (GETs to loopback alone, writing nothing there) and
+  scores a key reader against the keys tabs state, the songs with a human and an auto sheet, and the owner's list
+  (`$XDG_CONFIG_HOME/caracole/harmony-gold.toml`, never in the repository), each against `TARGETS`
+  (docs/superpowers/plans/2026-12-08-harmonic-sections.md, Milestone 1).
 - test_conformance_search_fetch.py holds every origin of a search's rows to its Fetch (the corpus area
   `search-fetch`): a new table /api/search reads fails it until a record starts a lookup from its row
   (helpers/search_rows.py, rows.js's pick in Python, pinned by test_web_page_search_fetch.py).
