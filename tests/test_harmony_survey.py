@@ -241,3 +241,14 @@ def test_the_gold_file_is_read_from_the_owners_config(capsys, monkeypatch, tmp_p
     (tmp_path / "caracole" / "harmony-gold.toml").write_text('[[song]]\nidentity = "pop/in-g"\nkey = "G major"\n')
     assert main(["--reader", "keys"]) == 0
     assert "owner's list, 1 song" in capsys.readouterr().out
+
+
+def test_a_human_sheet_under_a_capo_is_compared_at_the_pitch_it_sounds():
+    capo_g = POP_G.replace("{title: Pop}", "{title: Pop}\n{capo: 2}")  # G shapes, capo 2: it sounds in A
+    heard_a = "{title: Pop}\n[A]a [D]b [E]c [F#m]d\n[A]a [D]b [E]c [A]d\n"  # the auto sheet, at concert pitch
+    songs = [SurveySong("pop/capo", "G", "chords", "ug", capo_g, heard_a, None)]
+    gold = [GoldSong("pop/capo", Key(9, "ionian"), False, frozenset(), frozenset(), None, None)]
+    for reader in READERS:
+        report = score_keys(songs, gold, reader)
+        assert report["pairs"] == {"n": 1, "tonic": 1000, "major_minor": 1000, "key": 1000, "misses": []}, reader
+        assert report["owner"]["key"] == 1000, reader

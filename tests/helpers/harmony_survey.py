@@ -210,8 +210,9 @@ _GOLD_MEMBERS = frozenset({"identity", "key", "blues", "colours", "not_colours",
 
 @dataclass(frozen=True)
 class GoldSong:
-    """A song of the owner's list as they hear it: its key (tonic and mode), whether it is a blues, the colours it
-    has and has not (ids of colours.COLOURS), its sections' names in order, and its lift in semitones."""
+    """A song of the owner's list as they hear it: its key (tonic and mode, as it sounds, never a capo's shapes),
+    whether it is a blues, the colours it has and has not (ids of colours.COLOURS), its sections' names in order,
+    and its lift in semitones."""
 
     identity: str
     key: Key | None
@@ -327,6 +328,16 @@ def _major(key: Key) -> bool:
     return key.mode in MAJOR
 
 
+def _sounding(cho: str, reading: Key | None) -> Key | None:
+    """A sheet's reading at the pitch it sounds: the shapes' key raised by the sheet's capo. An auto sheet's
+    chords are at concert pitch with no capo, and the owner's key is the one they hear, so a human sheet is
+    compared with either at this pitch; the stated set alone stays at the shapes' (a tab states those)."""
+    from caracole.viewer.sheet import parse_sheet
+
+    capo = parse_sheet(cho).capo or 0
+    return None if reading is None else Key((reading.tonic + capo) % 12, reading.mode)
+
+
 def _stated(song: SurveySong) -> Key | None:
     """The key a tab states for the song, as its sheet's viewer reads it: the shapes' key (page.py ``viewer_key``)."""
     from caracole.viewer.page import viewer_key
@@ -373,6 +384,9 @@ def score_keys(songs: Sequence[SurveySong], gold: Sequence[GoldSong], reader: st
     - ``owner``: the owner's list, each song's key against the reading of its human sheet, else its auto one, the
       mode too (a song the library doesn't hold, or with no key, isn't counted).
 
+    Pairs and the owner's list compare keys as they sound (``_sounding``: a human sheet's reading raised by its
+    capo), the stated set the shapes' key a tab states.
+
     Major/minor reads ionian, lydian and mixolydian as major and the other modes as minor. A song read as no key is
     a miss."""
     read = READERS[reader]
@@ -382,17 +396,17 @@ def score_keys(songs: Sequence[SurveySong], gold: Sequence[GoldSong], reader: st
         if song.key_source == "tab" and song.human is not None and (truth := _stated(song)) is not None:
             stated.add(song.identity, truth, read(song.human), mode=False)
         if song.human is not None and song.auto is not None:
-            human = read(song.human)
+            human = _sounding(song.human, read(song.human))
             if human is None:
                 pairs.n += 1
                 pairs.misses.append(song.identity)
             else:
-                pairs.add(song.identity, human, read(song.auto), mode=True)
+                pairs.add(song.identity, human, _sounding(song.auto, read(song.auto)), mode=True)
     for entry in gold:
         song = by_identity.get(entry.identity)
         sheet = song and (song.human or song.auto)
         if entry.key is not None and sheet:
-            owner.add(entry.identity, entry.key, read(sheet), mode=True)
+            owner.add(entry.identity, entry.key, _sounding(sheet, read(sheet)), mode=True)
     return {"stated": stated.report(), "pairs": pairs.report(), "owner": owner.report()}
 
 
