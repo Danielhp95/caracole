@@ -9,11 +9,26 @@ at least two of ``t``, ``t+5`` and ``t+7`` and chords rooted on those three hold
 quarters of the weight; the blues tonics are then the only candidates, else all twelve. Each
 candidate scores
 
-    2·R + 2·A + V + IV + (W_first if the first section starts on t) + (W_last // 4 if the last ends on t)
+    8·(2·R + 2·A + V + IV + 2·H) + (8·W_first if the first section starts on t)
+                                  + (2·W_last if the last ends on t)
 
 with R the weight of chords rooted ``t`` that aren't diminished, A of those that come right
-after a major chord a fifth above, V of major chords on ``t+7`` and IV of any chord on ``t+5``.
+after a major chord a fifth above, V of major chords on ``t+7``, IV of any chord on ``t+5``,
+and H (``HELD``) the weight of the chords that ``t``'s major key holds, or its minor key
+(``harmony._holds``: a raised sixth and seventh on its V and vii, a raised seventh on i), the
+more of the two. The score is in eighths of a weight (``EIGHTHS``), so that the end's quarter
+and ``read_flat``'s half are whole numbers: no floor, and chords weighing 1 or 1000 each (the
+page's guess and keys.py's) read the same key, score for score a thousand times over.
 The best is the highest score, then the song's first chord's root, then the lower pitch class.
+
+H is what reads a minor key from its own chords. Without it, a song written from its bVI, IV, V
+or vi (an intro, a loop begun on its second chord) took its first chord's root for the tonic, a
+mode on the same notes (bVI as Lydian, V as Mixolydian) that its major or minor scale doesn't
+hold; and a minor song's bIII and bVI collect V-I credit its own cadences (bVII-i, bVI-bVII-i,
+iv-i, v-i) don't. Measured on the survey's stated keys (the minor round,
+docs/superpowers/plans/2026-12-08-harmonic-sections.md): crediting those cadences read fewer
+tonics right, and counting H once, three or four times broke shapes of ``SHAPES``; twice reads
+every shape and the most tonics.
 Only the song's first and last sections count for where it starts and ends: a bonus for every
 section that starts on ``t`` let a chorus played more often than the verse (one that starts on
 IV) carry the key away from the tonic its chords hold, and of the variants measured (each
@@ -74,6 +89,8 @@ LIFT_LEAST = 4  # held chords a lifted run, or a section with a key of its own, 
 LIFT_DISTINCT = 3  # different chords a lifted run's loop has at least: two a step up are a sequence
 OWN_SHARE = (1, 4)  # a section's own key: at least a quarter of its weight outside the song's key
 FLAT_EDGE = (1, 2)  # chords read with no sections: the start and end count for half the weight at most
+HELD = 2  # a tonic's score counts twice the weight its major or minor key holds
+EIGHTHS = 8  # the tonic step's unit: an eighth of a weight, so that a quarter and FLAT_EDGE's half are whole
 
 _MAJOR_THIRD = ("ionian", "mixolydian", "lydian")
 
@@ -136,10 +153,12 @@ def _blues(t: int, chords: Sequence[Weighted], whole: int) -> bool:
 
 
 def _score(t: int, sections: Sequence[Sequence[Weighted]], edge: int | None = None) -> int:
-    """The tonic ``t``'s score; ``edge``, when given, the most the first and last sections'
-    weights count for where the song starts and ends (``read_flat``)."""
+    """The tonic ``t``'s score, in ``EIGHTHS`` of a weight (the end's quarter and ``FLAT_EDGE``'s
+    half of a weight are whole numbers there); ``edge``, when given, in eighths too, the most the
+    first and last sections' weights count for where the song starts and ends (``read_flat``)."""
     fifth, fourth = (t + 7) % 12, (t + 5) % 12
-    score = 0
+    major, minor = Key(t, "ionian"), Key(t, "aeolian")
+    score = held_major = held_minor = 0
     before: Chord | None = None  # the chord played before, across a section's end too
     for section in sections:
         for chord, w in section:
@@ -152,10 +171,13 @@ def _score(t: int, sections: Sequence[Sequence[Weighted]], edge: int | None = No
                 score += w
             elif chord.root == fourth:
                 score += w
+            held_major += w if harmony._holds(major, chord) else 0
+            held_minor += w if harmony._holds(minor, chord) else 0
             before = chord
+    score = EIGHTHS * (score + HELD * max(held_major, held_minor))
     played = [section for section in sections if section]
     if played:
-        first, last = (sum(w for _, w in played[i]) for i in (0, -1))
+        first, last = (EIGHTHS * sum(w for _, w in played[i]) for i in (0, -1))
         if edge is not None:
             first, last = min(first, edge), min(last, edge)
         if played[0][0][0].root == t:
@@ -331,8 +353,8 @@ def read_flat(chords: Sequence[Weighted]) -> KeyReading | None:
     whole = sum(w for _, w in chords)
     tokens = [token for token, _ in _held(chords)]
     if len(tokens) > 1 and harmony._period(tokens) < len(tokens):  # type: ignore[arg-type]
-        return _read([list(chords)], whole)
-    return _read([list(chords)], whole * FLAT_EDGE[0] // FLAT_EDGE[1])
+        return _read([list(chords)], EIGHTHS * whole)
+    return _read([list(chords)], EIGHTHS * whole * FLAT_EDGE[0] // FLAT_EDGE[1])
 
 
 def _read(sections: Sequence[Sequence[Weighted]], edge: int | None) -> KeyReading | None:

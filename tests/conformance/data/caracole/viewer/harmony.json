@@ -778,6 +778,8 @@
    1,
    2
   ],
+  "HELD": 2,
+  "EIGHTHS": 8,
   "_MAJOR_THIRD": [
    "ionian",
    "mixolydian",

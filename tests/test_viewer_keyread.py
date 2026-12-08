@@ -37,9 +37,9 @@ def test_the_tonic_then_its_mode(names, want):
 
 def test_the_score_margin_and_doubt_are_whole_numbers():
     blues = read_key([_section("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7")])
-    assert (blues.score, blues.margin, blues.uncertain) == (31, 16, False)
+    assert (blues.score, blues.margin, blues.uncertain) == (280, 48, False)  # in eighths of a weight
     vamp = read_key([_section("C F C F C F")])
-    assert (vamp.key, vamp.score, vamp.margin, vamp.uncertain) == (Key(5, "ionian"), 16, 1, True)
+    assert (vamp.key, vamp.score, vamp.margin, vamp.uncertain) == (Key(5, "ionian"), 228, 12, True)
 
 
 def test_a_blues_fit_is_the_weight_its_i_iv_and_v_hold():
@@ -61,10 +61,11 @@ def test_weights_count_as_long_as_the_chord_sounds():
 
 def test_nothing_to_read_is_none():  # Review Focus 1
     assert read_key([]) is None and read_key([[]]) is None
-    # A lone diminished chord is no tonic's root weight, but it opens the song, and on B it
-    # leaves the minor-third modes, of which Locrian alone holds it: a reading, no lift, no crash.
+    # A lone diminished chord is no tonic's root weight, though it opens the song: the key that
+    # holds it as its vii (C major) reads it, in doubt: a reading, no lift, no crash.
     alone = read_key([[(parse_chord("Bdim"), 1)]])
-    assert (alone.key, alone.fit, alone.lifts, alone.blues) == (Key(11, "locrian"), 1000, (), False)
+    assert (alone.key, alone.fit, alone.lifts, alone.blues) == (Key(0, "ionian"), 1000, (), False)
+    assert alone.uncertain
     assert read_key([[(parse_chord("Bdim"), 0)]]) is None  # no weight: nothing sounds
 
 
@@ -168,9 +169,9 @@ def test_a_two_chord_sequence_a_tone_up_is_no_lift():
     whole = read_key([_section(f"{a} {b}") for a, b in zip(SATIN_DOLL[::2], SATIN_DOLL[1::2])])
     assert whole.lifts == () and whole.key.tonic in (0, 2) and whole.sections[0] is None
     # Cut in 8 bars, no lift either and no shift carried on, and a key of C major's notes: the
-    # sections that start on ii no longer each count for the tonic (D Dorian, as the 16-bar cut).
+    # sections that start on ii no longer each count for the tonic.
     halves = read_key([_section(s) for s in SATIN_DOLL])
-    assert halves.lifts == () and halves.key == Key(2, "dorian")
+    assert halves.lifts == () and _notes(halves.key) == C_MAJOR_NOTES
     assert find_lifts([_section("Dm7 G7 Dm7 G7 Em7 A7 Em7 A7")]) == ()
 
 
@@ -198,6 +199,7 @@ def test_a_runner_up_that_scores_more_leaves_a_margin_of_0_and_doubt():
 # --- every song shape the reviews probed, in one table ----------------------------------------------
 
 POP_VERSE, POP_CHORUS = "C G Am F C G Am F", "F G Em Am F G Em Am"  # a chorus that starts on IV
+MINOR_VERSE, RELATIVE_CHORUS = "Am G F E Am G F E Am", "C G Am F C G F G"  # A minor, its chorus on C
 C_MAJOR_NOTES = frozenset({0, 2, 4, 5, 7, 9, 11})
 
 
@@ -234,6 +236,22 @@ SHAPES = [  # (id, sections as chord names, what the reading must be)
     ("Satin Doll, 8 bars", SATIN_DOLL, {"family_or_doubt": C_MAJOR_NOTES, "lifts": ()}),
     ("diminished alone", ["Bdim Ddim Fdim"], {"certain": False}),
     ("blues tonic outscored", ["E7 A Gm Em D7"], {"margin": 0, "certain": False}),
+    # Minor keys: natural minor's cadences (bVII-i, bVI-bVII-i, iv-i, v-i) and its harmonic V7-i. A Dorian vamp
+    # (Dm G) and the loop Am F C G (A minor) are pinned above.
+    ("minor i bVI bVII", ["Am F G Am F G Am F G"], {"key": Key(9, "aeolian"), "certain": True}),
+    ("minor i bVII bVI bVII", ["Am G F G Am G F G"], {"key": Key(9, "aeolian"), "certain": True}),
+    ("minor i iv v i", ["Am Dm Em Am Am Dm Em Am"], {"key": Key(9, "aeolian"), "certain": True}),
+    ("minor i bIII bVII i", ["Am C G Am Am C G Am"], {"key": Key(9, "aeolian"), "certain": True}),
+    # The Andalusian cadence can be heard on its V as Phrygian: A minor, a doubtful reading accepted.
+    ("Andalusian i bVII bVI V", ["Am G F E Am G F E Am"], {"key": Key(9, "aeolian")}),
+    ("harmonic minor V7-i", ["Am Dm Am E7 Am Dm E7 Am", "F Dm E7 Am F Dm E7 Am"],
+     {"key": Key(9, "aeolian"), "certain": True}),
+    ("minor verse, chorus on the relative major", [*[MINOR_VERSE, RELATIVE_CHORUS] * 2, MINOR_VERSE],
+     {"key": Key(9, "aeolian"), "certain": True, "sections": (None,) * 5}),
+    # The verse ends on V and the chorus's C collects V-I credit: still A minor, a doubtful reading accepted.
+    ("minor verse on V, chorus on the relative major", [*["Am G F G Am G F E", RELATIVE_CHORUS] * 2,
+                                                        "Am G F G Am G F E"],
+     {"key": Key(9, "aeolian"), "sections": (None,) * 5}),
 ]
 
 
@@ -301,3 +319,41 @@ def test_the_shipped_estimators_read_a_song_starting_on_iv_in_its_cadences_key()
 
     assert theory.estimate_key([parse_chord(n) for n in CADENCES_IN_C]) == Key(0, "ionian")
     assert keys.estimate_key(CADENCES_IN_C) == "C"
+
+
+# --- the readings with no sections scale with the weights ------------------------------------------
+
+
+@pytest.mark.parametrize("sections, want", [s[1:] for s in SHAPES], ids=[s[0] for s in SHAPES])
+def test_a_flat_reading_is_the_same_at_any_weight_a_chord(sections, want):
+    """theory.py weighs a chord 1 and keys.py 1000: no floor in the tonic step makes them read
+    another key, or another doubt, of the same chords."""
+    from caracole.viewer.keyread import read_flat
+
+    chords = [parse_chord(n) for s in sections for n in s.split()]
+    one, thousand = (read_flat([(c, w) for c in chords]) for w in (1, 1000))
+    assert (thousand.key, thousand.second, thousand.uncertain) == (one.key, one.second, one.uncertain)
+    assert (thousand.score, thousand.margin) == (1000 * one.score, 1000 * one.margin)
+
+
+@pytest.mark.parametrize("sections, want", [s[1:] for s in SHAPES], ids=[s[0] for s in SHAPES])
+def test_the_shipped_estimators_agree_on_every_shape(sections, want):
+    from caracole import keys
+    from caracole.viewer import theory
+
+    names = [n for s in sections for n in s.split()]
+    page = theory.estimate_key([parse_chord(n) for n in names])
+    info = theory.parse_key(keys.estimate_key(names) or "")
+    if info is not None:  # keys.py gives none below its MIN_FIT
+        assert (info.tonic, info.mode == "aeolian") == (page.tonic, theory._major_or_minor(page).mode == "aeolian")
+
+
+def test_a_minor_song_that_starts_on_its_bvi_reads_its_minor_not_a_lydian_bvi():
+    """The start counts, but so does the scale that holds the chords: F Am G read from F holds
+    A minor's notes, and F's own key would need Lydian's raised fourth for the G."""
+    from caracole import keys
+    from caracole.viewer import theory
+
+    names = "F Am G F Am G Am G F Am".split()
+    assert theory.estimate_key([parse_chord(n) for n in names]) == Key(9, "aeolian")
+    assert keys.estimate_key(names) == "A minor"

@@ -159,6 +159,7 @@ def _edges() -> list[list[list[Weighted]]]:
         [_ones("C G Am"), _ones("Bdim Bdim Bdim Bdim")],
         [_ones("C Am F G C Am F G"), _ones("E A E A B")],  # an own key that ends elsewhere
         [_ones("C Am F G C Am F G"), _ones("Am Em Am Em F")],  # a section starting on the song's relative
+        [_ones("Bm Bm7b5 F")],  # a tonic whose fifth falls, over the flat fifth's chord: Locrian
     ]
 
 
