@@ -4207,19 +4207,23 @@ caracole gives each song with a sheet a musical key, from the first of these tha
    counted for as long as it sounds.
 
 caracole reads a key from chords in two steps. First it finds the tonic: the chord the song keeps
-coming home to, the one it starts on, and the one its major chord a fifth above leads to. Then it
-picks the mode that holds the most chords on that tonic: major, minor, Mixolydian (G F C G),
-Dorian (Dm7 G), Lydian (C D) and the rest. The viewer and the Harmony panel name that mode. The
-song's key in `info.json` says only major or minor: Mixolydian and Lydian count as major, the
-other modes as minor. Two more rules apply:
+coming home to, the one it starts on, the one its major chord a fifth above leads to, and the one
+whose major or minor scale holds the most of the song. A minor song's own cadences count too: Am
+after F and G (or G and F) is A minor arriving home, so `F G Am` played over and over is in A
+minor, not F or G. Then it picks the mode that holds the most chords on that tonic: major, minor,
+Mixolydian (G F C G), Dorian (Dm7 G), Lydian (C D) and the rest. That mode is read but not yet
+shown: the guessed key, in `info.json`, on the sheet and in its Harmony panel, says only major or
+minor (Mixolydian and Lydian count as major, the other modes as minor). Two more rules apply:
 
 - **A blues** is read on its own tonic. With dominant sevenths on two of I, IV and V, and those
   three chords holding most of the song, a 12-bar blues in C is in C, not F.
 - **A last chorus lifted** a semitone or a tone up is the same song, not a new key. Its chords
   are read in the key it was lifted to, with the same numerals as before.
 
-A section played wholly in another key (a bridge in E♭ in a song in C) is read in that key.
-When the two likeliest tonics score close together, caracole marks the key as uncertain.
+A section played wholly in another key (a bridge in E♭ in a song in C) is read in that key, and
+when the two likeliest tonics score close together the guess is in doubt. Neither is shown yet:
+both are kept in the song's progressions (a section's `"in": "Eb major"`, the song's
+`"uncertain": true`).
 
 It is the key of the shapes you play, before any `[transpose]`. With a capo, the song sounds
 higher.

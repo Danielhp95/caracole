@@ -1132,8 +1132,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - keys.py reads sheet.json's capo, page.py's `_song_key` a sheet's `{key}` by `theory.named_key` and trusts a
     keys.py source's key as given.
 - Hotel California's `A`, capo 2, is A minor, sounding B minor (test_keys.py, test_viewer_theory.py).
-- `estimate_key` reads through `viewer.keyread.read_key`, the one key reader (theory.estimate_key reads through it
-  too): a name weighs 1000, a heard chord its milliseconds (`floor(seconds * 1000 + 0.5)`, as the phone counts
+- `estimate_key` reads through `viewer.keyread.read_flat`, the one key reader's reading of chords with no sections
+  (theory.estimate_key reads through it too, a chord weighing 1): a name weighs 1000, a heard chord its milliseconds (`floor(seconds * 1000 + 0.5)`, as the phone counts
   them); Ionian, Lydian and Mixolydian say major, the other modes minor; a reading whose mode holds less than
   `MIN_FIT` (600) thousandths gives none. `INFO_VERSION` 5 rewrote every info.json once for it.
 
