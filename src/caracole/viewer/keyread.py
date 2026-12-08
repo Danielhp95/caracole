@@ -26,8 +26,8 @@ H is what reads a minor key from its own chords. Without it, a song written from
 or vi (an intro, a loop begun on its second chord) took its first chord's root for the tonic, a
 mode on the same notes (bVI as Lydian, V as Mixolydian) that its major or minor scale doesn't
 hold; and a minor song's bIII and bVI collect V-I credit its own cadences (bVII-i, bVI-bVII-i,
-iv-i, v-i) don't. Measured on the survey's stated keys (the minor round,
-docs/superpowers/plans/2026-12-08-harmonic-sections.md): counting H once, three or four times
+iv-i, v-i) don't. Measured on the survey's stated keys (docs/superpowers/plans/
+2026-12-08-harmonic-sections.md, "Milestone 2's minor round"): counting H once, three or four times
 broke shapes of ``SHAPES``; twice reads every shape and the most tonics. Of minor's cadences,
 crediting v-i, iv-i or any bVII-i read fewer tonics right; the Aeolian cadence alone (bVI and
 bVII both, in either order, then i) reads more, and is what reads that loop played evenly from

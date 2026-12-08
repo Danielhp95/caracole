@@ -26,9 +26,9 @@ data class KeyReading(val key: Key, val blues: Boolean, val score: Long, val sec
 /**
  * viewer/keyread.py, function for function: the one key reader, a song's tonic first, then its mode among the seven, a
  * blues pass, the lifts read back down, a section's own key and how sure the reading is, in whole numbers (a weight is
- * a Long: 1 a chord on a sheet, the milliseconds a chord sounds on an auto sheet; a tonic's score in EIGHTHS of one). Its constants are harmony.json's
- * `keyread`; keyread.py's docstring says why each rule is as it is. Every answer held by vectors/harmony/keyread.jsonl
- * (HarmonyReadReplay).
+ * a Long: 1 a chord on a sheet, the milliseconds a chord sounds on an auto sheet; a tonic's score in EIGHTHS of one).
+ * Its constants are harmony.json's `keyread`; keyread.py's docstring says why each rule is as it is. Every answer held
+ * by vectors/harmony/keyread.jsonl (HarmonyReadReplay).
  */
 object KeyReader {
     private val json: JsonObject by lazy { ViewerData.table("harmony").getValue("keyread").jsonObject }

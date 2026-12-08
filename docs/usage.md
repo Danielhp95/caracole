@@ -4213,7 +4213,8 @@ after F and G (or G and F) is A minor arriving home, so `F G Am` played over and
 minor, not F or G. Then it picks the mode that holds the most chords on that tonic: major, minor,
 Mixolydian (G F C G), Dorian (Dm7 G), Lydian (C D) and the rest. That mode is read but not yet
 shown: the guessed key, in `info.json`, on the sheet and in its Harmony panel, says only major or
-minor (Mixolydian and Lydian count as major, the other modes as minor). Two more rules apply:
+minor (Mixolydian and Lydian count as major, the other modes as minor). The one exception is a sheet
+whose song has no guessed key in `info.json`: its page names the mode it reads. Two more rules apply:
 
 - **A blues** is read on its own tonic. With dominant sevenths on two of I, IV and V, and those
   three chords holding most of the song, a 12-bar blues in C is in C, not F.

@@ -396,6 +396,32 @@ def test_a_lifted_chorus_reads_as_the_same_numerals_a_semitone_up():
 
 **Milestone check (owner):** run the survey with `--reader read`, and beside it with `--reader theory` and `--reader keys` (the flat readers the page, info.json and auto sheets ship, `keyread.read_flat`). Merge only when `stated.tonic` and `owner.key` meet the targets for each, or when the owner accepts the numbers.
 
+### Milestone 2's minor round (2026-12-08)
+
+The milestone check found the new reader below the two it replaced. Of the 57 songs whose tab states a key, it read fewer tonics right: the theory path 666‰ and the keys path 649‰, against the old 754‰ and 719‰. The owner chose to hold the merge for one measured round on minor keys. Every number below comes from the same cached copy of the library. The old estimators are run from `git archive fa95731cd`, in a process of their own.
+
+- **What was found:** most misses were songs whose first chord is bVI, IV, V or vi. The reader took that chord's root for the tonic, as a mode on the same notes (bVI as Lydian, V as Mixolydian). A minor song's own cadences (bVII–i, bVI–bVII–i, iv–i, v–i) earned nothing, while its bIII and bVI earned V–I credit.
+- **What was kept:**
+  - A tonic's score adds twice the weight its major or minor scale holds (`HELD = 2`, through `harmony._holds`).
+  - A minor chord reached by the Aeolian cadence (bVI and bVII both, in either order, then i) counts as a V–I arrival does.
+  - Scores are counted in eighths of a weight (`EIGHTHS = 8`), so a weight of 1 and a weight of 1000 read the same key.
+- **Measured and rejected, with the tonic on the theory path:**
+  - crediting v–i and iv–i: 631‰;
+  - any major bVII–i: 789‰, but 41 of 44 shapes;
+  - the old profile correlation picking the tonic: 754‰, but 34 of 40 shapes;
+  - a profile term added to the score: at most 771‰;
+  - `HELD` counted once, three or four times: it broke shapes.
+- **Result, live (tonic / major-minor):**
+  - theory path 807 / 859, against the old 754 / 842;
+  - keys path 789 / 842, against the old 719 / 807;
+  - `read_key` by sections 701 / 807, up from 596 / 736.
+  - Every one of the 44 `SHAPES` rows reads as expected.
+  - Ren and Jorge Rivera-Herrans are 45 of the 57 songs. Without them (12 songs), the theory path reads 916‰ and both old paths read 833‰.
+- **Known gaps:**
+  - A Phrygian i–bII–bIII sheet reads as Phrygian by sections but as major on the flat path.
+  - Three songs the old theory path read right are now missed: puppeteer, crutch and everybody-drops.
+  - For a sheet with a capo, the survey's truth goes through the estimate it judges.
+
 ---
 
 ## Milestone 3: Sections from each source's own evidence (branch `feat/sections`)
