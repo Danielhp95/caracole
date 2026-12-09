@@ -334,6 +334,17 @@ def test_no_chords_no_key():
     assert estimate_key([]) is None
 
 
+def test_a_blues_is_read_on_its_own_tonic():
+    assert estimate_key([parse_chord(n) for n in "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()]) == Key(0, "ionian")
+    assert estimate_key([parse_chord(n) for n in "Dm7 G Dm7 G".split()]) == Key(2, "dorian")
+
+
+@pytest.mark.parametrize("times", [2, 4, 8])
+@pytest.mark.parametrize(("loop", "tonic"), [("Am G F G", 9), ("Em D C D", 4)])
+def test_a_minor_loop_played_over_is_read_on_its_tonic_not_its_flat_seventh(loop, tonic, times):
+    assert estimate_key([parse_chord(n) for n in loop.split() * times]) == Key(tonic, "aeolian")
+
+
 # --- changing mode ----------------------------------------------------------------------------
 
 C_MINOR, C_MAJOR = Key(0, "aeolian"), Key(0, "ionian")
@@ -519,8 +530,14 @@ HOTEL = ("Am", "E7", "G", "D", "F", "C", "Dm", "E", "Am", "E7", "G", "D", "F", "
         ("A", 2, (), "A", "B"),  # no chords to tell: major
         ("A", 0, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "A", "A"),  # C major's notes, but it plays A: major
         ("A", 2, ("A7", "E", "Em", "C", "Am", "E7", "Em", "C"), "A", "B"),  # an A7 is A major's tonic too
-        ("B", 2, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "B", "Db"),  # named by the sound: A is the shapes' tonic
+        ("B", 2, ("A", "E", "Em", "C", "A", "E", "Em", "C"), "A", "B"),  # named by the sound: A is the shapes' tonic
         ("A dorian", 0, HOTEL, "A dorian", "A dorian"),
+        # a modal song's key is major or minor by its tonic's third: Dorian, Phrygian minor, Mixolydian major
+        ("D", 0, ("Dm", "G", "Dm", "G", "C", "Dm"), "Dm", "Dm"),  # D dorian: minor
+        ("E", 0, ("Em", "A", "Em", "A", "Em"), "Em", "Em"),  # E dorian
+        ("A", 0, ("Am7", "D9", "Am7", "D9"), "Am", "Am"),  # A dorian
+        ("A", 2, ("G", "F", "C", "G"), "G", "A"),  # G mixolydian shapes sounding A
+        ("Em", 2, ("Dm", "G", "Dm", "G", "C", "Dm"), "Dm", "Em"),  # D dorian shapes, named by the sound
     ],
 )
 def test_a_key_named_by_its_letter_alone_is_minor_when_the_chords_say_its_parallel_minor(named, capo, played,

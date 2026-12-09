@@ -62,7 +62,7 @@ object HarmonyProgressions {
     fun collapse(items: List<String>): List<String> = items.filterIndexed { i, x -> i == 0 || x != items[i - 1] }
 
     /** _period: the length of the shortest cycle [items] repeats whole; none for no items (Python's StopIteration). */
-    fun period(items: List<String>): Int {
+    fun <T> period(items: List<T>): Int {
         val n = items.size
         for (p in 1..n) if (n % p == 0 && (0 until n).all { items[it] == items[it % p] }) return p
         throw NoSuchElementException("no cycle of no items")
@@ -419,28 +419,36 @@ object HarmonyProgressions {
         return null
     }
 
-    private val found = Kept<Pair<List<Pair<String, List<Chord?>>>, Key>, List<Pair<String, Progression>>>(1024)
+    private val found = Kept<Triple<List<Pair<String, List<Chord?>>>, Key, List<Key?>>, List<Pair<String, Progression>>>(1024)
 
     /** progressions: each section's progression, by its name, in the sheet's order, each chord read with the next on
-     * the sheet (across sections); a chord caracole can't read (null) left out, a section with none has none. */
-    fun progressions(sections: List<Pair<String, List<Chord?>>>, key: Key): List<Pair<String, Progression>> {
+     * the sheet (across sections); a chord caracole can't read (null) left out, a section with none has none. The
+     * i-th section is read in [keys]`[i]` where that is given and not null (a lifted chorus, a bridge in its own key),
+     * else in [key]. */
+    fun progressions(sections: List<Pair<String, List<Chord?>>>, key: Key,
+                     keys: List<Key?> = emptyList()): List<Pair<String, Progression>> {
         val frozen = sections.map { (name, chords) -> name to ArrayList(chords) as List<Chord?> }
-        return found.getOrPut(frozen to key) { read(frozen, key) }
+        val given = ArrayList(keys) as List<Key?>
+        return found.getOrPut(Triple(frozen, key, given)) { read(frozen, key, given) }
     }
 
-    private fun read(sections: List<Pair<String, List<Chord?>>>, key: Key): List<Pair<String, Progression>> {
+    private fun read(sections: List<Pair<String, List<Chord?>>>, key: Key, keys: List<Key?>): List<Pair<String, Progression>> {
+        fun keyOf(i: Int): Key = keys.getOrNull(i) ?: key
+
         val played = ArrayList<Pair<Int, Chord>>()
         for ((i, section) in sections.withIndex()) for (c in section.second) if (c != null) played.add(i to c)
         val texts = List(sections.size) { ArrayList<String>() }
         val after = HarmonyChords.goesTo(played.map { it.second })
-        for ((j, p) in played.withIndex()) texts[p.first].add(HarmonyChords.numeral(p.second, key, after[j]).text)
+        for ((j, p) in played.withIndex()) texts[p.first].add(HarmonyChords.numeral(p.second, keyOf(p.first), after[j]).text)
         val out = ArrayList<Pair<String, Progression>>()
-        for ((section, numerals) in sections.zip(texts)) {
+        for ((i, pair) in sections.zip(texts).withIndex()) {
+            val (section, numerals) = pair
             if (numerals.isEmpty()) continue
+            val mode = keyOf(i).mode
             val held = collapse(numerals)
             val fold = fold(held)
-            val whole = whole(merged(fold.cycle).map { it.first }, key.mode)
-            val contains = contained(held, key.mode, fold.seams).filter { it.name != whole }
+            val whole = whole(merged(fold.cycle).map { it.first }, mode)
+            val contains = contained(held, mode, fold.seams).filter { it.name != whole }
             out.add(section.first to Progression(fold.cycle, fold.repeats, whole, ending(held.map(::core)), fold.varied,
                                                  frozen(contains)))
         }

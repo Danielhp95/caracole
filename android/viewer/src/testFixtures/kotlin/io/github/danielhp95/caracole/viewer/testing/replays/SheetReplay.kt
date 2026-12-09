@@ -246,12 +246,6 @@ object SheetReplay : AreaReplay {
                     if (items.all { it is JsonPrimitive }) MusicKeys.estimateKey(items.map { it.jsonPrimitive.content })
                     else MusicKeys.estimateWeighted(items.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.double })
                 }
-                "caracole.keys._correlation" -> {
-                    val (a, b) = record.args.map { row -> row.jsonArray.map { it.jsonPrimitive.double } }
-                    val got = MusicKeys.correlation(a, b)
-                    val want = out!!.jsonPrimitive.double
-                    misses.check(got.toRawBits() == want.toRawBits()) { "_correlation($a, $b): $got, Python's $want" }
-                }
                 "caracole.keys.sheet_capo" -> misses.expect(record) {
                     MusicKeys.sheetCapo(record.args[0])
                 }
@@ -259,7 +253,7 @@ object SheetReplay : AreaReplay {
                 else -> fail("an unknown record: ${record.fn}")
             }
         }
-        assertTrue("records of every kind: $counts", counts.size == 7 && counts.getValue(HELPER + "markup_of") > 50)
+        assertTrue("records of every kind: $counts", counts.size == 6 && counts.getValue(HELPER + "markup_of") > 50)
         misses.assertNone()
     }
 

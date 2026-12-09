@@ -26,8 +26,7 @@ as a leading ``(?i)``, true only for a pattern that doesn't start with its own `
 - ``keys``: ``_KEY_HEAD``, ``_KEY_HEAD_ENGLISH``, ``_KEY_LABEL``, ``_DIRECTIVE``, ``_CHORD_TAG``, ``_CHORD``,
   ``_QUALITY``, ``_ADDED``, ``_EXTENDED``, ``_MAJOR_SEVENTH``; ``SOURCES``, ``SHEET_DOC``, songs.py's
   ``HUMAN_SHEET`` and ``AUTO_SHEET``, ``_LETTERS``, ``_SOLFEGE``, ``_ACCIDENTALS``, ``_SHIFT``, ``_DIMINISHED``,
-  ``_PROFILES`` (``{"major": […], "minor": […]}``, by its key False and True), ``MIN_FIT``, ``TONIC_SHARE``,
-  ``EDGE``, ``_MAJOR_NAMES`` and ``_MINOR_NAMES``.
+  ``MIN_FIT`` (in thousandths), ``_MAJOR_MODES`` (sorted), ``_MAJOR_NAMES`` and ``_MINOR_NAMES``.
 
 The vectors (``helpers.corpus.jsonl``). A chord is ``[root, quality, bass, shown, tones]`` with its trailing nulls
 left out, a key ``[tonic, mode]`` (test_conformance_viewer_theory.py's rows); a sheet's line is ``["L", [[item,
@@ -84,7 +83,6 @@ text]``, ``["Tab", [line, …]]`` or ``["B"]`` (Blank); a section ``[label, chor
   9 (a SongKey ``[key, source]``)}``.
 - ``caracole.keys.estimate_key(items)``: progressions of ``viewer_corpus.progressions()`` as chord names, and
   some with seeded weights (``[name, weight]``).
-- ``caracole.keys._correlation(a, b)``: ``CORRELATIONS`` seeded lists of 12 floats against each profile.
 - ``caracole.keys.sheet_capo(meta)`` for each of ``METAS``.
 - ``song_keys(fixture)``: a library (``helpers.corpus.dump_fixture``'s records, its files under the library
   folder) of the songs of ``LIBRARY``, and for each song ``[song id, song_key, *sheet_keys, letter_alone]``.
@@ -139,7 +137,6 @@ CORPUS_MARKUPS = 50  # of the corpus's sheets with markup, seeded, besides its f
 SHEET_KEYS = 4  # of RAWS by the capos 0, 2 and 9, seeded, for each markup besides ({}, None)
 RAWS = ({}, {"tonality_name": ""}, {"tonality_name": "A"}, {"tonality_name": "Am"}, {"tonality_name": "Standard"},
         {"tonality_name": 7}, {"tonality_name": "C major"})
-CORRELATIONS = 24
 COLUMNS = 40
 # Texts every reader above is asked about besides the tests' literals: Python's whitespace and line ends, escapes,
 # entities, look-alike letters, wide and astral characters, solfège and lower-case chords, bare repeat marks.
@@ -265,10 +262,8 @@ def constants() -> dict:
             "_ACCIDENTALS": dict(keys._ACCIDENTALS),
             "_SHIFT": dict(keys._SHIFT),
             "_DIMINISHED": list(keys._DIMINISHED),
-            "_PROFILES": {"major": list(keys._PROFILES[False]), "minor": list(keys._PROFILES[True])},
             "MIN_FIT": keys.MIN_FIT,
-            "TONIC_SHARE": keys.TONIC_SHARE,
-            "EDGE": keys.EDGE,
+            "_MAJOR_MODES": sorted(keys._MAJOR_MODES),
             "_MAJOR_NAMES": list(keys._MAJOR_NAMES),
             "_MINOR_NAMES": list(keys._MINOR_NAMES),
         },
@@ -293,8 +288,7 @@ def test_the_data_reads_back_as_the_modules_hold_it():
     assert set(data["sheet"]["COMMENTS"]) == sheet.COMMENTS
     assert {ord(k): ord(v) for k, v in data["chordpro"]["_BRACKETS"].items()} == chordpro._BRACKETS
     assert {ord(k): v for k, v in data["render"]["_LATIN_LOOKALIKES"].items()} == render._LATIN_LOOKALIKES
-    assert {False: tuple(data["keys"]["_PROFILES"]["major"]), True: tuple(data["keys"]["_PROFILES"]["minor"])} \
-        == keys._PROFILES
+    assert frozenset(data["keys"]["_MAJOR_MODES"]) == keys._MAJOR_MODES
     encodable = {cp for first, last in data["render"]["cp1252"] for cp in range(first, last + 1)}
     assert len(encodable) == 123  # cp1252's 96 Latin-1 letters and signs, and 27 more of 0x80 to 0x9F
     assert not render.needs_font_file("".join(chr(cp) for cp in sorted(encodable)))
@@ -549,19 +543,6 @@ def _estimates() -> list[dict]:
     return out
 
 
-def _correlations() -> list[dict]:
-    rng = random.Random(SEED + 3)
-    out = []
-    for n in range(CORRELATIONS):
-        flat = n == 0
-        a = [0.0] * 12 if flat else [round(rng.uniform(0, 9), rng.choice((1, 2, 6))) * rng.choice((1, 0.5)) for _ in
-                                      range(12)]
-        for profile in (keys._PROFILES[False], keys._PROFILES[True]):
-            b = [profile[(pc - n) % 12] for pc in range(12)]
-            out.append({"fn": "caracole.keys._correlation", "args": [a, b], "out": keys._correlation(a, b)})
-    return out
-
-
 _STATES_G = "Key: G\n\n[ch]G[/ch] [ch]C[/ch] [ch]D[/ch]\nwords\n"
 # Past json's RecursionError on the computer (its C stack's, about 50,000 deep) and the phone's MAX_DEPTH alike.
 _TOO_DEEP = 100_000
@@ -687,7 +668,6 @@ def musickeys_records(conn, library_dir: Path) -> list[dict]:
                                  + _texts(KEYS_LITERALS)))
     out += [{"fn": HELPER + "markup_of", "args": [m], "out": markup_of(m, rng)} for m in markups]
     out += _estimates()
-    out += _correlations()
     out += [{"fn": "caracole.keys.sheet_capo", "args": [meta], "out": keys.sheet_capo(meta)} for meta in METAS]
     out.append(song_keys_record(conn, library_dir))
     return out

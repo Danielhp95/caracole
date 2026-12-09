@@ -9,6 +9,7 @@ import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.viewer.harmony.Harmony
+import io.github.danielhp95.caracole.viewer.harmony.KeyReader
 import io.github.danielhp95.caracole.viewer.shapes.Voicings
 import io.github.danielhp95.caracole.viewer.sheet.ChordRow
 import io.github.danielhp95.caracole.viewer.sheet.Item
@@ -84,26 +85,63 @@ object Progressions {
      * each section's heading (null for none), in the key its viewer reads it in ([key], the song's, from
      * [keySource], else the sheet's own, else estimated). A chord legend's line is no chord played; one caracole
      * can't read (N.C.) is left out. Null for a sheet with no chord it can read.
+     *
+     * What KeyReader.read reads of the sections (a weight of 1 a chord) adds, each only when so: the part of a section
+     * after a lift is a section of its own, with the same heading, read in the key `lift` semitones up (`"lift": n`);
+     * a section in a key of its own is read in it (`"in": "Eb major"`), and the record says `"blues": true`, both only
+     * where the reading's tonic is the viewer's; and `"uncertain": true` where the viewer's key is that reading's
+     * guess and the reading is in doubt. The sheet's [provider], when given, is kept as `"provider"`.
      */
-    fun sheetProgressions(cho: String, key: String?, keySource: String? = null): JsonObject? {
-        val shapes = SheetView.viewerKey(cho, key, keySource) ?: return null
+    fun sheetProgressions(cho: String, key: String?, keySource: String? = null, provider: String? = null): JsonObject? {
         val sheet = Sheets.parse(cho)
+        val (shapes, origin) = SheetView.songKey(sheet, SheetView.chords(sheet), key, keySource)
+        if (shapes == null) return null
         val sections = sheet.sections.map { section ->
-            val played = ArrayList<Chord?>()
+            val played = ArrayList<Chord>()
             for (line in section.lines) {
                 if (line !is Lyrics && line !is ChordRow) continue
                 if (Voicings.chordLegend(Sheets.written(line, sheet.chords)).isNotEmpty()) continue
                 val items = if (line is Lyrics) line.parts.map { it.first } else (line as ChordRow).items
-                for (item in items) if (item is Item.Chord) played += Theory.parseChord(sheet.chords[item.index], strict = false)
+                for (item in items) {
+                    if (item is Item.Chord) Theory.parseChord(sheet.chords[item.index], strict = false)?.let { played += it }
+                }
             }
             (section.label ?: "") to played.toList()
         }
-        val found = Harmony.progressions(sections, shapes)
+        val reading = KeyReader.read(sections.map { (_, played) -> played.map { it to 1L } })
+        val ours = reading != null && reading.key.tonic == shapes.tonic
+        // Each section cut where the lifts running change; each part (name, chords, its key, its lift, its own key).
+        val steps = HashMap<Pair<Int, Int>, Int>()
+        for (lift in reading?.lifts.orEmpty()) {
+            steps.merge(lift.section to lift.at, lift.steps, Int::plus)
+            if (lift.until != null) steps.merge(lift.until to 0, -lift.steps, Int::plus)
+        }
+        class Part(val name: String, val chords: List<Chord>, val key: Key?, val lift: Int, val own: Key?)
+
+        val parts = ArrayList<Part>()
+        var shift = 0
+        for ((s, pair) in sections.withIndex()) {
+            val (name, played) = pair
+            val own = if (ours && reading != null && s < reading.sections.size) reading.sections[s] else null
+            var start = 0
+            for (i in 0..played.size) {
+                val change = if (i < played.size) steps[s to i] ?: 0 else 0
+                if (i == played.size || (change != 0 && i > start)) {
+                    val lifted = if (shift != 0) Key(Math.floorMod(shapes.tonic + shift, 12), shapes.mode) else null
+                    parts += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own)
+                    start = i
+                }
+                shift += change
+            }
+        }
+        val found = Harmony.progressions(parts.map { it.name to it.chords }, shapes, parts.map { it.key })
         if (found.isEmpty()) return null
-        return JsonObject(linkedMapOf(
+        val extras = parts.filter { it.chords.isNotEmpty() }
+        val out = linkedMapOf<String, JsonElement>(
             "key" to JsonPrimitive(keyWords(shapes)),
-            "sections" to JsonArray(found.map { (name, p) ->
-                JsonObject(linkedMapOf(
+            "sections" to JsonArray(found.zip(extras).map { (named, part) ->
+                val (name, p) = named
+                val section = linkedMapOf<String, JsonElement>(
                     "section" to (name.ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull),
                     "numerals" to strings(p.numerals),
                     "repeats" to JsonPrimitive(p.repeats),
@@ -114,18 +152,28 @@ object Progressions {
                         JsonObject(linkedMapOf("name" to JsonPrimitive(c.name), "key" to JsonPrimitive(c.key),
                                                "numerals" to strings(c.numerals)))
                     }),
-                ))
+                )
+                if (part.lift != 0) section["lift"] = JsonPrimitive(part.lift)
+                if (part.own != null) section["in"] = JsonPrimitive(keyWords(part.own))
+                JsonObject(section)
             }),
-        ))
+        )
+        if (reading != null && ours && reading.blues) out["blues"] = JsonPrimitive(true)
+        if (reading != null && ours && origin == GUESSED && reading.uncertain) out["uncertain"] = JsonPrimitive(true)
+        if (provider != null) out["provider"] = JsonPrimitive(provider)
+        return JsonObject(out)
     }
+
+    /** page.GUESSED: where a key the chords gave came from, in words. */
+    private const val GUESSED = "guessed from the chords"
 
     private fun strings(xs: List<String>): JsonArray = JsonArray(xs.map(::JsonPrimitive))
 
-    /** record: keep what the song's sheet [cho] plays ([sheetProgressions]) in kv `render:progressions:<song id>`,
+    /** record: keep what the song's sheet [cho] plays ([sheetProgressions]), from [provider], in kv `render:progressions:<song id>`,
      * written only when it changed (as json.loads reads what is there); a sheet that plays nothing leaves no record.
      * A record there that is no JSON is PyJson.DecodeError, as kv_get_json's is. */
-    fun record(db: Db, songId: Long, cho: String, key: String?, keySource: String? = null) {
-        val found = sheetProgressions(cho, key, keySource)
+    fun record(db: Db, songId: Long, cho: String, key: String?, keySource: String? = null, provider: String? = null) {
+        val found = sheetProgressions(cho, key, keySource, provider)
         if (found == null) {
             forget(db, songId)
             return

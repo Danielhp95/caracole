@@ -80,9 +80,11 @@ object Harmony {
     /** Each section's progression, by its name, in the sheet's order: its chords as numerals, each read with the
      * next chord on the sheet (across sections), a chord held once, its cycle folded, its name from the catalogue,
      * the catalogue's progressions played within it and how it ends; a chord caracole can't read (null: N.C.) is left
-     * out, and a section with no chord it can read has none. A copy. */
-    fun progressions(sections: List<Pair<String, List<Chord?>>>, key: Key): List<Pair<String, Progression>> =
-        ArrayList(HarmonyProgressions.progressions(sections, key))
+     * out, and a section with no chord it can read has none; the i-th section is read in [keys]`[i]` where that is
+     * given and not null. A copy. */
+    fun progressions(sections: List<Pair<String, List<Chord?>>>, key: Key,
+                     keys: List<Key?> = emptyList()): List<Pair<String, Progression>> =
+        ArrayList(HarmonyProgressions.progressions(sections, key, keys))
 
     /** A progression's key for searching, the same in every key, turn and repeat: the numerals' roots ("Imaj7" is
      * "I", "V7/V" "V/V", "V7/IV" "I"), a chord held twice once, the cycle once, turned to start where its numerals

@@ -143,8 +143,8 @@ def test_the_header_names_the_versions_key_and_capo_and_nothing_transposes():
     assert played(moved) == ["A", "D"]
     # a sheet with no key of its own gets the one its viewer reads, in the header: estimated, or the song's
     assert applied(LEGEND, Version()).splitlines()[:4] == ["{title: Legend Song}", "{artist: The Placeholders}",
-                                                         "{key: G}", "{capo: 2}"]
-    assert applied(LEGEND, Version(), "Em").splitlines()[2] == "{key: Em}"
+                                                         "{key: Em}", "{capo: 2}"]
+    assert applied(LEGEND, Version(), "D").splitlines()[2] == "{key: D}"
     # an auto sheet's notice stays in the header, after them
     auto = "{title: T}\n{artist: A}\n{comment: auto-generated, unverified}\n[Am]la [C]lo [Am]li\n"
     assert applied(auto, Version(t=2)).splitlines()[:4] == ["{title: T}", "{artist: A}", "{key: Bm}",

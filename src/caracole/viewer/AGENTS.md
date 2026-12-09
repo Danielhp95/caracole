@@ -15,6 +15,15 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - harmony.py's docstring holds the rules where music theory reads a chord two ways (B♭ in C is borrowed from C
     minor; D in C is V/V only going to G; C7 in C is V7/IV only going to an F that is no dominant seventh): change a
     rule there and in its test.
+  - keyread.py is the one key reader (the harmonic sections plan, Milestone 2): the tonic first (its cadences, the
+    Aeolian bVI-bVII-i and bVII-bVI-i among them, where the song starts and ends, and twice the weight its major or
+    minor key holds, which read a minor song or loop begun on its bVI or bVII as minor, not a Lydian bVI or a
+    Mixolydian bVII; in eighths of a weight, so a chord weighing 1 or 1000 reads the same key), then its mode among the
+    seven, a blues pass, lifts of +1 and +2 found before any key work (each ending where the music comes back down; a
+    two-chord sequence a step up is none), a section's own key only when its tonic holds it whole and a quarter of it lies outside the song's key (a chorus on vi, IV or ii of the same notes has none), and the margin (never negative) and doubt (`10 * margin < score`), in whole numbers with fixed tie-breaks so the phone
+    can read the same key to the byte; its docstring holds the scoring (test_viewer_keyread.py). theory.estimate_key
+    (one section, a weight of 1 a chord) and keys.py's `estimate_key` read through it: there is no other estimator.
+    `harmony.progressions(..., keys=)` reads a section in a key of its own (a lift's, a bridge's).
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

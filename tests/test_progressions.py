@@ -28,7 +28,7 @@ ANDALUSIAN = "V i ♭VII ♭VI"  # i ♭VII ♭VI V, turned to start where its n
 
 # In C: a verse that plays vi IV I V twice, a chorus I V vi IV, an outro of one chord.
 CHO = (
-    "{title: Synthetic Song}\n{artist: Placeholder Band}\n{key: C}\n"
+    "{title: Synthetic Song}\n{artist: Placeholder Band}\n{key: C major}\n"
     "{comment: Verse}\n"
     "[Am]Words to [F]sing, [C]only for the [G]test\n"
     "[Am]more [F]words, [C]still a [G]test\n"
@@ -49,10 +49,51 @@ def test_a_sheets_sections_are_read_as_numerals_in_the_key_of_its_viewer():
     assert (outro["numerals"], outro["key"]) == (["I"], "I")
 
 
+LIFTED = ("{title: X}\n{comment: Chorus}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d\n"
+          "[Db]a [Ab]b [Bbm]c [Gb]d [Db]a [Ab]b [Bbm]c [Gb]d\n")
+
+
+def test_a_lifted_chorus_reads_as_the_same_numerals_a_semitone_up():
+    found = sheet_progressions(LIFTED, None)
+    first, lifted = found["sections"]
+    assert found["key"] == "C major" and "uncertain" not in found
+    assert first["numerals"] == lifted["numerals"] == ["I", "V", "vi", "IV"]
+    assert lifted["lift"] == 1 and "lift" not in first
+
+
+def test_a_bridge_wholly_in_another_key_is_read_in_its_own_and_says_so():
+    verse = "{comment: Verse}\n[C]a [Am]b [F]c [G]d [C]a [Am]b [F]c [G]d\n"
+    bridge = "{comment: Bridge}\n[Eb]a [Cm]b [Ab]c [Bb]d [Eb]a [Cm]b [Ab]c [Bb]d [Eb]e\n"
+    found = sheet_progressions("{title: X}\n" + verse + bridge + verse, None)
+    first, middle, last = found["sections"]
+    assert found["key"] == "C major"
+    assert middle["in"] == "Eb major" and middle["numerals"][:4] == ["I", "vi", "IV", "V"]
+    assert "in" not in first and "in" not in last
+    # a key the tab names on another tonic: the reading's section keys don't apply
+    assert all("in" not in s for s in sheet_progressions("{title: X}\n" + verse + bridge + verse, "G")["sections"])
+
+
+def test_a_blues_and_a_key_in_doubt_say_so_at_the_top_and_only_then():
+    blues = sheet_progressions("{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n",
+                               None)
+    assert blues["key"] == "C major" and blues["blues"] is True and "uncertain" not in blues
+    vamp = sheet_progressions("{title: X}\n[C]a [F]b [C]a [F]b [C]a [F]b\n", None)
+    assert vamp["uncertain"] is True and "blues" not in vamp
+    assert "uncertain" not in sheet_progressions("{title: X}\n[C]a [F]b [C]a [F]b [C]a [F]b\n", "C")
+    assert not {"uncertain", "blues", "provider"} & set(sheet_progressions(CHO, None))
+
+
+def test_the_sheets_provider_is_kept_in_the_record():
+    assert sheet_progressions(CHO, None, provider="ireal")["provider"] == "ireal"
+
+
 def test_the_key_given_wins_over_the_sheets_own_and_a_sheet_with_no_key_has_one_estimated():
     assert sheet_progressions(CHO, "Am")["key"] == "A minor"
     assert sheet_progressions(CHO, "Am")["sections"][0]["numerals"] == ["i", "♭VI", "♭III", "♭VII"]
-    estimated = sheet_progressions(CHO.replace("{key: C}\n", ""), None)
+    # a letter alone over chords that start on Am but cadence to C and end there is C major (keyread.read_flat
+    # gives where the chords start half the song's weight at most)
+    assert sheet_progressions(CHO.replace("{key: C major}", "{key: C}"), None)["key"] == "C major"
+    estimated = sheet_progressions(CHO.replace("{key: C major}\n", ""), None)
     assert estimated["key"] in ("C major", "A minor")
 
 
@@ -149,9 +190,9 @@ def test_rendering_a_sheet_records_its_progressions_for_the_library(conn, cfg):
 
 
 def test_an_auto_sheet_is_read_when_there_is_no_human_one_and_a_song_with_no_sheet_has_none(conn, cfg):
-    auto = rendered_song(conn, cfg, "Placeholder Band", "Synthetic Song", auto=True)  # C G, estimated in G
+    auto = rendered_song(conn, cfg, "Placeholder Band", "Synthetic Song", auto=True)  # C G, read as C: it starts there
     record = kv_get_json(conn, f"{KV}{auto.id}")
-    assert record["key"] == "G major" and [s["numerals"] for s in record["sections"]] == [["IV", "I"]]
+    assert record["key"] == "C major" and [s["numerals"] for s in record["sections"]] == [["I", "V"]]
     bare = add_song(conn, "Nobody", "Nothing Kept")
     kv_set_json(conn, f"{KV}{bare.id}", {"key": "C major", "sections": []})  # from a sheet it kept once
     render_all(conn, cfg, Overrides(), runner=fake_chordpro)

@@ -1406,7 +1406,15 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `HarmonyTables.tables`, harmony_tables.py's, each object in Python's insertion order (a chord's reading the one most
     of its places have, the first seen in a tie), so that `PyJson.dumps` writes `json.dumps`' bytes;
   - `vectors/viewer/harmony_progressions.jsonl` and `harmony_tables.jsonl` (a table's members by their SHA-256, a few
-    kept whole).
+    kept whole);
+  - `progressions(sections, key, keys)`: the i-th section read in `keys[i]` where given (a lifted part, a section in
+    its own key).
+- The key reader (harmony-read): `viewer.harmony.KeyReader`, viewer/keyread.py function for function (`read`,
+  `readFlat`, `findLifts`, `sectionKeys`; `KeyReading`, `Lift`), weights `Long` (1 a chord, an auto sheet's
+  milliseconds as `floor(seconds * 1000 + 0.5)`), its constants harmony.json's `keyread`; `Theory.estimateKey` and
+  `MusicKeys.estimateWeighted` read through `readFlat`, and `Progressions.sheetProgressions` through `read` (the
+  record's `lift`, `in`, `blues`, `uncertain` and the human sheet's `provider`). Its answers are
+  `vectors/harmony/keyread.jsonl` (tests/test_conformance_harmony_read.py, HarmonyReadReplay, KeyReaderTest).
 - A sheet's versions and progressions (version-progressions): `viewer.version`'s `Versions`, viewer/version.py's page
   side function for function, and render.py's `own_version` (`ownVersion`); `apply_version`, a sheet's ChordPro for
   chordpro's PDF of a version, is the computer's alone.

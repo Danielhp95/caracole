@@ -1132,6 +1132,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - keys.py reads sheet.json's capo, page.py's `_song_key` a sheet's `{key}` by `theory.named_key` and trusts a
     keys.py source's key as given.
 - Hotel California's `A`, capo 2, is A minor, sounding B minor (test_keys.py, test_viewer_theory.py).
+- `estimate_key` reads through `viewer.keyread.read_flat`, the one key reader's reading of chords with no sections
+  (theory.estimate_key reads through it too, a chord weighing 1): a name weighs 1000, a heard chord its milliseconds (`floor(seconds * 1000 + 0.5)`, as the phone counts
+  them); Ionian, Lydian and Mixolydian say major, the other modes minor; a reading whose mode holds less than
+  `MIN_FIT` (600) thousandths gives none. `INFO_VERSION` 5 rewrote every info.json once for it.
 
 ### sites.py
 
@@ -1159,3 +1163,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - `read_progression`: numerals or a catalogue name typed.
 - A named progression stands for every reading of its name (the pop progression in a major key and in its relative
   minor) and finds a section that plays it within it (a record's `contains`).
+- `sheet_progressions` reads the sheet's sections with `keyread.read_key` (a weight of 1 a chord) too, and the
+  record gains a member only where it carries something: the part of a section after a lift is a section of its
+  own, same heading, read in the key `lift` semitones up (`"lift": n`); a section in a key of its own is read in it
+  (`"in": "Eb major"`) and the record says `"blues": true`, both only where the reading's tonic is the viewer's;
+  `"uncertain": true` where the viewer's key is that reading's guess (page.py `GUESSED`) in doubt; `"provider"`,
+  the human sheet's (render.py passes it; none for an auto sheet).

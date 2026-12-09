@@ -69,10 +69,11 @@ object HarmonyReplay : AreaReplay {
                         name.jsonPrimitive.content to played.jsonArray.map { if (it is JsonNull) null else chords[it.jsonPrimitive.int] }
                     }
                     val key = key(args[2])!!
-                    val got = JsonArray(Harmony.progressions(sections, key).map { (name, p) ->
+                    val keys = if (args.size > 3) args[3].jsonArray.map { key(it) } else emptyList()
+                    val got = JsonArray(Harmony.progressions(sections, key, keys).map { (name, p) ->
                         JsonArray(listOf(JsonPrimitive(name), progression(p)))
                     })
-                    misses.check(got == out) { "progressions($sections, $key): $got, Python's $out" }
+                    misses.check(got == out) { "progressions($sections, $key, $keys): $got, Python's $out" }
                 }
                 HELPER + "fold_of" -> each(misses, record) { held ->
                     val f = HarmonyProgressions.fold(strings(held))

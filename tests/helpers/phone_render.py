@@ -91,8 +91,8 @@ def pdfs_off(scripts: dict[int, str | None] | None = None) -> Iterator[None]:
     note = render._note_progressions
     write_viewer = render._write_viewer
 
-    def noting(conn, song, text, key, key_source=None):
-        note(conn, song, text, key, key_source)
+    def noting(conn, song, text, key, key_source=None, *, provider=None):
+        note(conn, song, text, key, key_source, provider=provider)
         if scripts is not None:
             scripts[song.id] = written_script(text)
 

@@ -749,5 +749,41 @@
    "_NOTE": "(?<![A-Za-z])([A-G])([#b♯♭]?)",
    "_AFTER_NOTE": "(?![a-z])|m|sus|add|aug|dim"
   }
+ },
+ "keyread": {
+  "MODE_ORDER": [
+   "ionian",
+   "aeolian",
+   "mixolydian",
+   "dorian",
+   "lydian",
+   "phrygian",
+   "locrian"
+  ],
+  "BLUES_SHARE": [
+   3,
+   4
+  ],
+  "LIFT_STEPS": [
+   1,
+   2
+  ],
+  "LIFT_LEAST": 4,
+  "LIFT_DISTINCT": 3,
+  "OWN_SHARE": [
+   1,
+   4
+  ],
+  "FLAT_EDGE": [
+   1,
+   2
+  ],
+  "HELD": 2,
+  "EIGHTHS": 8,
+  "_MAJOR_THIRD": [
+   "ionian",
+   "mixolydian",
+   "lydian"
+  ]
  }
 }

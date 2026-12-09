@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.AutochordsReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.ChineseReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.HarmonicaPageReplay
+import io.github.danielhp95.caracole.viewer.testing.replays.HarmonyReadReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.HarmonyReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.HarptabReplay
 import io.github.danielhp95.caracole.viewer.testing.replays.PagesReplay
@@ -19,5 +20,5 @@ import io.github.danielhp95.caracole.viewer.testing.replays.VersionReplay
 object ViewerReplays {
     val all: List<AreaReplay> = listOf(TheoryReplay, SheetReplay, ShapesReplay, ChineseReplay, HarmonyReplay,
                                        VersionReplay, HarptabReplay, PagesReplay, HarmonicaPageReplay, RenderReplay,
-                                       AutochordsReplay)
+                                       AutochordsReplay, HarmonyReadReplay)
 }

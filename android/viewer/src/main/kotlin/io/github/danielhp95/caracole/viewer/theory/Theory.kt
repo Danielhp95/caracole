@@ -254,7 +254,7 @@ object Theory {
      */
     fun bareKey(named: Key, capo: Int, played: List<Chord>): Key {
         if (named.mode != "ionian") return named
-        val found = estimateKey(played) ?: return named
+        val found = majorOrMinor(estimateKey(played)) ?: return named
 
         fun playsMajor(tonic: Int): Boolean = played.any { it.root == tonic && 4 in it.intervals }
 
@@ -281,49 +281,18 @@ object Theory {
     }
 
     /**
-     * The major or minor key the chords (in the order the sheet plays them) are most likely in, or null without
-     * chords: each chord whose notes are all in a key counts for it (in a minor key a dominant or leading-note chord
-     * may raise the seventh), one with only its root in the key a little, the tonic chord again, and more when the
-     * song starts or ends on it; a major chord on the fifth, a little. The first of the best, ionian before aeolian,
-     * C before C#.
+     * The key the chords (in the order the sheet plays them) are in, any of the seven modes, as keyread.read_flat
+     * reads them (viewer.harmony.KeyReader.readFlat): a weight of 1 a chord, no sections. Null without chords.
      */
-    fun estimateKey(chords: List<Chord>): Key? {
-        if (chords.isEmpty()) return null
-        var best: Key? = null
-        var bestScore = 0.0
-        for (mode in listOf("ionian", "aeolian")) {
-            for (tonic in 0 until 12) {
-                val key = Key(tonic, mode)
-                val score = keyScore(chords, key)
-                if (best == null || score > bestScore) {
-                    best = key
-                    bestScore = score
-                }
-            }
-        }
-        return best
-    }
+    fun estimateKey(chords: List<Chord>): Key? =
+        io.github.danielhp95.caracole.viewer.harmony.KeyReader.readFlat(chords.map { it to 1L })?.key
 
-    private fun keyScore(chords: List<Chord>, key: Key): Double {
-        val notes = scale(key)
-        val third = if (key.mode == "aeolian") 3 else 4
-        val dominant = Math.floorMod(key.tonic + 7, 12)
-        val leading = Math.floorMod(key.tonic + 11, 12)
-
-        fun isTonic(chord: Chord): Boolean = chord.root == key.tonic && third in chord.intervals
-
-        var score = 0.0
-        for (chord in chords) {
-            val allowed = if (key.mode == "aeolian" && (chord.root == dominant || chord.root == leading)) notes + leading
-            else notes
-            if (allowed.containsAll(chord.pitchClasses)) score += 1
-            else if (chord.root in notes) score += 0.25
-            if (isTonic(chord)) score += 0.5
-            if (chord.root == dominant && 4 in chord.intervals) score += 0.25
-        }
-        if (isTonic(chords.first())) score += 1.25
-        if (isTonic(chords.last())) score += 1.25  // tabs often end on an outro or a fade, so no more than the start
-        return score
+    /** _major_or_minor: the key as major or minor on its tonic, by its tonic's third: Lydian and Mixolydian as Ionian,
+     * Dorian, Phrygian and Locrian as Aeolian. [bareKey] and [shapesKey] ask whether the chords are in a letter's
+     * major or minor, which a modal estimate answers by its third, not by its notes. */
+    private fun majorOrMinor(key: Key?): Key? {
+        if (key == null) return null
+        return Key(key.tonic, if (key.mode == "ionian" || key.mode == "lydian" || key.mode == "mixolydian") "ionian" else "aeolian")
     }
 
     private val mapped = Lru<Triple<Chord, Key, String>, Chord>(4096)
@@ -469,8 +438,8 @@ object Theory {
     fun shapesKey(named: Key, capo: Int, played: List<Chord>): Key {
         if (Math.floorMod(capo, 12) == 0) return named
         val lowered = Key(Math.floorMod(named.tonic - capo, 12), named.mode)
-        val found = estimateKey(played)
-        return if (found != null && scale(found) == scale(lowered)) lowered else named
+        val found = majorOrMinor(estimateKey(played))
+        return if (found != null && scale(found) == scale(majorOrMinor(lowered)!!)) lowered else named
     }
 
     // --- helpers ------------------------------------------------------------------------------------------------------

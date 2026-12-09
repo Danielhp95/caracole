@@ -391,8 +391,9 @@ def test_a_key_named_by_its_letter_alone_is_the_parallel_minor_when_the_chords_s
 
 def test_a_key_estimated_from_the_chords_is_the_shapes_key_whatever_the_capo():
     # keys.py's estimate (or the key heard) is the key of the chords as the sheet writes them: Am C G D with capo 5
-    # are Am shapes that sound Dm. Their notes are also E minor's, A minor lowered by the capo, which a key a tab
-    # names may be taken for (the sound, theory.shapes_key): never a key the chords gave.
+    # are Am shapes that sound Dm. Their notes are also E minor's, A minor lowered by the capo, but the chords read
+    # A dorian, a minor key on A: a tab's "A minor" names their shapes too (theory.shapes_key compares by the
+    # tonic's third, not by the notes), and a key the chords gave is never taken for the sound.
     from caracole.viewer.page import viewer_key
     from caracole.viewer.theory import Key
 
@@ -404,8 +405,8 @@ def test_a_key_estimated_from_the_chords_is_the_shapes_key_whatever_the_capo():
         facts = facts_of(html)
         assert facts["capo"] == "5" and facts["key"].startswith("<b>Am</b> shapes · sounds <b>Dm</b>"), source
         assert viewer_key(sheet, "A minor", source) == Key(9, "aeolian"), source
-    assert data_of(build_viewer(sheet, key="A minor", key_source="tab"))["key"]["tonic"] == 4  # a tab's word: Em
-    assert viewer_key(sheet, "A minor") == Key(4, "aeolian")  # no source said: a key a tab may name
+    assert data_of(build_viewer(sheet, key="A minor", key_source="tab"))["key"]["tonic"] == 9  # a tab's word: Am
+    assert viewer_key(sheet, "A minor") == Key(9, "aeolian")  # no source said: a key a tab may name
 
 
 def test_a_chord_legends_lines_are_marked_so_the_script_leaves_their_chords_as_written():

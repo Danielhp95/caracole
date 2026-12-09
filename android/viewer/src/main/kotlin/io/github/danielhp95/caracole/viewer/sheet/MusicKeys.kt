@@ -11,6 +11,7 @@ import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.viewer.harmony.KeyReader
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
 import kotlinx.serialization.json.JsonElement
@@ -39,10 +40,9 @@ data class SongKey(val key: String, val source: String) {
  * human sheet's key (`tab`: UG's `tonality_name`, else a key its markup states; `chords`: estimated from its chords),
  * else the auto sheet's (`audio`: the key the model heard, else estimated from the sheet it wrote).
  *
- * [estimateKey] finds the key of a progression: every chord's notes make a histogram of the 12 pitch classes, whose
- * correlation with the Krumhansl–Kessler profile of each of the 24 keys says which scale the song lives in; the tonic
- * chord decides between a key and its relative minor. Its sums are Python's (the builtin sum of floats, Py.fsum), so
- * a near tie goes as it does on the computer.
+ * [estimateKey] finds the key of a progression through the viewer's one key reader (KeyReader.readFlat, in whole
+ * numbers): the tonic first, then its mode, a blues on its own tonic, a lifted last chorus read back down; said as
+ * major or minor.
  */
 object MusicKeys {
     private val K get() = SheetData.keys
@@ -61,11 +61,8 @@ object MusicKeys {
     private val ACCIDENTALS by lazy { K.strings("_ACCIDENTALS") }
     private val SHIFT by lazy { K.ints("_SHIFT") }
     private val DIMINISHED by lazy { K.list("_DIMINISHED") }
-    private val MAJOR_PROFILE by lazy { K.obj("_PROFILES").let { SheetData.Module(it).doubles("major") } }
-    private val MINOR_PROFILE by lazy { K.obj("_PROFILES").let { SheetData.Module(it).doubles("minor") } }
-    private val MIN_FIT by lazy { K.double("MIN_FIT") }
-    private val TONIC_SHARE by lazy { K.double("TONIC_SHARE") }
-    private val EDGE by lazy { K.double("EDGE") }
+    private val MIN_FIT by lazy { K.int("MIN_FIT") }
+    private val MAJOR_MODES by lazy { K.list("_MAJOR_MODES").toSet() }
     private val MAJOR_NAMES by lazy { K.list("_MAJOR_NAMES") }
     private val MINOR_NAMES by lazy { K.list("_MINOR_NAMES") }
 
@@ -133,72 +130,30 @@ object MusicKeys {
     fun estimateKey(names: List<String>): String? = estimateWeighted(names.map { it to 1.0 })
 
     /**
-     * estimate_key: the key a progression is most likely in, or null. Each item is a chord name and how long it
-     * sounds; names that aren't chords ("N.C.", "x2") and weights of 0 or less are skipped. Chords that fit no key
-     * well (a correlation under MIN_FIT) give no estimate.
+     * estimate_key: the key a progression is most likely in, or null, through the viewer's one key reader
+     * (KeyReader.readFlat, in whole numbers). Each item is a chord name and how long it sounds, in seconds, its weight
+     * `floor(seconds * 1000 + 0.5)` milliseconds (a name alone, [estimateKey], 1 s: 1000). Names are read as the viewer
+     * reads them (`parse_chord(name, strict=False)`), a solfège name in letters first; those that aren't chords
+     * ("N.C.", "x2"), and any of no weight, are skipped. The key is said as major (Ionian, Lydian, Mixolydian) or
+     * minor (the other four); chords whose key holds less than MIN_FIT thousandths of them give no estimate.
      */
     fun estimateWeighted(items: List<Pair<String, Double>>): String? {
-        class Played(val root: Int, val triad: String?, val weight: Double, val spelling: String)
-
-        val played = ArrayList<Played>()
-        val histogram = DoubleArray(12)
-        for ((name, weight) in items) {
-            val c = chord(name) ?: continue
+        val played = ArrayList<Pair<io.github.danielhp95.caracole.viewer.theory.Chord, Long>>()
+        val names = ArrayList<String>()
+        for ((name, seconds) in items) {
+            val weight = Math.floor(seconds * 1000.0 + 0.5).toLong()
+            val chord = Theory.parseChord(ChordPro.normalizeChord(Py.strip(name)), strict = false) ?: continue
             if (weight <= 0) continue
-            played += Played(c.root, c.triad, weight, c.spelling)
-            for ((interval, share) in c.tones) histogram[Math.floorMod(c.root + interval, 12)] += share * weight
+            played += chord to weight
+            names += name
         }
-        if (played.isEmpty()) return null
-        val total = Py.fsum(played.map { it.weight })
-        val weights = LinkedHashMap<Pair<Int, String?>, Double>() // how long each (root, triad) sounds
-        for (p in played) weights[p.root to p.triad] = (weights[p.root to p.triad] ?: 0.0) + p.weight
-        val first = played.first()
-        val last = played.last()
-        var bestScore = Double.NEGATIVE_INFINITY
-        var bestFit = 0.0
-        var bestTonic = 0
-        var bestMinor = false
-        val hist = histogram.toList()
-        for (minor in listOf(false, true)) {
-            val profile = if (minor) MINOR_PROFILE else MAJOR_PROFILE
-            for (tonic in 0 until 12) {
-                val fit = correlation(hist, (0 until 12).map { profile[Math.floorMod(it - tonic, 12)] })
-                val tonics = weights.map { (rt, w) -> w * tonicChord(rt.first, rt.second, tonic, minor) }
-                val share = Py.fsum(tonics) / total
-                val starts = tonicChord(first.root, first.triad, tonic, minor)
-                val ends = tonicChord(last.root, last.triad, tonic, minor)
-                val score = fit + TONIC_SHARE * share + EDGE * (starts + ends)
-                if (score > bestScore) {
-                    bestScore = score
-                    bestFit = fit
-                    bestTonic = tonic
-                    bestMinor = minor
-                }
-            }
-        }
-        if (bestFit < MIN_FIT) return null
-        val spelled = Py.mostCommonFirst(played.filter { it.root == bestTonic }.map { it.spelling }) // the chords' own
-        val name = spelled ?: (if (bestMinor) MINOR_NAMES else MAJOR_NAMES)[bestTonic]
-        return if (bestMinor) "$name minor" else name
-    }
-
-    /** _correlation: Pearson's correlation of two equal-length lists, summed as Python sums them; 0 when either is
-     * flat. */
-    internal fun correlation(a: List<Double>, b: List<Double>): Double {
-        require(a.size == b.size) { "lists of ${a.size} and ${b.size}" }
-        val ma = Py.fsum(a) / a.size
-        val mb = Py.fsum(b) / b.size
-        val num = Py.fsum(a.indices.map { (a[it] - ma) * (b[it] - mb) })
-        val den = Math.sqrt(Py.fsum(a.map { (it - ma) * (it - ma) }) * Py.fsum(b.map { (it - mb) * (it - mb) }))
-        return if (den != 0.0) num / den else 0.0
-    }
-
-    /** _tonic_chord: how much a chord is the key's tonic chord: 1 for its triad, 0.5 for a power or sus chord on it. */
-    private fun tonicChord(root: Int, triad: String?, tonic: Int, minor: Boolean): Double = when {
-        root != tonic -> 0.0
-        triad == (if (minor) "minor" else "major") -> 1.0
-        triad == "open" -> 0.5
-        else -> 0.0
+        val reading = KeyReader.readFlat(played)
+        if (reading == null || reading.fit < MIN_FIT) return null
+        val tonic = reading.key.tonic
+        val minor = reading.key.mode !in MAJOR_MODES
+        val spelled = Py.mostCommonFirst(names.mapNotNull { chord(it) }.filter { it.root == tonic }.map { it.spelling })
+        val name = spelled ?: (if (minor) MINOR_NAMES else MAJOR_NAMES)[tonic] // the chords' own spelling wins
+        return if (minor) "$name minor" else name
     }
 
     /** keys._chord: a chord's root (pitch class) and its spelling, its triad ("major", "minor", "open" for a power or

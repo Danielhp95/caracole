@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import random
 from datetime import UTC, datetime
 
 import pytest
@@ -243,27 +242,24 @@ def test_the_estimate_weighs_each_chord_by_its_duration():
     assert estimate_key([("C", 1.0), ("Am", 20.0), ("G", 4.0), ("F", 4.0), ("Am", 20.0)]) == "A minor"
 
 
-def test_between_the_first_and_last_chord_only_how_long_each_chord_sounds_counts():
-    # The same chords in another order, a chord's time split or summed: the same key.
+def test_how_long_each_chord_sounds_decides_between_the_same_chords():
+    # The same chords in another order: the one that rings longest is home.
     assert estimate_key([("Am", 1.0), ("C", 10.0), ("G", 4.0), ("C", 10.0), ("F", 4.0), ("C", 20.0)]) == "C"
     assert estimate_key([("C", 1.0), ("G", 2.0), ("Am", 15.0), ("F", 4.0), ("Am", 5.0), ("G", 2.0),
                          ("Am", 20.0)]) == "A minor"
-    rnd = random.Random(9)
-    names = ["C", "Cm", "C7", "D", "Dm", "E", "Em", "E7", "F", "F#m", "G", "Gsus4", "A", "Am", "Bb",
-             "Bm", "Bm7b5", "Eb", "F5", "Bdim", "Caug", "E/G#", "N.C."]
-    for _ in range(100):
-        pool = rnd.sample(names, rnd.randint(3, 7))
-        chords = [name for name in pool if name != "N.C."]
-        first, last = ((rnd.choice(chords), float(rnd.randint(1, 4))) for _ in range(2))
-        middle = [(rnd.choice(pool), float(rnd.randint(0, 4))) for _ in range(rnd.randint(2, 40))]
-        key = estimate_key([first, *middle, last])
-        rnd.shuffle(middle)
-        summed: dict[str, float] = {}
-        for name, weight in middle:
-            summed[name] = summed.get(name, 0.0) + weight
-        # whole numbers of beats: every sum is exact, in any order
-        assert estimate_key([first, *middle, last]) == key
-        assert estimate_key([first, *summed.items(), last]) == key
+
+
+def test_one_reader_for_tabs_and_audio():
+    assert estimate_key("C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7".split()) == "C"
+    assert estimate_key("Em C G D Em".split()) == "E minor"
+    assert estimate_key([("Am", 1.0), ("C", 20.0), ("G", 4.0), ("F", 4.0), ("C", 20.0)]) == "C"
+
+
+@pytest.mark.parametrize("times", [2, 4, 8])
+@pytest.mark.parametrize(("loop", "key"), [("Am G F G", "A minor"), ("Em D C D", "E minor"), ("Bm A G A", "B minor")])
+def test_a_minor_loop_played_over_reads_its_tonic_not_its_flat_seventh(loop, key, times):
+    # The bVII is played twice a loop and ends it, the loop's start is the tonic: All Along the Watchtower.
+    assert estimate_key(loop.split() * times) == key
 
 
 def test_a_chord_name_is_parsed_once_and_its_answer_cannot_be_changed():

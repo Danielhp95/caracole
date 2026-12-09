@@ -20,7 +20,7 @@ analysis where two readings exist):
 
 - *in the key*: every note of the chord (its bass too) is in the key's scale; in a minor
   (Aeolian) key a chord on the fifth or the seventh degree may raise the sixth and the seventh,
-  so E7 and G♯°7 are A minor's V7 and vii°7, as ``theory.estimate_key`` counts them, and one on
+  so E7 and G♯°7 are A minor's V7 and vii°7, and one on
   the tonic the seventh (Am(maj7) is A minor's i(maj7), and C minor's in C). But a dominant
   seventh of the key, on neither its tonic nor its fifth, that goes a fifth down to a chord of
   the key is secondary: G7 C in A minor is V7/♭III (G7 going elsewhere is ♭VII7).
@@ -1239,29 +1239,35 @@ def _ending(cores: Sequence[str]) -> str | None:
 
 
 def progressions(sections: Sequence[tuple[str, Sequence[Chord | None]]],
-                 key: Key) -> list[tuple[str, Progression]]:
+                 key: Key, keys: Sequence[Key | None] = ()) -> list[tuple[str, Progression]]:
     """Each section's progression, by its name, in the sheet's order: its chords as numerals, each
     read with the next chord on the sheet (across sections); a chord caracole can't read (None:
-    N.C.) is left out, and a section with no chord it can read has none."""
+    N.C.) is left out, and a section with no chord it can read has none. The i-th section is read
+    in ``keys[i]`` where that is given and not None (a lifted chorus, a bridge in its own key),
+    else in ``key``."""
     frozen = tuple((name, tuple(chords)) for name, chords in sections)
-    return list(_progressions(frozen, key))
+    return list(_progressions(frozen, key, tuple(keys)))
 
 
 @functools.lru_cache(maxsize=1024)
-def _progressions(sections: tuple[tuple[str, tuple[Chord | None, ...]], ...],
-                  key: Key) -> tuple[tuple[str, Progression], ...]:
+def _progressions(sections: tuple[tuple[str, tuple[Chord | None, ...]], ...], key: Key,
+                  keys: tuple[Key | None, ...] = ()) -> tuple[tuple[str, Progression], ...]:
+    def key_of(i: int) -> Key:
+        return keys[i] if i < len(keys) and keys[i] is not None else key  # type: ignore[return-value]
+
     played = [(i, c) for i, (_, chords) in enumerate(sections) for c in chords if c is not None]
     texts: list[list[str]] = [[] for _ in sections]
     for (i, chord), after in zip(played, _goes_to([c for _, c in played]), strict=True):
-        texts[i].append(numeral(chord, key, after).text)
+        texts[i].append(numeral(chord, key_of(i), after).text)
     found = []
-    for (name, _), numerals in zip(sections, texts, strict=True):
+    for i, ((name, _), numerals) in enumerate(zip(sections, texts, strict=True)):
         if not numerals:
             continue
+        mode = key_of(i).mode
         held = _collapse(numerals)
         cycle, repeats, varied, seams = _fold(held)
-        whole = _whole([t for t, _ in _merged(cycle)], key.mode)
-        contains = tuple(c for c in _contained(held, key.mode, seams) if c.name != whole)
+        whole = _whole([t for t, _ in _merged(cycle)], mode)
+        contains = tuple(c for c in _contained(held, mode, seams) if c.name != whole)
         found.append((name, Progression(cycle, repeats, whole, _ending([_core(t) for t in held]), varied,
                                         contains)))
     return tuple(found)

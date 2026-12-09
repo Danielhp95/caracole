@@ -99,23 +99,32 @@ def key_words(key: Any) -> str:
     return f"{spelling(key)[key.tonic]} {mode}"
 
 
-def sheet_progressions(cho: str, key: str | None, key_source: str | None = None) -> dict[str, Any] | None:
+def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
+                       provider: str | None = None) -> dict[str, Any] | None:
     """What a ChordPro sheet plays, as ``record`` keeps it: ``{"key": "C major", "sections": [{"section",
     "numerals", "repeats", "name", "ending", "key", "contains": [{"name", "key", "numerals"}]}]}``, each
     section's ``section`` its heading (None for none), in the key its viewer reads it in (``key``, the
     song's, from ``key_source``, else the sheet's own, else estimated).
     The chords of a chord legend's line (its fingerings) are no chords played; one caracole can't read
-    (N.C.) is left out. None for a sheet with no chord it can read."""
+    (N.C.) is left out. None for a sheet with no chord it can read.
+
+    What ``keyread.read_key`` reads of the sections (a weight of 1 a chord) adds, each only when so: the part
+    of a section after a lift (``keyread.find_lifts``) is a section of its own, with the same heading, read in
+    the key ``lift`` semitones up (``"lift": n``); a section in a key of its own is read in it (``"in": "E♭
+    major"``), and the record says ``"blues": true``, both only where the reading's tonic is the viewer's; and
+    ``"uncertain": true`` where the viewer's key is that reading's guess and the reading is in doubt. The
+    sheet's ``provider`` ("ug", "ireal", ...), when given, is kept as ``"provider"``."""
     from caracole.viewer.harmony import progression_key, progressions
-    from caracole.viewer.page import viewer_key
+    from caracole.viewer.keyread import read_key
+    from caracole.viewer.page import GUESSED, _song_key
     from caracole.viewer.sheet import ChordRow, Lyrics, parse_sheet, written
-    from caracole.viewer.theory import parse_chord
+    from caracole.viewer.theory import Key, parse_chord
     from caracole.viewer.voicings import chord_legend
 
-    shapes = viewer_key(cho, key, key_source)
+    sheet = parse_sheet(cho)
+    shapes, origin = _song_key(sheet, [parse_chord(name, strict=False) for name in sheet.chords], key, key_source)
     if shapes is None:
         return None
-    sheet = parse_sheet(cho)
     sections = []
     for section in sheet.sections:
         played = []
@@ -123,24 +132,56 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None)
             if not isinstance(line, (Lyrics, ChordRow)) or chord_legend(written(line, sheet.chords)):
                 continue
             items = [c for c, _ in line.parts] if isinstance(line, Lyrics) else line.items
-            played += [parse_chord(sheet.chords[i], strict=False) for i in items if isinstance(i, int)]
+            played += [c for i in items if isinstance(i, int)
+                       and (c := parse_chord(sheet.chords[i], strict=False)) is not None]
         sections.append((section.label or "", played))
-    found = progressions(sections, shapes)
+    reading = read_key([[(c, 1) for c in played] for _, played in sections])
+    ours = reading is not None and reading.key.tonic == shapes.tonic
+    # Each section cut where the lifts running change; each part (name, chords, its key, its lift, its own key).
+    steps: dict[tuple[int, int], int] = {}
+    for lift in reading.lifts if reading is not None else ():
+        steps[lift.section, lift.at] = steps.get((lift.section, lift.at), 0) + lift.steps
+        if lift.until is not None:
+            steps[lift.until, 0] = steps.get((lift.until, 0), 0) - lift.steps
+    parts: list[tuple[str, list[Any], Any, int, Any]] = []
+    shift = 0
+    for s, (name, played) in enumerate(sections):
+        own = reading.sections[s] if ours and reading is not None and s < len(reading.sections) else None
+        start = 0
+        for i in range(len(played) + 1):
+            change = steps.get((s, i), 0) if i < len(played) else 0
+            if i == len(played) or (change and i > start):
+                lifted = Key((shapes.tonic + shift) % 12, shapes.mode) if shift else None
+                parts.append((name, played[start:i], own or lifted, shift, own))
+                start = i
+            shift += change
+    found = progressions([(name, chords) for name, chords, _, _, _ in parts], shapes,
+                         [k for _, _, k, _, _ in parts])
     if not found:
         return None
-    return {"key": key_words(shapes), "sections": [
+    extras = [(lift, own) for _, chords, _, lift, own in parts if chords]
+    out: dict[str, Any] = {"key": key_words(shapes), "sections": [
         {"section": name or None, "numerals": list(p.numerals), "repeats": p.repeats, "name": p.name,
          "ending": p.ending, "key": progression_key(p.numerals),
-         "contains": [{"name": c.name, "key": c.key, "numerals": list(c.numerals)} for c in p.contains]}
-        for name, p in found
+         "contains": [{"name": c.name, "key": c.key, "numerals": list(c.numerals)} for c in p.contains],
+         **({"lift": lift} if lift else {}), **({"in": key_words(own)} if own is not None else {})}
+        for (name, p), (lift, own) in zip(found, extras, strict=True)
     ]}
+    if reading is not None and ours and reading.blues:
+        out["blues"] = True
+    if reading is not None and ours and origin == GUESSED and reading.uncertain:
+        out["uncertain"] = True
+    if provider is not None:
+        out["provider"] = provider
+    return out
 
 
-def record(conn: sqlite3.Connection, song_id: int, cho: str, key: str | None, key_source: str | None = None) -> None:
+def record(conn: sqlite3.Connection, song_id: int, cho: str, key: str | None, key_source: str | None = None,
+           provider: str | None = None) -> None:
     """Keep what the song's sheet ``cho`` plays (``sheet_progressions``), in the key ``key`` (from ``key_source``),
-    in kv ``render:progressions:<song id>``, written only when it changed; a sheet that plays nothing leaves
-    no record."""
-    found = sheet_progressions(cho, key, key_source)
+    from ``provider``, in kv ``render:progressions:<song id>``, written only when it changed; a sheet that plays
+    nothing leaves no record."""
+    found = sheet_progressions(cho, key, key_source, provider)
     if found is None:
         forget(conn, song_id)
     elif kv_get_json(conn, f"{KV}{song_id}") != found:

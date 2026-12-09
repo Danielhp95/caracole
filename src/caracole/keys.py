@@ -26,14 +26,12 @@ the sheets the library keeps, most trusted first:
 ``key_source``, and ``index.html`` embeds the same two fields.
 
 ``estimate_key`` finds the key of a chord progression, offline and with the
-standard library: every chord's notes (root, third, fifth and, at half weight,
-a seventh) make a histogram of the 12 pitch classes, weighted by how often or
-how long each chord sounds. Its correlation with the Krumhansl–Kessler profile
-of each of the 24 keys says which scale the song lives in (Krumhansl, 1990).
-That alone can't tell a key from its relative minor (A minor and C major share
-their notes), so the tonic chord decides: how much of the song it holds, and
-whether the song starts and ends on it. Chords that fit no key well (a
-correlation under ``MIN_FIT``) give no estimate.
+standard library, through the viewer's one key reader (``viewer.keyread.read_flat``,
+in whole numbers): the tonic first, then its mode, a blues on its own tonic, a
+lifted last chorus read back down. A chord name weighs 1000, a chord heard for
+some seconds as many milliseconds. The key is said as major (Ionian, Lydian,
+Mixolydian) or minor (the other four); chords whose key holds less than
+``MIN_FIT`` thousandths of them give no estimate.
 """
 
 from __future__ import annotations
@@ -59,8 +57,8 @@ log = logging.getLogger(__name__)
 
 # What refresh_info_keys last brought every info.json up to: 2 reads a tab's letter alone with its chords (a minor key),
 # 3 reads it so with capo 9 too (C major, a capo below A, has A minor's notes), 4 reads "C" over chords that centre on
-# A minor as that relative minor
-INFO_VERSION = 4
+# A minor as that relative minor, 5 reads every key through viewer.keyread (its mode, a blues, a lift)
+INFO_VERSION = 5
 INFO_VERSION_KEY = "keys:info_version"  # kv
 SHEET_DOC = "sheet.json"  # the human sheet's markup, beside it
 SOURCES = {"tab": "from the tab", "chords": "guessed from the chords", "audio": "from the audio"}
@@ -97,14 +95,8 @@ _EXTENDED = re.compile(r"7|9|11|13")
 _MAJOR_SEVENTH = re.compile(r"(?:maj|Maj|M|Δ)(?:7|9|11|13)|7M|Δ")
 _DIMINISHED = ("dim", "°", "º", "o")
 
-# Krumhansl and Kessler's probe-tone ratings, from the tonic up by semitones.
-_PROFILES = {
-    False: (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88),
-    True: (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17),
-}
-MIN_FIT = 0.6  # the correlation below which the chords fit no key
-TONIC_SHARE = 0.3  # the weight of the tonic chord's share of the song
-EDGE = 0.25  # the weight of starting, and of ending, on the tonic chord
+MIN_FIT = 600  # in thousandths: the share of the weight the reading's mode holds, below which no key
+_MAJOR_MODES = frozenset({"ionian", "lydian", "mixolydian"})  # read as major; the other four as minor
 # Spellings for a tonic the chords never spell themselves.
 _MAJOR_NAMES = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 _MINOR_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B")
@@ -182,43 +174,29 @@ def chords_in_sheet(markup: str) -> list[str]:
 def estimate_key(chords: Iterable[str | tuple[str, float]]) -> str | None:
     """The key a progression is most likely in, or None (see the module's notes).
 
-    Each item is a chord name, counted once, or a chord name and how long it
-    sounds. Names that aren't chords ("N.C.", "x2") are skipped.
+    Each item is a chord name, a weight of 1000, or a chord name and how long it sounds, in
+    seconds, its weight ``floor(seconds * 1000 + 0.5)`` milliseconds. Names are read as the viewer
+    reads them (``parse_chord(name, strict=False)``), a solfège name in letters first ("Lam" is Am);
+    those that aren't chords ("N.C.", "x2"), and any of no weight, are skipped.
     """
-    played: list[tuple[int, str | None, float, str]] = []  # root, triad, weight, spelling
-    histogram = [0.0] * 12
+    from caracole.viewer.keyread import read_flat  # the viewer's music, for the same answer
+    from caracole.viewer.theory import parse_chord
+
+    played = []
+    names: list[str] = []
     for item in chords:
-        name, weight = (item, 1.0) if isinstance(item, str) else item
-        chord = _chord(name)
+        name, weight = (item, 1000) if isinstance(item, str) else (item[0], math.floor(item[1] * 1000 + 0.5))
+        chord = parse_chord(normalize_chord(name.strip()), strict=False)
         if chord is None or weight <= 0:
             continue
-        root, spelling, triad, tones = chord
-        played.append((root, triad, weight, spelling))
-        for interval, share in tones:
-            histogram[(root + interval) % 12] += share * weight
-    if not played:
+        played.append((chord, weight))
+        names.append(name)
+    reading = read_flat(played)
+    if reading is None or reading.fit < MIN_FIT:
         return None
-    total = sum(w for _, _, w, _ in played)
-    weights: dict[tuple[int, str | None], float] = {}  # how long each (root, triad) sounds
-    for r, t, w, _ in played:
-        weights[r, t] = weights.get((r, t), 0.0) + w
-    (first, first_triad, _, _), (last, last_triad, _, _) = played[0], played[-1]
-    best = (-math.inf, 0.0, 0, False)  # score, fit, tonic, minor
-    for minor in (False, True):
-        profile = _PROFILES[minor]
-        for tonic in range(12):
-            fit = _correlation(histogram, [profile[(pc - tonic) % 12] for pc in range(12)])
-            share = sum(w * _tonic_chord(r, t, tonic, minor) for (r, t), w in weights.items()) / total
-            starts = _tonic_chord(first, first_triad, tonic, minor)
-            ends = _tonic_chord(last, last_triad, tonic, minor)
-            score = fit + TONIC_SHARE * share + EDGE * (starts + ends)
-            if score > best[0]:
-                best = (score, fit, tonic, minor)
-    _, fit, tonic, minor = best
-    if fit < MIN_FIT:
-        return None
-    spellings = Counter(s for r, _, _, s in played if r == tonic)  # the chords' own spelling wins
-    if spellings:
+    tonic, minor = reading.key.tonic, reading.key.mode not in _MAJOR_MODES
+    spellings = Counter(c[1] for name in names if (c := _chord(name)) is not None and c[0] == tonic)
+    if spellings:  # the chords' own spelling wins
         name = spellings.most_common(1)[0][0]
     else:
         name = (_MINOR_NAMES if minor else _MAJOR_NAMES)[tonic]
@@ -344,7 +322,7 @@ def refresh_info_keys(conn: sqlite3.Connection, library_dir: Path) -> int:
     An info.json changes whenever its song's files do, so this only brings those an older
     caracole wrote up to date: their ``key`` was the song's identity key, and they had no
     ``key_source``, or read a tab's letter alone as its major key whatever its chords (version 2 reads
-    it with them, version 3 with capo 9 too, version 4 as the relative minor its chords centre on). Bump ``INFO_VERSION`` when what ``song_key`` gives can change for files that
+    it with them, version 3 with capo 9 too, version 4 as the relative minor its chords centre on, version 5 through ``viewer.keyread``). Bump ``INFO_VERSION`` when what ``song_key`` gives can change for files that
     haven't (a better estimate, say). An info.json that can't be written is logged and tried
     again next time, which leaves the others, written already, as they are; the pages go on.
     """
@@ -438,13 +416,6 @@ def _pitch(key: str) -> tuple[int, bool] | None:
     return (_LETTERS[tonic[0]] + _SHIFT[tonic[1:]]) % 12, tonic != canonical
 
 
-def _tonic_chord(root: int, triad: str | None, tonic: int, minor: bool) -> float:
-    """How much a chord is the key's tonic chord: 1 for its triad, 0.5 for a power or sus chord on it."""
-    if root != tonic:
-        return 0.0
-    return 1.0 if triad == ("minor" if minor else "major") else 0.5 if triad == "open" else 0.0
-
-
 @functools.lru_cache(maxsize=1024)
 def _chord(name: str) -> tuple[int, str, str | None, tuple[tuple[int, float], ...]] | None:
     """A chord's root (pitch class) and its spelling, its triad, and its notes with their weights.
@@ -491,11 +462,3 @@ def _chord(name: str) -> tuple[int, str, str | None, tuple[tuple[int, float], ..
     elif _EXTENDED.search(extended):
         tones.append((10, 0.5))
     return root, letter + accidental, triad, tuple(tones)
-
-
-def _correlation(a: list[float], b: list[float]) -> float:
-    """Pearson's correlation of two equal-length lists; 0 when either is flat."""
-    ma, mb = sum(a) / len(a), sum(b) / len(b)
-    num = sum((x - ma) * (y - mb) for x, y in zip(a, b, strict=True))
-    den = math.sqrt(sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b))
-    return num / den if den else 0.0
