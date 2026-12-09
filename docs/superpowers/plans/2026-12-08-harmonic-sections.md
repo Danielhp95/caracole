@@ -237,6 +237,8 @@ def test_nothing_to_read_is_none():  # Review Focus 1
 ```
 blues tonics: t where dominant-7th chords (4 and 10 in intervals, not 11) sit on ≥2 of {t, t+5, t+7}
               and 4·(weight of chords rooted on {t, t+5, t+7}) ≥ 3·W. Candidates: those, else 0..11.
+              (Bug hunt, 2026-12-09: only chords there with a major third or none count, and no chord
+              rooted t is minor; see "The bug hunt's blues pass" after Milestone 5's steering.)
 score(t) = 2·R + 2·A + V + IV + Σ_s (W_s if s's first chord root == t) + (W_s // 4 if s's last chord root == t)
   R  = weight of chords rooted t that are not diminished (3 and 6 without 7)
   A  = weight of chords rooted t right after a chord rooted t+7 with a major third
@@ -913,6 +915,32 @@ A plan check (Fable 5.2) after Milestone 5, and the session, decided the followi
 - **The release's "What's new"** names only what shipped: colour chips on a card, finding your songs by a colour,
   keys read better. Not Similar songs, hidden by the bug hunt (judged poor on the owner's songs). Nothing of auto
   sheets' sections or the catalogue's names.
+
+
+### The bug hunt's blues pass (2026-12-09)
+
+- **What was found:** the blues pass counted every chord rooted on t, t+5 and t+7, whatever its third. A turnaround,
+  C A7 Dm7 G7 looped, read as a blues in D (its Dm7 the I, its G7 and A7 the IV and V); G E7 Am7 D7 as one in A; an
+  AABA chart whose bridge is E7 A7 D7 G7 as "D major", its A sections "in C major"; a minor blues (Am7 … A7 … Dm7 …
+  E7) as A major. This plan brought it; it was never released.
+- **What was kept:** only chords there with a major third or none (a power chord) count toward the three quarters,
+  as colours.py's blues rule reads them, and a blues tonic has no minor chord on it. A minor blues is so no blues: it
+  reads in its minor, its mode by its tonic's chords as any reading's (A Aeolian). Its I is minor, which the pass's
+  Ionian could never hold.
+- **Left as it reads:** Dm7 G7 Cmaj7 A7 looped, begun on its ii7, reads D Dorian, no blues: the start of a loop
+  played whole counts its whole weight, as the Dorian vamp "Dm7 G" pinned in `SHAPES` needs.
+- **A 12-bar in power chords alone** (A5 D5 E5) reads in A Ionian but is no blues: the pass asks for two dominant
+  sevenths. With a seventh turnaround (E7 D7) it is one.
+- **Measured** on the cached library (minor/songs.pickle; 57 stated, 2 pairs), as tonic / major-minor / key, before
+  (30b8cf8b0) and after:
+  - theory 807/859/807, unchanged;
+  - keys 789/842/789, unchanged;
+  - read 701/807/701, unchanged;
+  - pairs unchanged.
+- **The one song whose key changed:** french-bossa-nova's auto sheet (Em Am B, B7). It read E major as a blues; it
+  now reads E Aeolian, which is right.
+- **The colours dry run** gave shares byte for byte the same. CHIPS and the six struck colours are unchanged.
+- **Picardy:** an `ending` rule takes no last chord written as a secondary chord (V7/iv), as I7 going round to iv.
 
 ---
 

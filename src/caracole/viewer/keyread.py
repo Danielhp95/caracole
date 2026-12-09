@@ -5,9 +5,14 @@ A song comes as its sections, each a list of ``(chord, weight)``: a weight of 1 
 sheet, the milliseconds a chord sounds on an auto sheet. ``W`` is the song's whole weight.
 
 **The tonic.** A blues pass first: a tonic ``t`` is a blues tonic when dominant sevenths sit on
-at least two of ``t``, ``t+5`` and ``t+7`` and chords rooted on those three hold at least three
-quarters of the weight; the blues tonics are then the only candidates, else all twelve. Each
-candidate scores
+at least two of ``t``, ``t+5`` and ``t+7``, chords rooted on those three with a major third or
+none (a power chord) hold at least three quarters of the weight, and every chord rooted on ``t``
+is major or dominant (none minor); the blues tonics are then the only candidates, else all twelve.
+A minor chord there is no blues's: counted, a turnaround's ii7 stood in for a I and its secondary
+dominants for the IV and V (C A7 Dm7 G7 read as a blues in D, an AABA standard's bridge of them
+too), and a minor blues (Am7 Dm7 E7, its A7 going to iv) read as A major. A minor blues is so no
+blues here: it reads in its minor, its mode by its tonic's chords as any reading's (bug hunt,
+2026-12-09). Each candidate scores
 
     8·(2·R + 2·A + V + IV + 2·H) + (8·W_first if the first section starts on t)
                                   + (2·W_last if the last ends on t)
@@ -43,7 +48,8 @@ is the one that reads every shape of test_viewer_keyread.py's ``SHAPES``.
 whose third matches the thirds of the chords rooted on the tonic (all seven when none has one)
 are tried, and the one that holds the most weight (``harmony._holds``) wins, then the earlier in
 ``MODE_ORDER``. ``fit`` is that weight in thousandths of ``W``; a blues's is the weight of its
-chords rooted on ``t``, ``t+5`` and ``t+7`` (three quarters at least, by the blues test).
+chords rooted on ``t``, ``t+5`` and ``t+7`` with a major third or none (three quarters at least,
+by the blues test).
 
 **Lifts** are found before any of that (``find_lifts``): a last chorus a semitone or a tone up
 is the same song lifted, not a new key, so its chords are scored transposed back down, until a
@@ -144,15 +150,19 @@ def _dominant_seventh(chord: Chord) -> bool:
 
 
 def _blues_held(t: int, chords: Sequence[Weighted]) -> int:
-    """The weight of chords rooted on ``t``, ``t+5`` and ``t+7``: a blues's fit, as its I7 and
-    IV7 hold notes no one mode holds."""
+    """The weight of chords rooted on ``t``, ``t+5`` and ``t+7`` with a major third or none (a
+    power chord): a blues's fit, as its I7 and IV7 hold notes no one mode holds. A minor chord there
+    is no blues's (colours.py's blues rule reads the same thirds)."""
     degrees = {t, (t + 5) % 12, (t + 7) % 12}
-    return sum(w for c, w in chords if c.root in degrees)
+    return sum(w for c, w in chords if c.root in degrees and _third(c) != "m")
 
 
 def _blues(t: int, chords: Sequence[Weighted], whole: int) -> bool:
     degrees = {t, (t + 5) % 12, (t + 7) % 12}
     sevenths = {c.root for c, _ in chords if c.root in degrees and _dominant_seventh(c)}
+    tonic = [c for c, _ in chords if c.root == t]
+    if not tonic or any(_third(c) == "m" for c in tonic):
+        return False  # its I major or dominant: a minor ii (C A7 Dm7 G7's Dm7) stands in for no I
     held = _blues_held(t, chords)
     return len(sevenths) >= 2 and BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
 

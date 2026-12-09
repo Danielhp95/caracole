@@ -85,6 +85,8 @@ CASES = [
     ("borrowed", C, "I ♭VI IV I", "I vi IV I", None),
     ("borrowed", C, "I ii° V I", "I ii V I", None),
     ("picardy", Am, "i iv V I", "i iv V i", None),
+    # A last chord written as a secondary dominant (I7 going round to iv) is no brightened tonic, an ending.
+    ("picardy", Am, "i iv V7 I", "i iv V7 V7/iv", None),
     ("doo-wop", C, "I vi IV V", "I vi ii V", None),
     ("axis", C, "I V vi IV", "I V vi ii", None),
     ("axis", C, "vi IV I V", "vi IV ii V", None),

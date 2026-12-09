@@ -192,7 +192,7 @@ def test_a_chorus_the_songs_key_holds_has_no_key_of_its_own(chorus):
 
 def test_a_runner_up_that_scores_more_leaves_a_margin_of_0_and_doubt():
     # The blues pass keeps A as the only candidate though E, a tonic it leaves out, scores more.
-    r = read_key([_section("E7 A Gm Em D7")])
+    r = read_key([_section("E7 A Gm E D7")])
     assert r.second is not None and (r.margin, r.uncertain) == (0, True)
 
 
@@ -201,6 +201,14 @@ def test_a_runner_up_that_scores_more_leaves_a_margin_of_0_and_doubt():
 POP_VERSE, POP_CHORUS = "C G Am F C G Am F", "F G Em Am F G Em Am"  # a chorus that starts on IV
 MINOR_VERSE, RELATIVE_CHORUS = "Am G F E Am G F E Am", "C G Am F C G F G"  # A minor, its chorus on C
 C_MAJOR_NOTES = frozenset({0, 2, 4, 5, 7, 9, 11})
+# A turnaround looped is no blues. Begun on its ii7 and played whole, it reads as the Dorian vamp "Dm7 G" does: the
+# start of a loop played whole counts its whole weight (read_flat), and Dm7 G7 hold D Dorian's notes.
+TURNAROUNDS = [("C A7 Dm7 G7 ", Key(0, "ionian")), ("Dm7 G7 Cmaj7 A7 ", Key(2, "dorian")),
+               ("G E7 Am7 D7 ", Key(7, "ionian"))]
+AABA_A, AABA_B = "Cmaj7 Am7 Dm7 G7", "E7 A7 D7 G7"  # an iReal Pro chart's A and its bridge
+MINOR_BLUES = "Am7 Am7 Am7 A7 Dm7 Dm7 Am7 Am7 E7 Dm7 Am7 E7"
+BLUES_IN_A = "A7 A7 A7 A7 D7 D7 A7 A7 E7 D7 A7 E7"
+BLUES_IN_POWER_CHORDS = "A5 A5 A5 A5 D5 D5 A5 A5 E5 D5 A5 E5"
 
 
 def _notes(key: Key) -> frozenset:
@@ -235,7 +243,20 @@ SHAPES = [  # (id, sections as chord names, what the reading must be)
      {"family": C_MAJOR_NOTES, "lifts": ()}),
     ("Satin Doll, 8 bars", SATIN_DOLL, {"family_or_doubt": C_MAJOR_NOTES, "lifts": ()}),
     ("diminished alone", ["Bdim Ddim Fdim"], {"certain": False}),
-    ("blues tonic outscored", ["E7 A Gm Em D7"], {"margin": 0, "certain": False}),
+    ("blues tonic outscored", ["E7 A Gm E D7"], {"margin": 0, "certain": False}),
+    # The blues pass counts a blues's own chords alone: on I, IV and V with a major third or none (a power chord),
+    # its I major or dominant. A turnaround's secondary dominants (I VI7 ii7 V7: D's ii is no I, its A7 its V) and
+    # an AABA standard's bridge of them are no blues; nor is a minor blues, read in its minor.
+    *[(f"turnaround {names}", [names * 4], {"key": key, "blues": False}) for names, key in TURNAROUNDS],
+    ("AABA, a bridge of secondary dominants", [AABA_A, AABA_A, AABA_B, AABA_A],
+     {"key": Key(0, "ionian"), "blues": False, "sections": (None,) * 4}),
+    ("minor blues", [MINOR_BLUES], {"key": Key(9, "aeolian"), "blues": False}),
+    ("blues in A", [BLUES_IN_A], {"key": Key(9, "ionian"), "blues": True, "certain": True}),
+    ("blues in A, power chords and a seventh turnaround", [BLUES_IN_POWER_CHORDS.replace("E5 D5 A5 E5", "E7 D7 A5 E7")],
+     {"key": Key(9, "ionian"), "blues": True, "certain": True}),
+    # Power chords alone sound no dominant seventh, which the blues pass asks two of: a 12-bar read in A, its mode
+    # the one that holds it.
+    ("12-bar in power chords", [BLUES_IN_POWER_CHORDS], {"key": Key(9, "ionian"), "blues": False, "certain": True}),
     # Minor keys: natural minor's cadences (bVII-i, bVI-bVII-i, iv-i, v-i) and its harmonic V7-i. A Dorian vamp
     # (Dm G) and the loop Am F C G (A minor) are pinned above.
     ("minor i bVI bVII", ["Am F G Am F G Am F G"], {"key": Key(9, "aeolian"), "certain": True}),
@@ -371,3 +392,36 @@ def test_a_minor_song_that_starts_on_its_bvi_reads_its_minor_not_a_lydian_bvi():
     names = "F Am G F Am G Am G F Am".split()
     assert theory.estimate_key([parse_chord(n) for n in names]) == Key(9, "aeolian")
     assert keys.estimate_key(names) == "A minor"
+
+
+@pytest.mark.parametrize("sections, key", [
+    *[([names * 4], key) for names, key in TURNAROUNDS],
+    ([AABA_A, AABA_A, AABA_B, AABA_A], Key(0, "ionian")),
+    ([f"{AABA_A} {AABA_A}", f"{AABA_A} {AABA_A}", f"{AABA_B} {AABA_B}", f"{AABA_A} {AABA_A}"], Key(0, "ionian")),
+])
+def test_secondary_dominants_on_a_minor_ii_are_no_blues(sections, key):
+    """A blues's I, IV and V are major or dominant: a ii7 with a V7 above and below it (C A7 Dm7 G7: D's i, iv and
+    V) is a turnaround in C, no blues in D, as the flat readers, the page's and keys.py's, read it too."""
+    from caracole import keys
+    from caracole.viewer import theory
+    from caracole.viewer.keyread import read_flat
+
+    names = [n for s in sections for n in s.split()]
+    flat = read_flat([(parse_chord(n), 1) for n in names])
+    assert flat is not None and (flat.key, flat.blues) == (key, False)
+    assert theory.estimate_key([parse_chord(n) for n in names]) == key
+    stated = theory.parse_key(keys.estimate_key(names) or "")
+    assert stated is not None and (stated.tonic, stated.mode == "aeolian") == (key.tonic, key.mode == "dorian")
+
+
+def test_a_minor_blues_reads_in_its_minor_and_a_blues_in_power_chords_in_its_tonic():
+    from caracole import keys
+    from caracole.viewer.keyread import read_flat
+
+    minor = read_flat(_section(f"{MINOR_BLUES} {MINOR_BLUES}"))
+    assert minor is not None and (minor.key, minor.blues) == (Key(9, "aeolian"), False)
+    assert keys.estimate_key(MINOR_BLUES.split()) == "A minor"
+    for names in (BLUES_IN_A, BLUES_IN_POWER_CHORDS.replace("E5 D5 A5 E5", "E7 D7 A5 E7")):
+        blues = read_flat(_section(names))
+        assert blues is not None and (blues.key, blues.blues, blues.fit) == (Key(9, "ionian"), True, 1000)
+    assert read_flat(_section(BLUES_IN_POWER_CHORDS)).key == Key(9, "ionian")

@@ -25,7 +25,8 @@ The kinds, each on a section's chords held once (``harmony._merged``):
 - ``falls``: as many roots in a row, each a perfect fifth below the last, as the alternative has letters, each a
   chord's third ("m", "M", "?" for any): the circle of fifths is "? ? ? ?", a ii–V chain "m M m M";
 - ``chord``: a chord fits an alternative;
-- ``ending``: the section's last chord fits the alternative's last, and each other chord of it is played before;
+- ``ending``: the section's last chord fits the alternative's last, and each other chord of it is played before; a
+  last chord written as a secondary chord ("V7/iv", the tonic's root going on to iv) ends nothing;
 - ``quality``: a chord's extensions hold one of the alternatives ("sus4", "maj7", "9");
 - ``count``: the first alternative is played, and the first two together more often than the third (rock's
   retrogression: V–IV and IV–I more than V–I);
@@ -229,6 +230,12 @@ def _secondary(text: str, roman: str) -> bool:
     return any(_ROMAN_ONLY.match(part) for part in parts[3].split("/")[1:])
 
 
+def _written_secondary(text: str) -> bool:
+    """A numeral written as a secondary chord, V of another ("V7/iv"; not an inversion's "I/3")."""
+    parts = _parts(text)
+    return parts is not None and any(_ROMAN_ONLY.match(part) for part in parts[3].split("/")[1:])
+
+
 def _fit(texts: Sequence[str], token: Token, want: _Want) -> bool:
     """A chord held (its texts as written, its token) fits a pattern's numeral."""
     if want.secondary is not None:
@@ -382,6 +389,8 @@ def _matches(rule: Rule, sec: _Section) -> bool:
         wants = [_want(w, True) for w in rule.pattern]
         return any(_fit(g, t, w) for g, t in zip(sec.groups, sec.tokens, strict=True) for w in wants)
     if rule.kind == "ending":
+        if sec.tokens and any(_written_secondary(text) for text in sec.groups[-1]):
+            return False  # a V7/iv on the tonic's root goes on to iv: no chord the section ends on
         for alt in rule.pattern:
             *before, last = (_want(w, True) for w in alt.split())
             if sec.tokens and _fit(sec.groups[-1], sec.tokens[-1], last) and all(
