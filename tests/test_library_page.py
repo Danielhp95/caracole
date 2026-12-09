@@ -223,10 +223,65 @@ def test_each_song_carries_its_progressions_and_the_page_the_catalogues_names(co
     data = data_of(page(conn, cfg))
     songs = {s["display"]: s for s in data["songs"]}
     # Each once, as its first section plays it; a section held on one chord is none.
-    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V"},
-                                                  {"key": "I IV V", "plays": "IV–V–I"}]
+    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"},
+                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M"}]
     assert songs[plain.display]["progressions"] == []
     assert data["catalogue"]["I V vi IV"] == data["catalogue"]["i ♭VI ♭III ♭VII"] == "the pop progression"
+
+
+def test_each_song_carries_its_colours_that_are_chips_and_the_page_names_them(conn, cfg):
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, colours_table, sheet_progressions
+    from caracole.viewer.colours import CHIPS
+
+    pop = add_song(conn, "Placeholder Band", "Synthetic Song")
+    kv_set_json(conn, f"{KV}{pop.id}", sheet_progressions(PROGRESSIONS["pop"], None))
+    struck = add_song(conn, "Another Band", "Struck Alone")
+    kv_set_json(conn, f"{KV}{struck.id}", {"key": "D major", "sections": [
+        {"key": "I ♭VII", "numerals": ["I", "♭VII"], "colours": ["flat-seven/mixolydian"]}]})
+    plain = add_song(conn, "Radiohead", "Creep")
+    data = data_of(page(conn, cfg))
+    songs = {s["display"]: s for s in data["songs"]}
+    assert songs[pop.display]["colours"] == ["axis"] and "axis" in CHIPS
+    # the pop sheet's steps go with its progressions, for similar songs
+    assert [p["steps"] for p in songs[pop.display]["progressions"]] == ["2m 8M 7M 7M", "2M 5M 5M"]
+    assert songs[struck.display]["colours"] == songs[plain.display]["colours"] == []  # a struck colour is no chip
+    assert data["colours"] == colours_table() and list(data["colours"]) == list(CHIPS)
+
+
+def test_the_page_says_why_a_colour_is_no_chip():
+    # Every colour that is no chip, by its id: its name, and why (the dry run's reason it was struck, or that it was
+    # never checked on your songs), so that #colour=<it> typed by hand says why it shows nothing.
+    from caracole.progressions import colours_not_chips
+    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+
+    left = colours_not_chips()
+    assert list(left) == [r.id for r in COLOURS if r.id not in CHIPS]
+    assert left["flat-seven"] == {"name": "Mixolydian ♭VII", "why": SHARES["struck"]["flat-seven"]}
+    assert left["lament"]["why"] == "not checked on your songs"
+
+
+def test_a_colour_the_dry_run_counted_outside_the_chips_says_it_is_too_rare_or_too_common_with_its_count():
+    # Neither struck nor a chip, a colour the dry run counted says why it is none: too rare (or too common) on your
+    # songs, with its count; one it never counted was never checked.
+    from caracole.progressions import colours_not_chips
+
+    shares = {"songs": 130, "counts": {"aeolian-cadence": 1, "doo-wop": 0, "minor-iv": 40, "axis": 7},
+              "struck": {"flat-seven": "a reason"}}
+    left = colours_not_chips(shares)
+    assert left["aeolian-cadence"]["why"] == "too rare on your songs (found in 1 of 130)"
+    assert left["doo-wop"]["why"] == "too rare on your songs (found in 0 of 130)"
+    assert left["minor-iv"]["why"] == "too common on your songs (found in 40 of 130)"
+    assert left["flat-seven"]["why"] == "a reason"
+    assert left["lament"]["why"] == "not checked on your songs"
+    assert "axis" not in left  # a chip of these shares
+    assert colours_not_chips()["aeolian-cadence"]["why"] == "too rare on your songs (found in 1 of 130)"
+
+
+def test_the_page_carries_the_colours_that_are_no_chips(conn, cfg):
+    from caracole.progressions import colours_not_chips
+
+    assert data_of(page(conn, cfg))["noChip"] == colours_not_chips()
 
 
 def test_each_song_names_its_identity_which_the_served_search_groups_and_merges_by(conn, cfg):
@@ -1825,6 +1880,39 @@ def test_the_address_shows_the_songs_with_a_progression_in_any_of_its_readings(c
     # The search and the other filters go with it.
     dom = dump_dom(path, tmp_path, "#q=minor&prog=" + quote("I V vi IV"))
     assert titles_in(listing(dom)) == ["In A Minor"]
+
+
+@in_chromium
+def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_chip(conn, cfg, tmp_path):
+    import html
+
+    from caracole.viewer.colours import COLOURS, SHARES
+
+    progression_library(conn, cfg)  # the pop sheet plays the axis loop twice, and the minor one once
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    names = {r.id: r.name for r in COLOURS}
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert titles_in(listing(dom)) == ["Synthetic Song"] and prog_line(dom) == f"Songs with {names['axis']} · Show all"
+    # The search goes with it.
+    dom = dump_dom(path, tmp_path, "#q=minor&colour=axis")
+    assert titles_in(listing(dom)) == []
+    dom = dump_dom(path, tmp_path, "#q=synthetic&colour=axis")
+    assert titles_in(listing(dom)) == ["Synthetic Song"]
+    # A struck colour typed by hand: no song, and why, never an error.
+    for typed in ("flat-seven", "flat-seven/borrowed"):
+        dom = dump_dom(path, tmp_path, "#colour=" + quote(typed))
+        assert titles_in(listing(dom)) == [], typed
+        said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
+        assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
+        assert prog_line(dom) == f"Songs with {names['flat-seven']} · Show all"
+    # With a filter on, no query: still why the colour is no chip, never the filters' words.
+    dom = dump_dom(path, tmp_path, "#show=wanted&colour=flat-seven")
+    said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
+    assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
+    dom = dump_dom(path, tmp_path, "#colour=lament")  # never checked on your songs
+    assert "is no chip on this page: not checked on your songs." in html.unescape(listing(dom))
+    dom = dump_dom(path, tmp_path, "#colour=" + quote("no such <colour>"))  # not a colour at all: every song
+    assert len(titles_in(listing(dom))) == 4 and prog_line(dom) == ""
 
 
 # Shows a progression from a song's "⋯", then every song again with the line's Show all.
@@ -3785,7 +3873,7 @@ def test_the_file_pages_search_line_runs_for_a_query_that_starts_with_a_dash(con
 
     line = html.unescape(re.search(r"<code>(caracole search [^<]*)</code>", listing(dom)).group(1))
     assert parsed(line) == (("search",), {"query": ("-M- je dis aime",), "limit": 10, "add": None, "key": None,
-                                          "artist": None, "title": None, "progression": None}), line
+                                          "artist": None, "title": None, "progression": None, "colour": None}), line
 
 
 @in_chromium

@@ -257,6 +257,28 @@ object VersionReplay : AreaReplay {
                     }
                     misses.check(got == out) { "library_progressions: $got, Python's $out" }
                 }
+                "library_colours_of" -> {
+                    val got = withDb { db ->
+                        Fixtures.loadRecords(db, args[0].jsonArray.map { row ->
+                            val (k, v) = row.jsonArray
+                            JsonObject(mapOf("kv" to k, "value" to v))
+                        })
+                        JsonArray(Progressions.colours(db).map { (id, chips) -> JsonArray(listOf(JsonPrimitive(id), chips)) })
+                    }
+                    misses.check(got == out) { "library_colours: $got, Python's $out" }
+                }
+                "songs_with_colour_of" -> {
+                    val got = withDb { db ->
+                        Fixtures.loadRecords(db, args[0].jsonArray.map { it.jsonObject })
+                        JsonArray(args[1].jsonArray.map { c ->
+                            JsonArray(Progressions.songsWithColour(db, c.jsonPrimitive.content).map { p ->
+                                JsonArray(listOf(JsonPrimitive(p.song.key), strings(p.sections), JsonPrimitive(p.key),
+                                                 JsonPrimitive(p.uncertain)))
+                            })
+                        })
+                    }
+                    misses.check(got == out) { "songs_with_colour: $got, Python's $out" }
+                }
                 "catalogue_of" -> {
                     val pairs = JsonArray(Progressions.catalogue().map { (k, v) -> strings(listOf(k, v)) })
                     val want = out.jsonObject
@@ -287,18 +309,21 @@ object VersionReplay : AreaReplay {
         }
         assertTrue("records of every kind: $counts", counts.keys == setOf(
             "sheet_progressions_of", "sheet_progressions_digests", "library_of", "catalogue_of", "label_of",
-            "key_words_of", "read_progression_of", "read_progression_digests", "songs_with_of"))
+            "key_words_of", "read_progression_of", "read_progression_digests", "songs_with_of", "library_colours_of",
+            "songs_with_colour_of"))
     }
 
-    /** The kv text record writes for a sheet `[cho, key, key source]` (or `[cho, key, key source, provider]`), and that record writes it so, into
+    /** The kv text record writes for a sheet `[cho, key, key source]` (or `[cho, key, key source, provider]`, or
+     * `[cho, key, key source, provider, auto]`), and that record writes it so, into
      * [recording] (one database for them all: a record written again only when it changed). */
     private fun progressionText(misses: Misses, recording: Db, item: JsonElement): JsonElement {
         val (cho, k, source) = item.jsonArray
         val provider = item.jsonArray.getOrNull(3)?.let(::text)
+        val auto = item.jsonArray.getOrNull(4) == JsonPrimitive(true)
         val text = if (cho is JsonObject) Corpus.fixture(cho.getValue("fixture").jsonPrimitive.content).toString(Charsets.UTF_8)
                    else cho.jsonPrimitive.content
-        val found = Progressions.sheetProgressions(text, text(k), text(source), provider)?.let { PyJson.dumps(it) }
-        Progressions.record(recording, 7, text, text(k), text(source), provider)
+        val found = Progressions.sheetProgressions(text, text(k), text(source), provider, auto)?.let { PyJson.dumps(it) }
+        Progressions.record(recording, 7, text, text(k), text(source), provider, auto)
         val written = recording.kvGet("${Progressions.KV}7")
         misses.check(written == found) { "record($item) wrote $written, sheet_progressions said $found" }
         return json(found)

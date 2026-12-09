@@ -25,7 +25,8 @@ The kinds, each on a section's chords held once (``harmony._merged``):
 - ``falls``: as many roots in a row, each a perfect fifth below the last, as the alternative has letters, each a
   chord's third ("m", "M", "?" for any): the circle of fifths is "? ? ? ?", a ii–V chain "m M m M";
 - ``chord``: a chord fits an alternative;
-- ``ending``: the section's last chord fits the alternative's last, and each other chord of it is played before;
+- ``ending``: the section's last chord fits the alternative's last, and each other chord of it is played before; a
+  last chord written as a secondary chord ("V7/iv", the tonic's root going on to iv) ends nothing;
 - ``quality``: a chord's extensions hold one of the alternatives ("sus4", "maj7", "9");
 - ``count``: the first alternative is played, and the first two together more often than the third (rock's
   retrogression: V–IV and IV–I more than V–I);
@@ -229,6 +230,12 @@ def _secondary(text: str, roman: str) -> bool:
     return any(_ROMAN_ONLY.match(part) for part in parts[3].split("/")[1:])
 
 
+def _written_secondary(text: str) -> bool:
+    """A numeral written as a secondary chord, V of another ("V7/iv"; not an inversion's "I/3")."""
+    parts = _parts(text)
+    return parts is not None and any(_ROMAN_ONLY.match(part) for part in parts[3].split("/")[1:])
+
+
 def _fit(texts: Sequence[str], token: Token, want: _Want) -> bool:
     """A chord held (its texts as written, its token) fits a pattern's numeral."""
     if want.secondary is not None:
@@ -382,6 +389,8 @@ def _matches(rule: Rule, sec: _Section) -> bool:
         wants = [_want(w, True) for w in rule.pattern]
         return any(_fit(g, t, w) for g, t in zip(sec.groups, sec.tokens, strict=True) for w in wants)
     if rule.kind == "ending":
+        if sec.tokens and any(_written_secondary(text) for text in sec.groups[-1]):
+            return False  # a V7/iv on the tonic's root goes on to iv: no chord the section ends on
         for alt in rule.pattern:
             *before, last = (_want(w, True) for w in alt.split())
             if sec.tokens and _fit(sec.groups[-1], sec.tokens[-1], last) and all(
@@ -438,6 +447,12 @@ def _repeats(section: dict) -> int:
     return repeats if isinstance(repeats, int) and not isinstance(repeats, bool) and repeats > 0 else 0
 
 
+# The ♭VII colour's two sub-labels, each (its id, its heading), in the order ``caracole search --colour`` lists them:
+# Mixolydian where no section in the song's own key holds a V, borrowed where one does.
+SUB_LABELS: tuple[tuple[str, str], ...] = (("flat-seven/mixolydian", "♭VII, Mixolydian"),
+                                            ("flat-seven/borrowed", "♭VII, borrowed"))
+
+
 def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool, ireal: bool,
                bass: Sequence[Sequence[int | None]] = ()) -> list[list[str]]:
     """Each section's colour ids, in ``COLOURS`` order (the ♭VII colour as ``"flat-seven/mixolydian"`` or
@@ -469,6 +484,7 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
         mode = _own_mode(section.get("in"))
         read.append(_section(numerals, _repeats(section) >= 2, mode or key.mode, own))
         own_key.append(mode is None)
+    (mixolydian, _), (borrowed, _) = SUB_LABELS
     v = _want("V", True)
     with_v = any(_fit(s.groups[j], t, v) for s, mine in zip(read, own_key, strict=True) if s is not None and mine
                  for j, t in enumerate(s.tokens))
@@ -496,7 +512,7 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
                             for run in runs):
                 continue
             if rule.id == "flat-seven":
-                out[i].append("flat-seven/borrowed" if with_v else "flat-seven/mixolydian")
+                out[i].append(borrowed if with_v else mixolydian)
             else:
                 out[i].append(rule.id)
     return out
@@ -530,4 +546,6 @@ def _chips(shares: object) -> tuple[str, ...]:
     return tuple(chips)
 
 
-CHIPS: tuple[str, ...] = _chips(json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8")))
+# The dry run's shares as committed (``caracole search --colour`` says a struck colour's reason from them).
+SHARES: Any = json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8"))
+CHIPS: tuple[str, ...] = _chips(SHARES)

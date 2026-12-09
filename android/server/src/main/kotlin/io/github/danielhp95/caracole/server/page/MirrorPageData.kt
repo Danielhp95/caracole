@@ -326,7 +326,8 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
 
     /** A library with no song, for a phone with no mirror: the page's data as library_page.py's build makes it of a
      * library with no song ([EMPTY]: its fold table, its sources' names and badges with no icon kept, the named
-     * progressions, the Songbooks tab's menus with no songbook), in its order, and no site's (the phone's page,
+     * progressions, the colours offered as chips and the others' names and whys, the Songbooks tab's menus with no
+     * songbook), in its order, and no site's (the phone's page,
      * PhonePageData's, puts the phone's own Sites tab in its place: SitesTab). */
     private fun emptyLibrary(now: String): JsonObject = JsonObject(linkedMapOf(
         "generated" to JsonPrimitive(now),
@@ -334,6 +335,8 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
         "songs" to JsonArray(emptyList()),
         "icons" to empty.getValue("icons"),
         "catalogue" to empty.getValue("catalogue"),
+        "colours" to empty.getValue("colours"),
+        "noChip" to empty.getValue("noChip"),
         "songbooks" to empty.getValue("songbooks"),
         "sites" to JsonArray(emptyList()),
     ))
@@ -355,6 +358,10 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             Json.parseToJsonElement(stream.use { it.readBytes().toString(Charsets.UTF_8) }) as JsonObject
         }
 
+        /** What a library with no song holds of [name] ([EMPTY]'s member): the app's own, as the computer of this
+         * version writes it (PhonePageData's `colours` and `noChip`, whatever the mirror's computer wrote). */
+        internal fun own(name: String): JsonElement = empty.getValue(name)
+
         /** The songs the phone's overrides ignore (`[ignore]`), by key: a row of phone_overrides' table "ignore", as
          * OverridesStore.songEntries reads one (`ignore: true`; putSongEntries writes no other value, and deletes
          * the row of a song no longer ignored). One query for the page, not one a song. */
@@ -372,7 +379,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
         private fun isObjectOrNull(e: JsonElement) = e is JsonNull || e is JsonObject
         private val INT = Regex("-?[0-9]{1,15}")
 
-        /** The fields a card of library_page.py's holds (`_song`'s, and what its build adds: `progressions`, `hanzi`,
+        /** The fields a card of library_page.py's holds (`_song`'s, and what its build adds: `progressions`, `colours`, `hanzi`,
          * `candidates`, `notFound`, `sites`), each with the JSON type it writes it as. */
         private val CARD: Map<String, (JsonElement) -> Boolean> = mapOf(
             "id" to ::isInt, "artist" to ::isText, "artists" to ::isTexts, "title" to ::isText,
@@ -385,7 +392,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             "youtubeSheet" to ::isBool, "lacuerda" to ::isObjectOrNull, "lacuerdaVersions" to ::isObjects,
             "lacuerdaSheet" to ::isObjectOrNull, "identity" to ::isText, "sortArtist" to ::isText,
             "sortTitle" to ::isText, "artistLetter" to ::isText, "titleLetter" to ::isText, "search" to ::isText,
-            "initials" to ::isText, "progressions" to ::isObjects, "hanzi" to { it is JsonObject },
+            "initials" to ::isText, "progressions" to ::isObjects, "colours" to ::isTexts, "hanzi" to { it is JsonObject },
             "candidates" to ::isObjects, "notFound" to ::isBool, "sites" to ::isObjects,
         )
 

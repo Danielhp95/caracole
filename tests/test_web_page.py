@@ -1326,6 +1326,38 @@ def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path, siz
     assert runner.calls == [] and find_song(conn, creep.key) is not None
 
 
+def test_a_removal_drops_the_similar_songs_the_page_worked_out(serve, cfg, conn, tmp_path, monkeypatch):
+    # Song B is like Song A alone (I–IV–V): the page shows it so (#like=), then Show all. Once A is removed, B's card
+    # offers no Similar songs: the page's grams, weights and likeness are worked out again from the songs as they are.
+    # The page as it would be with its Similar songs offered (it ships without: offering_similar).
+    from urllib.parse import quote
+
+    from test_library_card import colour_library, offering_similar
+
+    import caracole.library_page as library_page
+    from caracole.songs import list_songs
+
+    colour_library(conn, cfg)
+    songs = {s.title: s for s in list_songs(conn)}
+    runner = FakeCaracole(cfg)
+    url = serve(runner, "(() => {})();\n", timers=QUICK)
+    served = library_page.build_library_page
+    monkeypatch.setattr(library_page, "build_library_page", lambda *a, **k: offering_similar(served(*a, **k)))
+    a, b = f'#list [data-id="{songs["Song A"].id}"]', f'#list [data-id="{songs["Song B"].id}"]'
+    titles = "Array.from(document.querySelectorAll('#list .line h3')).map((h) => h.textContent)"
+    with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
+        page.open(url + "#like=" + quote(songs["Song B"].key))
+        liked = page.js(titles)
+        page.click("#prog button")  # Show all
+        assert page.wait(f"document.querySelector('{a}') !== null && document.querySelector('{b}') !== null")
+        page.js("window.song = document.querySelector('" + a + "')")
+        press_remove(page, a)
+        assert page.wait("window.song.querySelector('.progress')?.textContent === 'Removed'", timeout=20)
+        card = cards.open_card(page, b)
+        after = page.js(f"document.querySelector('{card}').querySelector('button.similar') !== null")
+    assert liked == ["Song A"] and after is False, (liked, after)
+
+
 def test_the_page_users_get_counts_five_seconds_then_asks_every_second_and_a_half(serve, cfg, conn, tmp_path):
     # Its own timers, which the tests on real time shorten (QUICK), on Chromium's virtual clock: Remove counts its
     # five seconds a second at a time, sends the removal once they are over, then asks how it goes every 1.5 s.

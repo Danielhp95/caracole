@@ -15,6 +15,7 @@ import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.testing.replays.CardsReplay
+import io.github.danielhp95.caracole.viewer.harmony.Colours
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -67,11 +68,11 @@ class PhonePageDataTest {
         loadFull()
         val cards = database.read { db -> data().data(db, now) }.getValue("songs").jsonArray.map { it.jsonObject }
         val hotel = cards.first { it.getValue("title").jsonPrimitive.content == "Hotel California" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions"), hotel.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours"), hotel.keys.toList())
         val review = cards.first { it.getValue("artist").jsonPrimitive.content == "Soda Stereo" }
-        assertEquals(SONG + listOf("initials", "candidates", "sites", "progressions"), review.keys.toList())
+        assertEquals(SONG + listOf("initials", "candidates", "sites", "progressions", "colours"), review.keys.toList())
         val zebra = cards.first { it.getValue("artist").jsonPrimitive.content == "宋冬野" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions", "hanzi"), zebra.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "hanzi"), zebra.keys.toList())
         val file = hotel.getValue("files").jsonArray.map { it.jsonObject }.first { it.getValue("name").jsonPrimitive.content == "guitar-1.gp5" }
         assertEquals(listOf("name", "label", "href", "primary", "source", "guitarPage", "download"), file.keys.toList())
     }
@@ -80,8 +81,8 @@ class PhonePageDataTest {
     fun `the page's data is the mirror's but its songs, every song's card the phone's`() {
         loadFull()
         val made = database.read { db -> data().data(db, now) }
-        assertEquals(listOf("generated", "caracole", "fold", "songs", "icons", "catalogue", "songbooks", "sites"),
-                     made.keys.toList())
+        assertEquals(listOf("generated", "caracole", "fold", "songs", "icons", "catalogue", "colours", "noChip", "songbooks",
+                            "sites"), made.keys.toList())
         val ids = made.getValue("songs").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.long }
         assertEquals(database.read { db -> Songs.list(db).map { it.id } }, ids, "Songs.list's order")
     }
@@ -241,6 +242,34 @@ class PhonePageDataTest {
             assertEquals(JsonPrimitive("1.2.3"), made["caracole"])
             assertEquals(listOf("generated", "caracole"), made.keys.take(2))
         }
+    }
+
+    @Test
+    fun `the page's colours are the app's own, and an older computer's card shows no chips`() {
+        loadFull()
+        val own = database.read { db -> data().data(db, now) }
+        val chips = own.getValue("colours").jsonObject
+        assertEquals(Colours.CHIPS, chips.keys.toList())
+        assertEquals(Colours.COLOURS.map { it.id }.filter { it !in Colours.CHIPS }, own.getValue("noChip").jsonObject.keys.toList())
+        // An older computer's page (no colours, its card of a song the phone hasn't got none), and a newer one's (its
+        // own tables): the page's tables are the app's, as its cards' colours are its own records'.
+        val older = mirroredCard(99, "beck/loser", "Beck", "Loser")
+        val newer = JsonObject(mirroredData(listOf(older)) + ("colours" to obj("axis" to mapOf("name" to "x", "heard_as" to "y"))) +
+                               ("noChip" to obj()))
+        for (written in listOf(mirroredData(listOf(older)), newer)) {
+            val mirror = MirrorPageData(mirrorOf(tmp.newFolder(), libraryPage(written)))
+            val made = database.read { db -> data(mirror).data(db, now) }
+            assertEquals(listOf("catalogue", "colours", "noChip"), made.keys.toList().let { it.subList(it.indexOf("catalogue"), it.indexOf("catalogue") + 3) })
+            assertEquals(own.getValue("colours"), made.getValue("colours"))
+            assertEquals(own.getValue("noChip"), made.getValue("noChip"))
+            val theirs = made.getValue("songs").jsonArray.map { it.jsonObject }.last()
+            assertEquals("beck/loser" to null, theirs.getValue("identity").jsonPrimitive.content to theirs["colours"])
+        }
+        // A song of the phone's with no record of what it plays: no colours (the computer's card, none here).
+        val song = database.read { db -> Songs.list(db).first { it.title == "Hotel California" } }
+        database.writeBlocking { db -> db.kvDelete("render:progressions:${song.id}") }
+        val card = database.read { db -> data().cards(db, listOf(song)).getValue(song.id) }
+        assertEquals(JsonArray(emptyList()), card.getValue("colours"))
     }
 
     @Test

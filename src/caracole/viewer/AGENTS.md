@@ -19,7 +19,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     Aeolian bVI-bVII-i and bVII-bVI-i among them, where the song starts and ends, and twice the weight its major or
     minor key holds, which read a minor song or loop begun on its bVI or bVII as minor, not a Lydian bVI or a
     Mixolydian bVII; in eighths of a weight, so a chord weighing 1 or 1000 reads the same key), then its mode among the
-    seven, a blues pass, lifts of +1 and +2 found before any key work (each ending where the music comes back down; a
+    seven, a blues pass (dominant sevenths on two of I, IV and V, their major or open chords three quarters of the
+    weight, the I never minor: a turnaround's ii7 and secondary dominants, or a minor blues, are none), lifts of +1 and +2 found before any key work (each ending where the music comes back down; a
     two-chord sequence a step up is none), a section's own key only when its tonic holds it whole and a quarter of it lies outside the song's key (a chorus on vi, IV or ii of the same notes has none), and the margin (never negative) and doubt (`10 * margin < score`), in whole numbers with fixed tie-breaks so the phone
     can read the same key to the byte; its docstring holds the scoring (test_viewer_keyread.py). theory.estimate_key
     (one section, a weight of 1 a chord) and keys.py's `estimate_key` read through it: there is no other estimator.
@@ -55,6 +56,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     250‰ of the songs (`LOW_PERMILLE`, `HIGH_PERMILLE`), none of its `struck` ones, each struck with its reason
     after a precision check by hand under 800‰ (the plan's Task 15; its reason and numbers are the struck entry). A new
     dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
+    progressions.py writes each section's colours into the record whatever `CHIPS` holds (`caracole search --colour`
+    finds any; `SHARES`, the file as read, gives a struck colour's reason); the page's chips are `CHIPS` alone.
     The phone's `viewer.harmony.Colours` ports `colours_of` whole and reads `CHIPS` and the shares (their `struck`)
     from harmony.json's `colours` (`vectors/harmony/colours.jsonl`): a new rule, table or dry run regenerates the
     corpus.

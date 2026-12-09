@@ -11,6 +11,7 @@ page ran.
 from __future__ import annotations
 
 import json
+import re
 import time
 from urllib.parse import quote
 
@@ -99,12 +100,32 @@ const note = (name, value) => document.body.setAttribute("data-" + name, JSON.st
 """
 
 
-def run(conn, cfg, tmp_path, script, *, controls=None, overrides=None, size="1280,900", media=None, touch=False):
-    """The page written with KIT and ``script`` after its own, as served (``controls``) or as the file; its DOM."""
+SIMILAR_OFF = "const SIMILAR_OFFERED = false;"
+
+
+def offering_similar(html):
+    """The page with its Similar songs offered (library.js ``SIMILAR_OFFERED`` true), its script allowed by the hash
+    of its text so changed."""
+    from test_library_page import csp_of, sha
+
+    script = next(s for s in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S) if SIMILAR_OFF in s)
+    offered = script.replace(SIMILAR_OFF, "const SIMILAR_OFFERED = true;")
+    csp = csp_of(html)
+    assert sha(script) in csp
+    return html.replace(csp, csp.replace(sha(script), sha(offered))).replace(script, offered)
+
+
+def run(conn, cfg, tmp_path, script, *, controls=None, overrides=None, size="1280,900", media=None, touch=False,
+        similar=False, fragment=""):
+    """The page written with KIT and ``script`` after its own, as served (``controls``) or as the file; its DOM.
+    ``similar``: with its Similar songs offered, which the page ships without (``offering_similar``); ``fragment``:
+    opened at that address."""
     html = build_library_page(conn, cfg, overrides or Overrides(), NOW, controls=controls) if controls is not None \
         else page(conn, cfg, overrides)
+    if similar:
+        html = offering_similar(html)
     path = write_library_page(cfg.library_dir, with_script(html, "(() => {\n" + KIT + script + "\n})();"))
-    return dump_dom(path, tmp_path, size=size, media=media, touch=touch)
+    return dump_dom(path, tmp_path, fragment, size=size, media=media, touch=touch)
 
 
 def hotel(conn, cfg):
@@ -652,6 +673,172 @@ def test_progressions_are_short_chips_four_and_a_button_for_the_rest(conn, cfg, 
     assert many["before"]["widest"] <= 17 * 16, many  # a string of numerals is cut, never a wide chip
     assert many["before"]["said"] == "Your songs with a"  # the whole of it for a screen reader
     assert many["after"] == 6 and many["gone"] is True, many
+
+
+
+# --- colours and similar songs ----------------------------------------------------------------------------------
+
+SHEETS = {
+    # the axis loop played twice, then I–IV–V once
+    "Song A": "{title: Song A}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+              "{comment: Bridge}\n[F]e [G]f [C]g\n",
+    "Song B": "{title: Song B}\n{key: C}\n{comment: Verse}\n[C]a [F]b [G]c\n",  # I–IV–V alone
+    "Song C": "{title: Song C}\n{key: G}\n{comment: Chorus}\n[Em]a [C]b [G]c [D]d\n[Em]a [C]b [G]c [D]d\n",  # axis
+    "Song D": "{title: Song D}\n{key: C}\n{comment: Verse}\n[C]a [E]b\n[C]a [E]b\n",  # steps none of them share
+}
+
+
+def colour_library(conn, cfg):
+    """Songs A to D recorded as a render records them (A and C play the axis loop, A and B I–IV–V, D nothing they
+    do), one whose only colour is struck, one heard from audio alone that plays the axis loop, and one with none."""
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    for title, sheet in SHEETS.items():
+        song = add_song(conn, "Band " + title[-1], title)
+        kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(sheet, None))
+    struck = add_song(conn, "Band E", "Struck Alone")
+    kv_set_json(conn, f"{KV}{struck.id}", {"key": "D major", "sections": [
+        {"key": "I ♭VII", "numerals": ["I", "♭VII"], "steps": "10M 2M", "colours": ["flat-seven/mixolydian"]}]})
+    heard = add_song(conn, "Band F", "Heard Song")
+    put(cfg, heard, "sheet (auto).html", "sheet (auto).pdf", "sheet (auto).txt")
+    update_song(conn, heard.id, status="found")
+    kv_set_json(conn, f"{KV}{heard.id}", {**sheet_progressions(SHEETS["Song C"], None, auto=True), "heard": True})
+    add_song(conn, "Radiohead", "Creep")
+
+
+COLOURS_JS = """
+const chipsOf = (title) => {
+  const box = cardOf(openCard(title)).querySelector(".colours");
+  return box ? Array.from(box.querySelectorAll("button.colour")).map((c) => ({ text: text(c),
+    said: c.getAttribute("aria-label"), title: c.title })) : null;
+};
+const seen = { chips: chipsOf("Song A"), struck: chipsOf("Struck Alone"), heard: chipsOf("Heard Song"),
+  none: chipsOf("Creep") };
+cardOf(lineOf("Song A")).querySelector(".colours button.colour").click();
+seen.hash = location.hash;
+seen.focus = document.activeElement.closest("#list article.line") !== null;  // a keyboard's place kept in the list
+seen.shown = Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent).sort();
+seen.line = text(document.getElementById("prog"));
+document.querySelector("#prog button").click();
+seen.after = { n: document.querySelectorAll("#list .line").length, hash: location.hash,
+  hidden: document.getElementById("prog").hidden };
+note("colours", seen);
+"""
+
+
+def test_a_colour_chip_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
+    from caracole.viewer.colours import CHIPS, COLOURS
+
+    colour_library(conn, cfg)
+    axis = next(r for r in COLOURS if r.id == "axis")
+    assert "axis" in CHIPS
+    seen = attribute_of(run(conn, cfg, tmp_path, COLOURS_JS), "data-colours")
+    assert [c["text"] for c in seen["chips"]] == [axis.name] and seen["chips"][0]["title"] == axis.heard_as
+    assert seen["chips"][0]["said"] == "Songs with " + axis.name + ": " + axis.heard_as
+    assert seen["struck"] is None and seen["none"] is None  # a struck colour is no chip, and no colour none
+    assert [c["text"] for c in seen["heard"]] == [axis.name + " · heard"]  # from audio alone: heard, said so
+    assert "heard from the recording" in seen["heard"][0]["title"]
+    assert seen["hash"] == "#colour=axis"
+    assert seen["focus"] is True, seen
+    assert seen["shown"] == ["Heard Song", "Song A", "Song C"]
+    assert seen["line"] == "Songs with " + axis.name + " · Show all"
+    assert seen["after"]["n"] == 7 and "colour=" not in seen["after"]["hash"] and seen["after"]["hidden"] is True
+
+
+LIKE_JS = """
+const similarOf = (title) => cardOf(openCard(title)).querySelector("button.similar");
+const seen = { none: similarOf("Song D") === null, creep: similarOf("Creep") === null };
+const go = similarOf("Song A");
+seen.said = go.getAttribute("aria-label");
+seen.text = text(go);
+go.click();
+seen.focus = document.activeElement.closest("#list article.line") !== null;
+seen.like = new URLSearchParams(location.hash.slice(1)).get("like");
+seen.shown = Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent);
+seen.line = text(document.getElementById("prog"));
+// Another sort chosen: every song in it, the likeness let go, as the control and the address say.
+const sort = document.getElementById("sort");
+sort.value = "title";
+sort.dispatchEvent(new Event("change"));
+seen.sorted = { like: new URLSearchParams(location.hash.slice(1)).get("like"),
+  shown: Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent),
+  hidden: document.getElementById("prog").hidden };
+note("like", seen);
+"""
+
+
+def test_similar_songs_rank_by_shared_rare_steps(conn, cfg, tmp_path):
+    from caracole.songs import list_songs
+
+    colour_library(conn, cfg)
+    a = next(s for s in list_songs(conn) if s.title == "Song A")
+    seen = attribute_of(run(conn, cfg, tmp_path, LIKE_JS, similar=True), "data-like")
+    # B shares I–IV–V's six grams, which only A and B play (each worth log 6/2), C and the heard song the axis loop's
+    # eight, which three songs play (log 6/3 each): the rarer steps first, then a tie by title. Of six songs with
+    # steps (Creep has none), D and the struck song share none.
+    assert seen["shown"] == ["Song B", "Heard Song", "Song C"], seen
+    assert seen["like"] == a.key
+    assert seen["line"] == "Songs like Song A · Show all"
+    assert seen["text"] == "Similar songs" and seen["said"] == "Similar songs to Song A"  # its words in its name
+    assert seen["focus"] is True, seen
+    assert seen["none"] is True and seen["creep"] is True  # nothing similar, or no steps: no button
+    assert seen["sorted"]["like"] is None and seen["sorted"]["hidden"] is True, seen
+    assert len(seen["sorted"]["shown"]) == 7 and seen["sorted"]["shown"] == sorted(seen["sorted"]["shown"]), seen
+
+
+SHIPPED_JS = """
+const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
+const a = boxOf("Song A");
+note("shipped", { a: a ? { label: text(a.querySelector(".card-label")),
+  similar: a.querySelector("button.similar") !== null } : null, b: boxOf("Song B") });
+"""
+SHOWN_JS = """
+note("shown", Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent));
+"""
+
+
+def test_the_page_ships_without_similar_songs_on_a_card_and_the_address_still_shows_them(conn, cfg, tmp_path):
+    # Judged poor on the owner's songs (a few long sheets fill most songs' top five), Similar songs is hidden: no
+    # card offers it (and works none out as it is drawn), a box of it alone is none; #like= typed still shows them.
+    from caracole.songs import list_songs
+
+    colour_library(conn, cfg)
+    a = next(s for s in list_songs(conn) if s.title == "Song A")
+    seen = attribute_of(run(conn, cfg, tmp_path, SHIPPED_JS), "data-shipped")
+    assert seen["a"] == {"label": "Colours", "similar": False}, seen
+    assert seen["b"] is None, seen
+    shown = attribute_of(run(conn, cfg, tmp_path, SHOWN_JS, fragment="#like=" + quote(a.key)), "data-shown")
+    assert shown == ["Song B", "Heard Song", "Song C"], shown
+
+
+LABELS_JS = """
+const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
+const seen = {};
+for (const title of ["Song A", "Song B", "Drone A", "Drone B"]) {
+  const box = boxOf(title);
+  seen[title] = box ? { label: text(box.querySelector(".card-label")), similar: box.querySelector("button.similar") !== null }
+    : null;
+}
+note("labels", seen);
+"""
+
+
+def test_a_one_chord_section_makes_no_song_similar_and_a_box_of_similar_songs_alone_says_so(conn, cfg, tmp_path):
+    # Two songs whose one section holds one chord share its one step, which is no likeness: grams come from steps of
+    # two tokens at least. Song B has no colour that is a chip, only its Similar songs: its box says "Similar".
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV
+
+    colour_library(conn, cfg)
+    for title in ("Drone A", "Drone B"):
+        song = add_song(conn, "Band Drone", title)
+        kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "sections": [
+            {"key": "I", "numerals": ["I"], "steps": "0M"}, {"key": "I", "numerals": ["I"], "steps": "0M"}]})
+    seen = attribute_of(run(conn, cfg, tmp_path, LABELS_JS, similar=True), "data-labels")
+    assert seen["Drone A"] is None and seen["Drone B"] is None, seen
+    assert seen["Song B"] == {"label": "Similar", "similar": True}, seen
+    assert seen["Song A"] == {"label": "Colours", "similar": True}, seen
 
 
 # --- its layout: 390 px and a desktop, the drawer right under its tile ----------------------------------------

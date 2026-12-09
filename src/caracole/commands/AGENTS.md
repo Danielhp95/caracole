@@ -86,6 +86,11 @@ One module per area, and `caracole search`.
 - `gtptabs_songs` counts an artist's songs on gtptabs.com (an artist row's `gtptabs` in `/api/search`, the "Guitar
   Pro 12" of their header).
 - `--progression` reads progressions.py's records alone, your songs only (`songs_with`).
+- `--colour ID` too (`songs_with_colour`): any id of `colours.COLOURS` or the ♭VII's two sub-labels (`colour_ids`,
+  from `colours.SUB_LABELS`, whose heading a sub-label's search names: "Your songs with ♭VII, borrowed"), an unknown
+  one a usage error listing them; for an id that is no chip it says first why (`progressions.colours_not_chips`:
+  `colours.SHARES`' struck reason, too rare or too common on your songs with its count for one the dry run counted,
+  else "not checked on your songs").
 - Its prefilter reads ug/key_search.py (`rows_like`: the keys' trigram index), which must find exactly what a `LIKE`
   scan of `ug_index` finds
   (`test_search.py::test_the_prefilter_finds_through_the_key_index_what_a_scan_of_every_row_finds`):

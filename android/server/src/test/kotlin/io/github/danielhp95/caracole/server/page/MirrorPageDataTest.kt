@@ -220,12 +220,13 @@ class MirrorPageDataTest {
     @Test
     fun `with no mirror the page is an empty library, and the phone's songs`() {
         val data = database.read { db -> MirrorPageData(null).data(db, now) }
-        assertEquals(listOf("generated", "fold", "songs", "icons", "catalogue", "songbooks", "sites"), data.keys.toList())
+        assertEquals(listOf("generated", "fold", "songs", "icons", "catalogue", "colours", "noChip", "songbooks", "sites"),
+                     data.keys.toList())
         assertEquals(now, data.getValue("generated").jsonPrimitive.content)
         val empty = Json.parseToJsonElement(
             javaClass.classLoader.getResourceAsStream(MirrorPageData.EMPTY)!!.use { it.readBytes().toString(Charsets.UTF_8) },
         ).jsonObject
-        for (name in listOf("fold", "icons", "catalogue", "songbooks")) {
+        for (name in listOf("fold", "icons", "catalogue", "colours", "noChip", "songbooks")) {
             assertEquals(empty.getValue(name), data.getValue(name), name)
             assertEquals(empty.getValue(name).toString(), data.getValue(name).toString(), "$name in its order")
         }

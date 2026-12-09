@@ -1445,10 +1445,10 @@ viewer shows the command to run instead.
 `caracole review` settles uncertain matches, one prompt per song (see [Review](#review)).
 
 `caracole search` searches your library and the offline UG index, by an artist, a title or both.
-`--key` finds your songs in one key, and `--progression` those that play a progression (see
-[caracole search](#caracole-search)).
+`--key` finds your songs in one key, `--progression` those that play a progression, and `--colour`
+those with a harmonic colour (see [caracole search](#caracole-search)).
 
-    caracole search [QUERY]... [--limit N] [--add N] [--key KEY] [--artist NAME] [--title TITLE] [--progression NUMERALS]
+    caracole search [QUERY]... [--limit N] [--add N] [--key KEY] [--artist NAME] [--title TITLE] [--progression NUMERALS] [--colour ID]
 
 ### caracole icons
 
@@ -2100,6 +2100,12 @@ From top to bottom, a card has:
 6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
 7. Progressions: click one to see your songs that play it too.
+8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
+   **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
+   whose only sheet is an auto one says **heard** on each. A card offers no Similar songs for now:
+   on real libraries a few long sheets were "similar" to most songs. The address `#like=` followed
+   by a song's identity still lists your songs whose chords move in the most of the same rare steps,
+   the key aside, likest first; choosing another sort lists every song again.
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
@@ -2218,6 +2224,8 @@ you left it. You can also write these by hand:
 | `#q=Soda+Stereo` | A search. |
 | `#by=Soda%20Stereo` | A search for an artist. Older `#artist=` links still work. |
 | `#prog=I%20V%20vi%20IV` | Your songs with that progression. `#prog=vi–IV–I–V` is the same one. |
+| `#colour=axis` | Your songs with that harmonic colour. A colour that is no chip shows none, and says why. |
+| `#like=…` | The songs most like one, by its identity (the page's data has it). |
 | `#key=A%20minor`, `#mode=minor`, `#tonic=E` | Your songs in a key, in a mode or on a tonic. |
 
 For scripts, the page's data is the `<script type="application/json" id="songs">` block. Each song
@@ -2660,7 +2668,7 @@ the cache folder, caracole makes the icons again from its cached answers, with n
 ### caracole search
 
     caracole search [QUERY]... [--limit N] [--add N] [--key KEY] [--artist NAME]
-                    [--title TITLE] [--progression NUMERALS]
+                    [--title TITLE] [--progression NUMERALS] [--colour ID]
 
 `caracole search` looks through your library and five offline indexes, the copies of the sites'
 catalogues that caracole keeps on your computer. It sends no request.
@@ -2720,13 +2728,16 @@ site is still being read, its group ends with how far it has got and what reads 
 | `--title TITLE` | Lists the songs of one title, by any artist. |
 | `--key KEY` | Lists only your songs in that key. |
 | `--progression NUMERALS` | Lists only your songs that play that progression. |
+| `--colour ID` | Lists only your songs with that harmonic colour. |
 
 These exit with status 2 and write nothing:
 
 - `--title` with QUERY words
 - `--key` with `--artist`, `--title` or `--add`
 - `--progression` with QUERY, `--key`, `--artist`, `--title` or `--add`
-- a KEY that is no key, or NUMERALS that are no progression
+- `--colour` with QUERY, `--key`, `--artist`, `--title`, `--add` or `--progression`
+- a KEY that is no key, NUMERALS that are no progression, or an ID that is no colour (the message
+  lists the colours)
 - `--add N` for a hit the search doesn't show, or for a hit under one of UG's catch-all artists
 
 `--add N` takes the number the same search printed: Ultimate Guitar's hits first, then LaCuerda's.
@@ -2898,7 +2909,7 @@ and the command ends in `ARTIST TITLE`, for you to fill in.
 it. If the thread you fetch holds no chart of that title, nothing is kept and the lookup says so:
 `iReal Pro's forum: no chart titled “Blue” in that thread`.
 
-#### By key or by progression
+#### By key, progression or colour
 
 `--key KEY` lists only your songs in that key (see [The song's key](#the-songs-key)), up to
 `--limit` of them, with a count of the rest. With QUERY it filters the matches. Without it, you get
@@ -2928,6 +2939,39 @@ A name finds every reading of its progression, such as the pop progression in a 
 the relative minor, and the songs that play it inside a longer section. Words of fewer than five
 letters (`"the road"`) name nothing unless "progression" or "cadence" is among them. `minor` alone
 names nothing, and neither does a song title such as `creep` without "progression".
+
+`--colour ID` lists your songs whose sheet has a harmonic colour, such as a loop that hovers between
+a major key and its relative minor, up to `--limit` of them. Each song comes with its status, the
+sections that have the colour, the key its sheet was read in, "key uncertain" when caracole's guess
+of that key is in doubt, and its folder. Like `--progression`, it reads what caracole found when it
+last rendered each sheet.
+
+    $ caracole search --colour axis
+    Your songs with Axis
+      Placeholder Band - Synthetic Song · found · Verse, Chorus · in C major · /music/caracole/…
+
+ID is one of these:
+
+| ID | Colour |
+|---|---|
+| `flat-seven` | Mixolydian ♭VII. `flat-seven/mixolydian` and `flat-seven/borrowed` say how it is read. |
+| `double-plagal`, `extended-plagal` | Double plagal, chain of fourths ("Hey Joe") |
+| `aeolian-shuttle`, `aeolian-cadence`, `dorian-shuttle`, `lydian-shuttle` | Modal shuttles and the Aeolian cadence |
+| `lament`, `pedal` | Lament bass, pedal point (never found yet: caracole doesn't read the bass) |
+| `andalusian`, `doo-wop`, `axis`, `hopscotch`, `royal-road`, `circle` | Named loops and runs |
+| `minor-iv`, `borrowed`, `picardy`, `secondary-dominant`, `deceptive`, `retrogression` | Single chords and cadences |
+| `chromatic-mediant`, `neo-riemannian` | Chromatic steps |
+| `tritone-sub`, `backdoor`, `ii-v-chain`, `blues` | Jazz and blues schemas |
+| `colour-chords` | sus, add9, maj7 and other colour chords |
+
+`flat-seven` finds both of its readings; `flat-seven/borrowed` finds that one alone, under the
+heading "Your songs with ♭VII, borrowed" ("♭VII, Mixolydian" for the other). Only some colours are
+chips on the library page: those found in 2% to 25% of the owner's songs and checked by hand. For
+any other, the search first says why it isn't one, in one line: the reason it was struck
+("precision 0‰ …"), that it is too rare (or too common) on your songs with its count ("too rare on
+your songs (found in 1 of 130)"), or "not checked on your songs" for one never counted. An auto
+sheet's colours are heard, and it gets none that needs the bass or chord extensions. An iReal Pro
+chart gets the jazz and blues schemas and the circle of fifths alone.
 
 ### caracole serve
 
@@ -4235,6 +4279,12 @@ song by its progression like any other. The song's progressions also keep each s
 (`"kind": "verse"`, `"filled": true` on one that plays another's chords) and the song's form
 where its sections give one (`"form"`: `"AABA"` or `"ABAC"` from a chart's letters and its first
 and second endings, `"12-bar"` for a 12-bar blues). None of this is shown yet.
+
+Each section also keeps its harmonic colours (`"colours": ["axis"]`, which `caracole search
+--colour` finds), its loop as steps that need no key (`"steps": "2m 8M 7M 7M"`: how far each chord's
+root moves to the next, in semitones, and whether that chord is major, minor or neither), and its
+numerals turned to start on the tonic (`"tonic"`) when they start elsewhere. An auto sheet's record
+says `"heard": true`. A song rendered by an older caracole gains these at its next render.
 
 It is the key of the shapes you play, before any `[transpose]`. With a capo, the song sounds
 higher.

@@ -26,9 +26,10 @@
   AZLyrics' page, ``library.lyrics_from``); and ``routes``, caracole serve's status and headers for ``GET /``,
   ``/index.html`` and ``/favicon.ico`` (``WebApp.finish``'s among them), and the icon (``svg``).
 - ``data/caracole/page/empty_library.json``: what the page's data holds of a library with no song that is no
-  song's (``fold``, ``icons`` with no icon kept, ``catalogue``, ``songbooks`` with no songbooks.toml), as
-  ``build_library_page`` writes them, in its key order (not sorted: the catalogue's order is each name's first key):
-  the phone's page before its first sync.
+  song's (``fold``, ``icons`` with no icon kept, ``catalogue``, ``colours`` and ``noChip``, ``songbooks`` with no
+  songbooks.toml), as ``build_library_page`` writes them, in its key order (not sorted: the catalogue's order is each
+  name's first key): the phone's page before its first sync, and its colours' tables after it (the phone's cards'
+  colours are its own records', chips of the app's harmony.json).
 - ``vectors/web/cards.jsonl``: library_page.py's ``_sort_key``, ``_letter``, ``_initials`` and ``_haystack``, which
   the phone's minimal cards of its own songs port, over names in many scripts (``NAMES``, and the keys corpus's
   ``names()`` and ``EDGES``); and of a kept file, ``_label``, ``_in_line_order`` (with no export), ``_primary``,
@@ -74,7 +75,7 @@ from caracole.library_page import (
 )
 from caracole.normalize import clean_title, fold
 from caracole.overrides import Overrides
-from caracole.progressions import catalogue
+from caracole.progressions import catalogue, colours_not_chips, colours_table
 from caracole.songbook_section import songbooks_data
 from caracole.songs import get_song
 from caracole.versions import upsert_version
@@ -372,6 +373,8 @@ def empty_library_json(cfg) -> str:
         "fold": {c: fold(c) for c in _TRANSLITERATED},
         "icons": page_icons(cfg.cache_dir),
         "catalogue": catalogue(),
+        "colours": colours_table(),
+        "noChip": colours_not_chips(),
         "songbooks": songbooks_data(None, cfg, Overrides()),
     }
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
@@ -560,7 +563,7 @@ def test_a_minimal_card_is_the_card_build_library_page_writes_of_the_song_but_wh
 
 def test_the_empty_librarys_songbooks_are_the_tabs_with_no_songbooks_toml(cfg, conn):
     empty = json.loads(empty_library_json(cfg))
-    assert list(empty) == ["fold", "icons", "catalogue", "songbooks"]
+    assert list(empty) == ["fold", "icons", "catalogue", "colours", "noChip", "songbooks"]
     assert empty["songbooks"]["books"] == [] and empty["songbooks"]["error"] is None
     assert {"keys", "modes", "capoMax", "instruments", "fileLabels"} <= set(empty["songbooks"])
     html = build_library_page(conn, cfg, Overrides(), NOW)
@@ -578,7 +581,8 @@ def phone_shaped_data(conn, cfg) -> dict[str, Any]:
     computers = data_objects()["chinese"]["songs"][1] | {"id": -1, "fetchable": False}
     mine = [entry["card"] | {"fetchable": entry["card"]["id"] > 0} for entry in minimal_cards(conn, cfg)]
     return {"generated": "2026-11-03T12:00:00Z", "fold": empty["fold"], "songs": [computers, *mine],
-            "icons": empty["icons"], "catalogue": empty["catalogue"], "server": server(0),
+            "icons": empty["icons"], "catalogue": empty["catalogue"], "colours": empty["colours"],
+            "noChip": empty["noChip"], "server": server(0),
             "songbooks": empty["songbooks"], "sites": []}
 
 

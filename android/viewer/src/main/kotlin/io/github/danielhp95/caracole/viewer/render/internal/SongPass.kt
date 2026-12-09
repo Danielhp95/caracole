@@ -108,7 +108,7 @@ internal class SongPass(
             return
         }
         noteProgressions(Sources.cho(song, sheet), if (human != null) humanKey else autoKey,
-                         human?.let { Rows.get(db, it.versionId)?.provider })
+                         human?.let { Rows.get(db, it.versionId)?.provider }, auto = human == null)
     }
 
     // --- render._render_song --------------------------------------------------------------------------------------
@@ -378,7 +378,7 @@ internal class SongPass(
         WrittenPages.note(db, song.id, cho, data, unit)
         if (primary) {
             val human = kept.name == RenderNames.HUMAN_SHEET
-            noteProgressions(text, key, if (human) Rows.get(db, kept.versionId)?.provider else null)
+            noteProgressions(text, key, if (human) Rows.get(db, kept.versionId)?.provider else null, auto = !human)
         }
         val shown = viewerText?.takeIf { it.isNotEmpty() } ?: text
         val bytes = writeViewer(shown, page, ViewerInputs(shown, key = key?.key, keySource = key?.source,
@@ -416,11 +416,11 @@ internal class SongPass(
     }
 
     /** render._note_progressions: what the sheet [text] plays, in its [key], with the human sheet's [provider] (null
-     * for the auto one), for finding the song by it; a sheet its code can't read leaves none. And the characters its
-     * Chinese is written in (page.written_script). */
-    private fun noteProgressions(text: String, key: SongKey?, provider: String?) {
+     * for the auto one, [auto], whose record says it was heard), for finding the song by it; a sheet its code can't
+     * read leaves none. And the characters its Chinese is written in (page.written_script). */
+    private fun noteProgressions(text: String, key: SongKey?, provider: String?, auto: Boolean) {
         try {
-            Progressions.record(db, song.id, text, key?.key, key?.source, provider)
+            Progressions.record(db, song.id, text, key?.key, key?.source, provider, auto)
         } catch (e: Exception) { // a bug in the theory must never cost the pages
             Progressions.forget(db, song.id)
         } catch (e: StackOverflowError) {

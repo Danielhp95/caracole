@@ -85,6 +85,8 @@ CASES = [
     ("borrowed", C, "I ♭VI IV I", "I vi IV I", None),
     ("borrowed", C, "I ii° V I", "I ii V I", None),
     ("picardy", Am, "i iv V I", "i iv V i", None),
+    # A last chord written as a secondary dominant (I7 going round to iv) is no brightened tonic, an ending.
+    ("picardy", Am, "i iv V7 I", "i iv V7 V7/iv", None),
     ("doo-wop", C, "I vi IV V", "I vi ii V", None),
     ("axis", C, "I V vi IV", "I V vi ii", None),
     ("axis", C, "vi IV I V", "vi IV ii V", None),
@@ -204,6 +206,23 @@ def test_every_struck_colour_is_a_colour_and_the_chips_are_the_six_shipped():
     assert {"flat-seven", "borrowed", "chromatic-mediant", "neo-riemannian", "deceptive",
             "retrogression"} <= set(shares["struck"])
     assert CHIPS == ("aeolian-shuttle", "andalusian", "axis", "royal-road", "circle", "colour-chords")
+
+
+def test_the_rules_mended_on_2026_12_09_stay_struck_and_say_they_wait_for_a_check_by_hand():
+    from caracole.viewer.colours import CHIPS, SHARES
+
+    for colour in ("chromatic-mediant", "deceptive", "neo-riemannian"):
+        why = SHARES["struck"][colour]
+        assert colour not in CHIPS
+        assert why.endswith("; the rule was mended on 2026-12-09 and waits for a new check by hand"), why
+
+
+def test_the_flat_sevens_sub_labels_are_one_tuple_each_named_by_its_heading():
+    from caracole.viewer.colours import SUB_LABELS
+
+    assert SUB_LABELS == (("flat-seven/mixolydian", "♭VII, Mixolydian"), ("flat-seven/borrowed", "♭VII, borrowed"))
+    found = {c for loop_ in ("I ♭VII IV I", "I ♭VII V I") for c in heard(loop_) if c.startswith("flat-seven")}
+    assert found == {sub for sub, _ in SUB_LABELS}
 
 
 def test_the_longest_match_wins():

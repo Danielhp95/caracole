@@ -8,7 +8,9 @@ import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.viewer.harmony.Colours
 import io.github.danielhp95.caracole.viewer.harmony.Harmony
+import io.github.danielhp95.caracole.viewer.harmony.HarmonyProgressions
 import io.github.danielhp95.caracole.viewer.harmony.KeyReader
 import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.shapes.Voicings
@@ -32,8 +34,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * how it is said. */
 data class Wanted(val key: String, val keys: Set<String>, val name: String?, val label: String)
 
-/** progressions.Playing: a song that plays a progression, the sections that do, and the key its sheet was read in. */
-data class Playing(val song: SongRow, val sections: List<String>, val key: String)
+/** progressions.Playing: a song that plays a progression (or a colour), the sections that do, the key its sheet was
+ * read in, and whether that key is in doubt (the record's `uncertain`, which [Progressions.songsWithColour] reads). */
+data class Playing(val song: SongRow, val sections: List<String>, val key: String, val uncertain: Boolean = false)
 
 /**
  * progressions.py: each song's progressions, read as its sheet is rendered and kept in kv `render:progressions:<song
@@ -97,8 +100,15 @@ object Progressions {
      * the parts of the earlier section its heading names (Sections.fillFrom), each `"filled": true`; the key is read
      * from the chords as written all the same. The sections' `"form"` (Sections.songForm: "AABA", "ABAC", "12-bar")
      * is kept where there is one.
+     *
+     * The lean record, each member only where it carries something: a section's `"steps"` ([sectionSteps]: the
+     * key-free intervals of its cycle), its `"tonic"` ([sectionTonic]: its numerals turned to start on the tonic) and
+     * its `"colours"` (Colours.of, read in the viewer's key with the record's own doubt, [auto] for an auto sheet, an
+     * iReal Pro chart's [provider] "ireal"); and `"heard": true` at the top for an auto sheet ([auto]), whose colours
+     * come from audio. A filled section's are those of the section it plays, as its numerals are.
      */
-    fun sheetProgressions(cho: String, key: String?, keySource: String? = null, provider: String? = null): JsonObject? {
+    fun sheetProgressions(cho: String, key: String?, keySource: String? = null, provider: String? = null,
+                          auto: Boolean = false): JsonObject? {
         val sheet = Sheets.parse(cho)
         val (shapes, origin) = SheetView.songKey(sheet, SheetView.chords(sheet), key, keySource)
         if (shapes == null) return null
@@ -182,9 +192,63 @@ object Progressions {
         )
         if (form != null) out["form"] = JsonPrimitive(form)
         if (reading != null && ours && reading.blues) out["blues"] = JsonPrimitive(true)
-        if (reading != null && ours && origin == GUESSED && reading.uncertain) out["uncertain"] = JsonPrimitive(true)
+        val uncertain = reading != null && ours && origin == GUESSED && reading.uncertain
+        val records = out.getValue("sections") as JsonArray
+        val colours = Colours.of(records, shapes, uncertain = uncertain, auto = auto, ireal = provider == "ireal")
+        out["sections"] = JsonArray(records.zip(colours).map { (s, here) ->
+            val section = LinkedHashMap((s as JsonObject))
+            val numerals = strings(section["numerals"])!!
+            val cycle = sectionSteps(numerals)
+            if (cycle.isNotEmpty()) section["steps"] = JsonPrimitive(cycle)
+            sectionTonic(numerals)?.let { section["tonic"] = strings(it) }
+            if (here.isNotEmpty()) section["colours"] = strings(here)
+            JsonObject(section)
+        })
+        if (uncertain) out["uncertain"] = JsonPrimitive(true)
         if (provider != null) out["provider"] = JsonPrimitive(provider)
+        if (auto) out["heard"] = JsonPrimitive(true)
         return JsonObject(out)
+    }
+
+    /**
+     * section_steps: a section's cycle as steps that need no key, so that a song whose key was misread still finds its
+     * likes: "2m 8M 7M 7M" for vi–IV–I–V (and for I–V–vi–IV, in any key). Pinned as progressions.py pins it:
+     *
+     * - the chords are the section's folded cycle, the ones its `key` is made from: each numeral's core
+     *   (HarmonyProgressions.core), a chord held once, a last chord that is the first again dropped while two or more
+     *   are left, the shortest period that repeats the rest whole; each held chord read from the first numeral
+     *   written of it;
+     * - each chord's root is HarmonyProgressions.token's, the chord's own, never a slash's bass, and its third as
+     *   written: "M", "m", or "?" for a sus or power chord;
+     * - step i is `(root[i+1] - root[i]) mod 12`, then chord i+1's third, the last step going round to the first
+     *   chord; a cycle of one chord gives its one step, to itself ("0M");
+     * - the steps joined with one space, turned to the smallest rotation of the joined texts by code point ("10M 2M"
+     *   before "2M 10M");
+     * - "" where a numeral is none token reads (no root), or there are none.
+     */
+    fun sectionSteps(numerals: List<String>): String {
+        val held = ArrayList<Pair<String, String>>()  // each chord held: its core, the first numeral written of it
+        for (n in numerals) {
+            val core = HarmonyProgressions.core(n)
+            if (held.isEmpty() || held.last().first != core) held += core to n
+        }
+        while (held.size > 1 && held.first().first == held.last().first) held.removeAt(held.size - 1)
+        if (held.isEmpty()) return ""
+        val tokens = held.subList(0, HarmonyProgressions.period(held.map { it.first })).map { HarmonyProgressions.token(it.second) }
+        if (HarmonyProgressions.NO_TOKEN in tokens) return ""
+        val k = tokens.size
+        val each = (0 until k).map { i ->
+            val next = tokens[(i + 1) % k]
+            "${Math.floorMod(next.first - tokens[i].first, 12)}${next.second}"
+        }
+        return (0 until k).map { i -> (each.drop(i) + each.take(i)).joinToString(" ") }.minWith(Py.CODE_POINT_ORDER)
+    }
+
+    /** section_tonic: a section's numerals turned to start on the first one rooted on the tonic (token's root 0: the
+     * chord's own root), the numerals as written otherwise; null where none is, or where they start there already. */
+    fun sectionTonic(numerals: List<String>): List<String>? {
+        val at = numerals.indexOfFirst { HarmonyProgressions.token(it).first == 0 }
+        return if (at <= 0) null else numerals.drop(at) + numerals.take(at)
     }
 
     /** page.GUESSED: where a key the chords gave came from, in words. */
@@ -192,11 +256,13 @@ object Progressions {
 
     private fun strings(xs: List<String>): JsonArray = JsonArray(xs.map(::JsonPrimitive))
 
-    /** record: keep what the song's sheet [cho] plays ([sheetProgressions]), from [provider], in kv `render:progressions:<song id>`,
-     * written only when it changed (as json.loads reads what is there); a sheet that plays nothing leaves no record.
-     * A record there that is no JSON is PyJson.DecodeError, as kv_get_json's is. */
-    fun record(db: Db, songId: Long, cho: String, key: String?, keySource: String? = null, provider: String? = null) {
-        val found = sheetProgressions(cho, key, keySource, provider)
+    /** record: keep what the song's sheet [cho] plays ([sheetProgressions]), from [provider] ([auto]: an auto sheet's,
+     * heard), in kv `render:progressions:<song id>`, written only when it changed (as json.loads reads what is there);
+     * a sheet that plays nothing leaves no record. A record there that is no JSON is PyJson.DecodeError, as
+     * kv_get_json's is. */
+    fun record(db: Db, songId: Long, cho: String, key: String?, keySource: String? = null, provider: String? = null,
+               auto: Boolean = false) {
+        val found = sheetProgressions(cho, key, keySource, provider, auto)
         if (found == null) {
             forget(db, songId)
             return
@@ -236,9 +302,10 @@ object Progressions {
         }
     }
 
-    /** _records: every song's record, by song id, in the order SQLite reads kv, those with sections to search. */
-    private fun records(db: Db): LinkedHashMap<Long, JsonObject> {
-        val found = LinkedHashMap<Long, JsonObject>()
+    /** _rows: every song's record as it is kept, by song id, in the order SQLite reads kv, those that read as JSON (a
+     * later row of the same id, "007" and "7", in the first one's place). */
+    private fun rows(db: Db): LinkedHashMap<Long, JsonElement> {
+        val found = LinkedHashMap<Long, JsonElement>()
         val rows = db.query("SELECT key, value FROM kv WHERE substr(key, 1, ?) = ?", KV.length, KV) {
             it.text(0)!! to it.text(1)!!
         }
@@ -246,13 +313,19 @@ object Progressions {
             val number = key.substring(KV.length)
             if (number.isEmpty() || !number.all { it in '0'..'9' }) continue
             val id = number.toLongOrNull() ?: continue
-            val record = try {
+            found[id] = try {
                 PyJson.loads(value)
             } catch (e: PyJson.DecodeError) {
                 continue
             }
-            if (searchable(record).isNotEmpty()) found[id] = record as JsonObject
         }
+        return found
+    }
+
+    /** _records: every song's record, by song id, those with sections to search. */
+    private fun records(db: Db): LinkedHashMap<Long, JsonObject> {
+        val found = LinkedHashMap<Long, JsonObject>()
+        for ((id, record) in rows(db)) if (searchable(record).isNotEmpty()) found[id] = record as JsonObject
         return found
     }
 
@@ -270,7 +343,10 @@ object Progressions {
      * library_progressions: what the library page's data gives each song: its progressions, each once, in the order
      * its sheet plays them, `{"key": "I V vi IV", "plays": "vi–IV–I–V"}` (as its first section that plays it does):
      * each section's cycle, then those of the catalogue it plays within it, by their name's key, and a section that is
-     * a named progression whole by its name's key too, where its own is none of that name's.
+     * a named progression whole by its name's key too, where its own is none of that name's. `steps` is the
+     * section's ([sectionSteps]), "" for one played within a section, or a record that has none (an older
+     * caracole's), or none that is text; an item first met within a section takes the steps of a later section that
+     * plays it whole (its plays stay the first's).
      */
     fun library(db: Db): Map<Long, JsonArray> {
         val names = catalogue()
@@ -278,18 +354,45 @@ object Progressions {
         for ((key, name) in names.entries.reversed()) keys[name] = key
         val found = LinkedHashMap<Long, JsonArray>()
         for ((id, record) in records(db)) {
-            val seen = LinkedHashMap<String, String>()
+            val seen = LinkedHashMap<String, Pair<String, String>>()
+            // whole: a section's own loop, or its name's; an item first met within a section takes its steps
+            fun whole(key: String, plays: String, cycle: String) {
+                val had = seen[key]
+                if (had == null) seen[key] = plays to cycle
+                else if (cycle.isNotEmpty() && had.second.isEmpty()) seen[key] = had.first to cycle
+            }
             for (s in searchable(record)) {
                 val plays = strings(s["numerals"])!!.joinToString("–")
+                val cycle = text(s["steps"]) ?: ""
                 val own = text(s["key"])!!
-                seen.putIfAbsent(own, plays)
+                whole(own, plays, cycle)
                 val name = text(s["name"])
-                if (name != null && name in keys && names[own] != name) seen.putIfAbsent(keys.getValue(name), plays)
-                for (c in contained(s)) seen.putIfAbsent(text(c["key"])!!, strings(c["numerals"])!!.joinToString("–"))
+                if (name != null && name in keys && names[own] != name) whole(keys.getValue(name), plays, cycle)
+                for (c in contained(s)) seen.putIfAbsent(text(c["key"])!!, strings(c["numerals"])!!.joinToString("–") to "")
             }
-            found[id] = JsonArray(seen.map { (key, plays) ->
-                JsonObject(linkedMapOf("key" to JsonPrimitive(key), "plays" to JsonPrimitive(plays)))
+            found[id] = JsonArray(seen.map { (key, value) ->
+                JsonObject(linkedMapOf("key" to JsonPrimitive(key), "plays" to JsonPrimitive(value.first),
+                                       "steps" to JsonPrimitive(value.second)))
             })
+        }
+        return found
+    }
+
+    /** _coloured: a record's section's colour ids: none where it is no section, or its `colours` no list of texts. */
+    private fun coloured(section: JsonElement?): List<String> = strings((section as? JsonObject)?.get("colours")) ?: emptyList()
+
+    /** _sections: a record's sections, none where they are no list. */
+    private fun sections(record: JsonElement?): List<JsonElement> = (record as? JsonObject)?.get("sections") as? JsonArray ?: emptyList()
+
+    /** library_colours: what the library page's data gives each song with any: its colours that are chips
+     * (Colours.CHIPS), each base id once ("flat-seven" for either of its sub-labels), in CHIPS' order, from any of its
+     * sections. */
+    fun colours(db: Db): Map<Long, JsonArray> {
+        val found = LinkedHashMap<Long, JsonArray>()
+        for ((id, record) in rows(db)) {
+            val bases = sections(record).flatMap { s -> coloured(s).map { it.substringBefore('/') } }.toSet()
+            val chips = Colours.CHIPS.filter { it in bases }
+            if (chips.isNotEmpty()) found[id] = strings(chips)
         }
         return found
     }
@@ -357,6 +460,32 @@ object Progressions {
             }
             if (sections.isNotEmpty()) {
                 found += Playing(song, sections.distinct(), text(record["key"]) ?: "")
+            }
+        }
+        return found
+    }
+
+    /** _has_colour: a section's colour [found] is [colour]: the same id, or a sub-label of a base id asked for. */
+    private fun hasColour(found: String, colour: String): Boolean =
+        found == colour || ('/' !in colour && found.startsWith("$colour/"))
+
+    /** songs_with_colour: your songs that play [colour] (a colour id; a base id finds its sub-labels: "flat-seven"
+     * finds "flat-seven/borrowed"), by name, each with the sections that do, its key and whether that key is in doubt.
+     * Any colour recorded, a chip or not; a record of odd types has none. Its songs are read as [songsWith] reads
+     * them (its caller re-keys first). */
+    fun songsWithColour(db: Db, colour: String): List<Playing> {
+        val records = rows(db)
+        val order = compareBy<SongRow, String>(Py.CODE_POINT_ORDER) { PyUnicode.casefold(it.display) }.thenBy { it.id }
+        val found = ArrayList<Playing>()
+        for (song in Songs.list(db).sortedWith(order)) {
+            val record = records[song.id] ?: continue
+            val sections = sections(record).filter { s -> coloured(s).any { hasColour(it, colour) } }.map { s ->
+                val named = (s as JsonObject)["section"]
+                if (named == null || PyRepr.falsy(named)) UNNAMED else PyRepr.str(named)
+            }
+            if (sections.isNotEmpty()) {
+                val o = record as JsonObject
+                found += Playing(song, sections.distinct(), text(o["key"]) ?: "", o["uncertain"] == JsonPrimitive(true))
             }
         }
         return found

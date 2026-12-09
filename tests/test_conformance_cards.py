@@ -424,7 +424,7 @@ def test_the_libraries_hold_what_each_card_says_something_of(tmp_path):
     said = {field for c in cards for field, value in c.items() if value not in (None, [], False, 0, "")}
     assert {"key", "transpose", "lyricsFrom", "auto", "instruments", "versions", "autoSheet", "museScore", "links",
             "buy", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "candidates", "notFound", "hanzi",
-            "progressions", "youtubeSheet", "initials", "sites"} <= said
+            "progressions", "colours", "youtubeSheet", "initials", "sites"} <= said
     files = [f for c in cards for f in c["files"]]
     assert {"guitarPage", "harmonicaPage", "download", "version"} <= {k for f in files for k in f}
     states = {m["state"] for c in cards for m in c["sites"]}

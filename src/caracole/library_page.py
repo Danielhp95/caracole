@@ -282,7 +282,14 @@ each a button that shows the songs that play it alone, and so does ``#prog=<key>
 viewer's Harmony panel links there), under a line that says which ("Songs with I–V–vi–IV, the pop
 progression · Show all"); a named progression stands for every progression of its name, so the pop
 progression read in A minor is there too. Served, a progression typed or named in the bar
-(``/api/search``'s ``progression``) says how many of your songs play it, with Show them.
+(``/api/search``'s ``progression``) says how many of your songs play it, with Show them. Each progression
+carries its section's ``steps`` too, the intervals that need no key ("" for one played within a section), and
+each song its ``colours`` that are chips (``progressions.library_colours``: base ids in ``colours.CHIPS``' order),
+the page each chip's name and how it is often heard (``colours``: ``progressions.colours_table``), and every other
+colour's name and why it is no chip (``noChip``: ``progressions.colours_not_chips``). A chip under a song's chevron
+shows the songs that play it (``#colour=<id>``); ``#like=<identity>`` those whose steps share the most rare runs
+with its own (worked out in the page: library.js ``similar``, whose button no card shows while ``SIMILAR_OFFERED``
+is false).
 
 A song in review carries its candidates (``review_choices``), numbered as
 ``caracole review`` numbers them, and its line a picker under its "⋯" (the script's
@@ -335,7 +342,8 @@ from caracole.normalize import clean_title, fold, has_han, romanize, slug_key
 from caracole.overrides import Overrides
 from caracole.library_name import LibraryName
 from caracole.page_icon import mark as page_mark
-from caracole.progressions import catalogue, library_progressions
+from caracole.progressions import (catalogue, colours_not_chips, colours_table, library_colours,
+                                   library_progressions)
 from caracole.sites import sites_data
 from caracole.songbook_section import songbooks_data
 from caracole.songs import HUMAN_SHEET, Song, is_export, list_songs
@@ -481,6 +489,8 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
         "songs": songs,
         "icons": page_icons(cfg.cache_dir),  # each source's name, badge and inlined icon (icons.py)
         "catalogue": catalogue(),  # the progressions with a name, by key: #prog= finds each name's every reading
+        "colours": colours_table(),  # the colours offered as chips (colours.CHIPS), each one's name and "heard as"
+        "noChip": colours_not_chips(),  # every other colour's name and why it is none: #colour= typed by hand says it
     }
     problem = route_reason(cfg) if controls is not None else None
     if controls is not None:
@@ -650,9 +660,11 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     _add_picks(conn, library, cards)
     _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
     played = library_progressions(conn)  # each song's, as its last render read its sheet
+    coloured = library_colours(conn)  # its colours that are chips, from the same record
     chinese = chinese_songs(conn)
     for song, card in zip(library, cards, strict=True):
         card["progressions"] = played.get(song.id, [])
+        card["colours"] = coloured.get(song.id, [])
         # A Chinese song's title and artist in either script, as its viewer shows them (library.js: the choice kept)
         if song.id in chinese and any((names := in_either([card["title"], card["artist"]])).values()):
             card["hanzi"] = names

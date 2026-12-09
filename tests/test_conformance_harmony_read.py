@@ -419,10 +419,11 @@ def _sheet_inputs() -> list[tuple]:
     from caracole.viewer.theory import parse_key
 
     given = [(s.cho, s.key, s.key_source, None, s.auto) for s in viewer_corpus.sheets()]
-    given += [(text_of(item[0]), *item[1:3], item[3] if len(item) > 3 else None, False) for item in HAND_PROGRESSIONS]
+    given += [(text_of(item[0]), *item[1:3], item[3] if len(item) > 3 else None, len(item) > 4 and item[4])
+              for item in HAND_PROGRESSIONS]
     out = []
     for cho, key, source, provider, auto in given:
-        record = sheet_progressions(cho, key, source, provider)
+        record = sheet_progressions(cho, key, source, provider, auto=auto)
         if record is None:
             continue
         out.append((_read_of(record["sections"]), parse_key(record["key"]), bool(record.get("uncertain")), auto,
