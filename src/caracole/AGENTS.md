@@ -1169,3 +1169,12 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   (`"in": "Eb major"`) and the record says `"blues": true`, both only where the reading's tonic is the viewer's;
   `"uncertain": true` where the viewer's key is that reading's guess (page.py `GUESSED`) in doubt; `"provider"`,
   the human sheet's (render.py passes it; none for an auto sheet).
+- Sections (viewer/sections.py): each recorded section names its `"kind"` where its heading has one (a kind of
+  `sections.KINDS`, or a chart's letter); a section with no chords whose heading's kind an earlier section with
+  chords has (number 1 or none: `sections.fill_from`) plays that section's parts again, lifts and own keys with
+  them, `"filled": true`; and the record's `"form"` is `sections.song_form`'s ("AABA", "ABAC", "12-bar") of the
+  sections with chords or filled. The key is read from the chords as written: a filled section adds none to
+  `read_key`. A chordless section of no kind, or none earlier to play, is left out as before.
+- An older record gains these members at the next render pass: render.py records the primary sheet each pass
+  (`_note_progressions`, written only when it changed), whatever its bytes
+  (`test_progressions.py::test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged`).

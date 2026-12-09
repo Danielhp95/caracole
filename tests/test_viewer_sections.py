@@ -6,7 +6,18 @@ from __future__ import annotations
 import pytest
 
 from caracole.normalize import fold
-from caracole.viewer.sections import _FOLDED, KINDS, LETTERS, MODIFIERS, SYNONYMS, section_kind, section_number
+from caracole.viewer.sections import (
+    _FOLDED,
+    KINDS,
+    LETTERS,
+    MODIFIERS,
+    SYNONYMS,
+    fill_from,
+    plays,
+    section_kind,
+    section_number,
+    song_form,
+)
 
 
 @pytest.mark.parametrize("label, kind, number", [
@@ -47,3 +58,40 @@ def test_the_table_names_only_kinds_and_its_folded_twin_is_the_same_table():
     assert all(fold(key) == key for key in _FOLDED)
     assert len(_FOLDED) <= len(SYNONYMS)
     assert all(SYNONYMS.get(phrase) for phrase in MODIFIERS)
+
+
+def test_a_chordless_verse_2_plays_verse_1():
+    assert fill_from([("Verse 1", True), ("Chorus", True), ("Verse 2", False), ("ODYSSEUS", False)]) == [None, None, 0, None]
+
+
+def test_a_section_is_filled_from_the_first_earlier_one_of_its_kind_numbered_1_or_not_at_all():
+    assert fill_from([("Verse 2", True), ("Verse", True), ("Verse 3", False)]) == [None, None, 1]
+    assert fill_from([("Coro", True), ("Estribillo", False), ("Chorus 2", False)]) == [None, 0, 0]
+    assert fill_from([("Verse", False), ("Verse", True)]) == [None, None]  # nothing earlier to play
+    assert fill_from([("A", True), ("B", True), ("A", False)]) == [None, None, 0]
+    assert fill_from([(None, True), (None, False), ("", False)]) == [None, None, None]
+    assert fill_from([("Verse 1", False), ("Verse 2", False)]) == [None, None]  # only one with chords
+    assert fill_from([]) == []
+
+
+def test_the_forms():
+    assert song_form(["A", "Ending 1", "Ending 2", "B", "A"], [None] * 5) == "AABA"
+    assert song_form(["A", "B", "A", "C"], [None] * 4) == "ABAC"
+    assert song_form(["Verse"], ["the 12-bar blues"]) == "12-bar"
+    assert song_form(["Verse", "Chorus"], [None, None]) is None
+
+
+def test_a_form_leaves_out_the_intro_coda_and_endings_and_needs_every_other_section_a_letter():
+    assert song_form(["Intro", "A", "A", "B", "A", "Coda"], [None] * 6) == "AABA"
+    assert song_form(["[A]", "A", "B", "A"], [None] * 4) == "AABA"
+    assert song_form([None, "B", "Ending 1", "Ending 2"], [None] * 4) is None  # an unlabelled section is no letter
+    assert song_form(["A", "B", "A"], [None] * 3) is None
+    assert song_form(["A", "A", "B", "A", "A"], [None] * 5) is None
+    assert song_form(["A", "Ending 2", "B", "A"], [None] * 4) is None  # an Ending 2 with no Ending 1 repeats nothing
+    assert song_form([], []) is None
+    assert song_form(["A", "B"], [None, "the 12-bar blues"]) == "12-bar"
+
+
+def test_a_loop_plays_as_often_as_its_sections_repeat_it_across_the_song():
+    assert plays([("I V vi IV", 2), ("I IV", 1), ("I V vi IV", 3)]) == {"I V vi IV": 5, "I IV": 1}
+    assert plays([]) == {}

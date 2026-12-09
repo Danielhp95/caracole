@@ -17,11 +17,21 @@ A label none of whose words is such a phrase is unknown (None), and is kept so b
 after an ``x`` or ``×`` ("Chorus x2", "Chorus × 2": a repeat) or written just before one ("Chorus (2x)").
 An ordinal's letters are words of their own, so "2nd Verse" is verse 2.
 
+**Filled by label.** A section with no chords whose label names a kind plays the chords of the first earlier
+section of that kind with chords and number 1 or none (``fill_from``): a chordless "Verse 2" is verse 1 again,
+"Estribillo" after "Coro" the chorus again. A label of no kind ("ODYSSEUS") fills nothing.
+
+**The song's form** (``song_form``): "12-bar" where a section is the 12-bar blues whole; else "AABA" or "ABAC"
+where the sections are those letters, an intro, a coda and an ending left out but for an ending numbered 2 or
+more, which plays again the letter before its ending 1 (iReal Pro's first and second endings); else none.
+
 No Unicode class is asked of the platform: only ASCII's letters and digits and the characters named here,
 so that the phone's port (whose folding is core's ``Normalize.fold``) cuts every label as this does.
 """
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 from caracole.normalize import fold
 
@@ -139,3 +149,60 @@ def section_number(label: str | None) -> int | None:
             continue
         return int(word)
     return None
+
+
+def _kind_and_number(label: str | None) -> tuple[str | None, int | None]:
+    return section_kind(label), section_number(label)
+
+
+def fill_from(sections: Sequence[tuple[str | None, bool]]) -> list[int | None]:
+    """For each ``(label, has chords)``, the index of the section a chordless one of a known kind plays: the first
+    earlier one of that kind with chords, numbered 1 or not at all; None for every other section."""
+    read = [_kind_and_number(label) for label, _ in sections]
+    found: list[int | None] = []
+    for i, (_, chords) in enumerate(sections):
+        kind = read[i][0]
+        source = None
+        if not chords and kind is not None:
+            source = next((j for j in range(i) if sections[j][1] and read[j][0] == kind and read[j][1] in (None, 1)),
+                          None)
+        found.append(source)
+    return found
+
+
+TWELVE_BAR = "the 12-bar blues"  # harmony.CATALOGUE's name for it
+_LEFT_OUT = frozenset({"intro", "coda"})
+_FORMS = frozenset({"AABA", "ABAC"})
+
+
+def song_form(labels: Sequence[str | None], names: Sequence[str | None]) -> str | None:
+    """The song's form from its sections' ``labels`` and their progressions' ``names`` (``harmony.CATALOGUE``'s):
+    "12-bar", "AABA", "ABAC" or None."""
+    if TWELVE_BAR in names:
+        return "12-bar"
+    letters: list[str] = []
+    before_first: str | None = None  # the letter played before the last Ending 1
+    for label in labels:
+        kind, number = _kind_and_number(label)
+        if kind in LETTERS:
+            letters.append(kind)
+        elif kind == "ending":
+            if number == 1:
+                before_first = letters[-1] if letters else None
+            elif number is not None and number > 1:
+                if before_first is None:
+                    return None
+                letters.append(before_first)
+        elif kind not in _LEFT_OUT:
+            return None
+    form = "".join(letters)
+    return form if form in _FORMS else None
+
+
+def plays(loops: Sequence[tuple[str, int]]) -> dict[str, int]:
+    """How often each loop is played across the song: the repeats of every section that plays it, by its key
+    (``harmony.progression_key``), from ``(key, repeats)`` in the sheet's order."""
+    found: dict[str, int] = {}
+    for key, repeats in loops:
+        found[key] = found.get(key, 0) + repeats
+    return found

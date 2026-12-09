@@ -766,6 +766,13 @@ HAND_PROGRESSIONS = (
     (LIFTED, None, None), (LIFTED, "C", "tab"), (WITH_BRIDGE, None, None), (WITH_BRIDGE, "G", None),
     (TWELVE_BARS, None, None), (VAMP, None, None), (VAMP, "C", None), (CHO, None, None, "ireal"),
     (LIFTED + "{comment: Verse}\n[C]a [G]b [Am]c [F]d\n", None, None, "ug"),
+    # Sections (sections.py): a kind kept, a chordless one filled by its label (a lifted one's parts too), a form.
+    (CHO + "{comment: Verse 2}\nwords alone\n{comment: ODYSSEUS}\nwords\n{comment: Bridge}\nwords\n", None, None),
+    (LIFTED + "{comment: Coro 2}\nwords alone\n", None, None),
+    ("{title: X}\n{comment: A}\n[C]a [Am]b [Dm]c [G]d\n{comment: Ending 1}\n[C]a [G]b\n{comment: Ending 2}\n[C]a\n"
+     "{comment: B}\n[E7]a [A7]b [D7]c [G7]d\n{comment: A}\nwords alone\n", None, None, "ireal"),
+    ("{title: X}\n{comment: A}\n[C]a [Am]b\n{comment: B}\n[F]a [G]b\n{comment: A}\n[C]a [Am]b\n"
+     "{comment: C}\n[Dm]a [G]b\n", None, None, "ireal"),
 )
 SHEETS = 14
 VARIANTS = ([None, None], ["C", "tab"], ["Am", None])

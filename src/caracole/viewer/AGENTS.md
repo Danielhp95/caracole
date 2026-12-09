@@ -29,7 +29,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     tests alone (no Unicode class, so the phone cuts every label the same); a phrase of `MODIFIERS` ("final") is
     a kind only in a label with no other ("Final Chorus" a chorus, "Final" the outro); a label it doesn't know (a musical's
     singer, "ODYSSEUS") is None, kept by its caller (test_viewer_sections.py). A synonym joins the table only when it
-    plainly names a kind: a singer's name never does.
+    plainly names a kind: a singer's name never does. `fill_from` gives a chordless section of a known kind the
+    first earlier one of its kind with chords (number 1 or none), `song_form` the form ("AABA", "ABAC" from the
+    letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
+    a loop's repeats across the song; progressions.py writes them into the record.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

@@ -113,10 +113,16 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
     the key ``lift`` semitones up (``"lift": n``); a section in a key of its own is read in it (``"in": "E♭
     major"``), and the record says ``"blues": true``, both only where the reading's tonic is the viewer's; and
     ``"uncertain": true`` where the viewer's key is that reading's guess and the reading is in doubt. The
-    sheet's ``provider`` ("ug", "ireal", ...), when given, is kept as ``"provider"``."""
+    sheet's ``provider`` ("ug", "ireal", ...), when given, is kept as ``"provider"``.
+
+    A section's heading of a known kind is kept as ``"kind"`` (``sections.section_kind``); a section with no
+    chords plays the parts of the earlier section its heading names (``sections.fill_from``), each ``"filled":
+    true``; the key is read from the chords as written all the same. The sections' ``"form"`` (``sections.song_form``:
+    "AABA", "ABAC", "12-bar") is kept where there is one."""
     from caracole.viewer.harmony import progression_key, progressions
     from caracole.viewer.keyread import read_key
     from caracole.viewer.page import GUESSED, _song_key
+    from caracole.viewer.sections import fill_from, section_kind, song_form
     from caracole.viewer.sheet import ChordRow, Lyrics, parse_sheet, written
     from caracole.viewer.theory import Key, parse_chord
     from caracole.viewer.voicings import chord_legend
@@ -143,30 +149,45 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
         steps[lift.section, lift.at] = steps.get((lift.section, lift.at), 0) + lift.steps
         if lift.until is not None:
             steps[lift.until, 0] = steps.get((lift.until, 0), 0) - lift.steps
-    parts: list[tuple[str, list[Any], Any, int, Any]] = []
+    # Each part: (name, chords, its key, its lift, its own key, filled); a chordless section of a known kind plays
+    # the parts of the section its label names (sections.fill_from).
+    fills = fill_from([(name or None, bool(played)) for name, played in sections])
+    parts: list[tuple[str, list[Any], Any, int, Any, bool]] = []
+    of_section: list[list[tuple[str, list[Any], Any, int, Any, bool]]] = []
     shift = 0
     for s, (name, played) in enumerate(sections):
         own = reading.sections[s] if ours and reading is not None and s < len(reading.sections) else None
+        mine: list[tuple[str, list[Any], Any, int, Any, bool]] = []
         start = 0
         for i in range(len(played) + 1):
             change = steps.get((s, i), 0) if i < len(played) else 0
             if i == len(played) or (change and i > start):
                 lifted = Key((shapes.tonic + shift) % 12, shapes.mode) if shift else None
-                parts.append((name, played[start:i], own or lifted, shift, own))
+                mine.append((name, played[start:i], own or lifted, shift, own, False))
                 start = i
             shift += change
-    found = progressions([(name, chords) for name, chords, _, _, _ in parts], shapes,
-                         [k for _, _, k, _, _ in parts])
+        if (source := fills[s]) is not None:
+            mine = [(name, chords, k, lift, o, True) for _, chords, k, lift, o, _ in of_section[source]]
+        of_section.append(mine)
+        parts += mine
+    found = progressions([(name, chords) for name, chords, _, _, _, _ in parts], shapes,
+                         [k for _, _, k, _, _, _ in parts])
     if not found:
         return None
-    extras = [(lift, own) for _, chords, _, lift, own in parts if chords]
+    extras = [(lift, own, filled) for _, chords, _, lift, own, filled in parts if chords]
     out: dict[str, Any] = {"key": key_words(shapes), "sections": [
         {"section": name or None, "numerals": list(p.numerals), "repeats": p.repeats, "name": p.name,
          "ending": p.ending, "key": progression_key(p.numerals),
          "contains": [{"name": c.name, "key": c.key, "numerals": list(c.numerals)} for c in p.contains],
-         **({"lift": lift} if lift else {}), **({"in": key_words(own)} if own is not None else {})}
-        for (name, p), (lift, own) in zip(found, extras, strict=True)
+         **({"lift": lift} if lift else {}), **({"in": key_words(own)} if own is not None else {}),
+         **({"kind": kind} if (kind := section_kind(name or None)) is not None else {}),
+         **({"filled": True} if filled else {})}
+        for (name, p), (lift, own, filled) in zip(found, extras, strict=True)
     ]}
+    form = song_form([name or None for s, (name, played) in enumerate(sections) if played or fills[s] is not None],
+                     [p.name for _, p in found])
+    if form is not None:
+        out["form"] = form
     if reading is not None and ours and reading.blues:
         out["blues"] = True
     if reading is not None and ours and origin == GUESSED and reading.uncertain:
