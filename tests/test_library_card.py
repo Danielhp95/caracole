@@ -752,6 +752,35 @@ def test_similar_songs_rank_by_shared_rare_steps(conn, cfg, tmp_path):
     assert seen["none"] is True and seen["creep"] is True  # nothing similar, or no steps: no button
 
 
+LABELS_JS = """
+const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
+const seen = {};
+for (const title of ["Song A", "Song B", "Drone A", "Drone B"]) {
+  const box = boxOf(title);
+  seen[title] = box ? { label: text(box.querySelector(".card-label")), similar: box.querySelector("button.similar") !== null }
+    : null;
+}
+note("labels", seen);
+"""
+
+
+def test_a_one_chord_section_makes_no_song_similar_and_a_box_of_similar_songs_alone_says_so(conn, cfg, tmp_path):
+    # Two songs whose one section holds one chord share its one step, which is no likeness: grams come from steps of
+    # two tokens at least. Song B has no colour that is a chip, only its Similar songs: its box says "Similar".
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV
+
+    colour_library(conn, cfg)
+    for title in ("Drone A", "Drone B"):
+        song = add_song(conn, "Band Drone", title)
+        kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "sections": [
+            {"key": "I", "numerals": ["I"], "steps": "0M"}, {"key": "I", "numerals": ["I"], "steps": "0M"}]})
+    seen = attribute_of(run(conn, cfg, tmp_path, LABELS_JS), "data-labels")
+    assert seen["Drone A"] is None and seen["Drone B"] is None, seen
+    assert seen["Song B"] == {"label": "Similar", "similar": True}, seen
+    assert seen["Song A"] == {"label": "Colours", "similar": True}, seen
+
+
 # --- its layout: 390 px and a desktop, the drawer right under its tile ----------------------------------------
 
 LAYOUT = """

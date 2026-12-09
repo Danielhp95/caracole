@@ -1186,7 +1186,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   `"heard": true` for an auto sheet (render.py passes `auto`).
   - Read as data: a `colours` that is no list of texts, or a `steps` that is no text, is none
     (`::test_a_record_an_older_caracole_left_has_no_colours_and_no_steps`).
-  - index.html's data: each progression's `steps` ("" for one within a section or an older record), each song's
+  - index.html's data: each progression's `steps` ("" for one within a section or an older record; an item first
+    met within a section takes those of a later section that plays it whole), each song's
     `colours` that are chips (`library_colours`, `colours.CHIPS`' order), the page's `colours` (`colours_table`).
   - `songs_with_colour` (`caracole search --colour`): any colour recorded, chip or not; a base id finds its
     sub-labels; each song says whether its key is in doubt (`Playing.uncertain`).

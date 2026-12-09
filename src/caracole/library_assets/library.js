@@ -354,16 +354,18 @@
   };
   const coloursOf = (s) => listOf(s && s.colours).filter((c) => typeof c === "string" && chipOf(c));
   // Similar songs (the spec's "similar to this song", its first step alone): each song's grams, the cyclic runs of 2
-  // and 3 steps of each of its progressions' ``steps`` (the key-free intervals, "2m 8M 7M 7M"), a song with fewer
-  // than 2 none; a gram's weight log(N / the songs that have it), N the songs with grams; a song's likeness to
-  // another the sum of the weights of the grams they share. similar(i): the 12 likest, each above 0, ties by title.
-  // Worked out here, once a page, never stored.
+  // and 3 steps of each of its progressions' ``steps`` (the key-free intervals, "2m 8M 7M 7M") of two steps or more
+  // (a one-chord section's one step makes no song like another), a song with fewer than 2 none; a gram's weight
+  // log(N / the songs that have it), N the songs with grams; a song's likeness to another the sum of the weights of
+  // the grams they share. similar(i): the 12 likest, each above 0, ties by title. Worked out here, never stored: once
+  // until a job's card data or a removal changes the songs (forgetLikeness).
   let gramsAll = null;
   const weights = new Map();
   const gramsOf = (s) => {
     const grams = new Set();
     for (const p of progsOf(s)) {
       const t = typeof p.steps === "string" ? p.steps.trim().split(/\s+/).filter(Boolean) : [];
+      if (t.length < 2) continue;
       for (let k = 0; k < t.length; k++) {
         const two = t[k] + " " + t[(k + 1) % t.length];
         grams.add(two);
@@ -403,6 +405,14 @@
     const found = scored.slice(0, SIMILAR_SHOWN).map((x) => x.j);
     likeness.set(i, found);
     return found;
+  };
+  // The songs changed (a job's card data, a removal): every song's grams, the weights and the likeness worked out
+  // again when next asked for, and the #like= song's set with them (likeShown).
+  const forgetLikeness = () => {
+    gramsAll = null;
+    weights.clear();
+    likeness.clear();
+    likeShown = null;
   };
   const songByIdentity = (identity) => (identity ? songs.findIndex((s) => String(s.identity || "") === identity) : -1);
 
@@ -3177,9 +3187,20 @@
   // most like one (#like=, its identity, from its Similar songs), likest first. One of prog, colour and like at most.
   const state = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", colour: "", like: "",
     all: false };
-  // The songs like state.like's, likest first (similar), and whether song i is one of them.
-  const likeOrder = () => similar(songByIdentity(state.like));
-  const likes = (i) => likeOrder().indexOf(i) >= 0;
+  // The songs like state.like's, likest first (similar), and whether song i is one of them: worked out once for each
+  // state.like (likeShown), until the songs change (forgetLikeness).
+  let likeShown = null;
+  const likeOrder = () => {
+    if (!likeShown || likeShown.like !== state.like) {
+      const order = similar(songByIdentity(state.like));
+      likeShown = { like: state.like, order, set: new Set(order) };
+    }
+    return likeShown.order;
+  };
+  const likes = (i) => {
+    likeOrder();
+    return likeShown.set.has(i);
+  };
   // Whether song i is among those the progression, the colour or the likeness shown leaves.
   const lensFits = (i) => (!state.prog || playsProg(songs[i], state.prog)) &&
     (!state.colour || coloursOf(songs[i]).indexOf(state.colour) >= 0) && (!state.like || likes(i));
@@ -6049,6 +6070,7 @@
     const i = byIndex.get(Number(data.id));
     if (i !== undefined) {
       songs[i] = data;
+      forgetLikeness();
       songKeys[i] = keyId(data.key);
       hay[i] = String(data.search || "");
       if (lines.has(i)) lines.set(i, refill(lines.get(i), lineFor(data)));  // else drawn when shown
@@ -6157,6 +6179,7 @@
       return;
     }
     songs[i] = Object.assign({}, songs[i], { status: "removed" });
+    forgetLikeness();
     // Drawn again where it is, as tall as it was, its line where it was: nothing on the screen moves as its job
     // ends; then it leaves the list (leaveSoon).
     const gone = (old) => {

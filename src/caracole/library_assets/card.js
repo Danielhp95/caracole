@@ -771,16 +771,15 @@ const caracoleCard = (icons, rows) => {
   };
   // The song's colours that are chips (``items``: { text, said, title, go }), each a chip that finds your songs with
   // that colour, "often heard as …" its tooltip; then Similar songs (``similar``: { said, go }), where the page found
-  // any (library.js ``similar``). Neither, none.
+  // any (library.js ``similar``), under the label "Colours", or "Similar" where it is all the box holds. Neither,
+  // none.
   const colours = (items, similar) => {
     const found = listOf(items).filter((c) => c && c.text);
     if (!found.length && !similar) return null;
     const box = el("div", "colours");
-    if (found.length) {
-      const label = el("p", "card-label", "Colours");
-      label.title = "Find songs with one";
-      box.appendChild(label);
-    }
+    const label = el("p", "card-label", found.length ? "Colours" : "Similar");
+    label.title = found.length ? "Find songs with one" : "Find songs like this one";
+    box.appendChild(label);
     const row = el("div", "progs");
     for (const c of found) {
       const go = el("button", "prog colour");

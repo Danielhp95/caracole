@@ -169,7 +169,7 @@
   },
   "aeolian-cadence": {
    "name": "Aeolian cadence",
-   "why": "not checked on your songs"
+   "why": "too rare on your songs (found in 1 of 130)"
   },
   "dorian-shuttle": {
    "name": "Dorian shuttle",
@@ -197,7 +197,7 @@
   },
   "doo-wop": {
    "name": "Doo-wop",
-   "why": "not checked on your songs"
+   "why": "too rare on your songs (found in 1 of 130)"
   },
   "hopscotch": {
    "name": "Hopscotch",
@@ -205,15 +205,15 @@
   },
   "chromatic-mediant": {
    "name": "Chromatic mediant",
-   "why": "precision 277‰ (5/18 right, 2026-12-09): most hits are the minor key's own dominant (♭III→V, ♭VII→V), a major V counted as outside the Aeolian scale"
+   "why": "precision 277‰ (5/18 right, 2026-12-09): most hits are the minor key's own dominant (♭III→V, ♭VII→V), a major V counted as outside the Aeolian scale; the rule was mended on 2026-12-09 and waits for a new check by hand"
   },
   "neo-riemannian": {
    "name": "Neo-Riemannian P/L/R, hexatonic",
-   "why": "precision 90‰ (1/11 right, 2026-12-09): diatonic steps (vi→IV, ♭VI→i) under a misread key, and vii°→V read as an L step"
+   "why": "precision 90‰ (1/11 right, 2026-12-09): diatonic steps (vi→IV, ♭VI→i) under a misread key, and vii°→V read as an L step; the rule was mended on 2026-12-09 and waits for a new check by hand"
   },
   "secondary-dominant": {
    "name": "Secondary dominant",
-   "why": "not checked on your songs"
+   "why": "too rare on your songs (found in 2 of 130)"
   },
   "tritone-sub": {
    "name": "Tritone substitution",
@@ -229,7 +229,7 @@
   },
   "deceptive": {
    "name": "Deceptive cadence",
-   "why": "precision 350‰ (7/20 right, 2026-12-09): the V→vi seam of a loop whose home is vi (Am C G, the axis loop) and ♭VII→i under a misread key counted as cadences"
+   "why": "precision 350‰ (7/20 right, 2026-12-09): the V→vi seam of a loop whose home is vi (Am C G, the axis loop) and ♭VII→i under a misread key counted as cadences; the rule was mended on 2026-12-09 and waits for a new check by hand"
   },
   "retrogression": {
    "name": "Rock retrogression",

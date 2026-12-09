@@ -261,6 +261,23 @@ def test_the_page_says_why_a_colour_is_no_chip():
     assert left["lament"]["why"] == "not checked on your songs"
 
 
+def test_a_colour_the_dry_run_counted_outside_the_chips_says_it_is_too_rare_or_too_common_with_its_count():
+    # Neither struck nor a chip, a colour the dry run counted says why it is none: too rare (or too common) on your
+    # songs, with its count; one it never counted was never checked.
+    from caracole.progressions import colours_not_chips
+
+    shares = {"songs": 130, "counts": {"aeolian-cadence": 1, "doo-wop": 0, "minor-iv": 40, "axis": 7},
+              "struck": {"flat-seven": "a reason"}}
+    left = colours_not_chips(shares)
+    assert left["aeolian-cadence"]["why"] == "too rare on your songs (found in 1 of 130)"
+    assert left["doo-wop"]["why"] == "too rare on your songs (found in 0 of 130)"
+    assert left["minor-iv"]["why"] == "too common on your songs (found in 40 of 130)"
+    assert left["flat-seven"]["why"] == "a reason"
+    assert left["lament"]["why"] == "not checked on your songs"
+    assert "axis" not in left  # a chip of these shares
+    assert colours_not_chips()["aeolian-cadence"]["why"] == "too rare on your songs (found in 1 of 130)"
+
+
 def test_the_page_carries_the_colours_that_are_no_chips(conn, cfg):
     from caracole.progressions import colours_not_chips
 

@@ -874,6 +874,11 @@ def library_inputs() -> list[list[str]]:
     rows = [[f"{progressions.KV}{n + 1}", json.dumps(odd, ensure_ascii=False)] for n, odd in enumerate(ODD_RECORDS)]
     for n, cho in enumerate((CHO, WITHIN)):
         rows.append([f"{progressions.KV}{100 + n}", progression_text(cho, None, None)])
+    # a loop first met within a longer section, then played whole: its item takes the later section's steps
+    rows.append([f"{progressions.KV}102", json.dumps({"key": "C major", "sections": [
+        {"key": "I V vi IV ii", "numerals": ["I", "V", "vi", "IV", "ii"], "steps": "2m 5m 7M 7M 7M",
+         "contains": [{"name": "the pop progression", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"]}]},
+        {"key": "I V vi IV", "numerals": ["vi", "IV", "I", "V"], "steps": "2m 8M 7M 7M"}]}, ensure_ascii=False)])
     rows += [[f"{progressions.KV}x", SMALL], [f"{progressions.KV}", SMALL], [f"{progressions.KV}1a", SMALL],
              [f"{progressions.KV}٣", SMALL], [f"{progressions.KV}007", SMALL.replace('"I V"', '"I IV"').replace('"V"', '"IV"')],
              [f"{progressions.KV}7", SMALL], [f"{progressions.KV}200", "not json"],

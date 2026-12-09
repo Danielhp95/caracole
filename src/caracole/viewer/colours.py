@@ -438,6 +438,12 @@ def _repeats(section: dict) -> int:
     return repeats if isinstance(repeats, int) and not isinstance(repeats, bool) and repeats > 0 else 0
 
 
+# The ♭VII colour's two sub-labels, each (its id, its heading), in the order ``caracole search --colour`` lists them:
+# Mixolydian where no section in the song's own key holds a V, borrowed where one does.
+SUB_LABELS: tuple[tuple[str, str], ...] = (("flat-seven/mixolydian", "♭VII, Mixolydian"),
+                                            ("flat-seven/borrowed", "♭VII, borrowed"))
+
+
 def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool, ireal: bool,
                bass: Sequence[Sequence[int | None]] = ()) -> list[list[str]]:
     """Each section's colour ids, in ``COLOURS`` order (the ♭VII colour as ``"flat-seven/mixolydian"`` or
@@ -469,6 +475,7 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
         mode = _own_mode(section.get("in"))
         read.append(_section(numerals, _repeats(section) >= 2, mode or key.mode, own))
         own_key.append(mode is None)
+    (mixolydian, _), (borrowed, _) = SUB_LABELS
     v = _want("V", True)
     with_v = any(_fit(s.groups[j], t, v) for s, mine in zip(read, own_key, strict=True) if s is not None and mine
                  for j, t in enumerate(s.tokens))
@@ -496,7 +503,7 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
                             for run in runs):
                 continue
             if rule.id == "flat-seven":
-                out[i].append("flat-seven/borrowed" if with_v else "flat-seven/mixolydian")
+                out[i].append(borrowed if with_v else mixolydian)
             else:
                 out[i].append(rule.id)
     return out

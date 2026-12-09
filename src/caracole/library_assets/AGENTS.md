@@ -260,12 +260,15 @@ It is rows.js's, shared by both pages:
     song whose sheet is an auto one alone (`auto`), pressed `#colour=<id>`. `#colour=` typed by hand with a colour that
     is no chip (`noChip`, `progressions.colours_not_chips`; a sub-label read as its base id) shows no song and says
     why, never an error; anything else is no colour and shows every song (test_library_card.py, test_library_page.py);
-  - Similar songs (`button.prog.similar`, `#like=<identity>`): library.js `similar(i)`, worked out in the page and
-    never stored, the spec's first step alone (no alignment): the cyclic 2- and 3-grams of a song's progressions'
-    `steps` (a song with fewer than 2 none, an item whose `steps` is "" none), `idf(g) = log(N / df(g))` over the songs
-    with grams, a song's score the sum over the grams the two share, its 12 likest above 0, ties by title; shown
-    likest first, flat, with no A–Z strip. No button where it finds none. It ships in the plan's minimal form,
-    without a mockup the owner picked (the steering after Milestone 4).
+  - Similar songs (`button.prog.similar`, `#like=<identity>`): library.js `similar(i)`, worked out in the page and never
+    stored, the spec's first step alone (no alignment): the cyclic 2- and 3-grams of a song's progressions' `steps` of
+    two steps or more (a one-chord section's one step none, a song with fewer than 2 grams none), `idf(g) = log(N /
+    df(g))` over the songs with grams, a song's score the sum over the grams the two share, its 12 likest above 0,
+    ties by title; shown likest first, flat, with no A–Z strip; the `#like=` song's set worked out once for each
+    `state.like` (`likeOrder`), and every song's grams, the weights and the likeness dropped when a job's card data or
+    a removal changes the songs (`forgetLikeness`, test_web_page.py). No button where it finds none; a box holding the
+    button alone is labelled "Similar". It ships in the plan's minimal form, without a mockup the owner picked (the
+    steering after Milestone 4).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the

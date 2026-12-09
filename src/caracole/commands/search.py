@@ -227,14 +227,14 @@ def _by_progression(ctx: typer.Context, text: str, limit: int, *, others: Mappin
 
 
 def colour_ids() -> list[str]:
-    """Every colour ``--colour`` takes: each of ``colours.COLOURS``' ids, the ♭VII's two sub-labels after its own."""
-    from caracole.viewer.colours import COLOURS
+    """Every colour ``--colour`` takes: each of ``colours.COLOURS``' ids, the ♭VII's two sub-labels
+    (``colours.SUB_LABELS``) after its own."""
+    from caracole.viewer.colours import COLOURS, SUB_LABELS
 
     ids = []
     for rule in COLOURS:
         ids.append(rule.id)
-        if rule.id == "flat-seven":
-            ids += ["flat-seven/mixolydian", "flat-seven/borrowed"]
+        ids += [sub for sub, _ in SUB_LABELS if sub.split("/")[0] == rule.id]
     return ids
 
 
@@ -247,7 +247,7 @@ def _by_colour(ctx: typer.Context, colour: str, limit: int, *, others: Mapping[s
     from caracole.icons import kept_sources
     from caracole.library import song_dir
     from caracole.progressions import any_recorded, colours_not_chips, songs_with_colour
-    from caracole.viewer.colours import CHIPS, COLOURS
+    from caracole.viewer.colours import CHIPS, COLOURS, SUB_LABELS
 
     named = [name for name, given in others.items() if given]
     if named:
@@ -261,7 +261,7 @@ def _by_colour(ctx: typer.Context, colour: str, limit: int, *, others: Mapping[s
         typer.echo(f"Not a chip on the library page: {colours_not_chips()[base]['why']}")
     cfg = load_cfg(ctx)
     with closing(open_db(cfg)) as conn:
-        typer.echo(f"Your songs with {rule.name}" + (f" ({colour})" if colour != base else ""))
+        typer.echo(f"Your songs with {dict(SUB_LABELS).get(colour, rule.name)}")
         playing = songs_with_colour(conn, colour)
         kept = kept_sources(conn)
         for p in playing[:limit]:

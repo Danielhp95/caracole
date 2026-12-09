@@ -344,19 +344,27 @@ def library_progressions(conn: sqlite3.Connection) -> dict[int, list[dict[str, s
     name's key, and a section that is a named progression whole by its name's key too, where its own is none of
     that name's (a sus chord's: "I V VI IV"), so that ``#prog=`` finds it by its name. ``steps`` is the section's
     (``section_steps``), "" for one played within a section, or a record that has none (an older caracole's), or none
-    that is text."""
+    that is text; an item first met within a section takes the steps of a later section that plays it whole (its
+    plays stay the first's)."""
     names = catalogue()
     keys = {name: key for key, name in reversed(names.items())}  # each name's first key
     found: dict[int, list[dict[str, str]]] = {}
     for song_id, sections in _records(conn).items():
         seen: dict[str, tuple[str, str]] = {}
+
+        def whole(key: str, plays: str, cycle: str) -> None:
+            if key not in seen:
+                seen[key] = (plays, cycle)
+            elif cycle and not seen[key][1]:
+                seen[key] = (seen[key][0], cycle)
+
         for s in sections:
             plays = "–".join(s["numerals"])
             cycle = s.get("steps") if isinstance(s.get("steps"), str) else ""
-            seen.setdefault(s["key"], (plays, cycle))
+            whole(s["key"], plays, cycle)
             name = s.get("name")
             if isinstance(name, str) and name in keys and names.get(s["key"]) != name:
-                seen.setdefault(keys[name], (plays, cycle))
+                whole(keys[name], plays, cycle)
             for c in _contained(s):
                 seen.setdefault(c["key"], ("–".join(c["numerals"]), ""))
         found[song_id] = [{"key": k, "plays": plays, "steps": cycle} for k, (plays, cycle) in seen.items()]
@@ -395,16 +403,30 @@ def colours_table() -> dict[str, dict[str, str]]:
     return {c: {"name": rules[c].name, "heard_as": rules[c].heard_as} for c in CHIPS}
 
 
-def colours_not_chips() -> dict[str, dict[str, str]]:
-    """Every colour the page offers no chip for, by its id in ``COLOURS``' order: its name and why, the reason the dry
-    run struck it (``colours.SHARES``' ``struck``) or "not checked on your songs" (``#colour=`` typed by hand says
-    it, as ``caracole search --colour`` does)."""
-    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+def colours_not_chips(shares: Any = None) -> dict[str, dict[str, str]]:
+    """Every colour the page offers no chip for, by its id in ``COLOURS``' order: its name and why (``#colour=`` typed
+    by hand says it, as ``caracole search --colour`` does): the reason the dry run struck it (the shares' ``struck``),
+    else, for one it counted, that it is too rare or too common on your songs, with its count, else "not checked on
+    your songs". ``shares`` are the dry run's, ``colours.SHARES`` by default."""
+    from caracole.viewer.colours import COLOURS, HIGH_PERMILLE, SHARES, _chips, _whole
 
-    struck = SHARES.get("struck") if isinstance(SHARES, dict) else None
+    shares = SHARES if shares is None else shares
+    chips = _chips(shares)
+    shares = shares if isinstance(shares, dict) else {}
+    struck, counts, songs = shares.get("struck"), shares.get("counts"), _whole(shares.get("songs"))
     struck = struck if isinstance(struck, dict) else {}
-    return {r.id: {"name": r.name, "why": why if isinstance(why := struck.get(r.id), str)
-                   else "not checked on your songs"} for r in COLOURS if r.id not in CHIPS}
+    counts = counts if isinstance(counts, dict) else {}
+
+    def why(rule_id: str) -> str:
+        if isinstance(said := struck.get(rule_id), str):
+            return said
+        count = _whole(counts.get(rule_id))
+        if count is None or not songs:
+            return "not checked on your songs"
+        often = "common" if 1000 * count // songs > HIGH_PERMILLE else "rare"
+        return f"too {often} on your songs (found in {count} of {songs})"
+
+    return {r.id: {"name": r.name, "why": why(r.id)} for r in COLOURS if r.id not in chips}
 
 
 def read_progression(text: str) -> Wanted | None:

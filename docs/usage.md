@@ -2104,7 +2104,8 @@ From top to bottom, a card has:
    **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
    whose only sheet is an auto one says **heard** on each. Then **Similar songs**: your songs whose
    chords move in the most of the same rare steps, the key aside, likest first (worked out in the
-   page; no button when none are).
+   page; no button when none are; a section on one chord makes no song similar). A song with no
+   colour that is a chip shows the button alone, under **Similar**.
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
@@ -2963,12 +2964,14 @@ ID is one of these:
 | `tritone-sub`, `backdoor`, `ii-v-chain`, `blues` | Jazz and blues schemas |
 | `colour-chords` | sus, add9, maj7 and other colour chords |
 
-`flat-seven` finds both of its readings; `flat-seven/borrowed` finds that one alone. Only some
-colours are chips on the library page: those found in 2% to 25% of the owner's songs and checked by
-hand. For any other, the search first says why it isn't one, in one line: the reason it was struck
-("precision 0‰ …"), or "not checked on your songs". An auto sheet's colours are heard, and it gets
-none that needs the bass or chord extensions. An iReal Pro chart gets the jazz and blues schemas
-and the circle of fifths alone.
+`flat-seven` finds both of its readings; `flat-seven/borrowed` finds that one alone, under the
+heading "Your songs with ♭VII, borrowed" ("♭VII, Mixolydian" for the other). Only some colours are
+chips on the library page: those found in 2% to 25% of the owner's songs and checked by hand. For
+any other, the search first says why it isn't one, in one line: the reason it was struck
+("precision 0‰ …"), that it is too rare (or too common) on your songs with its count ("too rare on
+your songs (found in 1 of 130)"), or "not checked on your songs" for one never counted. An auto
+sheet's colours are heard, and it gets none that needs the bass or chord extensions. An iReal Pro
+chart gets the jazz and blues schemas and the circle of fifths alone.
 
 ### caracole serve
 

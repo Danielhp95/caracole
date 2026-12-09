@@ -56,12 +56,16 @@ def test_cli_search_by_a_colour_no_chip_says_first_why_and_a_base_id_finds_its_s
     assert lines[1] == "Your songs with Mixolydian ♭VII"
     assert lines[2].startswith("  Third Band - Mixolydian · wanted, no sheet yet · Verse · in D major · ")
     exact = run(tmp_path, "search", "--colour", "flat-seven/mixolydian").output.splitlines()
-    assert exact[1] == "Your songs with Mixolydian ♭VII (flat-seven/mixolydian)" and len(exact) == 3
-    assert run(tmp_path, "search", "--colour", "flat-seven/borrowed").output.splitlines()[2] == "  none"
+    assert exact[1] == "Your songs with ♭VII, Mixolydian" and len(exact) == 3  # a sub-label's heading names it
+    borrowed = run(tmp_path, "search", "--colour", "flat-seven/borrowed").output.splitlines()
+    assert borrowed[1:] == ["Your songs with ♭VII, borrowed", "  none"]
     assert "lament" not in CHIPS and "lament" not in SHARES["struck"]
     unchecked = run(tmp_path, "search", "--colour", "lament").output.splitlines()
     assert unchecked[0] == "Not a chip on the library page: not checked on your songs"
     assert unchecked[1:] == ["Your songs with Lament", "  none"]
+    rare = run(tmp_path, "search", "--colour", "aeolian-cadence").output.splitlines()  # counted, outside the band
+    assert rare[0] == f"Not a chip on the library page: too rare on your songs (found in " \
+                      f"{SHARES['counts']['aeolian-cadence']} of {SHARES['songs']})"
 
 
 def test_cli_search_by_colour_before_any_sheet_was_read_says_how_they_come(tmp_path):

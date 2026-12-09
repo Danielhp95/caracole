@@ -396,6 +396,19 @@ def test_a_record_an_older_caracole_left_has_no_colours_and_no_steps(conn, cfg):
     assert library_colours(conn) == {}
 
 
+def test_a_loop_first_met_inside_a_longer_section_takes_the_steps_of_a_later_section_that_plays_it_whole(conn, cfg):
+    # The verse plays the pop progression within a longer loop (no steps of its own for it); the chorus plays it whole:
+    # its item keeps the verse's plays, as the first section that plays it, and the chorus's steps, so that similar
+    # songs see it.
+    kv_set_json(conn, f"{KV}1", {"key": "C major", "sections": [
+        {"key": "I V vi IV ii", "numerals": ["I", "V", "vi", "IV", "ii"], "steps": "2m 5m 7M 7M 7M",
+         "contains": [{"name": "the pop progression", "key": POP, "numerals": ["I", "V", "vi", "IV"]}]},
+        {"key": POP, "numerals": ["vi", "IV", "I", "V"], "steps": "2m 8M 7M 7M"}]})
+    assert library_progressions(conn)[1] == [
+        {"key": "I V vi IV ii", "plays": "I–V–vi–IV–ii", "steps": "2m 5m 7M 7M 7M"},
+        {"key": POP, "plays": "I–V–vi–IV", "steps": "2m 8M 7M 7M"}]
+
+
 def test_songs_with_a_colour_a_base_id_finding_its_sub_labels_a_sub_label_exactly(conn, cfg):
     def recorded(title: str, record: dict) -> None:
         song = add_song(conn, "Placeholder Band", title)
