@@ -1,5 +1,5 @@
 {
- "vectors_total": 95933000,
+ "vectors_total": 96133000,
  "data_total": 12000000,
  "areas": {
   "autochords": 7300000,
@@ -8,7 +8,7 @@
   "catalogues": 50000,
   "corpus": 100000,
   "fuzz": 6500000,
-  "harmony": 600000,
+  "harmony": 800000,
   "health": 300000,
   "html": 3000000,
   "http": 1500000,

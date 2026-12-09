@@ -595,6 +595,44 @@ def test_lyrics_vote_and_none_gives_letters():
 - [ ] **Step 4:** Run the gates and the e2e: one auto version, one digest. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "feat(android): an auto sheet's sections on the phone to the byte (Form, AutoSheet, Relay.due); the corpus regenerated"`
 
+### Steering after Milestone 3 (2026-12-09)
+
+The owner was away and left every decision to the session. After Milestone 3, a plan check (Fable 5.2) and the session decided the following.
+
+- **What Milestone 3 measured** on the cached library:
+  - 1009 sections in 130 songs, 721 of them with a kind;
+  - 4 filled sections, in 3 songs;
+  - no song form at all: the library's three iReal charts each write a repeated A only once.
+  - So fills and forms add little today.
+- **Milestones 3b and 6 are deferred** to later plans of their own, as recommended above.
+  - 3b rewrites every auto sheet on both sides and bumps `PAGES_VERSION`.
+  - 6 names new two-chord loops on every sheet's Harmony pane.
+  - Task 14 reads the record's sections from Tasks 6 and 9. An auto sheet's sections keep the labels it writes today.
+- **Task 14's interface:** `colours_of(sections, key: Key, *, uncertain: bool, auto: bool, ireal: bool, bass=()) -> list[list[str]]`.
+  - The key is the viewer's key that `sheet_progressions` numbers the sheet in: a stated key, or the reader's.
+  - A section with its own key (`in`) is read in that key's mode.
+  - `uncertain` is the record's own doubt condition (ours, the key guessed, and `reading.uncertain`), so the colours and the record never disagree.
+  - The plan's tests use `Key` values, and `uncertain=True` in place of `replace(C, margin=0)`.
+  - Plays are summed with `sections.plays` over the sections that share a `key`. A filled section counts as a play.
+- **The bass rules** (`lament`, `pedal`) stay as rows with `needs="bass"`.
+  - No caller passes bass in this plan, so they never fire.
+  - Unit tests and corpus records cover them, and they never become chips.
+  - The docstring and AGENTS.md say so.
+- **Every rule gets a near-miss test**: a loop that almost matches and must not.
+- **Task 15's owner step is the session's.**
+  - The dry run on the cached library (`.superpowers/sdd/harmonic-sections/minor/songs.pickle`) writes the measured `colour_shares.json`.
+  - Each colour whose share is from 20‰ to 250‰ then gets a precision check. Its matched songs and sections are listed in `.superpowers/harmony/colour-hits.md`, and each hit is judged right or wrong against the spec's table.
+  - A colour under 800‰ precision is struck. Its reason goes in the shares file's `"struck"` member, which `_chips` leaves out.
+  - The plan check advised leaving `CHIPS` empty until the owner measures them. The session overrides that, because the owner delegated the decision and asked for the colours to ship.
+- **Milestone 5's limits:**
+  - Colours are written on the record's sections whatever `CHIPS` holds, so `caracole search --colour` works for every colour.
+  - Cards and the page's colours table show only `CHIPS`.
+  - No `PAGES_VERSION` bump: only index.html changes.
+  - A record written by Milestone 3's code reads cleanly, and gains steps, colours and `heard` at the next render, on both sides.
+  - Similar songs ships in the plan's minimal form, noted as shipped without a mockup the owner picked.
+  - The corpus is regenerated twice where the library_assets fixtures change.
+- **The harmony corpus area's budget** is raised deliberately for colours.jsonl. Its records are kept to each rule, its near miss and the corpus sheets.
+
 ---
 
 ## Milestone 4: Colours from the folded loop (branch `feat/colours`)

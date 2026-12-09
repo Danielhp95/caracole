@@ -6,11 +6,14 @@ import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.viewer.harmony.KeyReader
 import io.github.danielhp95.caracole.viewer.harmony.KeyReading
 import io.github.danielhp95.caracole.viewer.harmony.Lift
+import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.theory.Chord
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -23,15 +26,56 @@ import org.junit.Assert.fail
  * viewer.harmony.KeyReader as Python answered it: KeyReaderTest's record loop, run on the device by
  * CorpusOnDeviceTest. tests/test_conformance_harmony_read.py's docstring says each record's shape: a record's chords
  * once (`[root, quality, bass, shown, tones]`), its sections `[[[index, weight], …], …]`, a reading `[key, blues,
- * score, second, margin, fit, uncertain, lifts, sections]`, a lift `[section, at, steps, until]`.
+ * score, second, margin, fit, uncertain, lifts, sections]`, a lift `[section, at, steps, until]`. And
+ * viewer/sections.py (vectors/harmony/sections.jsonl), answered by viewer.harmony.Sections: `section_of`,
+ * `fill_from_of`, `song_form_of`, `plays_of`.
  */
 object HarmonyReadReplay : AreaReplay {
     override val area = "harmony-read"
 
     private const val HELPER = "test_conformance_harmony_read."
     private const val KEYREAD = "harmony/keyread.jsonl"
+    private const val SECTIONS = "harmony/sections.jsonl"
 
     override fun replay(misses: Misses) {
+        replayKeyread(misses)
+        replaySections(misses)
+    }
+
+    private fun text(e: JsonElement): String? = if (e is JsonNull) null else e.jsonPrimitive.contentOrNull
+
+    /** viewer/sections.py's records, answered by Sections. */
+    fun replaySections(misses: Misses) {
+        val counts = HashMap<String, Int>()
+        for (record in Corpus.records(SECTIONS)) {
+            counts.merge(record.fn, 1, Int::plus)
+            val args = record.args
+            val out = record.out ?: JsonNull
+            val got: JsonElement = when (record.fn) {
+                HELPER + "section_of" -> {
+                    val label = text(args[0])
+                    JsonArray(listOf(Sections.sectionKind(label)?.let(::JsonPrimitive) ?: JsonNull,
+                                     Sections.sectionNumber(label)?.let(::JsonPrimitive) ?: JsonNull))
+                }
+                HELPER + "fill_from_of" -> {
+                    val given = args[0].jsonArray.map { it.jsonArray.let { s -> text(s[0]) to s[1].jsonPrimitive.boolean } }
+                    JsonArray(Sections.fillFrom(given).map { it?.let(::JsonPrimitive) ?: JsonNull })
+                }
+                HELPER + "song_form_of" ->
+                    Sections.songForm(args[0].jsonArray.map(::text), args[1].jsonArray.map(::text))
+                        ?.let(::JsonPrimitive) ?: JsonNull
+                HELPER + "plays_of" -> {
+                    val loops = args[0].jsonArray.map { it.jsonArray.let { l -> l[0].jsonPrimitive.content to l[1].jsonPrimitive.int } }
+                    JsonArray(Sections.plays(loops).map { (k, n) -> JsonArray(listOf(JsonPrimitive(k), JsonPrimitive(n))) })
+                }
+                else -> throw AssertionError("an unknown record: ${record.fn}")
+            }
+            misses.check(got == out) { "${record.fn}(${args}): $got, Python's $out" }
+        }
+        assertTrue("records of every kind: $counts", counts.size == 4 && counts.getValue(HELPER + "section_of") > 400)
+    }
+
+    private fun replayKeyread(misses: Misses) {
         val counts = HashMap<String, Int>()
         for (record in Corpus.records(KEYREAD)) {
             counts.merge(record.fn, 1, Int::plus)

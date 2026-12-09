@@ -47,11 +47,23 @@ class ProgressionsTest {
         assertEquals(JsonObject(linkedMapOf(
             "section" to JsonPrimitive("Verse"), "numerals" to strings(listOf("vi", "IV", "I", "V")),
             "repeats" to JsonPrimitive(2), "name" to JsonPrimitive("the pop progression"),
-            "ending" to JsonPrimitive("half"), "key" to JsonPrimitive(POP), "contains" to JsonArray(emptyList()))), verse)
+            "ending" to JsonPrimitive("half"), "key" to JsonPrimitive(POP), "contains" to JsonArray(emptyList()),
+            "kind" to JsonPrimitive("verse"))), verse)
         assertEquals(JsonPrimitive(POP), chorus["key"])
         assertEquals(JsonPrimitive("I"), outro["key"])
         // its members in Python's order, as kv_set_json writes them
         assertTrue(PyJson.dumps(found).startsWith("{\"key\": \"C major\", \"sections\": [{\"section\": \"Verse\", \"numerals\""))
+    }
+
+    @Test fun aChordlessSectionPlaysTheOneItsLabelNamesAndAFormIsKept() {
+        val filled = sections(CHO + "{comment: Verse 2}\nwords alone\n{comment: ODYSSEUS}\nwords\n").last()
+        assertEquals(listOf(JsonPrimitive("Verse 2"), JsonPrimitive("verse"), JsonPrimitive(true)),
+                     listOf(filled["section"], filled["kind"], filled["filled"]))
+        assertEquals(strings(listOf("vi", "IV", "I", "V")), filled["numerals"])
+        val chart = "{title: X}\n{comment: A}\n[C]a [Am]b\n{comment: B}\n[F]a [G]b\n{comment: A}\n[C]a [Am]b\n" +
+            "{comment: C}\n[Dm]a [G]b\n"
+        assertEquals(JsonPrimitive("ABAC"), Progressions.sheetProgressions(chart, null, provider = "ireal")!!["form"])
+        assertNull(Progressions.sheetProgressions(CHO, null)!!["form"])
     }
 
     @Test fun theKeyGivenWinsAndASheetWithNoKeyHasOneEstimated() {
@@ -153,6 +165,26 @@ class ProgressionsTest {
             db.kvSet("${Progressions.KV}1", odd)
             assertEquals(emptyMap(), Progressions.library(db), odd)
         }
+    }
+
+    @Test fun aRecordAnOlderCaracoleWroteWithNoKindFilledOrFormReadsAsANewOneAndGainsThemAtTheNextRecord() = db { db ->
+        val sheet = CHO + "{comment: Verse 2}\nwords alone\n"
+        val now = Progressions.sheetProgressions(sheet, null)!!
+        val older = JsonObject(now.filterKeys { it != "form" } + ("sections" to JsonArray((now["sections"] as JsonArray).map { s ->
+            JsonObject((s as JsonObject).filterKeys { it != "kind" && it != "filled" })
+        })))
+        db.kvSet("${Progressions.KV}4", PyJson.dumps(older))
+        val read = Progressions.library(db)
+        db.kvSet("${Progressions.KV}4", PyJson.dumps(now))
+        assertEquals(Progressions.library(db), read)
+        // odd types in the new members, as a device might write them: read as before
+        val odd = PyJson.dumps(now).replace("\"kind\": \"verse\"", "\"kind\": 3").replace("\"filled\": true", "\"filled\": \"x\"")
+        db.kvSet("${Progressions.KV}4", odd)
+        assertEquals(read, Progressions.library(db))
+        // the next record writes the new members over the older one
+        db.kvSet("${Progressions.KV}4", PyJson.dumps(older))
+        Progressions.record(db, 4, sheet, null)
+        assertEquals(PyJson.dumps(now), db.kvGet("${Progressions.KV}4"))
     }
 
     private companion object {

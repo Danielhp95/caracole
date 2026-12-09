@@ -24,6 +24,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     can read the same key to the byte; its docstring holds the scoring (test_viewer_keyread.py). theory.estimate_key
     (one section, a weight of 1 a chord) and keys.py's `estimate_key` read through it: there is no other estimator.
     `harmony.progressions(..., keys=)` reads a section in a key of its own (a lift's, a bridge's).
+  - sections.py reads a section's label as its kind (`KINDS`, or a letter `A`-`D`) and number (Milestone 3), through
+    `SYNONYMS` in every language the owner's library has, folded with `normalize.fold` and cut into words with ASCII
+    tests alone (no Unicode class, so the phone cuts every label the same); a phrase of `MODIFIERS` ("final") is
+    a kind only in a label with no other ("Final Chorus" a chorus, "Final" the outro); a label it doesn't know (a musical's
+    singer, "ODYSSEUS") is None, kept by its caller (test_viewer_sections.py). A number before an attached x
+    ("2x") or the word "vez", "veces" or "times" (`_REPEATS`) is a repeat's, not the section's; one past a Long is
+    9223372036854775807, as the phone reads it, never `int()` of a long run. A synonym joins the table only when it
+    plainly names a kind: a singer's name never does. `fill_from` gives a chordless section of a known kind the
+    first earlier one of its kind with chords (number 1 or none), `song_form` the form ("AABA", "ABAC" from the
+    letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
+    a loop's repeats across the song; progressions.py writes them into the record. The phone's
+    `viewer.harmony.Sections` ports it whole (harmony.json's `sections`, `vectors/harmony/sections.jsonl`).
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

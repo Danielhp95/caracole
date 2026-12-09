@@ -25,7 +25,9 @@ its own name, a dict's members in its order, a set's sorted (a set has no order)
   no flag), which core.py.PyRegex reads as Python does;
 - ``harmony_tables``: harmony_tables.py's own, ``{"patterns": {"_NOTE": …, "_AFTER_NOTE": …}}``;
 - ``keyread``: viewer/keyread.py's ``KEYREAD`` constants (its tuples as arrays), which viewer.harmony.KeyReader reads
-  (its answers are tests/test_conformance_harmony_read.py's area, ``harmony-read``).
+  (its answers are tests/test_conformance_harmony_read.py's area, ``harmony-read``);
+- ``sections``: viewer/sections.py's ``SECTIONS`` constants (a tuple an array, a set sorted, ``_FOLDED`` the synonyms
+  folded and cut, in their order), which viewer.harmony.Sections reads (its answers in the same area).
 
 What harmony.py says in a sentence (an explanation's "the V of …", a glossary line's meaning, a scale's name by a
 chord's quality, an interval's name) is its code, and Kotlin's: every word of it is compared below.
@@ -128,6 +130,7 @@ from dataclasses import replace
 from typing import Any
 
 from caracole.viewer import harmony, harmony_tables, keyread, page, theory
+from caracole.viewer import sections as section_labels
 from caracole.viewer.sheet import parse_sheet
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, spelling
 from helpers import viewer_corpus
@@ -140,6 +143,8 @@ PATTERNS = ("_TOKENS", "_NUMERAL", "_ROMAN_ONLY", "_SEPARATORS")
 TABLES_PATTERNS = ("_NOTE", "_AFTER_NOTE")
 KEYREAD = ("MODE_ORDER", "BLUES_SHARE", "LIFT_STEPS", "LIFT_LEAST", "LIFT_DISTINCT", "OWN_SHARE", "FLAT_EDGE", "HELD", "EIGHTHS",
            "_MAJOR_THIRD")
+# viewer/sections.py's data, for viewer.harmony.Sections: its tables as arrays (a set's sorted), _FOLDED in its order.
+SECTIONS = ("KINDS", "LETTERS", "_FOLDED", "_MODIFIERS", "_PUNCTUATION", "_TIMES", "_REPEATS", "TWELVE_BAR", "_LEFT_OUT", "_FORMS")
 OTHER_TONICS = 1
 SHAPE_KEYS = 4
 OUTSIDE = 40
@@ -184,7 +189,16 @@ def constants() -> dict:
         "harmony_tables": {"patterns": {name: _pattern(getattr(harmony_tables, name)) for name in TABLES_PATTERNS}},
         "keyread": {name: list(getattr(keyread, name)) if isinstance(getattr(keyread, name), tuple) else getattr(keyread, name)
                     for name in KEYREAD},
+        "sections": {name: _section_constant(getattr(section_labels, name)) for name in SECTIONS},
     }
+
+
+def _section_constant(value):
+    if isinstance(value, (frozenset, set)):
+        return sorted(value)
+    if isinstance(value, tuple):
+        return list(value)
+    return dict(value) if isinstance(value, dict) else value
 
 
 @functools.cache
@@ -226,6 +240,11 @@ def test_the_data_reads_back_as_harmony_holds_it():
     for name in KEYREAD:
         value = getattr(keyread, name)
         assert (tuple(data["keyread"][name]) if isinstance(value, tuple) else data["keyread"][name]) == value
+    assert data["sections"]["_FOLDED"] == section_labels._FOLDED and list(data["sections"]["_FOLDED"]) == list(section_labels._FOLDED)
+    assert frozenset(data["sections"]["_PUNCTUATION"]) == section_labels._PUNCTUATION
+    assert frozenset(data["sections"]["_MODIFIERS"]) == section_labels._MODIFIERS
+    assert tuple(data["sections"]["KINDS"]) == section_labels.KINDS and tuple(data["sections"]["LETTERS"]) == section_labels.LETTERS
+    assert all(len(c) == 1 for c in data["sections"]["_PUNCTUATION"]), "Sections.kt reads each as one character"
 
 
 # --- the inputs ----------------------------------------------------------------------------------------------------

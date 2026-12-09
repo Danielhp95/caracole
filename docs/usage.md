@@ -4226,6 +4226,16 @@ when the two likeliest tonics score close together the guess is in doubt. Neithe
 both are kept in the song's progressions (a section's `"in": "Eb major"`, the song's
 `"uncertain": true`).
 
+A section with words and no chords under a heading caracole knows plays the chords of the first
+earlier section of its kind: a "Verse 2" written as words alone plays verse 1's chords, an
+"Estribillo" after a "Coro" the chorus's. Headings are read in English, Spanish, Portuguese,
+French, Italian, German, Japanese and Chinese ("Pré-Refrão", "サビ", "副歌"), and as a chart's
+letters (A, B, C, D); one caracole doesn't know ("ODYSSEUS") fills nothing. Such a section finds the
+song by its progression like any other. The song's progressions also keep each section's kind
+(`"kind": "verse"`, `"filled": true` on one that plays another's chords) and the song's form
+where its sections give one (`"form"`: `"AABA"` or `"ABAC"` from a chart's letters and its first
+and second endings, `"12-bar"` for a 12-bar blues). None of this is shown yet.
+
 It is the key of the shapes you play, before any `[transpose]`. With a capo, the song sounds
 higher.
 

@@ -44,9 +44,31 @@ def test_a_sheets_sections_are_read_as_numerals_in_the_key_of_its_viewer():
     assert found["key"] == "C major"
     verse, chorus, outro = found["sections"]
     assert verse == {"section": "Verse", "numerals": ["vi", "IV", "I", "V"], "repeats": 2, "key": POP,
-                     "name": "the pop progression", "ending": "half", "contains": []}
+                     "name": "the pop progression", "ending": "half", "contains": [], "kind": "verse"}
     assert (chorus["section"], chorus["numerals"], chorus["key"]) == ("Chorus", ["I", "V", "vi", "IV"], POP)
     assert (outro["numerals"], outro["key"]) == (["I"], "I")
+
+
+def test_a_filled_section_is_recorded_with_its_kind():
+    found = sheet_progressions(CHO + "{comment: Verse 2}\nwords alone\n", None)
+    filled = found["sections"][-1]
+    assert (filled["section"], filled["kind"], filled["filled"], filled["numerals"]) == ("Verse 2", "verse", True, ["vi", "IV", "I", "V"])
+    assert filled["repeats"] == 2 and filled["key"] == POP
+    assert all("filled" not in s for s in found["sections"][:-1]) and "form" not in found
+    # a chordless section of no kind, or none earlier of its kind, is left out as before
+    assert len(sheet_progressions(CHO + "{comment: ODYSSEUS}\nwords\n{comment: Bridge}\nwords\n", None)["sections"]) == 3
+    assert "kind" not in sheet_progressions("{title: X}\n{comment: ODYSSEUS}\n[C]a [G]b\n", None)["sections"][0]
+
+
+def test_a_charts_letters_and_endings_give_its_form_and_a_blues_the_12_bar():
+    a = "[C]a [Am]b [Dm]c [G]d\n"
+    chart = ("{title: X}\n{comment: A}\n" + a + "{comment: Ending 1}\n[C]a [G]b\n{comment: Ending 2}\n[C]a [C]a\n"
+             "{comment: B}\n[E7]a [A7]b [D7]c [G7]d\n{comment: A}\n" + a)
+    found = sheet_progressions(chart, None)
+    assert found["form"] == "AABA" and [s["kind"] for s in found["sections"]] == ["A", "ending", "ending", "B", "A"]
+    blues = sheet_progressions("{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n",
+                               None)
+    assert blues["form"] == "12-bar"
 
 
 LIFTED = ("{title: X}\n{comment: Chorus}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d\n"
@@ -187,6 +209,16 @@ def test_rendering_a_sheet_records_its_progressions_for_the_library(conn, cfg):
     assert record["key"] == "G major"
     assert [s["key"] for s in record["sections"]] == [POP]
     assert library_progressions(conn) == {song.id: [{"key": POP, "plays": "I–V–vi–IV"}]}
+
+
+def test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged(conn, cfg):
+    song = rendered_song(conn, cfg)  # [Verse] G D Em C
+    old = kv_get_json(conn, f"{KV}{song.id}")
+    assert old["sections"][0]["kind"] == "verse"
+    kv_set_json(conn, f"{KV}{song.id}", {**old, "sections": [{k: v for k, v in s.items() if k != "kind"}
+                                                             for s in old["sections"]]})
+    render_all(conn, cfg, Overrides(), runner=fake_chordpro)  # every pass records the sheet again, bytes or not
+    assert kv_get_json(conn, f"{KV}{song.id}") == old
 
 
 def test_an_auto_sheet_is_read_when_there_is_no_human_one_and_a_song_with_no_sheet_has_none(conn, cfg):

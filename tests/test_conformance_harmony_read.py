@@ -21,6 +21,21 @@ played with ``SYNTHETIC`` seeded shapes around it (a chorus lifted a semitone or
 lifts, a bridge in another key, a sequence a step up, slash chords and weights of an auto sheet's); and every corpus
 sheet's sections as ``progressions.sheet_progressions`` reads them, and its chords as played, flat.
 
+``vectors/harmony/sections.jsonl``: viewer/sections.py's answers, for :viewer's viewer.harmony.Sections (the same
+replay). Each record is one of:
+
+- ``section_of(label)``: ``[section_kind(label), section_number(label)]``;
+- ``fill_from_of(sections)``: ``fill_from(sections)``, each section ``[label, has chords]``;
+- ``song_form_of(labels, names)``: ``song_form(labels, names)``;
+- ``plays_of(loops)``: ``plays(loops)`` as ``[[key, plays], …]`` in its order, each loop ``[key, repeats]``.
+
+The labels: every heading of the corpus sheets, tests/test_viewer_sections.py's, each phrase of ``SYNONYMS`` as it is
+written, upper case, numbered, repeated and bracketed, and ``ODD_LABELS`` (the owner's library's unknown ones, other
+scripts, a character past the BMP, digits around a repeat's x or before "vez", "veces" or "times", numbers past a
+Long). The fills: each corpus sheet's sections, the test file's, and ``SEEDED`` seeded runs of labels with chords or
+none; the forms: the test file's and seeded runs of letters, endings, an intro, a coda and other kinds, now and then
+a section named the 12-bar blues.
+
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_harmony_read.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
 """
@@ -33,8 +48,11 @@ from dataclasses import replace
 
 from test_conformance_viewer_harmony import chord_row, key_row
 from test_viewer_keyread import CASES, SHAPES
+from test_viewer_sections import test_a_label_is_its_kind_and_number as _labels_a
+from test_viewer_sections import test_cases_punctuation_and_scripts as _labels_b
+from test_viewer_sections import test_final_names_the_outro_only_when_the_label_names_no_other_kind as _labels_c
 
-from caracole.viewer import keyread
+from caracole.viewer import keyread, sections as section_labels
 from caracole.viewer.keyread import KeyReading, Lift, read_flat, read_key, section_keys
 from caracole.viewer.sheet import ChordRow, Lyrics, parse_sheet, written
 from caracole.viewer.theory import MODES, Chord, Key, parse_chord
@@ -239,3 +257,128 @@ def test_every_branch_of_the_reader_is_in_the_vectors():
 def test_harmony_read_vectors_are_keyreads_answers():
     check(VECTORS / "harmony/keyread.jsonl",
           jsonl(records(), corpus="harmony/keyread", made_by=MADE_BY))
+
+
+# --- sections.py --------------------------------------------------------------------------------------------------
+
+SEEDED = 160
+# Labels the tables don't hold, the library's and others: a singer, a word of a sheet's own, other scripts, a
+# character past the BMP, digits beside a repeat's x, a number past 32 bits, other scripts' digits (no number).
+ODD_LABELS = (
+    "ODYSSEUS", "Chords", "Lyrics", "Strumming Pattern", "Caesura", "Ren:", "Sam:", "Harmonica", "Pre-Verse",
+    "2x Chorus", "Chorus 2x", "Chorus x 2", "Chorus (x2)", "Chorus ×3 2", "x2", "3x", "Verse2", "Verse 02", "Verse 2b",
+    "Verse 1 & 2", "Verse-2", "VERSE TWO", "Refrain:", "【サビ】", "「Aメロ」", "サビ 2", "大サビ前", "Cメロ", "Ｃメロ",
+    "Intro 🎸", "🎸 Solo 2", "Puente (x2)", "Coro – final", "Pré-refrão 2", "Ponte", "Strophe 2", "Zwischenspiel",
+    "Ritornello", "Strofa 1", "主歌 1", "副歌×2", "导歌", "桥段", "尾奏", "前奏", "Instrumental Break", "Break Down",
+    "Drop", "Tag", "Coda", "Ending", "Ending 3", "Middle Eight", "Post-Chorus", "postchorus", "Pre chorus", "ab",
+    "A:", "(B)", "[C]", "D.", " A ", "Bb", "AB", "Final Final", "Verse 99999999999", "Verse 1x", "Outro\u00a02",
+    "Verse\u30002", "Hook:", "Hooks", "Verses", "Verse ๒", "Coro ২", "Verse ١٢", "Verse ፩", "Chorus ᧚",
+    "Verse " + "1" * 5000, "Verse " + "0" * 4999 + "2", "Verse 12345678901234567890", "Verse 9223372036854775808",
+    "Coro (2 veces)", "Chorus 2 times", "Coro 1 vez", "CORO (3 VECES)", "Verse 2 (2 times)", "Chorus 2 timestamp",
+    "Estribillo 2 veces 3", "Verse2x2",
+)
+
+
+def _test_labels() -> list[str | None]:
+    out = []
+    for fn in (_labels_a, _labels_b, _labels_c):
+        for mark in fn.pytestmark:
+            if mark.name == "parametrize":
+                out += [row[0] for row in mark.args[1]]
+    return out
+
+
+@functools.cache
+def labels() -> tuple[str | None, ...]:
+    out: list[str | None] = []
+    for s in viewer_corpus.sheets():
+        out += [section.label for section in parse_sheet(s.cho).sections]
+    out += _test_labels()
+    for phrase in section_labels.SYNONYMS:
+        out += [phrase, phrase.upper(), f"{phrase} 2", f"2nd {phrase}", f"{phrase} x2", f"[{phrase}]:"]
+    out += list(ODD_LABELS)
+    return tuple(dict.fromkeys(out))
+
+
+_POOL = ("Verse", "Verse 1", "Verse 2", "Verse 3", "Chorus", "Chorus 2", "Coro", "Estribillo", "Bridge", "Intro",
+         "Outro", "ODYSSEUS", None, "", "A", "B", "Ending 1", "Ending 2", "サビ", "Pre-Chorus", "Final")
+_FORM_POOL = ("A", "A", "B", "C", "D", "Ending 1", "Ending 2", "Ending 3", "Ending", "Intro", "Coda", "Verse", None,
+              "[A]")
+
+
+@functools.cache
+def fill_inputs() -> tuple[tuple[tuple[str | None, bool], ...], ...]:
+    rng = random.Random(SEED + 2)
+    out = [
+        (("Verse 1", True), ("Chorus", True), ("Verse 2", False), ("ODYSSEUS", False)),
+        (("Verse 2", True), ("Verse", True), ("Verse 3", False)), (("Coro", True), ("Estribillo", False), ("Chorus 2", False)),
+        (("Verse", False), ("Verse", True)), (("A", True), ("B", True), ("A", False)),
+        ((None, True), (None, False), ("", False)), (("Verse 1", False), ("Verse 2", False)), (),
+    ]
+    for s in viewer_corpus.sheets():
+        sheet = parse_sheet(s.cho)
+        out.append(tuple((section.label or None, bool(played))
+                         for section, played in zip(sheet.sections, sheet_sections(s.cho), strict=True)))
+    for _ in range(SEEDED):
+        out.append(tuple((rng.choice(_POOL), rng.random() < 0.5) for _ in range(rng.randint(1, 8))))
+    return tuple(out)
+
+
+@functools.cache
+def form_inputs() -> tuple[tuple[tuple[str | None, ...], tuple[str | None, ...]], ...]:
+    rng = random.Random(SEED + 3)
+    out = [
+        (("A", "Ending 1", "Ending 2", "B", "A"), (None,) * 5), (("A", "B", "A", "C"), (None,) * 4),
+        (("Verse",), ("the 12-bar blues",)), (("Verse", "Chorus"), (None, None)),
+        (("Intro", "A", "A", "B", "A", "Coda"), (None,) * 6), (("[A]", "A", "B", "A"), (None,) * 4),
+        ((None, "B", "Ending 1", "Ending 2"), (None,) * 4), (("A", "B", "A"), (None,) * 3),
+        (("A", "A", "B", "A", "A"), (None,) * 5), (("A", "Ending 2", "B", "A"), (None,) * 4), ((), ()),
+        (("A", "B"), (None, "the 12-bar blues")), (("Ending 1", "Ending 2", "B", "A"), (None,) * 4),
+    ]
+    for _ in range(SEEDED):
+        if rng.random() < 0.5:
+            letters = list(rng.choice(("AABA", "ABAC")))
+            if rng.random() < 0.5:
+                at = letters.index("A")
+                letters[at + 1:at + 1] = ["Ending 1", "Ending 2"]
+            if rng.random() < 0.4:
+                letters.insert(rng.randint(0, len(letters)), rng.choice(_FORM_POOL))
+        else:
+            letters = [rng.choice(_FORM_POOL) for _ in range(rng.randint(1, 7))]
+        names = [rng.choice((None, None, "the pop progression", "the 12-bar blues")) if rng.random() < 0.15 else None
+                 for _ in letters]
+        out.append((tuple(letters), tuple(names)))
+    return tuple(out)
+
+
+PLAYS = (
+    (("I V vi IV", 2), ("I IV", 1), ("I V vi IV", 3)), (), (("ii V I", 1),), (("I IV", 4), ("vi IV", 2), ("I IV", 0)),
+)
+
+
+def section_records() -> list[dict]:
+    out = [{"fn": HELPER + "section_of", "args": [label],
+            "out": [section_labels.section_kind(label), section_labels.section_number(label)]} for label in labels()]
+    out += [{"fn": HELPER + "fill_from_of", "args": [[list(x) for x in given]],
+             "out": section_labels.fill_from(given)} for given in fill_inputs()]
+    out += [{"fn": HELPER + "song_form_of", "args": [list(names), list(given)],
+             "out": section_labels.song_form(names, given)} for names, given in form_inputs()]
+    out += [{"fn": HELPER + "plays_of", "args": [[list(x) for x in loops]],
+             "out": [[k, n] for k, n in section_labels.plays(loops).items()]} for loops in PLAYS]
+    return out
+
+
+def test_every_branch_of_sections_is_in_the_vectors():
+    read = [(section_labels.section_kind(x), section_labels.section_number(x)) for x in labels()]
+    kinds = {k for k, _ in read}
+    assert set(section_labels.KINDS) | set(section_labels.LETTERS) | {None} == kinds
+    assert any(n is not None and n > 2**31 for _, n in read), "a number past 32 bits"
+    fills = [section_labels.fill_from(x) for x in fill_inputs()]
+    assert any(i is not None for f in fills for i in f)
+    forms = {section_labels.song_form(n, g) for n, g in form_inputs()}
+    assert forms == {"AABA", "ABAC", "12-bar", None}
+
+
+def test_harmony_sections_vectors_are_sections_pys_answers():
+    check(VECTORS / "harmony/sections.jsonl",
+          jsonl(section_records(), corpus="harmony/sections", made_by=MADE_BY))
