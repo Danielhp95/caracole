@@ -911,7 +911,8 @@ A plan check (Fable 5.2) after Milestone 5, and the session, decided the followi
 - **The merge**: feat/colours fast-forwarded to Task 16b's head and merged first, then feat/colour-filter; the merge
   says only index.html's cards and tables change, so `PAGES_VERSION` stays.
 - **The release's "What's new"** names only what shipped: colour chips on a card, finding your songs by a colour,
-  Similar songs, keys read better. Nothing of auto sheets' sections or the catalogue's names.
+  keys read better. Not Similar songs, hidden by the bug hunt (judged poor on the owner's songs). Nothing of auto
+  sheets' sections or the catalogue's names.
 
 ---
 

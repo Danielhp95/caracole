@@ -2102,10 +2102,10 @@ From top to bottom, a card has:
 7. Progressions: click one to see your songs that play it too.
 8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
    **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
-   whose only sheet is an auto one says **heard** on each. Then **Similar songs**: your songs whose
-   chords move in the most of the same rare steps, the key aside, likest first (worked out in the
-   page; no button when none are; a section on one chord makes no song similar). A song with no
-   colour that is a chip shows the button alone, under **Similar**.
+   whose only sheet is an auto one says **heard** on each. A card offers no Similar songs for now:
+   on real libraries a few long sheets were "similar" to most songs. The address `#like=` followed
+   by a song's identity still lists your songs whose chords move in the most of the same rare steps,
+   the key aside, likest first; choosing another sort lists every song again.
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one

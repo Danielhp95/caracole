@@ -385,6 +385,11 @@
     return gramsAll[i] || null;
   };
   const SIMILAR_SHOWN = 12;
+  // Whether a card offers its Similar songs: not since the bug hunt of 2026-12-09, which judged them poor on the
+  // owner's songs (a few long sheets, sharing many common grams, fill most songs' top five: the sum is not
+  // normalised for a song's length). The weights are left as they are; #like= typed by hand still shows them. Off,
+  // a card works out no likeness as it is drawn.
+  const SIMILAR_OFFERED = false;
   const likeness = new Map();  // song index -> its similar songs, worked out once
   const similar = (i) => {
     if (likeness.has(i)) return likeness.get(i);
@@ -2359,7 +2364,7 @@
   const progressionsOf = (s) => card.progressions(progsOf(s).map((p) => ({ text: String(p.plays || progLabel(p.key)),
     said: "Songs with " + progSaid(p.key), go: () => setProg(p.key) })));
   // Its colours that are chips, each showing the songs with it; a song heard from audio alone (no human sheet: its
-  // ``auto``) says so on each. Then its Similar songs, where similar finds any.
+  // ``auto``) says so on each. Then its Similar songs, where similar finds any (while SIMILAR_OFFERED).
   const coloursCard = (s) => {
     const heard = s.auto === true;
     const items = coloursOf(s).map((id) => {
@@ -2371,8 +2376,8 @@
         go: () => setLens("colour", id) };
     });
     const identity = String(s.identity || "");
-    const like = identity && similar(songs.indexOf(s)).length
-      ? { said: "Songs like " + String(shownName(s, s.title)), go: () => setLens("like", identity) } : null;
+    const like = SIMILAR_OFFERED && identity && similar(songs.indexOf(s)).length
+      ? { said: "Similar songs to " + String(shownName(s, s.title)), go: () => setLens("like", identity) } : null;
     return card.colours(items, like);
   };
 
@@ -3865,6 +3870,10 @@
         hint.appendChild(document.createTextNode(". The next run lists it here."));
         list.appendChild(hint);
       }
+    } else if (!shown.length && state.colour && entryOf(NO_CHIP, state.colour)) {
+      // A colour typed by hand that is no chip: why, whatever filter or search is on.
+      list.appendChild(el("p", "empty", colourName(state.colour) + " is no chip on this page: " +
+        String(entryOf(NO_CHIP, state.colour).why || "not checked on your songs") + "."));
     } else if (!shown.length && filtered() && (loose(fits) || !state.q)) {
       // The filters hide what the search finds (or every song): say which, every one, and offer them all.
       list.appendChild(el("p", "empty", "No " + filtersSaid() + (state.q ? " match “" + state.q + "”." : ".")));
@@ -3883,11 +3892,9 @@
       list.appendChild(el("p", "empty", state.q ? "No songs with " + progNumerals(state.prog) + " match “" + state.q + "”."
         : "None of your songs play " + progNumerals(state.prog) + "."));
     } else if (!shown.length && state.colour) {
-      // So does the colour; one the page has no chip for says why (typed by hand: no chip leads there).
-      const no = entryOf(NO_CHIP, state.colour);
-      list.appendChild(el("p", "empty", no ? colourName(state.colour) + " is no chip on this page: " +
-        String(no.why || "not checked on your songs") + "." : state.q ? "No songs with " + colourName(state.colour) +
-        " match “" + state.q + "”." : "None of your songs have " + colourName(state.colour) + "."));
+      // So does the colour (one that is no chip said why above).
+      list.appendChild(el("p", "empty", state.q ? "No songs with " + colourName(state.colour) + " match “" + state.q +
+        "”." : "None of your songs have " + colourName(state.colour) + "."));
     } else if (!shown.length && state.like) {
       list.appendChild(el("p", "empty", state.q ? "No songs like " + likeTitle() + " match “" + state.q + "”."
         : "No songs like " + likeTitle() + "."));
@@ -4084,12 +4091,14 @@
       searchMode(false);
     }
   });
-  // One of prog, colour and like (the others let go), shown from the top with no query.
+  // One of prog, colour and like (the others let go), shown from the top with no query, the focus on its first line
+  // (the chip pressed is gone with the card it was in).
   setLens = (what, value) => {
     lensOff();
     state[what] = value;
     setQuery("");
     window.scrollTo(0, 0);
+    focusList();
   };
   setProg = (key) => setLens("prog", key);
   // The bar kept at the top gets its edge once the page scrolls under it.
@@ -4223,6 +4232,7 @@
   }
   sort.addEventListener("change", () => {
     state.sort = SORTS.indexOf(sort.value) >= 0 ? sort.value : "artist";
+    if (state.like) lensOff();  // likest first is no sort: the one chosen orders every song, as it says
     render();
     save();
   });

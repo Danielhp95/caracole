@@ -1905,6 +1905,10 @@ def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_c
         said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
         assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
         assert prog_line(dom) == f"Songs with {names['flat-seven']} · Show all"
+    # With a filter on, no query: still why the colour is no chip, never the filters' words.
+    dom = dump_dom(path, tmp_path, "#show=wanted&colour=flat-seven")
+    said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
+    assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
     dom = dump_dom(path, tmp_path, "#colour=lament")  # never checked on your songs
     assert "is no chip on this page: not checked on your songs." in html.unescape(listing(dom))
     dom = dump_dom(path, tmp_path, "#colour=" + quote("no such <colour>"))  # not a colour at all: every song

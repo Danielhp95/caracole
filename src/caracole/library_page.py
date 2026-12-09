@@ -287,8 +287,9 @@ carries its section's ``steps`` too, the intervals that need no key ("" for one 
 each song its ``colours`` that are chips (``progressions.library_colours``: base ids in ``colours.CHIPS``' order),
 the page each chip's name and how it is often heard (``colours``: ``progressions.colours_table``), and every other
 colour's name and why it is no chip (``noChip``: ``progressions.colours_not_chips``). A chip under a song's chevron
-shows the songs that play it (``#colour=<id>``), its Similar songs those whose steps share the most rare runs with its
-own (``#like=<identity>``, worked out in the page: library.js ``similar``).
+shows the songs that play it (``#colour=<id>``); ``#like=<identity>`` those whose steps share the most rare runs
+with its own (worked out in the page: library.js ``similar``, whose button no card shows while ``SIMILAR_OFFERED``
+is false).
 
 A song in review carries its candidates (``review_choices``), numbered as
 ``caracole review`` numbers them, and its line a picker under its "⋯" (the script's

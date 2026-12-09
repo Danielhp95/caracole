@@ -11,6 +11,7 @@ page ran.
 from __future__ import annotations
 
 import json
+import re
 import time
 from urllib.parse import quote
 
@@ -99,12 +100,32 @@ const note = (name, value) => document.body.setAttribute("data-" + name, JSON.st
 """
 
 
-def run(conn, cfg, tmp_path, script, *, controls=None, overrides=None, size="1280,900", media=None, touch=False):
-    """The page written with KIT and ``script`` after its own, as served (``controls``) or as the file; its DOM."""
+SIMILAR_OFF = "const SIMILAR_OFFERED = false;"
+
+
+def offering_similar(html):
+    """The page with its Similar songs offered (library.js ``SIMILAR_OFFERED`` true), its script allowed by the hash
+    of its text so changed."""
+    from test_library_page import csp_of, sha
+
+    script = next(s for s in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S) if SIMILAR_OFF in s)
+    offered = script.replace(SIMILAR_OFF, "const SIMILAR_OFFERED = true;")
+    csp = csp_of(html)
+    assert sha(script) in csp
+    return html.replace(csp, csp.replace(sha(script), sha(offered))).replace(script, offered)
+
+
+def run(conn, cfg, tmp_path, script, *, controls=None, overrides=None, size="1280,900", media=None, touch=False,
+        similar=False, fragment=""):
+    """The page written with KIT and ``script`` after its own, as served (``controls``) or as the file; its DOM.
+    ``similar``: with its Similar songs offered, which the page ships without (``offering_similar``); ``fragment``:
+    opened at that address."""
     html = build_library_page(conn, cfg, overrides or Overrides(), NOW, controls=controls) if controls is not None \
         else page(conn, cfg, overrides)
+    if similar:
+        html = offering_similar(html)
     path = write_library_page(cfg.library_dir, with_script(html, "(() => {\n" + KIT + script + "\n})();"))
-    return dump_dom(path, tmp_path, size=size, media=media, touch=touch)
+    return dump_dom(path, tmp_path, fragment, size=size, media=media, touch=touch)
 
 
 def hotel(conn, cfg):
@@ -696,6 +717,7 @@ const seen = { chips: chipsOf("Song A"), struck: chipsOf("Struck Alone"), heard:
   none: chipsOf("Creep") };
 cardOf(lineOf("Song A")).querySelector(".colours button.colour").click();
 seen.hash = location.hash;
+seen.focus = document.activeElement.closest("#list article.line") !== null;  // a keyboard's place kept in the list
 seen.shown = Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent).sort();
 seen.line = text(document.getElementById("prog"));
 document.querySelector("#prog button").click();
@@ -718,6 +740,7 @@ def test_a_colour_chip_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
     assert [c["text"] for c in seen["heard"]] == [axis.name + " · heard"]  # from audio alone: heard, said so
     assert "heard from the recording" in seen["heard"][0]["title"]
     assert seen["hash"] == "#colour=axis"
+    assert seen["focus"] is True, seen
     assert seen["shown"] == ["Heard Song", "Song A", "Song C"]
     assert seen["line"] == "Songs with " + axis.name + " · Show all"
     assert seen["after"]["n"] == 7 and "colour=" not in seen["after"]["hash"] and seen["after"]["hidden"] is True
@@ -728,10 +751,19 @@ const similarOf = (title) => cardOf(openCard(title)).querySelector("button.simil
 const seen = { none: similarOf("Song D") === null, creep: similarOf("Creep") === null };
 const go = similarOf("Song A");
 seen.said = go.getAttribute("aria-label");
+seen.text = text(go);
 go.click();
+seen.focus = document.activeElement.closest("#list article.line") !== null;
 seen.like = new URLSearchParams(location.hash.slice(1)).get("like");
 seen.shown = Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent);
 seen.line = text(document.getElementById("prog"));
+// Another sort chosen: every song in it, the likeness let go, as the control and the address say.
+const sort = document.getElementById("sort");
+sort.value = "title";
+sort.dispatchEvent(new Event("change"));
+seen.sorted = { like: new URLSearchParams(location.hash.slice(1)).get("like"),
+  shown: Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent),
+  hidden: document.getElementById("prog").hidden };
 note("like", seen);
 """
 
@@ -741,15 +773,43 @@ def test_similar_songs_rank_by_shared_rare_steps(conn, cfg, tmp_path):
 
     colour_library(conn, cfg)
     a = next(s for s in list_songs(conn) if s.title == "Song A")
-    seen = attribute_of(run(conn, cfg, tmp_path, LIKE_JS), "data-like")
+    seen = attribute_of(run(conn, cfg, tmp_path, LIKE_JS, similar=True), "data-like")
     # B shares I–IV–V's six grams, which only A and B play (each worth log 6/2), C and the heard song the axis loop's
     # eight, which three songs play (log 6/3 each): the rarer steps first, then a tie by title. Of six songs with
     # steps (Creep has none), D and the struck song share none.
     assert seen["shown"] == ["Song B", "Heard Song", "Song C"], seen
     assert seen["like"] == a.key
     assert seen["line"] == "Songs like Song A · Show all"
-    assert seen["said"] == "Songs like Song A"
+    assert seen["text"] == "Similar songs" and seen["said"] == "Similar songs to Song A"  # its words in its name
+    assert seen["focus"] is True, seen
     assert seen["none"] is True and seen["creep"] is True  # nothing similar, or no steps: no button
+    assert seen["sorted"]["like"] is None and seen["sorted"]["hidden"] is True, seen
+    assert len(seen["sorted"]["shown"]) == 7 and seen["sorted"]["shown"] == sorted(seen["sorted"]["shown"]), seen
+
+
+SHIPPED_JS = """
+const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
+const a = boxOf("Song A");
+note("shipped", { a: a ? { label: text(a.querySelector(".card-label")),
+  similar: a.querySelector("button.similar") !== null } : null, b: boxOf("Song B") });
+"""
+SHOWN_JS = """
+note("shown", Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent));
+"""
+
+
+def test_the_page_ships_without_similar_songs_on_a_card_and_the_address_still_shows_them(conn, cfg, tmp_path):
+    # Judged poor on the owner's songs (a few long sheets fill most songs' top five), Similar songs is hidden: no
+    # card offers it (and works none out as it is drawn), a box of it alone is none; #like= typed still shows them.
+    from caracole.songs import list_songs
+
+    colour_library(conn, cfg)
+    a = next(s for s in list_songs(conn) if s.title == "Song A")
+    seen = attribute_of(run(conn, cfg, tmp_path, SHIPPED_JS), "data-shipped")
+    assert seen["a"] == {"label": "Colours", "similar": False}, seen
+    assert seen["b"] is None, seen
+    shown = attribute_of(run(conn, cfg, tmp_path, SHOWN_JS, fragment="#like=" + quote(a.key)), "data-shown")
+    assert shown == ["Song B", "Heard Song", "Song C"], shown
 
 
 LABELS_JS = """
@@ -775,7 +835,7 @@ def test_a_one_chord_section_makes_no_song_similar_and_a_box_of_similar_songs_al
         song = add_song(conn, "Band Drone", title)
         kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "sections": [
             {"key": "I", "numerals": ["I"], "steps": "0M"}, {"key": "I", "numerals": ["I"], "steps": "0M"}]})
-    seen = attribute_of(run(conn, cfg, tmp_path, LABELS_JS), "data-labels")
+    seen = attribute_of(run(conn, cfg, tmp_path, LABELS_JS, similar=True), "data-labels")
     assert seen["Drone A"] is None and seen["Drone B"] is None, seen
     assert seen["Song B"] == {"label": "Similar", "similar": True}, seen
     assert seen["Song A"] == {"label": "Colours", "similar": True}, seen

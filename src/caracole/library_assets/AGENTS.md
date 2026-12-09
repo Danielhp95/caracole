@@ -267,8 +267,16 @@ It is rows.js's, shared by both pages:
     ties by title; shown likest first, flat, with no A–Z strip; the `#like=` song's set worked out once for each
     `state.like` (`likeOrder`), and every song's grams, the weights and the likeness dropped when a job's card data or
     a removal changes the songs (`forgetLikeness`, test_web_page.py). No button where it finds none; a box holding the
-    button alone is labelled "Similar". It ships in the plan's minimal form, without a mockup the owner picked (the
-    steering after Milestone 4).
+    button alone is labelled "Similar"; its name is "Similar songs to <song>", its words in it. **Hidden**: the bug
+    hunt of 2026-12-09 judged it poor on the owner's songs (a few long sheets fill most songs' top five, the sum not
+    normalised for a song's grams), so `SIMILAR_OFFERED` (library.js) is false and no card shows the button or works
+    out any likeness as it is drawn (test_library_card.py, whose `offering_similar` tests the page with it on); the
+    weights stay as they are, never tuned unattended, and `#like=` typed by hand still shows them. Choosing a sort
+    lets `#like=` go (likest first is no sort). It was built in the plan's minimal form, without a mockup the owner
+    picked (the steering after Milestone 4).
+  - pressing a progression's, a colour's or Similar songs' chip (`setLens`) puts the focus on the list's first line,
+    as Show all does (`focusList`): the chip goes with the card it was in. A hand-typed `#colour=` that is no chip
+    says why whatever filter or search is on.
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
