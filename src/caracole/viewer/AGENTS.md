@@ -26,7 +26,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `harmony.progressions(..., keys=)` reads a section in a key of its own (a lift's, a bridge's).
   - sections.py reads a section's label as its kind (`KINDS`, or a letter `A`-`D`) and number (Milestone 3), through
     `SYNONYMS` in every language the owner's library has, folded with `normalize.fold` and cut into words with ASCII
-    tests alone (no Unicode class, so the phone cuts every label the same); a label it doesn't know (a musical's
+    tests alone (no Unicode class, so the phone cuts every label the same); a phrase of `MODIFIERS` ("final") is
+    a kind only in a label with no other ("Final Chorus" a chorus, "Final" the outro); a label it doesn't know (a musical's
     singer, "ODYSSEUS") is None, kept by its caller (test_viewer_sections.py). A synonym joins the table only when it
     plainly names a kind: a singer's name never does.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows

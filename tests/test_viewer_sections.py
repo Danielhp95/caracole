@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from caracole.normalize import fold
-from caracole.viewer.sections import _FOLDED, KINDS, LETTERS, SYNONYMS, section_kind, section_number
+from caracole.viewer.sections import _FOLDED, KINDS, LETTERS, MODIFIERS, SYNONYMS, section_kind, section_number
 
 
 @pytest.mark.parametrize("label, kind, number", [
@@ -32,6 +32,13 @@ def test_cases_punctuation_and_scripts(label, kind, number):
     assert (section_kind(label), section_number(label)) == (kind, number)
 
 
+@pytest.mark.parametrize("label, kind, number", [
+    ("Final Chorus", "chorus", None), ("Final Verse", "verse", None), ("Final", "outro", None),
+    ("Coro final", "chorus", None), ("FINAL:", "outro", None), ("Final Chorus 2", "chorus", 2), ("Final 2", "outro", 2)])
+def test_final_names_the_outro_only_when_the_label_names_no_other_kind(label, kind, number):
+    assert (section_kind(label), section_number(label)) == (kind, number)
+
+
 def test_the_table_names_only_kinds_and_its_folded_twin_is_the_same_table():
     assert set(SYNONYMS.values()) <= set(KINDS)
     assert all(kind in SYNONYMS for kind in KINDS)
@@ -39,3 +46,4 @@ def test_the_table_names_only_kinds_and_its_folded_twin_is_the_same_table():
     assert set(_FOLDED.values()) == set(SYNONYMS.values())
     assert all(fold(key) == key for key in _FOLDED)
     assert len(_FOLDED) <= len(SYNONYMS)
+    assert all(SYNONYMS.get(phrase) for phrase in MODIFIERS)

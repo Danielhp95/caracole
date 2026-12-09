@@ -7,7 +7,9 @@ folded (``normalize.fold``: lower case, accents off) and cut into words: a run o
 ASCII digits, and each other character a word of its own (a kana, a Han character: those scripts put no
 space between words), with ASCII punctuation, spaces and ``_PUNCTUATION`` between words. The kind is that
 of the longest run of words that is a phrase of ``SYNONYMS`` (folded and cut the same way: ``_FOLDED``),
-then the earliest: "Pre-Chorus" is a pre-chorus, though "chorus" is in it, and "Coro final" a chorus.
+then the earliest: "Pre-Chorus" is a pre-chorus, though "chorus" is in it. A phrase of ``MODIFIERS``
+("final") is read only where the label has no other: "Final Chorus" and "Coro final" are choruses, "Final"
+alone the outro.
 A label none of whose words is such a phrase is unknown (None), and is kept so by its caller: a musical's
 "ODYSSEUS" names a singer, not a kind.
 
@@ -55,6 +57,9 @@ SYNONYMS: dict[str, str] = {
 }
 
 # Between two words, besides ASCII's punctuation and spaces: brackets, dots, dashes and spaces that fold keeps.
+# Phrases that are a kind only alone: "final" names the outro, but in "Final Chorus" it says which chorus.
+MODIFIERS = ("final",)
+
 _PUNCTUATION = frozenset("【】「」『』〔〕《》〈〉・、。–—‘’“”…·•\u00a0\u2009\u200b\u3000")
 _TIMES = ("x", "×")
 
@@ -79,16 +84,20 @@ def _words(label: str) -> list[str]:
 
 
 _FOLDED: dict[str, str] = {" ".join(_words(fold(phrase))): kind for phrase, kind in SYNONYMS.items()}
+_MODIFIERS: frozenset[str] = frozenset(" ".join(_words(fold(phrase))) for phrase in MODIFIERS)
 _LONGEST = max(len(phrase.split(" ")) for phrase in _FOLDED)
 
 
 def _phrase(words: list[str]) -> tuple[int, int, str] | None:
-    """The longest run of ``words`` that is a phrase of ``_FOLDED``, then the earliest: (start, end, kind)."""
-    for size in range(min(_LONGEST, len(words)), 0, -1):
-        for start in range(len(words) - size + 1):
-            kind = _FOLDED.get(" ".join(words[start:start + size]))
-            if kind is not None:
-                return start, start + size, kind
+    """The longest run of ``words`` that is a phrase of ``_FOLDED``, then the earliest: (start, end, kind); a
+    phrase of ``_MODIFIERS`` only when no other is there."""
+    for modifiers in (False, True):
+        for size in range(min(_LONGEST, len(words)), 0, -1):
+            for start in range(len(words) - size + 1):
+                phrase = " ".join(words[start:start + size])
+                kind = _FOLDED.get(phrase)
+                if kind is not None and (phrase in _MODIFIERS) == modifiers:
+                    return start, start + size, kind
     return None
 
 
