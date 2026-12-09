@@ -10,10 +10,13 @@ from caracole.progressions import (
     KV,
     catalogue,
     label,
+    colours_table,
+    library_colours,
     library_progressions,
     read_progression,
     sheet_progressions,
     songs_with,
+    songs_with_colour,
 )
 from caracole.render import render_all
 from caracole.songs import _PER_SONG_KV, delete_song_kv
@@ -44,7 +47,8 @@ def test_a_sheets_sections_are_read_as_numerals_in_the_key_of_its_viewer():
     assert found["key"] == "C major"
     verse, chorus, outro = found["sections"]
     assert verse == {"section": "Verse", "numerals": ["vi", "IV", "I", "V"], "repeats": 2, "key": POP,
-                     "name": "the pop progression", "ending": "half", "contains": [], "kind": "verse"}
+                     "name": "the pop progression", "ending": "half", "contains": [], "kind": "verse",
+                     "steps": "2m 8M 7M 7M", "tonic": ["I", "V", "vi", "IV"], "colours": ["axis"]}
     assert (chorus["section"], chorus["numerals"], chorus["key"]) == ("Chorus", ["I", "V", "vi", "IV"], POP)
     assert (outro["numerals"], outro["key"]) == (["I"], "I")
 
@@ -208,7 +212,7 @@ def test_rendering_a_sheet_records_its_progressions_for_the_library(conn, cfg):
     record = kv_get_json(conn, f"{KV}{song.id}")
     assert record["key"] == "G major"
     assert [s["key"] for s in record["sections"]] == [POP]
-    assert library_progressions(conn) == {song.id: [{"key": POP, "plays": "I–V–vi–IV"}]}
+    assert library_progressions(conn) == {song.id: [{"key": POP, "plays": "I–V–vi–IV", "steps": "2m 8M 7M 7M"}]}
 
 
 def test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged(conn, cfg):
@@ -259,7 +263,7 @@ def test_only_a_section_of_two_chords_or_more_is_a_progression_for_the_library(c
     song = add_song(conn)
     kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(CHO, None))
     # The verse and the chorus play one cycle: once in the library's data, as the first section plays it.
-    assert library_progressions(conn) == {song.id: [{"key": POP, "plays": "vi–IV–I–V"}]}
+    assert library_progressions(conn) == {song.id: [{"key": POP, "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"}]}
 
 
 def test_songs_with_a_progression_and_the_sections_that_play_it(conn, cfg):
@@ -299,8 +303,10 @@ def test_songs_that_play_a_named_progression_within_a_section_are_found_by_it(co
         assert [(p.song.title, p.sections) for p in found] == [("Whole", ["Verse", "Chorus"]), ("Within", ["Verse"])], typed
     # The library page finds it by the name's key as well as by the verse's own.
     plays = library_progressions(conn)[within.id]
-    assert {"key": POP, "plays": "I–V–vi–IV"} in plays and plays[0]["key"] == verse_key(WITHIN)
-    assert {"key": catalogue_key("the Creep progression"), "plays": "I–V/vi–IV–iv"} in plays
+    # A progression played within a section carries no steps of its own: the section's are the section's.
+    assert {"key": POP, "plays": "I–V–vi–IV", "steps": ""} in plays and plays[0]["key"] == verse_key(WITHIN)
+    assert plays[0]["steps"] == sheet_progressions(WITHIN, None)["sections"][0]["steps"] != ""
+    assert {"key": catalogue_key("the Creep progression"), "plays": "I–V/vi–IV–iv", "steps": "0m 7M 4M 1M"} in plays
 
 
 def verse_key(cho: str) -> str:
@@ -320,5 +326,111 @@ def test_a_record_a_device_or_an_older_caracole_left_odd_is_read_as_none(conn, c
     for contains in ("x", [1, {"name": 2}, {"name": "the pop progression", "key": 3}], None):
         kv_set_json(conn, f"{KV}{song.id}", {"sections": [{"key": "I iii", "numerals": ["I", "iii"],
                                                             "contains": contains}]})
-        assert library_progressions(conn) == {song.id: [{"key": "I iii", "plays": "I–iii"}]}
+        assert library_progressions(conn) == {song.id: [{"key": "I iii", "plays": "I–iii", "steps": ""}]}
         assert songs_with(conn, read_progression(POP)) == []
+
+
+# --- the lean record: steps, the loop turned to its tonic, colours, heard (the plan's Task 17) ----------------------
+
+
+def steps_of(chords: str, key: str = "C") -> list[str]:
+    """Each section's steps, a section a line of chords under its own heading."""
+    sheet = "{title: X}\n" + "".join(f"{{comment: S{n}}}\n{line}\n" for n, line in enumerate(chords.split("|")))
+    return [s.get("steps") for s in sheet_progressions(sheet, key, "tab")["sections"]]
+
+
+def test_a_section_keeps_its_steps_and_its_loop_turned_to_the_tonic():
+    verse, chorus, outro = sheet_progressions(CHO, None)["sections"]
+    assert verse["steps"] == "2m 8M 7M 7M" and verse["tonic"] == ["I", "V", "vi", "IV"]
+    # the same loop in every key and rotation: the chorus starts on the tonic already, so it keeps no tonic
+    assert chorus["steps"] == verse["steps"] and "tonic" not in chorus
+    # a section on one chord: its one step, to itself
+    assert outro["steps"] == "0M" and "tonic" not in outro
+    assert steps_of("[Am]a [Am]b") == ["0m"]
+
+
+def test_steps_are_read_from_the_folded_cycle_each_chords_root_and_written_third():
+    # a chord held, and a last chord that is the first again, fold away; the cycle once
+    assert steps_of("[C]a [C]b [G]c [C]d [G]e [C]f") == steps_of("[C]a [G]b") == ["5M 7M"]
+    # a slash chord's root is the chord's, never its bass
+    assert steps_of("[C]a [C/E]b [F]c [G/B]d") == steps_of("[C]a [F]b [G]c")
+    # the third as written: "?" for a sus or a power chord, never the key's
+    assert steps_of("[C]a [Gsus4]b [Am]c [F5]d") == ["2m 8? 7M 7?"]
+    # the smallest turn by code point: "10" sorts before "2", as text, not as numbers
+    assert steps_of("[C]a [Bb]b") == ["10M 2M"]
+
+
+def test_the_loop_turned_to_its_tonic_only_where_a_chord_stands_on_the_tonic():
+    sections = sheet_progressions("{title: X}\n{comment: A}\n[Dm]a [G]b\n{comment: B}\n[F]a [G]b [C/E]c [Am]d\n",
+                                  "C", "tab")["sections"]
+    assert "tonic" not in sections[0]  # no chord on C
+    assert sections[1]["numerals"] == ["IV", "V", "I/3", "vi"] and sections[1]["tonic"] == ["I/3", "vi", "IV", "V"]
+
+
+def test_a_filled_section_carries_the_steps_of_the_section_it_plays():
+    found = sheet_progressions(CHO + "{comment: Verse 2}\nwords alone\n", None)
+    verse, filled = found["sections"][0], found["sections"][-1]
+    assert filled["filled"] is True
+    assert (filled["steps"], filled["tonic"], filled["colours"]) == (verse["steps"], verse["tonic"], verse["colours"])
+
+
+def test_a_sections_colours_are_kept_where_it_has_any_and_an_auto_sheet_is_heard():
+    found = sheet_progressions(CHO, None)
+    assert [s.get("colours") for s in found["sections"]] == [["axis"], ["axis"], None]
+    assert "heard" not in found
+    heard = sheet_progressions(CHO, None, auto=True)
+    assert heard["heard"] is True and [s.get("colours") for s in heard["sections"]] == [["axis"], ["axis"], None]
+    # an auto sheet gets no colour that needs the chords' extensions; a human one does
+    sus = "{title: X}\n{comment: Verse}\n[Csus4]a [C]b [Fmaj7]c [G]d [Csus4]a [C]b [Fmaj7]c [G]d\n"
+    assert sheet_progressions(sus, "C", "tab")["sections"][0]["colours"] == ["colour-chords"]
+    assert "colours" not in sheet_progressions(sus, "C", "tab", auto=True)["sections"][0]
+    # an iReal Pro chart gets the named schemas alone
+    assert "colours" not in sheet_progressions(CHO, None, provider="ireal")["sections"][0]
+
+
+def test_a_record_an_older_caracole_left_has_no_colours_and_no_steps(conn, cfg):  # Review Focus 4
+    kv_set_json(conn, f"{KV}1", {"key": "C major", "sections": [{"key": "I V", "numerals": ["I", "V"], "colours": 7,
+                                                                 "steps": None}]})
+    assert library_progressions(conn)[1] == [{"key": "I V", "plays": "I–V", "steps": ""}]
+    assert songs_with_colour(conn, "axis") == []
+    assert library_colours(conn) == {}
+
+
+def test_songs_with_a_colour_a_base_id_finding_its_sub_labels_a_sub_label_exactly(conn, cfg):
+    def recorded(title: str, record: dict) -> None:
+        song = add_song(conn, "Placeholder Band", title)
+        kv_set_json(conn, f"{KV}{song.id}", record)
+
+    def section(name, colours, key="I ♭VII"):
+        return {"section": name, "key": key, "numerals": key.split(), "colours": colours}
+
+    recorded("Mixolydian", {"key": "D major", "sections": [section("Verse", ["flat-seven/mixolydian"]),
+                                                           section(None, ["flat-seven/mixolydian", "axis"])]})
+    recorded("Borrowed", {"key": "C major", "uncertain": True, "sections": [section("Chorus", ["flat-seven/borrowed"])]})
+    recorded("Odd", {"key": "C major", "sections": [section("Verse", "flat-seven"), section("Bridge", [7]),
+                                                    {"section": "Outro", "numerals": ["I"], "colours": ["flat-seven"]}]})
+    found = songs_with_colour(conn, "flat-seven")
+    assert [(p.song.title, p.sections, p.key, p.uncertain) for p in found] == [
+        ("Borrowed", ["Chorus"], "C major", True), ("Mixolydian", ["Verse", "untitled section"], "D major", False),
+        ("Odd", ["Outro"], "C major", False)]
+    assert [p.song.title for p in songs_with_colour(conn, "flat-seven/borrowed")] == ["Borrowed"]
+    assert [p.song.title for p in songs_with_colour(conn, "flat")] == []
+    assert [p.song.title for p in songs_with_colour(conn, "axis")] == ["Mixolydian"]
+
+
+def test_a_cards_colours_are_its_chips_alone_and_the_pages_table_names_them(conn, cfg):
+    from caracole.viewer.colours import CHIPS, COLOURS
+
+    assert "axis" in CHIPS and "flat-seven" not in CHIPS  # the shipped chips, and a struck colour
+    song = add_song(conn)
+    kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "sections": [
+        {"key": "I V", "numerals": ["I", "V"], "colours": ["flat-seven/borrowed", "colour-chords", "axis"]},
+        {"key": "I", "numerals": ["I"], "colours": ["axis", "deceptive"]}]})
+    other = add_song(conn, "Another Band", "None Kept")
+    kv_set_json(conn, f"{KV}{other.id}", {"key": "C major", "sections": [
+        {"key": "I V", "numerals": ["I", "V"], "colours": ["flat-seven/mixolydian"]}]})
+    assert library_colours(conn) == {song.id: [c for c in CHIPS if c in ("axis", "colour-chords")]}
+    table = colours_table()
+    assert list(table) == list(CHIPS)
+    rule = next(r for r in COLOURS if r.id == "axis")
+    assert table["axis"] == {"name": rule.name, "heard_as": rule.heard_as}

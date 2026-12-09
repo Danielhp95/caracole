@@ -530,4 +530,6 @@ def _chips(shares: object) -> tuple[str, ...]:
     return tuple(chips)
 
 
-CHIPS: tuple[str, ...] = _chips(json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8")))
+# The dry run's shares as committed (``caracole search --colour`` says a struck colour's reason from them).
+SHARES: Any = json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8"))
+CHIPS: tuple[str, ...] = _chips(SHARES)

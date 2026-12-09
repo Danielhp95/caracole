@@ -223,10 +223,30 @@ def test_each_song_carries_its_progressions_and_the_page_the_catalogues_names(co
     data = data_of(page(conn, cfg))
     songs = {s["display"]: s for s in data["songs"]}
     # Each once, as its first section plays it; a section held on one chord is none.
-    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V"},
-                                                  {"key": "I IV V", "plays": "IV–V–I"}]
+    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"},
+                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M"}]
     assert songs[plain.display]["progressions"] == []
     assert data["catalogue"]["I V vi IV"] == data["catalogue"]["i ♭VI ♭III ♭VII"] == "the pop progression"
+
+
+def test_each_song_carries_its_colours_that_are_chips_and_the_page_names_them(conn, cfg):
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, colours_table, sheet_progressions
+    from caracole.viewer.colours import CHIPS
+
+    pop = add_song(conn, "Placeholder Band", "Synthetic Song")
+    kv_set_json(conn, f"{KV}{pop.id}", sheet_progressions(PROGRESSIONS["pop"], None))
+    struck = add_song(conn, "Another Band", "Struck Alone")
+    kv_set_json(conn, f"{KV}{struck.id}", {"key": "D major", "sections": [
+        {"key": "I ♭VII", "numerals": ["I", "♭VII"], "colours": ["flat-seven/mixolydian"]}]})
+    plain = add_song(conn, "Radiohead", "Creep")
+    data = data_of(page(conn, cfg))
+    songs = {s["display"]: s for s in data["songs"]}
+    assert songs[pop.display]["colours"] == ["axis"] and "axis" in CHIPS
+    # the pop sheet's steps go with its progressions, for similar songs
+    assert [p["steps"] for p in songs[pop.display]["progressions"]] == ["2m 8M 7M 7M", "2M 5M 5M"]
+    assert songs[struck.display]["colours"] == songs[plain.display]["colours"] == []  # a struck colour is no chip
+    assert data["colours"] == colours_table() and list(data["colours"]) == list(CHIPS)
 
 
 def test_each_song_names_its_identity_which_the_served_search_groups_and_merges_by(conn, cfg):
@@ -3785,7 +3805,7 @@ def test_the_file_pages_search_line_runs_for_a_query_that_starts_with_a_dash(con
 
     line = html.unescape(re.search(r"<code>(caracole search [^<]*)</code>", listing(dom)).group(1))
     assert parsed(line) == (("search",), {"query": ("-M- je dis aime",), "limit": 10, "add": None, "key": None,
-                                          "artist": None, "title": None, "progression": None}), line
+                                          "artist": None, "title": None, "progression": None, "colour": None}), line
 
 
 @in_chromium

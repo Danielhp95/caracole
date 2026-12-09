@@ -100,7 +100,7 @@ def key_words(key: Any) -> str:
 
 
 def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
-                       provider: str | None = None) -> dict[str, Any] | None:
+                       provider: str | None = None, *, auto: bool = False) -> dict[str, Any] | None:
     """What a ChordPro sheet plays, as ``record`` keeps it: ``{"key": "C major", "sections": [{"section",
     "numerals", "repeats", "name", "ending", "key", "contains": [{"name", "key", "numerals"}]}]}``, each
     section's ``section`` its heading (None for none), in the key its viewer reads it in (``key``, the
@@ -118,7 +118,15 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
     A section's heading of a known kind is kept as ``"kind"`` (``sections.section_kind``); a section with no
     chords plays the parts of the earlier section its heading names (``sections.fill_from``), each ``"filled":
     true``; the key is read from the chords as written all the same. The sections' ``"form"`` (``sections.song_form``:
-    "AABA", "ABAC", "12-bar") is kept where there is one."""
+    "AABA", "ABAC", "12-bar") is kept where there is one.
+
+    The lean record (the plan's Milestone 5), each member only where it carries something: a section's
+    ``"steps"`` (``section_steps``: the key-free intervals of its cycle), its ``"tonic"`` (``section_tonic``: its
+    numerals turned to start on the tonic) and its ``"colours"`` (``colours.colours_of``, read in the viewer's key
+    with the record's own doubt, ``auto`` for an auto sheet, an iReal Pro chart's ``provider`` "ireal"); and
+    ``"heard": true`` at the top for an auto sheet (``auto``), whose colours come from audio. A filled section's are
+    those of the section it plays, as its numerals are."""
+    from caracole.viewer.colours import colours_of
     from caracole.viewer.harmony import progression_key, progressions
     from caracole.viewer.keyread import read_key
     from caracole.viewer.page import GUESSED, _song_key
@@ -190,19 +198,77 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
         out["form"] = form
     if reading is not None and ours and reading.blues:
         out["blues"] = True
-    if reading is not None and ours and origin == GUESSED and reading.uncertain:
+    uncertain = reading is not None and ours and origin == GUESSED and reading.uncertain
+    found_colours = colours_of(out["sections"], shapes, uncertain=uncertain, auto=auto, ireal=provider == "ireal")
+    for section, found_here in zip(out["sections"], found_colours, strict=True):
+        if cycle := section_steps(section["numerals"]):
+            section["steps"] = cycle
+        if (turned := section_tonic(section["numerals"])) is not None:
+            section["tonic"] = turned
+        if found_here:
+            section["colours"] = found_here
+    if uncertain:
         out["uncertain"] = True
     if provider is not None:
         out["provider"] = provider
+    if auto:
+        out["heard"] = True
     return out
 
 
+def section_steps(numerals: list[str]) -> str:
+    """A section's cycle as steps that need no key, so that a song whose key was misread still finds its likes:
+    "2m 8M 7M 7M" for vi–IV–I–V (and for I–V–vi–IV, in any key).
+
+    Pinned, as :viewer's Progressions ports it to the byte:
+
+    - the chords are the section's folded cycle, the ones its ``key`` (``harmony.progression_key``) is made from:
+      each numeral's core (``harmony._core``), a chord held (the same core again) once, a last chord that is the first
+      again dropped while two or more are left, the shortest period that repeats the rest whole; each held chord
+      read from the first numeral written of it;
+    - each chord's root is ``harmony._token``'s, the chord's own, never a slash's bass ("I/3" is I; "V7/V" II), and
+      its third is as written: "M", "m", or "?" for a sus or power chord (``_token``'s, as ``colours._Want.strict``
+      reads it, never the key's);
+    - step i is ``(root[i+1] - root[i]) mod 12``, a whole number, then chord i+1's third, the last step going round to
+      the first chord; a cycle of one chord gives its one step, to itself ("0M", "0m");
+    - the steps are joined with one space and turned to the smallest rotation of the joined texts, compared by code
+      point (so "10M 2M" comes before "2M 10M": text, not numbers);
+    - "" where a numeral is none ``_token`` reads (no root), or there are none."""
+    from caracole.viewer.harmony import _NO_TOKEN, _core, _period, _token
+
+    held: list[tuple[str, str]] = []  # each chord held: its core, the first numeral written of it
+    for n in numerals:
+        core = _core(n)
+        if not held or held[-1][0] != core:
+            held.append((core, n))
+    while len(held) > 1 and held[0][0] == held[-1][0]:
+        held.pop()
+    if not held:
+        return ""
+    tokens = [_token(n) for _, n in held[:_period([c for c, _ in held])]]
+    if _NO_TOKEN in tokens:
+        return ""
+    k = len(tokens)
+    each = [f"{(tokens[(i + 1) % k][0] - tokens[i][0]) % 12}{tokens[(i + 1) % k][1]}" for i in range(k)]
+    return min(" ".join(each[i:] + each[:i]) for i in range(k))
+
+
+def section_tonic(numerals: list[str]) -> list[str] | None:
+    """A section's numerals turned to start on the first one rooted on the tonic (``harmony._token``'s root 0: the
+    chord's own root, "I/3" and "V7/IV" among them), the numerals as written otherwise; None where none is, or where
+    they start there already."""
+    from caracole.viewer.harmony import _token
+
+    at = next((i for i, n in enumerate(numerals) if _token(n)[0] == 0), None)
+    return None if not at else numerals[at:] + numerals[:at]
+
+
 def record(conn: sqlite3.Connection, song_id: int, cho: str, key: str | None, key_source: str | None = None,
-           provider: str | None = None) -> None:
+           provider: str | None = None, *, auto: bool = False) -> None:
     """Keep what the song's sheet ``cho`` plays (``sheet_progressions``), in the key ``key`` (from ``key_source``),
-    from ``provider``, in kv ``render:progressions:<song id>``, written only when it changed; a sheet that plays
-    nothing leaves no record."""
-    found = sheet_progressions(cho, key, key_source, provider)
+    from ``provider`` (``auto``: an auto sheet's, heard), in kv ``render:progressions:<song id>``, written only when it
+    changed; a sheet that plays nothing leaves no record."""
+    found = sheet_progressions(cho, key, key_source, provider, auto=auto)
     if found is None:
         forget(conn, song_id)
     elif kv_get_json(conn, f"{KV}{song_id}") != found:
@@ -229,9 +295,8 @@ def _searchable(record: Any) -> list[dict[str, Any]]:
     return found
 
 
-def _records(conn: sqlite3.Connection, *, whole: bool = False) -> dict[int, Any]:
-    """Every song's searchable sections, by song id, those of a song with some; with ``whole``, each
-    song's record as it is kept."""
+def _rows(conn: sqlite3.Connection) -> dict[int, Any]:
+    """Every song's record as it is kept, by song id, those that read as JSON."""
     import json
 
     found: dict[int, Any] = {}
@@ -241,11 +306,19 @@ def _records(conn: sqlite3.Connection, *, whole: bool = False) -> dict[int, Any]
         if not (number.isascii() and number.isdigit()):
             continue
         try:
-            record = json.loads(value)
+            found[int(number)] = json.loads(value)
         except ValueError:
             continue
+    return found
+
+
+def _records(conn: sqlite3.Connection, *, whole: bool = False) -> dict[int, Any]:
+    """Every song's searchable sections, by song id, those of a song with some; with ``whole``, each
+    song's record as it is kept."""
+    found: dict[int, Any] = {}
+    for song_id, record in _rows(conn).items():
         if sections := _searchable(record):
-            found[int(number)] = record if whole else sections
+            found[song_id] = record if whole else sections
     return found
 
 
@@ -266,25 +339,60 @@ def _contained(section: dict[str, Any]) -> list[dict[str, Any]]:
 
 def library_progressions(conn: sqlite3.Connection) -> dict[int, list[dict[str, str]]]:
     """What the library page's data gives each song: its progressions, each once, in the order its
-    sheet plays them, ``{"key": "I V vi IV", "plays": "vi–IV–I–V"}`` (as its first section that plays
-    it does): each section's cycle, then those of the catalogue it plays within it, by their name's key,
-    and a section that is a named progression whole by its name's key too, where its own is none of that
-    name's (a sus chord's: "I V VI IV"), so that ``#prog=`` finds it by its name."""
+    sheet plays them, ``{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"}`` (as its first
+    section that plays it does): each section's cycle, then those of the catalogue it plays within it, by their
+    name's key, and a section that is a named progression whole by its name's key too, where its own is none of
+    that name's (a sus chord's: "I V VI IV"), so that ``#prog=`` finds it by its name. ``steps`` is the section's
+    (``section_steps``), "" for one played within a section, or a record that has none (an older caracole's), or none
+    that is text."""
     names = catalogue()
     keys = {name: key for key, name in reversed(names.items())}  # each name's first key
     found: dict[int, list[dict[str, str]]] = {}
     for song_id, sections in _records(conn).items():
-        seen: dict[str, str] = {}
+        seen: dict[str, tuple[str, str]] = {}
         for s in sections:
             plays = "–".join(s["numerals"])
-            seen.setdefault(s["key"], plays)
+            cycle = s.get("steps") if isinstance(s.get("steps"), str) else ""
+            seen.setdefault(s["key"], (plays, cycle))
             name = s.get("name")
             if isinstance(name, str) and name in keys and names.get(s["key"]) != name:
-                seen.setdefault(keys[name], plays)
+                seen.setdefault(keys[name], (plays, cycle))
             for c in _contained(s):
-                seen.setdefault(c["key"], "–".join(c["numerals"]))
-        found[song_id] = [{"key": k, "plays": plays} for k, plays in seen.items()]
+                seen.setdefault(c["key"], ("–".join(c["numerals"]), ""))
+        found[song_id] = [{"key": k, "plays": plays, "steps": cycle} for k, (plays, cycle) in seen.items()]
     return found
+
+
+def _coloured(section: Any) -> list[str]:
+    """A record's section's colour ids: none where it is no section, or its ``colours`` no list of texts."""
+    found = section.get("colours") if isinstance(section, dict) else None
+    return found if isinstance(found, list) and all(isinstance(c, str) for c in found) else []
+
+
+def _sections(record: Any) -> list[Any]:
+    sections = record.get("sections") if isinstance(record, dict) else None
+    return sections if isinstance(sections, list) else []
+
+
+def library_colours(conn: sqlite3.Connection) -> dict[int, list[str]]:
+    """What the library page's data gives each song with any: its colours that are chips (``colours.CHIPS``), each
+    base id once ("flat-seven" for either of its sub-labels), in ``CHIPS``' order, from any of its sections."""
+    from caracole.viewer.colours import CHIPS
+
+    found: dict[int, list[str]] = {}
+    for song_id, record in _rows(conn).items():
+        bases = {c.split("/")[0] for s in _sections(record) for c in _coloured(s)}
+        if chips := [c for c in CHIPS if c in bases]:
+            found[song_id] = chips
+    return found
+
+
+def colours_table() -> dict[str, dict[str, str]]:
+    """The page's colours: each chip's name and how it is often heard, by its id, in ``CHIPS``' order."""
+    from caracole.viewer.colours import CHIPS, COLOURS
+
+    rules = {r.id: r for r in COLOURS}
+    return {c: {"name": rules[c].name, "heard_as": rules[c].heard_as} for c in CHIPS}
 
 
 def read_progression(text: str) -> Wanted | None:
@@ -332,6 +440,7 @@ class Playing:
     song: Song
     sections: list[str]
     key: str
+    uncertain: bool = False  # the key its sheet was read in is in doubt (the record's "uncertain")
 
 
 def _plays(section: dict[str, Any], wanted: Wanted) -> bool:
@@ -357,4 +466,28 @@ def songs_with(conn: sqlite3.Connection, wanted: Wanted) -> list[Playing]:
             key = record.get("key")
             found.append(Playing(song, list(dict.fromkeys(str(s) for s in sections)),
                                  key if isinstance(key, str) else ""))
+    return found
+
+
+def _has_colour(found: str, colour: str) -> bool:
+    """A section's colour ``found`` is ``colour``: the same id, or a sub-label of a base id asked for."""
+    return found == colour or ("/" not in colour and found.startswith(colour + "/"))
+
+
+def songs_with_colour(conn: sqlite3.Connection, colour: str) -> list[Playing]:
+    """Your songs that play ``colour`` (a colour id; a base id finds its sub-labels: "flat-seven" finds
+    "flat-seven/borrowed"), by name, each with the sections that do, its key and whether that key is in doubt. Any
+    colour recorded, a chip or not; a record of odd types has none."""
+    from caracole.songs import list_songs
+
+    records = _rows(conn)
+    found = []
+    for song in sorted(list_songs(conn), key=lambda s: (s.display.casefold(), s.id)):
+        record = records.get(song.id)
+        sections = [s.get("section") or UNNAMED for s in _sections(record)
+                    if any(_has_colour(c, colour) for c in _coloured(s))]
+        if sections:
+            key = record.get("key")
+            found.append(Playing(song, list(dict.fromkeys(str(s) for s in sections)),
+                                 key if isinstance(key, str) else "", record.get("uncertain") is True))
     return found

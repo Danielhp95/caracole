@@ -1714,7 +1714,8 @@ def _render_sheet(
     _note_written(conn, song.id, cho.name, data)
     if primary:
         human = kept.name == HUMAN_SHEET
-        _note_progressions(conn, song, text, *key, provider=get_version(conn, kept.version_id).provider if human else None)
+        _note_progressions(conn, song, text, *key, provider=get_version(conn, kept.version_id).provider if human else None,
+                           auto=not human)
     pdf = folder / f"{stem}.pdf"
     twin = folder / TRADITIONAL_PDFS[kept.name]
 
@@ -1769,13 +1770,14 @@ def _drop_traditional(conn: sqlite3.Connection, folder: Path, key: str,
 
 
 def _note_progressions(conn: sqlite3.Connection, song: Song, text: str, key: str | None,
-                       key_source: str | None = None, *, provider: str | None = None) -> None:
+                       key_source: str | None = None, *, provider: str | None = None, auto: bool = False) -> None:
     """Record what the sheet ``text`` plays, in its key (``key``, from ``key_source``), for finding the song by its
-    progressions (``progressions.record``), with the human sheet's ``provider`` (None for the auto one). An extra,
+    progressions (``progressions.record``), with the human sheet's ``provider`` (None for the auto one, ``auto``,
+    whose record says it was heard). An extra,
     as the viewer is: a sheet its code can't read leaves no record, logged with its traceback, and costs the song
     nothing else."""
     try:
-        progressions.record(conn, song.id, text, key, key_source, provider)
+        progressions.record(conn, song.id, text, key, key_source, provider, auto=auto)
     except Exception:  # a bug in the theory must never cost the PDFs
         log.warning("no progressions for %s", song.display, exc_info=True)
         progressions.forget(conn, song.id)

@@ -1178,3 +1178,15 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - An older record gains these members at the next render pass: render.py records the primary sheet each pass
   (`_note_progressions`, written only when it changed), whatever its bytes
   (`test_progressions.py::test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged`).
+- The lean record (the harmonic sections plan, Milestone 5), each member only where it carries something: a section's
+  `"steps"` (`section_steps`, pinned in its docstring for the phone's port: the folded cycle's roots and written
+  thirds, `(root[i+1] - root[i]) mod 12` then the next chord's third, the smallest rotation of the joined text by
+  code point), `"tonic"` (`section_tonic`: the numerals turned to their first chord on the tonic, only where that
+  differs) and `"colours"` (viewer/colours.py `colours_of`, with the record's own doubt, `auto` and iReal Pro);
+  `"heard": true` for an auto sheet (render.py passes `auto`).
+  - Read as data: a `colours` that is no list of texts, or a `steps` that is no text, is none
+    (`::test_a_record_an_older_caracole_left_has_no_colours_and_no_steps`).
+  - index.html's data: each progression's `steps` ("" for one within a section or an older record), each song's
+    `colours` that are chips (`library_colours`, `colours.CHIPS`' order), the page's `colours` (`colours_table`).
+  - `songs_with_colour` (`caracole search --colour`): any colour recorded, chip or not; a base id finds its
+    sub-labels; each song says whether its key is in doubt (`Playing.uncertain`).

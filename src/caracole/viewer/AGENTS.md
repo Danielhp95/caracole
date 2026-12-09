@@ -55,6 +55,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     250‰ of the songs (`LOW_PERMILLE`, `HIGH_PERMILLE`), none of its `struck` ones, each struck with its reason
     after a precision check by hand under 800‰ (the plan's Task 15; its reason and numbers are the struck entry). A new
     dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
+    progressions.py writes each section's colours into the record whatever `CHIPS` holds (`caracole search --colour`
+    finds any; `SHARES`, the file as read, gives a struck colour's reason); the page's chips are `CHIPS` alone.
     The phone's `viewer.harmony.Colours` ports `colours_of` whole and reads `CHIPS` and the shares (their `struck`)
     from harmony.json's `colours` (`vectors/harmony/colours.jsonl`): a new rule, table or dry run regenerates the
     corpus.

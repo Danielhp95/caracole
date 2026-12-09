@@ -105,8 +105,19 @@ def register(app: typer.Typer) -> None:
             help='Only your songs that play this progression, in any key: its numerals ("vi IV I V") or its '
                  'name ("andalusian"). The offline indexes have no chords, so they aren\'t searched.',
         ),
+        colour: str | None = typer.Option(
+            None, "--colour", metavar="ID",
+            help='Only your songs with this harmonic colour, by its id ("axis", "aeolian-shuttle", "flat-seven" or '
+                 '"flat-seven/borrowed"). The offline indexes have no chords, so they aren\'t searched.',
+        ),
     ) -> None:
         """Search your library and the offline Ultimate Guitar and LaCuerda indexes (no network)."""
+        if colour is not None:
+            _by_colour(ctx, colour, limit, others={"QUERY": bool(query), "--add": add is not None,
+                                                   "--key": key is not None, "--artist": artist is not None,
+                                                   "--title": title is not None,
+                                                   "--progression": progression is not None})
+            return
         if progression is not None:
             _by_progression(ctx, progression, limit, others={"QUERY": bool(query), "--add": add is not None,
                                                              "--key": key is not None, "--artist": artist is not None,
@@ -210,6 +221,61 @@ def _by_progression(ctx: typer.Context, text: str, limit: int, *, others: Mappin
         if not playing:
             typer.echo("  none" if any_recorded(conn) else
                        "  none yet: caracole reads a sheet's progressions as it renders it, so the next "
+                       "`caracole run` (or `caracole render`) reads every sheet's")
+        elif len(playing) > limit:
+            typer.echo(f"  … and {len(playing) - limit} more: see them with --limit {len(playing)}")
+
+
+def colour_ids() -> list[str]:
+    """Every colour ``--colour`` takes: each of ``colours.COLOURS``' ids, the ♭VII's two sub-labels after its own."""
+    from caracole.viewer.colours import COLOURS
+
+    ids = []
+    for rule in COLOURS:
+        ids.append(rule.id)
+        if rule.id == "flat-seven":
+            ids += ["flat-seven/mixolydian", "flat-seven/borrowed"]
+    return ids
+
+
+def _by_colour(ctx: typer.Context, colour: str, limit: int, *, others: Mapping[str, bool]) -> None:
+    """``--colour``: your songs with that colour (``progressions.songs_with_colour``), by name, each with its status,
+    the sections that have it, the key its sheet was read in (and "key uncertain" where the record says its key is in
+    doubt) and its folder. A colour the library page offers no chip for (``colours.CHIPS``) is said first, with why:
+    the reason the dry run struck it (``colours.SHARES``' ``struck``), or that it wasn't checked on your songs. It
+    reads, and never waits for another caracole."""
+    from caracole.icons import kept_sources
+    from caracole.library import song_dir
+    from caracole.progressions import any_recorded, songs_with_colour
+    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+
+    named = [name for name, given in others.items() if given]
+    if named:
+        fail(f"--colour searches your songs by what they play: it can't go with {' or '.join(named)}", 2)
+    ids = colour_ids()
+    if colour not in ids:
+        fail(f"--colour: {colour!r} is no colour; the colours are: {', '.join(ids)}", 2)
+    base = colour.split("/")[0]
+    rule = next(r for r in COLOURS if r.id == base)
+    if base not in CHIPS:
+        struck = SHARES.get("struck") if isinstance(SHARES, dict) else None
+        why = struck.get(base) if isinstance(struck, dict) else None
+        typer.echo(f"Not a chip on the library page: {why if isinstance(why, str) else 'not checked on your songs'}")
+    cfg = load_cfg(ctx)
+    with closing(open_db(cfg)) as conn:
+        typer.echo(f"Your songs with {rule.name}" + (f" ({colour})" if colour != base else ""))
+        playing = songs_with_colour(conn, colour)
+        kept = kept_sources(conn)
+        for p in playing[:limit]:
+            folder = song_dir(cfg.library_dir, p.song)
+            where = str(folder) if folder.is_dir() else "no folder yet"
+            key = f" · in {p.key}" if p.key else ""
+            doubt = " · key uncertain" if p.uncertain else ""
+            typer.echo(f"  {_tag(_sheet_source(kept.get(p.song.id, {})))}{p.song.display} · {_status(p.song)} · "
+                       f"{', '.join(p.sections)}{key}{doubt} · {where}")
+        if not playing:
+            typer.echo("  none" if any_recorded(conn) else
+                       "  none yet: caracole reads a sheet's colours as it renders it, so the next "
                        "`caracole run` (or `caracole render`) reads every sheet's")
         elif len(playing) > limit:
             typer.echo(f"  … and {len(playing) - limit} more: see them with --limit {len(playing)}")
