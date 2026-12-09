@@ -4,22 +4,24 @@ shuttle, the axis, the backdoor ii–V..., found in each section's folded loop a
 Milestone 4).
 
 **The rules are data** (``COLOURS``): each row says what it matches (its ``kind`` and ``pattern``), in which keys
-(``mode``: "major" for a key with a major third, Ionian, Mixolydian or Lydian, "minor" for the others, or "any"),
+(``mode``: "major" for a key with a major third, Ionian, Mixolydian or Lydian, "minor" for the others, "any", or
+one mode by its name: "ionian" for the borrowed chord, as Mixolydian's ♭VII and Lydian's II are their own),
 what it needs (``needs``), its name, how it is ``heard_as`` and its ``source``, both copied from the spec's colour
 table (docs/superpowers/specs/2026-12-08-harmonic-sections.md, section 3). A pattern is a tuple of alternatives, each
 written in this module's numerals (harmony.py's: "♭VII", "iv", "V7/V"), matched on a chord's root and third
 (``harmony._token``; a chord with no third, a sus2, a sus4 or a power chord, fits either, but where the rule turns
 on the third: a ``chord``, ``ending`` or ``pair`` rule's numerals and a ``loop`` that ``needs`` the key, the modal
-shuttles, need the third written, so that a G5 or a Dsus4 borrows nothing), and also on its sign where a pattern writes one ("ii°": °
-or ø) and on its dominant seventh where it writes 7 ("♭II7": a 7th, 9th, 11th or 13th, no maj). "V/*" is any
-secondary dominant, V of any chord of the key (harmony.py names one only where it goes to that chord).
+shuttles, need the third written, so that a G5 or a Dsus4 borrows nothing), and also on its sign where a pattern
+writes one ("ii°": ° or ø) and on its dominant seventh where it writes 7 ("♭II7": a 7th, 9th, 11th or 13th, no maj).
+"V/*" is any secondary dominant, V of any chord of the key (harmony.py names one only where it goes to that chord).
 
 The kinds, each on a section's chords held once (``harmony._merged``):
 
 - ``loop``: the section's cycle (``harmony._closed``) is an alternative, in any rotation;
 - ``run``: an alternative is played as consecutive chords; ``pair``: the same, of two chords, or of a relation:
   "M M" a major chord to a major one a third away (3 or 4 semitones, up or down) outside the key, "P", "L" or "R"
-  two triads a neo-Riemannian step apart (sharing two notes), one of them outside the key;
+  two triads a neo-Riemannian step apart (sharing two notes), one of them outside the key, neither written with ° or
+  ø; in a minor key its V and vii° are the key's (``_in_key``), so that ♭III–V or v–V is no chromatic step;
 - ``falls``: as many roots in a row, each a perfect fifth below the last, as the alternative has letters, each a
   chord's third ("m", "M", "?" for any): the circle of fifths is "? ? ? ?", a ii–V chain "m M m M";
 - ``chord``: a chord fits an alternative;
@@ -36,6 +38,8 @@ A run, a pair or falls in a section played round (``repeats`` two or more) may c
 again, which is played; in a section played once, it counts only when it is played twice there or ends the section.
 Overlaps: a match all of whose chords are within a longer match's is left out, as ``harmony._contained`` reads the
 longest progression (a deceptive V–vi within the axis loop, the double plagal within the chain of fourths).
+A deceptive cadence is no seam: never across the one where a section played round starts again, nor in a section
+whose first chord is its own last (a loop on vi: Am C G has no V–vi cadence).
 
 **What a colour needs** (``colours_of``):
 
@@ -52,13 +56,13 @@ longest progression (a deceptive V–vi within the axis loop, the double plagal 
 - ``needs == "bass"`` rules (the lament, the pedal) need the sections' basses (``bass``), which no caller passes yet:
   they never fire, and never become chips.
 
-The ♭VII colour says how it is read: ``"flat-seven/mixolydian"`` where no section of the song holds a major V,
-``"flat-seven/borrowed"`` where one does. Coltrane changes are left out: no rule tells key centres a third apart from
-chords alone without local keys.
+The ♭VII colour says how it is read: ``"flat-seven/mixolydian"`` where no section read in the song's own key (no
+``"in"`` of its own) holds a V written with its major third, ``"flat-seven/borrowed"`` where one does. Coltrane
+changes are left out: no rule tells key centres a third apart from chords alone without local keys.
 
 A record an older caracole or a device wrote is read as it is: a section whose ``numerals`` is no list of texts has
 no colours, a ``repeats`` that is no whole number above 0 plays none, a ``key`` that is no text shares with no other,
-an ``"in"`` that names no key is the song's; nothing raises.
+an ``"in"`` that names no key is the song's, a ``bass`` that is no list none; nothing raises.
 
 Whole numbers and fixed orders only, so the phone can read the same colours to the byte: :viewer's
 viewer.harmony.Colours ports ``colours_of`` function for function, its rules and tables harmony.json's ``colours``
@@ -114,7 +118,7 @@ COLOURS: tuple[Rule, ...] = (
          "often heard as a long rolling approach home", "OMT §7.13"),
     Rule("aeolian-shuttle", "loop", ("i ♭VII", "i ♭VII ♭VI ♭VII"), "minor", None, "Aeolian shuttle",
          "often heard as brooding, no tension and release", "OMT §7.12"),
-    Rule("aeolian-cadence", "run", ("♭VI ♭VII I",), "any", None, "Aeolian cadence",
+    Rule("aeolian-cadence", "run", ("♭VI ♭VII I",), "any", "key", "Aeolian cadence",
          "often heard as heroic, triumphant", "OMT §7.12"),
     Rule("dorian-shuttle", "loop", ("i IV",), "minor", "key", "Dorian shuttle",
          "often heard as cool, funky minor, not sad", "OMT §7.12"),
@@ -126,7 +130,7 @@ COLOURS: tuple[Rule, ...] = (
          "often heard as Spanish, dramatic", "Manuel 2002, JAMS 55(2)"),
     Rule("minor-iv", "chord", ("iv",), "major", "key", "Minor iv",
          "often heard as bittersweet sigh", "OMT; Moore 1992"),
-    Rule("borrowed", "chord", ("♭III", "♭VI", "♭VII", "iv", "ii°", "v"), "major", "key", "Borrowed chord (general)",
+    Rule("borrowed", "chord", ("♭III", "♭VI", "♭VII", "iv", "ii°", "v"), "ionian", "key", "Borrowed chord (general)",
          "often heard as darker shading in a happy key", "Moore 1992; Everett 2004"),
     Rule("picardy", "ending", ("i I",), "minor", "key", "Picardy third",
          "often heard as sudden brightening", "Maimon et al. 2021 (preprint)"),
@@ -148,7 +152,7 @@ COLOURS: tuple[Rule, ...] = (
          "often heard as extra push", "standard theory"),
     Rule("tritone-sub", "pair", ("♭II7 I", "♭II7 i"), "any", "key", "Tritone substitution",
          "often heard as slinky jazz slide", "Biamonte 2008, MTO 14(2)"),
-    Rule("backdoor", "run", ("iv ♭VII7 I",), "major", None, "Backdoor ii–V",
+    Rule("backdoor", "run", ("iv ♭VII7 I",), "major", "key", "Backdoor ii–V",
          "often heard as warm, soft homecoming", "Coker 1997 (not checked)"),
     Rule("ii-v-chain", "falls", ("m M m M",), "any", None, "ii–V chains",
          "often heard as restless", "Demsey 1991"),
@@ -175,6 +179,8 @@ _THIRDS = frozenset({3, 4, 8, 9})
 _DEGREES = {"1": 0, "♭2": 1, "2": 2, "♭3": 3, "3": 4, "4": 5, "♯4": 6, "♭5": 6, "5": 7, "♭6": 8, "6": 9, "♭7": 10,
             "7": 11}
 _MODE_WORDS = {"major": "ionian", "minor": "aeolian"}
+# A minor key's own chords beyond its scale's: its V and vii° (the raised seventh's), for the chromatic steps.
+_MINOR_OWN = frozenset({(7, "M"), (11, "m")})
 _POSITIONAL = frozenset({"loop", "run", "pair", "falls"})
 
 
@@ -229,13 +235,21 @@ def _fit(texts: Sequence[str], token: Token, want: _Want) -> bool:
         return any(_secondary(t, want.secondary) for t in texts)
     if token == _NO_TOKEN or not _fits(token, want.token) or (want.strict and token[1] != want.token[1]):
         return False
-    if want.sign and not any((p := _parts(t)) is not None and ("°" in p[2] or "ø" in p[2]) for t in texts):
+    if want.sign and not _signed(texts):
         return False
     return not want.dominant or any(_dominant(t) for t in texts)
 
 
+def _signed(texts: Sequence[str]) -> bool:
+    """A chord held written diminished or half-diminished (° or ø)."""
+    return any((p := _parts(t)) is not None and ("°" in p[2] or "ø" in p[2]) for t in texts)
+
+
 def _in_key(token: Token, mode: str) -> bool:
-    """A triad the key's own scale makes: its root a degree of it, its third the scale's."""
+    """A triad the key's own scale makes: its root a degree of it, its third the scale's; in a minor key its V and
+    vii° too."""
+    if mode not in _MAJOR_THIRD and token in _MINOR_OWN:
+        return True
     scale = SCALES[mode]
     if token[0] not in scale:
         return False
@@ -280,12 +294,13 @@ def _section(texts: list[str], cyclic: bool, mode: str, bass: Sequence[Any]) -> 
     return _Section(tuple(groups), tuple(t for t, _ in merged), tuple(f for _, f in merged), cyclic, mode, basses)
 
 
-def _runs(sec: _Section, k: int, fits) -> list[frozenset[int]]:
-    """Every run of ``k`` chords held whose j-th chord ``fits(j, i)`` (i its index), as the set of its chords."""
+def _runs(sec: _Section, k: int, fits, seam: bool = True) -> list[frozenset[int]]:
+    """Every run of ``k`` chords held whose j-th chord ``fits(j, i)`` (i its index), as the set of its chords; one
+    across the seam of a section played round only with ``seam``."""
     m = sec.sequence()
     if k < 1 or k > m:
         return []
-    starts = range(m) if sec.cyclic else range(m - k + 1)
+    starts = range(m) if sec.cyclic and seam else range(m - k + 1)
     found = [frozenset((s + j) % m for j in range(k)) for s in starts
              if all(fits(j, (s + j) % m) for j in range(k))]
     if sec.cyclic or not found:
@@ -324,13 +339,17 @@ def _positional(rule: Rule, sec: _Section) -> list[frozenset[int]]:
                 j == 0 or ((sec.tokens[i][0] - sec.tokens[(i - 1) % m][0]) % 12 in _THIRDS
                            and not _in_key(sec.tokens[i], sec.mode))))
         elif alt in ("P", "L", "R"):
-            found += _runs(sec, 2, lambda j, i, which=alt: sec.tokens[i] != _NO_TOKEN and (
-                j == 0 or (_plr(sec.tokens[(i - 1) % m], sec.tokens[i], which)
-                           and not (_in_key(sec.tokens[i], sec.mode)
-                                    and _in_key(sec.tokens[(i - 1) % m], sec.mode)))))
+            found += _runs(sec, 2, lambda j, i, which=alt: sec.tokens[i] != _NO_TOKEN and not _signed(sec.groups[i])
+                           and (j == 0 or (_plr(sec.tokens[(i - 1) % m], sec.tokens[i], which)
+                                           and not (_in_key(sec.tokens[i], sec.mode)
+                                                    and _in_key(sec.tokens[(i - 1) % m], sec.mode)))))
         else:
             wants = [_want(w, _strict(rule)) for w in alt.split()]
-            found += _runs(sec, len(wants), lambda j, i, wants=wants: _fit(sec.groups[i], sec.tokens[i], wants[j]))
+            cadence = rule.id == "deceptive"
+            if cadence and _fit(sec.groups[0], sec.tokens[0], wants[-1]):
+                continue  # a loop on its own last chord: no cadence there
+            found += _runs(sec, len(wants), lambda j, i, wants=wants: _fit(sec.groups[i], sec.tokens[i], wants[j]),
+                           seam=not cadence)
     return found
 
 
@@ -386,14 +405,23 @@ def _matches(rule: Rule, sec: _Section) -> bool:
     return False
 
 
-def _mode_of(words: object, song: Key) -> str:
-    """The mode of a section's own key as the record says it ("E♭ major", "D Dorian"), else the song's."""
+def _own_mode(words: object) -> str | None:
+    """The mode of a section's own key as the record says it ("E♭ major", "D Dorian"); None where it names none."""
     if isinstance(words, str) and words.split():
         last = words.split()[-1].lower()
         mode = _MODE_WORDS.get(last, last)
         if mode in MODES:
             return mode
-    return song.mode
+    return None
+
+
+def _mode_fits(rule: Rule, mode: str) -> bool:
+    """A rule's ``mode`` holds for a section read in ``mode``."""
+    if rule.mode == "any":
+        return True
+    if rule.mode in ("major", "minor"):
+        return (rule.mode == "major") == (mode in _MAJOR_THIRD)
+    return rule.mode == mode
 
 
 def _numerals(section: object) -> list[str] | None:
@@ -418,6 +446,8 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
     semitones above its key's tonic (None for none written)."""
     if not isinstance(sections, (list, tuple)):
         return []
+    if not isinstance(bass, (list, tuple)):
+        bass = ()
     out: list[list[str]] = [[] for _ in sections]
     if not isinstance(key, Key) or key.mode not in MODES:
         return out
@@ -428,20 +458,25 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
         loops.append((k if isinstance(k, str) else f"\0{i}", r if _numerals(section) is not None else 0))
     played = plays(loops)
     read: list[_Section | None] = []
+    own_key: list[bool] = []  # read in the song's own key: no "in" of its own
     for i, section in enumerate(sections):
         numerals = _numerals(section)
         if numerals is None:
             read.append(None)
+            own_key.append(False)
             continue
         own = bass[i] if i < len(bass) and isinstance(bass[i], (list, tuple)) else ()
-        read.append(_section(numerals, _repeats(section) >= 2, _mode_of(section.get("in"), key), own))
-    with_v = any(_fit(s.groups[j], t, _want("V")) for s in read if s is not None for j, t in enumerate(s.tokens))
+        mode = _own_mode(section.get("in"))
+        read.append(_section(numerals, _repeats(section) >= 2, mode or key.mode, own))
+        own_key.append(mode is None)
+    v = _want("V", True)
+    with_v = any(_fit(s.groups[j], t, v) for s, mine in zip(read, own_key, strict=True) if s is not None and mine
+                 for j, t in enumerate(s.tokens))
     for i, sec in enumerate(read):
         if sec is None or played[loops[i][0]] < 2:
             continue
-        major = sec.mode in _MAJOR_THIRD
         rules = [r for r in COLOURS
-                 if (r.mode == "any" or (r.mode == "major") == major)
+                 if _mode_fits(r, sec.mode)
                  and not (r.needs == "key" and uncertain)
                  and not (auto and r.needs in ("bass", "extension"))
                  and not (ireal and r.id not in JAZZ)]

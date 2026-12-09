@@ -457,11 +457,21 @@ def colour_inputs() -> tuple[tuple, ...]:
         ([loop("I V vi IV"), loop("i ♭VII ♭VI ♭VII")], C),
         ([loop("I V vi IV", **{"in": "D Dorian"}), loop("i IV", **{"in": "E♭ major"})], C),
     ]
-    for text in ("V ♭VII IV I", "♭VII IV I V", "♭VII IV I V ♭VII IV I vi"):
+    for text in ("V ♭VII IV I", "♭VII IV I V", "♭VII IV I V ♭VII IV I vi", "I ii V vi I ii V vi",
+                 "vi I V vi I V vi"):
         songs.append(([loop(text, 1), loop(text, 1)], C))
+    # Task 16b: the ♭VII's V written with its third in the song's own key, borrowed in Ionian alone.
+    flat_seven = loop("I ♭VII IV I")
+    for v in ("I IV V5 I", "I IV Vsus4 I"):
+        songs.append(([flat_seven, loop(v)], C))
+    songs.append(([flat_seven, loop("I IV V I", **{"in": "G major"})], C))
+    songs += [([flat_seven], Key(0, "mixolydian")), ([flat_seven], Key(0, "lydian")),
+              ([loop("I ♭VII IV I", **{"in": "C Mixolydian"})], C)]
     out += [(sections, key, False, False, False, ()) for sections, key in songs]
-    for text, key in (("i IV", Am), ("I ♭VI IV I", C), ("I V/vi vi IV", C), ("I V IV I", C), ("I V vi IV", C)):
+    for text, key in (("i IV", Am), ("I ♭VI IV I", C), ("I V/vi vi IV", C), ("I V IV I", C), ("I V vi IV", C),
+                      ("♭VI ♭VII I", C), ("iv7 ♭VII7 I", C)):
         out.append(([loop(text)], key, True, False, False, ()))
+    out.append(([loop("I V vi IV")], C, False, False, False, None))
     for sections in _older_records():
         out.append((sections, C, False, False, False, [[None, "x", 3.0]]))
     good = loop("I V vi IV", **{"in": 7, "kind": 3, "filled": "yes"})

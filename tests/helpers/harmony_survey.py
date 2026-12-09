@@ -473,7 +473,8 @@ def score_colours(songs: Sequence[SurveySong], gold: Sequence[GoldSong]) -> dict
     """The colours found against the owner's list, per colour any entry names (``colours`` or ``not_colours``):
     ``{"precision", "recall", "n"}`` in per mille (floored; None of none), ``n`` the entries naming it. A colour
     found where the owner hears it is right, where they say it isn't wrong; one they hear and isn't found a miss.
-    A song the library doesn't hold, or with no record, isn't counted."""
+    A sub-label the owner writes ("flat-seven/mixolydian") is scored as its base id, as the colours found are. A song
+    the library doesn't hold, or with no record, isn't counted."""
     by_identity = {song.identity: song for song in songs}
     tally: dict[str, list[int]] = {}  # colour -> [right, wrong, missed, n]
     for entry in gold:
@@ -481,10 +482,11 @@ def score_colours(songs: Sequence[SurveySong], gold: Sequence[GoldSong]) -> dict
         found = _found(song) if song is not None else None
         if found is None:
             continue
-        for colour in sorted(entry.colours | entry.not_colours):
+        heard = {c.split("/")[0] for c in entry.colours}
+        for colour in sorted(heard | {c.split("/")[0] for c in entry.not_colours}):
             counts = tally.setdefault(colour, [0, 0, 0, 0])
             counts[3] += 1
-            if colour in entry.colours:
+            if colour in heard:
                 counts[0 if colour in found else 2] += 1
             elif colour in found:
                 counts[1] += 1
@@ -528,7 +530,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--reader", choices=sorted(READERS), default="theory", help="the key reader scored")
     parser.add_argument("--json", type=Path, default=None, help="write the report here too")
     parser.add_argument("--write-shares", type=Path, default=None,
-                        help="write the colours' dry run here (src/caracole/viewer/colour_shares.json), keeping its struck colours")
+                        help="write the colours' dry run here (src/caracole/viewer/colour_shares.json), "
+                             "keeping its struck colours")
     args = parser.parse_args(argv)
     gold_path = args.gold or _default_gold()
     gold = read_gold(gold_path.read_text("utf-8")) if gold_path.is_file() else []

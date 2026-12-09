@@ -214,6 +214,7 @@ def colours_data() -> dict:
         "_MODE_WORDS": dict(colours._MODE_WORDS),
         "_POSITIONAL": sorted(colours._POSITIONAL),
         "_STRICT_KINDS": sorted(colours._STRICT_KINDS),
+        "_MINOR_OWN": sorted([list(t) for t in colours._MINOR_OWN]),
         "CHIPS": list(colours.CHIPS),
         "shares": json.loads(files("caracole.viewer").joinpath(colours.SHARES_FILE).read_text("utf-8")),
     }
@@ -279,6 +280,7 @@ def test_the_data_reads_back_as_harmony_holds_it():
     assert frozenset(data["colours"]["_MAJOR_THIRD"]) == colours._MAJOR_THIRD
     assert frozenset(data["colours"]["_POSITIONAL"]) == colours._POSITIONAL
     assert frozenset(data["colours"]["_STRICT_KINDS"]) == colours._STRICT_KINDS
+    assert frozenset(tuple(t) for t in data["colours"]["_MINOR_OWN"]) == colours._MINOR_OWN
     assert all(r.isascii() for r in data["colours"]["_MODE_WORDS"]), "Colours.kt compares a mode word as Python does"
 
 

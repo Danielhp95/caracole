@@ -986,7 +986,7 @@
      "♭VI ♭VII I"
     ],
     "any",
-    null,
+    "key",
     "Aeolian cadence",
     "often heard as heroic, triumphant",
     "OMT §7.12"
@@ -1062,7 +1062,7 @@
      "ii°",
      "v"
     ],
-    "major",
+    "ionian",
     "key",
     "Borrowed chord (general)",
     "often heard as darker shading in a happy key",
@@ -1199,7 +1199,7 @@
      "iv ♭VII7 I"
     ],
     "major",
-    null,
+    "key",
     "Backdoor ii–V",
     "often heard as warm, soft homecoming",
     "Coker 1997 (not checked)"
@@ -1337,6 +1337,16 @@
    "chord",
    "ending",
    "pair"
+  ],
+  "_MINOR_OWN": [
+   [
+    7,
+    "M"
+   ],
+   [
+    11,
+    "m"
+   ]
   ],
   "CHIPS": [
    "aeolian-shuttle",

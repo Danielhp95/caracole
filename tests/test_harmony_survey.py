@@ -343,6 +343,14 @@ def test_the_owners_colours_score_precision_and_recall_per_colour():
     assert score_colours(COLOUR_SONGS, []) == {}
 
 
+def test_a_gold_sub_label_is_scored_as_its_base_colour():
+    from helpers.harmony_survey import score_colours
+
+    gold = [GoldSong("rock/flat-seven", None, False, frozenset({"flat-seven/mixolydian"}), frozenset(), None, None),
+            GoldSong("rock/heard", None, False, frozenset(), frozenset({"flat-seven/borrowed"}), None, None)]
+    assert score_colours(COLOUR_SONGS, gold) == {"flat-seven": {"precision": 500, "recall": 1000, "n": 2}}
+
+
 def test_write_shares_writes_the_dry_run_and_keeps_what_was_struck(capsys, monkeypatch, tmp_path):
     import helpers.harmony_survey as survey
 

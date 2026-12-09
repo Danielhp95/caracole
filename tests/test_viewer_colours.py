@@ -93,12 +93,20 @@ CASES = [
     ("royal-road", C, "IV V iii vi", "IV V I vi", None),
     ("circle", C, "vi ii V I", "vi ii V IV", None),
     ("chromatic-mediant", C, "I ♭VI IV I", "I vi IV I", None),
+    # In a minor key its own V is no chromatic chord: ♭III–V is the key's.
+    ("chromatic-mediant", Am, "i ♭VI IV i", "i ♭III V i", None),
     ("neo-riemannian", C, "I ♭VI iv I", "I ♭VI ii I", None),
+    # In a minor key v–V is the key's own; a diminished chord takes no part in P, L or R.
+    ("neo-riemannian", Am, "i iv IV i", "i v V i", None),
+    ("neo-riemannian", C, "I ii II I", "I ii° II I", None),
     ("secondary-dominant", C, "I V/vi vi IV", "I iii vi IV", None),
     ("tritone-sub", C, "ii7 ♭II7 I", "ii7 ♭II I", None),
     ("backdoor", C, "iv7 ♭VII7 I", "ii7 ♭VII7 I", None),
     ("ii-v-chain", C, "iii7 V7/ii ii7 V7", "iii7 vi7 ii7 V7", None),
     ("deceptive", C, "I ii V vi", "I ii V iii", None),
+    # No V–vi where a loop on vi comes round again: its seam is no cadence.
+    ("deceptive", C, "ii IV V vi", "vi I V", None),
+    ("deceptive", Am, "i iv V ♭VI", "♭VI iv V", None),
     ("retrogression", C, "I V IV I", "I IV V I", None),
     ("colour-chords", C, "Imaj7 vi9 IVmaj7 V", "I7 vi7 IV7 V7", None),
     ("colour-chords", C, "Isus4 I IV V", "I IV V7 I", None),
@@ -146,6 +154,56 @@ def test_a_rule_waits_for_its_mode():
 def test_the_bass_rules_never_fire_without_the_bass():
     assert "lament" not in heard("i ♭VII ♭VI V", Am)
     assert "pedal" not in heard("I IV V I")
+    assert heard("I V vi IV", bass=None) == ["axis"]  # type: ignore[arg-type]
+
+
+# Task 16b: the rule flaws the precision check found.
+
+CM = Key(0, "mixolydian")
+
+
+def test_borrowed_is_ionians_alone_a_mode_with_the_chord_its_own_borrows_nothing():
+    assert "borrowed" in heard("I ♭VII IV I")
+    assert "borrowed" not in heard("I ♭VII IV I", CM)
+    assert "borrowed" not in heard("I ♭VII IV I", Key(0, "lydian"))
+    in_mixolydian = colours_of([loop("I ♭VII IV I", **{"in": "C Mixolydian"})], C, uncertain=False, auto=False,
+                               ireal=False)[0]
+    assert "borrowed" not in in_mixolydian
+    assert "flat-seven/mixolydian" in heard("I ♭VII IV I", CM)
+
+
+def test_the_flat_sevens_V_is_a_V_written_with_its_third_in_the_songs_own_key():
+    def first(*sections: dict) -> list[str]:
+        return colours_of(list(sections), C, uncertain=False, auto=False, ireal=False)[0]
+
+    assert first(loop("I ♭VII IV I"), loop("I IV V I"))[:1] == ["flat-seven/borrowed"]
+    assert first(loop("I ♭VII IV I"), loop("I IV V5 I"))[:1] == ["flat-seven/mixolydian"]
+    assert first(loop("I ♭VII IV I"), loop("I IV Vsus4 I"))[:1] == ["flat-seven/mixolydian"]
+    assert first(loop("I ♭VII IV I"), loop("I IV V I", **{"in": "G major"}))[:1] == ["flat-seven/mixolydian"]
+
+
+def test_deceptive_waits_for_a_cadence_not_the_seam_of_a_loop_on_vi():
+    def once(text: str) -> list[str]:
+        return colours_of([loop(text, 1), loop(text, 1)], C, uncertain=False, auto=False, ireal=False)[0]
+
+    assert "deceptive" in once("I ii V vi I ii V vi")
+    assert "deceptive" not in once("vi I V vi I V vi")  # Am C G, home on vi
+    assert "deceptive" not in heard("vi I V")
+    assert "deceptive" in heard("I ii V vi")
+
+
+def test_every_struck_colour_is_a_colour_and_the_chips_are_the_six_shipped():
+    import json
+    from importlib.resources import files
+
+    from caracole.viewer.colours import CHIPS, SHARES_FILE
+
+    shares = json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8"))
+    assert set(shares["struck"]) <= {rule.id for rule in COLOURS}
+    assert all(isinstance(why, str) and why for why in shares["struck"].values())
+    assert {"flat-seven", "borrowed", "chromatic-mediant", "neo-riemannian", "deceptive",
+            "retrogression"} <= set(shares["struck"])
+    assert CHIPS == ("aeolian-shuttle", "andalusian", "axis", "royal-road", "circle", "colour-chords")
 
 
 def test_the_longest_match_wins():
@@ -170,7 +228,8 @@ def test_doubt_keeps_back_the_key_colours_and_keeps_the_loop_names():
     assert "axis" in heard("I V vi IV", uncertain=True)
     assert "aeolian-shuttle" in heard("i ♭VII ♭VI ♭VII", Am, uncertain=True)
     for text, key, colour in [("i IV", Am, "dorian-shuttle"), ("I ♭VI IV I", C, "borrowed"),
-                              ("I V/vi vi IV", C, "secondary-dominant"), ("I V IV I", C, "retrogression")]:
+                              ("I V/vi vi IV", C, "secondary-dominant"), ("I V IV I", C, "retrogression"),
+                              ("♭VI ♭VII I", C, "aeolian-cadence"), ("iv7 ♭VII7 I", C, "backdoor")]:
         assert colour in heard(text, key)
         assert colour not in heard(text, key, uncertain=True)
 
@@ -227,11 +286,12 @@ def test_the_rules_are_data():
     for rule in COLOURS:
         assert isinstance(rule, Rule)
         assert rule.kind in ("loop", "run", "chord", "pair", "falls", "ending", "quality", "bass", "count", "blues")
-        assert rule.mode in ("major", "minor", "any")
+        assert rule.mode in ("major", "minor", "any", "ionian")
         assert rule.needs in ("key", "bass", "extension", None)
         assert rule.heard_as.startswith("often heard as ")
         assert rule.pattern and rule.name and rule.source
     assert {r.id for r in COLOURS if r.needs == "bass"} == {"lament", "pedal"}
+    assert {r.id for r in COLOURS if r.mode == "ionian"} == {"borrowed"}
 
 
 @pytest.mark.skipif(not SPEC.exists(), reason="the spec is in docs/, which the package's build leaves out")
@@ -247,7 +307,8 @@ def test_each_rules_source_and_how_it_is_heard_are_the_specs():
 def test_a_chip_ships_between_two_and_twenty_five_percent():
     from caracole.viewer.colours import _chips
 
-    assert _chips({"songs": 200, "counts": {"axis": 60, "flat-seven": 30, "lament": 3, "blues": 4}}) == ("flat-seven", "blues")
+    shares = {"songs": 200, "counts": {"axis": 60, "flat-seven": 30, "lament": 3, "blues": 4}}
+    assert _chips(shares) == ("flat-seven", "blues")
     assert _chips({"songs": 0, "counts": {}}) == ()
 
 

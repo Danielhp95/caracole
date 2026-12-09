@@ -43,7 +43,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     only where its loop is played twice across the song (`sections.plays` by the sections' `key`), the longest match
     winning, key colours held back while `uncertain`, none of the bass or extensions on an auto sheet, `JAZZ` alone
     on an iReal chart; a rule that turns on a chord's third (a `chord`, `ending` or `pair` rule, a modal shuttle)
-    needs it written, so a sus or power chord borrows nothing. The bass rules (lament, pedal) need `bass`, which no caller passes: they never fire. Every
+    needs it written, so a sus or power chord borrows nothing; in a minor key its V and vii° are the key's for the
+    chromatic steps (`_MINOR_OWN`), and a chord written ° or ø takes no part in P, L or R; a deceptive cadence is
+    never a loop's seam nor in a section on its own last chord; borrowed is Ionian's alone (a rule's `mode` may name
+    one mode); the ♭VII's V is one written with its third in the song's own key. The bass rules (lament, pedal) need
+    `bass`, which no caller passes (None or no list is none): they never fire. Every
     rule has a positive test and a near miss a chord away; a record of odd types reads as no colours, never raising.
     A new rule copies its source and how it is heard from the spec, never invents them.
     `CHIPS`, the colours the library page offers, are read from colour_shares.json beside it, the dry run's
