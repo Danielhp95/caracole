@@ -4,7 +4,9 @@
 - sheet.py reads that file back, and a line of chords' bars (``bars``); theory.py names chords and keys,
   changes modes and finds alternatives; harmony.py, on top of it, tells what each chord does in its key
   (numerals, relations, progressions, scales); keyread.py reads a song's key (tonic, mode, blues, lifts, a
-  section's own key, how sure); voicings.py holds the fingerings (chords-db, MIT);
+  section's own key, how sure); sections.py reads a section's label as its kind; colours.py finds a section's
+  harmonic colours in its loop (rules as data, for the progressions record); voicings.py holds the fingerings
+  (chords-db, MIT);
   instruments.py, the instruments the viewer draws chords for (guitar, ukuleles, piano) and their shapes;
 - version.py applies a version of the page (its key, capo, mode, shapes and swaps) to the
   sheet in Python, for a PDF of what the page shows;

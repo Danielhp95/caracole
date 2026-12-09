@@ -221,8 +221,17 @@ elsewhere = { unrun = 1, why = "a guard: jobs_routes asks it only of a song that
 [unreachable."sites.py"]
 sites_data = { unrun = 5, why = "the nightly run's summary (kv run:last) and each line's night: the phone has no run, and its SitesTab says the requests it sent each site in their place (its own, with no record)" }
 
+[[computer_only]]
+module = "viewer/colours.py"
+why = "CHIPS is data: the phone reads it from harmony.json; the dry run that measures it runs on the computer (tests/helpers/harmony_survey.py)"
+functions = ["_chips", "_whole"]
+
 [unreachable."viewer/keyread.py"]
 _own_key = { unrun = 1, why = "the section's own score at or under the song tonic's, or within a tenth of it: a certain reading's score beats every other tonic's (the song's among them) by a tenth, and the start bonus makes it more than 0, so only a negative weight, which no sheet or hearing has, reaches it; the phone ports the line" }
+
+[unreachable."viewer/colours.py"]
+_dominant = { unrun = 1, why = "a guard: a chord held (_merged) whose token is a numeral's holds numerals alone, and only such a chord's texts are asked whether they are a dominant seventh" }
+_matches = { unrun = 1, why = "every kind that isn't positional has its branch (COLOURS' kinds, test_viewer_colours.py::test_the_rules_are_data); Colours.kt's when has no other" }
 
 # Kept, and why: _block_changed's 'no [block] at all' return, and a tab left out and no longer blocked, are reached only in a world with no [block] whose matched song is clean; the one world that asks fetch_due (the cards') holds a [block] its other records need. It needs a world of its own.
 [not_yet_swept."ug/fetch.py"]

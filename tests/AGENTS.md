@@ -17,7 +17,10 @@ How the tests are laid out, browser tests, and the programs and models they need
   scores a key reader against the keys tabs state, the songs with a human and an auto sheet, and the owner's list
   (`$XDG_CONFIG_HOME/caracole/harmony-gold.toml`, never in the repository), each against `TARGETS`; the pairs and the
   owner's keys compared as they sound (a human sheet's reading raised by its capo), the stated ones as the shapes
-  (docs/superpowers/plans/2026-12-08-harmonic-sections.md, Milestone 1).
+  (docs/superpowers/plans/2026-12-08-harmonic-sections.md, Milestone 1). `--write-shares
+  src/caracole/viewer/colour_shares.json` is the colours' dry run (`colour_shares`: of the songs with a record, how
+  many each colour is found in, on the primary sheet as render reads it, `song_colours`), keeping the file's
+  `struck`; the report also scores the colours against the owner's `colours`/`not_colours` (`score_colours`).
 - test_conformance_search_fetch.py holds every origin of a search's rows to its Fetch (the corpus area
   `search-fetch`): a new table /api/search reads fails it until a record starts a lookup from its row
   (helpers/search_rows.py, rows.js's pick in Python, pinned by test_web_page_search_fetch.py).

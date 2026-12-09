@@ -36,6 +36,28 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
     a loop's repeats across the song; progressions.py writes them into the record. The phone's
     `viewer.harmony.Sections` ports it whole (harmony.json's `sections`, `vectors/harmony/sections.jsonl`).
+  - colours.py finds a section's harmonic colours (Milestone 4): `COLOURS` is the rules as data, one row each
+    (its kind, its patterns as numerals, its mode, what it needs, its name, `heard_as` and `source` copied from the
+    spec's colour table, test_viewer_colours.py checks they are there); `colours_of(sections, key, uncertain=,
+    auto=, ireal=, bass=)` reads the record's sections in the viewer's key (a section's `in` in its own), a colour
+    only where its loop is played twice across the song (`sections.plays` by the sections' `key`), the longest match
+    winning, key colours held back while `uncertain`, none of the bass or extensions on an auto sheet, `JAZZ` alone
+    on an iReal chart; a rule that turns on a chord's third (a `chord`, `ending` or `pair` rule, a modal shuttle)
+    needs it written, so a sus or power chord borrows nothing; in a minor key its V and vii° are the key's for the
+    chromatic steps (`_MINOR_OWN`), and a chord written ° or ø takes no part in P, L or R; a deceptive cadence is
+    never a loop's seam nor in a section on its own last chord; borrowed is Ionian's alone (a rule's `mode` may name
+    one mode); the ♭VII's V is one written with its third in the song's own key. The bass rules (lament, pedal) need
+    `bass`, which no caller passes (None or no list is none): they never fire. Every
+    rule has a positive test and a near miss a chord away; a record of odd types reads as no colours, never raising.
+    A new rule copies its source and how it is heard from the spec, never invents them.
+    `CHIPS`, the colours the library page offers, are read from colour_shares.json beside it, the dry run's
+    measure of the owner's library (tests/helpers/harmony_survey.py `--write-shares`): a colour found in 20‰ to
+    250‰ of the songs (`LOW_PERMILLE`, `HIGH_PERMILLE`), none of its `struck` ones, each struck with its reason
+    after a precision check by hand under 800‰ (the plan's Task 15; its reason and numbers are the struck entry). A new
+    dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
+    The phone's `viewer.harmony.Colours` ports `colours_of` whole and reads `CHIPS` and the shares (their `struck`)
+    from harmony.json's `colours` (`vectors/harmony/colours.jsonl`): a new rule, table or dry run regenerates the
+    corpus.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

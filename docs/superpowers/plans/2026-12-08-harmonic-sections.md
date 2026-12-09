@@ -734,6 +734,78 @@ def test_the_survey_counts_each_song_once_per_colour():
 
 ## Milestone 5: A lean record and "similar to this song" (branch `feat/colour-filter`)
 
+### Steering after Milestone 4 (2026-12-09)
+
+A plan check (Fable 5.2) after Milestone 4, and the session, decided the following.
+
+- **What Milestone 4 measured** on the owner's 130 songs with a record:
+  - Six colours ship as chips, each judged right on every hit checked: aeolian-shuttle 61‰, andalusian 30‰, axis 53‰,
+    royal-road 23‰, circle 46‰, colour-chords 192‰.
+  - Six are struck, with reasons in `colour_shares.json`: flat-seven and borrowed (0‰ precision), neo-riemannian
+    (90‰), chromatic-mediant (277‰), deceptive (350‰) and retrogression (750‰ of four hits).
+  - Most wrong hits come from a misread key: the tab's stated key wrong (thunder-bringer, diazepam), or the reader
+    wrong (suffering, i-cant-help-but-wonder). Mending the key reader for these is a later plan; until then the modal
+    chips stay struck.
+- **Task 16b, before Milestone 4 merges**, mends the rule flaws the precision check found, test first, each with a hit
+  and a near miss:
+  1. In a minor mode, V and vii° count as in the key for chromatic-mediant (`M M`) and for P/L/R, and a chord
+     written with ° or ø takes no part in P/L/R.
+  2. deceptive fires on no V→vi across the cycle's seam of a section played round, nor in a section whose first chord
+     is vi.
+  3. The ♭VII sub-label's `with_v` needs the V's third written (`_want("V", True)`), and reads only the sections in
+     the song's own key (no `in`).
+  4. aeolian-cadence and backdoor need the key (`needs="key"`).
+  5. borrowed fires only in Ionian, or leaves out chords diatonic in the section's mode.
+  6. `bass=None` reads as no bass.
+  7. A test that every id in `struck` is a colour id; `score_colours` folds a gold sub-label to its base id.
+  8. The two long lines rewrapped.
+  - Then the dry run again (`--write-shares`, serve's GETs), every struck entry kept, a test that `CHIPS` is unchanged;
+    the corpus regenerated; Gradle's `:viewer:test` run, since Milestone 4's reviewer ran none.
+- **Task 17:**
+  - `caracole search --colour ID` takes any id in `COLOURS` and refuses an unknown one, listing the ids.
+    - For an id outside `CHIPS` it says first, in one line, why: the struck reason from `colour_shares.json`, or "not
+      checked on your songs".
+    - A base id finds its sub-labels (`flat-seven` finds `flat-seven/borrowed`); a full sub-label matches exactly.
+    - A song whose record is uncertain is listed with "key uncertain".
+    - docs/usage.md says all of this.
+  - `steps` is pinned before the code, in the docstring and in tests, as the phone ports it to the byte:
+    - from the section's folded cycle, the chords its `key` is made from;
+    - a slash chord's root is the chord's, not the bass;
+    - the third is read strictly, `?` for sus and power chords, as `_Want.strict`;
+    - a one-chord section gives `"0M"` (its one step, to itself);
+    - the smallest rotation compares the space-joined strings by code point, with a test where `10` and `2` would
+      sort otherwise as numbers.
+  - `tonic` is absent when no chord is rooted on the tonic, or when it equals `numerals`.
+  - A filled section carries the steps of the section it plays.
+  - `library_progressions` items always carry `steps` (`""` when none), and the existing test_progressions and
+    conformance expectations of `{key, plays}` change in the same commit.
+- **Task 18:**
+  - The chip test is built around a shipped chip: Song A and Song C play the axis loop, the chip is COLOURS' name for
+    `axis`, and the hash is `#colour=axis`. `CHIPS` is never monkeypatched: the fixtures and the phone read the
+    committed harmony.json.
+  - A card whose only colours are struck or unmeasured shows no chip.
+  - `#colour=<a struck id>` typed by hand shows an empty list and a line saying why, never an error.
+  - A `heard` song gets "heard" in its chip's label.
+  - `similar(i)` passes over items whose `steps` is `""` and songs with fewer than 2 grams; with nothing similar, there
+    is no Similar songs button.
+- **Task 19:**
+  - `"colours" to ::isTexts` on MirrorPageData's CARD, and `steps` taken on each progressions item.
+  - A Kotlin test that a record Milestone 3's or 4's code wrote (no steps, colours or heard, or odd types in them)
+    reads as a new one and gains them at the next `record()`.
+  - A mirror test that a card from an older computer (no `colours`) shows no chips. App 1.0.3 already drops a card
+    member it doesn't know (`CARD[name] ?: continue`), so a new computer is safe with the old phone.
+  - The corpus regenerated twice; the full Gradle gate and the e2e before the merge; no `PAGES_VERSION` bump, the
+    commit saying only index.html changes.
+- **Milestones 3b and 6 stay deferred**; the bass rules, colours on the Harmony pane and `/api/search` by colour stay
+  left out.
+- **The bug hunt** renders the owner's real library through the new code (the cached pickle and serve's GETs):
+  - no record raises, and every card's chips are within `CHIPS`;
+  - index.html's size and `big_library measure` on 2,000 songs show no regression from `steps` and `colours`;
+  - Similar songs is checked by hand on ten real songs, and its button hidden if they are poor, never tuned unattended.
+- **The release's "What's new":** the plan check advised stopping at a build ready to publish. The session overrides
+  it: the owner said, in their own words, "push to fdroid, use your best guess for 'what's new'", which is the word
+  AGENTS.md's rule allows.
+
 ### Task 17: The lean record
 
 **Files:**

@@ -27,7 +27,11 @@ its own name, a dict's members in its order, a set's sorted (a set has no order)
 - ``keyread``: viewer/keyread.py's ``KEYREAD`` constants (its tuples as arrays), which viewer.harmony.KeyReader reads
   (its answers are tests/test_conformance_harmony_read.py's area, ``harmony-read``);
 - ``sections``: viewer/sections.py's ``SECTIONS`` constants (a tuple an array, a set sorted, ``_FOLDED`` the synonyms
-  folded and cut, in their order), which viewer.harmony.Sections reads (its answers in the same area).
+  folded and cut, in their order), which viewer.harmony.Sections reads (its answers in the same area);
+- ``colours``: viewer/colours.py's rules (``COLOURS``, each ``[id, kind, [alternative, …], mode, needs, name, heard_as,
+  source]``), ``JAZZ`` and its other tables (a set sorted, ``_DOMINANT`` as Python writes it), ``CHIPS`` as the module
+  reads them and ``shares``, colour_shares.json whole with its ``struck``: viewer.harmony.Colours reads the chips,
+  never measures them (its answers in the same area).
 
 What harmony.py says in a sentence (an explanation's "the V of …", a glossary line's meaning, a scale's name by a
 chord's quality, an interval's name) is its code, and Kotlin's: every word of it is compared below.
@@ -127,9 +131,10 @@ import json
 import random
 import re
 from dataclasses import replace
+from importlib.resources import files
 from typing import Any
 
-from caracole.viewer import harmony, harmony_tables, keyread, page, theory
+from caracole.viewer import colours, harmony, harmony_tables, keyread, page, theory
 from caracole.viewer import sections as section_labels
 from caracole.viewer.sheet import parse_sheet
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, spelling
@@ -190,6 +195,28 @@ def constants() -> dict:
         "keyread": {name: list(getattr(keyread, name)) if isinstance(getattr(keyread, name), tuple) else getattr(keyread, name)
                     for name in KEYREAD},
         "sections": {name: _section_constant(getattr(section_labels, name)) for name in SECTIONS},
+        "colours": colours_data(),
+    }
+
+
+def colours_data() -> dict:
+    """viewer/colours.py's data, for viewer.harmony.Colours: its rules, ``[[id, kind, [alternative, …], mode, needs,
+    name, heard_as, source], …]`` in their order; ``JAZZ`` and its sets sorted; ``_DOMINANT`` as Python writes it;
+    ``CHIPS`` as the module reads them; and ``shares``, colour_shares.json whole (its ``struck`` with each reason)."""
+    return {
+        "COLOURS": [[r.id, r.kind, list(r.pattern), r.mode, r.needs, r.name, r.heard_as, r.source]
+                    for r in colours.COLOURS],
+        "JAZZ": sorted(colours.JAZZ),
+        "_MAJOR_THIRD": sorted(colours._MAJOR_THIRD),
+        "_DOMINANT": _pattern(colours._DOMINANT),
+        "_THIRDS": sorted(colours._THIRDS),
+        "_DEGREES": dict(colours._DEGREES),
+        "_MODE_WORDS": dict(colours._MODE_WORDS),
+        "_POSITIONAL": sorted(colours._POSITIONAL),
+        "_STRICT_KINDS": sorted(colours._STRICT_KINDS),
+        "_MINOR_OWN": sorted([list(t) for t in colours._MINOR_OWN]),
+        "CHIPS": list(colours.CHIPS),
+        "shares": json.loads(files("caracole.viewer").joinpath(colours.SHARES_FILE).read_text("utf-8")),
     }
 
 
@@ -245,6 +272,16 @@ def test_the_data_reads_back_as_harmony_holds_it():
     assert frozenset(data["sections"]["_MODIFIERS"]) == section_labels._MODIFIERS
     assert tuple(data["sections"]["KINDS"]) == section_labels.KINDS and tuple(data["sections"]["LETTERS"]) == section_labels.LETTERS
     assert all(len(c) == 1 for c in data["sections"]["_PUNCTUATION"]), "Sections.kt reads each as one character"
+    assert tuple(colours.Rule(r[0], r[1], tuple(r[2]), *r[3:]) for r in data["colours"]["COLOURS"]) == colours.COLOURS
+    assert frozenset(data["colours"]["JAZZ"]) == colours.JAZZ and tuple(data["colours"]["CHIPS"]) == colours.CHIPS
+    assert colours._chips(data["colours"]["shares"]) == colours.CHIPS, "the phone reads CHIPS, never computes them"
+    assert frozenset(data["colours"]["_THIRDS"]) == colours._THIRDS and data["colours"]["_DEGREES"] == colours._DEGREES
+    assert re.compile(data["colours"]["_DOMINANT"]) == colours._DOMINANT
+    assert frozenset(data["colours"]["_MAJOR_THIRD"]) == colours._MAJOR_THIRD
+    assert frozenset(data["colours"]["_POSITIONAL"]) == colours._POSITIONAL
+    assert frozenset(data["colours"]["_STRICT_KINDS"]) == colours._STRICT_KINDS
+    assert frozenset(tuple(t) for t in data["colours"]["_MINOR_OWN"]) == colours._MINOR_OWN
+    assert all(r.isascii() for r in data["colours"]["_MODE_WORDS"]), "Colours.kt compares a mode word as Python does"
 
 
 # --- the inputs ----------------------------------------------------------------------------------------------------

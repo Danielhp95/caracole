@@ -927,5 +927,463 @@
    "AABA",
    "ABAC"
   ]
+ },
+ "colours": {
+  "COLOURS": [
+   [
+    "flat-seven",
+    "chord",
+    [
+     "♭VII"
+    ],
+    "major",
+    "key",
+    "Mixolydian ♭VII",
+    "often heard as bluesy, open, rock instead of a pull home",
+    "Open Music Theory (OMT) §7.12; Biamonte 2010"
+   ],
+   [
+    "double-plagal",
+    "run",
+    [
+     "♭VII IV I"
+    ],
+    "major",
+    null,
+    "Double plagal",
+    "often heard as anthemic arrival without a dominant",
+    "OMT §7.12–13; Biamonte 2010"
+   ],
+   [
+    "extended-plagal",
+    "run",
+    [
+     "♭VI ♭III ♭VII IV I"
+    ],
+    "major",
+    null,
+    "Chain of fourths (\"Hey Joe\")",
+    "often heard as a long rolling approach home",
+    "OMT §7.13"
+   ],
+   [
+    "aeolian-shuttle",
+    "loop",
+    [
+     "i ♭VII",
+     "i ♭VII ♭VI ♭VII"
+    ],
+    "minor",
+    null,
+    "Aeolian shuttle",
+    "often heard as brooding, no tension and release",
+    "OMT §7.12"
+   ],
+   [
+    "aeolian-cadence",
+    "run",
+    [
+     "♭VI ♭VII I"
+    ],
+    "any",
+    "key",
+    "Aeolian cadence",
+    "often heard as heroic, triumphant",
+    "OMT §7.12"
+   ],
+   [
+    "dorian-shuttle",
+    "loop",
+    [
+     "i IV"
+    ],
+    "minor",
+    "key",
+    "Dorian shuttle",
+    "often heard as cool, funky minor, not sad",
+    "OMT §7.12"
+   ],
+   [
+    "lydian-shuttle",
+    "loop",
+    [
+     "I II"
+    ],
+    "major",
+    "key",
+    "Lydian shuttle",
+    "often heard as floating, dreamy",
+    "OMT §7.12; Spicer 2017"
+   ],
+   [
+    "lament",
+    "bass",
+    [
+     "1 ♭7 ♭6 5"
+    ],
+    "any",
+    "bass",
+    "Lament",
+    "often heard as mournful descent",
+    "OMT §7.10"
+   ],
+   [
+    "andalusian",
+    "run",
+    [
+     "i ♭VII ♭VI V"
+    ],
+    "minor",
+    null,
+    "Andalusian",
+    "often heard as Spanish, dramatic",
+    "Manuel 2002, JAMS 55(2)"
+   ],
+   [
+    "minor-iv",
+    "chord",
+    [
+     "iv"
+    ],
+    "major",
+    "key",
+    "Minor iv",
+    "often heard as bittersweet sigh",
+    "OMT; Moore 1992"
+   ],
+   [
+    "borrowed",
+    "chord",
+    [
+     "♭III",
+     "♭VI",
+     "♭VII",
+     "iv",
+     "ii°",
+     "v"
+    ],
+    "ionian",
+    "key",
+    "Borrowed chord (general)",
+    "often heard as darker shading in a happy key",
+    "Moore 1992; Everett 2004"
+   ],
+   [
+    "picardy",
+    "ending",
+    [
+     "i I"
+    ],
+    "minor",
+    "key",
+    "Picardy third",
+    "often heard as sudden brightening",
+    "Maimon et al. 2021 (preprint)"
+   ],
+   [
+    "doo-wop",
+    "loop",
+    [
+     "I vi IV V"
+    ],
+    "major",
+    null,
+    "Doo-wop",
+    "often heard as 1950s sweetness",
+    "OMT §7.9"
+   ],
+   [
+    "axis",
+    "loop",
+    [
+     "I V vi IV",
+     "i ♭VI ♭III ♭VII"
+    ],
+    "any",
+    null,
+    "Axis",
+    "often heard as hovers between major and relative minor",
+    "Richards 2017, MTO 23(3)"
+   ],
+   [
+    "hopscotch",
+    "loop",
+    [
+     "IV V vi I"
+    ],
+    "major",
+    null,
+    "Hopscotch",
+    "often heard as lifting, post-2010 pop",
+    "OMT §7.9"
+   ],
+   [
+    "royal-road",
+    "run",
+    [
+     "IV V iii vi"
+    ],
+    "major",
+    null,
+    "Royal Road (王道進行)",
+    "often heard as yearning, bittersweet (J-pop)",
+    "Ramage 2023, MTS 45(2)"
+   ],
+   [
+    "circle",
+    "falls",
+    [
+     "? ? ? ?"
+    ],
+    "any",
+    null,
+    "Circle of fifths",
+    "often heard as rolling, inevitable",
+    "OMT §7.10"
+   ],
+   [
+    "chromatic-mediant",
+    "pair",
+    [
+     "M M"
+    ],
+    "any",
+    "key",
+    "Chromatic mediant",
+    "often heard as cinematic lift",
+    "Capuzzo 2004; Li 2026 (MTO 32.1)"
+   ],
+   [
+    "neo-riemannian",
+    "pair",
+    [
+     "P",
+     "L",
+     "R"
+    ],
+    "any",
+    "key",
+    "Neo-Riemannian P/L/R, hexatonic",
+    "often heard as eerie glide",
+    "Capuzzo 2004"
+   ],
+   [
+    "secondary-dominant",
+    "chord",
+    [
+     "V/*"
+    ],
+    "any",
+    "key",
+    "Secondary dominant",
+    "often heard as extra push",
+    "standard theory"
+   ],
+   [
+    "tritone-sub",
+    "pair",
+    [
+     "♭II7 I",
+     "♭II7 i"
+    ],
+    "any",
+    "key",
+    "Tritone substitution",
+    "often heard as slinky jazz slide",
+    "Biamonte 2008, MTO 14(2)"
+   ],
+   [
+    "backdoor",
+    "run",
+    [
+     "iv ♭VII7 I"
+    ],
+    "major",
+    "key",
+    "Backdoor ii–V",
+    "often heard as warm, soft homecoming",
+    "Coker 1997 (not checked)"
+   ],
+   [
+    "ii-v-chain",
+    "falls",
+    [
+     "m M m M"
+    ],
+    "any",
+    null,
+    "ii–V chains",
+    "often heard as restless",
+    "Demsey 1991"
+   ],
+   [
+    "deceptive",
+    "pair",
+    [
+     "V vi",
+     "V ♭VI"
+    ],
+    "any",
+    "key",
+    "Deceptive cadence",
+    "often heard as surprise, poignancy",
+    "OMT §7.9"
+   ],
+   [
+    "retrogression",
+    "count",
+    [
+     "V IV",
+     "IV I",
+     "V I"
+    ],
+    "any",
+    "key",
+    "Rock retrogression",
+    "often heard as laid back, rock rather than classical",
+    "de Clercq & Temperley 2011"
+   ],
+   [
+    "colour-chords",
+    "quality",
+    [
+     "sus2",
+     "sus4",
+     "add9",
+     "maj7",
+     "maj9",
+     "9",
+     "11",
+     "13"
+    ],
+    "any",
+    "extension",
+    "Colour chords",
+    "often heard as sus open; maj7 tender; m9 mellow",
+    "Lahdelma & Eerola 2016 (measured)"
+   ],
+   [
+    "pedal",
+    "bass",
+    [
+     "x x x"
+    ],
+    "any",
+    "bass",
+    "Pedal point",
+    "often heard as hypnotic, building",
+    "Capuzzo 2004"
+   ],
+   [
+    "blues",
+    "blues",
+    [
+     "I7",
+     "IV7",
+     "V7"
+    ],
+    "major",
+    null,
+    "Blues",
+    "often heard as I7 and IV7 home",
+    "Open Music Theory 6.8"
+   ]
+  ],
+  "JAZZ": [
+   "backdoor",
+   "blues",
+   "circle",
+   "ii-v-chain",
+   "tritone-sub"
+  ],
+  "_MAJOR_THIRD": [
+   "ionian",
+   "lydian",
+   "mixolydian"
+  ],
+  "_DOMINANT": "(?:7|9|11|13)",
+  "_THIRDS": [
+   3,
+   4,
+   8,
+   9
+  ],
+  "_DEGREES": {
+   "1": 0,
+   "♭2": 1,
+   "2": 2,
+   "♭3": 3,
+   "3": 4,
+   "4": 5,
+   "♯4": 6,
+   "♭5": 6,
+   "5": 7,
+   "♭6": 8,
+   "6": 9,
+   "♭7": 10,
+   "7": 11
+  },
+  "_MODE_WORDS": {
+   "major": "ionian",
+   "minor": "aeolian"
+  },
+  "_POSITIONAL": [
+   "falls",
+   "loop",
+   "pair",
+   "run"
+  ],
+  "_STRICT_KINDS": [
+   "chord",
+   "ending",
+   "pair"
+  ],
+  "_MINOR_OWN": [
+   [
+    7,
+    "M"
+   ],
+   [
+    11,
+    "m"
+   ]
+  ],
+  "CHIPS": [
+   "aeolian-shuttle",
+   "andalusian",
+   "axis",
+   "royal-road",
+   "circle",
+   "colour-chords"
+  ],
+  "shares": {
+   "measured": "2026-12-09",
+   "songs": 130,
+   "counts": {
+    "aeolian-cadence": 1,
+    "aeolian-shuttle": 8,
+    "andalusian": 4,
+    "axis": 7,
+    "borrowed": 4,
+    "chromatic-mediant": 3,
+    "circle": 6,
+    "colour-chords": 25,
+    "deceptive": 8,
+    "doo-wop": 1,
+    "flat-seven": 3,
+    "neo-riemannian": 4,
+    "retrogression": 3,
+    "royal-road": 3,
+    "secondary-dominant": 2
+   },
+   "struck": {
+    "flat-seven": "precision 0‰ (0/15 hits in 3 songs right, 2026-12-09): every hit is a key misread (the song in G read as D, in F minor or Ab read as Eb, B Aeolian read as A), its ♭VII a chord of the real key",
+    "borrowed": "precision 0‰ (0/20 hits in 3 songs right, 2026-12-09): every hit is a key misread (G read as D, F minor or Ab read as Eb, a capo-4 tab's A minor stated as B), nothing borrowed in the real key",
+    "chromatic-mediant": "precision 277‰ (5/18 right, 2026-12-09): most hits are the minor key's own dominant (♭III→V, ♭VII→V), a major V counted as outside the Aeolian scale",
+    "neo-riemannian": "precision 90‰ (1/11 right, 2026-12-09): diatonic steps (vi→IV, ♭VI→i) under a misread key, and vii°→V read as an L step",
+    "deceptive": "precision 350‰ (7/20 right, 2026-12-09): the V→vi seam of a loop whose home is vi (Am C G, the axis loop) and ♭VII→i under a misread key counted as cadences",
+    "retrogression": "precision 750‰ (3/4 right, 2026-12-09): ♭VII→♭VI under a misread key counted as V→IV; too few hits to trust"
+   }
+  }
  }
 }
