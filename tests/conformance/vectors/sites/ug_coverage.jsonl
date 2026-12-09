@@ -1,4 +1,4 @@
-{"corpus":"sites/ug_coverage","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sites/ug_coverage","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["¿Dónde estás, corazón?"],"case":"hand","fn":"caracole.coverage.normalize_line","out":"donde estas corazon"}
 {"args":["斑马，斑马，你不要睡着啦"],"case":"hand","fn":"caracole.coverage.normalize_line","out":"斑马 斑马 你不要睡着啦"}
 {"args":[""],"case":"hand","fn":"caracole.coverage.normalize_line","out":""}

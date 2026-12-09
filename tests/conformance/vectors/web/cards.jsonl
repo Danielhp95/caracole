@@ -1,4 +1,4 @@
-{"corpus":"web/cards","header":true,"made_by":"tests/test_conformance_library_page.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"web/cards","header":true,"made_by":"tests/test_conformance_library_page.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["The Beatles"],"fn":"caracole.library_page._sort_key","kw":{},"out":"beatles"}
 {"args":["beatles"],"fn":"caracole.library_page._letter","kw":{},"out":"B"}
 {"args":["The Beatles"],"fn":"caracole.library_page._initials","kw":{},"out":"tb"}

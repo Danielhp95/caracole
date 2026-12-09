@@ -278,7 +278,7 @@ nix flake check                    # when what the package is built from or nix/
     auto-chords' modules may import the extra's.
   - test_nix_package.py checks both.
 - The version is in pyproject.toml and src/caracole/__init__.py; the package check compares `caracole --version` with
-  pyproject's, and test_cli.py expects "caracole 1.0.3", the app's versionName too (test_version.py).
+  pyproject's, and test_cli.py expects "caracole 1.0.4", the app's versionName too (test_version.py).
 - A Nix file may set only `CARACOLE_*` variables the source reads (test_nix_package.py). A unit setting changes
   together with its expectation in nix/module-check.nix.
 - docs/deploy.md's Ubuntu part pins by hand what Nix pins:

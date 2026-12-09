@@ -1,4 +1,4 @@
-{"corpus":"search/query","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"search/query","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[""],"fixture":null,"fn":"caracole.search._forms","kw":{},"out":[]}
 {"args":[[]],"fixture":null,"fn":"caracole.search._patterns","kw":{},"out":[]}
 {"args":[[]],"fixture":null,"fn":"caracole.search._pinyin_runs","kw":{},"out":[]}

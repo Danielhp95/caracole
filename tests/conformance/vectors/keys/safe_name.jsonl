@@ -1,4 +1,4 @@
-{"corpus":"keys/safe_name","header":true,"made_by":"tests/test_conformance_keys.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"keys/safe_name","header":true,"made_by":"tests/test_conformance_keys.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["","Hello【繁體字幕】 (简体字幕)【中字】「字幕版」"],"fn":"test_conformance_keys.safe_of","out":{"safe_name":"_","song_folder":["_","Hello【繁體字幕】 (简体字幕)【中字】「字幕版」"]}}
 {"args":["\n","夜に駆ける — doce 2: Őȁƚ】诓"],"fn":"test_conformance_keys.safe_of","out":{"safe_name":"_","song_folder":["_","夜に駆ける — doce 2 - Őȁƚ】诓"]}}
 {"args":["\n\n","斑马 斑马 (Ban Ma Ban Ma)"],"fn":"test_conformance_keys.safe_of","out":{"safe_name":"_","song_folder":["_","斑马 斑马 (Ban Ma Ban Ma)"]}}
