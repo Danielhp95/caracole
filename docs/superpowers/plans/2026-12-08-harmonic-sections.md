@@ -877,6 +877,42 @@ def test_similar_songs_rank_by_shared_rare_steps(conn, cfg, tmp_path):
 
 - [ ] **Steps 1–5:** As in Task 10. Commit: `feat(android): the lean record and the cards' colours on the phone; the corpus regenerated`
 
+### Steering after Milestone 5 (2026-12-09)
+
+A plan check (Fable 5.2) after Milestone 5, and the session, decided the following.
+
+- **Task 16b** mended the rules; the dry run again moved three struck colours into the chip band (chromatic-mediant
+  23‰, deceptive 61‰, neo-riemannian 30‰). They stay struck: unstriking them needs a new precision check, by the owner
+  or a later session, never unattended. CHIPS is unchanged.
+- **Task 19b, before Milestone 5 merges**, folded into the bug hunt as its first step, test first, the phone following:
+  1. `library_progressions` (and `Progressions.library`) fills in an item's `steps` when a later section plays as its
+     whole loop a key first met inside a longer section.
+  2. `similar()` takes grams only from steps of at least two tokens: a one-chord section makes no song similar.
+  3. The `#like=` song and its similar set are worked out once per `state.like`, and the page's grams, weights and
+     likeness are dropped when a job's card data or a removal changes the songs.
+  4. A Colours box holding only the Similar songs button has the label "Similar".
+  5. An unstruck colour outside CHIPS that the dry run counted says it is too rare (or too common) on your songs, with
+     its count; "not checked on your songs" is for a colour never counted.
+  6. The struck reasons of chromatic-mediant, deceptive and neo-riemannian add that the rule was mended on 2026-12-09
+     and waits for a new check by hand.
+  7. flat-seven's sub-label ids are one tuple in colours.py, which `colours_of` and `caracole search --colour` both
+     read; a sub-label's heading names it ("♭VII, borrowed", "♭VII, Mixolydian").
+  8. The corpus generators pass an auto item's `auto`, and test_conformance_cards.py's fields include `colours`.
+  - Left as they are: the deceptive first-chord guard, `_MINOR_OWN`'s token match, and Cards.kt's fallback (the
+    ledger and android/AGENTS.md say it falls back whenever the phone's record holds no chip).
+- **The bug hunt** adds to the steering after Milestone 4:
+  - every record of the owner's cached library made on both sides alike, every card's chips within CHIPS, no steps of
+    an odd shape;
+  - app 1.0.3's MirrorPageData reading the new computer's page data (its top-level `colours` and `noChip`, items'
+    `steps`, cards' `colours`) drops what it doesn't know and refuses nothing;
+  - `big_library measure` on 2,000 songs with `#like=` open, against main;
+  - Similar songs judged by hand on ten real songs after fixes 1 and 2, its button hidden if they are poor;
+  - five real sheets' Harmony panes compared with main's.
+- **The merge**: feat/colours fast-forwarded to Task 16b's head and merged first, then feat/colour-filter; the merge
+  says only index.html's cards and tables change, so `PAGES_VERSION` stays.
+- **The release's "What's new"** names only what shipped: colour chips on a card, finding your songs by a colour,
+  Similar songs, keys read better. Nothing of auto sheets' sections or the catalogue's names.
+
 ---
 
 ## Milestone 6: The catalogue grows (branch `feat/catalogue-colours`; could be its own small plan)
