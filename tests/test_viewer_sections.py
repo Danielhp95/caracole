@@ -101,3 +101,25 @@ def test_a_loop_plays_as_often_as_its_sections_repeat_it_across_the_song():
 def test_a_number_is_ascii_digits_alone_another_scripts_digit_is_none_and_never_raises(label):
     assert section_number(label) is None
     fill_from([("Verse 1", True), (label, False)])
+
+
+LONG_MAX = 9223372036854775807  # Sections.kt reads a number past a Long as Long.MAX_VALUE
+
+
+@pytest.mark.parametrize("label, number", [
+    ("Verse " + "1" * 5000, LONG_MAX), ("Verse " + "0" * 4999 + "2", 2), ("Verse 12345678901234567890", LONG_MAX),
+    ("Verse 9223372036854775807", LONG_MAX), ("Verse 9223372036854775808", LONG_MAX),
+    ("Verse 9223372036854775806", LONG_MAX - 1), ("Verse 00000000000000000000007", 7)],
+    ids=["5000-ones", "5000-digits-zeros-then-2", "20-digits", "long-max", "long-max-plus-1", "long-max-less-1",
+         "zeros-then-7"])
+def test_a_number_past_a_long_is_the_phones_long_max_and_never_raises(label, number):
+    assert section_number(label) == number
+    fill_from([("Verse 1", True), (label, False)])
+
+
+@pytest.mark.parametrize("label, kind, number", [
+    ("Coro (2 veces)", "chorus", None), ("Chorus 2 times", "chorus", None), ("Coro 1 vez", "chorus", None),
+    ("CORO (3 VECES)", "chorus", None), ("Verse 2 (2 times)", "verse", 2), ("Chorus 2 timestamp", "chorus", 2),
+    ("Estribillo 2 veces 3", "chorus", 3)])
+def test_a_number_before_vez_veces_or_times_is_a_repeat(label, kind, number):
+    assert (section_kind(label), section_number(label)) == (kind, number)

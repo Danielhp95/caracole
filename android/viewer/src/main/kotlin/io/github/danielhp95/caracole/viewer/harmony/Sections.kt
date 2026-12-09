@@ -16,8 +16,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * folded with core's Normalize.fold and cut with ASCII tests alone, so no JDK or ICU text API reads it. Every answer
  * held by vectors/harmony/sections.jsonl (HarmonyReadReplay).
  *
- * Where Kotlin holds less than Python: a section's number past a Long reads as Long.MAX_VALUE (Python's whole number
- * has no end); a number of 1, none, or more than 1 is all [fillFrom] and [songForm] ask of it.
+ * A section's number past a Long reads as Long.MAX_VALUE, which sections.py's section_number gives too; a number of
+ * 1, none, or more than 1 is all [fillFrom] and [songForm] ask of it.
  */
 object Sections {
     private val json: JsonObject by lazy { ViewerData.table("harmony").getValue("sections").jsonObject }
@@ -32,6 +32,8 @@ object Sections {
     private val MODIFIERS: Set<String> by lazy { strings("_MODIFIERS").toSet() }
     private val PUNCTUATION: Set<Int> by lazy { strings("_PUNCTUATION").map { Py.codePoints(it)[0] }.toSet() }
     private val TIMES: Set<String> by lazy { strings("_TIMES").toSet() }
+    /** _REPEATS: a word after a number that makes it a repeat's ("Coro (2 veces)", "Chorus 2 times"). */
+    private val REPEATS: Set<String> by lazy { strings("_REPEATS").toSet() }
     private val LONGEST: Int by lazy { FOLDED.keys.maxOf { it.split(" ").size } }
     val TWELVE_BAR: String by lazy { json.getValue("TWELVE_BAR").jsonPrimitive.content }
     private val LEFT_OUT: Set<String> by lazy { strings("_LEFT_OUT").toSet() }
@@ -97,7 +99,7 @@ object Sections {
     }
 
     /** section_number: the section's number its label gives ("Verse 2", "2nd Verse"), never a repeat's ("Chorus
-     * x2") nor a digit of its kind's name ("Middle 8"); null for none. */
+     * x2", "Coro (2 veces)") nor a digit of its kind's name ("Middle 8"); null for none. */
     fun sectionNumber(label: String?): Long? {
         if (label == null) return null
         val folded = Normalize.fold(label)
@@ -114,6 +116,7 @@ object Sections {
             if (!digits(word) || (found != null && i >= found.start && i < found.end)) continue
             if (i > 0 && words[i - 1] in TIMES) continue
             if (i + 1 < words.size && words[i + 1] in TIMES && folded.startsWith(words[i + 1], ends[i])) continue
+            if (i + 1 < words.size && words[i + 1] in REPEATS) continue
             return word.toLongOrNull() ?: Long.MAX_VALUE
         }
         return null

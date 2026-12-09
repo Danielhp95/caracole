@@ -1418,7 +1418,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - A sheet's sections by their labels (harmony-read): `viewer.harmony.Sections`, viewer/sections.py function for
   function (`sectionKind`, `sectionNumber`, `fillFrom`, `songForm`, `plays`), a label folded with core's
   `Normalize.fold` and cut with ASCII tests alone, its tables harmony.json's `sections` (`_FOLDED`, the synonyms
-  folded and cut; a number past a Long reads as `Long.MAX_VALUE`); `Progressions.sheetProgressions` keeps a section's
+  folded and cut, `_TIMES` and `_REPEATS` the words that make a number a repeat's; a number past a Long reads as
+  `Long.MAX_VALUE`, as sections.py's does); `Progressions.sheetProgressions` keeps a section's
   `kind`, fills a chordless one by its label (`filled`) and keeps the sheet's `form`, as progressions.py does, and a
   record an older caracole wrote without them reads as before and gains them at its next `record`. Its answers are
   `vectors/harmony/sections.jsonl` (HarmonyReadReplay, SectionsTest).

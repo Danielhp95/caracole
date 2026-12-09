@@ -31,9 +31,10 @@ replay). Each record is one of:
 
 The labels: every heading of the corpus sheets, tests/test_viewer_sections.py's, each phrase of ``SYNONYMS`` as it is
 written, upper case, numbered, repeated and bracketed, and ``ODD_LABELS`` (the owner's library's unknown ones, other
-scripts, a character past the BMP, digits around a repeat's x). The fills: each corpus sheet's sections, the test
-file's, and ``SEEDED`` seeded runs of labels with chords or none; the forms: the test file's and seeded runs of
-letters, endings, an intro, a coda and other kinds, now and then a section named the 12-bar blues.
+scripts, a character past the BMP, digits around a repeat's x or before "vez", "veces" or "times", numbers past a
+Long). The fills: each corpus sheet's sections, the test file's, and ``SEEDED`` seeded runs of labels with chords or
+none; the forms: the test file's and seeded runs of letters, endings, an intro, a coda and other kinds, now and then
+a section named the 12-bar blues.
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_harmony_read.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -272,6 +273,9 @@ ODD_LABELS = (
     "Drop", "Tag", "Coda", "Ending", "Ending 3", "Middle Eight", "Post-Chorus", "postchorus", "Pre chorus", "ab",
     "A:", "(B)", "[C]", "D.", " A ", "Bb", "AB", "Final Final", "Verse 99999999999", "Verse 1x", "Outro\u00a02",
     "Verse\u30002", "Hook:", "Hooks", "Verses", "Verse ๒", "Coro ২", "Verse ١٢", "Verse ፩", "Chorus ᧚",
+    "Verse " + "1" * 5000, "Verse " + "0" * 4999 + "2", "Verse 12345678901234567890", "Verse 9223372036854775808",
+    "Coro (2 veces)", "Chorus 2 times", "Coro 1 vez", "CORO (3 VECES)", "Verse 2 (2 times)", "Chorus 2 timestamp",
+    "Estribillo 2 veces 3", "Verse2x2",
 )
 
 

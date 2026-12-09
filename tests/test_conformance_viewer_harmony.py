@@ -144,7 +144,7 @@ TABLES_PATTERNS = ("_NOTE", "_AFTER_NOTE")
 KEYREAD = ("MODE_ORDER", "BLUES_SHARE", "LIFT_STEPS", "LIFT_LEAST", "LIFT_DISTINCT", "OWN_SHARE", "FLAT_EDGE", "HELD", "EIGHTHS",
            "_MAJOR_THIRD")
 # viewer/sections.py's data, for viewer.harmony.Sections: its tables as arrays (a set's sorted), _FOLDED in its order.
-SECTIONS = ("KINDS", "LETTERS", "_FOLDED", "_MODIFIERS", "_PUNCTUATION", "_TIMES", "TWELVE_BAR", "_LEFT_OUT", "_FORMS")
+SECTIONS = ("KINDS", "LETTERS", "_FOLDED", "_MODIFIERS", "_PUNCTUATION", "_TIMES", "_REPEATS", "TWELVE_BAR", "_LEFT_OUT", "_FORMS")
 OTHER_TONICS = 1
 SHAPE_KEYS = 4
 OUTSIDE = 40

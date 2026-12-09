@@ -14,7 +14,9 @@ A label none of whose words is such a phrase is unknown (None), and is kept so b
 "ODYSSEUS" names a singer, not a kind.
 
 **The number** is the first run of ASCII digits outside that phrase ("Middle 8" has none), but for one
-after an ``x`` or ``×`` ("Chorus x2", "Chorus × 2": a repeat) or written just before one ("Chorus (2x)").
+after an ``x`` or ``×`` ("Chorus x2", "Chorus × 2": a repeat), written just before one ("Chorus (2x)") or
+before the word "vez", "veces" or "times" (``_REPEATS``: "Coro (2 veces)", "Chorus 2 times"). A number past a
+Long (more than 19 digits, leading zeros aside) is 9223372036854775807, as the phone reads it.
 An ordinal's letters are words of their own, so "2nd Verse" is verse 2.
 
 **Filled by label.** A section with no chords whose label names a kind plays the chords of the first earlier
@@ -24,6 +26,10 @@ section of that kind with chords and number 1 or none (``fill_from``): a chordle
 **The song's form** (``song_form``): "12-bar" where a section is the 12-bar blues whole; else "AABA" or "ABAC"
 where the sections are those letters, an intro, a coda and an ending left out but for an ending numbered 2 or
 more, which plays again the letter before its ending 1 (iReal Pro's first and second endings); else none.
+
+**Known gaps.** "Verse2x2" is a verse with no number: its 2 stands before an attached x, a repeat's. An iReal
+Pro chart that writes its A once inside a repeat with no endings gives no AABA: the letters are read as written,
+never as played.
 
 No Unicode class is asked of the platform: only ASCII's letters and digits and the characters named here,
 so that the phone's port (whose folding is core's ``Normalize.fold``) cuts every label as this does.
@@ -66,12 +72,15 @@ SYNONYMS: dict[str, str] = {
     "橋段": "bridge", "导歌": "pre-chorus",
 }
 
-# Between two words, besides ASCII's punctuation and spaces: brackets, dots, dashes and spaces that fold keeps.
 # Phrases that are a kind only alone: "final" names the outro, but in "Final Chorus" it says which chorus.
 MODIFIERS = ("final",)
 
+# Between two words, besides ASCII's punctuation and spaces: brackets, dots, dashes and spaces that fold keeps.
 _PUNCTUATION = frozenset("【】「」『』〔〕《》〈〉・、。–—‘’“”…·•\u00a0\u2009\u200b\u3000")
 _TIMES = ("x", "×")
+# A word after a number that makes it a repeat's, folded: "Coro (2 veces)", "Chorus 2 times".
+_REPEATS = ("vez", "veces", "times")
+_LONG_MAX = "9223372036854775807"  # Sections.kt's Long.MAX_VALUE, which a number past a Long reads as
 
 
 def _words(label: str) -> list[str]:
@@ -148,8 +157,19 @@ def section_number(label: str | None) -> int | None:
             continue
         if i + 1 < len(words) and words[i + 1] in _TIMES and folded.startswith(words[i + 1], ends[i]):
             continue
-        return int(word)
+        if i + 1 < len(words) and words[i + 1] in _REPEATS:
+            continue
+        return _number(word)
     return None
+
+
+def _number(digits: str) -> int:
+    """A run of ASCII digits as the phone reads it: past a Long, Long.MAX_VALUE; never int() of a long run, which
+    raises past 4300 digits."""
+    bare = digits.lstrip("0")
+    if len(bare) > len(_LONG_MAX) or (len(bare) == len(_LONG_MAX) and bare > _LONG_MAX):
+        return int(_LONG_MAX)
+    return int(bare or "0")
 
 
 def _kind_and_number(label: str | None) -> tuple[str | None, int | None]:

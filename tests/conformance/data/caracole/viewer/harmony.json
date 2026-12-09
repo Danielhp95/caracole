@@ -913,6 +913,11 @@
    "x",
    "×"
   ],
+  "_REPEATS": [
+   "vez",
+   "veces",
+   "times"
+  ],
   "TWELVE_BAR": "the 12-bar blues",
   "_LEFT_OUT": [
    "coda",
