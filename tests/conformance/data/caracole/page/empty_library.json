@@ -128,6 +128,122 @@
   "V ♭VI ♭III": "the puff progression",
   "iv ♭VII ♭III ♭VI": "the Montgomery-Ward bridge"
  },
+ "colours": {
+  "aeolian-shuttle": {
+   "name": "Aeolian shuttle",
+   "heard_as": "often heard as brooding, no tension and release"
+  },
+  "andalusian": {
+   "name": "Andalusian",
+   "heard_as": "often heard as Spanish, dramatic"
+  },
+  "axis": {
+   "name": "Axis",
+   "heard_as": "often heard as hovers between major and relative minor"
+  },
+  "royal-road": {
+   "name": "Royal Road (王道進行)",
+   "heard_as": "often heard as yearning, bittersweet (J-pop)"
+  },
+  "circle": {
+   "name": "Circle of fifths",
+   "heard_as": "often heard as rolling, inevitable"
+  },
+  "colour-chords": {
+   "name": "Colour chords",
+   "heard_as": "often heard as sus open; maj7 tender; m9 mellow"
+  }
+ },
+ "noChip": {
+  "flat-seven": {
+   "name": "Mixolydian ♭VII",
+   "why": "precision 0‰ (0/15 hits in 3 songs right, 2026-12-09): every hit is a key misread (the song in G read as D, in F minor or Ab read as Eb, B Aeolian read as A), its ♭VII a chord of the real key"
+  },
+  "double-plagal": {
+   "name": "Double plagal",
+   "why": "not checked on your songs"
+  },
+  "extended-plagal": {
+   "name": "Chain of fourths (\"Hey Joe\")",
+   "why": "not checked on your songs"
+  },
+  "aeolian-cadence": {
+   "name": "Aeolian cadence",
+   "why": "not checked on your songs"
+  },
+  "dorian-shuttle": {
+   "name": "Dorian shuttle",
+   "why": "not checked on your songs"
+  },
+  "lydian-shuttle": {
+   "name": "Lydian shuttle",
+   "why": "not checked on your songs"
+  },
+  "lament": {
+   "name": "Lament",
+   "why": "not checked on your songs"
+  },
+  "minor-iv": {
+   "name": "Minor iv",
+   "why": "not checked on your songs"
+  },
+  "borrowed": {
+   "name": "Borrowed chord (general)",
+   "why": "precision 0‰ (0/20 hits in 3 songs right, 2026-12-09): every hit is a key misread (G read as D, F minor or Ab read as Eb, a capo-4 tab's A minor stated as B), nothing borrowed in the real key"
+  },
+  "picardy": {
+   "name": "Picardy third",
+   "why": "not checked on your songs"
+  },
+  "doo-wop": {
+   "name": "Doo-wop",
+   "why": "not checked on your songs"
+  },
+  "hopscotch": {
+   "name": "Hopscotch",
+   "why": "not checked on your songs"
+  },
+  "chromatic-mediant": {
+   "name": "Chromatic mediant",
+   "why": "precision 277‰ (5/18 right, 2026-12-09): most hits are the minor key's own dominant (♭III→V, ♭VII→V), a major V counted as outside the Aeolian scale"
+  },
+  "neo-riemannian": {
+   "name": "Neo-Riemannian P/L/R, hexatonic",
+   "why": "precision 90‰ (1/11 right, 2026-12-09): diatonic steps (vi→IV, ♭VI→i) under a misread key, and vii°→V read as an L step"
+  },
+  "secondary-dominant": {
+   "name": "Secondary dominant",
+   "why": "not checked on your songs"
+  },
+  "tritone-sub": {
+   "name": "Tritone substitution",
+   "why": "not checked on your songs"
+  },
+  "backdoor": {
+   "name": "Backdoor ii–V",
+   "why": "not checked on your songs"
+  },
+  "ii-v-chain": {
+   "name": "ii–V chains",
+   "why": "not checked on your songs"
+  },
+  "deceptive": {
+   "name": "Deceptive cadence",
+   "why": "precision 350‰ (7/20 right, 2026-12-09): the V→vi seam of a loop whose home is vi (Am C G, the axis loop) and ♭VII→i under a misread key counted as cadences"
+  },
+  "retrogression": {
+   "name": "Rock retrogression",
+   "why": "precision 750‰ (3/4 right, 2026-12-09): ♭VII→♭VI under a misread key counted as V→IV; too few hits to trust"
+  },
+  "pedal": {
+   "name": "Pedal point",
+   "why": "not checked on your songs"
+  },
+  "blues": {
+   "name": "Blues",
+   "why": "not checked on your songs"
+  }
+ },
  "songbooks": {
   "books": [],
   "error": null,

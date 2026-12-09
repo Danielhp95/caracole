@@ -48,7 +48,8 @@ class ProgressionsTest {
             "section" to JsonPrimitive("Verse"), "numerals" to strings(listOf("vi", "IV", "I", "V")),
             "repeats" to JsonPrimitive(2), "name" to JsonPrimitive("the pop progression"),
             "ending" to JsonPrimitive("half"), "key" to JsonPrimitive(POP), "contains" to JsonArray(emptyList()),
-            "kind" to JsonPrimitive("verse"))), verse)
+            "kind" to JsonPrimitive("verse"), "steps" to JsonPrimitive("2m 8M 7M 7M"),
+            "tonic" to strings(listOf("I", "V", "vi", "IV")), "colours" to strings(listOf("axis")))), verse)
         assertEquals(JsonPrimitive(POP), chorus["key"])
         assertEquals(JsonPrimitive("I"), outro["key"])
         // its members in Python's order, as kv_set_json writes them
@@ -156,8 +157,43 @@ class ProgressionsTest {
         db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(CHO, null)!!))
         val plays = Progressions.library(db)
         assertEquals(setOf(3L), plays.keys)
-        assertEquals(JsonArray(listOf(JsonObject(mapOf("key" to JsonPrimitive(POP), "plays" to JsonPrimitive("vi–IV–I–V"))))),
+        assertEquals(JsonArray(listOf(JsonObject(mapOf("key" to JsonPrimitive(POP), "plays" to JsonPrimitive("vi–IV–I–V"),
+                                                        "steps" to JsonPrimitive("2m 8M 7M 7M"))))),
                      plays[3L])
+    }
+
+    @Test fun stepsNeedNoKeyAndAreTheSmallestTurnAsTextAndTheLoopIsTurnedToItsTonic() {
+        assertEquals("2m 8M 7M 7M", Progressions.sectionSteps(listOf("vi", "IV", "I", "V")))
+        assertEquals("2m 8M 7M 7M", Progressions.sectionSteps(listOf("I", "V", "vi", "IV")))
+        // text, not numbers: "10M 2M" before "2M 10M"
+        assertEquals("10M 2M", Progressions.sectionSteps(listOf("I", "♭VII")))
+        assertEquals("0M", Progressions.sectionSteps(listOf("I", "I")))
+        // a slash chord's root is the chord's, never the bass; a sus chord's third "?"; a held chord's its first written
+        assertEquals("5M 7M", Progressions.sectionSteps(listOf("I/3", "IV")))
+        assertEquals("5? 7M", Progressions.sectionSteps(listOf("I", "IVsus4", "IV")))
+        assertEquals("", Progressions.sectionSteps(listOf("I", "x")))
+        assertEquals("", Progressions.sectionSteps(emptyList()))
+        assertEquals(listOf("I", "V", "vi", "IV"), Progressions.sectionTonic(listOf("vi", "IV", "I", "V")))
+        assertNull(Progressions.sectionTonic(listOf("I", "V")))
+        assertNull(Progressions.sectionTonic(listOf("ii", "V")))
+    }
+
+    @Test fun anAutoSheetsRecordIsHeardAndGetsNoColourThatNeedsExtensions() {
+        val sheet = "{title: X}\n{key: C}\n{comment: Verse}\n[Cmaj7]a [Am9]b [Fmaj7]c [Gsus4]d [Cmaj7]a [Am9]b [Fmaj7]c [Gsus4]d\n"
+        val human = Progressions.sheetProgressions(sheet, null)!!
+        val auto = Progressions.sheetProgressions(sheet, null, auto = true)!!
+        assertNull(human["heard"])
+        assertEquals(JsonPrimitive(true), auto["heard"])
+        assertTrue("colour-chords" in human.getValue("sections").jsonArray[0].jsonObject.getValue("colours").jsonArray
+            .map { it.jsonPrimitive.content })
+        assertTrue(auto.getValue("sections").jsonArray[0].jsonObject["colours"]?.jsonArray.orEmpty()
+            .none { it.jsonPrimitive.content == "colour-chords" })
+    }
+
+    @Test fun aSongsColoursThatAreChipsAndItsSongsByColour() = db { db ->
+        db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(CHO, null)!!))
+        db.kvSet("${Progressions.KV}4", "{\"sections\": [{\"colours\": [\"flat-seven/borrowed\", \"neo-riemannian\"]}]}")
+        assertEquals(mapOf(3L to strings(listOf("axis"))), Progressions.colours(db))
     }
 
     @Test fun aRecordADeviceOrAnOlderCaracoleLeftOddIsReadAsNone() = db { db ->
@@ -185,6 +221,31 @@ class ProgressionsTest {
         db.kvSet("${Progressions.KV}4", PyJson.dumps(older))
         Progressions.record(db, 4, sheet, null)
         assertEquals(PyJson.dumps(now), db.kvGet("${Progressions.KV}4"))
+    }
+
+    @Test fun aRecordMilestone3sOr4sCodeWroteReadsAsANewOneAndGainsStepsColoursAndHeardAtTheNextRecord() = db { db ->
+        val now = Progressions.sheetProgressions(CHO, null, auto = true)!!
+        val lean = setOf("steps", "tonic", "colours")
+        val older = JsonObject(now.filterKeys { it != "heard" } + ("sections" to JsonArray((now["sections"] as JsonArray).map { s ->
+            JsonObject((s as JsonObject).filterKeys { it !in lean })
+        })))
+        db.kvSet("${Progressions.KV}4", PyJson.dumps(older))
+        val read = Progressions.library(db)
+        // an older record: its progressions as before, with no steps; no colours
+        assertEquals(setOf(JsonPrimitive("")), read.getValue(4L).map { it.jsonObject.getValue("steps") }.toSet())
+        assertEquals(emptyMap(), Progressions.colours(db))
+        // odd types in the new members, as a device might write them: read as none
+        val odd = PyJson.dumps(now).replace("\"steps\": \"2m 8M 7M 7M\"", "\"steps\": 7")
+            .replace("\"colours\": [\"axis\"]", "\"colours\": [\"axis\", 3]").replace("\"heard\": true", "\"heard\": \"x\"")
+        db.kvSet("${Progressions.KV}4", odd)
+        assertEquals(read, Progressions.library(db))
+        assertEquals(emptyMap(), Progressions.colours(db))
+        // the next record writes the new members over the older one
+        db.kvSet("${Progressions.KV}4", PyJson.dumps(older))
+        Progressions.record(db, 4, CHO, null, auto = true)
+        assertEquals(PyJson.dumps(now), db.kvGet("${Progressions.KV}4"))
+        assertEquals(mapOf(4L to strings(listOf("axis"))), Progressions.colours(db))
+        assertEquals("2m 8M 7M 7M", Progressions.library(db).getValue(4L)[0].jsonObject.getValue("steps").jsonPrimitive.content)
     }
 
     private companion object {

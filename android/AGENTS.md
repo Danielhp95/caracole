@@ -1444,6 +1444,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     text, written only when what json.loads reads there changed), `forget`, `library`, `read`, `songsWith` (the
     library's keys as they are: it re-keys none), `catalogue`, `label`, `keyWords`, which /api/search's `progression`
     reads (Found.kt).
+  - The lean record, to the byte: a section's `steps` (`sectionSteps`), `tonic` (`sectionTonic`) and `colours`
+    (`Colours.of`), and the record's `heard` for an auto sheet (`record(…, auto)`, SongPass's primary sheet when it is
+    the auto one); `library`'s items `{key, plays, steps}`; `colours` (library_colours: a card's chips, Cards.kt, the
+    computer's card's where the phone has no record) and `songsWithColour` (any colour recorded, its `uncertain`). A
+    record Milestone 3's or 4's code wrote, with none of them or odd types in them, reads as no steps and no colours
+    and gains them at the next `record`. The page's `colours` and `noChip` tables are the app's own
+    (data/caracole/page/empty_library.json, from colours_table and colours_not_chips: PhonePageData puts them after
+    `catalogue`, whatever the mirror's computer wrote), and MirrorPageData takes a file's card's `colours` as texts.
   - Their constants and patterns exported to data/caracole/viewer/version.json (`version` and `progressions`) by
     tests/test_conformance_viewer_version.py, which writes vectors/viewer/version.jsonl and progressions.jsonl
     (`VersionReplay`, the `version` area), a batch's answers by a 16-digit digest where the viewer area is short of

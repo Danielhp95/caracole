@@ -27,6 +27,7 @@ import java.time.temporal.ChronoUnit
  * song's card made by the phone as the computer makes it of the same library (internal/cards' [Cards]), in place of
  * the mirror's cards re-identified and the minimal ones; its Sites tab's data the phone's own ([SitesTab] over the
  * phone's records and its own cards, never the computer's mirrored numbers and cooldowns, with or without a mirror;
+ * its colours' tables the app's own, `colours` and `noChip`, as its cards' colours are its own records';
  * [youtubeProblem]: why YouTube is no route on this phone, Phone.youtubeProblem's reasons); its icons, its catalogue,
  * its fold table, its generated time and its songbooks still the mirror's ([MirrorPageData.mirrored]), and the
  * mirror's cards of songs the phone hasn't got (their negative ids) after the phone's. With no mirror, the page's data
@@ -61,7 +62,7 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
         val cfg = config(db)
         val out = LinkedHashMap<String, JsonElement>()
         for ((name, value) in base) {
-            if (name == VERSION) continue  // the computer's, which wrote the mirror's page
+            if (name == VERSION || name in COLOURS) continue  // the computer's, which wrote the mirror's page
             out[name] = when (name) {
                 "songs" -> JsonArray(mine + theirs)
                 // The phone's own, never the computer's mirrored numbers and cooldowns.
@@ -69,8 +70,10 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
                 else -> value
             }
             if (name == "generated") out[VERSION] = JsonPrimitive(caracole)
+            if (name == "catalogue") for (table in COLOURS) out[table] = MirrorPageData.own(table)
         }
         out.putIfAbsent(VERSION, JsonPrimitive(caracole))
+        for (table in COLOURS) out.putIfAbsent(table, MirrorPageData.own(table))
         if ("sites" !in out) out["sites"] = sites.data(db, cfg, mine, at, youtubeProblem(cfg))
         return JsonObject(out)
     }
@@ -146,6 +149,11 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
     companion object {
         private const val SONG = "song/"
         private const val VERSION = "caracole"
+
+        /** The page's colours: the chips' names and how each is often heard (`colours`), the others' names and why
+         * each is no chip (`noChip`): the app's own (its harmony.json's CHIPS, as progressions.colours_table writes
+         * them), never the mirror's, as its cards' colours are its own records' (an older computer's page has none). */
+        private val COLOURS = listOf("colours", "noChip")
 
         /** The app's version as its pages name it: its versionName without a debug build's suffix ("0.9.9-debug+abc1234"
          * is "0.9.9"). */

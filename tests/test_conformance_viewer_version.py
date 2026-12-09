@@ -57,14 +57,16 @@ text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its ke
 ``vectors/viewer/progressions.jsonl``, each record one of:
 
 - ``sheet_progressions_of(whole, more)``: each ``[cho, key, key source]``, or ``[cho, key, key source, provider]``
-  (the human sheet's provider, which the record keeps), → the kv text ``record`` writes
+  (the human sheet's provider, which the record keeps), or ``[cho, key, key source, provider, auto]`` (an auto sheet's,
+  ``auto`` true: its colours heard, the record's ``"heard"``), → the kv text ``record`` writes
   (``json.dumps(sheet_progressions(…), ensure_ascii=False)``), null for none: ``{"whole": […], "digests": […]}``, the
   tests' sheets whole, then the fixtures' and the edges' a digest each; ``sheet_progressions_digests(sheets,
   variants)``: those of each sheet in each ``[key, key source]``, a digest a sheet, for ``SHEETS`` drawn ones (the
   catalogue's progressions in sections, repeated, held, varied, with N.C., chord legends, repeat marks, a preamble, a
   tab).
 - ``library_of(records)``: kv rows (``[key, value]``, in order, into a fresh database) → ``library_progressions``,
-  ``[[song id, [{"key", "plays"}, …]], …]`` in the order SQLite reads kv.
+  ``[[song id, [{"key", "plays", "steps"}, …]], …]`` in the order SQLite reads kv; ``library_colours_of(records)``: the
+  same rows → ``library_colours``, ``[[song id, [base ids]], …]``.
 - ``catalogue_of()``: ``{"count", "sha256"}`` of ``catalogue()``'s ``[[key, name], …]``.
 - ``label_of(keys)``; ``key_words_of(keys)``: every mode's keys on four tonics.
 - ``read_progression_of(texts)``: each → ``[key, keys sorted, name, label]`` or null, whole;
@@ -72,7 +74,8 @@ text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its ke
   ♭, in a minor key's own way, with extensions; its name in any case, in part, misspelt).
 - ``songs_with_of(fixture, texts)``: a database of the fixture's songs and records (``helpers.corpus.replay_fixture``) →
   for each text, ``[[song key, sections, key], …]`` of ``songs_with(read_progression(text))``, ``[]`` for a text that
-  reads as none.
+  reads as none; ``songs_with_colour_of(fixture, colours)``: a database of the fixture's songs and records with colours
+  → for each colour id, ``[[song key, sections, key, uncertain], …]`` of ``songs_with_colour``.
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_viewer_version.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -750,6 +753,7 @@ WITH_BRIDGE = ("{title: X}\n" + _VERSE + "{comment: Bridge}\n[Eb]a [Cm]b [Ab]c [
                + _VERSE)
 TWELVE_BARS = "{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n"
 VAMP = "{title: X}\n[C]a [F]b [C]a [F]b [C]a [F]b\n"
+COLOUR_CHORDS = "{title: X}\n{key: C}\n{comment: Verse}\n[Cmaj7]a [Am9]b [Fmaj7]c [Gsus4]d [Cmaj7]a [Am9]b [Fmaj7]c [Gsus4]d\n"
 HAND_PROGRESSIONS = (
     (CHO, None, None), (CHO, "Am", None), (CHO.replace("{key: C}\n", ""), None, None),
     ("{title: X}\n[G]one [D]two\n[Em]three [C]four\n", "G", None),
@@ -773,13 +777,20 @@ HAND_PROGRESSIONS = (
      "{comment: B}\n[E7]a [A7]b [D7]c [G7]d\n{comment: A}\nwords alone\n", None, None, "ireal"),
     ("{title: X}\n{comment: A}\n[C]a [Am]b\n{comment: B}\n[F]a [G]b\n{comment: A}\n[C]a [Am]b\n"
      "{comment: C}\n[Dm]a [G]b\n", None, None, "ireal"),
+    # The lean record (Milestone 5): an auto sheet's, heard, with no colour that needs the chords' extensions; steps
+    # whose smallest rotation is text ("10M 2M" before "2M 10M"), a loop turned to its tonic, a held chord, sus.
+    (CHO, None, None, None, True), (CHO, "A", "audio", None, True),
+    (COLOUR_CHORDS, None, None), (COLOUR_CHORDS, None, None, None, True),
+    ("{title: X}\n{comment: A}\n[D]a [E]b [D]c [E]d\n{comment: B}\n[Csus4]a [C]b [G5]c [Bb]d [Csus4]a [C]b [G5]c [Bb]d\n",
+     "C", None),
 )
 SHEETS = 14
 VARIANTS = ([None, None], ["C", "tab"], ["Am", None])
 
 
-def progression_text(cho: Any, key: str | None, source: str | None, provider: str | None = None) -> str | None:
-    found = progressions.sheet_progressions(text_of(cho), key, source, provider)
+def progression_text(cho: Any, key: str | None, source: str | None, provider: str | None = None,
+                     auto: bool = False) -> str | None:
+    found = progressions.sheet_progressions(text_of(cho), key, source, provider, auto=auto)
     return None if found is None else json.dumps(found, ensure_ascii=False)
 
 
@@ -839,7 +850,20 @@ ODD_RECORDS = ([], "x", {"sections": "x"}, {"sections": [1, {"key": 2}, {"numera
                                                 "contains": [{"name": "the Creep progression", "key": "I III IV iv",
                                                               "numerals": ["I", "III", "IV", "iv"]}]}]},
                {"sections": [{"key": "I V VI IV", "numerals": ["I", "V", "VI", "IV"], "name": "the pop progression"}]},
-               {"sections": [{"key": "I V VI IV", "numerals": ["I", "V", "VI", "IV"], "name": 7}]})
+               {"sections": [{"key": "I V VI IV", "numerals": ["I", "V", "VI", "IV"], "name": 7}]},
+               # A record Milestone 3's or 4's code wrote (no steps or colours), and one of odd types in them.
+               {"key": "C major", "sections": [{"key": "I IV", "numerals": ["I", "IV"]}]},
+               {"key": "C major", "sections": [{"key": "I ii", "numerals": ["I", "ii"], "colours": 7, "steps": None},
+                                               {"key": "I iii", "numerals": ["I", "iii"], "colours": ["axis", 3],
+                                                "steps": 5},
+                                               {"key": "I vi", "numerals": ["I", "vi"], "colours": ["axis"],
+                                                "steps": "3m 9M"}, "x"]},
+               {"key": "A minor", "sections": [{"key": "i ♭VII", "numerals": ["i", "♭VII"],
+                                                "colours": ["flat-seven/borrowed", "royal-road", "andalusian"],
+                                                "steps": "10M 2m"},
+                                               {"key": "i iv", "numerals": ["i", "iv"],
+                                                "colours": ["circle", "axis", "flat-seven/mixolydian"]}]},
+               {"sections": {"colours": ["axis"]}})
 
 
 # A record of one section that plays I–V, for the ids a record is or isn't kept by.
@@ -861,6 +885,11 @@ def library_inputs() -> list[list[str]]:
 def library_answer(conn, rows: list[list[str]]) -> list:
     replay_fixture(conn, [{"kv": k, "value": v} for k, v in rows])
     return [[song_id, entries] for song_id, entries in progressions.library_progressions(conn).items()]
+
+
+def library_colours_answer(conn, rows: list[list[str]]) -> list:
+    replay_fixture(conn, [{"kv": k, "value": v} for k, v in rows])
+    return [[song_id, chips] for song_id, chips in progressions.library_colours(conn).items()]
 
 
 # tests/test_progressions.py's texts, and what read_progression reads at its edges.
@@ -963,6 +992,42 @@ def songs_fixture() -> list[dict]:
     return records
 
 
+# Records with colours, for songs_with_colour: a base id and its sub-labels, a song in doubt, odd types, no such song.
+COLOUR_RECORDS = {
+    1: {"key": "C major", "sections": [section("I V vi IV", ["I", "V", "vi", "IV"], section="Verse", colours=["axis"]),
+                                       section("I ♭VII", ["I", "♭VII"], section="Chorus",
+                                               colours=["flat-seven/borrowed", "axis"])]},
+    2: {"key": "A minor", "uncertain": True, "sections": [section("i ♭VII", ["i", "♭VII"], section=None,
+                                                                  colours=["flat-seven/mixolydian"])]},
+    3: {"key": "C major", "sections": [section("I V", ["I", "V"], section="A", colours=7),
+                                       section("I V", ["I", "V"], section="B", colours=["axis", 3])]},
+    4: {"key": "C major", "sections": "x"},
+    5: [],
+    6: {"key": 3, "uncertain": "yes", "sections": [{"section": 5, "colours": ["axis"]}, {"section": "", "colours": ["axis"]},
+                                                   {"section": [1, "a"], "colours": ["axis"]}, 7,
+                                                   {"section": "Verse", "colours": ["flat-seven"]},
+                                                   {"section": "Verse", "colours": ["axis"]}]},
+    7: {"key": "G major", "sections": [section("I IV", ["I", "IV"], section="Bridge", colours=["flat-sevenish"])]},
+}
+COLOURS_ASKED = ("axis", "flat-seven", "flat-seven/borrowed", "flat-seven/mixolydian", "flat", "andalusian",
+                 "flat-sevenish")
+
+
+def colours_fixture() -> list[dict]:
+    records = [r for r in songs_fixture() if "table" in r]
+    for song_id, record in COLOUR_RECORDS.items():
+        records.append({"kv": f"{progressions.KV}{song_id}", "value": json.dumps(record, ensure_ascii=False)})
+    records.append({"kv": f"{progressions.KV}999", "value": json.dumps({"key": "C major", "sections": [
+        {"key": "I V", "numerals": ["I", "V"], "colours": ["axis"]}]})})  # no such song: left out
+    return records
+
+
+def songs_with_colour_answer(conn, records: list[dict], colours: tuple[str, ...]) -> list:
+    replay_fixture(conn, records)
+    return [[[p.song.key, p.sections, p.key, p.uncertain] for p in progressions.songs_with_colour(conn, c)]
+            for c in colours]
+
+
 SONGS_TEXTS = ("vi IV I V", "I IV V", "ii V I", "pop progression", "i bVI bIII bVII", "the Creep progression",
                "andalusian", "hello", "I V vi IV")
 
@@ -995,6 +1060,8 @@ def progression_records(tmp_path) -> list[dict]:
                 "out": [digest([progression_text(cho, *v) for v in variants]) for cho in sheets]})
     rows = library_inputs()
     out.append({"fn": HELPER + "library_of", "args": [rows], "out": library_answer(fresh(tmp_path, "library"), rows)})
+    out.append({"fn": HELPER + "library_colours_of", "args": [rows],
+                "out": library_colours_answer(fresh(tmp_path, "colours"), rows)})
     pairs = [list(kv) for kv in progressions.catalogue().items()]
     out.append({"fn": HELPER + "catalogue_of", "args": [], "out": {"count": len(pairs), "sha256": sha256(pairs)}})
     keys = ["I V vi IV", "I", "", "I  V\tvi", " I ", "i ♭VI ♭III ♭VII", "I V"]
@@ -1011,6 +1078,9 @@ def progression_records(tmp_path) -> list[dict]:
     fixture = songs_fixture()
     out.append({"fn": HELPER + "songs_with_of", "args": [fixture, list(SONGS_TEXTS)],
                 "out": songs_with_answer(fresh(tmp_path, "songs"), fixture, SONGS_TEXTS)})
+    coloured = colours_fixture()
+    out.append({"fn": HELPER + "songs_with_colour_of", "args": [coloured, list(COLOURS_ASKED)],
+                "out": songs_with_colour_answer(fresh(tmp_path, "coloured"), coloured, COLOURS_ASKED)})
     return out
 
 
@@ -1030,3 +1100,10 @@ def test_every_branch_of_the_progressions_is_in_the_vectors(tmp_path):
     found = songs_with_answer(fresh(tmp_path, "songs"), songs_fixture(), SONGS_TEXTS)
     assert [identity_key("Zed", "Nothing"), ["5", "untitled section", "[1, 'a']", "Verse", "1.5"], ""] in found[0]
     assert [p[0] for p in found[-1] if "ngel" in p[0]] == [identity_key("Ángel", "Straße"), identity_key("ángel", "Strasse2")]
+    texts = [progression_text(*item) for item in HAND_PROGRESSIONS]
+    assert any('"heard": true' in t for t in texts if t) and any('"tonic": [' in t for t in texts if t)
+    assert any('"colours": [' in t for t in texts if t)
+    colours = dict(library_colours_answer(fresh(tmp_path, "colours"), library_inputs()))
+    assert {c for chips in colours.values() for c in chips} >= {"axis", "royal-road", "andalusian", "circle"}
+    coloured = songs_with_colour_answer(fresh(tmp_path, "coloured"), colours_fixture(), COLOURS_ASKED)
+    assert any(p[3] for p in coloured[2] + coloured[1]) and coloured[4] == [] and coloured[6] != []

@@ -95,10 +95,13 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         addPicks(songs, made)
         addSites(songs, made, origins, met, pages)
         val played = Progressions.library(db)
+        val coloured = Progressions.colours(db)  // its colours that are chips, from the same record
         val chinese = PhoneRender.chineseSongs(db)  // render.chinese_songs, the phone's records (kv render:<id>:phone)
         for ((song, card) in songs.zip(made)) {
             val computer = theirs[song.id]
             card["progressions"] = played[song.id] ?: computer?.get("progressions")?.takeIf { it is JsonArray }
+                ?: JsonArray(emptyList())
+            card["colours"] = coloured[song.id] ?: computer?.get("colours")?.takeIf { it is JsonArray }
                 ?: JsonArray(emptyList())
             val heard = computer?.get("autoAudio") as? JsonObject
             val anAuto = card["auto"] == JsonPrimitive(true) || card["autoSheet"].let { it != null && it !is JsonNull }
