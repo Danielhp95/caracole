@@ -143,7 +143,24 @@ class HarmonyTablesTest {
     @Test fun theMembersComeInPythonsOrder() {
         assertEquals(listOf("tones", "numerals", "families", "relations", "explains", "places", "altNumerals", "solo",
                             "altSolo", "keyScale", "pentatonic", "pentatonicName", "progressions", "tuning", "scaleWords",
-                            "scales"), tables(inC, c, inCPlaces).keys.toList())
+                            "scales", "colours"), tables(inC, c, inCPlaces).keys.toList())
+    }
+
+    // test_viewer_numerals.py's rock sheet: [C][Bb][F][C] four times, I ♭VII IV: the double plagal, and a Mixolydian
+    // ♭VII and a borrowed chord, which the precision check struck.
+    @Test fun eachSectionsColoursAreReadInEachModesKeyNoneStruckAndTheTablesNameThem() {
+        val places = (0 until 4).flatMap { listOf(0 to 0, 1 to 0, 2 to 0, 0 to 0) }
+        val data = tables(listOf("C", "Bb", "F"), c, places)
+        val row = data.mode("progressions").single().jsonArray
+        assertEquals(listOf("double-plagal"), row[9].jsonArray.map { it.jsonPrimitive.content })
+        assertTrue("flat-seven" in Colours.STRUCK && "borrowed" in Colours.STRUCK)
+        val double = Colours.COLOURS.single { it.id == "double-plagal" }
+        val named = data.getValue("colours").jsonObject
+        assertEquals(listOf("double-plagal"), named.keys.toList())
+        assertEquals(double.name, named.getValue("double-plagal").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals(double.heardAs, named.getValue("double-plagal").jsonObject.getValue("heard_as").jsonPrimitive.content)
+        assertEquals("double-plagal" in Colours.CHIPS,
+                     named.getValue("double-plagal").jsonObject.getValue("chip").jsonPrimitive.content == "true")
     }
 
     @Test fun eachSectionsProgressionWithItsChordsAndKey() {

@@ -17,8 +17,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * for viewer.js to look up. Its docstring is the tables' format: per mode, by reading (a chord read otherwise somewhere
  * gets one more, which `places` names for that place), `numerals`, `families`, `relations`, `explains` (a **text**,
  * written for every transposition: a string, a list of strings and pitch classes, or `{"by": [12 texts]}`),
- * `altNumerals`, `solo` and `altSolo`, `keyScale`, `pentatonic`, `pentatonicName` and `progressions`; and for every
- * mode alike `tones`, `tuning`, `scaleWords` and `scales`.
+ * `altNumerals`, `solo` and `altSolo`, `keyScale`, `pentatonic`, `pentatonicName` and `progressions` (each row's
+ * tenth the section's colours, [Colours.of] read in that mode's key, none struck); and for every mode alike `tones`,
+ * `tuning`, `scaleWords`, `scales` and `colours` (each colour a row names: its name, how it is often heard, a chip or
+ * not).
  *
  * Every object is built in Python's insertion order (a key set again keeps its place, as a dict's does), a chord's
  * reading the one most of its places have (Counter.most_common's first, ties to the first seen), so that
@@ -213,11 +215,24 @@ object HarmonyTables {
         out["tuning"] = ints(Voicings.TUNING.map { Math.floorMod(it, 12) })
         out["scaleWords"] = JsonArray(words.map(::JsonPrimitive))
         out["scales"] = JsonObject(scales)
+        val named = HashSet<String>()
+        for (rows in byMode.getValue("progressions").values) {
+            for (row in rows as JsonArray) for (c in (row as JsonArray)[9] as JsonArray) named.add((c as JsonPrimitive).content)
+        }
+        val colours = LinkedHashMap<String, JsonElement>()
+        for (r in Colours.COLOURS) {
+            if (r.id in named) {
+                colours[r.id] = JsonObject(linkedMapOf("name" to JsonPrimitive(r.name), "heard_as" to JsonPrimitive(r.heardAs),
+                                                       "chip" to JsonPrimitive(r.id in Colours.CHIPS)))
+            }
+        }
+        out["colours"] = JsonObject(colours)
         return JsonObject(out)
     }
 
-    /** _progressions: each section's `[section, numerals, repeats, name, ending, key, chords, variations, contains]`,
-     * its chords read as [tables] reads them. */
+    /** _progressions: each section's `[section, numerals, repeats, name, ending, key, chords, variations, contains,
+     * colours]`, its chords read as [tables] reads them, its colours as [Colours.of] reads the rows (no doubt, no auto
+     * sheet, no iReal Pro chart), base ids each once, none [Colours.STRUCK]. */
     private fun progressions(sections: List<Int>, played: List<Triple<Int, Int, Int>>, here: List<Chord?>,
                              after: Map<Int, Chord?>, key: Key): JsonArray {
         val chordsOf = LinkedHashMap<Int, MutableList<Chord?>>()
@@ -230,7 +245,8 @@ object HarmonyTables {
             chordsOf.getValue(n).add(here[i])
             textsOf.getValue(n).add(i to HarmonyChords.numeral(here[i]!!, key, after[k]).text)
         }
-        val found = ArrayList<JsonElement>()
+        val found = ArrayList<List<JsonElement>>()
+        val asRead = ArrayList<JsonElement>()
         for ((name, p) in HarmonyProgressions.progressions(sections.map { it.toString() to chordsOf.getValue(it) }, key)) {
             val n = name.toInt()
             val texts = textsOf.getValue(n)
@@ -240,14 +256,24 @@ object HarmonyTables {
             // The chords of the cycle where the section first plays it whole (after a pass that varies it, maybe).
             val at = (0..words.size - k).firstOrNull { j -> words.subList(j, j + k) == p.numerals }
             val indexes = at?.let { ints(held.subList(it, it + k).map { h -> h.first }) } ?: JsonNull
-            found.add(JsonArray(listOf(JsonPrimitive(n), JsonArray(p.numerals.map(::JsonPrimitive)), JsonPrimitive(p.repeats),
-                                       p.name.json(), p.ending.json(), JsonPrimitive(HarmonyProgressions.progressionKey(p.numerals)),
-                                       indexes, JsonPrimitive(p.variations),
-                                       JsonArray(p.contains.map { c ->
-                                           JsonArray(listOf(JsonPrimitive(c.name), JsonPrimitive(c.times), JsonPrimitive(c.key)))
-                                       }))))
+            val pkey = JsonPrimitive(HarmonyProgressions.progressionKey(p.numerals))
+            val numerals = JsonArray(p.numerals.map(::JsonPrimitive))
+            found.add(listOf(JsonPrimitive(n), numerals, JsonPrimitive(p.repeats), p.name.json(), p.ending.json(), pkey,
+                             indexes, JsonPrimitive(p.variations),
+                             JsonArray(p.contains.map { c ->
+                                 JsonArray(listOf(JsonPrimitive(c.name), JsonPrimitive(c.times), JsonPrimitive(c.key)))
+                             })))
+            asRead.add(JsonObject(linkedMapOf("numerals" to numerals, "repeats" to JsonPrimitive(p.repeats), "key" to pkey)))
         }
-        return JsonArray(found)
+        val read = Colours.of(JsonArray(asRead), key, uncertain = false, auto = false, ireal = false)
+        return JsonArray(found.mapIndexed { i, row ->
+            val shown = LinkedHashSet<String>()
+            for (c in read[i]) {
+                val base = c.substringBefore('/')
+                if (base !in Colours.STRUCK) shown.add(base)
+            }
+            JsonArray(row.plusElement(JsonArray(shown.map(::JsonPrimitive))))  // one member: a JsonArray is a List
+        })
     }
 
     /** Counter.most_common(1)[0][0]: the line counted most, the first seen of those tied (heapq.nlargest's max). */

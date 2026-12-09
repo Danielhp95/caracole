@@ -3,7 +3,8 @@
 
 Under the key the numerals are read in, it heads with the key's neck (its scale, or its pentatonic box), which the
 Guitar tab then leaves out, then the tempo and each section's progression: its numerals, one cycle, the times it is
-played (and how many of those vary it), its name, the named progressions it plays within it and how it ends. A tap goes
+played (and how many of those vary it), its name, the named progressions it plays within it and how it ends, and its
+harmonic colours, each with what it is often heard as and, for a chip of the library page, its songs. A tap goes
 to its section; ▶ plays it with strum.js's synthesis. Leaving the tab (another tab, ✕, Escape, Hide, the window narrowed
 past the rail) stops it, as closing the Harmony panel did; the settings have no Harmony row. The tests drive the page in
 Chromium on real time (helpers/browser.py's ``Browser``); test_viewer_sound.py records what it plays."""
@@ -59,7 +60,9 @@ HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!
       about: li.querySelector('.prog-about').textContent,
       play: !li.querySelector('.prog-play').hidden,
       songs: li.querySelector('.prog-songs').getAttribute('href'),
-      named: [...li.querySelectorAll('.prog-named')].map((a) => [a.textContent, a.getAttribute('href')])})),
+      named: [...li.querySelectorAll('.prog-named')].map((a) => [a.textContent, a.getAttribute('href')]),
+      colours: [...li.querySelectorAll('.prog-colour')].map((c) => c.textContent),
+      colourSongs: [...li.querySelectorAll('.prog-col')].map((a) => [a.textContent, a.getAttribute('href')])})),
     none: !document.getElementById('progs-none').hidden,
     focus: document.activeElement ? document.activeElement.id : '', panel: !document.getElementById('panel').hidden,
     inside: rail.scrollWidth <= rail.clientWidth, page: document.documentElement.scrollWidth}; })()"""
@@ -197,11 +200,15 @@ def test_on_a_phone_the_harmony_tab_lists_each_sections_progression(tmp_path):
     verse, chorus, bridge = seen["rows"]  # the riff has no chord to read
     assert verse == {"section": "Verse", "numerals": ["I", "V", "vi", "IV"], "repeats": "×4",
                      "about": "the pop progression", "play": True,  # strum.js plays it
-                     "songs": "../../index.html#prog=I%20V%20vi%20IV", "named": []}
+                     "songs": "../../index.html#prog=I%20V%20vi%20IV", "named": [],
+                     # its colour, what it is often heard as, and the songs with it (a chip on the library page)
+                     "colours": ["Axis · often heard as hovers between major and relative minor"],
+                     "colourSongs": [["Songs with Axis", "../../index.html#colour=axis"]]}
     assert chorus["numerals"] == ["IV", "V", "I", "vi", "IV", "V", "I"] and chorus["repeats"] == ""
     # Its C Am F G, I–vi–IV–V, is the '50s progression from its own first chord, inside the longer chorus.
     assert chorus["about"] == "contains the '50s progression · ends on an authentic cadence (V–I)"
     assert chorus["named"] == [["Songs with the '50s progression", "../../index.html#prog=I%20vi%20IV%20V"]]
+    assert chorus["colours"] == chorus["colourSongs"] == []  # played once: no colour (colours.colours_of)
     assert verse["named"] == []  # the verse is the pop progression whole: its own link says so
     assert bridge["section"] == "Bridge" and bridge["numerals"][0] == "vi"
     assert seen["tempo"] and seen["bpm"] == "80" and not seen["none"]
@@ -291,6 +298,8 @@ def test_the_tab_names_a_progression_a_section_plays_within_it_and_a_cycle_that_
     assert verse["named"] == [["Songs with the pop progression", "../../index.html#prog=I%20V%20vi%20IV"]]
     assert chorus["numerals"] == ["i", "♭VII", "♭VI", "V7"] and chorus["repeats"] == "×4, 1 variation"
     assert chorus["about"] == "the Andalusian cadence · ends on a half cadence (on V)" and chorus["named"] == []
+    assert chorus["colours"] == ["Andalusian · often heard as Spanish, dramatic"]
+    assert chorus["colourSongs"] == [["Songs with Andalusian", "../../index.html#colour=andalusian"]]
     assert heads == ["Verse · contains the pop progression ×2", "Chorus · the Andalusian cadence"]
 
 

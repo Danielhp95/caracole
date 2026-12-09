@@ -2795,11 +2795,13 @@
   // The overlay's third tab (the rail from 1200 px, the phone's sheet narrower), on a sheet with a key (hasHarmony):
   // the key the numerals are read in, its neck, and each section's progression (page.py's ``progressions``): its
   // numerals, one cycle, the times it is played (and how many of those vary it), its name, the named progressions it
-  // plays within it, and how it ends. Tap one to go to its section; ▶ plays it with strum.js's synthesis
+  // plays within it, and how it ends; then its harmonic colours, each its name and what it is often heard as (the
+  // row's tenth, the data's ``colours``: harmony_tables.py). Tap one to go to its section; ▶ plays it with strum.js's synthesis
   // (window.caracoleSound, when the page has it), a chord a bar at the tempo set (− and + change it as it plays),
   // each chord as the page shows it, its shape and the capo, and marks the one playing; ■ stops it, and leaving the
   // tab every sound (another tab, the sheet closed, the rail hidden or gone). Songs with this progression is the
-  // library's page, with it filtered (#prog=), and so is Songs with each one it contains.
+  // library's page, with it filtered (#prog=), and so is Songs with each one it contains, and with each colour the
+  // library offers as a chip (#colour=).
   const ENDINGS = { authentic: "an authentic cadence (V–I)", plagal: "a plagal cadence (IV–I)",
     half: "a half cadence (on V)", deceptive: "a deceptive cadence (V–vi)" };
   const counted = (n, word) => n + " " + word + (n === 1 ? "" : "s");
@@ -2812,6 +2814,12 @@
     if (!names.length) return "";
     const last = names.pop();
     return "contains " + (names.length ? names.join(", ") + " and " + last : last);
+  };
+  // A colour the data names: its name, what it is often heard as, and whether the library offers it as a chip.
+  const colourOf = (id) => {
+    const table = data.colours && typeof data.colours === "object" ? data.colours : {};
+    const c = typeof id === "string" && own.call(table, id) ? table[id] : null;
+    return c && typeof c === "object" && typeof c.name === "string" ? c : null;
   };
   const sectionEls = () => Array.from(sheetEl.querySelectorAll(":scope > section.sec"));
   const sectionName = (n) => {
@@ -2917,8 +2925,8 @@
   const tempoWords = () => (sheetTempo !== null && state.bpm === sheetTempo ? "bpm · the song's · 1 chord a bar"
     : "bpm · 1 chord a bar");
   // Drawn into the overlay's pane (overlay.js) each time it draws the tab, every control with the data-f the focus
-  // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n and prog-named:n:j (its
-  // j-th Songs with …); the neck's switch keeps keyNeck's. The key's neck where the sheet's instrument's pane has none (below).
+  // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n, prog-named:n:j (its
+  // j-th Songs with …) and prog-col:n:j (Songs with its j-th colour that is a chip); the neck's switch keeps keyNeck's. The key's neck where the sheet's instrument's pane has none (below).
   const harmonyPane = (pane) => {
     // Transposed, or another capo, mode, swap, shape or instrument: what it plays is no longer the page's chords.
     if (playing && playing.sounds !== soundsNow()) stopPlaying();
@@ -2992,6 +3000,17 @@
       play.dataset.f = "prog-play:" + n;
       play.hidden = !synth || !Array.isArray(chords);
       play.addEventListener("click", () => playSection(n, repeats, chords || []));
+      // Its colours: "Axis · often heard as hovers between major and relative minor", a line each.
+      const colours = (Array.isArray(row[9]) ? row[9] : []).filter((id) => colourOf(id));
+      if (colours.length) {
+        const heard = make(li, "ul", "prog-colours");
+        for (const id of colours) {
+          const c = colourOf(id);
+          const line = make(heard, "li", "prog-colour");
+          make(line, "span", "pc-name", c.name);
+          if (typeof c.heard_as === "string" && c.heard_as) line.appendChild(document.createTextNode(" · " + c.heard_as));
+        }
+      }
       const songs = make(li, "a", "link prog-songs", "Songs with this progression");
       songs.href = String(data.library || "") + "#prog=" + encodeURIComponent(pkey);
       songs.dataset.f = "prog-songs:" + n;
@@ -2999,6 +3018,11 @@
         const link = make(li, "a", "link prog-named", "Songs with " + cname);
         link.href = String(data.library || "") + "#prog=" + encodeURIComponent(ckey);
         link.dataset.f = "prog-named:" + n + ":" + j;
+      });
+      colours.filter((id) => colourOf(id).chip === true).forEach((id, j) => {
+        const link = make(li, "a", "link prog-col", "Songs with " + colourOf(id).name);
+        link.href = String(data.library || "") + "#colour=" + encodeURIComponent(id);
+        link.dataset.f = "prog-col:" + n + ":" + j;
       });
     }
     drawPlaying();

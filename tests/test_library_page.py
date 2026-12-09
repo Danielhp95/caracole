@@ -1891,8 +1891,10 @@ def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_c
     progression_library(conn, cfg)  # the pop sheet plays the axis loop twice, and the minor one once
     path = write_library_page(cfg.library_dir, page(conn, cfg))
     names = {r.id: r.name for r in COLOURS}
+    heard = {r.id: r.heard_as for r in COLOURS}
     dom = dump_dom(path, tmp_path, "#colour=axis")
-    assert titles_in(listing(dom)) == ["Synthetic Song"] and prog_line(dom) == f"Songs with {names['axis']} · Show all"
+    assert titles_in(listing(dom)) == ["Synthetic Song"]
+    assert prog_line(dom) == f"Songs with {names['axis']} · {heard['axis']} · Show all"  # a chip: what it's heard as
     # The search goes with it.
     dom = dump_dom(path, tmp_path, "#q=minor&colour=axis")
     assert titles_in(listing(dom)) == []
@@ -1904,7 +1906,7 @@ def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_c
         assert titles_in(listing(dom)) == [], typed
         said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
         assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
-        assert prog_line(dom) == f"Songs with {names['flat-seven']} · Show all"
+        assert prog_line(dom) == f"Songs with {names['flat-seven']} · Show all"  # no chip: the list says why
     # With a filter on, no query: still why the colour is no chip, never the filters' words.
     dom = dump_dom(path, tmp_path, "#show=wanted&colour=flat-seven")
     said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))

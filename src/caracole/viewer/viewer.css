@@ -367,8 +367,9 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .tip-hear { border-color: var(--accent); color: var(--accent); }
 .tip-hear svg { fill: currentColor; stroke: none; }
 /* The Harmony tab (viewer.js), the overlay's third: the key the numerals are read in, the key's neck, the tempo, and
-   each section's progression, a button to its section, ▶ beside it, and its songs, and those of each named progression
-   it contains; the numeral playing marked. A section's heading names its progression. Its sizes are --nk times the
+   each section's progression, a button to its section, ▶ beside it, its colours and what each is often heard as, and
+   its songs, and those of each named progression it contains and of each colour that is a chip; the numeral playing
+   marked. A section's heading names its progression. Its sizes are --nk times the
    page's, as the rest of the rail's are (1 in the phone's sheet): its text in em, its targets and room in
    calc(… * var(--nk)), the shared controls' (.hint, .lab, .row, .stepper, .round, .link) scoped to the pane. */
 .progs { margin: 0; padding: 0; list-style: none; }
@@ -385,7 +386,12 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .prog-var { white-space: nowrap; }
 .prog-about { color: var(--muted); font-size: .82em; }
 .prog-about:empty { display: none; }
+.prog-colours { grid-column: 1 / -1; margin: 0 0 calc(4px * var(--nk)); padding: 0; list-style: none;
+  color: var(--muted); font-size: .82em; }
+.prog-colour + .prog-colour { margin-top: calc(2px * var(--nk)); }
+.pc-name { color: var(--text); font-weight: 600; }
 .prog-songs, .prog-named { grid-column: 1 / -1; justify-self: start; }
+.prog-col { grid-column: 1 / -1; justify-self: start; }
 .prog > .link { font-size: .85em; }  /* over .link's font: inherit: a line under the numerals, smaller than they are */
 .hint-inline { color: var(--muted); font-size: .82em; }
 #harmony-key { margin: calc(10px * var(--nk)) 0 0; }

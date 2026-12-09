@@ -252,8 +252,9 @@ It is rows.js's, shared by both pages:
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
 - **A progression, a colour or a likeness** keeps the list to the songs that have it, one of the three at a time
   (library.js `state.prog`, `state.colour`, `state.like`, `lensFits`, `setLens`; `#prog=`, `#colour=`, `#like=`), the
-  line over the list (`#prog`, `drawProg`) saying which, with Show all; the search and the Filter's filters go with it
-  (`kept`, `noneOfYours`):
+  line over the list (`#prog`, `drawProg`) saying which, and for a chip what it is often heard as ("Songs with Axis ·
+  often heard as … · Show all", the owner's ask of 2026-12-09), with Show all; the search and the Filter's filters go
+  with it (`kept`, `noneOfYours`):
   - a card's Colours (card.js `colours`, `.colours`, its chips `button.prog.colour`; the plan's Milestone 5): its
     `colours` that are chips (the page's `colours`, `progressions.colours_table`, from `colours.CHIPS` alone: a card
     whose colours are struck or unchecked shows none), each its name, "often heard as …" its tooltip, " · heard" on a

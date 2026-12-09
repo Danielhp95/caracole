@@ -58,6 +58,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
     progressions.py writes each section's colours into the record whatever `CHIPS` holds (`caracole search --colour`
     finds any; `SHARES`, the file as read, gives a struck colour's reason); the page's chips are `CHIPS` alone.
+    A sheet's Harmony tab says each section's colours too (harmony_tables.py: each mode's `progressions` row's
+    tenth, read in that mode's key with no doubt, auto sheet or iReal Pro chart, which the page can't know, none
+    struck; the data's `colours` their names and "often heard as"), the owner's ask of 2026-12-09.
     The phone's `viewer.harmony.Colours` ports `colours_of` whole and reads `CHIPS` and the shares (their `struck`)
     from harmony.json's `colours` (`vectors/harmony/colours.jsonl`): a new rule, table or dry run regenerates the
     corpus.
@@ -197,7 +200,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
     (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the sheet's instrument's pane where the necks are
     the instrument played's, `necksAt().played`, or that pane is an instrument's own drawing (the guitar's neck at its capo,
-    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`), each control with a `data-f` the
+    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: under each section's progression its
+    colours, `.prog-colours`, "Axis · often heard as …" a line each, and Songs with each one the library offers as a
+    chip, `.prog-col`, `#colour=`), each control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
     `calc(… * var(--nk))`); leaving it (`setShowing`, another pane; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while

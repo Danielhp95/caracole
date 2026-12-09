@@ -742,7 +742,8 @@ def test_a_colour_chip_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
     assert seen["hash"] == "#colour=axis"
     assert seen["focus"] is True, seen
     assert seen["shown"] == ["Heard Song", "Song A", "Song C"]
-    assert seen["line"] == "Songs with " + axis.name + " · Show all"
+    # The line over the list says what the colour is often heard as, as the chip's tooltip does.
+    assert seen["line"] == "Songs with " + axis.name + " · " + axis.heard_as + " · Show all"
     assert seen["after"]["n"] == 7 and "colour=" not in seen["after"]["hash"] and seen["after"]["hidden"] is True
 
 

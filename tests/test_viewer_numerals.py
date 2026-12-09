@@ -89,6 +89,29 @@ def test_every_mode_has_its_own_table_of_the_chords_mapped_there():
         assert [n[0] for n in data["numerals"][mode][:3]] == [harmony.numeral(c, key).text for c in mapped[:3]], mode
 
 
+def test_each_sections_colours_are_read_in_each_modes_key_none_struck_and_the_page_names_them():
+    # The Harmony tab's colours (harmony_tables' docstring): a section's, as colours_of reads the record's, but none the
+    # precision check struck; the data's colours name those alone, with what each is often heard as and whether the
+    # library page offers it as a chip.
+    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+
+    rules = {r.id: r for r in COLOURS}
+    rock = "{title: Rock}\n{artist: Synthetic}\n{key: C}\n" + "[C]a [Bb]b [F]c [C]d\n" * 4
+    data = data_of(build_viewer(rock))
+    [row] = data["progressions"]["ionian"]
+    # I ♭VII IV is the double plagal, and a Mixolydian ♭VII and a borrowed chord too, which the check struck.
+    assert row[1] == ["I", "♭VII", "IV"] and row[9] == ["double-plagal"]
+    assert {"flat-seven", "borrowed"} <= set(SHARES["struck"])
+    double = rules["double-plagal"]
+    assert data["colours"]["double-plagal"] == {"name": double.name, "heard_as": double.heard_as,
+                                                "chip": "double-plagal" in CHIPS}
+    assert set(data["colours"]) == {c for rows in data["progressions"].values() for r in rows for c in r[9]}
+    assert list(data["colours"]) == [r.id for r in COLOURS if r.id in data["colours"]]  # in COLOURS' order
+    # A loop played once is no colour, and a sheet with none names none.
+    once = data_of(build_viewer("{title: Once}\n{artist: Synthetic}\n{key: C}\n[C]a [Bb]b [F]c [C]d\n"))
+    assert once["progressions"]["ionian"][0][9] == [] and once["colours"] == {}
+
+
 def test_a_chord_read_two_ways_on_the_sheet_has_a_reading_for_each_place():
     # D goes to G (V/V), then to C (C Lydian's II): the second place has a reading of its own.
     data = data_of(build_viewer(IN_C))

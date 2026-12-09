@@ -2340,7 +2340,8 @@
   let setLens = () => {};
   // The line over the list while it shows a progression's songs alone: "Songs with I–V–vi–IV, the pop progression ·
   // Show all".
-  // So for a colour ("Songs with Axis"), and a song's likeness ("Songs like Hotel California").
+  // So for a colour, a chip's with what it is often heard as ("Songs with Axis · often heard as hovers between major
+  // and relative minor · Show all"), and a song's likeness ("Songs like Hotel California").
   const drawProg = () => {
     const lens = state.prog ? "prog " + state.prog : state.colour ? "colour " + state.colour
       : state.like ? "like " + state.like : "";
@@ -2353,7 +2354,8 @@
       colourName(state.colour) : "Songs like " + likeTitle();
     const only = state.prog ? progNumerals(state.prog) : state.colour ? colourName(state.colour)
       : "the songs like " + likeTitle();
-    progLine.append(said + " · ", button("Show all", "small", () => {
+    const heard = state.colour && chipOf(state.colour) ? String(chipOf(state.colour).heard_as || "") : "";
+    progLine.append(said + " · " + (heard ? heard + " · " : ""), button("Show all", "small", () => {
       lensOff();
       render();
       save();

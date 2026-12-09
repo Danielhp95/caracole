@@ -25,8 +25,14 @@ script's ``#sheet .c``):
   contains]`` (``harmony.progressions``; ``section`` counts the sheet's ``section.sec`` elements, ``key`` is
   ``harmony.progression_key``, ``chords`` the chord played for each numeral of one cycle, by index, where the
   section first plays it whole, or null where they can't be told, ``variations`` the passes that play the
-  cycle otherwise, and ``contains`` each progression of the catalogue played within the section, but its
-  ``name``, as ``[name, times, key]``, its key the one ``#prog=`` finds it by);
+  cycle otherwise, ``contains`` each progression of the catalogue played within the section, but its
+  ``name``, as ``[name, times, key]``, its key the one ``#prog=`` finds it by, and ``colours`` the section's
+  harmonic colours, base ids in ``colours.COLOURS``' order, read in this mode's key as the record reads a sheet's
+  (``colours.colours_of``) but for what only the record knows (a key in doubt, an auto sheet, an iReal Pro chart),
+  none the precision check struck (``colour_shares.json``'s ``struck``): the Harmony tab says what each is often
+  heard as);
+- ``colours``: each colour some mode's ``progressions`` name, by its base id in ``COLOURS``' order, as ``{"name",
+  "heard_as", "chip"}``, ``chip`` whether the library page offers it (``colours.CHIPS``: its Songs with … link);
 
 and, for every mode alike, ``tones``: each chord the page can name (base or alternative, on every
 transposition) by its name as viewer.js writes it (``nameOf``), as "C E G Bb|R 3 5 ♭7|0 4 7 10"
@@ -50,7 +56,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
 
-from caracole.viewer import harmony
+from caracole.viewer import colours, harmony
 from caracole.viewer.harmony import _goes_to
 from caracole.viewer.theory import MODES, Chord, Key, note_pc, spelling
 from caracole.viewer.voicings import TUNING
@@ -215,6 +221,9 @@ def tables(chords: Sequence[Chord | None], key: Key | None, places: Sequence[tup
     out["tuning"] = [note % 12 for note in TUNING]
     out["scaleWords"] = words
     out["scales"] = scales
+    named = {c for rows in out["progressions"].values() for row in rows for c in row[9]}
+    out["colours"] = {r.id: {"name": r.name, "heard_as": r.heard_as, "chip": r.id in colours.CHIPS}
+                      for r in colours.COLOURS if r.id in named}
     return out
 
 
@@ -238,4 +247,15 @@ def _progressions(sections: list[int], played: list[tuple[int, int, int]], here:
         indexes = None if at is None else [i for i, _ in held[at:at + k]]
         found.append([n, list(p.numerals), p.repeats, p.name, p.ending, harmony.progression_key(p.numerals),
                       indexes, p.variations, [[c.name, c.times, c.key] for c in p.contains]])
+    read = colours.colours_of([{"numerals": row[1], "repeats": row[2], "key": row[5]} for row in found], key,
+                              uncertain=False, auto=False, ireal=False)
+    struck = colours.SHARES.get("struck") if isinstance(colours.SHARES, dict) else None
+    struck = struck if isinstance(struck, dict) else {}
+    for row, ids in zip(found, read, strict=True):
+        shown: list[str] = []
+        for c in ids:
+            base = c.split("/")[0]
+            if base not in struck and base not in shown:
+                shown.append(base)
+        row.append(shown)
     return found
