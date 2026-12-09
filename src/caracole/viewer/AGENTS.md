@@ -36,6 +36,15 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
     a loop's repeats across the song; progressions.py writes them into the record. The phone's
     `viewer.harmony.Sections` ports it whole (harmony.json's `sections`, `vectors/harmony/sections.jsonl`).
+  - colours.py finds a section's harmonic colours (Milestone 4): `COLOURS` is the rules as data, one row each
+    (its kind, its patterns as numerals, its mode, what it needs, its name, `heard_as` and `source` copied from the
+    spec's colour table, test_viewer_colours.py checks they are there); `colours_of(sections, key, uncertain=,
+    auto=, ireal=, bass=)` reads the record's sections in the viewer's key (a section's `in` in its own), a colour
+    only where its loop is played twice across the song (`sections.plays` by the sections' `key`), the longest match
+    winning, key colours held back while `uncertain`, none of the bass or extensions on an auto sheet, `JAZZ` alone
+    on an iReal chart. The bass rules (lament, pedal) need `bass`, which no caller passes: they never fire. Every
+    rule has a positive test and a near miss a chord away; a record of odd types reads as no colours, never raising.
+    A new rule copies its source and how it is heard from the spec, never invents them.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

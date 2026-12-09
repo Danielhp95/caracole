@@ -244,6 +244,7 @@ BUILD_FILES = (
     HERE / "sung.py",  # the song's timed lyrics matched to the sheet's lines, the data's sung
     HERE / "keyread.py",  # the one key reader: tonic, mode, blues, lifts, a section's own key, the margin
     HERE / "sections.py",  # a section's label read as its kind and number
+    HERE / "colours.py",  # a section's harmonic colours: the progressions record keeps them
     # A harmonica tab's page, harmonica-N.html: the tab read, the harp it plays on, the page, its script and style
     *(HERE / name for name in ("harptab.py", "harpfit.py", "harptab_page.py", "harptab.js", "harptab.css")),
     HERE.parent / "inline.py",  # sha256_source, json_block
