@@ -40,6 +40,15 @@ class ColoursTest {
         assertEquals(listOf("double-plagal"), heard("I ♭VII IV I", uncertain = true))
     }
 
+    @Test fun theRulesThePrecisionCheckMended() {
+        assertTrue("borrowed" in heard("I ♭VII IV I"))
+        assertTrue("borrowed" !in heard("I ♭VII IV I", Key(0, "mixolydian")))
+        assertTrue("deceptive" in heard("ii IV V vi") && "deceptive" !in heard("vi I V"))
+        assertTrue("chromatic-mediant" !in heard("i ♭III V i", am) && "neo-riemannian" !in heard("i v V i", am))
+        assertTrue("neo-riemannian" !in heard("I ii° II I"))
+        assertEquals(listOf(listOf("axis")), Colours.of(JsonArray(listOf(loop("I V vi IV"))), c, false, false, false, null))
+    }
+
     @Test fun theChipsAreHarmonyJsons() {
         assertTrue(Colours.CHIPS.all { id -> Colours.COLOURS.any { it.id == id } })
         assertTrue(Colours.CHIPS.none { it in Colours.STRUCK })

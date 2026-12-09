@@ -69,6 +69,9 @@ object Colours {
     private val MODE_WORDS: Map<String, String> by lazy { json.getValue("_MODE_WORDS").jsonObject.mapValues { it.value.jsonPrimitive.content } }
     private val POSITIONAL: Set<String> by lazy { strings("_POSITIONAL").toSet() }
     private val STRICT_KINDS: Set<String> by lazy { strings("_STRICT_KINDS").toSet() }
+    private val MINOR_OWN: Set<Pair<Int, String>> by lazy {
+        json.getValue("_MINOR_OWN").jsonArray.map { it.jsonArray[0].jsonPrimitive.int to it.jsonArray[1].jsonPrimitive.content }.toSet()
+    }
 
     private val NO_TOKEN = HarmonyProgressions.NO_TOKEN
 
@@ -107,12 +110,16 @@ object Colours {
         if (want.secondary != null) return texts.any { secondary(it, want.secondary) }
         if (token == NO_TOKEN || !HarmonyProgressions.fits(token, want.token) ||
             (want.strict && token.second != want.token.second)) return false
-        if (want.sign && texts.none { t -> parts(t)?.let { "°" in it[2] || "ø" in it[2] } == true }) return false
+        if (want.sign && !signed(texts)) return false
         return !want.dominant || texts.any(::dominant)
     }
 
-    /** _in_key: a triad the key's own scale makes. */
+    /** _signed: a chord held written diminished or half-diminished (° or ø). */
+    private fun signed(texts: List<String>): Boolean = texts.any { t -> parts(t)?.let { "°" in it[2] || "ø" in it[2] } == true }
+
+    /** _in_key: a triad the key's own scale makes; in a minor key its V and vii° too. */
     private fun inKey(token: Pair<Int, String>, mode: String): Boolean {
+        if (mode !in MAJOR_THIRD && token in MINOR_OWN) return true
         val scale = Theory.SCALES.getValue(mode)
         if (token.first !in scale) return false
         val d = scale.indexOf(token.first)
@@ -147,11 +154,12 @@ object Colours {
         return Section(groups, merged.map { it.first }, merged.map { it.second }, cyclic, mode, bass)
     }
 
-    /** _runs: every run of [k] chords held whose j-th chord fits, as the set of its chords. */
-    private fun runs(sec: Section, k: Int, fits: (Int, Int) -> Boolean): List<Set<Int>> {
+    /** _runs: every run of [k] chords held whose j-th chord fits, as the set of its chords; one across the seam of a
+     * section played round only with [seam]. */
+    private fun runs(sec: Section, k: Int, seam: Boolean = true, fits: (Int, Int) -> Boolean): List<Set<Int>> {
         val m = sec.sequence()
         if (k < 1 || k > m) return emptyList()
-        val starts = if (sec.cyclic) 0 until m else 0 until m - k + 1
+        val starts = if (sec.cyclic && seam) 0 until m else 0 until m - k + 1
         val found = starts.filter { s -> (0 until k).all { j -> fits(j, (s + j) % m) } }
             .map { s -> (0 until k).map { j -> (s + j) % m }.toSet() }
         if (sec.cyclic || found.isEmpty()) return found
@@ -198,12 +206,15 @@ object Colours {
                 }
                 "P", "L", "R" -> found += runs(sec, 2) { j, i ->
                     val before = t[Math.floorMod(i - 1, m)]
-                    t[i] != NO_TOKEN && (j == 0 ||
+                    t[i] != NO_TOKEN && !signed(sec.groups[i]) && (j == 0 ||
                         (plr(before, t[i], alt) && !(inKey(t[i], sec.mode) && inKey(before, sec.mode))))
                 }
                 else -> {
                     val wants = alt.split(" ").map { want(it, strict(rule)) }
-                    found += runs(sec, wants.size) { j, i -> fit(sec.groups[i], t[i], wants[j]) }
+                    val cadence = rule.id == "deceptive"
+                    // a loop on its own last chord: no cadence there
+                    if (cadence && fit(sec.groups[0], t[0], wants[wants.size - 1])) continue
+                    found += runs(sec, wants.size, seam = !cadence) { j, i -> fit(sec.groups[i], t[i], wants[j]) }
                 }
             }
         }
@@ -266,16 +277,25 @@ object Colours {
         }
     }
 
-    /** _mode_of: the mode of a section's own key as the record says it ("E♭ major", "D Dorian"), else the song's. */
-    private fun modeOf(words: JsonElement?, song: Key): String {
-        val text = text(words) ?: return song.mode
+    /** _own_mode: the mode of a section's own key as the record says it ("E♭ major", "D Dorian"); null where it names
+     * none. */
+    private fun ownMode(words: JsonElement?): String? {
+        val text = text(words) ?: return null
         val split = Py.split(text)
         if (split.isNotEmpty()) {
             val last = PyUnicode.lower(split[split.size - 1])
             val mode = MODE_WORDS[last] ?: last
             if (mode in Theory.MODES) return mode
         }
-        return song.mode
+        return null
+    }
+
+    /** _mode_fits: a rule's `mode` holds for a section read in [mode]: "any", "major" or "minor" by the third, else
+     * that mode by its name. */
+    private fun modeFits(rule: Rule, mode: String): Boolean = when (rule.mode) {
+        "any" -> true
+        "major", "minor" -> (rule.mode == "major") == (mode in MAJOR_THIRD)
+        else -> rule.mode == mode
     }
 
     private fun numerals(section: JsonElement?): List<String>? {
@@ -302,9 +322,10 @@ object Colours {
     /** colours_of: each section's colour ids, in COLOURS' order (the ♭VII colour as "flat-seven/mixolydian" or
      * "flat-seven/borrowed"), for the record's `sections` read in the viewer's [key]; none for sections that are no
      * array, and each section none for a key that is none or of no mode. `bass[i]`, where given, is the i-th
-     * section's bass under each of its numerals in semitones above its key's tonic (null for none written). */
+     * section's bass under each of its numerals in semitones above its key's tonic (null for none written); a null
+     * [bass] is none. */
     fun of(sections: JsonElement?, key: Key?, uncertain: Boolean, auto: Boolean, ireal: Boolean,
-           bass: List<List<Long?>?> = emptyList()): List<List<String>> {
+           bass: List<List<Long?>?>? = emptyList()): List<List<String>> {
         val given = sections as? JsonArray ?: return emptyList()
         val out = given.map { ArrayList<String>() }
         if (key == null || key.mode !in Theory.MODES) return out
@@ -314,18 +335,22 @@ object Colours {
             (k ?: "\u0000$i") to (if (o != null && numerals(o) != null) repeats(o) else 0)
         }
         val played = Sections.plays(loops)
+        val ownKey = BooleanArray(given.size) // read in the song's own key: no "in" of its own
         val read = given.mapIndexed { i, s ->
             val texts = numerals(s) ?: return@mapIndexed null
             val o = s as JsonObject
-            section(texts, repeats(o) >= 2, modeOf(o["in"], key), bass.getOrNull(i) ?: emptyList())
+            val mode = ownMode(o["in"])
+            ownKey[i] = mode == null
+            section(texts, repeats(o) >= 2, mode ?: key.mode, bass?.getOrNull(i) ?: emptyList())
         }
-        val v = want("V")
-        val withV = read.any { s -> s != null && s.tokens.indices.any { j -> fit(s.groups[j], s.tokens[j], v) } }
+        val v = want("V", true)
+        val withV = read.withIndex().any { (i, s) ->
+            s != null && ownKey[i] && s.tokens.indices.any { j -> fit(s.groups[j], s.tokens[j], v) }
+        }
         for ((i, sec) in read.withIndex()) {
             if (sec == null || played.getValue(loops[i].first) < 2) continue
-            val major = sec.mode in MAJOR_THIRD
             val rules = COLOURS.filter { r ->
-                (r.mode == "any" || (r.mode == "major") == major) && !(r.needs == "key" && uncertain) &&
+                modeFits(r, sec.mode) && !(r.needs == "key" && uncertain) &&
                     !(auto && (r.needs == "bass" || r.needs == "extension")) && !(ireal && r.id !in JAZZ)
             }
             val found = LinkedHashMap<String, List<Set<Int>>>()
