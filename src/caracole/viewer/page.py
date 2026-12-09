@@ -245,6 +245,7 @@ BUILD_FILES = (
     HERE / "keyread.py",  # the one key reader: tonic, mode, blues, lifts, a section's own key, the margin
     HERE / "sections.py",  # a section's label read as its kind and number
     HERE / "colours.py",  # a section's harmonic colours: the progressions record keeps them
+    HERE / "colour_shares.json",  # the dry run's shares, which colours.CHIPS reads
     # A harmonica tab's page, harmonica-N.html: the tab read, the harp it plays on, the page, its script and style
     *(HERE / name for name in ("harptab.py", "harpfit.py", "harptab_page.py", "harptab.js", "harptab.css")),
     HERE.parent / "inline.py",  # sha256_source, json_block

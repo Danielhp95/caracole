@@ -61,13 +61,23 @@ no colours, a ``repeats`` that is no whole number above 0 plays none, a ``key`` 
 an ``"in"`` that names no key is the song's; nothing raises.
 
 Whole numbers and fixed orders only, so the phone can read the same colours to the byte.
+
+**The chips** (``CHIPS``), the colours the library page offers as filters, are measured, never guessed: the dry run
+(``python -m tests.helpers.harmony_survey --write-shares``) counts the songs of the owner's library each colour
+is found in, and writes ``colour_shares.json`` beside this module (``SHARES_FILE``: ``{"measured", "songs",
+"counts", "struck"}``). A colour is a chip when it is found in from ``LOW_PERMILLE`` to ``HIGH_PERMILLE`` of the
+songs (``_chips``), fewer being no filter worth a chip and more no filter at all, and it isn't ``struck``: a
+colour whose hits were judged by hand right less than 800‰ of the time, its reason beside it. Every colour is
+still found and recorded; the chips are what the page shows.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from importlib.resources import files
 from typing import Any
 
 from caracole.viewer.harmony import _NO_TOKEN, _NUMERAL, _ROMAN_ONLY, Token, _closed, _fits, _merged, _token, _tokens
@@ -451,3 +461,34 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
             else:
                 out[i].append(rule.id)
     return out
+
+
+# --- the chips, from the dry run's shares ----------------------------------------------------------------------
+
+SHARES_FILE = "colour_shares.json"
+LOW_PERMILLE = 20  # a chip's share of the songs, at least
+HIGH_PERMILLE = 250  # and at most
+
+
+def _whole(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def _chips(shares: object) -> tuple[str, ...]:
+    """The colours (base ids, in ``COLOURS`` order) found in from ``LOW_PERMILLE`` to ``HIGH_PERMILLE`` of the
+    songs the dry run read (``1000 * count // songs``), none ``struck``; shares of odd types give none."""
+    if not isinstance(shares, dict):
+        return ()
+    songs, counts, struck = _whole(shares.get("songs")), shares.get("counts"), shares.get("struck", {})
+    if not songs or not isinstance(counts, dict):
+        return ()
+    struck = struck if isinstance(struck, dict) else {}
+    chips = []
+    for rule in COLOURS:
+        count = _whole(counts.get(rule.id))
+        if count is not None and rule.id not in struck and LOW_PERMILLE <= 1000 * count // songs <= HIGH_PERMILLE:
+            chips.append(rule.id)
+    return tuple(chips)
+
+
+CHIPS: tuple[str, ...] = _chips(json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8")))

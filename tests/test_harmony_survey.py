@@ -297,3 +297,65 @@ def test_a_human_sheet_under_a_capo_is_compared_at_the_pitch_it_sounds():
         report = score_keys(songs, gold, reader)
         assert report["pairs"] == {"n": 1, "tonic": 1000, "major_minor": 1000, "key": 1000, "misses": []}, reader
         assert report["owner"]["key"] == 1000, reader
+
+
+# Task 15: the dry run of the colours.
+
+ROCK = "{title: Rock}\n{comment: Verse}\n[C]a [Bb]b [F]c [C]d\n[C]a [Bb]b [F]c [C]d\n" \
+       "{comment: Chorus}\n[F]a [Bb]b [C]c\n[F]a [Bb]b [C]c\n"
+COLOUR_SONGS = [
+    SurveySong("rock/flat-seven", "C", "tab", "ug", ROCK, None, None),
+    SurveySong("rock/heard", "C", "audio", None, None, ROCK, None),
+    SurveySong("none/no-sheet", None, None, None, None, None, None),
+    SurveySong("none/no-chord", None, None, "ug", "{title: Words}\nla la\n", None, None),
+]
+
+
+def test_the_survey_counts_each_song_once_per_colour():
+    from helpers.harmony_survey import colour_shares
+
+    shares = colour_shares(COLOUR_SONGS[:1], today="2026-12-09")
+    assert shares["counts"]["flat-seven"] == 1  # two sections with ♭VII, one song
+    assert shares == {"measured": "2026-12-09", "songs": 1, "counts": shares["counts"]}
+
+
+def test_the_dry_run_reads_the_primary_sheet_and_counts_the_songs_with_one():
+    from helpers.harmony_survey import colour_shares
+
+    shares = colour_shares(COLOUR_SONGS, today="2026-12-09")
+    assert shares["songs"] == 2  # a song with no sheet, or none with a chord, has no record
+    assert shares["counts"]["double-plagal"] == 2 and shares["counts"]["flat-seven"] == 2
+    assert list(shares["counts"]) == sorted(shares["counts"])
+
+
+def test_the_owners_colours_score_precision_and_recall_per_colour():
+    from helpers.harmony_survey import score_colours
+
+    gold = [GoldSong("rock/flat-seven", None, False, frozenset({"flat-seven", "axis"}), frozenset({"blues"}), None,
+                     None),
+            GoldSong("rock/heard", None, False, frozenset(), frozenset({"double-plagal"}), None, None),
+            GoldSong("not/in-the-library", None, False, frozenset({"axis"}), frozenset(), None, None)]
+    report = score_colours(COLOUR_SONGS, gold)
+    assert report["flat-seven"] == {"precision": 1000, "recall": 1000, "n": 1}
+    assert report["axis"] == {"precision": None, "recall": 0, "n": 1}
+    assert report["blues"] == {"precision": None, "recall": None, "n": 1}
+    assert report["double-plagal"] == {"precision": 0, "recall": None, "n": 1}
+    assert score_colours(COLOUR_SONGS, []) == {}
+
+
+def test_write_shares_writes_the_dry_run_and_keeps_what_was_struck(capsys, monkeypatch, tmp_path):
+    import helpers.harmony_survey as survey
+
+    monkeypatch.setattr(survey, "serve_fetch", lambda base: None)
+    monkeypatch.setattr(survey, "library_songs", lambda fetch: (COLOUR_SONGS, []))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    out = tmp_path / "colour_shares.json"
+    out.write_text(json.dumps({"measured": None, "songs": 0, "counts": {}, "struck": {"axis": "precision 500‰"}}))
+    assert main(["--reader", "read", "--write-shares", str(out)]) == 0
+    written = json.loads(out.read_text())
+    assert written["songs"] == 2 and written["counts"]["flat-seven"] == 2
+    assert written["struck"] == {"axis": "precision 500‰"}
+    assert "flat-seven 2 songs, 1000‰" in capsys.readouterr().out
+    fresh = tmp_path / "new.json"
+    assert main(["--write-shares", str(fresh)]) == 0
+    assert json.loads(fresh.read_text())["struck"] == {}

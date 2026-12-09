@@ -425,6 +425,77 @@ def score_keys(songs: Sequence[SurveySong], gold: Sequence[GoldSong], reader: st
     return {"stated": stated.report(), "pairs": pairs.report(), "owner": owner.report()}
 
 
+def song_colours(song: SurveySong) -> tuple[dict, list[list[str]]] | None:
+    """The record of the song's primary sheet (its human one, else its auto one), as render writes it
+    (``progressions.sheet_progressions``), and each of its sections' colours (``colours.colours_of``) in the key
+    the record numbers it in; None for a song with no sheet, or none with a chord."""
+    from caracole.progressions import sheet_progressions
+    from caracole.viewer.colours import colours_of
+    from caracole.viewer.theory import parse_key
+
+    cho, auto = (song.human, False) if song.human else (song.auto, True)
+    if not cho:
+        return None
+    record = sheet_progressions(cho, song.key, song.key_source, song.provider)
+    key = parse_key(record["key"]) if record is not None else None
+    if record is None or key is None:
+        return None
+    found = colours_of(record["sections"], key, uncertain=bool(record.get("uncertain")), auto=auto,
+                       ireal=song.provider == "ireal")
+    return record, found
+
+
+def _found(song: SurveySong) -> set[str] | None:
+    read = song_colours(song)
+    return None if read is None else {c.split("/")[0] for section in read[1] for c in section}
+
+
+def colour_shares(songs: Sequence[SurveySong], today: str | None = None) -> dict:
+    """The dry run of the colours: ``{"measured": "YYYY-MM-DD", "songs": N, "counts": {colour: songs}}``, N the
+    songs with a record (a sheet with a chord), each song counted once per colour (its base id: "flat-seven" for
+    either sub-label) found in any of its sections, the colours in alphabetical order."""
+    import datetime
+
+    counts: dict[str, int] = {}
+    n = 0
+    for song in songs:
+        found = _found(song)
+        if found is None:
+            continue
+        n += 1
+        for colour in found:
+            counts[colour] = counts.get(colour, 0) + 1
+    return {"measured": today or datetime.date.today().isoformat(), "songs": n,
+            "counts": dict(sorted(counts.items()))}
+
+
+def score_colours(songs: Sequence[SurveySong], gold: Sequence[GoldSong]) -> dict:
+    """The colours found against the owner's list, per colour any entry names (``colours`` or ``not_colours``):
+    ``{"precision", "recall", "n"}`` in per mille (floored; None of none), ``n`` the entries naming it. A colour
+    found where the owner hears it is right, where they say it isn't wrong; one they hear and isn't found a miss.
+    A song the library doesn't hold, or with no record, isn't counted."""
+    by_identity = {song.identity: song for song in songs}
+    tally: dict[str, list[int]] = {}  # colour -> [right, wrong, missed, n]
+    for entry in gold:
+        song = by_identity.get(entry.identity)
+        found = _found(song) if song is not None else None
+        if found is None:
+            continue
+        for colour in sorted(entry.colours | entry.not_colours):
+            counts = tally.setdefault(colour, [0, 0, 0, 0])
+            counts[3] += 1
+            if colour in entry.colours:
+                counts[0 if colour in found else 2] += 1
+            elif colour in found:
+                counts[1] += 1
+
+    def per_mille(part: int, whole: int) -> int | None:
+        return 1000 * part // whole if whole else None
+
+    return {colour: {"precision": per_mille(right, right + wrong), "recall": per_mille(right, right + missed), "n": n}
+            for colour, (right, wrong, missed, n) in sorted(tally.items())}
+
+
 _SETS = (("stated", "keys tabs state"), ("pairs", "human and auto sheets of one song"), ("owner", "owner's list"))
 
 
@@ -456,16 +527,31 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--gold", type=Path, default=None, help="the owner's list (default: $XDG_CONFIG_HOME/caracole/harmony-gold.toml; none is fine)")
     parser.add_argument("--reader", choices=sorted(READERS), default="theory", help="the key reader scored")
     parser.add_argument("--json", type=Path, default=None, help="write the report here too")
+    parser.add_argument("--write-shares", type=Path, default=None,
+                        help="write the colours' dry run here (src/caracole/viewer/colour_shares.json), keeping its struck colours")
     args = parser.parse_args(argv)
     gold_path = args.gold or _default_gold()
     gold = read_gold(gold_path.read_text("utf-8")) if gold_path.is_file() else []
     songs, skipped = library_songs(serve_fetch(args.serve))
-    report = score_keys(songs, gold, args.reader)
+    report = score_keys(songs, gold, args.reader) | {"colours": score_colours(songs, gold)}
     print(f"reader {args.reader}: {len(songs)} songs read from {args.serve}, {len(skipped)} skipped; "
           f"gold file {gold_path if gold_path.is_file() else 'none'}")
     for path, why in skipped:
         print(f"  skipped {path}: {why}")
     print("\n".join(_lines(report)))
+    for colour, found in report["colours"].items():
+        print(f"  colour {colour}: precision {found['precision']}‰, recall {found['recall']}‰ of {found['n']} "
+              f"(target {TARGETS['colour_precision']}‰)")
+    if args.write_shares is not None:
+        shares = colour_shares(songs)
+        struck: object = {}
+        if args.write_shares.is_file():
+            struck = json.loads(args.write_shares.read_text("utf-8")).get("struck", {})
+        shares["struck"] = struck if isinstance(struck, dict) else {}
+        args.write_shares.write_text(json.dumps(shares, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        print(f"colours of {shares['songs']} songs with a sheet, written to {args.write_shares}:")
+        for colour, count in sorted(shares["counts"].items(), key=lambda c: (-c[1], c[0])):
+            print(f"  {colour} {count} songs, {1000 * count // shares['songs']}‰")
     if args.json is not None:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         document = {"reader": args.reader, "serve": args.serve, "songs": len(songs),

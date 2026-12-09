@@ -46,6 +46,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     needs it written, so a sus or power chord borrows nothing. The bass rules (lament, pedal) need `bass`, which no caller passes: they never fire. Every
     rule has a positive test and a near miss a chord away; a record of odd types reads as no colours, never raising.
     A new rule copies its source and how it is heard from the spec, never invents them.
+    `CHIPS`, the colours the library page offers, are read from colour_shares.json beside it, the dry run's
+    measure of the owner's library (tests/helpers/harmony_survey.py `--write-shares`): a colour found in 20‰ to
+    250‰ of the songs (`LOW_PERMILLE`, `HIGH_PERMILLE`), none of its `struck` ones, each struck with its reason
+    after a precision check by hand under 800‰ (the plan's Task 15; its reason and numbers are the struck entry). A new
+    dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

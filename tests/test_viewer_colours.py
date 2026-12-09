@@ -240,3 +240,48 @@ def test_each_rules_source_and_how_it_is_heard_are_the_specs():
     for rule in COLOURS:
         assert rule.source in spec, rule.id
         assert rule.heard_as.removeprefix("often heard as ") in spec, rule.id
+
+
+# Task 15: the chips, from the dry run's shares of the library.
+
+def test_a_chip_ships_between_two_and_twenty_five_percent():
+    from caracole.viewer.colours import _chips
+
+    assert _chips({"songs": 200, "counts": {"axis": 60, "flat-seven": 30, "lament": 3, "blues": 4}}) == ("flat-seven", "blues")
+    assert _chips({"songs": 0, "counts": {}}) == ()
+
+
+def test_the_edges_are_inclusive_and_a_chip_comes_in_the_rules_order():
+    from caracole.viewer.colours import HIGH_PERMILLE, LOW_PERMILLE, _chips
+
+    assert (LOW_PERMILLE, HIGH_PERMILLE) == (20, 250)
+    shares = {"songs": 1000, "counts": {"blues": 20, "axis": 250, "doo-wop": 19, "circle": 251}}
+    assert _chips(shares) == ("axis", "blues")
+
+
+def test_a_struck_colour_is_no_chip():
+    from caracole.viewer.colours import _chips
+
+    shares = {"songs": 100, "counts": {"axis": 10, "deceptive": 10}, "struck": {"deceptive": "precision 600‰"}}
+    assert _chips(shares) == ("axis",)
+
+
+def test_shares_of_odd_types_give_no_chip_and_never_raise():
+    from caracole.viewer.colours import _chips
+
+    for shares in ({}, {"songs": "200"}, {"songs": True, "counts": {"axis": 1}}, {"songs": 100, "counts": []},
+                   {"songs": 100, "counts": {"axis": "10", "blues": True, "circle": -5}}, [], None):
+        assert _chips(shares) == ()
+
+
+def test_chips_are_read_from_the_committed_shares_file():
+    import json
+    from importlib.resources import files
+
+    from caracole.viewer.colours import CHIPS, SHARES_FILE, _chips
+
+    shares = json.loads(files("caracole.viewer").joinpath(SHARES_FILE).read_text("utf-8"))
+    assert set(shares) >= {"measured", "songs", "counts", "struck"}
+    assert CHIPS == _chips(shares)
+    assert set(shares["counts"]) <= {rule.id for rule in COLOURS}
+    assert not set(CHIPS) & set(shares["struck"])
