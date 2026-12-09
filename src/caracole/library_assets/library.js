@@ -340,6 +340,71 @@
     recent: order.slice().sort((i, j) =>
       compare(String(songs[j].added || ""), String(songs[i].added || "")) || (songs[j].id || 0) - (songs[i].id || 0)),
   };
+  // The colours the page offers as chips (progressions.colours_table: each one's name and "often heard as"), each
+  // song's among them (its ``colours``, base ids), and every other colour's name and why it is no chip (``noChip``),
+  // which #colour= typed by hand says.
+  const tableOf = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+  const COLOUR_CHIPS = tableOf(data.colours);
+  const NO_CHIP = tableOf(data.noChip);
+  const entryOf = (table, id) => (own.call(table, id) && table[id] && typeof table[id] === "object" ? table[id] : null);
+  const chipOf = (id) => entryOf(COLOUR_CHIPS, id);
+  const colourName = (id) => {
+    const c = chipOf(id) || entryOf(NO_CHIP, id);
+    return c && typeof c.name === "string" ? c.name : String(id);
+  };
+  const coloursOf = (s) => listOf(s && s.colours).filter((c) => typeof c === "string" && chipOf(c));
+  // Similar songs (the spec's "similar to this song", its first step alone): each song's grams, the cyclic runs of 2
+  // and 3 steps of each of its progressions' ``steps`` (the key-free intervals, "2m 8M 7M 7M"), a song with fewer
+  // than 2 none; a gram's weight log(N / the songs that have it), N the songs with grams; a song's likeness to
+  // another the sum of the weights of the grams they share. similar(i): the 12 likest, each above 0, ties by title.
+  // Worked out here, once a page, never stored.
+  let gramsAll = null;
+  const weights = new Map();
+  const gramsOf = (s) => {
+    const grams = new Set();
+    for (const p of progsOf(s)) {
+      const t = typeof p.steps === "string" ? p.steps.trim().split(/\s+/).filter(Boolean) : [];
+      for (let k = 0; k < t.length; k++) {
+        const two = t[k] + " " + t[(k + 1) % t.length];
+        grams.add(two);
+        grams.add(two + " " + t[(k + 2) % t.length]);
+      }
+    }
+    return grams.size >= 2 ? grams : null;
+  };
+  const gramsAt = (i) => {
+    if (!gramsAll) {
+      gramsAll = songs.map(gramsOf);
+      const df = new Map();
+      const n = gramsAll.filter(Boolean).length;
+      for (const grams of gramsAll) if (grams) for (const g of grams) df.set(g, (df.get(g) || 0) + 1);
+      for (const [g, d] of df) weights.set(g, Math.log(n / d));
+    }
+    return gramsAll[i] || null;
+  };
+  const SIMILAR_SHOWN = 12;
+  const likeness = new Map();  // song index -> its similar songs, worked out once
+  const similar = (i) => {
+    if (likeness.has(i)) return likeness.get(i);
+    const mine = i >= 0 ? gramsAt(i) : null;
+    const scored = [];
+    if (mine) {
+      songs.forEach((s, j) => {
+        const theirs = j === i ? null : gramsAt(j);
+        if (!theirs || s.status === "removed") return;
+        let score = 0;
+        for (const g of theirs) if (mine.has(g)) score += weights.get(g);
+        score = Math.round(score * 1e9) / 1e9;  // a tie stays one, whatever order the weights were summed in
+        if (score > 0) scored.push({ j, score });
+      });
+    }
+    scored.sort((a, b) => b.score - a.score || compare(String(songs[a.j].sortTitle || ""),
+      String(songs[b.j].sortTitle || "")) || a.j - b.j);
+    const found = scored.slice(0, SIMILAR_SHOWN).map((x) => x.j);
+    likeness.set(i, found);
+    return found;
+  };
+  const songByIdentity = (identity) => (identity ? songs.findIndex((s) => String(s.identity || "") === identity) : -1);
 
   // Where each file came from (icons.py): its site's own icon, inlined as a data: URI, else its lettered
   // badge; a glyph for the audio model and the inbox. Each is named for a screen reader: "from LaCuerda".
@@ -2257,24 +2322,49 @@
 
   let searchFor = () => {};
   let setProg = () => {};
+  let setLens = () => {};
   // The line over the list while it shows a progression's songs alone: "Songs with I–V–vi–IV, the pop progression ·
   // Show all".
+  // So for a colour ("Songs with Axis"), and a song's likeness ("Songs like Hotel California").
   const drawProg = () => {
-    progLine.hidden = !state.prog;
-    if (progLine.dataset.prog === state.prog) return;
-    progLine.dataset.prog = state.prog;
+    const lens = state.prog ? "prog " + state.prog : state.colour ? "colour " + state.colour
+      : state.like ? "like " + state.like : "";
+    progLine.hidden = !lens;
+    if (progLine.dataset.prog === lens) return;
+    progLine.dataset.prog = lens;
     progLine.replaceChildren();
-    if (!state.prog) return;
-    progLine.append("Songs with " + progSaid(state.prog) + " · ", button("Show all", "small", () => {
-      state.prog = "";
+    if (!lens) return;
+    const said = state.prog ? "Songs with " + progSaid(state.prog) : state.colour ? "Songs with " +
+      colourName(state.colour) : "Songs like " + likeTitle();
+    const only = state.prog ? progNumerals(state.prog) : state.colour ? colourName(state.colour)
+      : "the songs like " + likeTitle();
+    progLine.append(said + " · ", button("Show all", "small", () => {
+      lensOff();
       render();
       save();
       focusList();
-    }, "Show every song, not only " + progNumerals(state.prog)));
+    }, "Show every song, not only " + only));
   };
   // The song's progressions, as it plays them, for its card: each shows the songs that play it too.
   const progressionsOf = (s) => card.progressions(progsOf(s).map((p) => ({ text: String(p.plays || progLabel(p.key)),
     said: "Songs with " + progSaid(p.key), go: () => setProg(p.key) })));
+  // Its colours that are chips, each showing the songs with it; a song heard from audio alone (no human sheet: its
+  // ``auto``) says so on each. Then its Similar songs, where similar finds any.
+  const coloursCard = (s) => {
+    const heard = s.auto === true;
+    const items = coloursOf(s).map((id) => {
+      const name = colourName(id);
+      const as = String(chipOf(id).heard_as || "");
+      return { text: heard ? name + " · heard" : name,
+        title: (as || name) + (heard ? " · heard from the recording: no sheet a person wrote has it" : ""),
+        said: "Songs with " + name + (as ? ": " + as : "") + (heard ? ", heard from the recording" : ""),
+        go: () => setLens("colour", id) };
+    });
+    const identity = String(s.identity || "");
+    const like = identity && similar(songs.indexOf(s)).length
+      ? { said: "Songs like " + String(shownName(s, s.title)), go: () => setLens("like", identity) } : null;
+    return card.colours(items, like);
+  };
 
   // Lines: a song a line (resultRow's dense form, from ROWS_SCRIPT: the seam the module docstring describes), in
   // its artist's group. A line is an article titled by its h3; the A-Z strip moves the focus to its group.
@@ -2565,6 +2655,8 @@
     if (elsewhere) more.push(elsewhere);
     const progs = progressionsOf(s);
     if (progs) more.push(progs);
+    const hues = coloursCard(s);
+    if (hues) more.push(hues);
     const r = removals.get(id);  // counting down: its buttons wait as the line's do, until it is undone
     if (r) for (const part of more) if (part instanceof Element) holdForms(part, r);
     return more;
@@ -3081,7 +3173,26 @@
   // searches them, on Enter.
   // prog: the songs that play a progression alone, by its key (#prog=, from under a song's chevron, a viewer's Harmony
   // panel or the served search).
-  const state = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", all: false };
+  // colour: the songs with a colour alone, by its id (#colour=, from a chip under a song's chevron); like: the songs
+  // most like one (#like=, its identity, from its Similar songs), likest first. One of prog, colour and like at most.
+  const state = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", colour: "", like: "",
+    all: false };
+  // The songs like state.like's, likest first (similar), and whether song i is one of them.
+  const likeOrder = () => similar(songByIdentity(state.like));
+  const likes = (i) => likeOrder().indexOf(i) >= 0;
+  // Whether song i is among those the progression, the colour or the likeness shown leaves.
+  const lensFits = (i) => (!state.prog || playsProg(songs[i], state.prog)) &&
+    (!state.colour || coloursOf(songs[i]).indexOf(state.colour) >= 0) && (!state.like || likes(i));
+  const lensOff = () => {
+    state.prog = "";
+    state.colour = "";
+    state.like = "";
+  };
+  // The likeness shown's song's title; the colour's name; the progression's numerals, for what the list says.
+  const likeTitle = () => {
+    const i = songByIdentity(state.like);
+    return i >= 0 ? String(shownName(songs[i], songs[i].title)) : "";
+  };
   // Whether the owner asked for the sites' results in this search (Search the sites for…, Enter, More by…): typing on
   // stays there, the owner's choice of 2026-11-30 being your songs alone until they ask.
   let sitesAsked = false;
@@ -3092,7 +3203,8 @@
   };
   // What the address says of the list (save() writes it): what the page opens on, and what Back brings again.
   const addressed = () => {
-    const at = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", all: false };
+    const at = { q: "", show: "all", sort: "artist", mode: "", tonic: "", inst: "", prog: "", colour: "", like: "",
+      all: false };
     try {
       const params = new URLSearchParams(location.hash.slice(1));
       at.q = params.get("q") || "";
@@ -3109,6 +3221,12 @@
       }
       at.inst = instList(String(params.get("inst") || "").split(","));
       at.prog = progKeyOf(String(params.get("prog") || "").slice(0, 200));
+      // a colour's base id ("flat-seven" for "flat-seven/borrowed"), a chip or not (a colour no chip shows says why);
+      // anything else none. A song's identity of the library's.
+      const colour = String(params.get("colour") || "").slice(0, 100).split("/")[0];
+      if (!at.prog && (chipOf(colour) || entryOf(NO_CHIP, colour))) at.colour = colour;
+      const like = String(params.get("like") || "");
+      if (!at.prog && !at.colour && songByIdentity(like) >= 0) at.like = like;
       // (never with On device: its songs are this device's, and the sites' are not; a way to them sets it back to All)
       at.all = params.get("all") === "1" && at.show !== "device" && sitesCan(at.q) && (!server || typedEnough(at.q));
       // by: an artist's name, as a sheet viewer's artist line links here (viewer/page.py artist_line); artist: an
@@ -3118,7 +3236,7 @@
       // then writes its own address for it (``cameBy``, below).
       const by = normal(params.get("by") || "");
       const named = artistName(params.get("artist") || "");
-      if ((by || named) && !at.q && !at.prog) {
+      if ((by || named) && !at.q && !at.prog && !at.colour && !at.like) {
         at.q = by || named;
         at.all = false;  // your songs of theirs: More by… brings the sites'
       }
@@ -3190,6 +3308,8 @@
     }
     if (state.inst) params.set("inst", state.inst);
     if (state.prog) params.set("prog", state.prog);
+    if (state.colour) params.set("colour", state.colour);
+    if (state.like) params.set("like", state.like);
     if (state.all) params.set("all", "1");
     try {
       history.replaceState(history.state, "", "#" + params.toString());
@@ -3381,7 +3501,7 @@
   const noneOfYours = (text) => {
     const fits = typedMatch(parseQuery(text));
     return !songs.some((s, i) => counted(s) && SHOWS[state.show](s) && fits(i) && keyFits(i) && instFits(i) &&
-      (!state.prog || playsProg(s, state.prog)));
+      lensFits(i));
   };
   // Whether what is typed goes to the sites' results by itself, served: a link (a video's, a UG page's), which is no
   // query of your songs, or a query none of yours match. Anything else lists your songs alone, the owner's choice
@@ -3610,7 +3730,7 @@
   const render = () => {
     const query = parseQuery(state.q);
     const fits = typedMatch(query);
-    matchingNow = ORDERS[state.sort].filter((i) => (!state.prog || playsProg(songs[i], state.prog)) && fits(i));
+    matchingNow = (state.like ? likeOrder() : ORDERS[state.sort]).filter((i) => lensFits(i) && fits(i));
     tallyChips();
     const matching = matchingNow.filter((i) => keyFits(i) && instFits(i));
     const shown = matching.filter((i) => counted(songs[i]) && SHOWS[state.show](songs[i]));  // a removed one has left
@@ -3638,12 +3758,12 @@
     list.textContent = "";
     jump.textContent = "";
     let moreShown = false;  // an artist's More by… drawn: the one search button
-    const letterOf = LETTERS[state.sort];
+    const letterOf = state.like ? null : LETTERS[state.sort];  // likest first: no letters
     const firsts = new Map();
     const first = (letter, item) => {
       if (!firsts.has(letter)) firsts.set(letter, item);
     };
-    if (state.sort === "artist") {
+    if (state.sort === "artist" && !state.like) {
       const artists = [];  // ORDERS.artist has each artist's songs together
       for (const i of shown) {
         const key = String(songs[i].sortArtist || "");
@@ -3692,8 +3812,8 @@
       if (artists.length) list.appendChild(groups);
     } else if (shown.length) {
       const flat = el("section", "flat");
-      flat.appendChild(el("h2", "visually-hidden", state.sort === "title" ? "Songs by title"
-        : "Newest first"));
+      flat.appendChild(el("h2", "visually-hidden", state.like ? "Songs like " + likeTitle() + ", likest first"
+        : state.sort === "title" ? "Songs by title" : "Newest first"));
       const box = el("div", "lines");
       box.append(...runsOf(shown.map((i) => {
         const line = lineOf(i);
@@ -3741,6 +3861,15 @@
       // The progression hides them: the line above says which, with Show all.
       list.appendChild(el("p", "empty", state.q ? "No songs with " + progNumerals(state.prog) + " match “" + state.q + "”."
         : "None of your songs play " + progNumerals(state.prog) + "."));
+    } else if (!shown.length && state.colour) {
+      // So does the colour; one the page has no chip for says why (typed by hand: no chip leads there).
+      const no = entryOf(NO_CHIP, state.colour);
+      list.appendChild(el("p", "empty", no ? colourName(state.colour) + " is no chip on this page: " +
+        String(no.why || "not checked on your songs") + "." : state.q ? "No songs with " + colourName(state.colour) +
+        " match “" + state.q + "”." : "None of your songs have " + colourName(state.colour) + "."));
+    } else if (!shown.length && state.like) {
+      list.appendChild(el("p", "empty", state.q ? "No songs like " + likeTitle() + " match “" + state.q + "”."
+        : "No songs like " + likeTitle() + "."));
     } else if (!shown.length && state.q) {
       list.appendChild(el("p", "empty", "No songs match “" + state.q + "”."));
       if (!keyed(state.q) && server) {  // the offline indexes have no keys
@@ -3786,8 +3915,7 @@
     return line;
   };
   // How many songs the search and the progression find, the filters aside: an empty list's Show all brings them.
-  const loose = (fits) => order.filter((i) => counted(songs[i]) && (!state.prog || playsProg(songs[i], state.prog)) &&
-    fits(i)).length;
+  const loose = (fits) => order.filter((i) => counted(songs[i]) && lensFits(i) && fits(i)).length;
   // The filters on, as tags before Filter: the status, each instrument (its glyph), the key, each a button that lets
   // it go, then Clear (hidden while they hide every song: the list's Show all is the way then). Drawn again only when
   // they change.
@@ -3935,11 +4063,14 @@
       searchMode(false);
     }
   });
-  setProg = (key) => {
-    state.prog = key;
+  // One of prog, colour and like (the others let go), shown from the top with no query.
+  setLens = (what, value) => {
+    lensOff();
+    state[what] = value;
     setQuery("");
     window.scrollTo(0, 0);
   };
+  setProg = (key) => setLens("prog", key);
   // The bar kept at the top gets its edge once the page scrolls under it.
   const edge = byId("bar-edge");
   const bar = document.querySelector(".searchbar");
@@ -4834,13 +4965,13 @@
   // no key the indexes know, nor a progression read. And that in words, for the results' head, which hides the
   // toolbar: "With harmonica tab · yours here: wanted · in A minor", "Yours here: wanted", or nothing when they show
   // every song.
-  const kept = (i) => keyFits(i) && (!state.prog || playsProg(songs[i], state.prog)) && instFits(i) &&
-    SHOWS[state.show](songs[i]);
+  const kept = (i) => keyFits(i) && lensFits(i) && instFits(i) && SHOWS[state.show](songs[i]);
   const SHOW_WORD = { found: "found", device: "on this device", wanted: "wanted", review: "needing review" };
   const instsSaid = () => instsChosen().map((x) => INST_SAID[x]).join(" or ");
   const keptSaid = () => {
     const yours = [label(SHOW_WORD, state.show), keyChosen() ? "in " + keySaid() : "",
-      state.prog ? "with " + progNumerals(state.prog) : ""].filter(Boolean);
+      state.prog ? "with " + progNumerals(state.prog) : "", state.colour ? "with " + colourName(state.colour) : "",
+      state.like ? "like " + likeTitle() : ""].filter(Boolean);
     const every = state.inst ? "With " + instsSaid() : "";
     return [every, yours.length ? (every ? "yours here: " : "Yours here: ") + yours.join(" · ") : ""]
       .filter(Boolean).join(" · ");
@@ -4858,7 +4989,7 @@
   const keptNote = el("p", "filtered");
   keptNote.append(el("span"), button("Show all of yours", "small", () => {
     clearFilters();
-    state.prog = "";
+    lensOff();
     render();
     save();
     focusList();

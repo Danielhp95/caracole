@@ -395,6 +395,18 @@ def colours_table() -> dict[str, dict[str, str]]:
     return {c: {"name": rules[c].name, "heard_as": rules[c].heard_as} for c in CHIPS}
 
 
+def colours_not_chips() -> dict[str, dict[str, str]]:
+    """Every colour the page offers no chip for, by its id in ``COLOURS``' order: its name and why, the reason the dry
+    run struck it (``colours.SHARES``' ``struck``) or "not checked on your songs" (``#colour=`` typed by hand says
+    it, as ``caracole search --colour`` does)."""
+    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+
+    struck = SHARES.get("struck") if isinstance(SHARES, dict) else None
+    struck = struck if isinstance(struck, dict) else {}
+    return {r.id: {"name": r.name, "why": why if isinstance(why := struck.get(r.id), str)
+                   else "not checked on your songs"} for r in COLOURS if r.id not in CHIPS}
+
+
 def read_progression(text: str) -> Wanted | None:
     """The progression ``text`` asks for: numerals, two chords or more ("vi IV I V"), or a catalogue
     name or words of one ("andalusian"); None for anything else."""

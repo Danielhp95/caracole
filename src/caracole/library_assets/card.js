@@ -1,10 +1,10 @@
 // A song of yours on index.html: on its line, a button for each thing to play from (``plays``, rows.js puts them right
 // after its title), and opened, what card.css draws as a card under its line (library.js lineFor puts these parts in
 // its panel): what you play from it as tiles, each with a chevron that opens its drawer right under it (its downloads,
-// then a part a source of its versions), which sites have it, its progressions, the links that find it elsewhere, and
-// its foot. Drawn from the song's data alone, with createElement, createElementNS and textContent: a button opens a
-// file of the library's, and opening a drawer asks nothing of anyone. ``icons``: the data's sources (icons.py);
-// ``rows``: caracoleRows', whose marks, glyphs and links it shares.
+// then a part a source of its versions), which sites have it, its progressions, its colours and similar songs, the
+// links that find it elsewhere, and its foot. Drawn from the song's data alone, with createElement, createElementNS
+// and textContent: a button opens a file of the library's, and opening a drawer asks nothing of anyone. ``icons``: the
+// data's sources (icons.py); ``rows``: caracoleRows', whose marks, glyphs and links it shares.
 const caracoleCard = (icons, rows) => {
   "use strict";
   const own = Object.prototype.hasOwnProperty;
@@ -769,6 +769,40 @@ const caracoleCard = (icons, rows) => {
     box.appendChild(row);
     return box;
   };
+  // The song's colours that are chips (``items``: { text, said, title, go }), each a chip that finds your songs with
+  // that colour, "often heard as …" its tooltip; then Similar songs (``similar``: { said, go }), where the page found
+  // any (library.js ``similar``). Neither, none.
+  const colours = (items, similar) => {
+    const found = listOf(items).filter((c) => c && c.text);
+    if (!found.length && !similar) return null;
+    const box = el("div", "colours");
+    if (found.length) {
+      const label = el("p", "card-label", "Colours");
+      label.title = "Find songs with one";
+      box.appendChild(label);
+    }
+    const row = el("div", "progs");
+    for (const c of found) {
+      const go = el("button", "prog colour");
+      go.type = "button";
+      go.append(glyph("search"), el("span", "prog-text", String(c.text)));
+      go.title = String(c.title || c.text);
+      go.setAttribute("aria-label", String(c.said || c.text));
+      go.addEventListener("click", c.go);
+      row.appendChild(go);
+    }
+    if (similar) {
+      const go = el("button", "prog similar");
+      go.type = "button";
+      go.append(glyph("search"), el("span", "prog-text", "Similar songs"));
+      go.title = "Your songs whose chord steps are most like this one's";
+      go.setAttribute("aria-label", String(similar.said));
+      go.addEventListener("click", similar.go);
+      row.appendChild(go);
+    }
+    box.appendChild(row);
+    return box;
+  };
   // Where else to find it (``groups``: { heading, links }, those with links alone): links that leave caracole.
   const findElsewhere = (groups) => {
     const shown = listOf(groups).filter((g) => g && listOf(g.links).some((x) => x && x.href));
@@ -807,5 +841,5 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, opensHere, tiles, sites: sitesOf, progressions, findElsewhere, foot, lacuerdaInDrawer };
+  return { plays, opensHere, tiles, sites: sitesOf, progressions, colours, findElsewhere, foot, lacuerdaInDrawer };
 };

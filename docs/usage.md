@@ -2100,6 +2100,11 @@ From top to bottom, a card has:
 6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
 7. Progressions: click one to see your songs that play it too.
+8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
+   **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
+   whose only sheet is an auto one says **heard** on each. Then **Similar songs**: your songs whose
+   chords move in the most of the same rare steps, the key aside, likest first (worked out in the
+   page; no button when none are).
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
@@ -2218,6 +2223,8 @@ you left it. You can also write these by hand:
 | `#q=Soda+Stereo` | A search. |
 | `#by=Soda%20Stereo` | A search for an artist. Older `#artist=` links still work. |
 | `#prog=I%20V%20vi%20IV` | Your songs with that progression. `#prog=vi–IV–I–V` is the same one. |
+| `#colour=axis` | Your songs with that harmonic colour. A colour that is no chip shows none, and says why. |
+| `#like=…` | The songs most like one, by its identity (the page's data has it). |
 | `#key=A%20minor`, `#mode=minor`, `#tonic=E` | Your songs in a key, in a mode or on a tonic. |
 
 For scripts, the page's data is the `<script type="application/json" id="songs">` block. Each song

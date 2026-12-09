@@ -285,7 +285,10 @@ progression read in A minor is there too. Served, a progression typed or named i
 (``/api/search``'s ``progression``) says how many of your songs play it, with Show them. Each progression
 carries its section's ``steps`` too, the intervals that need no key ("" for one played within a section), and
 each song its ``colours`` that are chips (``progressions.library_colours``: base ids in ``colours.CHIPS``' order),
-the page each chip's name and how it is often heard (``colours``: ``progressions.colours_table``).
+the page each chip's name and how it is often heard (``colours``: ``progressions.colours_table``), and every other
+colour's name and why it is no chip (``noChip``: ``progressions.colours_not_chips``). A chip under a song's chevron
+shows the songs that play it (``#colour=<id>``), its Similar songs those whose steps share the most rare runs with its
+own (``#like=<identity>``, worked out in the page: library.js ``similar``).
 
 A song in review carries its candidates (``review_choices``), numbered as
 ``caracole review`` numbers them, and its line a picker under its "⋯" (the script's
@@ -338,7 +341,8 @@ from caracole.normalize import clean_title, fold, has_han, romanize, slug_key
 from caracole.overrides import Overrides
 from caracole.library_name import LibraryName
 from caracole.page_icon import mark as page_mark
-from caracole.progressions import catalogue, colours_table, library_colours, library_progressions
+from caracole.progressions import (catalogue, colours_not_chips, colours_table, library_colours,
+                                   library_progressions)
 from caracole.sites import sites_data
 from caracole.songbook_section import songbooks_data
 from caracole.songs import HUMAN_SHEET, Song, is_export, list_songs
@@ -485,6 +489,7 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
         "icons": page_icons(cfg.cache_dir),  # each source's name, badge and inlined icon (icons.py)
         "catalogue": catalogue(),  # the progressions with a name, by key: #prog= finds each name's every reading
         "colours": colours_table(),  # the colours offered as chips (colours.CHIPS), each one's name and "heard as"
+        "noChip": colours_not_chips(),  # every other colour's name and why it is none: #colour= typed by hand says it
     }
     problem = route_reason(cfg) if controls is not None else None
     if controls is not None:

@@ -249,6 +249,24 @@ def test_each_song_carries_its_colours_that_are_chips_and_the_page_names_them(co
     assert data["colours"] == colours_table() and list(data["colours"]) == list(CHIPS)
 
 
+def test_the_page_says_why_a_colour_is_no_chip():
+    # Every colour that is no chip, by its id: its name, and why (the dry run's reason it was struck, or that it was
+    # never checked on your songs), so that #colour=<it> typed by hand says why it shows nothing.
+    from caracole.progressions import colours_not_chips
+    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+
+    left = colours_not_chips()
+    assert list(left) == [r.id for r in COLOURS if r.id not in CHIPS]
+    assert left["flat-seven"] == {"name": "Mixolydian ♭VII", "why": SHARES["struck"]["flat-seven"]}
+    assert left["lament"]["why"] == "not checked on your songs"
+
+
+def test_the_page_carries_the_colours_that_are_no_chips(conn, cfg):
+    from caracole.progressions import colours_not_chips
+
+    assert data_of(page(conn, cfg))["noChip"] == colours_not_chips()
+
+
 def test_each_song_names_its_identity_which_the_served_search_groups_and_merges_by(conn, cfg):
     # Typed into the served page's bar, a song of yours and the sites' rows of its artist share a header: the
     # artist part of its identity key is their rows' artist key (/api/search).
@@ -1845,6 +1863,35 @@ def test_the_address_shows_the_songs_with_a_progression_in_any_of_its_readings(c
     # The search and the other filters go with it.
     dom = dump_dom(path, tmp_path, "#q=minor&prog=" + quote("I V vi IV"))
     assert titles_in(listing(dom)) == ["In A Minor"]
+
+
+@in_chromium
+def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_chip(conn, cfg, tmp_path):
+    import html
+
+    from caracole.viewer.colours import COLOURS, SHARES
+
+    progression_library(conn, cfg)  # the pop sheet plays the axis loop twice, and the minor one once
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    names = {r.id: r.name for r in COLOURS}
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert titles_in(listing(dom)) == ["Synthetic Song"] and prog_line(dom) == f"Songs with {names['axis']} · Show all"
+    # The search goes with it.
+    dom = dump_dom(path, tmp_path, "#q=minor&colour=axis")
+    assert titles_in(listing(dom)) == []
+    dom = dump_dom(path, tmp_path, "#q=synthetic&colour=axis")
+    assert titles_in(listing(dom)) == ["Synthetic Song"]
+    # A struck colour typed by hand: no song, and why, never an error.
+    for typed in ("flat-seven", "flat-seven/borrowed"):
+        dom = dump_dom(path, tmp_path, "#colour=" + quote(typed))
+        assert titles_in(listing(dom)) == [], typed
+        said = html.unescape(re.sub(r"<[^>]+>", "", listing(dom)))
+        assert f"{names['flat-seven']} is no chip on this page: {SHARES['struck']['flat-seven']}." in said, said
+        assert prog_line(dom) == f"Songs with {names['flat-seven']} · Show all"
+    dom = dump_dom(path, tmp_path, "#colour=lament")  # never checked on your songs
+    assert "is no chip on this page: not checked on your songs." in html.unescape(listing(dom))
+    dom = dump_dom(path, tmp_path, "#colour=" + quote("no such <colour>"))  # not a colour at all: every song
+    assert len(titles_in(listing(dom))) == 4 and prog_line(dom) == ""
 
 
 # Shows a progression from a song's "⋯", then every song again with the line's Show all.

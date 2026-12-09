@@ -250,6 +250,22 @@ It is rows.js's, shared by both pages:
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
+- **A progression, a colour or a likeness** keeps the list to the songs that have it, one of the three at a time
+  (library.js `state.prog`, `state.colour`, `state.like`, `lensFits`, `setLens`; `#prog=`, `#colour=`, `#like=`), the
+  line over the list (`#prog`, `drawProg`) saying which, with Show all; the search and the Filter's filters go with it
+  (`kept`, `noneOfYours`):
+  - a card's Colours (card.js `colours`, `.colours`, its chips `button.prog.colour`; the plan's Milestone 5): its
+    `colours` that are chips (the page's `colours`, `progressions.colours_table`, from `colours.CHIPS` alone: a card
+    whose colours are struck or unchecked shows none), each its name, "often heard as …" its tooltip, " · heard" on a
+    song whose sheet is an auto one alone (`auto`), pressed `#colour=<id>`. `#colour=` typed by hand with a colour that
+    is no chip (`noChip`, `progressions.colours_not_chips`; a sub-label read as its base id) shows no song and says
+    why, never an error; anything else is no colour and shows every song (test_library_card.py, test_library_page.py);
+  - Similar songs (`button.prog.similar`, `#like=<identity>`): library.js `similar(i)`, worked out in the page and
+    never stored, the spec's first step alone (no alignment): the cyclic 2- and 3-grams of a song's progressions'
+    `steps` (a song with fewer than 2 none, an item whose `steps` is "" none), `idf(g) = log(N / df(g))` over the songs
+    with grams, a song's score the sum over the grams the two share, its 12 likest above 0, ties by title; shown
+    likest first, flat, with no A–Z strip. No button where it finds none. It ships in the plan's minimal form,
+    without a mockup the owner picked (the steering after Milestone 4).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
@@ -609,7 +625,7 @@ It is rows.js's, shared by both pages:
     wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
     card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
     at 320: card.js `sitesOf`),
-    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions
+    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions, Colours
     (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
     needs you instead, above Transcribe the lyrics, a row: "Lyrics not found" muted and Search manually, its
     summary, which opens the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick

@@ -242,12 +242,12 @@ def _by_colour(ctx: typer.Context, colour: str, limit: int, *, others: Mapping[s
     """``--colour``: your songs with that colour (``progressions.songs_with_colour``), by name, each with its status,
     the sections that have it, the key its sheet was read in (and "key uncertain" where the record says its key is in
     doubt) and its folder. A colour the library page offers no chip for (``colours.CHIPS``) is said first, with why:
-    the reason the dry run struck it (``colours.SHARES``' ``struck``), or that it wasn't checked on your songs. It
+    the reason the dry run struck it, or that it wasn't checked on your songs (``progressions.colours_not_chips``). It
     reads, and never waits for another caracole."""
     from caracole.icons import kept_sources
     from caracole.library import song_dir
-    from caracole.progressions import any_recorded, songs_with_colour
-    from caracole.viewer.colours import CHIPS, COLOURS, SHARES
+    from caracole.progressions import any_recorded, colours_not_chips, songs_with_colour
+    from caracole.viewer.colours import CHIPS, COLOURS
 
     named = [name for name, given in others.items() if given]
     if named:
@@ -258,9 +258,7 @@ def _by_colour(ctx: typer.Context, colour: str, limit: int, *, others: Mapping[s
     base = colour.split("/")[0]
     rule = next(r for r in COLOURS if r.id == base)
     if base not in CHIPS:
-        struck = SHARES.get("struck") if isinstance(SHARES, dict) else None
-        why = struck.get(base) if isinstance(struck, dict) else None
-        typer.echo(f"Not a chip on the library page: {why if isinstance(why, str) else 'not checked on your songs'}")
+        typer.echo(f"Not a chip on the library page: {colours_not_chips()[base]['why']}")
     cfg = load_cfg(ctx)
     with closing(open_db(cfg)) as conn:
         typer.echo(f"Your songs with {rule.name}" + (f" ({colour})" if colour != base else ""))
