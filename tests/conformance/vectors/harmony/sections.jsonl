@@ -1,0 +1,1025 @@
+{"corpus":"harmony/sections","header":true,"made_by":"tests/test_conformance_harmony_read.py","versions":{"caracole":"1.0.3","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"args":["Intro"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["Verse 1"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
+{"args":["Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Outro"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["Coro"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Puente"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Solo"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["Riff"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Refrain"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Estrofa"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Verse 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":[null],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["間奏"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["主歌"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Estribillo"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["副歌"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Pre-Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["Interlude"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["Bridge"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["サビ"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["Coda"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["2nd Verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["CORO 2:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["Chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Pré-Refrão"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["Aメロ"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Middle 8"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["A"],"fn":"test_conformance_harmony_read.section_of","out":["A",null]}
+{"args":["Ending 1"],"fn":"test_conformance_harmony_read.section_of","out":["ending",1]}
+{"args":["ODYSSEUS"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["[サビ]"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[Chorus]"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Pre Chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["PRECORO"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["Chorus (2x)"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus ×2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Verse 3 x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",3]}
+{"args":["Coro final"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["大サビ"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["サビ2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["Bメロ"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["B-melo"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["B"],"fn":"test_conformance_harmony_read.section_of","out":["B",null]}
+{"args":["E"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["a"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Instrumental"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["Guitar Solo"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["Interludio"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":[""],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["  "],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["1."],"fn":"test_conformance_harmony_read.section_of","out":[null,1]}
+{"args":["Verse 1/2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
+{"args":["间奏"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["Couplet 3"],"fn":"test_conformance_harmony_read.section_of","out":["verse",3]}
+{"args":["Pre-Hook"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["Hook 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["Outo"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["Verse 2: Ren, both"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Verse 3B"],"fn":"test_conformance_harmony_read.section_of","out":["verse",3]}
+{"args":["Bridge A"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Final Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Final Verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Final"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["FINAL:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["Final Chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["Final 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["intro"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["INTRO"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["intro 2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["2nd intro"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["intro x2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["[intro]:"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["VERSE"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["verse 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["verse x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[verse]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["pre-chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRE-CHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre-chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd pre-chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["pre-chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[pre-chorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["CHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[chorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["post-chorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["POST-CHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["post-chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["2nd post-chorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["post-chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["[post-chorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["bridge"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["BRIDGE"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["bridge 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd bridge"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["bridge x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[bridge]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["solo"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["SOLO"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["solo 2"],"fn":"test_conformance_harmony_read.section_of","out":["solo",2]}
+{"args":["2nd solo"],"fn":"test_conformance_harmony_read.section_of","out":["solo",2]}
+{"args":["solo x2"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["[solo]:"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
+{"args":["instrumental"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["INSTRUMENTAL"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["instrumental 2"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",2]}
+{"args":["2nd instrumental"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",2]}
+{"args":["instrumental x2"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["[instrumental]:"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["interlude"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["INTERLUDE"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["interlude 2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["2nd interlude"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["interlude x2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["[interlude]:"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["break"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["BREAK"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["break 2"],"fn":"test_conformance_harmony_read.section_of","out":["break",2]}
+{"args":["2nd break"],"fn":"test_conformance_harmony_read.section_of","out":["break",2]}
+{"args":["break x2"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["[break]:"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["drop"],"fn":"test_conformance_harmony_read.section_of","out":["drop",null]}
+{"args":["DROP"],"fn":"test_conformance_harmony_read.section_of","out":["drop",null]}
+{"args":["drop 2"],"fn":"test_conformance_harmony_read.section_of","out":["drop",2]}
+{"args":["2nd drop"],"fn":"test_conformance_harmony_read.section_of","out":["drop",2]}
+{"args":["drop x2"],"fn":"test_conformance_harmony_read.section_of","out":["drop",null]}
+{"args":["[drop]:"],"fn":"test_conformance_harmony_read.section_of","out":["drop",null]}
+{"args":["outro"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["OUTRO"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["outro 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["2nd outro"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["outro x2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["[outro]:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["coda"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["CODA"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["coda 2"],"fn":"test_conformance_harmony_read.section_of","out":["coda",2]}
+{"args":["2nd coda"],"fn":"test_conformance_harmony_read.section_of","out":["coda",2]}
+{"args":["coda x2"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["[coda]:"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["tag"],"fn":"test_conformance_harmony_read.section_of","out":["tag",null]}
+{"args":["TAG"],"fn":"test_conformance_harmony_read.section_of","out":["tag",null]}
+{"args":["tag 2"],"fn":"test_conformance_harmony_read.section_of","out":["tag",2]}
+{"args":["2nd tag"],"fn":"test_conformance_harmony_read.section_of","out":["tag",2]}
+{"args":["tag x2"],"fn":"test_conformance_harmony_read.section_of","out":["tag",null]}
+{"args":["[tag]:"],"fn":"test_conformance_harmony_read.section_of","out":["tag",null]}
+{"args":["ending"],"fn":"test_conformance_harmony_read.section_of","out":["ending",null]}
+{"args":["ENDING"],"fn":"test_conformance_harmony_read.section_of","out":["ending",null]}
+{"args":["ending 2"],"fn":"test_conformance_harmony_read.section_of","out":["ending",2]}
+{"args":["2nd ending"],"fn":"test_conformance_harmony_read.section_of","out":["ending",2]}
+{"args":["ending x2"],"fn":"test_conformance_harmony_read.section_of","out":["ending",null]}
+{"args":["[ending]:"],"fn":"test_conformance_harmony_read.section_of","out":["ending",null]}
+{"args":["introduction"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["INTRODUCTION"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["introduction 2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["2nd introduction"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["introduction x2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["[introduction]:"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["verses"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["VERSES"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["verses 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd verses"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["verses x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[verses]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["prechorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRECHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["prechorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd prechorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["prechorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[prechorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRE CHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd pre chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["pre chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[pre chorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["choruses"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["CHORUSES"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["choruses 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd choruses"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["choruses x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[choruses]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["refrain"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["REFRAIN"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["refrain 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd refrain"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["refrain x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[refrain]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["hook"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["HOOK"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["hook 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd hook"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["hook x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[hook]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["postchorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["POSTCHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["postchorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["2nd postchorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["postchorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["[postchorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["post chorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["POST CHORUS"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["post chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["2nd post chorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",2]}
+{"args":["post chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["[post chorus]:"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["middle 8"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["MIDDLE 8"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["middle 8 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd middle 8"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["middle 8 x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[middle 8]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["middle eight"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["MIDDLE EIGHT"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["middle eight 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd middle eight"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["middle eight x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[middle eight]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["breakdown"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["BREAKDOWN"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["breakdown 2"],"fn":"test_conformance_harmony_read.section_of","out":["break",2]}
+{"args":["2nd breakdown"],"fn":"test_conformance_harmony_read.section_of","out":["break",2]}
+{"args":["breakdown x2"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["[breakdown]:"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["pre-hook"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRE-HOOK"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre-hook 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd pre-hook"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["pre-hook x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[pre-hook]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["outo"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["OUTO"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["outo 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["2nd outo"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["outo x2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["[outo]:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["verso"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["VERSO"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["verso 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd verso"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["verso x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[verso]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["estrofa"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["ESTROFA"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["estrofa 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd estrofa"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["estrofa x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[estrofa]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["coro"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["CORO"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["coro 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd coro"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["coro x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[coro]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["estribillo"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["ESTRIBILLO"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["estribillo 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd estribillo"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["estribillo x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[estribillo]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["precoro"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["precoro 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd precoro"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["precoro x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[precoro]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre-coro"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRE-CORO"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pre-coro 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd pre-coro"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["pre-coro x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[pre-coro]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["puente"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["PUENTE"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["puente 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd puente"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["puente x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[puente]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["interludio"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["INTERLUDIO"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["interludio 2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["2nd interludio"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["interludio x2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["[interludio]:"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["final"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["FINAL"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["final 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["2nd final"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["final x2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["[final]:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["refrão"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["REFRÃO"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["refrão 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd refrão"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["refrão x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[refrão]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["ponte"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["PONTE"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["ponte 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd ponte"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["ponte x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[ponte]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["pré-refrão"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["PRÉ-REFRÃO"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["pré-refrão 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd pré-refrão"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["pré-refrão x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[pré-refrão]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["couplet"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["COUPLET"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["couplet 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd couplet"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["couplet x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[couplet]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["pont"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["PONT"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["pont 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd pont"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["pont x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[pont]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["strofa"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["STROFA"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["strofa 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd strofa"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["strofa x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[strofa]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["ritornello"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["RITORNELLO"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["ritornello 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd ritornello"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["ritornello x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[ritornello]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["strophe"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["STROPHE"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["strophe 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd strophe"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["strophe x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[strophe]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["zwischenspiel"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["ZWISCHENSPIEL"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["zwischenspiel 2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["2nd zwischenspiel"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["zwischenspiel x2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["[zwischenspiel]:"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["aメロ"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["aメロ 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd aメロ"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["aメロ x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[aメロ]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["a-melo"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["A-MELO"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["a-melo 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd a-melo"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["a-melo x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[a-melo]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["bメロ"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["bメロ 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd bメロ"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["bメロ x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[bメロ]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["b-melo"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["B-MELO"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["b-melo 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd b-melo"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["b-melo x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[b-melo]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["サビ 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd サビ"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["サビ x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[サビ]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["sabi"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["SABI"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["sabi 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd sabi"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["sabi x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[sabi]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["大サビ 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd 大サビ"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["大サビ x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[大サビ]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["cメロ"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Cメロ"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["cメロ 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd cメロ"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["cメロ x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[cメロ]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["イントロ"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["イントロ 2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["2nd イントロ"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["イントロ x2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["[イントロ]:"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["間奏 2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["2nd 間奏"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["間奏 x2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["[間奏]:"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["アウトロ"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["アウトロ 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["2nd アウトロ"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["アウトロ x2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["[アウトロ]:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["主歌 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["2nd 主歌"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["主歌 x2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["[主歌]:"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["副歌 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["2nd 副歌"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["副歌 x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["[副歌]:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["前奏"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["前奏 2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["2nd 前奏"],"fn":"test_conformance_harmony_read.section_of","out":["intro",2]}
+{"args":["前奏 x2"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["[前奏]:"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["间奏 2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["2nd 间奏"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",2]}
+{"args":["间奏 x2"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["[间奏]:"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["尾奏"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["尾奏 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["2nd 尾奏"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["尾奏 x2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["[尾奏]:"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["桥段"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["桥段 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd 桥段"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["桥段 x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[桥段]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["橋段"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["橋段 2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["2nd 橋段"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",2]}
+{"args":["橋段 x2"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["[橋段]:"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["导歌"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["导歌 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["2nd 导歌"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["导歌 x2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["[导歌]:"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["Chords"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Lyrics"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Strumming Pattern"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Caesura"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Ren:"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Sam:"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Harmonica"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Pre-Verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["2x Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus 2x"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus x 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus (x2)"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Chorus ×3 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
+{"args":["x2"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["3x"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Verse2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Verse 02"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Verse 2b"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Verse 1 & 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
+{"args":["Verse-2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["VERSE TWO"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Refrain:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["【サビ】"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["「Aメロ」"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["大サビ前"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Ｃメロ"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Intro 🎸"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
+{"args":["🎸 Solo 2"],"fn":"test_conformance_harmony_read.section_of","out":["solo",2]}
+{"args":["Puente (x2)"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Coro – final"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Pré-refrão 2"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",2]}
+{"args":["Ponte"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Strophe 2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Zwischenspiel"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
+{"args":["Ritornello"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Strofa 1"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
+{"args":["主歌 1"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
+{"args":["副歌×2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Instrumental Break"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
+{"args":["Break Down"],"fn":"test_conformance_harmony_read.section_of","out":["break",null]}
+{"args":["Drop"],"fn":"test_conformance_harmony_read.section_of","out":["drop",null]}
+{"args":["Tag"],"fn":"test_conformance_harmony_read.section_of","out":["tag",null]}
+{"args":["Ending"],"fn":"test_conformance_harmony_read.section_of","out":["ending",null]}
+{"args":["Ending 3"],"fn":"test_conformance_harmony_read.section_of","out":["ending",3]}
+{"args":["Middle Eight"],"fn":"test_conformance_harmony_read.section_of","out":["bridge",null]}
+{"args":["Post-Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["post-chorus",null]}
+{"args":["Pre chorus"],"fn":"test_conformance_harmony_read.section_of","out":["pre-chorus",null]}
+{"args":["ab"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["A:"],"fn":"test_conformance_harmony_read.section_of","out":["A",null]}
+{"args":["(B)"],"fn":"test_conformance_harmony_read.section_of","out":["B",null]}
+{"args":["[C]"],"fn":"test_conformance_harmony_read.section_of","out":["C",null]}
+{"args":["D."],"fn":"test_conformance_harmony_read.section_of","out":["D",null]}
+{"args":[" A "],"fn":"test_conformance_harmony_read.section_of","out":["A",null]}
+{"args":["Bb"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["AB"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Final Final"],"fn":"test_conformance_harmony_read.section_of","out":["outro",null]}
+{"args":["Verse 99999999999"],"fn":"test_conformance_harmony_read.section_of","out":["verse",99999999999]}
+{"args":["Verse 1x"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Outro 2"],"fn":"test_conformance_harmony_read.section_of","out":["outro",2]}
+{"args":["Verse　2"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
+{"args":["Hook:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Hooks"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
+{"args":["Verses"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":[[["Verse 1",true],["Chorus",true],["Verse 2",false],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0,null]}
+{"args":[[["Verse 2",true],["Verse",true],["Verse 3",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1]}
+{"args":[[["Coro",true],["Estribillo",false],["Chorus 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,0,0]}
+{"args":[[["Verse",false],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["A",true],["B",true],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0]}
+{"args":[[[null,true],[null,false],["",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Verse 1",false],["Verse 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[]],"fn":"test_conformance_harmony_read.fill_from_of","out":[]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Solo",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Verse 2",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 1",true],["Estribillo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Verse 2",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Estribillo",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Verse 1",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Outro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Interlude",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Chorus",true],["Solo",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Bridge",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["Intro",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["サビ",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Interlude",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["サビ",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Puente",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Interlude",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Chorus",true],["Outro",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Outro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Verse 1",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Bridge",true],["サビ",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["サビ",true],["Verse 2",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Chorus",true],["Pre-Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Refrain",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Estribillo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Bridge",true],["Estribillo",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["間奏",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["Estrofa",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Estrofa",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["Outro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Interlude",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Outro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Chorus",true],["Verse 2",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Estrofa",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Interlude",true],["Bridge",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["サビ",true],["Solo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Chorus",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse 2",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Solo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["主歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Interlude",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Interlude",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Coro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Intro",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Verse 1",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Puente",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Pre-Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Bridge",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Estrofa",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Verse 1",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["間奏",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Refrain",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["サビ",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Estribillo",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["副歌",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Intro",true],["Verse 1",true],["Chorus",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,true],["Chorus 2",true],["Coda",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Verse",true],["Chorus",true],["Bridge",false],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Riff",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Intro",false],["Verse",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["主歌",true],["副歌",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["サビ",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Intro",true],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Intro",true],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[[null,false],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[[null,false],["Intro",true],["Verse",true],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Verse",true],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Intro",true],["Verse 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[[null,false],["Ending 1",true],["Ending 2",false],[null,true],["Verse 3",true],["Verse 2",true],["",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1,null,null,null,null]}
+{"args":[[["Pre-Chorus",false],["Verse 2",true],["サビ",true],["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Verse 2",false],["Verse 1",true],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Final",true],["Chorus 2",false],["Chorus 2",false],["サビ",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Bridge",false],["A",false],["A",false],["",false],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Outro",true],["Pre-Chorus",true],["Coro",false],["Pre-Chorus",true],["Verse",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Coro",true],["B",true],["ODYSSEUS",false],["サビ",false],["Final",true],["",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,0,null,null]}
+{"args":[[["サビ",false],["A",true],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Ending 1",false],["ODYSSEUS",false],["Ending 2",true],["A",true],["Bridge",false],["Verse 2",true],[null,false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Ending 2",false],["Coro",false],["A",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Ending 1",false],["Intro",false],["Intro",false],["Verse 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["A",false],["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Ending 1",false],["Ending 2",true],["Ending 2",false],["ODYSSEUS",true],["Intro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["A",false],["Verse 1",true],["Final",false],["B",true],["A",false],[null,true],["Coro",true],["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Verse 2",false],["Intro",true],["Estribillo",false],["Coro",false],["Coro",true],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Verse 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["サビ",true],["Verse 1",false],["Coro",false],["B",true],["Chorus 2",false],[null,true],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0,null,0,null,null]}
+{"args":[[["Final",false],["Chorus",true],["Ending 2",true],["サビ",false],["B",true],["Intro",true],["Coro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,1,null,null,1]}
+{"args":[[["サビ",true],["ODYSSEUS",false],["Verse 3",false],["Verse 2",true],["サビ",false],["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,0,null]}
+{"args":[[["Coro",true],["",false],["A",false],["Outro",true],["A",false],["Verse 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["B",false],["Verse",true],["Pre-Chorus",true],["Chorus",true],["ODYSSEUS",true],["Bridge",false],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Verse 1",true],["A",true],["B",false],[null,false],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,1]}
+{"args":[[["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Verse 2",true],["Coro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Pre-Chorus",false],["",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["ODYSSEUS",true],["Final",false],["Ending 2",false],["Chorus",false],["Verse 1",false],["Estribillo",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",false],["Verse 1",true],["ODYSSEUS",true],["Verse",false],["Verse 2",true],["Ending 1",false],["Verse",true],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,1,null,null,null,null]}
+{"args":[[[null,true],["Verse 2",false],["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Pre-Chorus",true],[null,false],["Pre-Chorus",true],["Outro",false],["Verse 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Ending 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Verse 2",false],["Chorus 2",false],["Outro",false],["Chorus 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["A",true],["Ending 2",false],["A",true],["Verse 2",true],["Estribillo",true],["B",true],["Chorus",false],["B",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,4,5]}
+{"args":[[[null,false],["Final",false],["Chorus",false],[null,false],["Verse 1",false],["Coro",true],["サビ",false],["Estribillo",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,5,5]}
+{"args":[[["Ending 1",false],["Pre-Chorus",true],["Ending 2",true],["Chorus",false],[null,false],["Intro",true],["Outro",true],["Ending 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["サビ",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Chorus",true],["",false],["B",true],["Coro",true],["B",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Estribillo",false],["Final",true],["",false],["Ending 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[[null,true],[null,true],["Ending 2",false],["Verse 2",true],["Chorus",false],["B",true],["B",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Ending 2",true],["Coro",true],["Outro",false],["Outro",false],["Ending 1",true],["Verse 3",false],["Estribillo",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["B",false],["Chorus 2",true],["Bridge",true],["A",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Pre-Chorus",true],["Chorus 2",true],["A",false],["Chorus 2",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["A",false],["Chorus 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Chorus 2",true],["Verse 2",true],["Estribillo",false],["Verse 3",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["サビ",true],["Ending 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Final",false],["Chorus 2",false],["Intro",true],["Bridge",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["サビ",false],["Bridge",true],["Estribillo",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Outro",false],["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["A",true],["Estribillo",true],["Chorus 2",false],["Verse 3",true],[null,false],["ODYSSEUS",false],["Ending 2",true],["Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1,null,null,null,null,1]}
+{"args":[[["Outro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["サビ",false],["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["A",true],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["B",false],["A",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Final",false],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["サビ",true],["Final",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Ending 1",false],["Ending 1",false],["Outro",true],["B",true],[null,true],["B",false],["A",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,3,null]}
+{"args":[[["Chorus 2",true],["Coro",false],["Chorus",true],["Verse",true],["Verse 3",false],["Outro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,3,null]}
+{"args":[[["Chorus 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Chorus",true],["Verse 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Chorus",true],["",false],[null,false],["Outro",false],[null,true],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Chorus",false],["A",false],["Outro",true],["Chorus",false],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Ending 2",false],["A",false],["サビ",false],["Verse 2",true],["Verse",false],["Verse 3",false],["Verse 1",false],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Bridge",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Bridge",false],["Pre-Chorus",true],["Coro",false],["ODYSSEUS",false],["",true],["Intro",true],["Outro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Intro",true],["",false],["A",true],["サビ",false],["Estribillo",false],["Verse 2",true],["Chorus",false],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Chorus",false],["Coro",true],["Pre-Chorus",true],["B",false],["Ending 1",true],["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,1]}
+{"args":[[["Verse",false],["サビ",true],["Intro",true],["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Chorus",false],["Verse 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["A",true],["Intro",true],["Verse",true],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["",true],["Estribillo",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["B",false],["Verse",true],["Estribillo",true],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Final",true],["Verse 2",true],["Intro",false],["サビ",false],["Outro",false],["サビ",false],["B",true],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,0,null,null,null]}
+{"args":[[["Intro",true],["Final",false],["Final",false],[null,false],["Verse",false],["Ending 2",false],["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Ending 2",false],["Pre-Chorus",true],["B",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[[null,true],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Ending 1",true],["Estribillo",false],["Final",false],["",true],["ODYSSEUS",false],["Bridge",true],["ODYSSEUS",false],["Ending 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Chorus",true],["Verse 3",false],["Estribillo",true],["Intro",false],["Pre-Chorus",false],["Chorus 2",false],["Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,0,0]}
+{"args":[[["Intro",true],["Estribillo",true],["サビ",false],["Outro",false],["Intro",false],["Verse",true],["Verse 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1,null,0,null,null]}
+{"args":[[["Pre-Chorus",false],["Intro",false],["Verse",false],["Ending 2",true],["",true],["サビ",false],["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["ODYSSEUS",true],["Outro",false],["Verse 1",false],["Pre-Chorus",false],["Chorus",true],["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Verse 3",false],["Verse",false],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Bridge",true],["Ending 1",false],["Ending 1",false],["Intro",false],["Ending 2",false],["Estribillo",false],["Verse",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["サビ",true],["Final",true],["サビ",false],["A",true],["Final",true],["Chorus 2",true],["Ending 2",true],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0,null,null,null,null,null]}
+{"args":[[["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Outro",true],["Final",true],[null,false],["Ending 2",false],["",true],["Verse",true],["Bridge",false],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Coro",false],["Outro",false],["Final",false],["Coro",false],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Intro",true],["ODYSSEUS",true],["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Verse 3",false],["Chorus 2",true],["サビ",false],["Chorus",false],["Chorus",false],["Intro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Coro",true],["Ending 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Outro",false],["Verse",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Intro",true],["B",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["サビ",true],["ODYSSEUS",true],["Estribillo",false],["B",true],["Verse 3",false],["Chorus",true],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0,null,null,null,null]}
+{"args":[[["Coro",true],["Verse 2",true],["Chorus",true],["Verse 3",true],["Verse 2",true],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Ending 2",false],["Chorus",false],["Estribillo",false],["Coro",false],["Bridge",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Final",true],["Bridge",true],["Chorus 2",true],["ODYSSEUS",false],["Estribillo",true],["A",false],["Pre-Chorus",false],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Ending 1",true],["Estribillo",false],["Intro",true],["Chorus 2",false],["A",false],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Intro",true],["Chorus",true],["Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1]}
+{"args":[[["サビ",false],["Outro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["ODYSSEUS",false],["Bridge",false],["Ending 2",false],["Ending 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Bridge",true],["Intro",true],["Outro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Verse 2",true],["Outro",false],["サビ",false],["Chorus 2",false],["Outro",true],["Chorus",false],["B",false],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Bridge",true],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["Intro",false],["A",true],["Pre-Chorus",true],["Verse",true],["Verse",true],["Verse 2",true],["Chorus 2",false],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,1]}
+{"args":[[[null,true],["ODYSSEUS",true],["Verse 1",false],["Intro",false],["Chorus 2",true],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Ending 2",true],["Ending 1",true],["Bridge",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Intro",true],["Final",false],["Pre-Chorus",true],["Verse 3",true],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Pre-Chorus",false],["Bridge",true],["Pre-Chorus",true],["Chorus",false],["Coro",false],["Intro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Ending 1",false],["Coro",true],["Verse 1",false],["Bridge",false],["サビ",false],["Pre-Chorus",true],["Chorus 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,1,null,null]}
+{"args":[[["Estribillo",false],["Ending 1",true],["Verse 1",false],["",true],["A",false],["サビ",true],["Bridge",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Ending 2",true],["Estribillo",false],["Chorus",true],["B",false],["Final",true],["サビ",false],["Final",true],["",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,2,null,null]}
+{"args":[[["Intro",true],["Verse 3",false],["Verse 3",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Verse 2",false],["Chorus",false],["Verse 1",true],["Intro",false],["B",false],["Verse 3",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Verse",true],["Outro",false],["A",true],["Chorus 2",false],[null,false],[null,true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Outro",false],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[["B",true],["Ending 1",true],["",false],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["サビ",true],["B",true],["",true],["B",false],["Ending 2",true],["Intro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,1,null,null]}
+{"args":[[["Intro",false],["Final",false],["サビ",false],["Final",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Ending 2",true],["Chorus",true],["ODYSSEUS",false],["Ending 1",false],["Verse 3",false],["Pre-Chorus",false],["Ending 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["A",true],["",true],["Verse 1",true],["Pre-Chorus",true],["ODYSSEUS",false],["サビ",true],["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,5]}
+{"args":[[["A",true],["Verse 2",true],["ODYSSEUS",true],["Outro",true],["Chorus 2",false],["Verse 3",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Outro",false],["Intro",true],["B",true],["A",true],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Chorus 2",true],["Chorus",false],["Outro",true],["Chorus 2",true],["Final",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Verse 2",true],["B",true],["Bridge",false],["Final",true],["Verse 1",true],["Coro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["ODYSSEUS",false],["",false],["Coro",true],["Intro",false],["Verse 2",true],[null,false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[["Chorus",true],["Final",true],["Verse 3",true],["Verse 2",true],["Intro",false],["Intro",false],["Verse 2",false],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Coro",false],["Verse 1",true],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["",false],["サビ",true],["Coro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[["Coro",false],["Final",false],["ODYSSEUS",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null]}
+{"args":[[[null,false],["Estribillo",true],["Verse 2",true],["ODYSSEUS",true],["Estribillo",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Coro",true],["Final",true],["B",true],["サビ",false],["Pre-Chorus",true],["Intro",false],["Intro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,0,null,null,null]}
+{"args":[[["サビ",false],["Final",false],["Ending 1",true],["Chorus",false],["Ending 1",true],["",false],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["Ending 1",false],["Verse 3",false],["",false],["ODYSSEUS",true],["A",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Ending 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["サビ",true],["Verse 2",false],["Verse",false],["A",false],["Intro",true],["A",false],["Coro",false],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,0,null]}
+{"args":[[["Estribillo",false],["Pre-Chorus",true],["B",false],["Estribillo",false],["Ending 1",false],["Chorus",true],["",false],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Verse 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Verse 1",false],["",false],["Coro",false],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Bridge",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Final",false],["ODYSSEUS",false],["Verse 3",false],["Verse 1",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Outro",false],["Ending 1",false],["Final",false],[null,false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Estribillo",true],["Ending 1",true],["",false],["Intro",true],["Coro",true],["Pre-Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[[[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Pre-Chorus",true],["Verse 3",false],["Chorus",false],["A",false],["Ending 2",true],["Estribillo",true],[null,true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null]}
+{"args":[[["",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
+{"args":[[["Pre-Chorus",false],["ODYSSEUS",false],["Ending 2",false],["Ending 1",false],["Verse 2",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[[null,false],["Verse 3",true],[null,false],["Final",false],["Ending 1",true],["Pre-Chorus",true],[null,true],["Chorus 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,null,null]}
+{"args":[[["Estribillo",false],[null,false],["",false],["Ending 1",false],["サビ",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
+{"args":[[["Ending 1",false],["",false],["ODYSSEUS",true],["Pre-Chorus",true],["",true],["Chorus",true],["Pre-Chorus",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null,3]}
+{"args":[[["Pre-Chorus",true],["ODYSSEUS",true],["サビ",false],["Verse 1",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
+{"args":[[["Verse 3",false],["B",false],["Verse 3",false],["Ending 1",true],["Chorus 2",true],["Intro",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null,null]}
+{"args":[["A","Ending 1","Ending 2","B","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Verse"],["the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Verse","Chorus"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Intro","A","A","B","A","Coda"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["[A]","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[[null,"B","Ending 1","Ending 2"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 2","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[],[]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B"],[null,"the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Ending 1","Ending 2","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","A","C"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[null,"Coda","Ending","Coda","A","Ending 1","Ending"],[null,"the 12-bar blues",null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["A","Intro","B"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A"],[null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","Ending 1","Ending 2","A","B","A"],[null,null,null,null,null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","A","Ending 3","[A]","Verse"],[null,"the 12-bar blues",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],["the 12-bar blues",null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["[A]","D","B","A",null],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","Ending 1","C"],["the pop progression",null,"the 12-bar blues",null,null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","A","A","B","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse","A","B","A","C"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,"the pop progression",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[[null,"Ending 2"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Verse","Intro",null],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","Coda","B","A","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse","Verse","Ending 2","B"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Intro",null,"Coda"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","A","Verse","C"],["the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[null,"Intro"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["C","A","A","A",null],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","Ending 3","B","Ending 1","Ending 1","Verse","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse",null],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],["the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Ending 3","D","A"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C","C"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","Ending 1","Ending 2","B","A","C","A"],["the pop progression",null,null,null,null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Intro","Ending 3","B","Verse","[A]",null],[null,null,"the 12-bar blues",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","B","A"],[null,null,"the pop progression",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["A"],[null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Intro","A","A"],["the pop progression",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse","Intro","A","Intro","Ending","C","[A]"],[null,null,"the 12-bar blues",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Ending 3","D","C","Ending"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["C","A","Ending 3","Ending"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","B","A","Ending","Coda","[A]",null],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Ending","[A]","A"],[null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Verse","[A]"],[null,"the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A",null],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Coda","Ending","B","Coda","A","C"],[null,"the 12-bar blues",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","B","A","C","C"],["the pop progression",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["[A]","[A]","Ending 2","Ending 3","B"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 1","Ending 1"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A",null],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","Intro","A","C"],[null,null,null,"the pop progression",null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,null,"the 12-bar blues",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Verse","Intro","Ending","B",null],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","C"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","A","Coda","Ending 2","D","Verse","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending","[A]","Intro","A","Ending 1","D"],["the 12-bar blues",null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Intro","A","[A]","Ending","Coda","B","A"],["the pop progression",null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Verse","A","B","[A]"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","B","A","C"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Coda",null,"Ending 2","Ending","C"],[null,null,null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Verse","Ending 2","[A]"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse","A","Intro","Coda"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","D","A","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending","A","Ending 3",null,"C","A","[A]"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Intro","Ending 3","Ending 1","Ending","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","Intro","Intro","Ending 3","B","Ending 3","Ending 1"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Intro","A","A","B","Ending"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,"the 12-bar blues",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Coda","Coda"],[null,"the pop progression",null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["C",null,"[A]","[A]","Coda","D"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 1","Ending",null,"[A]","Ending","Verse","Intro"],[null,null,null,null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","Ending 1","A","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Verse",null,"[A]","Coda","Ending 1"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","Ending 3","C","Ending 3"],[null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[[null,"Intro","[A]","[A]","Coda","Ending 1"],[null,"the 12-bar blues",null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,"the 12-bar blues",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","B","A","C","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,"the 12-bar blues",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Ending 3","Ending 1","Intro","Ending"],["the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Ending","Ending 1"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending","A","Ending",null,"D","B"],[null,null,null,"the pop progression",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Verse","Ending 2","A","B","A"],[null,"the pop progression",null,"the 12-bar blues","the pop progression",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["[A]","Verse"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","Ending 1","Ending 2","B","A","C","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A",null,"A","B","A"],[null,null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","B","A","[A]","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A"],["the pop progression"]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],["the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["[A]","[A]","Ending 1","C","Ending 3"],[null,null,null,null,"the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 1","Ending 2","Ending 2","C","D","C","[A]"],[null,null,null,"the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Verse","D","Ending 1","Ending 1","[A]","A","Ending 1"],[null,null,null,"the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","Verse","B","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","B","A","C",null],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,"the pop progression",null,"the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A",null,"Ending","Ending 2"],[null,null,"the pop progression",null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","A","Ending 2"],[null,"the pop progression",null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2"],[null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,null,null,"the pop progression","the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Ending 3"],[null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","Ending","Coda","Ending 1","[A]"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C","A"],["the 12-bar blues",null,"the pop progression",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","D","Ending 3","D"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A"],[null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["[A]","A","D"],[null,"the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["Intro","Coda","Ending 2"],[null,"the pop progression",null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","C","C","Ending 2"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[null,"A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","A","B","A","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["C","Verse","Ending","Verse"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending","A","Ending 2"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A","A"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Coda","Coda","A"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending","D"],["the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","D"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["C","Verse","A","A","Ending 1","Verse"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","[A]","D","[A]","A","C","Ending 3"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","Ending 2"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,"the 12-bar blues",null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[[null,"Intro"],["the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","Ending 2","B","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","Ending 2",null,"Ending 3","Coda","Ending","Ending"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[null,"A","Intro"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","Coda",null,"A","A"],[null,"the 12-bar blues",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","Ending 1","Ending 2","A","B","A"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[[null,"[A]","Ending 3","Intro"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","Verse","Intro","B","Ending","A"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","[A]","Coda"],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Verse","A","Ending 1","Ending 2","A","B","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","A","B","A"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","A","B","A"],[null,"the 12-bar blues",null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Ending 2",null],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1"],[null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 3","A"],["the 12-bar blues",null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[["Verse","Ending 2","Ending 1","[A]","B","Intro","Ending"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["D","A","Intro","B","C"],[null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["Ending 2","Ending",null],[null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","Ending","A","B","A"],[null,null,null,null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":null}
+{"args":[["A","Ending 1","Ending 2","B","A","C"],[null,null,null,null,null,"the 12-bar blues"]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["Ending 2","Ending 3","A","Ending 3","Ending","Ending"],[null,"the 12-bar blues",null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"12-bar"}
+{"args":[["A","A","B","A"],["the pop progression",null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"AABA"}
+{"args":[["A","B","A","C"],[null,null,null,null]],"fn":"test_conformance_harmony_read.song_form_of","out":"ABAC"}
+{"args":[[["I V vi IV",2],["I IV",1],["I V vi IV",3]]],"fn":"test_conformance_harmony_read.plays_of","out":[["I V vi IV",5],["I IV",1]]}
+{"args":[[]],"fn":"test_conformance_harmony_read.plays_of","out":[]}
+{"args":[[["ii V I",1]]],"fn":"test_conformance_harmony_read.plays_of","out":[["ii V I",1]]}
+{"args":[[["I IV",4],["vi IV",2],["I IV",0]]],"fn":"test_conformance_harmony_read.plays_of","out":[["I IV",4],["vi IV",2]]}

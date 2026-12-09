@@ -19,7 +19,9 @@ docs/superpowers/specs/2026-11-03-conformance-corpus.md.
 - `vectors/harmony/keyread.jsonl`, the area `harmony-read` (tests/test_conformance_harmony_read.py): viewer/keyread.py's
   key reader (`read_key`, `read_flat`, `section_keys`) over the reader's own test cases, the corpus's progressions and
   sheets and seeded song shapes, which `:viewer`'s KeyReader replays (`HarmonyReadReplay`); its constants are
-  `data/caracole/viewer/harmony.json`'s `keyread`.
+  `data/caracole/viewer/harmony.json`'s `keyread`. Beside it, `vectors/harmony/sections.jsonl`: viewer/sections.py's
+  labels read as kinds and numbers, fills and song forms, which `:viewer`'s Sections replays (the same replay); its
+  tables are harmony.json's `sections`.
 - `vectors/ireal/`, the area `ireal` (tests/test_conformance_ireal.py): iReal Pro's chart reader and thread pages,
   `reader.jsonl` (every fixture thread page parsed whole, chart links, a token tour of musics made by a stated rule,
   the names) and `hostile.jsonl` (seeded random and cut input, where the decoder raises its own error alone), which

@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.viewer.harmony.Harmony
 import io.github.danielhp95.caracole.viewer.harmony.KeyReader
+import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.shapes.Voicings
 import io.github.danielhp95.caracole.viewer.sheet.ChordRow
 import io.github.danielhp95.caracole.viewer.sheet.Item
@@ -91,6 +92,11 @@ object Progressions {
      * a section in a key of its own is read in it (`"in": "Eb major"`), and the record says `"blues": true`, both only
      * where the reading's tonic is the viewer's; and `"uncertain": true` where the viewer's key is that reading's
      * guess and the reading is in doubt. The sheet's [provider], when given, is kept as `"provider"`.
+     *
+     * A section's heading of a known kind is kept as `"kind"` (Sections.sectionKind); a section with no chords plays
+     * the parts of the earlier section its heading names (Sections.fillFrom), each `"filled": true`; the key is read
+     * from the chords as written all the same. The sections' `"form"` (Sections.songForm: "AABA", "ABAC", "12-bar")
+     * is kept where there is one.
      */
     fun sheetProgressions(cho: String, key: String?, keySource: String? = null, provider: String? = null): JsonObject? {
         val sheet = Sheets.parse(cho)
@@ -116,23 +122,32 @@ object Progressions {
             steps.merge(lift.section to lift.at, lift.steps, Int::plus)
             if (lift.until != null) steps.merge(lift.until to 0, -lift.steps, Int::plus)
         }
-        class Part(val name: String, val chords: List<Chord>, val key: Key?, val lift: Int, val own: Key?)
+        class Part(val name: String, val chords: List<Chord>, val key: Key?, val lift: Int, val own: Key?,
+                   val filled: Boolean = false)
 
+        // A chordless section of a known kind plays the parts of the section its label names (Sections.fillFrom).
+        val fills = Sections.fillFrom(sections.map { (name, played) -> name.ifEmpty { null } to played.isNotEmpty() })
         val parts = ArrayList<Part>()
+        val ofSection = ArrayList<List<Part>>()
         var shift = 0
         for ((s, pair) in sections.withIndex()) {
             val (name, played) = pair
             val own = if (ours && reading != null && s < reading.sections.size) reading.sections[s] else null
+            var mine = ArrayList<Part>()
             var start = 0
             for (i in 0..played.size) {
                 val change = if (i < played.size) steps[s to i] ?: 0 else 0
                 if (i == played.size || (change != 0 && i > start)) {
                     val lifted = if (shift != 0) Key(Math.floorMod(shapes.tonic + shift, 12), shapes.mode) else null
-                    parts += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own)
+                    mine += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own)
                     start = i
                 }
                 shift += change
             }
+            val source = fills[s]
+            if (source != null) mine = ofSection[source].mapTo(ArrayList()) { Part(name, it.chords, it.key, it.lift, it.own, true) }
+            ofSection += mine
+            parts += mine
         }
         val found = Harmony.progressions(parts.map { it.name to it.chords }, shapes, parts.map { it.key })
         if (found.isEmpty()) return null
@@ -155,9 +170,17 @@ object Progressions {
                 )
                 if (part.lift != 0) section["lift"] = JsonPrimitive(part.lift)
                 if (part.own != null) section["in"] = JsonPrimitive(keyWords(part.own))
+                Sections.sectionKind(name.ifEmpty { null })?.let { section["kind"] = JsonPrimitive(it) }
+                if (part.filled) section["filled"] = JsonPrimitive(true)
                 JsonObject(section)
             }),
         )
+        val form = Sections.songForm(
+            sections.withIndex().filter { (s, pair) -> pair.second.isNotEmpty() || fills[s] != null }
+                .map { it.value.first.ifEmpty { null } },
+            found.map { it.second.name },
+        )
+        if (form != null) out["form"] = JsonPrimitive(form)
         if (reading != null && ours && reading.blues) out["blues"] = JsonPrimitive(true)
         if (reading != null && ours && origin == GUESSED && reading.uncertain) out["uncertain"] = JsonPrimitive(true)
         if (provider != null) out["provider"] = JsonPrimitive(provider)
