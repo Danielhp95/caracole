@@ -42,7 +42,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     auto=, ireal=, bass=)` reads the record's sections in the viewer's key (a section's `in` in its own), a colour
     only where its loop is played twice across the song (`sections.plays` by the sections' `key`), the longest match
     winning, key colours held back while `uncertain`, none of the bass or extensions on an auto sheet, `JAZZ` alone
-    on an iReal chart. The bass rules (lament, pedal) need `bass`, which no caller passes: they never fire. Every
+    on an iReal chart; a rule that turns on a chord's third (a `chord`, `ending` or `pair` rule, a modal shuttle)
+    needs it written, so a sus or power chord borrows nothing. The bass rules (lament, pedal) need `bass`, which no caller passes: they never fire. Every
     rule has a positive test and a near miss a chord away; a record of odd types reads as no colours, never raising.
     A new rule copies its source and how it is heard from the spec, never invents them.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows

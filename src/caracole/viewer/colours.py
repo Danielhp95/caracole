@@ -8,7 +8,9 @@ Milestone 4).
 what it needs (``needs``), its name, how it is ``heard_as`` and its ``source``, both copied from the spec's colour
 table (docs/superpowers/specs/2026-12-08-harmonic-sections.md, section 3). A pattern is a tuple of alternatives, each
 written in this module's numerals (harmony.py's: "♭VII", "iv", "V7/V"), matched on a chord's root and third
-(``harmony._token``; a chord with no third fits either), and also on its sign where a pattern writes one ("ii°": °
+(``harmony._token``; a chord with no third, a sus2, a sus4 or a power chord, fits either, but where the rule turns
+on the third: a ``chord``, ``ending`` or ``pair`` rule's numerals and a ``loop`` that ``needs`` the key, the modal
+shuttles, need the third written, so that a G5 or a Dsus4 borrows nothing), and also on its sign where a pattern writes one ("ii°": °
 or ø) and on its dominant seventh where it writes 7 ("♭II7": a 7th, 9th, 11th or 13th, no maj). "V/*" is any
 secondary dominant, V of any chord of the key (harmony.py names one only where it goes to that chord).
 
@@ -33,8 +35,7 @@ The kinds, each on a section's chords held once (``harmony._merged``):
 A run, a pair or falls in a section played round (``repeats`` two or more) may cross the seam where the cycle starts
 again, which is played; in a section played once, it counts only when it is played twice there or ends the section.
 Overlaps: a match all of whose chords are within a longer match's is left out, as ``harmony._contained`` reads the
-longest progression (a deceptive V–vi within the axis loop, the Aeolian cadence within the Aeolian shuttle, the
-double plagal within the chain of fourths).
+longest progression (a deceptive V–vi within the axis loop, the double plagal within the chain of fourths).
 
 **What a colour needs** (``colours_of``):
 
@@ -99,7 +100,7 @@ COLOURS: tuple[Rule, ...] = (
          "often heard as a long rolling approach home", "OMT §7.13"),
     Rule("aeolian-shuttle", "loop", ("i ♭VII", "i ♭VII ♭VI ♭VII"), "minor", None, "Aeolian shuttle",
          "often heard as brooding, no tension and release", "OMT §7.12"),
-    Rule("aeolian-cadence", "run", ("♭VI ♭VII I", "♭VI ♭VII i"), "any", None, "Aeolian cadence",
+    Rule("aeolian-cadence", "run", ("♭VI ♭VII I",), "any", None, "Aeolian cadence",
          "often heard as heroic, triumphant", "OMT §7.12"),
     Rule("dorian-shuttle", "loop", ("i IV",), "minor", "key", "Dorian shuttle",
          "often heard as cool, funky minor, not sad", "OMT §7.12"),
@@ -169,14 +170,23 @@ class _Want:
     sign: bool  # a diminished or half-diminished chord
     dominant: bool  # a dominant seventh, ninth, eleventh or thirteenth
     secondary: str | None  # "V" of "V/*": that numeral of any chord of the key
+    strict: bool = False  # the chord's third as written: a chord with none doesn't fit
 
 
-def _want(text: str) -> _Want:
+# Where a rule turns on a chord's third: a chord with none (sus2, sus4, a power chord) fits none of its numerals.
+_STRICT_KINDS = frozenset({"chord", "ending", "pair"})
+
+
+def _strict(rule: Rule) -> bool:
+    return rule.kind in _STRICT_KINDS or (rule.kind == "loop" and rule.needs == "key")
+
+
+def _want(text: str, strict: bool = False) -> _Want:
     if text.endswith("/*"):
         return _Want(_NO_TOKEN, False, False, text[:-2])
     m = _NUMERAL.match(text)
     rest = m.group(3) if m else ""
-    return _Want(_token(text), "°" in rest, rest == "7", None)
+    return _Want(_token(text), "°" in rest, rest == "7", None, strict)
 
 
 def _parts(text: str) -> tuple[str, str, str, str] | None:
@@ -203,7 +213,7 @@ def _fit(texts: Sequence[str], token: Token, want: _Want) -> bool:
     """A chord held (its texts as written, its token) fits a pattern's numeral."""
     if want.secondary is not None:
         return any(_secondary(t, want.secondary) for t in texts)
-    if token == _NO_TOKEN or not _fits(token, want.token):
+    if token == _NO_TOKEN or not _fits(token, want.token) or (want.strict and token[1] != want.token[1]):
         return False
     if want.sign and not any((p := _parts(t)) is not None and ("°" in p[2] or "ø" in p[2]) for t in texts):
         return False
@@ -280,7 +290,7 @@ def _positional(rule: Rule, sec: _Section) -> list[frozenset[int]]:
         cycle = _closed(sec.tokens)
         n = len(cycle)
         for alt in rule.pattern:
-            wants = [_want(w) for w in alt.split()]
+            wants = [_want(w, _strict(rule)) for w in alt.split()]
             if n == len(wants) and n >= 2 and any(
                     all(_fit(sec.groups[(r + j) % n], cycle[(r + j) % n], wants[j]) for j in range(n))
                     for r in range(n)):
@@ -305,7 +315,7 @@ def _positional(rule: Rule, sec: _Section) -> list[frozenset[int]]:
                            and not (_in_key(sec.tokens[i], sec.mode)
                                     and _in_key(sec.tokens[(i - 1) % m], sec.mode)))))
         else:
-            wants = [_want(w) for w in alt.split()]
+            wants = [_want(w, _strict(rule)) for w in alt.split()]
             found += _runs(sec, len(wants), lambda j, i, wants=wants: _fit(sec.groups[i], sec.tokens[i], wants[j]))
     return found
 
@@ -336,11 +346,11 @@ def _bass_run(sec: _Section, alt: str) -> bool:
 def _matches(rule: Rule, sec: _Section) -> bool:
     """A rule that isn't positional matches the section."""
     if rule.kind == "chord":
-        wants = [_want(w) for w in rule.pattern]
+        wants = [_want(w, True) for w in rule.pattern]
         return any(_fit(g, t, w) for g, t in zip(sec.groups, sec.tokens, strict=True) for w in wants)
     if rule.kind == "ending":
         for alt in rule.pattern:
-            *before, last = (_want(w) for w in alt.split())
+            *before, last = (_want(w, True) for w in alt.split())
             if sec.tokens and _fit(sec.groups[-1], sec.tokens[-1], last) and all(
                     any(_fit(g, t, w) for g, t in zip(sec.groups[:-1], sec.tokens[:-1], strict=True)) for w in before):
                 return True

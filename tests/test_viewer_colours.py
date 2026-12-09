@@ -76,7 +76,7 @@ CASES = [
     ("aeolian-shuttle", Am, "i ♭VII ♭VI ♭VII", "i ♭VII ♭VI V", None),
     ("aeolian-shuttle", Am, "i ♭VII", "i ♭VI", None),
     ("aeolian-cadence", C, "♭VI ♭VII I", "♭VI V I", None),
-    ("aeolian-cadence", Am, "iv ♭VI ♭VII i", "iv ♭VI V i", None),
+    ("aeolian-cadence", Am, "iv ♭VI ♭VII I", "iv ♭VI ♭VII i", None),
     ("dorian-shuttle", Am, "i IV", "i iv", None),
     ("lydian-shuttle", C, "I II", "I V/V V", None),
     ("lament", Am, "i ♭VII ♭VI V", "i ♭VII ♭VI V", ([0, 10, 8, 7], [0, 10, 9, 7])),
@@ -112,6 +112,24 @@ def test_every_rule_matches_its_loop_and_misses_one_a_chord_away(colour, key, hi
     with_bass, without = bass or ((), ())
     assert colour in heard(hit, key, bass=[with_bass] if bass else ())
     assert colour not in heard(miss, key, bass=[without] if bass else ())
+
+
+# A chord with no third (sus2, sus4, a power chord) borrows nothing: a colour that turns on a chord's third needs it
+# written.
+NO_THIRD = [
+    ("borrowed", C, "I Vsus4 vi IV"),
+    ("minor-iv", C, "I IVsus2 vi V"),
+    ("borrowed", C, "I IVsus2 vi V"),
+    ("borrowed", C, "I V5 IV I"),
+    ("dorian-shuttle", Am, "i IVsus4"),
+    ("picardy", Am, "i iv V I5"),
+    ("deceptive", C, "I ii V vi5"),
+]
+
+
+@pytest.mark.parametrize("colour, key, miss", NO_THIRD, ids=[f"{c[0]}:{c[2]}" for c in NO_THIRD])
+def test_a_colour_of_a_chords_third_misses_a_chord_with_none(colour, key, miss):
+    assert colour not in heard(miss, key)
 
 
 def test_every_rule_has_a_case():
