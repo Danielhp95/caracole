@@ -64,15 +64,19 @@ object KeyReader {
 
     private fun degrees(t: Int): Set<Int> = setOf(t, Math.floorMod(t + 5, 12), Math.floorMod(t + 7, 12))
 
-    /** _blues_held: the weight of chords rooted on t, t+5 and t+7. */
+    /** _blues_held: the weight of chords rooted on t, t+5 and t+7 with a major third or none (a power chord). */
     private fun bluesHeld(t: Int, chords: List<Pair<Chord, Long>>): Long {
         val on = degrees(t)
-        return chords.filter { it.first.root in on }.sumOf { it.second }
+        return chords.filter { it.first.root in on && third(it.first) != "m" }.sumOf { it.second }
     }
 
+    /** _blues: dominant sevenths on two of t, t+5 and t+7, their major or open chords three quarters of the weight,
+     * and every chord rooted on t major or dominant (a minor ii stands in for no I). */
     private fun blues(t: Int, chords: List<Pair<Chord, Long>>, whole: Long): Boolean {
         val on = degrees(t)
         val sevenths = chords.map { it.first }.filter { it.root in on && dominantSeventh(it) }.map { it.root }.toSet()
+        val tonic = chords.map { it.first }.filter { it.root == t }
+        if (tonic.isEmpty() || tonic.any { third(it) == "m" }) return false
         val held = bluesHeld(t, chords)
         return sevenths.size >= 2 && BLUES_SHARE[1] * held >= BLUES_SHARE[0] * whole
     }

@@ -105,6 +105,12 @@ object Colours {
         return p[3].split("/").drop(1).any { PyRe.match(HarmonyData.romanOnly, it) != null }
     }
 
+    /** _written_secondary: a numeral written as a secondary chord, V of another ("V7/iv"; not an inversion's "I/3"). */
+    private fun writtenSecondary(text: String): Boolean {
+        val p = parts(text) ?: return false
+        return p[3].split("/").drop(1).any { PyRe.match(HarmonyData.romanOnly, it) != null }
+    }
+
     /** _fit: a chord held (its texts as written, its token) fits a pattern's numeral. */
     private fun fit(texts: List<String>, token: Pair<Int, String>, want: Want): Boolean {
         if (want.secondary != null) return texts.any { secondary(it, want.secondary) }
@@ -254,7 +260,7 @@ object Colours {
                 val wants = rule.pattern.map { want(it, true) }
                 g.indices.any { i -> wants.any { w -> fit(g[i], t[i], w) } }
             }
-            "ending" -> rule.pattern.any { alt ->
+            "ending" -> !(t.isNotEmpty() && g[g.size - 1].any(::writtenSecondary)) && rule.pattern.any { alt ->
                 val wants = alt.split(" ").map { want(it, true) }
                 val last = wants[wants.size - 1]
                 t.isNotEmpty() && fit(g[g.size - 1], t[t.size - 1], last) &&
