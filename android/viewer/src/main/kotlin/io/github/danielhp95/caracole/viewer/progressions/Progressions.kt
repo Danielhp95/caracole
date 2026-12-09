@@ -345,7 +345,8 @@ object Progressions {
      * each section's cycle, then those of the catalogue it plays within it, by their name's key, and a section that is
      * a named progression whole by its name's key too, where its own is none of that name's. `steps` is the
      * section's ([sectionSteps]), "" for one played within a section, or a record that has none (an older
-     * caracole's), or none that is text.
+     * caracole's), or none that is text; an item first met within a section takes the steps of a later section that
+     * plays it whole (its plays stay the first's).
      */
     fun library(db: Db): Map<Long, JsonArray> {
         val names = catalogue()
@@ -354,13 +355,19 @@ object Progressions {
         val found = LinkedHashMap<Long, JsonArray>()
         for ((id, record) in records(db)) {
             val seen = LinkedHashMap<String, Pair<String, String>>()
+            // whole: a section's own loop, or its name's; an item first met within a section takes its steps
+            fun whole(key: String, plays: String, cycle: String) {
+                val had = seen[key]
+                if (had == null) seen[key] = plays to cycle
+                else if (cycle.isNotEmpty() && had.second.isEmpty()) seen[key] = had.first to cycle
+            }
             for (s in searchable(record)) {
                 val plays = strings(s["numerals"])!!.joinToString("–")
                 val cycle = text(s["steps"]) ?: ""
                 val own = text(s["key"])!!
-                seen.putIfAbsent(own, plays to cycle)
+                whole(own, plays, cycle)
                 val name = text(s["name"])
-                if (name != null && name in keys && names[own] != name) seen.putIfAbsent(keys.getValue(name), plays to cycle)
+                if (name != null && name in keys && names[own] != name) whole(keys.getValue(name), plays, cycle)
                 for (c in contained(s)) seen.putIfAbsent(text(c["key"])!!, strings(c["numerals"])!!.joinToString("–") to "")
             }
             found[id] = JsonArray(seen.map { (key, value) ->
