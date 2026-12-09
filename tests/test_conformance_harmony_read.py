@@ -1,4 +1,4 @@
-"""viewer/keyread.py for the phone, the area ``harmony-read``: what the one key reader answers, for :viewer's
+"""viewer/keyread.py, viewer/sections.py and viewer/colours.py for the phone, the area ``harmony-read``: what the one key reader answers, for :viewer's
 viewer.harmony.KeyReader (HarmonyReadReplay). Its constants are data in harmony.json's ``keyread``
 (tests/test_conformance_viewer_harmony.py).
 
@@ -35,6 +35,16 @@ scripts, a character past the BMP, digits around a repeat's x or before "vez", "
 Long). The fills: each corpus sheet's sections, the test file's, and ``SEEDED`` seeded runs of labels with chords or
 none; the forms: the test file's and seeded runs of letters, endings, an intro, a coda and other kinds, now and then
 a section named the 12-bar blues.
+
+``vectors/harmony/colours.jsonl``: viewer/colours.py's answers, for :viewer's viewer.harmony.Colours (the same
+replay). Each record is ``colours_of(sections, key, uncertain, auto, ireal, bass)``, its answer each section's colour
+ids: the sections as a record holds them (what colours_of reads of each, ``READ``; odd types as an older caracole
+may have written them), the key a key or what is no key (a text, null), ``bass`` as given (an odd one too). The
+inputs: every rule's case of tests/test_viewer_colours.py and its near miss a chord away, each case also in doubt, on
+an auto sheet and on an iReal Pro chart; the cases of a chord with no third; that file's songs (played once or twice,
+two sections of one loop, a section in its own key, runs in a section played once, doubt); its records of odd types;
+and the record of each corpus sheet and of the progressions' hand sheets (tests/test_conformance_viewer_version.py
+``HAND_PROGRESSIONS``, iReal Pro's charts among them), as render reads them.
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_harmony_read.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -382,3 +392,106 @@ def test_every_branch_of_sections_is_in_the_vectors():
 def test_harmony_sections_vectors_are_sections_pys_answers():
     check(VECTORS / "harmony/sections.jsonl",
           jsonl(section_records(), corpus="harmony/sections", made_by=MADE_BY))
+
+
+# --- colours.py ---------------------------------------------------------------------------------------------------
+
+# What colours_of reads of a record's section: the rest of the record (its names, contains, ...) is left out.
+READ = ("numerals", "repeats", "key", "in")
+
+
+def _read_of(sections: list) -> list:
+    return [{k: v for k, v in s.items() if k in READ} for s in sections]
+
+
+def _older_records() -> list:
+    from test_viewer_colours import test_a_record_an_older_caracole_wrote_reads_as_no_colours_and_never_raises as t
+
+    return [row for mark in t.pytestmark if mark.name == "parametrize" for row in mark.args[1]]
+
+
+def _sheet_inputs() -> list[tuple]:
+    """Each corpus sheet's record and the hand sheets of the progressions' vectors, as render reads them: the record's
+    sections (what colours_of reads of them), its key, its doubt, the sheet's being auto or iReal Pro's."""
+    from test_conformance_viewer_version import HAND_PROGRESSIONS, text_of
+
+    from caracole.progressions import sheet_progressions
+    from caracole.viewer.theory import parse_key
+
+    given = [(s.cho, s.key, s.key_source, None, s.auto) for s in viewer_corpus.sheets()]
+    given += [(text_of(item[0]), *item[1:3], item[3] if len(item) > 3 else None, False) for item in HAND_PROGRESSIONS]
+    out = []
+    for cho, key, source, provider, auto in given:
+        record = sheet_progressions(cho, key, source, provider)
+        if record is None:
+            continue
+        out.append((_read_of(record["sections"]), parse_key(record["key"]), bool(record.get("uncertain")), auto,
+                    provider == "ireal", ()))
+    return out
+
+
+@functools.cache
+def colour_inputs() -> tuple[tuple, ...]:
+    """(sections, key, uncertain, auto, ireal, bass): every rule's case of tests/test_viewer_colours.py with its near
+    miss (each case also in doubt, on an auto sheet and on an iReal Pro chart), the cases of no third, each of its
+    tests' songs, records of odd types, and the corpus sheets' records."""
+    from test_viewer_colours import CASES, NO_THIRD, Am, C, loop
+
+    out: list[tuple] = []
+    for _, key, hit, miss, bass in CASES:
+        with_bass, without = bass or ((), ())
+        out.append(([loop(hit)], key, False, False, False, [with_bass] if bass else ()))
+        out.append(([loop(miss)], key, False, False, False, [without] if bass else ()))
+        for flags in ((True, False, False), (False, True, False), (False, False, True)):
+            out.append(([loop(hit)], key, *flags, [with_bass] if bass else ()))
+    out += [([loop(miss)], key, False, False, False, ()) for _, key, miss in NO_THIRD]
+    once = {"numerals": ["I", "♭VII", "IV", "I"], "repeats": 1, "key": "I IV ♭VII"}
+    shuttle = {"numerals": ["i", "♭VII", "♭VI", "♭VII"], "repeats": 1, "key": "i ♭VI ♭VII ♭VII"}
+    songs = [
+        ([once], C), ([dict(once, repeats=2)], C), ([shuttle, dict(shuttle, filled=True)], Am),
+        ([shuttle, dict(shuttle, key="another loop")], Am), ([loop("I ♭VII IV I"), loop("I IV V I")], C),
+        ([loop("i ♭VII ♭VI ♭VII")], C), ([loop("i ♭VII ♭VI V")], C), ([loop("I vi IV V")], Am),
+        ([loop("♭VI ♭III ♭VII IV I")], C), ([loop("I V vi IV")], C), ([loop("IV V vi I")], C),
+        ([loop("i ♭VII ♭VI ♭VII")], Am), ([loop("I ♭VII IV")], C),
+        ([loop("I V vi IV"), loop("i ♭VII ♭VI ♭VII", **{"in": "A minor"})], C),
+        ([loop("I V vi IV"), loop("i ♭VII ♭VI ♭VII")], C),
+        ([loop("I V vi IV", **{"in": "D Dorian"}), loop("i IV", **{"in": "E♭ major"})], C),
+    ]
+    for text in ("V ♭VII IV I", "♭VII IV I V", "♭VII IV I V ♭VII IV I vi"):
+        songs.append(([loop(text, 1), loop(text, 1)], C))
+    out += [(sections, key, False, False, False, ()) for sections, key in songs]
+    for text, key in (("i IV", Am), ("I ♭VI IV I", C), ("I V/vi vi IV", C), ("I V IV I", C), ("I V vi IV", C)):
+        out.append(([loop(text)], key, True, False, False, ()))
+    for sections in _older_records():
+        out.append((sections, C, False, False, False, [[None, "x", 3.0]]))
+    good = loop("I V vi IV", **{"in": 7, "kind": 3, "filled": "yes"})
+    out += [([good], C, False, False, False, "nope"), ([good], "C major", False, False, False, ()),
+            ([good], None, False, False, False, ())]
+    out += _sheet_inputs()
+    return tuple(out)
+
+
+def colour_records() -> list[dict]:
+    from caracole.viewer.colours import colours_of
+
+    out = []
+    for sections, key, uncertain, auto, ireal, bass in colour_inputs():
+        found = colours_of(sections, key, uncertain=uncertain, auto=auto, ireal=ireal, bass=bass)
+        out.append({"fn": HELPER + "colours_of",
+                    "args": [sections, key_row(key) if isinstance(key, Key) else key, uncertain, auto, ireal,
+                             list(bass) if isinstance(bass, tuple) else bass],
+                    "out": found})
+    return out
+
+
+def test_every_colour_and_its_near_miss_is_in_the_vectors():
+    from caracole.viewer.colours import COLOURS
+
+    found = {c.split("/")[0] for r in colour_records() for section in r["out"] for c in section}
+    assert found == {r.id for r in COLOURS}
+    assert sum(1 for _ in _sheet_inputs()) >= len(viewer_corpus.sheets()) // 2, "the corpus sheets' records"
+
+
+def test_harmony_colours_vectors_are_colours_pys_answers():
+    check(VECTORS / "harmony/colours.jsonl",
+          jsonl(colour_records(), corpus="harmony/colours", made_by=MADE_BY))

@@ -1423,6 +1423,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `kind`, fills a chordless one by its label (`filled`) and keeps the sheet's `form`, as progressions.py does, and a
   record an older caracole wrote without them reads as before and gains them at its next `record`. Its answers are
   `vectors/harmony/sections.jsonl` (HarmonyReadReplay, SectionsTest).
+- A section's harmonic colours (harmony-read): `viewer.harmony.Colours`, viewer/colours.py function for function
+  (`of(sections, key, uncertain, auto, ireal, bass)` over the record's `sections` as JSON, a record of odd types read
+  as no colours, never raising), its rules and tables harmony.json's `colours`; chords compared through
+  `HarmonyProgressions`' `token`, `merged`, `closed` and `fits`, a section's own key's mode word through core's
+  `Py.split` and `PyUnicode.lower`. `CHIPS` and `STRUCK` are read from harmony.json (colour_shares.json's dry run
+  and precision check, the computer's: colours.py's `_chips` is unported); no caller passes `bass` yet, so lament and
+  pedal never fire, as on the computer. Its answers are `vectors/harmony/colours.jsonl` (HarmonyReadReplay,
+  ColoursTest).
 - A sheet's versions and progressions (version-progressions): `viewer.version`'s `Versions`, viewer/version.py's page
   side function for function, and render.py's `own_version` (`ownVersion`); `apply_version`, a sheet's ChordPro for
   chordpro's PDF of a version, is the computer's alone.

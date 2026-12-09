@@ -60,7 +60,10 @@ A record an older caracole or a device wrote is read as it is: a section whose `
 no colours, a ``repeats`` that is no whole number above 0 plays none, a ``key`` that is no text shares with no other,
 an ``"in"`` that names no key is the song's; nothing raises.
 
-Whole numbers and fixed orders only, so the phone can read the same colours to the byte.
+Whole numbers and fixed orders only, so the phone can read the same colours to the byte: :viewer's
+viewer.harmony.Colours ports ``colours_of`` function for function, its rules and tables harmony.json's ``colours``
+(tests/test_conformance_viewer_harmony.py), its answers ``vectors/harmony/colours.jsonl``
+(tests/test_conformance_harmony_read.py).
 
 **The chips** (``CHIPS``), the colours the library page offers as filters, are measured, never guessed: the dry run
 (``python -m tests.helpers.harmony_survey --write-shares``) counts the songs of the owner's library each colour
@@ -68,7 +71,8 @@ is found in, and writes ``colour_shares.json`` beside this module (``SHARES_FILE
 "counts", "struck"}``). A colour is a chip when it is found in from ``LOW_PERMILLE`` to ``HIGH_PERMILLE`` of the
 songs (``_chips``), fewer being no filter worth a chip and more no filter at all, and it isn't ``struck``: a
 colour whose hits were judged by hand right less than 800‰ of the time, its reason beside it. Every colour is
-still found and recorded; the chips are what the page shows.
+still found and recorded; the chips are what the page shows. The phone reads ``CHIPS`` and the shares from
+harmony.json, never measuring them (``_chips`` is unported).
 """
 
 from __future__ import annotations

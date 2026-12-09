@@ -61,7 +61,7 @@ MODULES = (
     "lyrics.py", "lyrics_search.py", "lyrics_pick.py", "megalobiz.py", "megalobiz_fetch.py", "azlyrics.py",
     "azlyrics_fetch.py",
     "web/outcome.py", "web/status.py", "ireal_index.py", "search.py", "sites.py", "viewer/keyread.py",
-    "viewer/sections.py",
+    "viewer/sections.py", "viewer/colours.py",
 )
 
 

@@ -51,6 +51,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     250‰ of the songs (`LOW_PERMILLE`, `HIGH_PERMILLE`), none of its `struck` ones, each struck with its reason
     after a precision check by hand under 800‰ (the plan's Task 15; its reason and numbers are the struck entry). A new
     dry run rewrites the counts and keeps `struck`; a colour is unstruck only by a new precision check.
+    The phone's `viewer.harmony.Colours` ports `colours_of` whole and reads `CHIPS` and the shares (their `struck`)
+    from harmony.json's `colours` (`vectors/harmony/colours.jsonl`): a new rule, table or dry run regenerates the
+    corpus.
   - version.py names and shapes every chord as viewer.js does, so a PDF made in a version is what the viewer shows
     (test_viewer_version.py compares the two in Chromium).
   - viewer.js computes no music theory: a chord's numeral, its line, its notes, its solo scale and the key's scale are

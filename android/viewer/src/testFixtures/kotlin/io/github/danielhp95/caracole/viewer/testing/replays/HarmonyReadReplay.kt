@@ -3,11 +3,13 @@ package io.github.danielhp95.caracole.viewer.testing.replays
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
+import io.github.danielhp95.caracole.viewer.harmony.Colours
 import io.github.danielhp95.caracole.viewer.harmony.KeyReader
 import io.github.danielhp95.caracole.viewer.harmony.KeyReading
 import io.github.danielhp95.caracole.viewer.harmony.Lift
 import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.theory.Chord
+import io.github.danielhp95.caracole.viewer.theory.Key
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -28,7 +30,10 @@ import org.junit.Assert.fail
  * once (`[root, quality, bass, shown, tones]`), its sections `[[[index, weight], …], …]`, a reading `[key, blues,
  * score, second, margin, fit, uncertain, lifts, sections]`, a lift `[section, at, steps, until]`. And
  * viewer/sections.py (vectors/harmony/sections.jsonl), answered by viewer.harmony.Sections: `section_of`,
- * `fill_from_of`, `song_form_of`, `plays_of`.
+ * `fill_from_of`, `song_form_of`, `plays_of`. And viewer/colours.py (vectors/harmony/colours.jsonl), answered by
+ * viewer.harmony.Colours: `colours_of(sections, key, uncertain, auto, ireal, bass)`, the sections as the record holds
+ * them, a key that is no `[tonic, mode]` (a text, null) none, and `bass` read as colours.py reads it: a section's
+ * bass that is no array none, a value that is no whole number none.
  */
 object HarmonyReadReplay : AreaReplay {
     override val area = "harmony-read"
@@ -36,11 +41,36 @@ object HarmonyReadReplay : AreaReplay {
     private const val HELPER = "test_conformance_harmony_read."
     private const val KEYREAD = "harmony/keyread.jsonl"
     private const val SECTIONS = "harmony/sections.jsonl"
+    private const val COLOURS = "harmony/colours.jsonl"
 
     override fun replay(misses: Misses) {
         replayKeyread(misses)
         replaySections(misses)
+        replayColours(misses)
     }
+
+    /** viewer/colours.py's records, answered by Colours. */
+    fun replayColours(misses: Misses) {
+        var n = 0
+        for (record in Corpus.records(COLOURS)) {
+            n++
+            val args = record.args
+            if (record.fn != HELPER + "colours_of") throw AssertionError("an unknown record: ${record.fn}")
+            val key = (args[1] as? JsonArray)?.let { Key(it[0].jsonPrimitive.int, it[1].jsonPrimitive.content) }
+            val found = Colours.of(args[0], key, args[2].jsonPrimitive.boolean, args[3].jsonPrimitive.boolean,
+                                   args[4].jsonPrimitive.boolean, bass(args[5]))
+            val got = JsonArray(found.map { s -> JsonArray(s.map(::JsonPrimitive)) })
+            misses.check(got == (record.out ?: JsonNull)) { "colours_of(${args}): $got, Python's ${record.out}" }
+        }
+        assertTrue("colours' records: $n", n > 300)
+    }
+
+    /** colours_of's `bass` as colours.py reads it: each section's an array or none, each value a whole number or none
+     * (a text, a bool, a float). */
+    private fun bass(e: JsonElement): List<List<Long?>?> =
+        (e as? JsonArray)?.map { section ->
+            (section as? JsonArray)?.map { b -> (b as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull() }
+        } ?: emptyList()
 
     private fun text(e: JsonElement): String? = if (e is JsonNull) null else e.jsonPrimitive.contentOrNull
 
