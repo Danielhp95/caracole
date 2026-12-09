@@ -95,3 +95,9 @@ def test_a_form_leaves_out_the_intro_coda_and_endings_and_needs_every_other_sect
 def test_a_loop_plays_as_often_as_its_sections_repeat_it_across_the_song():
     assert plays([("I V vi IV", 2), ("I IV", 1), ("I V vi IV", 3)]) == {"I V vi IV": 5, "I IV": 1}
     assert plays([]) == {}
+
+
+@pytest.mark.parametrize("label", ["Verse ๒", "Coro ২", "Verse ١٢", "Verse ፩", "Chorus ᧚"])
+def test_a_number_is_ascii_digits_alone_another_scripts_digit_is_none_and_never_raises(label):
+    assert section_number(label) is None
+    fill_from([("Verse 1", True), (label, False)])

@@ -129,7 +129,8 @@ def section_kind(label: str | None) -> str | None:
 
 def section_number(label: str | None) -> int | None:
     """The section's number its label gives ("Verse 2", "2nd Verse"), never a repeat's ("Chorus x2") nor a
-    digit of its kind's name ("Middle 8"); None for none."""
+    digit of its kind's name ("Middle 8"), nor another script's digits ("Verse ๒": the phone reads ASCII alone);
+    None for none."""
     if label is None:
         return None
     folded = fold(label)
@@ -141,7 +142,7 @@ def section_number(label: str | None) -> int | None:
         at = folded.index(word, at) + len(word)
         ends.append(at)
     for i, word in enumerate(words):
-        if not word.isdigit() or (found is not None and found[0] <= i < found[1]):
+        if not (word.isascii() and word.isdigit()) or (found is not None and found[0] <= i < found[1]):
             continue
         if i > 0 and words[i - 1] in _TIMES:
             continue

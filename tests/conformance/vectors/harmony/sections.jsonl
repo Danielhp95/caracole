@@ -504,6 +504,11 @@
 {"args":["Hook:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
 {"args":["Hooks"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
 {"args":["Verses"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Verse ๒"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Coro ২"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
+{"args":["Verse ١٢"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Verse ፩"],"fn":"test_conformance_harmony_read.section_of","out":["verse",null]}
+{"args":["Chorus ᧚"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
 {"args":[[["Verse 1",true],["Chorus",true],["Verse 2",false],["ODYSSEUS",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,0,null]}
 {"args":[[["Verse 2",true],["Verse",true],["Verse 3",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,1]}
 {"args":[[["Coro",true],["Estribillo",false],["Chorus 2",false]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,0,0]}

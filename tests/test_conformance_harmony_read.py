@@ -262,7 +262,7 @@ def test_harmony_read_vectors_are_keyreads_answers():
 
 SEEDED = 160
 # Labels the tables don't hold, the library's and others: a singer, a word of a sheet's own, other scripts, a
-# character past the BMP, digits beside a repeat's x, a number past 32 bits.
+# character past the BMP, digits beside a repeat's x, a number past 32 bits, other scripts' digits (no number).
 ODD_LABELS = (
     "ODYSSEUS", "Chords", "Lyrics", "Strumming Pattern", "Caesura", "Ren:", "Sam:", "Harmonica", "Pre-Verse",
     "2x Chorus", "Chorus 2x", "Chorus x 2", "Chorus (x2)", "Chorus ×3 2", "x2", "3x", "Verse2", "Verse 02", "Verse 2b",
@@ -271,7 +271,7 @@ ODD_LABELS = (
     "Ritornello", "Strofa 1", "主歌 1", "副歌×2", "导歌", "桥段", "尾奏", "前奏", "Instrumental Break", "Break Down",
     "Drop", "Tag", "Coda", "Ending", "Ending 3", "Middle Eight", "Post-Chorus", "postchorus", "Pre chorus", "ab",
     "A:", "(B)", "[C]", "D.", " A ", "Bb", "AB", "Final Final", "Verse 99999999999", "Verse 1x", "Outro\u00a02",
-    "Verse\u30002", "Hook:", "Hooks", "Verses",
+    "Verse\u30002", "Hook:", "Hooks", "Verses", "Verse ๒", "Coro ২", "Verse ١٢", "Verse ፩", "Chorus ᧚",
 )
 
 
