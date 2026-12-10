@@ -3,12 +3,14 @@
 what it is given, as the reader reads it back, and leaves the rest of the file, comments included, as it was."""
 
 import pytest
+import tomlkit
 
 from caracole.overrides import (
     OverridesError,
     add_harmonica,
     add_ignore,
     add_match,
+    add_no_review,
     add_pin,
     add_version,
     add_youtube,
@@ -123,3 +125,23 @@ def test_song_entries_carry_lyrics_and_put_song_entries_writes_them_back(tmp_pat
         with pytest.raises(OverridesError, match=r"\[lyrics\] 'Radiohead - Creep': expected"):
             put_song_entries(here, SONG, {"lyrics": bad})
     assert here.read_bytes() == before
+
+
+def test_a_songs_dropped_review_crosses_with_its_entries_and_comes_out_with_them(tmp_path):
+    here, there = tmp_path / "a.toml", tmp_path / "b.toml"
+    add_no_review(here, "Radiohead - Creep")
+    entries = song_entries(load_overrides(here), "radiohead/creep")
+    assert entries == {"no_review": True}
+    put_song_entries(there, "Radiohead - Creep", entries)
+    assert load_overrides(there).no_review == frozenset({"radiohead/creep"})
+    put_song_entries(there, "Radiohead - Creep", {})
+    assert load_overrides(there).no_review == frozenset()
+
+
+def test_a_hand_written_string_no_review_loses_the_song_and_its_songs_key(tmp_path):
+    here = tmp_path / "overrides.toml"
+    here.write_text('[no_review]\nsongs = "Radiohead - Creep"\n')
+    assert load_overrides(here).no_review == frozenset({"radiohead/creep"})
+    put_song_entries(here, "Radiohead - Creep", {})
+    assert load_overrides(here).no_review == frozenset()
+    assert "songs" not in tomlkit.parse(here.read_text()).get("no_review", {})

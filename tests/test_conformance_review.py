@@ -35,9 +35,9 @@ which the replay loads into a fresh database for each case that writes.
   (``library_routes.fetch``'s ``lookup_steps`` of the song) in place of caracole serve's ``caracole fetch --song`` and
   ``caracole render --song``: the phone has neither, and its lookup matches the song, fetches it and makes its pages;
 - ``{"fn": "caracole review", "case", "args", "out": {code, error, lines, overrides, songs}}``: the command as the
-  queue spells it, ``caracole review --song=… --pick=…`` (or ``--none``, ``--seen=…``), run on a fresh copy of the
-  library: its exit status, its last word when it fails (``commands._common.fail``'s message, which the phone's
-  queue says as ``error: …``), its lines but the one naming the pages it wrote (``Wrote …``: the phone writes no
+  queue spells it, ``caracole review --song=… --pick=…`` (or ``--none``, ``--seen=…``, ``--drop``), run on a fresh
+  copy of the library: its exit status, its last word when it fails (``commands._common.fail``'s message, which the
+  phone's queue says as ``error: …``), its lines but the one naming the pages it wrote (``Wrote …``: the phone writes no
   _todo.md or index.html), and then every row of overrides.toml as the phone holds it (``rows_of``) and every song's
   match as stored that differs from the library's (``SONG_COLUMNS``, by id: the song and, with an ``[alias]``, its
   artist's songs matched again; every other song is as the fixture has it);
@@ -366,14 +366,16 @@ def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = F
     except Refused as e:
         said: dict[str, Any] = {"status": e.status, "title": e.title, "message": e.message}
     else:
-        jobs = [j for j in app.queue.snapshot() if j.title.startswith(("Pick ", "None of these"))]
+        answered = ("Pick ", "None of these", "Drop the review")
+        jobs = [j for j in app.queue.snapshot() if j.title.startswith(answered)]
         assert len(jobs) == 1, (case, jobs)
         job = jobs[0]
         steps = [[s.label, list(s.args)] for s in job.steps]
         song = find_song(conn, job.song_key)
+        answer = asked["pick"].strip()
         review = [[label, list(args)] for label, args in
-                  review_steps(song.display, pick=asked["pick"].strip() if asked["pick"].strip() != "none" else None,
-                               seen=[] if asked["pick"].strip() != "none" else asked["shown"].split())]
+                  review_steps(song.display, pick=answer if answer not in ("none", "drop") else None,
+                               seen=[] if answer != "none" else asked["shown"].split(), drop=answer == "drop")]
         phone = review + ([[label, list(args)] for label, args in lookup_steps(song.artist, song.title)]
                           if job.fetching else [])
         assert steps[:1] == review, (steps, review)
@@ -412,6 +414,12 @@ def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
     a(_posted(cfg, conn, "none of these, fetch asked", [("song", s(creep.id)), ("pick", "none"), ("shown", shown),
                                                         ("fetch", "1")]))
     a(_posted(cfg, conn, "none of these", [("song", s(creep.id)), ("pick", " none "), ("shown", shown)]))
+    a(_posted(cfg, conn, "drop the review, fetch asked", [("song", s(creep.id)), ("pick", "drop"), ("shown", shown),
+                                                          ("fetch", "1")]))
+    a(_posted(cfg, conn, "drop the review, nothing shown", [("song", s(songs["Paranoid"].id)), ("pick", " drop "),
+                                                            ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review with no candidates", [("song", s(songs["Bohemian Rhapsody"].id)),
+                                                                ("pick", "drop"), ("shown", "")]))
     a(_posted(cfg, conn, "a search hit, fetched now", [("song", s(crep.id)), ("pick", hits.split()[0]),
                                                        ("shown", hits), ("fetch", "1")]))
     a(_posted(cfg, conn, "a search hit, not fetched", [("song", s(crep.id)), ("pick", hits.split()[-1]),
@@ -443,6 +451,17 @@ def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
                                                          ("shown", "")]))
     a(_posted(cfg, conn, "an ignored song", [("song", s(songs["Eres"].id)), ("pick", "cafe-tacvba/eres"),
                                              ("shown", "cafe-tacvba/eres")]))
+    a(_posted(cfg, conn, "drop the review of a song that needs none", [("song", s(songs["Wonderwall"].id)),
+                                                                       ("pick", "drop"), ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review of a song not found", [("song", s(crep.id)), ("pick", "drop"),
+                                                                 ("shown", hits)]))
+    a(_posted(cfg, conn, "drop the review of an ignored song", [("song", s(songs["Eres"].id)), ("pick", "drop"),
+                                                                ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review of a song not found in the library", [("song", "999"), ("pick", "drop"),
+                                                                                ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review while a request of the song's waits", [("song", s(creep.id)),
+                                                                                 ("pick", "drop"), ("shown", "")],
+              busy=True))
     a(_posted(cfg, conn, "a request of the song's waits", [("song", s(creep.id)), ("pick", "radiohead/creep"),
                                                            ("shown", shown), ("fetch", "1")], busy=True))
     a(_posted(cfg, conn, "a full queue", [("song", s(creep.id)), ("pick", "radiohead/creep"), ("shown", shown)],
@@ -507,6 +526,10 @@ RUNS = (  # case, args after `caracole review`
     ("a search hit picked", ["--song=Radio Head - Crep", "--pick=radiohead/creep"]),
     ("a search hit by its number", ["--song=Radio Head - Crep", "--pick=1"]),
     ("a search hit [reject] leaves out", ["--song=Radio Head - Crep", "--pick=radiohead/creep-acoustic"]),
+    ("drop the review of one with candidates: the rematch's review not found", ["--song=Radiohead - Paranoid",
+                                                                                "--drop"]),
+    ("drop the review of one with none", ["--song=Queen - Bohemian Rhapsody", "--drop"]),
+    ("drop the review of one with an exact match: the rematch accepts it", ["--song=Radiohead - Creep", "--drop"]),
     # refusals
     ("none of these for a song not found", ["--song=Radio Head - Crep", "--none"]),
     ("none of these with no candidates", ["--song=Queen - Bohemian Rhapsody", "--none"]),
@@ -524,6 +547,11 @@ RUNS = (  # case, args after `caracole review`
     ("--pick with no song", ["--pick=1"]),
     ("--none with no song", ["--none"]),
     ("--pick and --none", ["--song=Radiohead - Creep", "--pick=1", "--none"]),
+    ("--drop of a song that needs no review", ["--song=Oasis - Wonderwall", "--drop"]),
+    ("--drop of an ignored song", ["--song=Café Tacvba - Eres", "--drop"]),
+    ("--drop with no song", ["--drop"]),
+    ("--drop and --pick", ["--song=Radiohead - Creep", "--drop", "--pick=1"]),
+    ("--drop and --none", ["--song=Radiohead - Creep", "--none", "--drop"]),
     ("--seen without --none", ["--song=Radiohead - Creep", "--pick=1", "--seen=radiohead/creep"]),
     ("--seen that isn't a UG song", ["--song=Radiohead - Creep", "--none", "--seen=radiohead"]),
     ("--seen with two slashes", ["--song=Radiohead - Creep", "--none", "--seen=a/b/c"]),
@@ -565,6 +593,8 @@ JOBS = (  # case, song's title, pick, shown (None: its candidates)
     ("none of these, one left", "Lucky", "none", None),
     ("a search hit", "Crep", "radiohead/creep", None),
     ("none of these, another left", "Paranoid", "none", None),
+    ("drop the review", "Paranoid", "drop", ""),
+    ("drop the review with no candidates", "Bohemian Rhapsody", "drop", ""),
 )
 
 
@@ -699,6 +729,18 @@ def test_the_cases_meet_what_they_name(made):
     assert [s[1][0] for s in fetched["phone_steps"]] == ["review", "get"]
     assert posts["a pick, not fetched"]["phone_steps"] == posts["a pick, not fetched"]["job"]["steps"]
     assert not posts["none of these, fetch asked"]["job"]["fetching"]
+    for case in ("drop the review, fetch asked", "drop the review, nothing shown",
+                 "drop the review with no candidates"):
+        dropped = posts[case]["job"]
+        assert not dropped["fetching"] and dropped["title"].startswith("Drop the review of "), case
+        assert [s[1][-1] for s in dropped["steps"]] == ["--drop"] and posts[case]["phone_steps"] == dropped["steps"]
+    for case, status in (("drop the review of a song that needs none", 409),
+                         ("drop the review of a song not found", 409),
+                         ("drop the review of an ignored song", 409),
+                         ("drop the review of a song not found in the library", 404),
+                         ("drop the review while a request of the song's waits", 409)):
+        assert posts[case]["status"] == status, case
+    assert 'value="drop"' in pages["the picker of Creep"]["html"]
     for case, status in (("no song", 400), ("no pick", 400), ("no candidate's", 400), ("the candidates changed", 409),
                          ("none shown", 409), ("none of a search's hits", 400), ("a song that needs no review", 409),
                          ("an ignored song", 409), ("a request of the song's waits", 409), ("a full queue", 503),
@@ -720,6 +762,9 @@ def test_the_cases_meet_what_they_name(made):
     lines = _by(made, "POST /review, run")
     assert lines["a pick"]["line"]["text"] == "Added · fetched tonight"
     assert lines["none of these, another left"]["line"]["tone"] == "review"
+    for case in ("drop the review", "drop the review with no candidates"):
+        assert any(r["tbl"] == "no_review" for r in lines[case]["overrides"]), case
+        assert lines[case]["line"]["tone"] != "review", case
     for case, said in _by(made, "POST /review, fetching").items():
         assert [r["command"] for r in said["running"]] == ["review", "get"], case
         assert all(r["line"]["tone"] == "running" for r in said["running"]), case

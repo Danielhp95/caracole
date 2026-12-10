@@ -10,10 +10,13 @@ can live in git:
 - ``n`` (none of these) writes every candidate shown under ``[reject]``: they
   never come back, and the song is still looked for, on its artist's UG page
   too, without being ignored;
+- ``d`` (Drop the review) writes the song under ``[no_review]``: no match,
+  and caracole stops asking; the song is looked for as any song not found, on
+  its artist's UG page too. Offered with or without candidates;
 - ``p`` pins a UG tab page you paste;
 - ``i`` ignores the song.
 
-The first two are also functions of their own, ``accept`` and ``reject``, for
+The first three are also functions of their own, ``accept``, ``reject`` and ``drop``, for
 one answer given without the questions: ``caracole review --song`` and the
 picker of ``caracole serve`` (web/review_routes.py) answer through them. ``candidates_of``
 gives the candidates a review lists, in its order and numbering, and
@@ -35,6 +38,7 @@ from caracole.overrides import (
     add_alias,
     add_ignore,
     add_match,
+    add_no_review,
     add_pin,
     add_reject,
     tab_id_from_url,
@@ -118,6 +122,13 @@ def reject(conn: sqlite3.Connection, cfg: Config, song: Song, cands: Sequence[Ma
     update_song(conn, song.id, review=False)
 
 
+def drop(conn: sqlite3.Connection, cfg: Config, song: Song) -> None:
+    """The answer "Drop the review": the song under ``[no_review]``, so the matcher never reviews it
+    again; the review is settled, and the rematch makes it a bare not found, looked for as any."""
+    add_no_review(cfg.overrides_file, song.display)
+    update_song(conn, song.id, review=False)
+
+
 def step_words(cand: Mapping[str, Any]) -> str:
     """Why the matcher thought of a candidate, in plain words: "artist spelled differently", "under UG's
     catch-all misc-musicals". An unknown step is given as it is; none, as nothing."""
@@ -142,10 +153,11 @@ class ReviewStats:
     pinned: int = 0
     skipped: int = 0
     rejected: int = 0  # songs answered "none of these"
+    dropped: int = 0  # songs whose review was dropped
 
     @property
     def changed(self) -> bool:
-        return bool(self.accepted or self.ignored or self.pinned or self.rejected)
+        return bool(self.accepted or self.ignored or self.pinned or self.rejected or self.dropped)
 
 
 def review_songs(
@@ -171,7 +183,8 @@ def review_songs(
             url = f"  {page}" if page else ""
             io.write(f"  {n}) {float(c.get('score') or 0):.0f}  {c['artist_key']}/{c['song_key']} ({c.get('step', '')}){url}")
         choices = f"1-{len(cands)}, (n)one of these, " if cands else ""
-        answer = io.read(f"Pick {choices}(p)in a URL, (i)gnore, (s)kip, (q)uit: ").strip().lower()
+        prompt = f"Pick {choices}(d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: "
+        answer = io.read(prompt).strip().lower()
         if answer == "q":
             break
         if answer.isdigit() and 1 <= int(answer) <= len(cands):
@@ -180,6 +193,9 @@ def review_songs(
         elif answer == "n" and cands:
             reject(conn, cfg, s, cands)
             stats.rejected += 1
+        elif answer == "d":
+            drop(conn, cfg, s)
+            stats.dropped += 1
         elif answer == "i":
             add_ignore(cfg.overrides_file, s.display)
             update_song(conn, s.id, review=False, status="ignored")

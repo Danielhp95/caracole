@@ -749,7 +749,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `round(score, 1)` (`Py.round`), each list sorted in code points, a range's bound U+10FFFF as one code point.
   - `matchAll` writes as `_save` does, through `Versions` (`updateSong`, `markStale`, `refreshStatus`), the candidates
     as json.dumps' text; an index not complete (no `ug:index:built_at`) records no miss and undoes nothing the ladder
-    found.
+    found. Last, a review of a song in `[no_review]` (`Overrides.noReview`), kept or new, is a bare not found
+    (`withoutReview`, match._without_review).
   - `IndexView` loads the artist keys, the title keys and the catch-alls' songs whole only once a step reaches them: a
     song steps 1 and 2 settle loads none (MatcherTest).
   - A stored candidate may name no step (`MatchCandidate.step` null, as match._stored's `c.get("step")`):
@@ -1230,6 +1231,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   hooks take a words callback: `mirrorRefresh: suspend (address, say) -> Unit` (Assembly's: `MirrorSync.sync`'s
   progress, "120 of 640 pages") and `pagesFromFile: (SyncFile, taken, say) -> Unit` (`SyncFileRoutes.pagesFromFile`:
   `Mirror.takeLayer`'s `progress`, "12 of 40 pages kept").
+- **A song's overrides entries** are rows of phone_overrides: one a table of `OverridesStore.SONG_TABLES`, and one of
+  value `true` for each of `SONG_LISTS` that holds the song (`ignore`, `no_review`: `OverrideWriters.addIgnore`,
+  `addNoReview`), re-keyed alike (`Rekey.rekeyOverrides`).
 - **A song's overrides entries taken** are read back inside its unit's savepoint, as `put_song_entries` reads them, an
   entry the reader refuses leaving the unit in Python's words; a `[version]` kept by its key and a `[harmonica]`
   reading by the viewer's checks, which core reaches through `OverrideChecks` (the engine's `checks`: Assembly's
@@ -1727,18 +1731,21 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - server's `ReviewRoutes` is review_routes.py:
   - `GET /review?song=ID`, the picker's page (the Journal's Pick, a song not found's Search the
     index), pages.picker_form's markup in the message page's frame and policy (`MessagePage.html`: no script);
-  - `POST /review`, its answer and the card's picker's: `caracole review --song=… --pick=…` (or `--none --seen=…`)
-    queued under the song's key, never joined (`join` false), refused while the song's own request waits or runs;
+  - `POST /review`, its answer and the card's picker's: `caracole review --song=… --pick=…` (or `--none --seen=…`, or
+    `--drop` for `pick=drop`, "Drop the review of …", whatever the candidates `shown`, the card's button of a review
+    with no candidates among them; refused, 409, for a song not in review now) queued under the song's key, never
+    joined (`join` false), refused while the song's own request waits or runs;
   - a pick with Fetch ticked is looked up after it by `caracole get` (the lookup Fetch now queues), in place of
     caracole serve's `caracole fetch --song` and `render --song`, which the phone hasn't: its line, while the review
     runs, the lookup's first stage's, as status.py says it of a job with a lookup ("Finding the song…");
   - the page's form token is Assembly's (`ReviewRoutes(parts, csrf)`, no default), so its Pick posts as the card's.
 - server/lookups' `ReviewRunner` is commands/library.py's `_answer`, in one savepoint: `Review.accept` (`[match]`, and
-  `[alias]` when `writesAlias`) or `Review.reject` (the candidates seen, else every one listed, under `[reject]`),
-  `review` false, then `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its
-  artists; its lines caracole review's but `Wrote …` (the phone writes no _todo.md or index.html).
+  `[alias]` when `writesAlias`), `Review.reject` (the candidates seen, else every one listed, under `[reject]`) or, for
+  `--drop`, `Review.drop` (the song under `[no_review]`, with or without candidates), `review` false, then
+  `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its artists; its lines
+  caracole review's but `Wrote …` (the phone writes no _todo.md or index.html).
 - `Review` is review.py's rules: `searchCandidates` (core.search's `searchIndex`, less the song's `[reject]`),
-  `writesAlias`, `accept` and `reject`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
+  `writesAlias`, `accept`, `reject` and `drop`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
   `ref`, `stepWords` and the picker's choices (library_page.review_choices).
 - vectors/web/review.jsonl (tests/test_conformance_review.py, `ReviewReplay`, area `review`) holds both routes, the
   rules, the command over a copy of a library, the job's line after it and a pick with Fetch it now's lines as it

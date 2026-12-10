@@ -1008,6 +1008,50 @@ def test_none_of_these_rejects_the_candidates_shown_and_fetches_nothing(app, con
     assert not job.fetching and job.title == "None of these for Radiohead - Creep"
 
 
+@pytest.mark.parametrize("candidates", [True, False])
+def test_drop_the_review_queues_review_drop_and_fetches_nothing(app, conn, queue, candidates):
+    # Whatever its candidates are now, or none at all (the card's button): `shown` isn't checked.
+    creep = in_review(conn)
+    if not candidates:
+        update_song(conn, creep.id, match_candidates=[])
+    assert post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": "", "fetch": "1"}).status == 303
+    job = queue.snapshot()[0]
+    assert [s.args for s in job.steps] == [("review", "--song=Radiohead - Creep", "--drop")]
+    assert not job.fetching and job.title == "Drop the review of Radiohead - Creep"
+
+
+def test_drop_the_review_of_a_song_matched_since_is_refused(app, conn, queue):
+    settled = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, settled.id, match_decision="accept", review=False)
+    response = post(app, "/review", {"song": str(settled.id), "pick": "drop", "shown": SHOWN})
+    assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
+
+
+def test_drop_the_review_of_a_song_not_found_is_refused_with_no_search(app, conn, queue, monkeypatch):
+    import caracole.review
+
+    def no_search(*args, **kwargs):
+        raise AssertionError("a drop runs no search")
+
+    monkeypatch.setattr(caracole.review, "search_candidates", no_search)
+    lost = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, lost.id, match_decision="not_found", review=False)
+    response = post(app, "/review", {"song": str(lost.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
+
+
+def test_drop_the_review_of_an_ignored_song_or_while_its_request_runs_is_refused(app, conn, cfg, queue):
+    from caracole.overrides import add_ignore
+
+    creep = in_review(conn)
+    post(app, "/request", {"artist": "Radiohead", "title": "Creep"})
+    response = post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "queued or running" in shown(response) and len(queue.snapshot()) == 1
+    add_ignore(cfg.overrides_file, creep.display)
+    response = post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "ignored" in shown(response) and len(queue.snapshot()) == 1
+
+
 @pytest.mark.parametrize("fields,status,message", [
     ({"song": "x", "pick": "radiohead/creep", "shown": SHOWN}, 400, "Which song?"),
     ({"song": "999", "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the library"),
@@ -1115,8 +1159,11 @@ def test_the_picker_has_a_page_of_its_own_with_no_script(app, conn):
     assert f'<input type="hidden" name="song" value="{creep.id}">' in form
     assert f'<input type="hidden" name="shown" value="{SHOWN}">' in form
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required', form)
-    assert radios == ["radiohead/creep", "radiohead/creep-acoustic", "none"]
+    assert radios == ["radiohead/creep", "radiohead/creep-acoustic", "none", "drop"]
     assert re.search(r'value="radiohead/creep" required autofocus>', form)  # the page is for this alone
+    assert re.search(r'<div class="choice drop">.*?<span class="choice-name">Drop the review</span>'
+                     r'<span class="choice-why">No match. Stop asking.</span>', form)
+    assert "None of these and Drop the review fetch nothing." in form
     assert "<legend>Which UG song is “Creep” by Radiohead?</legend>" in shown(response)
     assert '<span class="choice-name">1. Radiohead – Creep</span>' in form
     assert 'href="https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-7"' in form

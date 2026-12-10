@@ -794,6 +794,11 @@ A song is matched in this order:
 
 A review keeps its five best candidates. The best `catch_all` and the best `typo_artist` candidate
 are always among them. UG songs you rejected for a song under `[reject]` are never offered again.
+A song whose review you dropped (`[no_review]`) is never in review again: what would be a review
+is not found, with no candidates, and the song is looked for on its artist's UG page and the
+other sites as any song not found. An exact match that appears later is still accepted, and a
+`[match]` or a `[pin]` you add wins. Delete its line under `[no_review]` and the next match
+reviews it again if it would.
 
 Matching never asks a search engine. A fallback through a search API with your own key is designed
 but not built ([web-search.md](web-search.md)).
@@ -1979,12 +1984,13 @@ with its score, the UG song, the step that found it and a page of that song:
 
     [1/1] Radio Head - Crep
       1) 89  radiohead/creep (fuzzy_title)  https://tabs.ultimate-guitar.com/tab/radiohead/creep-tabs-4119
-    Pick 1-1, (n)one of these, (p)in a URL, (i)gnore, (s)kip, (q)uit:
+    Pick 1-1, (n)one of these, (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit:
 
 | Answer | What it does |
 |---|---|
 | a number | Accepts that candidate. Writes `[match] "Radio Head - Crep" = "radiohead/creep"`, and `[alias] "Radio Head" = "radiohead"` when the artist's name differs, so the artist's other songs match too. |
 | `n` | None of them is the song. Writes them all under `[reject]`, and caracole goes on looking without them. Not offered for a song with no candidates. |
+| `d` | Drops the review: no match, and caracole stops asking. The song goes under `[no_review]` and is looked for as any song not found, on its artist's UG page too. Offered with or without candidates. |
 | `p` | Asks for a UG tab address and writes it under `[pin]`. Enter there skips the song. |
 | `i` | Ignores the song: it goes under `[ignore]`. |
 | `s` or Enter | Skips the song. |
@@ -2003,11 +2009,14 @@ To answer for one song without being asked:
     caracole review --song "Radio Head - Crep" --pick 1
     caracole review --song "Radio Head - Crep" --pick radiohead/creep
     caracole review --song "Radio Head - Crep" --none
+    caracole review --song "Radio Head - Crep" --drop
 
 - `--song "ARTIST - TITLE"` on its own asks about that song only.
 - `--pick` takes a candidate's number or its UG song, as the list shows them.
 - `--none` rejects every candidate listed. With `--seen ARTIST/SONG` for each one you saw, it
   rejects only those, in case the nightly run found others since.
+- `--drop` drops the review, as `d` does: the song goes under `[no_review]`, with or without
+  candidates. It answers alone: with `--pick` or `--none` it exits 2.
 - It then matches that song again, rewrites the pages and says where the song stands: matched
   (and how to fetch it now), still in review, or not found.
 - It exits 1 and writes nothing for a song that doesn't need review, and for a number or a UG
@@ -3357,13 +3366,15 @@ A song that needs review has **Pick**, which opens its candidates in the card. C
 of these. It runs `caracole review --song "ARTIST - TITLE" --pick ARTIST/SONG`, which writes what
 `caracole review` would (`[match]`, and `[alias]` where it would add one), matches the song again
 (and, with an `[alias]`, that artist's other songs) and rewrites the pages. None of these runs
-`--none` with the candidates you saw, which go under `[reject]`.
+`--none` with the candidates you saw, which go under `[reject]`. Drop the review runs `--drop`: no
+match, and the song is never in review again. A song in review with no candidates has a Drop the
+review button on its card.
 
 With Fetch ticked, a pick then runs `caracole fetch --song` and `caracole render --song` for that
-song. None of these fetches nothing. If the matcher finds other candidates, the song is back in
-review with those. The candidates must still be the ones the page showed. If the nightly run
-matched the song again meanwhile, reload the page. A review without candidates keeps its Review
-button, and `caracole review` offers it a pin or an ignore.
+song. None of these and Drop the review fetch nothing. If the matcher finds other candidates, the
+song is back in review with those. The candidates must still be the ones the page showed. If the
+nightly run matched the song again meanwhile, reload the page. A review without candidates keeps
+its Review button, and `caracole review` offers it a drop, a pin or an ignore.
 
 #### Look in index
 
@@ -3897,7 +3908,7 @@ caracole writes most of it for you:
 
 | Tables | Written by |
 |---|---|
-| `[match]`, `[alias]`, `[pin]`, `[ignore]`, `[reject]` | `caracole review` |
+| `[match]`, `[alias]`, `[pin]`, `[ignore]`, `[reject]`, `[no_review]` | `caracole review` |
 | `[youtube]` | `caracole youtube --song … --url` or `--none` |
 | `[lacuerda]` | `caracole get --lacuerda`, `caracole add --lacuerda` (Fetch and Add for tonight on a LaCuerda song) |
 | `[harptabs]`, `[gametabs]`, `[ireal]` | `caracole get --harptabs`, `--gametabs`, `--ireal` (Fetch on that site's row in caracole serve's search) |
@@ -3927,6 +3938,9 @@ You write the rest by hand. These are all the tables:
 
 [ignore]       # songs caracole leaves alone
 songs = ["Some Artist - Some Interlude"]
+
+[no_review]    # songs whose review you dropped: never in review again
+songs = ["Some Artist - Some Demo"]
 
 [block]        # tabs never to use
 tab_ids = [1601668]
@@ -4001,6 +4015,12 @@ fetch on. A kept sheet you block goes if nothing replaces it.
 
 `[ignore]` takes only `songs = [...]`. It stops all work on a song: no matching, fetching,
 rendering or to-do items.
+
+`[no_review]` takes only `songs = [...]`, as `[ignore]` does. caracole review's Drop the review
+writes it. Delete a song's line to undo it: the next match reviews the song again if it would.
+A caracole or an app older than this release can't read an overrides.toml holding `[no_review]`:
+an older caracole refuses the file on every command, and an older app leaves that song's unit
+at each sync. Update every caracole that shares the library before you use Drop the review.
 
 ### Tables for your key
 
@@ -4089,8 +4109,8 @@ follows it at the next render, or at once with `caracole harmonica --as`.
 ### Errors in overrides.toml
 
 Each table may appear only once: add lines under the table the file has already. An unknown table,
-a key other than `songs` in `[ignore]` or `tab_ids` in `[block]`, or a malformed entry is an error
-that names the table and the entry:
+a key other than `songs` in `[ignore]` or `[no_review]` or `tab_ids` in `[block]`, or a malformed
+entry is an error that names the table and the entry:
 
     error: overrides: /home/you/Tabs/overrides.toml: [reject] 'Creep': expected "Artist - Title", got 'Creep'
 
@@ -4527,8 +4547,8 @@ from a browser, and [phone.md](phone.md) is the short tour of the phone's side.
 A sync compares units. Each unit is taken whole or not at all:
 
 - a song: its wanted.txt line, its match and lyrics, the versions caracole keeps with their files,
-  and every overrides.toml entry about it, such as your own version, pins, transpositions, picks
-  and `[ignore]`;
+  and every overrides.toml entry about it, such as your own version, pins, transpositions, picks,
+  `[ignore]` and `[no_review]`;
 - a removal, a songbook, and overrides.toml's `[alias]`, `[artist_url]` and `[block]` entries.
 
 A sync never carries PDFs or pages. The side that takes a song makes them again. It never carries

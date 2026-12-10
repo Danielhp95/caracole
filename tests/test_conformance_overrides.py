@@ -4,8 +4,8 @@
 The phone holds overrides.toml as table ``phone_overrides`` (phone.sql), a row an entry: ``{tbl, key, written,
 value}``, a song's table and its identity key (or ``alias`` and ``artist_url`` with the artist's key, ``block`` with
 the tab id), ``written`` the name overrides.toml writes the entry under, ``value`` the canonical JSON of the value as
-``overrides.song_entries`` gives it (the alias's slugs, the artist's page, ``true`` for an ``[ignore]``d song or a
-blocked tab). A file and its rows go both ways here:
+``overrides.song_entries`` gives it (the alias's slugs, the artist's page, ``true`` for an ``[ignore]``d song, a song
+under ``[no_review]`` or a blocked tab). A file and its rows go both ways here:
 
 - ``rows_of(path)``: an overrides.toml's rows, as the phone holds the entries it reads (one a song a table: the one
   that counts, under the name it is written under), sorted by table and key in code-point order (SQLite's);
@@ -79,14 +79,14 @@ def written_names(path: Path) -> dict[str, dict[str, str]]:
     """The name each entry that counts is written under, by table and the key overrides.py reads it by (the last of
     a song written two ways, as the reader keeps the last)."""
     from caracole.normalize import slug_key
-    from caracole.overrides import override_key
+    from caracole.overrides import SONG_LISTS, override_key
 
     data = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     names: dict[str, dict[str, str]] = {}
     for table, entries in data.items():
         if not isinstance(entries, dict):
             continue
-        if table == "ignore":
+        if table in SONG_LISTS:
             songs = entries.get("songs", [])
             for song in [songs] if isinstance(songs, str) else songs:
                 names.setdefault(table, {}).setdefault(override_key(song), song)
@@ -102,15 +102,15 @@ def written_names(path: Path) -> dict[str, dict[str, str]]:
 def rows_of(path: Path) -> list[dict[str, str]]:
     """The phone's rows of the overrides.toml at ``path``, sorted by table and key (code points, as SQLite's
     BINARY collation sorts UTF-8)."""
-    from caracole.overrides import SONG_TABLES, load_overrides, song_entries
+    from caracole.overrides import SONG_LISTS, SONG_TABLES, load_overrides, song_entries
 
     o = load_overrides(path)
     written = written_names(path)
-    keys = sorted({k for t in SONG_TABLES for k in getattr(o, t)} | set(o.ignore))
+    keys = sorted({k for t in (*SONG_TABLES, *SONG_LISTS) for k in getattr(o, t)})
     rows = []
     for key in keys:
         entries = song_entries(o, key)
-        for table in (*SONG_TABLES, "ignore"):
+        for table in (*SONG_TABLES, *SONG_LISTS):
             if table in entries:
                 rows.append({"tbl": table, "key": key, "written": written[table][key],
                              "value": canonical(entries[table])})
@@ -135,14 +135,16 @@ def _inline(value: Any) -> Any:
 
 
 def toml_of(rows: list[dict[str, str]]) -> str:
-    """Rows as overrides.toml: each entry under its ``written`` name, in the rows' order; ``[ignore] songs`` and
-    ``[block] tab_ids`` a list of them."""
+    """Rows as overrides.toml: each entry under its ``written`` name, in the rows' order; ``[ignore] songs``,
+    ``[no_review] songs`` and ``[block] tab_ids`` a list of them."""
+    from caracole.overrides import SONG_LISTS
+
     doc = tomlkit.document()
     for row in rows:
         table, value = row["tbl"], json.loads(row["value"])
         if table not in doc:
             doc[table] = tomlkit.table()
-        if table == "ignore":
+        if table in SONG_LISTS:
             doc[table].setdefault("songs", tomlkit.array()).append(row["written"])
         elif table == "block":
             doc[table].setdefault("tab_ids", tomlkit.array()).append(int(row["key"]))
@@ -161,6 +163,7 @@ def fields(o) -> dict[str, Any]:
         "pin": {k: list(v) for k, v in o.pin.items()},
         "transpose": dict(o.transpose),
         "ignore": sorted(o.ignore),
+        "no_review": sorted(o.no_review),
         "block": sorted(o.block),
         "pin_urls": {k: list(v) for k, v in o.pin_urls.items()},
         "reject": {k: [list(p) for p in sorted(v)] for k, v in o.reject.items()},
@@ -244,6 +247,9 @@ EVERY_TABLE = '''
 [ignore]
 songs = ["Nobody - Nothing", "宋冬野 - 斑马，斑马 (Live)"]
 
+[no_review]
+songs = ["Blur - Song 2", "SODA STEREO - Persiana Americana"]
+
 [block]
 tab_ids = [99, 101, 4242]
 
@@ -316,6 +322,9 @@ READ_CASES: dict[str, str] = {
 
 [ignore]
 songs = "\U00020000 - "
+
+[no_review]
+songs = "𝄞 Band - 𝄞 Song"
 ''',
 }
 
@@ -488,6 +497,9 @@ BASE = '''
 [ignore]
 songs = ["nobody - nothing"]
 
+[no_review]
+songs = ["nobody - nothing"]
+
 [block]
 tab_ids = [99]
 '''
@@ -590,6 +602,9 @@ WRITE_CASES: list[tuple[str, str, dict[str, Any]]] = [
     ("add_ignore", "a song ignored already, written another way", {"display": "Nobody - Nothing"}),
     ("add_ignore", "no song named", {"display": "Song 2"}),
     ("add_ignore", "a song with a [lyrics] entry alone", {"display": "Pomme - Mononoké"}),
+    # add_no_review
+    ("add_no_review", "a new song", {"display": "Blur - Song 2"}),
+    ("add_no_review", "a song dropped already, written another way", {"display": "Nobody - Nothing"}),
     # add_version
     ("add_version", "a new song's, its # dropped", {"display": "Blur - Song 2", "query": "  #t=2&mode=dorian  "}),
     # Two marks: add_version drops one and writes "#t=2", which the file then reads as "t=2" (song_entries' value).
@@ -715,11 +730,11 @@ def _write_call(fn: str, path: Path, kw: dict[str, Any]) -> Any:
 def _reads_back(rows: list[dict[str, str]], tmp: Path) -> None:
     """Each song's entries of ``rows``, put by ``put_song_entries`` into an empty overrides.toml (an alias by
     ``put_alias``), read back as given: the computer takes what the phone wrote as it is."""
-    from caracole.overrides import SONG_TABLES, load_overrides, put_alias, put_song_entries, song_entries
+    from caracole.overrides import SONG_LISTS, SONG_TABLES, load_overrides, put_alias, put_song_entries, song_entries
 
     songs: dict[str, tuple[str, dict[str, Any]]] = {}
     for row in rows:
-        if row["tbl"] in (*SONG_TABLES, "ignore"):
+        if row["tbl"] in (*SONG_TABLES, *SONG_LISTS):
             written, entries = songs.setdefault(row["key"], (row["written"], {}))
             entries[row["tbl"]] = json.loads(row["value"])
     for key, (written, entries) in songs.items():
@@ -924,7 +939,8 @@ def test_every_writer_and_reader_is_in_the_vectors(made):
     writes = [json.loads(line) for line in made[WRITES].splitlines()[1:]]
     names = {r["fn"].rsplit(".", 1)[1] for r in writes}
     assert names == {"add_match", "add_pin", "remove_pin", "add_lacuerda", "add_harptabs", "add_gametabs",
-                     "add_youtube", "add_reject", "add_alias", "add_ignore", "add_version", "add_harmonica",
+                     "add_youtube", "add_reject", "add_alias", "add_ignore", "add_no_review",
+                     "add_version", "add_harmonica",
                      *LYRICS_WRITERS}
     for name in names:  # each writer writes, refuses or leaves the rows as they were
         mine = [r for r in writes if r["fn"].endswith(name)]
