@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.security.SecureRandom
 import java.util.concurrent.ArrayBlockingQueue
@@ -51,11 +52,13 @@ import kotlin.concurrent.withLock
  * connection when it closes, is an IllegalStateException.
  *
  * Opening migrates once per path (every [Database] of this process on one file waits for the one opening it), from
- * caracole/schema/migrations.json, as db.py's `_migrate_locked`: the version read under the lock; a database at
- * 0 < user_version < [SCHEMA_VERSION] first copied to `<path>.v<N>.bak` (VACUUM INTO under a name of its own, then put
- * in the older copy's place); each version in BEGIN IMMEDIATE … PRAGMA user_version = N … COMMIT, a statement at a
- * time (the bundled driver runs the first statement of a text and drops the rest), a failure rolling it back whole; a
- * newer database is [DatabaseTooNew], left as it is. Then [PhoneSchema], under the same lock.
+ * caracole/schema/migrations.json, as db.py's `_migrate_locked`: the version read under the lock; each version in
+ * BEGIN IMMEDIATE … PRAGMA user_version = N … COMMIT, a statement at a time (the bundled driver runs the first statement
+ * of a text and drops the rest), a failure rolling it back whole; a newer database is [DatabaseTooNew], left as it is.
+ * Then [PhoneSchema], under the same lock. Unlike db.py, the phone makes no `<path>.v<N>.bak` copy first: a whole copy
+ * (about 400 MB with the catalogues) is one Android could never use (it installs no older APK over a newer one), and
+ * the phone's own backups (core.backup, which restores one of an older schema through these migrations) are its way
+ * back; the copies an earlier update left beside the database are deleted as it opens ([deleteLeftCopies]).
  */
 class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), readers: Int = 4,
                val journalSizeLimit: Long = JOURNAL_SIZE_LIMIT) : AutoCloseable {
@@ -89,6 +92,23 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
             versions.toMap(LinkedHashMap())
         }
 
+        /** The migrations after [current] run on [connection], each version in BEGIN IMMEDIATE … PRAGMA user_version
+         * = N … COMMIT, a statement at a time, a failure rolling that version back whole and going on up: the
+         * database's own at its opening, a new backup's ([current] 0) and an older backup's copy as it is restored. */
+        internal fun migrateFrom(connection: SQLiteConnection, current: Int) {
+            for ((version, statements) in migrations.filterKeys { it > current }) {
+                connection.execSQL("BEGIN IMMEDIATE")
+                try {
+                    for (statement in statements) connection.prepare(statement).use { while (it.step()) Unit }
+                    connection.execSQL("PRAGMA user_version = $version")
+                    connection.execSQL("COMMIT")
+                } catch (e: Throwable) {
+                    if (connection.inTransaction()) connection.execSQL("ROLLBACK")
+                    throw e
+                }
+            }
+        }
+
         internal fun resource(name: String): String {
             val stream = Database::class.java.classLoader?.getResourceAsStream(name)
                 ?: Database::class.java.getResourceAsStream("/$name")
@@ -111,6 +131,20 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
             } catch (e: AtomicMoveNotSupportedException) {
                 Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+        }
+
+        /** Whether [name] is a copy an earlier update left beside the database [base] (a file name): `<base>.v<N>.bak`,
+         * or one cut short, `<base>.v<N>.bak.<12 hex>.part`. */
+        internal fun isLeftCopy(base: String, name: String): Boolean {
+            if (!name.startsWith("$base.v")) return false
+            val rest = name.substring(base.length + 2)
+            val digits = rest.takeWhile { it in '0'..'9' }.length
+            if (digits == 0) return false
+            val after = rest.substring(digits)
+            if (after == ".bak") return true
+            if (!after.startsWith(".bak.") || !after.endsWith(".part")) return false
+            val hex = after.substring(".bak.".length, after.length - ".part".length)
+            return hex.length == 12 && hex.all { it in '0'..'9' || it in 'a'..'f' }
         }
 
         /** VACUUM INTO a name of its own beside [target], then that copy in [target]'s place: VACUUM INTO overwrites
@@ -153,6 +187,7 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
                 open(driver).also { connection ->
                     migrate(connection)
                     PhoneSchema.migrate(Db(connection))
+                    deleteLeftCopies()
                     // What a phone killed with the database open left of a big write: given back before any read.
                     if (journalSizeLimit >= 0 && File(path.path + "-wal").length() > journalSizeLimit) {
                         checkpointOn(connection, truncate = true)
@@ -184,31 +219,27 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
     private fun version(connection: SQLiteConnection): Int {
         val current = connection.prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() }
         if (current > SCHEMA_VERSION) {
-            val backup = File(path.path + ".v$SCHEMA_VERSION.bak")
-            val restore = if (backup.exists()) ", or restore ${backup.name}, the copy saved before it was migrated" else ""
             throw DatabaseTooNew(
                 "$path is at schema version $current, but this caracole knows up to $SCHEMA_VERSION: " +
-                    "a newer caracole migrated it. Run that caracole$restore.",
+                    "a newer caracole migrated it. Run that caracole.",
             )
         }
         return current
     }
 
-    /** db.py's `_migrate_locked`, under the path's lock. */
+    /** db.py's `_migrate_locked`, under the path's lock, with no copy first (the class's comment). */
     private fun migrate(connection: SQLiteConnection) {
-        val current = version(connection)
-        val pending = migrations.filterKeys { it > current }
-        if (current > 0 && pending.isNotEmpty()) vacuumInto(connection, File(path.path + ".v$current.bak"))
-        for ((version, statements) in pending) {
-            connection.execSQL("BEGIN IMMEDIATE")
-            try {
-                for (statement in statements) connection.prepare(statement).use { while (it.step()) Unit }
-                connection.execSQL("PRAGMA user_version = $version")
-                connection.execSQL("COMMIT")
-            } catch (e: Throwable) {
-                if (connection.inTransaction()) connection.execSQL("ROLLBACK")
-                throw e
-            }
+        migrateFrom(connection, version(connection))
+    }
+
+    /** The copies an earlier update left beside the database ([isLeftCopy]) deleted: in its own folder alone, a
+     * regular file alone (no link followed, no folder), each as it can. */
+    private fun deleteLeftCopies() {
+        val folder = path.absoluteFile.parentFile ?: return
+        for (name in folder.list() ?: return) {
+            if (!isLeftCopy(path.name, name)) continue
+            val copy = File(folder, name).toPath()
+            if (Files.isRegularFile(copy, LinkOption.NOFOLLOW_LINKS)) runCatching { Files.deleteIfExists(copy) }
         }
     }
 

@@ -11,7 +11,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   page gated by its unit (`UnitGate`, `Mirror.pageFor`).
 - `:core` (plain JVM): caracole's rules, each package the port of a Python module:
   - `db/`: db.py, its migrations from `caracole/schema/migrations.json` in the bundled SQLite (sqlite-bundled 3.50.1,
-    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`);
+    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`); unlike db.py, no
+    `caracole.sqlite.v<N>.bak` before a migration (each version is one transaction, rolled back whole on a failure; a
+    whole copy, about 400 MB with the catalogues, is one Android never lets an older APK use; the phone's own backups,
+    core.backup, are its way back), and each such copy an earlier update left beside the database deleted as it opens
+    (`Database.isLeftCopy`: that exact name, or one cut short, `.v<N>.bak.<12 hex>.part`, a regular file in that folder
+    alone);
   - `py/`: Python's Unicode and string semantics (unicodedata 16.0.0's tables, `re`'s classes); `keys/`:
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
