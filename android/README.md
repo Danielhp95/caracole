@@ -184,9 +184,10 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
        cp android/app/build/outputs/apk/release/app-release.apk docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk
        cd docs/fdroid && nix develop ../../android -c nix shell nixpkgs#fdroidserver -c fdroid update
 
-   Before `fdroid update`, the release's "What's new": a suggested text shown to the owner, and only what they
-   approve written as `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500
-   characters at most; the root AGENTS.md, "How work is done here"). F-Droid shows it with the update. The newer
+   Before `fdroid update`, the release's "What's new", written as
+   `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500 characters at most;
+   the root AGENTS.md, "How work is done here": the owner no longer reads it first, and is told the text in the
+   release's report). F-Droid shows it with the update. The newer
    index (index-v2, which current F-Droid apps read) names a version's "What's new" only for the last build listed in
    `docs/fdroid/metadata/io.github.danielhp95.caracole.yml`: replace its `Builds:` entry with this release's
    `versionName`, `versionCode` and the commit it was built from, then check after `fdroid update` that
