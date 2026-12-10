@@ -20,10 +20,10 @@
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
 // common, the larger), named by the first block of that size when every line has a note's name (every line named with
-// its octave, "E2|", those notes; else each the octave nearest standard tuning's string there; fewer than six lines,
-// the run of standard's strings they fit best: g d a e is the bottom four); else standard, its top lines, and B1, F#1
-// below for 7 and 8. A block of fewer lines is read by position; one of more lines, or whose names aren't the tuning's,
-// is left out.
+// its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; else each the octave nearest
+// standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e is the
+// bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read by
+// position; one of more lines, or whose names aren't the tuning's, is left out.
 //
 // Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a muted
 // note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last of its
@@ -93,6 +93,7 @@
   "use strict";
   const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
   const STANDARD = [64, 59, 55, 50, 45, 40, 35, 30];  // E4 B3 G3 D3 A2 E2, then B1 F#1
+  const UKULELE = [69, 64, 60, 67];  // A4 E4 C4 G4: its G re-entrant, above its C
   const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
   // A string's name (its octave after it where a bar follows: "E2|"), or its number; an opening bar; the body.
@@ -194,6 +195,8 @@
     if (lines.every((line) => line.octave !== null)) {
       return lines.map((line) => PITCH[line.name[0].toLowerCase()] + accidentalOf(line.name) + 12 * (line.octave + 1));
     }
+    // Four lines named A E C G: a ukulele's.
+    if (pcs.join(" ") === UKULELE.map((note) => note % 12).join(" ")) return UKULELE.slice();
     let best = null;
     for (let offset = 0; offset + n <= Math.max(6, n); offset += 1) {
       const ref = STANDARD.slice(offset, offset + n);

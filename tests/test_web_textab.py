@@ -683,3 +683,10 @@ def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(pa
     out, s = read(page, block("-" + "1-" * 31 + "3g5-" + "1-" * 37 + "|2-------"), text=True)
     assert all(s["fits"]), (out["tex"], s["bars"])
     assert "3.1{gr ob}" in out["tex"] and out["beats"] == 71
+
+
+def test_a_ukuleles_strings_a_e_c_g_are_its_re_entrant_tuning(page):
+    # A4 E4 C4 and the G above the C (G4), as a ukulele is strung: never a guitar's octaves with the G below the C.
+    text = "".join(f"{name}|--{fret}--|\n" for name, fret in zip("AECG", "0003"))
+    out, s = read(page, text, text=True)
+    assert s["tuning"] == [69, 64, 60, 67] and frets(s) == ["0.1+0.2+0.3+3.4"] and out["blocks"] == 1
