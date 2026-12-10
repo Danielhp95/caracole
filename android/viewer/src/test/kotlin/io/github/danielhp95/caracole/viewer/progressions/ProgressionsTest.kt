@@ -194,6 +194,18 @@ class ProgressionsTest {
                      Progressions.libraryParts(db))
     }
 
+    @Test fun everyPartWithAProgressionPlaysItWhenAOneChordOutroEndsTheSong() = db { db ->
+        // the verse and chorus on the pop progression, then an outro on one chord: no part with a progression
+        db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(CHO, null)!!))
+        val pop = Progressions.library(db).getValue(3L).map { it.jsonObject }.single { it["key"] == JsonPrimitive(POP) }
+        assertEquals(PyJson.loads("[[0, \"Verse\"], [1, \"Chorus\"]]"), pop["parts"])
+        assertEquals(JsonPrimitive(2), Progressions.libraryParts(db).getValue(3L)["partCount"])
+        // a song whose parts are all held on one chord: none
+        db.kvSet("${Progressions.KV}4", "{\"sections\": [{\"at\": 0, \"part\": \"Verse\", \"key\": \"I\", " +
+                                        "\"numerals\": [\"I\"], \"colours\": [\"axis\"]}]}")
+        assertEquals(setOf(3L), Progressions.libraryParts(db).keys)
+    }
+
     @Test fun aRecordWithNoPartsGivesNone() = db { db ->
         // an older caracole's (no "at") and odd types ("at": "1", -1, true, 1.5; "part": 3)
         val axis = PyJson.dumps(Progressions.sheetProgressions(AXIS, "C major", "chords")!!)

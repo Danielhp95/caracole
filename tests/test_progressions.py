@@ -184,10 +184,11 @@ def test_each_song_says_where_each_colour_is_and_how_many_parts_it_has(conn, cfg
         "colourParts": {"axis": [[0, "Verse", POP], [1, "Chorus 1", POP], [3, "Chorus 3", POP]]},
         "partCount": 4}
     # A lifted part is listed once, its first half's key; a colour no chip is none; a sub-label is its base id's; the
-    # chips in CHIPS' order; every part counted, a part with no colour, or one chord, too.
+    # chips in CHIPS' order; a part with no colour counted; a part held on one chord is no progression: neither counted
+    # nor any colour's (its colour's key would be no item of the song's progressions).
     other = add_song(conn, "Another Band", "Lifted")
     kv_set_json(conn, f"{KV}{other.id}", {"key": "C major", "sections": [
-        {"section": "Intro", "at": 0, "part": "Intro", "key": "I", "numerals": ["I"]},
+        {"section": "Intro", "at": 0, "part": "Intro", "key": "I", "numerals": ["I"], "colours": ["circle"]},
         {"section": "Chorus", "at": 1, "part": "Chorus", "key": POP, "numerals": ["I", "V", "vi", "IV"],
          "colours": ["axis", "flat-seven/borrowed"]},
         {"section": "Chorus", "at": 1, "part": "Chorus", "key": "I ii", "numerals": ["I", "ii"],
@@ -197,13 +198,29 @@ def test_each_song_says_where_each_colour_is_and_how_many_parts_it_has(conn, cfg
     found = library_parts(conn)[other.id]
     assert found == {"colourParts": {"axis": [[1, "Chorus", POP]],
                                      "colour-chords": [[1, "Chorus", "I ii"], [2, "Bridge", "I IV"]]},
-                     "partCount": 3}
+                     "partCount": 2}
     assert list(found["colourParts"]) == ["axis", "colour-chords"] == [c for c in CHIPS if c in found["colourParts"]]
     # A song with parts and no chip colour: its count alone.
     plain = add_song(conn, "Plain Band", "Plain")
     kv_set_json(conn, f"{KV}{plain.id}", {"key": "C major", "sections": [
         {"section": "Verse", "at": 0, "part": "Verse", "key": "I IV", "numerals": ["I", "IV"]}]})
     assert library_parts(conn)[plain.id] == {"colourParts": {}, "partCount": 1}
+    # A song whose parts are all on one chord has no part with a progression: none.
+    held = add_song(conn, "Held Band", "Held")
+    kv_set_json(conn, f"{KV}{held.id}", {"key": "C major", "sections": [
+        {"section": "Verse", "at": 0, "part": "Verse", "key": "I", "numerals": ["I"], "colours": ["axis"]}]})
+    assert held.id not in library_parts(conn)
+
+
+def test_every_part_with_a_progression_plays_it_when_a_one_chord_outro_ends_the_song(conn, cfg):
+    # A verse and a chorus on the pop progression, then an outro on one chord (CHO): the outro is no part with a
+    # progression, so the count is the pop progression's parts, and the page can say "Every part".
+    song = add_song(conn)
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(CHO, None))
+    assert [(s["at"], s["key"]) for s in kv_get_json(conn, f"{KV}{song.id}")["sections"]][-1] == (2, "I")
+    pop = next(p for p in library_progressions(conn)[song.id] if p["key"] == POP)
+    assert pop["parts"] == [[0, "Verse"], [1, "Chorus"]]
+    assert library_parts(conn)[song.id]["partCount"] == len(pop["parts"]) == 2
 
 
 def test_a_record_with_no_parts_gives_none(conn, cfg):  # Review Focus 1

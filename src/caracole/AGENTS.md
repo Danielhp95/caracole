@@ -1201,7 +1201,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - Each progression's `parts`, `[[at, name], …]` (every section that gave the item: its own cycle, one played within
     it, a name's key's; `[]` for a record with no part), and its `colours`, the chips of the sections that play it
     whole (left out where none); each song's `colourParts` (`{chip: [[at, name, key], …]}`, each part once, a lifted
-    part's first half that has it giving its `key`) and `partCount`, from `library_parts`, on the cards of songs whose
+    part's first half that has it giving its `key`) and `partCount` (its parts with a progression), from
+    `library_parts`, which reads the record's progressions alone (`_searchable`: a part held on one chord counts for
+    neither, so "Every part" is reachable and a colour's key is an item of the song's), on the cards of songs whose
     record names a part alone (absent, never empty). A part is a section's whole-number `at` (never a bool, never
     below 0) with a text `part`; any other is none (`_part`,
     test_progressions.py `::test_a_record_with_no_parts_gives_none`).

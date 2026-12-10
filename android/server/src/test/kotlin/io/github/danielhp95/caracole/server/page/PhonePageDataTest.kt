@@ -208,10 +208,26 @@ class PhonePageDataTest {
         // computer's card's, and a card the computer gave none of them has none.
         assertTrue(withFiles.any { "colourParts" in it && "partCount" in it })
         assertTrue(withFiles.any { "colourParts" !in it && "partCount" !in it })
+        val records = database.read { db ->
+            db.query("SELECT key, value FROM kv WHERE key GLOB 'render:progressions:*'") { it.text(0)!! to it.text(1)!! }
+        }
         database.writeBlocking { db -> db.execute("DELETE FROM kv WHERE key GLOB 'render:progressions:*'") }
         val unread = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
         for (card in withFiles) {
             assertEquals(card, unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+        }
+        // A record of the phone's an older caracole wrote (no part in it): its progressions are the phone's, their parts
+        // none, and so none of the computer's parts beside them.
+        database.writeBlocking { db ->
+            for ((key, value) in records) db.kvSet(key, value.replace(Regex("\"at\": [0-9]+, \"part\": \"[^\"]*\", "), ""))
+        }
+        val older = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
+        val coloured = withFiles.filter { "colourParts" in it }
+        assertTrue(coloured.isNotEmpty())
+        for (card in coloured) {
+            val phone = older.getValue(card.getValue("id").jsonPrimitive.long)
+            assertTrue(phone.getValue("progressions").jsonArray.all { it.jsonObject["parts"] == JsonArray(emptyList()) }, "$phone")
+            assertTrue("colourParts" !in phone && "partCount" !in phone, "${card["title"]}: $phone")
         }
     }
 

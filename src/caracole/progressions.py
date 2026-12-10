@@ -418,19 +418,18 @@ def library_parts(conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:
     "Verse", "I V vi IV"], …]}, "partCount": 4}``. ``colourParts`` are its colours that are chips (``colours.CHIPS``,
     base ids, in ``CHIPS``' order), each with the parts whose section has it, ``[at, name, key]``, in the song's order,
     each part once (a lifted part's first half that has it gives its ``key``), ``key`` that section's own cycle's;
-    ``partCount`` how many parts its record has with a progression. A section counts with its part (``_part``) and
-    its key and numerals well formed; a song with none is left out."""
+    ``partCount`` how many parts its record has with a progression. Both read the record's progressions alone
+    (``_searchable``: a cycle of two chords or more, as ``library_progressions`` does), each with its part
+    (``_part``): a part held on one chord is none, so a loop every other part plays is played in every part ("Every
+    part"), and a colour's ``key`` is always an item of the song's progressions. A song with none is left out."""
     from caracole.viewer.colours import CHIPS
 
     found: dict[int, dict[str, Any]] = {}
     for song_id, record in _rows(conn).items():
         places: set[int] = set()
         by_colour: dict[str, dict[int, list[Any]]] = {}
-        for s in _sections(record):
-            part = _part(s)
-            numerals = s.get("numerals") if part is not None else None
-            if (part is None or not isinstance(s.get("key"), str) or not isinstance(numerals, list)
-                    or not all(isinstance(n, str) for n in numerals)):
+        for s in _searchable(record):
+            if (part := _part(s)) is None:
                 continue
             at, name = part
             places.add(at)

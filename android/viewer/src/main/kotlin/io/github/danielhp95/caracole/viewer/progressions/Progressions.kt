@@ -431,20 +431,19 @@ object Progressions {
      * {"axis": [[0, "Verse", "I V vi IV"], …]}, "partCount": 4}`. `colourParts` are its colours that are chips
      * (Colours.CHIPS, base ids, in CHIPS' order), each with the parts whose section has it, `[at, name, key]`, in the
      * song's order, each part once (a lifted part's first half that has it gives its `key`), `key` that section's own
-     * cycle's; `partCount` how many parts its record has with a progression. A section counts with its part ([part])
-     * and its key and numerals well formed; a song with none is left out.
+     * cycle's; `partCount` how many parts its record has with a progression. Both read the record's progressions alone
+     * ([searchable]: a cycle of two chords or more, as [library] does), each with its part ([part]): a part held on one
+     * chord is none, so a loop every other part plays is played in every part, and a colour's `key` is always an item
+     * of the song's progressions. A song with none is left out.
      */
     fun libraryParts(db: Db): Map<Long, JsonObject> {
         val found = LinkedHashMap<Long, JsonObject>()
         for ((id, record) in rows(db)) {
             val places = HashSet<BigInteger>()
             val byColour = HashMap<String, java.util.TreeMap<BigInteger, JsonArray>>()
-            for (s in sections(record)) {
-                val part = part(s) ?: continue
-                val o = s as JsonObject
-                val key = text(o["key"]) ?: continue
-                if (strings(o["numerals"]) == null) continue
-                val (at, name) = part
+            for (o in searchable(record)) {
+                val (at, name) = part(o) ?: continue
+                val key = text(o["key"])!!
                 places.add(at)
                 for (colour in coloured(o)) {
                     byColour.getOrPut(colour.substringBefore('/')) { java.util.TreeMap() }

@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
@@ -104,11 +105,13 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 ?: JsonArray(emptyList())
             card["colours"] = coloured[song.id] ?: computer?.get("colours")?.takeIf { it is JsonArray }
                 ?: JsonArray(emptyList())
-            // absent, never empty, as library_page leaves them: its own, else the computer's card's, else none
+            // absent, never empty, as library_page leaves them: its own; else the computer's card's, only where its
+            // progressions are the computer's too (their parts and these the same record's), a count an integer alone
+            val theirs = if (played[song.id] == null) computer?.takeIf { it["progressions"] is JsonArray } else null
             val own = parts[song.id]
-            (own?.get("colourParts") ?: computer?.get("colourParts")?.takeIf { it is JsonObject })
+            (own?.get("colourParts") ?: theirs?.get("colourParts")?.takeIf { it is JsonObject })
                 ?.let { card["colourParts"] = it }
-            (own?.get("partCount") ?: computer?.get("partCount")?.takeIf { it is JsonPrimitive && !it.isString })
+            (own?.get("partCount") ?: theirs?.get("partCount")?.takeIf { it is JsonPrimitive && !it.isString && it.longOrNull != null })
                 ?.let { card["partCount"] = it }
             val heard = computer?.get("autoAudio") as? JsonObject
             val anAuto = card["auto"] == JsonPrimitive(true) || card["autoSheet"].let { it != null && it !is JsonNull }
