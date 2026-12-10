@@ -330,8 +330,9 @@ It is rows.js's, shared by both pages:
   predicates), "N songs" counting the ignored: no query, Key or Matches narrows them. "N wanted" and "N need review"
   are real links (`#show=wanted`, `#show=review`, a thumb's 44 px), whose press takes the panel's own path
   (`chooseShow`: the query kept, the Status replaced, its tag and the address as a press in the panel), then brings
-  the list's top into view and puts the focus on its first line (`focusList`); Enter does what a click does. Hidden
-  while the sites' results take the list's place (`searching-all`). `summarize` ends with `document`'s
+  the list's top into view and puts the focus on its first line (`focusList`); Enter does what a click does, and a
+  click with Ctrl, Meta or Shift held, or of another button, is left to the browser (a new tab). Hidden while the
+  sites' results take the list's place (`searching-all`), where the footer keeps its gap above. `summarize` ends with `document`'s
   `"caracole:counts"`. The header has had no count since 2026-12-10 (the owner's pick;
   test_library_wanted_count.py).
 - **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by

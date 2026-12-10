@@ -82,7 +82,7 @@
   text-decoration: none; }
 .status-link:hover { text-decoration: underline; }
 .status-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-#library-view:not([hidden]):has(.lib-foot:not([hidden])) ~ .footer { margin-top: 0; }
+body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])) ~ .footer { margin-top: 0; }
 .request { margin: 8px 0 0; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
 .request > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; cursor: pointer;
   font-weight: 650; list-style: none; }

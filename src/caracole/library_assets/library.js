@@ -3365,9 +3365,10 @@
     review: { words: (n) => n + (n === 1 ? " needs review" : " need review"), title: "Show the songs that need review" },
   };
   // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
-  // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status).
-  const statusLinks = () => {
-    const every = everySong();
+  // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status): a click with
+  // Ctrl, Meta or Shift held, or of another button, is left to the browser, to open it elsewhere. ``every``: the songs
+  // counted, when the caller has them (summarize), else everySong().
+  const statusLinks = (every = everySong()) => {
     const nodes = [];
     for (const show of ["wanted", "review"]) {
       const n = every.filter((s) => SHOWS[show](s)).length;
@@ -3377,6 +3378,7 @@
       link.dataset.status = show;
       link.title = STATUS_LINKS[show].title;
       link.addEventListener("click", (e) => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
         showStatus(show);
       });
@@ -3397,7 +3399,7 @@
     foot.hidden = !every.length;
     if (every.length) {
       foot.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
-      const links = statusLinks();
+      const links = statusLinks(every);
       if (links.length) foot.append(" · ", ...links);
       if (ignored) foot.append(" · " + ignored + " ignored");
     }

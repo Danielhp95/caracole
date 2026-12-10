@@ -8,6 +8,7 @@ no song has no line. The numbers are library-wide: a query, a Key or Matches nev
 from __future__ import annotations
 
 import html as html_module
+import json
 import re
 from datetime import UTC, datetime
 
@@ -64,8 +65,11 @@ def test_the_foot_counts_the_songs_and_the_header_has_no_count(counted, laptop):
     assert laptop.js(f"{FOOT}.getBoundingClientRect().bottom <= "
                      "document.getElementById('updated').getBoundingClientRect().top")
     assert laptop.js(f"document.getElementById('library-view').contains({FOOT})")
+    footer_gap = "getComputedStyle(document.querySelector('footer.footer')).marginTop"
+    assert laptop.js(footer_gap) == "0px"  # the line sits right above it
     laptop.js("document.body.classList.add('searching-all')")  # the sites' results take the list's place
     assert laptop.js(f"getComputedStyle({FOOT}).display") == "none"
+    assert laptop.js(footer_gap) == "40px"  # the footer keeps its gap under the sites' results
 
 
 FOOT_TAG = re.compile(r'<p class="lib-foot" id="lib-foot"([^>]*)>(.*?)</p>', re.S)
@@ -126,3 +130,32 @@ def test_on_a_phone_the_header_is_one_row_and_each_link_a_thumbs_target(counted,
                            ".map((a) => a.getBoundingClientRect().height)")
         assert len(heights) == 2 and all(h >= 44 for h in heights), heights
         assert phone.js("document.scrollingElement.scrollWidth") <= 390
+
+
+def test_the_numbers_stay_library_wide_under_a_key_and_a_matches_filter(counted, laptop):
+    laptop.open(counted.as_uri() + "#mode=minor&inst=harmonica")
+    assert laptop.js(TITLES) == []  # the filters narrow the list (no song has a key or a harmonica tab)
+    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"
+
+
+# A click with Ctrl, Meta or Shift held, or one of another button, is a link's to open elsewhere: left to the browser.
+OTHER_CLICK = """((init) => {
+  const link = document.querySelector('#lib-foot a[data-status=wanted]');
+  let prevented = null;
+  const look = (e) => { prevented = e.defaultPrevented; e.preventDefault(); };  // and no tab opened by the test
+  document.addEventListener('click', look);
+  link.dispatchEvent(new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true }, init)));
+  document.removeEventListener('click', look);
+  return prevented;
+})(INIT)"""
+
+
+@pytest.mark.parametrize("init", [{"ctrlKey": True}, {"metaKey": True}, {"shiftKey": True}, {"button": 1}],
+                         ids=["ctrl", "meta", "shift", "middle"])
+def test_a_link_clicked_to_open_elsewhere_is_left_to_the_browser(counted, laptop, init):
+    laptop.open(counted.as_uri())
+    before = laptop.js(TITLES)
+    assert laptop.js(OTHER_CLICK.replace("INIT", json.dumps(init))) is False
+    assert laptop.js("document.querySelector('#filter-panel [data-show=all]').getAttribute('aria-checked')") == "true"
+    assert laptop.js("location.hash") == ""
+    assert laptop.js(TITLES) == before and len(before) == 5
