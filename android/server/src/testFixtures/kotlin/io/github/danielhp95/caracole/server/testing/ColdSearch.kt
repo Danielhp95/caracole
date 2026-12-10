@@ -159,11 +159,10 @@ class ColdSearch(private val dir: File, private val rows: Int, private val now: 
         val found = Timings.time("ug index") { Search.findIndex(db, q, songs = 8) }
         Timings.time("bare-id hint") { Search.bareIdHint(q, found.songs + found.artists) }
         val gtptabs = Timings.time("gtptabs.com") { SiteSearch.searchGtptabs(db, q, 5) }
-        val musescore = Timings.time("musescore") { SiteSearch.searchMusescore(db, q, 5) }
         val (harpArtists, harptabs) = Timings.time("harptabs.com") { SiteSearch.searchHarptabs(db, q, songs = 5) }
         val (lcArtists, lacuerda) = Timings.time("lacuerda") { LaCuerda.searchLacuerda(db, q, songs = 5) }
         Timings.time("gametabs.net") { SiteSearch.searchGametabs(db, q, 5) }
-        val sites: List<Any> = lcArtists + lacuerda + gtptabs + musescore + harpArtists + harptabs
+        val sites: List<Any> = lcArtists + lacuerda + gtptabs + harpArtists + harptabs
         Timings.time("close spellings") { Suggest.suggestions(db, q, found, sites) }
         Timings.time("found") { Search.found(mine, found) }
         val songs = Timings.time("songs") { Songs.list(db) }

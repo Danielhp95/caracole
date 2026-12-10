@@ -4,7 +4,7 @@ import io.github.danielhp95.caracole.core.py.PyPath
 
 /**
  * web/files.py's kinds of file the library serves (vectors/web/downloads.jsonl): PDFs, text (sheets, ChordPro,
- * lyrics), JSON, and Guitar Pro, Power Tab and MuseScore's files as downloads. Never HTML, SVG or anything a browser
+ * lyrics), JSON, and Guitar Pro, Power Tab and MuseScore files as downloads. Never HTML, SVG or anything a browser
  * would run as the server's own page: a page is the mirror's alone, with the policy caracole serve gave it.
  */
 object FileTypes {

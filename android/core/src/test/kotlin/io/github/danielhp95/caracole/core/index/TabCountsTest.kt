@@ -17,12 +17,11 @@ class TabCountsTest {
             database.writeBlocking { Fixtures.load(it, "index/fixtures/reads-before.jsonl") }
             database.read { db ->
                 val counts = TabCounts.of(db)
-                assertEquals(listOf("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal"), counts.keys.toList())
+                assertEquals(listOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"), counts.keys.toList())
                 for (site in Sites.ALL) {
                     assertEquals(db.one("SELECT COUNT(*) FROM ${site.tables.first()}") { it.long(0) }, counts[site.name], site.name)
                 }
                 assertTrue(counts.getValue("lacuerda") > 0, "the fixture's LaCuerda rows")
-                assertEquals(0L, counts.getValue("musescore"), "a site with no row")
             }
         }
     }

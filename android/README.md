@@ -281,8 +281,8 @@ What works with no network:
 - Kept versions' pages and songbook pages.
 
 A PDF, a ChordPro file or a Guitar Pro file opens in another app on the phone. Android asks which app when more
-than one can open it, and the app says so when none can. Links to Ultimate Guitar, MuseScore and other sites
-open in the browser, and so does a link to caracole serve.
+than one can open it, and the app says so when none can. Links to Ultimate Guitar and other sites open in
+the browser, and so does a link to caracole serve.
 
 What needs a network: looking songs up, which asks the sites from the phone itself ([Lookups on the
 phone](#lookups-on-the-phone)) or a sheet's other version from Ultimate Guitar, and a sync with the computer. Making
@@ -343,7 +343,7 @@ waits for a sync that runs, and a sync waits for it; a file made by another cara
 merge's words ("the file was exported at schema version 14…": export it again with the computer's caracole).
 
 Then the library page's search works with the computer off: your songs, and the songs of Ultimate Guitar,
-LaCuerda, gtptabs.com, MuseScore, harptabs.com and gametabs.net as the indexes list them, "Did you mean", and an
+LaCuerda, gtptabs.com, harptabs.com and gametabs.net as the indexes list them, "Did you mean", and an
 artist's songs. LaCuerda's own search goes from the phone itself, as on the computer ([Lookups on the
 phone](#lookups-on-the-phone)), and so does YouTube's first video for a search with no sheet on the sites, on an arm64
 phone and an unmetered network (above). A link to an Ultimate Guitar tab or artist

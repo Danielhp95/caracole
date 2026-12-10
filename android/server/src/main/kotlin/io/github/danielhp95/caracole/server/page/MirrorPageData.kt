@@ -388,7 +388,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             "lyricsFrom" to ::isObjectOrNull, "auto" to ::isBool, "files" to ::isObjects, "instruments" to ::isTexts,
             "versions" to ::isObjectOrNull, "autoSheet" to ::isObjectOrNull, "autoAudio" to ::isObjectOrNull,
             "source" to ::isTextOrNull,
-            "museScore" to ::isObjects, "links" to ::isObjects, "buy" to ::isObjects, "youtube" to ::isObjectOrNull,
+            "links" to ::isObjects, "buy" to ::isObjects, "youtube" to ::isObjectOrNull,
             "youtubeSheet" to ::isBool, "lacuerda" to ::isObjectOrNull, "lacuerdaVersions" to ::isObjects,
             "lacuerdaSheet" to ::isObjectOrNull, "identity" to ::isText, "sortArtist" to ::isText,
             "sortTitle" to ::isText, "artistLetter" to ::isText, "titleLetter" to ::isText, "search" to ::isText,

@@ -28,8 +28,8 @@ object DebugRecords {
     const val KNOWN_ROWS = 200
 
     /** debug_export.PROVIDERS: config.py's providers, in its order. */
-    val PROVIDERS = listOf("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "musescore", "harptabs",
-                           "gametabs", "ireal", "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
+    val PROVIDERS = listOf("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs", "gametabs",
+                           "ireal", "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
 
     /** debug_export.KNOWN: a name, its table, which rows (its marks: `artists`, `songs`, `compact`), who reads them. */
     class Known(val name: String, val table: String, val where: String, val readBy: String)
@@ -47,7 +47,6 @@ object DebugRecords {
         Known("gametabs_game_tabs", "gametabs_game_tabs", "title_key IN ({songs})", "fetch"),
         Known("ireal_index", "ireal_index", "key IN ({compact})", "fetch"),
         Known("ireal_charts", "ireal_charts", "title_key IN ({songs})", "fetch"),
-        Known("musescore_index", "musescore_index", "title_key IN ({songs})", "search"),
     )
 
     private const val ARTIST_URL = "ug:artist_url:"

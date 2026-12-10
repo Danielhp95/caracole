@@ -332,7 +332,6 @@ class PhonePageDataTest {
         val SONG = listOf(
             "id", "artist", "artists", "title", "display", "status", "review", "added", "key", "key_source", "transpose",
             "lyrics", "lyricsFrom", "auto", "files", "instruments", "versions", "autoSheet", "autoAudio", "source",
-            "museScore",
             "links", "buy", "youtube", "youtubeSheet", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "identity",
             "sortArtist", "sortTitle", "artistLetter", "titleLetter", "search",
         )

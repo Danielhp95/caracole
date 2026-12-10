@@ -281,7 +281,7 @@ data class SongFacts(val sheet: String? = null, val review: Boolean = false, val
         /** icons.tag: each source's tag on the command line. */
         private val TAGS = mapOf(
             "ug" to "UG", "lacuerda" to "LaCuerda", "lrclib" to "LRCLIB", "megalobiz" to "Megalobiz",
-            "azlyrics" to "AZLyrics", "gtptabs" to "gtptabs", "musescore" to "MuseScore", "harptabs" to "harptabs",
+            "azlyrics" to "AZLyrics", "gtptabs" to "gtptabs", "harptabs" to "harptabs",
             "gametabs" to "gametabs", "ireal" to "iReal", "youtube" to "YouTube", "auto" to "auto", "inbox" to "inbox",
         )
 

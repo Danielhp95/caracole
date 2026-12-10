@@ -44,8 +44,8 @@ object LookupWords {
     /** get.NAMES: each site's name in words. */
     val NAMES: Map<String, String> = linkedMapOf(
         "ug" to "Ultimate Guitar", "lrclib" to "LRCLIB", "megalobiz" to "Megalobiz", "azlyrics" to "AZLyrics",
-        "lacuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "musescore" to "MuseScore", "harptabs" to "harptabs.com",
-        "gametabs" to "gametabs.net", "ireal" to "iReal Pro's forum",
+        "lacuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "harptabs" to "harptabs.com", "gametabs" to "gametabs.net",
+        "ireal" to "iReal Pro's forum",
     )
 
     /** get.SHEETS_SHARE: of an hour's lookup requests to a site, the share kept for sheets. */

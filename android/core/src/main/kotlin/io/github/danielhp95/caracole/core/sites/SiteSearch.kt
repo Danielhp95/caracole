@@ -23,7 +23,7 @@ import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SiteHit
 
 /**
- * search.py's other sites on the phone: gtptabs.com's, MuseScore's, harptabs.com's and gametabs.net's indexes,
+ * search.py's other sites on the phone: gtptabs.com's, harptabs.com's and gametabs.net's indexes,
  * searched as search.py searches them (its lines on `search_gtptabs` … `_title_pages` and `_known_song`), over the
  * same tables, with the same SQL: every query whose rows' order reaches an answer is ordered by stable keys
  * (tests/test_search_determinism.py), so the phone answers what the computer does. Scores go through core.search's
@@ -117,20 +117,6 @@ object SiteSearch {
         }
         return keys.toList()
     }
-
-    // --- MuseScore -----------------------------------------------------------------------------------------------
-
-    /**
-     * MuseScore's song pages whose title is the query, or the query with an artist's name on either side: the
-     * sitemaps give titles alone, so each is a possible match, a run of the query's words a title only when the rest
-     * names the artist of a song by that title that an index or your library has. The whole query first, then the
-     * longer titles; a title's pages oldest first.
-     */
-    fun searchMusescore(db: Db, q: String, limit: Int = SITE_ROWS): List<SiteHit> =
-        titlePages(db, q, limit, "musescore", MuseScore::titleKey) { key, n ->
-            db.query("SELECT page_id, path, title_key FROM musescore_index WHERE title_key = ? ORDER BY page_id LIMIT ?",
-                     key, n) { MuseScore.pageUrl(it.text(1)!!) }
-        }
 
     /** search.py `_title_pages`: a site's pages by title alone ([pages] gives their addresses), whose title is the query
      * or the query less an artist's name on either side, that artist having a song of that title in the Ultimate
