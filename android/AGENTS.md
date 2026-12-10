@@ -1230,6 +1230,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   hooks take a words callback: `mirrorRefresh: suspend (address, say) -> Unit` (Assembly's: `MirrorSync.sync`'s
   progress, "120 of 640 pages") and `pagesFromFile: (SyncFile, taken, say) -> Unit` (`SyncFileRoutes.pagesFromFile`:
   `Mirror.takeLayer`'s `progress`, "12 of 40 pages kept").
+- **A song's overrides entries** are rows of phone_overrides: one a table of `OverridesStore.SONG_TABLES`, and one of
+  value `true` for each of `SONG_LISTS` that holds the song (`ignore`, `no_review`: `OverrideWriters.addIgnore`,
+  `addNoReview`), re-keyed alike (`Rekey.rekeyOverrides`).
 - **A song's overrides entries taken** are read back inside its unit's savepoint, as `put_song_entries` reads them, an
   entry the reader refuses leaving the unit in Python's words; a `[version]` kept by its key and a `[harmonica]`
   reading by the viewer's checks, which core reaches through `OverrideChecks` (the engine's `checks`: Assembly's

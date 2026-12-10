@@ -3909,7 +3909,7 @@ caracole writes most of it for you:
 
 | Tables | Written by |
 |---|---|
-| `[match]`, `[alias]`, `[pin]`, `[ignore]`, `[reject]` | `caracole review` |
+| `[match]`, `[alias]`, `[pin]`, `[ignore]`, `[reject]`, `[no_review]` | `caracole review` |
 | `[youtube]` | `caracole youtube --song … --url` or `--none` |
 | `[lacuerda]` | `caracole get --lacuerda`, `caracole add --lacuerda` (Fetch and Add for tonight on a LaCuerda song) |
 | `[harptabs]`, `[gametabs]`, `[ireal]` | `caracole get --harptabs`, `--gametabs`, `--ireal` (Fetch on that site's row in caracole serve's search) |
@@ -3939,6 +3939,9 @@ You write the rest by hand. These are all the tables:
 
 [ignore]       # songs caracole leaves alone
 songs = ["Some Artist - Some Interlude"]
+
+[no_review]    # songs whose review you dropped: never in review again
+songs = ["Some Artist - Some Demo"]
 
 [block]        # tabs never to use
 tab_ids = [1601668]
@@ -4013,6 +4016,9 @@ fetch on. A kept sheet you block goes if nothing replaces it.
 
 `[ignore]` takes only `songs = [...]`. It stops all work on a song: no matching, fetching,
 rendering or to-do items.
+
+`[no_review]` takes only `songs = [...]`, as `[ignore]` does. caracole review's Drop the review
+writes it. Delete a song's line to undo it: the next match reviews the song again if it would.
 
 ### Tables for your key
 
@@ -4101,8 +4107,8 @@ follows it at the next render, or at once with `caracole harmonica --as`.
 ### Errors in overrides.toml
 
 Each table may appear only once: add lines under the table the file has already. An unknown table,
-a key other than `songs` in `[ignore]` or `tab_ids` in `[block]`, or a malformed entry is an error
-that names the table and the entry:
+a key other than `songs` in `[ignore]` or `[no_review]` or `tab_ids` in `[block]`, or a malformed
+entry is an error that names the table and the entry:
 
     error: overrides: /home/you/Tabs/overrides.toml: [reject] 'Creep': expected "Artist - Title", got 'Creep'
 
@@ -4539,8 +4545,8 @@ from a browser, and [phone.md](phone.md) is the short tour of the phone's side.
 A sync compares units. Each unit is taken whole or not at all:
 
 - a song: its wanted.txt line, its match and lyrics, the versions caracole keeps with their files,
-  and every overrides.toml entry about it, such as your own version, pins, transpositions, picks
-  and `[ignore]`;
+  and every overrides.toml entry about it, such as your own version, pins, transpositions, picks,
+  `[ignore]` and `[no_review]`;
 - a removal, a songbook, and overrides.toml's `[alias]`, `[artist_url]` and `[block]` entries.
 
 A sync never carries PDFs or pages. The side that takes a song makes them again. It never carries

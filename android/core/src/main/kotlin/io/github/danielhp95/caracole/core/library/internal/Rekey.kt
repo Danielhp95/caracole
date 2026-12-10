@@ -100,7 +100,7 @@ internal object Rekey {
         val target = rows.associate { (rowid, at, written) ->
             val (table, key) = at
             rowid to (when (table) {
-                in OverridesStore.SONG_TABLES, "ignore" -> try {
+                in OverridesStore.SONG_TABLES, in OverridesStore.SONG_LISTS -> try {
                     Addresses.overrideKey(written)
                 } catch (_: OverridesError) {
                     null

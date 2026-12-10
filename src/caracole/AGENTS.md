@@ -828,7 +828,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   docs/superpowers/specs/2026-10-31-phone-server-sync-design.md.
 - **Units** (`library_state`): a library cut into units, each taken whole:
   - `song/<key>`: its names, decisions, versions, kept files' hashes and every overrides.toml entry about it
-    (`overrides.song_entries`);
+    (`overrides.song_entries`: `SONG_TABLES`, and `SONG_LISTS`, `[ignore]` and `[no_review]`, as `true`);
   - `removed/`, `songbook/`, `alias/`, `artist_url/`, `block/`;
   - never what caracole makes of one, nor what a lookup finds again.
 - Each unit's `digest` is its canonical JSON's SHA-256 (canonical.py's `digest`), a version's raw record and a song's

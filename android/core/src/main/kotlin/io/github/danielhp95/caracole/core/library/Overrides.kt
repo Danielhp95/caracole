@@ -27,6 +27,7 @@ data class Overrides(
     val pin: Map<String, List<Long>> = emptyMap(),
     val transpose: Map<String, Int> = emptyMap(),
     val ignore: Set<String> = emptySet(),
+    val noReview: Set<String> = emptySet(),
     val block: Set<Long> = emptySet(),
     val pinUrls: Map<String, List<String>> = emptyMap(),
     val reject: Map<String, Set<Pair<String, String>>> = emptyMap(),
@@ -50,6 +51,7 @@ data class Overrides(
         "pin" -> pin.isNotEmpty()
         "transpose" -> transpose.isNotEmpty()
         "ignore" -> ignore.isNotEmpty()
+        "no_review" -> noReview.isNotEmpty()
         "block" -> block.isNotEmpty()
         "reject" -> reject.isNotEmpty()
         "youtube" -> youtube.isNotEmpty()
@@ -81,9 +83,9 @@ data class Overrides(
 
     companion object {
         /** overrides._TABLES. */
-        private val TABLES = setOf("alias", "match", "artist_url", "pin", "transpose", "ignore", "block", "reject",
-                                   "youtube", "lacuerda", "harptabs", "gametabs", "ireal", "azlyrics", "lyrics",
-                                   "version", "harmonica")
+        private val TABLES = setOf("alias", "match", "artist_url", "pin", "transpose", "ignore", "no_review", "block",
+                                   "reject", "youtube", "lacuerda", "harptabs", "gametabs", "ireal", "azlyrics",
+                                   "lyrics", "version", "harmonica")
 
         private class Entry(val key: String, val written: String, val value: JsonElement) {
             val where: String get() = PyStr.repr(written)
@@ -116,7 +118,7 @@ data class Overrides(
          * always runs: core reaches them only through this seam, Assembly giving the viewer's.
          */
         fun checkSong(db: Db, key: String, checks: OverrideChecks = OverrideChecks.NONE) {
-            val tables = (OverridesStore.SONG_TABLES + "ignore").joinToString(", ") { "'$it'" }
+            val tables = (OverridesStore.SONG_TABLES + OverridesStore.SONG_LISTS).joinToString(", ") { "'$it'" }
             parse(entries(db, "WHERE tbl IN ($tables) AND key = ?", key), checks.keyVersion, checks.checkSpec)
         }
 
@@ -167,6 +169,7 @@ data class Overrides(
                 transpose[e.key] = n.toInt()
             }
             val ignore = of("ignore").mapTo(LinkedHashSet()) { it.key }
+            val noReview = of("no_review").mapTo(LinkedHashSet()) { it.key }
             val block = of("block").mapNotNullTo(LinkedHashSet()) { it.key.toLongOrNull() }
             val reject = LinkedHashMap<String, Set<Pair<String, String>>>()
             for (e in of("reject")) {
@@ -197,8 +200,8 @@ data class Overrides(
             }
             return Overrides(
                 alias = alias, match = match, artistUrl = artistUrl, pin = pin, transpose = transpose, ignore = ignore,
-                block = block, pinUrls = pinUrls, reject = reject, artistUrlNames = artistUrlNames, youtube = youtube,
-                lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs, ireal = ireal, azlyrics = azlyrics,
+                noReview = noReview, block = block, pinUrls = pinUrls, reject = reject, artistUrlNames = artistUrlNames,
+                youtube = youtube, lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs, ireal = ireal, azlyrics = azlyrics,
                 lyrics = lyrics, version = version,
                 harmonica = harmonica, tables = by.keys.toSet(),
             )

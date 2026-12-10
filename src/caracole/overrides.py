@@ -23,6 +23,8 @@ Tables:
   a move from the sheet. Its PDF, its viewer and its songbooks start there (render.py
   ``own_version``). It wins over the song's ``[transpose]``.
 - ``[ignore] songs``: songs to skip.
+- ``[no_review] songs``: songs whose review you dropped (``caracole review``'s "Drop the review"):
+  the matcher never puts them in review again.
 - ``[block] tab_ids``: tabs never to use.
 - ``[reject]``: "Artist - Title" → "ug-artist/ug-song"s that are not the song
   (``caracole review``'s "none of these"): the matcher never offers them again,
@@ -94,8 +96,8 @@ _SCHEME = re.compile(r"[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 # How messages and the to-do page write an artist page's address and a tab page's.
 ARTIST_PAGE_SHAPE = f"{_ARTIST_HOST}/artist/…"
 TAB_PAGE_SHAPE = f"{_TAB_HOST}/tab/…"
-_TABLES = {"alias", "match", "artist_url", "pin", "transpose", "ignore", "block", "reject", "youtube", "lacuerda",
-           "harptabs", "gametabs", "ireal", "azlyrics", "lyrics", "version", "harmonica"}
+_TABLES = {"alias", "match", "artist_url", "pin", "transpose", "ignore", "no_review", "block", "reject", "youtube",
+           "lacuerda", "harptabs", "gametabs", "ireal", "azlyrics", "lyrics", "version", "harmonica"}
 _HARMONICA_TAB = re.compile(r"harmonica-[1-9][0-9]{0,3}\.txt")  # a harmonica tab's name, as inbox.py keeps it
 # How messages and the to-do page write a YouTube video's address, and the value that says "no video".
 VIDEO_SHAPE = "https://www.youtube.com/watch?v=…"
@@ -156,6 +158,7 @@ class Overrides:
     pin: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
     transpose: Mapping[str, int] = field(default_factory=dict)
     ignore: frozenset[str] = frozenset()
+    no_review: frozenset[str] = frozenset()
     block: frozenset[int] = frozenset()
     pin_urls: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     reject: Mapping[str, frozenset[tuple[str, str]]] = field(default_factory=dict)
@@ -484,7 +487,7 @@ def _song_key(display: str, where: str) -> str:
 
 
 def _only_key(t: Mapping[str, Any], name: str, key: str, shape: str) -> None:
-    """``[ignore]`` and ``[block]`` hold one list each: any other key is a typo, never dropped."""
+    """``[ignore]``, ``[no_review]`` and ``[block]`` hold one list each: any other key is a typo, never dropped."""
     unknown = [k for k in t if k != key]
     if unknown:
         listed = ", ".join(map(repr, unknown))
@@ -539,6 +542,7 @@ def _parse(data: Mapping[str, Any]) -> Overrides:
     pin, pin_urls = _read_pin(data)
     transpose = _read_transpose(data)
     ignore = _read_ignore(data)
+    no_review = _read_no_review(data)
     block = _read_block(data)
     reject = _read_reject(data)
     youtube = _read_entries(data, "youtube", _video)
@@ -552,7 +556,7 @@ def _parse(data: Mapping[str, Any]) -> Overrides:
     harmonica = _read_harmonica(data)
     return Overrides(
         alias=alias, match=match, artist_url=artist_url, pin=pin, transpose=transpose,
-        ignore=ignore, block=block, pin_urls=pin_urls, reject=reject,
+        ignore=ignore, no_review=no_review, block=block, pin_urls=pin_urls, reject=reject,
         artist_url_names=artist_url_names, youtube=youtube, lacuerda=lacuerda, harptabs=harptabs, gametabs=gametabs,
         ireal=ireal, azlyrics=azlyrics, lyrics=lyrics, version=version, harmonica=harmonica, tables=frozenset(data),
     )
@@ -647,6 +651,14 @@ def _read_ignore(data: Mapping[str, Any]) -> frozenset[str]:
     _only_key(ignore_t, "ignore", "songs", '["Artist - Title", ...]')
     songs = _strings(ignore_t.get("songs", []), "[ignore] songs")
     return frozenset(_song_key(s, "[ignore] songs") for s in songs)
+
+
+def _read_no_review(data: Mapping[str, Any]) -> frozenset[str]:
+    """``[no_review] songs``: the songs whose review you dropped."""
+    t = _table(data, "no_review")
+    _only_key(t, "no_review", "songs", '["Artist - Title", ...]')
+    songs = _strings(t.get("songs", []), "[no_review] songs")
+    return frozenset(_song_key(s, "[no_review] songs") for s in songs)
 
 
 def _read_block(data: Mapping[str, Any]) -> frozenset[int]:
@@ -1151,20 +1163,27 @@ def add_ignore(path: Path, display: str) -> None:
     _edit(path, lambda doc: _append_unique(doc, "ignore", "songs", display, lambda s, _: _names_song(s, wanted)))
 
 
+def add_no_review(path: Path, display: str) -> None:
+    wanted = override_key(display)
+    _edit(path, lambda doc: _append_unique(doc, "no_review", "songs", display, lambda s, _: _names_song(s, wanted)))
+
+
 def add_block(path: Path, tab_id: int) -> None:
     _edit(path, lambda doc: _append_unique(doc, "block", "tab_ids", int(tab_id), lambda a, b: int(a) == b))
 
 
 # --- a unit whole, as a sync between two caracoles takes it (peer_sync.py) ---------------------------------------
 
-# The tables an entry of which is about one song, keyed by its "Artist - Title"; ``[ignore] songs`` is the other.
+# The tables an entry of which is about one song, keyed by its "Artist - Title"; ``SONG_LISTS`` are the others,
+# each a list of songs (``[ignore] songs``, ``[no_review] songs``), in which a song is or isn't.
 SONG_TABLES = ("match", "pin", "transpose", "reject", "youtube", "lacuerda", "harptabs", "gametabs", "ireal",
                "azlyrics", "lyrics", "version", "harmonica")
+SONG_LISTS = ("ignore", "no_review")
 
 
 def song_entries(overrides: Overrides, key: str) -> dict[str, Any]:
-    """Every entry of ``overrides`` about the song of identity ``key``, by table (``SONG_TABLES``, and ``ignore``:
-    True), as JSON: only the tables that have one, each value as ``put_song_entries`` writes it back."""
+    """Every entry of ``overrides`` about the song of identity ``key``, by table (``SONG_TABLES``, and each of
+    ``SONG_LISTS`` that holds it: True), as JSON: only the tables that have one, each value as ``put_song_entries`` writes it back."""
     found: dict[str, Any] = {}
     for table in SONG_TABLES:
         entries: Mapping[str, Any] = getattr(overrides, table)
@@ -1186,8 +1205,9 @@ def song_entries(overrides: Overrides, key: str) -> dict[str, Any]:
         elif table == "harmonica":
             value = {tab: dict(spec) if isinstance(spec, Mapping) else spec for tab, spec in value.items()}
         found[table] = value
-    if key in overrides.ignore:
-        found["ignore"] = True
+    for table in SONG_LISTS:
+        if key in getattr(overrides, table):
+            found[table] = True
     return found
 
 
@@ -1197,7 +1217,7 @@ def put_song_entries(path: Path, display: str, entries: Mapping[str, Any]) -> No
     and each it leaves out loses the song's. A table already as given is left alone, so the same entries again
     write nothing. Entries the reader would refuse raise OverridesError, and nothing is written."""
     wanted = override_key(display)
-    unknown = sorted(set(entries) - set(SONG_TABLES) - {"ignore"})
+    unknown = sorted(set(entries) - set(SONG_TABLES) - set(SONG_LISTS))
     if unknown:
         raise OverridesError(f"{display!r}: unknown table(s) {', '.join(unknown)}")
     old = read_text(path, OverridesError)
@@ -1220,13 +1240,15 @@ def put_song_entries(path: Path, display: str, entries: Mapping[str, Any]) -> No
             if table in entries:
                 value = entries[table]
                 _table_of(doc, table)[display] = inline(value) if isinstance(value, Mapping) else value
-        if bool(current.get("ignore")) != bool(entries.get("ignore")):
-            if entries.get("ignore"):
-                _append_unique(doc, "ignore", "songs", display, lambda s, _: _names_song(s, wanted))
-            elif "ignore" in doc and "songs" in doc["ignore"]:
-                songs = doc["ignore"]["songs"]
+        for table in SONG_LISTS:
+            if bool(current.get(table)) == bool(entries.get(table)):
+                continue
+            if entries.get(table):
+                _append_unique(doc, table, "songs", display, lambda s, _: _names_song(s, wanted))
+            elif table in doc and "songs" in doc[table]:
+                songs = doc[table]["songs"]
                 if isinstance(songs, str):
-                    del doc["ignore"]["songs"]
+                    del doc[table]["songs"]
                 else:
                     for i in reversed(range(len(songs))):
                         if _names_song(songs[i], wanted):
@@ -1235,7 +1257,7 @@ def put_song_entries(path: Path, display: str, entries: Mapping[str, Any]) -> No
             written = song_entries(_parse(tomllib.loads(tomlkit.dumps(doc))), wanted)
         except tomllib.TOMLDecodeError as e:
             raise OverridesError(f"{display!r}: {e}") from e
-        if written != {k: v for k, v in entries.items() if k != "ignore" or v}:
+        if written != {k: v for k, v in entries.items() if k not in SONG_LISTS or v}:
             raise OverridesError(f"{display!r}: its entries don't read back as given")
 
     _edit(path, change)

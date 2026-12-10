@@ -11,8 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * overrides.toml's entries on the phone: table phone_overrides (phone.sql), a row an entry, `(tbl, key, written,
- * value)`. A song's tables ([SONG_TABLES], and `ignore`) are keyed by its identity key, `alias` and `artist_url` by
- * the artist's key (slug_key), `block` by the tab id; `written` is the name overrides.toml writes the entry under
+ * value)`. A song's tables ([SONG_TABLES], and [SONG_LISTS]) are keyed by its identity key, `alias` and `artist_url`
+ * by the artist's key (slug_key), `block` by the tab id; `written` is the name overrides.toml writes the entry under
  * ("Artist - Title", the artist's name, the tab id); `value` is the canonical text (Canonical.write) of the value as
  * overrides.song_entries yields it, read back as JSON with its literals kept. The writers are called inside
  * Database.write.
@@ -23,11 +23,13 @@ object OverridesStore {
         "match", "pin", "transpose", "reject", "youtube", "lacuerda", "harptabs", "gametabs", "ireal", "azlyrics",
         "lyrics", "version", "harmonica",
     )
-    private const val IGNORE = "ignore"
-    private val SONG_TABLES_IN = (SONG_TABLES + IGNORE).joinToString(", ") { "'$it'" }
+
+    /** overrides.SONG_LISTS: the lists of songs (`[ignore] songs`, `[no_review] songs`), a row of value true a song. */
+    val SONG_LISTS: List<String> = listOf("ignore", "no_review")
+    private val SONG_TABLES_IN = (SONG_TABLES + SONG_LISTS).joinToString(", ") { "'$it'" }
 
     /** overrides.song_entries: every entry about the song of identity [key], by table, in [SONG_TABLES]' order then
-     * `ignore` (true), only the tables that have one. */
+     * [SONG_LISTS]' (true), only the tables that have one. */
     fun songEntries(db: Db, key: String): JsonObject {
         // By the primary key, (tbl, key), each of the song's tables in one IN: no scan of every entry.
         val found = db.query("SELECT tbl, value FROM phone_overrides WHERE tbl IN ($SONG_TABLES_IN) AND key = ?", key) {
@@ -35,19 +37,19 @@ object OverridesStore {
         }.toMap()
         val out = LinkedHashMap<String, JsonElement>()
         for (table in SONG_TABLES) found[table]?.let { out[table] = Canonical.parse(it) }
-        if (IGNORE in found) out[IGNORE] = JsonPrimitive(true)
+        for (list in SONG_LISTS) if (list in found) out[list] = JsonPrimitive(true)
         return JsonObject(out)
     }
 
     /**
      * overrides.put_song_entries: make the song's entries what [entries] says (song_entries' shape), written under
      * [written]: each table it names gets that entry, each it leaves out (or gives null) loses the song's, and
-     * `ignore` is set by its truth. A table already as given is left alone, keeping how it was written. Null takes
-     * every entry out. A table that isn't a song's is refused (IllegalArgumentException), and nothing is written.
+     * each of [SONG_LISTS] is set by its truth. A table already as given is left alone, keeping how it was written.
+     * Null takes every entry out. A table that isn't a song's is refused (IllegalArgumentException), and nothing is written.
      */
     fun putSongEntries(db: Db, key: String, written: String, entries: JsonObject?) {
         val wanted = entries ?: JsonObject(emptyMap())
-        val unknown = (wanted.keys - SONG_TABLES.toSet() - IGNORE).sortedWith(Canonical.KEY_ORDER)
+        val unknown = (wanted.keys - SONG_TABLES.toSet() - SONG_LISTS.toSet()).sortedWith(Canonical.KEY_ORDER)
         if (unknown.isNotEmpty()) {
             throw IllegalArgumentException("${Python.repr(written)}: unknown table(s) ${unknown.joinToString(", ")}")
         }
@@ -56,7 +58,9 @@ object OverridesStore {
                 val value = wanted[table]?.takeUnless { it is JsonNull }
                 if (value == null) delete(db, table, key) else put(db, table, key, written, Canonical.write(value))
             }
-            if (wanted[IGNORE]?.let(Python::truthy) == true) put(db, IGNORE, key, written, "true") else delete(db, IGNORE, key)
+            for (list in SONG_LISTS) {
+                if (wanted[list]?.let(Python::truthy) == true) put(db, list, key, written, "true") else delete(db, list, key)
+            }
         }
     }
 

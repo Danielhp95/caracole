@@ -118,6 +118,7 @@ object OverridesReplay : AreaReplay {
             "add_reject" -> OverrideWriters.addReject(db, s("display"), strings("ug_refs"))
             "add_alias" -> OverrideWriters.addAlias(db, s("source_artist"), s("ug_artist"))
             "add_ignore" -> OverrideWriters.addIgnore(db, s("display"))
+            "add_no_review" -> OverrideWriters.addNoReview(db, s("display"))
             "add_version" -> OverrideWriters.addVersion(db, s("display"), (kw.getValue("query") as? JsonPrimitive)
                 ?.takeIf { it.isString }?.content, checks.keyVersion)
             "add_harmonica" -> OverrideWriters.addHarmonica(db, s("display"), s("tab"),
@@ -196,6 +197,7 @@ object OverridesReplay : AreaReplay {
         "pin" to obj(o.pin) { tabs -> JsonArray(tabs.map { JsonPrimitive(it) }) },
         "transpose" to obj(o.transpose) { JsonPrimitive(it) },
         "ignore" to strings(o.ignore.sortedWith(Py.CODE_POINT_ORDER)),
+        "no_review" to strings(o.noReview.sortedWith(Py.CODE_POINT_ORDER)),
         "block" to JsonArray(o.block.sorted().map { JsonPrimitive(it) }),
         "pin_urls" to obj(o.pinUrls, ::strings),
         "reject" to obj(o.reject) { set -> JsonArray(set.sortedWith(PAIRS).map(::pair)) },
