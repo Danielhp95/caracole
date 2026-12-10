@@ -45,7 +45,8 @@ object OverridesStore {
      * overrides.put_song_entries: make the song's entries what [entries] says (song_entries' shape), written under
      * [written]: each table it names gets that entry, each it leaves out (or gives null) loses the song's, and
      * each of [SONG_LISTS] is set by its truth. A table already as given is left alone, keeping how it was written.
-     * Null takes every entry out. A table that isn't a song's is refused (IllegalArgumentException), and nothing is written.
+     * Null takes every entry out. A table that isn't a song's is refused (IllegalArgumentException), and nothing is
+     * written.
      */
     fun putSongEntries(db: Db, key: String, written: String, entries: JsonObject?) {
         val wanted = entries ?: JsonObject(emptyMap())
@@ -59,7 +60,8 @@ object OverridesStore {
                 if (value == null) delete(db, table, key) else put(db, table, key, written, Canonical.write(value))
             }
             for (list in SONG_LISTS) {
-                if (wanted[list]?.let(Python::truthy) == true) put(db, list, key, written, "true") else delete(db, list, key)
+                if (wanted[list]?.let(Python::truthy) == true) put(db, list, key, written, "true")
+                else delete(db, list, key)
             }
         }
     }

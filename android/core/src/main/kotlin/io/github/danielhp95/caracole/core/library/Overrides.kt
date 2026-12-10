@@ -201,9 +201,9 @@ data class Overrides(
             return Overrides(
                 alias = alias, match = match, artistUrl = artistUrl, pin = pin, transpose = transpose, ignore = ignore,
                 noReview = noReview, block = block, pinUrls = pinUrls, reject = reject, artistUrlNames = artistUrlNames,
-                youtube = youtube, lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs, ireal = ireal, azlyrics = azlyrics,
-                lyrics = lyrics, version = version,
-                harmonica = harmonica, tables = by.keys.toSet(),
+                youtube = youtube, lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs, ireal = ireal,
+                azlyrics = azlyrics, lyrics = lyrics, version = version, harmonica = harmonica,
+                tables = by.keys.toSet(),
             )
         }
 

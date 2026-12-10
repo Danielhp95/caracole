@@ -1183,7 +1183,8 @@ SONG_LISTS = ("ignore", "no_review")
 
 def song_entries(overrides: Overrides, key: str) -> dict[str, Any]:
     """Every entry of ``overrides`` about the song of identity ``key``, by table (``SONG_TABLES``, and each of
-    ``SONG_LISTS`` that holds it: True), as JSON: only the tables that have one, each value as ``put_song_entries`` writes it back."""
+    ``SONG_LISTS`` that holds it: True), as JSON: only the tables that have one, each value as
+    ``put_song_entries`` writes it back."""
     found: dict[str, Any] = {}
     for table in SONG_TABLES:
         entries: Mapping[str, Any] = getattr(overrides, table)
