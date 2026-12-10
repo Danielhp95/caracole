@@ -166,7 +166,8 @@ class ReviewRoutesTest {
         assertFalse(job.fetching, "Drop the review fetches nothing")
         val overrides = phone.parts.database.read { Overrides.read(it) }
         assertEquals(setOf("radiohead/creep"), overrides.noReview)
-        assertFalse(creep.review)
+        val after = phone.parts.database.read { Songs.byKey(it, "radiohead/creep") }!!  // the row read after the drop
+        assertFalse(after.review, "dropped: never in review again")
         val again = post("/review", "song" to "${creep.id}", "pick" to "drop", "shown" to "")
         assertEquals(409, again.status, "a song no longer in review has no review to drop: ${again.text}")
     }
