@@ -1933,9 +1933,11 @@ def test_a_reader_who_scrolls_while_a_size_is_drawn_is_left_where_they_scrolled(
         server.server_close()
 
 
-def test_a_scrolling_key_on_a_pressed_button_lets_the_kept_place_go(cfg, conn, tmp_path):
+@pytest.mark.parametrize(("on", "key"), [("bigger", "PageDown"), ("link", " ")])
+def test_a_scrolling_key_on_a_pressed_button_lets_the_kept_place_go(cfg, conn, tmp_path, on, key):
     # A+ clicked keeps the focus; PageDown there scrolls the page, as on the page itself: the reader's own scroll,
-    # which lets the kept place go. Space on that button is its press, no scroll.
+    # which lets the kept place go. Space on that button is its press, no scroll; on a link, which only Enter
+    # presses, Space scrolls the page too.
     server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
     page = opened(tmp_path, url, **PHONE)
     try:
@@ -1945,11 +1947,13 @@ def test_a_scrolling_key_on_a_pressed_button_lets_the_kept_place_go(cfg, conn, t
         page.click("#gp-more > summary")
         before = page.js(DRAWN)
         page.js("(() => { const bigger = document.getElementById('bigger'); let once = false;"
+                f" const at = {json.dumps(on)} === 'link' ? document.querySelector('a[href]') : bigger;"
                 " window.caracoleGuitar.renderStarted.on(() => { if (!once) { once = true;"
-                " bigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));"
+                f" at.dispatchEvent(new KeyboardEvent('keydown', {{ key: {json.dumps(key)}, bubbles: true }}));"
                 " scrollBy(0, 600); window.scrolled = scrollY; } });"
                 " bigger.focus(); bigger.click(); })()")
         assert page.js("document.activeElement.id") == "bigger"
+        assert page.js("document.querySelector('a[href]') !== null")
         assert redrawn_after(page, before)
         time.sleep(0.5)  # past the two frames a put-back waits for
         assert page.js("scrollY") == page.js("window.scrolled")

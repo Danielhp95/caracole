@@ -74,8 +74,8 @@
   // and the theme (Auto, Light, Dark: html[data-theme], which THEME_HEAD set from the address before the body). Each
   // choice is kept in the address's hash (keep), the page's one memory in its sandbox: `size` (none at 100) and
   // `theme` (none for Auto), every other member kept as it came, written in place with no history step; a value it
-  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=), and `awake`. The score is drawn
-  // again at once (drawAgain, once there is one: below), keeping the bar in view where it was (keepPlace).
+  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=), and `awake`. The score
+  // is drawn again at once (drawAgain, once there is one: below), keeping the bar in view where it was (keepPlace).
   const SIZES = [75, 100, 125, 150, 175, 200];
   const address = () => {
     try {
@@ -514,14 +514,14 @@
   });
   // The reader's own scroll while a drawing is owed (a wheel, a finger moving, a scrolling key) is where they are now:
   // the kept place is let go, never snapped back to. A key a focused control takes as its own is no scroll: Space on a
-  // button, a summary or a link (its press), the arrows, Home and End on a range or a text field; the page keys
-  // (PageUp, PageDown, and the arrows on a button A+ kept the focus of) are. A touch's start alone is no scroll (a tap
-  // on A+ starts with one), nor the page's own scrollTo.
+  // button, a summary or an input (its press; on a link Space scrolls the page), the arrows, Home and End on an input;
+  // the page keys (PageUp, PageDown, and the arrows on a button A+ kept the focus of) are. A touch's start alone is no
+  // scroll (a tap on A+ starts with one), nor the page's own scrollTo.
   const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
   const ownKey = (target, key) => {
     if (!(target instanceof Element)) return false;
     if (target.closest("textarea, select, [contenteditable]")) return true;
-    if (key === " " && target.closest("button, summary, a, input")) return true;
+    if (key === " " && target.closest("button, summary, input")) return true;
     return key !== "PageUp" && key !== "PageDown" && target.closest("input") !== null;
   };
   const letGo = () => {
