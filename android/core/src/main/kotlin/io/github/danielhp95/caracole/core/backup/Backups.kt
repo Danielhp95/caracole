@@ -34,8 +34,11 @@ import java.util.zip.ZipOutputStream
  * the bytes of the library's files it keeps), and how many of the kept files it names it holds no bytes of
  * ([missing]: a copy of the tables alone, as M1–3's take made before a sync, or one of a file that no longer held its
  * row's bytes as it was made). A restore of one that misses any is refused unless the library's files still hold
- * them, and it can't be exported. */
-data class Backup(val file: File, val at: Instant, val label: String?, val size: Long, val missing: Int = 0)
+ * them, and it can't be exported. Its [schema] is caracole's schema version it was made at (null for a copy that
+ * can't be read): one older than this caracole's is brought through the migrations as it is restored, one newer is
+ * refused. */
+data class Backup(val file: File, val at: Instant, val label: String?, val size: Long, val missing: Int = 0,
+                  val schema: Int? = null)
 
 /** What a restore did to the library's files: how many it wrote (a kept file from its blob, the lyrics of a row) and
  * removed (a file kept since the backup, lyrics a row no longer has). */
@@ -155,7 +158,7 @@ object Backups {
         val blobs = File(file.parentFile, BLOBS)
         val shas = BackupTables.shasOf(file)
         val held = shas.mapNotNull { sha -> File(blobs, sha).takeIf { it.isFile }?.length() }
-        return Backup(file, at, label, file.length() + held.sum(), shas.size - held.size)
+        return Backup(file, at, label, file.length() + held.sum(), shas.size - held.size, BackupTables.schemaOf(file))
     }
 
     /** The name an exported [backup] is offered under: `caracole-<label>-<UTC time>.zip`. */

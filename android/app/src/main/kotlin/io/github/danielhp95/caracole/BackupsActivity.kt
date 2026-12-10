@@ -159,7 +159,8 @@ class BackupsActivity : Activity() {
         return view
     }
 
-    /** A backup's line: its date, its size (and the files it doesn't hold), then its ⋯. */
+    /** A backup's line: its date, its size (and the files it doesn't hold, its schema where it isn't the phone's),
+     * then its ⋯. */
     private fun line(backup: Backup): View {
         val name = backup.file.name
         val date = BackupRunner.date(backup.at)
@@ -171,7 +172,10 @@ class BackupsActivity : Activity() {
         }
         line.addView(TextView(this).apply {
             val said = getString(R.string.backup_line, date, Syncs.size(this@BackupsActivity, backup.size))
-            text = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
+            val files = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
+            text = BackupCards.schemaSaid(backup)?.let {
+                getString(if (it.newer) R.string.backup_row_newer else R.string.backup_row_older, files, it.version)
+            } ?: files
             setTextColor(getColor(R.color.text))
             textSize = 15f
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

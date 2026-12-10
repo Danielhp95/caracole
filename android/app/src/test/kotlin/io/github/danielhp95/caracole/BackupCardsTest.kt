@@ -2,17 +2,19 @@ package io.github.danielhp95.caracole
 
 import io.github.danielhp95.caracole.core.backup.Backup
 import io.github.danielhp95.caracole.core.backup.Backups
+import io.github.danielhp95.caracole.core.db.Database
 import org.junit.Test
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Backups in a card for each kind: By hand, Daily, Before a sync, and one more for a backup of another label. */
 class BackupCardsTest {
-    private fun backup(label: String?, at: String, missing: Int = 0) =
-        Backup(File("$label-$at.sqlite"), Instant.parse(at), label, 1_000, missing)
+    private fun backup(label: String?, at: String, missing: Int = 0, schema: Int? = Database.SCHEMA_VERSION) =
+        Backup(File("$label-$at.sqlite"), Instant.parse(at), label, 1_000, missing, schema)
 
     @Test
     fun `three cards in their order, each newest first, whatever the list's order`() {
@@ -42,5 +44,16 @@ class BackupCardsTest {
     fun `a copy is saved only of a backup with every file`() {
         assertTrue(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z")))
         assertFalse(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z", missing = 2)))
+    }
+
+    @Test
+    fun `a backup's line names its schema only where it differs from the phone's`() {
+        val at = "2026-12-02T03:00:00Z"
+        assertNull(BackupCards.schemaSaid(backup(Backups.DAILY, at)))
+        assertNull(BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = null)))
+        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION - 1, newer = false),
+                     BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION - 1)))
+        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION + 1, newer = true),
+                     BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION + 1)))
     }
 }

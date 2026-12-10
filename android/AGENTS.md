@@ -2176,6 +2176,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
     while it holds its row's bytes, each song's lyrics files as its row has them (`Restored`: written, removed);
+  - a backup of an older schema (an earlier release's) restored from a copy of it brought through the pending
+    migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
+    deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
+    none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
+    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`);
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming
