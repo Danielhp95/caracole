@@ -279,7 +279,8 @@ It is rows.js's, shared by both pages:
     says why whatever filter or search is on.
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
-  song in review with candidates, `reviewFree`, no request of it waiting or running), a form to `POST /review`, its
+  song in review with candidates, `reviewFree`, no request of it waiting or running, nor a removal of it queued
+  or running, `server.removing`, never the five seconds with Undo), a form to `POST /review`, its
   candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
   asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
   (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,

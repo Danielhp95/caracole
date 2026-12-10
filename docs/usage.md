@@ -4011,6 +4011,9 @@ rendering or to-do items.
 
 `[no_review]` takes only `songs = [...]`, as `[ignore]` does. caracole review's Drop the review
 writes it. Delete a song's line to undo it: the next match reviews the song again if it would.
+A caracole or an app older than this release can't read an overrides.toml holding `[no_review]`:
+an older caracole refuses the file on every command, and an older app leaves that song's unit
+at each sync. Update every caracole that shares the library before you use Drop the review.
 
 ### Tables for your key
 
