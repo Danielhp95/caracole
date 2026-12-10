@@ -27,6 +27,17 @@ section of that kind with chords and number 1 or none (``fill_from``): a chordle
 where the sections are those letters, an intro, a coda and an ending left out but for an ending numbered 2 or
 more, which plays again the letter before its ending 1 (iReal Pro's first and second endings); else none.
 
+**A part's name** (``part_names``): what the library and the sheet call each of a sheet's sections, from its
+heading, so that both pages say the same name for the same part. A heading is the label trimmed (``str.strip``:
+Python's whitespace, which the phone reads from core's ``PyUnicode`` tables, never the platform's); none, or a blank
+one, is "Section N", N its place from 1. Two headings are the same when their folded text is (``normalize.fold``); a
+heading alone stays as written, and the same heading again and again is numbered in the song's order, each its own
+text then its number: "Chorus 1", "chorus 2". A group's numbers go in brackets, "Chorus (1)", where its heading ends
+in an ASCII digit ("Verse 1" twice) or where one of its plain names would fold to another part's (a heading alone, a
+"Section N", another group's plain name: "Chorus", "Chorus", "Chorus 2"). A Chinese heading is never turned to the
+other script. A bracketed name may still meet a heading written so by hand ("Chorus (1)"): the one case two parts
+share a name, and which part a link opens is its place, never its name.
+
 **Known gaps.** "Verse2x2" is a verse with no number: its 2 stands before an attached x, a repeat's. An iReal
 Pro chart that writes its A once inside a repeat with no endings gives no AABA: the letters are read as written,
 never as played.
@@ -227,3 +238,28 @@ def plays(loops: Sequence[tuple[str, int]]) -> dict[str, int]:
     for key, repeats in loops:
         found[key] = found.get(key, 0) + repeats
     return found
+
+
+_DIGITS = "0123456789"
+
+
+def part_names(labels: Sequence[str | None]) -> list[str]:
+    """Each section's name, from its heading ``labels`` in order: as written when its heading is alone, numbered
+    where the same heading repeats, "Section N" where it has none (the module's docstring: "A part's name")."""
+    headings = [label.strip() if label is not None else "" for label in labels]
+    groups: dict[str, list[int]] = {}
+    for i, heading in enumerate(headings):
+        if heading:
+            groups.setdefault(fold(heading), []).append(i)
+    names = [heading if heading else f"Section {i + 1}" for i, heading in enumerate(headings)]
+    plain = {key: [f"{headings[i]} {n}" for n, i in enumerate(places, 1)]
+             for key, places in groups.items() if len(places) > 1}
+    alone = {fold(names[i]) for i, heading in enumerate(headings) if not heading or len(groups[fold(heading)]) == 1}
+    for key, written in plain.items():
+        others = alone | {fold(name) for other, names_ in plain.items() if other != key for name in names_}
+        places = groups[key]
+        brackets = (any(headings[i][-1] in _DIGITS for i in places)
+                    or any(fold(name) in others for name in written))
+        for n, i in enumerate(places, 1):
+            names[i] = f"{headings[i]} ({n})" if brackets else written[n - 1]
+    return names

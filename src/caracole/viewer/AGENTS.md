@@ -35,7 +35,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     plainly names a kind: a singer's name never does. `fill_from` gives a chordless section of a known kind the
     first earlier one of its kind with chords (number 1 or none), `song_form` the form ("AABA", "ABAC" from the
     letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
-    a loop's repeats across the song; progressions.py writes them into the record. The phone's
+    a loop's repeats across the song; progressions.py writes them into the record. `part_names` names each
+    section, a part, from its heading (its docstring's "A part's name"): as written when alone, numbered where it
+    repeats ("Chorus 1", "chorus 2"), in brackets where the heading ends in a digit or a plain name would meet
+    another part's ("Chorus (1)"), "Section N" with none; one name a part, the library's and the sheet's. The phone's
     `viewer.harmony.Sections` ports it whole (harmony.json's `sections`, `vectors/harmony/sections.jsonl`).
   - colours.py finds a section's harmonic colours (Milestone 4): `COLOURS` is the rules as data, one row each
     (its kind, its patterns as numerals, its mode, what it needs, its name, `heard_as` and `source` copied from the

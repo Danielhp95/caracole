@@ -13,6 +13,7 @@ from caracole.viewer.sections import (
     MODIFIERS,
     SYNONYMS,
     fill_from,
+    part_names,
     plays,
     section_kind,
     section_number,
@@ -123,3 +124,22 @@ def test_a_number_past_a_long_is_the_phones_long_max_and_never_raises(label, num
     ("Estribillo 2 veces 3", "chorus", 3)])
 def test_a_number_before_vez_veces_or_times_is_a_repeat(label, kind, number):
     assert (section_kind(label), section_number(label)) == (kind, number)
+
+
+def test_a_heading_alone_stays_as_written_and_repeated_ones_are_numbered():  # Review Focus 4
+    assert part_names(["Intro", "Chorus", "Verse 1", " chorus ", None, "CHORUS", ""]) == [
+        "Intro", "Chorus 1", "Verse 1", "chorus 2", "Section 5", "CHORUS 3", "Section 7"]
+
+
+def test_a_group_that_would_meet_another_name_or_ends_in_a_digit_takes_brackets():
+    assert part_names(["Chorus", "Chorus", "Chorus 2"]) == ["Chorus (1)", "Chorus (2)", "Chorus 2"]
+    assert part_names(["Verse 1", "Verse 1", "Bridge"]) == ["Verse 1 (1)", "Verse 1 (2)", "Bridge"]
+
+
+def test_a_chinese_heading_is_never_turned_to_the_other_script():
+    assert part_names(["副歌", "主歌", "副歌"]) == ["副歌 1", "主歌", "副歌 2"]
+
+
+def test_every_name_is_its_own():
+    names = part_names(["Chorus", "Chorus 1", "Chorus", "Bridge", "Bridge"])
+    assert len({fold(n) for n in names}) == len(names)

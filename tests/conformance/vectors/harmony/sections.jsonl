@@ -1040,3 +1040,358 @@
 {"args":[[]],"fn":"test_conformance_harmony_read.plays_of","out":[]}
 {"args":[[["ii V I",1]]],"fn":"test_conformance_harmony_read.plays_of","out":[["ii V I",1]]}
 {"args":[[["I IV",4],["vi IV",2],["I IV",0]]],"fn":"test_conformance_harmony_read.plays_of","out":[["I IV",4],["vi IV",2]]}
+{"args":[["Intro","Chorus","Verse 1"," chorus ",null,"CHORUS",""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Chorus 1","Verse 1","chorus 2","Section 5","CHORUS 3","Section 7"]}
+{"args":[["Chorus","Chorus","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus (1)","Chorus (2)","Chorus 2"]}
+{"args":[["Verse 1","Verse 1","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1 (1)","Verse 1 (2)","Bridge"]}
+{"args":[["副歌","主歌","副歌"]],"fn":"test_conformance_harmony_read.part_names_of","out":["副歌 1","主歌","副歌 2"]}
+{"args":[["Chorus","Chorus 1","Chorus","Bridge","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus (1)","Chorus 1","Chorus (2)","Bridge 1","Bridge 2"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[[]],"fn":"test_conformance_harmony_read.part_names_of","out":[]}
+{"args":[["Verse2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse2"]}
+{"args":[["Verse2","Verse2","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse2 (1)","Verse2 (2)","Verse 2"]}
+{"args":[["Section",null,"Section"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section (1)","Section 2","Section (2)"]}
+{"args":[["  ","\t","Coda"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Section 2","Coda"]}
+{"args":[["Coro","CORO","Coro 1","Coro (1)","coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro (1)","CORO (2)","Coro 1","Coro (1)","coro (3)"]}
+{"args":[["Puente","Pùente","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Puente 1","Pùente 2","Bridge"]}
+{"args":[["Verse 1","Chorus","Verse 2","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","Chorus","Verse 2","ODYSSEUS"]}
+{"args":[["Verse 2","Verse","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Verse","Verse 3"]}
+{"args":[["Coro","Estribillo","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Estribillo","Chorus 2"]}
+{"args":[["Verse","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","Verse 2"]}
+{"args":[["A","B","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A 1","B","A 2"]}
+{"args":[[null,null,""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Section 2","Section 3"]}
+{"args":[["Verse 1","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","Verse 2"]}
+{"args":[[]],"fn":"test_conformance_harmony_read.part_names_of","out":[]}
+{"args":[["Intro","Verse 1","Chorus","Outro","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus 1","Outro 1","Chorus 2","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Puente","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Outro 1","Intro 2","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Verse","Solo","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse","Solo","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Verse 2","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Verse 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro 1","Coro","Outro 2"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse","間奏","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Coro","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Coro","主歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 1","Estribillo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","Verse 1 (2)","Estribillo","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","副歌","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","副歌","Verse","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estribillo","Verse 2","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estribillo","Verse 2","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Outro","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Outro 1","Puente","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Pre-Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 2","Estribillo","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse 2","Estribillo","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estribillo","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1 (1)","Chorus","Estribillo","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Verse 1","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","副歌","Verse 1 (2)","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Outro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Outro 1","Outro 2"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Interlude","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Interlude","Verse","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Chorus","Solo","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus 1","Chorus 2","Solo","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Refrain","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Refrain","間奏","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Bridge","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Bridge","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Coro","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1 (1)","Chorus","Coro","Verse 1 (2)","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Solo","Intro","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro 1","Verse 1","Chorus","Solo","Intro 2","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","サビ","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","サビ","Refrain","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Coro","Intro 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","間奏","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Interlude","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Interlude","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse 2","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse 2","Estrofa","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","間奏","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","間奏","Verse","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","サビ","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","サビ","間奏","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estrofa","Puente","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estrofa","Puente","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Interlude","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Interlude","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Solo","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Solo","間奏","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Chorus","Outro","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus 1","Chorus 2","Outro 1","Riff","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","Outro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","Outro 1","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","間奏","Intro 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Refrain","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Solo","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Solo","Estrofa","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Coro","Verse 1","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1 (1)","Chorus","Coro","Verse 1 (2)","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Bridge","サビ","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Bridge","サビ","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","サビ","Verse 2","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","サビ","Verse 2","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Chorus","Pre-Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus 1","Chorus 2","Pre-Chorus","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Puente","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Puente","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 2","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse 2","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","間奏","Verse 1 (2)","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Pre-Chorus","Refrain","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Pre-Chorus","Refrain","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Intro 2","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Pre-Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","主歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Refrain","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 2","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse 2","Pre-Chorus","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","主歌","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus 1","主歌","Chorus 2","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Coro","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro 1","Verse 1","Chorus","Coro","Intro 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Intro 2","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Puente","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Estribillo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Estribillo","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Bridge","Estribillo","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Bridge","Estribillo","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus 1","Outro 1","Chorus 2","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","間奏","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","間奏","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Solo","Estrofa","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Solo","Estrofa","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1 (1)","Chorus","Intro 2","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estribillo","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estribillo","Coro","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estribillo","Estrofa","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Estribillo","Estrofa","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse 2","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse 2","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Solo","Outro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Solo","Outro 1","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 2","Interlude","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse 2","Interlude","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estrofa","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estrofa","Puente","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","主歌","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Intro 2","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","主歌","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","主歌","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","主歌","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","Outro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","Outro 1","Outro 2"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Chorus","Verse 2","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus 1","Chorus 2","Verse 2","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Refrain","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Refrain","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Estrofa","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Estrofa","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Interlude","Bridge","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Interlude","Bridge","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","サビ","Solo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","サビ","Solo","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Chorus","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus 1","Chorus 2","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Pre-Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estribillo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estribillo","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse 2","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro 1","Riff","Outro 2"]}
+{"args":[["Intro","Verse 1","Chorus","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Verse","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Intro 2","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro 1","Verse 1","Chorus","Intro 2","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Solo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Solo","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Puente","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Puente","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","主歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","主歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estribillo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estribillo","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Pre-Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Pre-Chorus","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estrofa","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Estrofa","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Interlude","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Interlude","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Puente","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Puente","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Pre-Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Pre-Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Interlude","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Interlude","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Coro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Coro","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","間奏","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","間奏","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Verse","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Verse 1","Chorus","Intro 2","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Verse 1","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1 (1)","Chorus","Verse 1 (2)","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","副歌","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Puente","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Puente","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Pre-Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Pre-Chorus","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Bridge","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Bridge","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","間奏","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Estrofa","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Estrofa","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Refrain","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Verse 1","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1 (1)","Chorus","Verse 1 (2)","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","間奏","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","間奏","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Refrain","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Refrain","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","サビ","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","サビ","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Estribillo","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Estribillo","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","副歌","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","副歌","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
+{"args":[[null,"Intro","Verse 1","Chorus","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse 1","Chorus","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
+{"args":[[null,"Chorus 2","Coda"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Chorus 2","Coda"]}
+{"args":[["Verse","Chorus","Bridge","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse","Chorus","Bridge","Coro"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Riff"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Riff"]}
+{"args":[["Intro","Verse","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse","Outro"]}
+{"args":[["主歌","副歌"]],"fn":"test_conformance_harmony_read.part_names_of","out":["主歌","副歌"]}
+{"args":[["サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ"]}
+{"args":[["Intro","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Intro","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse"]}
+{"args":[["Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse"]}
+{"args":[[null,"Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Verse"]}
+{"args":[[null,"Intro","Verse","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse","Chorus"]}
+{"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
+{"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
+{"args":[["Verse","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse","Chorus"]}
+{"args":[["Intro","Verse 1","Chorus","Riff"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff"]}
+{"args":[["Intro","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[[null,"Ending 1","Ending 2",null,"Verse 3","Verse 2",""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Ending 1","Ending 2","Section 4","Verse 3","Verse 2","Section 7"]}
+{"args":[["Pre-Chorus","Verse 2","サビ","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","Verse 2","サビ","Final"]}
+{"args":[["Verse 2","Verse 1","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Verse 1","A"]}
+{"args":[["Final","Chorus 2","Chorus 2","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Chorus 2 (1)","Chorus 2 (2)","サビ"]}
+{"args":[["Bridge","A","A","","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge","A 1","A 2","Section 4","Chorus"]}
+{"args":[["Outro","Pre-Chorus","Coro","Pre-Chorus","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Pre-Chorus 1","Coro","Pre-Chorus 2","Verse"]}
+{"args":[["Coro","B","ODYSSEUS","サビ","Final",""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","B","ODYSSEUS","サビ","Final","Section 6"]}
+{"args":[["サビ","A","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","A","Intro"]}
+{"args":[["Ending 1","ODYSSEUS","Ending 2","A","Bridge","Verse 2",null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","ODYSSEUS","Ending 2","A","Bridge","Verse 2","Section 7"]}
+{"args":[["Ending 2","Coro","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Coro","A"]}
+{"args":[["Ending 1","Intro","Intro","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Intro 1","Intro 2","Verse 1"]}
+{"args":[["A","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Final"]}
+{"args":[["Ending 1","Ending 2","Ending 2","ODYSSEUS","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Ending 2 (1)","Ending 2 (2)","ODYSSEUS","Intro"]}
+{"args":[["A","Verse 1","Final","B","A",null,"Coro","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A 1","Verse 1","Final","B","A 2","Section 6","Coro","ODYSSEUS"]}
+{"args":[["Verse 2","Intro","Estribillo","Coro","Coro","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Intro","Estribillo","Coro 1","Coro 2","Verse 3"]}
+{"args":[["Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1"]}
+{"args":[[""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["サビ","Verse 1","Coro","B","Chorus 2",null,"Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Verse 1","Coro","B","Chorus 2","Section 6","Verse"]}
+{"args":[["Final","Chorus","Ending 2","サビ","B","Intro","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Chorus","Ending 2","サビ","B","Intro","Coro"]}
+{"args":[["サビ","ODYSSEUS","Verse 3","Verse 2","サビ","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ 1","ODYSSEUS 1","Verse 3","Verse 2","サビ 2","ODYSSEUS 2"]}
+{"args":[["Coro","","A","Outro","A","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Section 2","A 1","Outro","A 2","Verse 2"]}
+{"args":[["Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus"]}
+{"args":[["ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS"]}
+{"args":[["Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final"]}
+{"args":[["B","Verse","Pre-Chorus","Chorus","ODYSSEUS","Bridge","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["B","Verse","Pre-Chorus","Chorus 1","ODYSSEUS","Bridge","Chorus 2"]}
+{"args":[["Verse 1","A","B",null,"A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","A 1","B","Section 4","A 2"]}
+{"args":[["Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus"]}
+{"args":[["Verse 2","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Coro"]}
+{"args":[["Pre-Chorus",""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","Section 2"]}
+{"args":[["ODYSSEUS","Final","Ending 2","Chorus","Verse 1","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS","Final","Ending 2","Chorus","Verse 1","Estribillo"]}
+{"args":[["Intro","Verse 1","ODYSSEUS","Verse","Verse 2","Ending 1","Verse","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","ODYSSEUS","Verse (1)","Verse 2","Ending 1","Verse (2)","Pre-Chorus"]}
+{"args":[[null,"Verse 2","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Verse 2","サビ"]}
+{"args":[["Pre-Chorus",null,"Pre-Chorus","Outro","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus 1","Section 2","Pre-Chorus 2","Outro","Verse 1"]}
+{"args":[["Ending 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1"]}
+{"args":[["Verse 2","Chorus 2","Outro","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Chorus 2 (1)","Outro","Chorus 2 (2)"]}
+{"args":[["A","Ending 2","A","Verse 2","Estribillo","B","Chorus","B"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A 1","Ending 2","A 2","Verse 2","Estribillo","B 1","Chorus","B 2"]}
+{"args":[[null,"Final","Chorus",null,"Verse 1","Coro","サビ","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Final","Chorus","Section 4","Verse 1","Coro","サビ","Estribillo"]}
+{"args":[["Ending 1","Pre-Chorus","Ending 2","Chorus",null,"Intro","Outro","Ending 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Pre-Chorus","Ending 2 (1)","Chorus","Section 5","Intro","Outro","Ending 2 (2)"]}
+{"args":[["サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ"]}
+{"args":[["Chorus","","B","Coro","B"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus","Section 2","B 1","Coro","B 2"]}
+{"args":[["Estribillo","Final","","Ending 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Estribillo","Final","Section 3","Ending 2"]}
+{"args":[[null,null,"Ending 2","Verse 2","Chorus","B","B"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Section 2","Ending 2","Verse 2","Chorus","B 1","B 2"]}
+{"args":[["Ending 2","Coro","Outro","Outro","Ending 1","Verse 3","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Coro","Outro 1","Outro 2","Ending 1","Verse 3","Estribillo"]}
+{"args":[["B","Chorus 2","Bridge","A","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["B","Chorus 2","Bridge","A","Outro"]}
+{"args":[["Pre-Chorus","Chorus 2","A","Chorus 2","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","Chorus 2 (1)","A","Chorus 2 (2)","Outro"]}
+{"args":[["A","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Chorus 2"]}
+{"args":[["Chorus 2","Verse 2","Estribillo","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 2","Verse 2","Estribillo","Verse 3"]}
+{"args":[["サビ","Ending 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Ending 1"]}
+{"args":[["Final","Chorus 2","Intro","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Chorus 2","Intro","Bridge"]}
+{"args":[["サビ","Bridge","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Bridge","Estribillo"]}
+{"args":[["Outro","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Pre-Chorus"]}
+{"args":[["A","Estribillo","Chorus 2","Verse 3",null,"ODYSSEUS","Ending 2","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Estribillo","Chorus 2","Verse 3","Section 5","ODYSSEUS","Ending 2","Chorus"]}
+{"args":[["Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro"]}
+{"args":[["サビ","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Final"]}
+{"args":[["A","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Intro"]}
+{"args":[["B","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["B","A"]}
+{"args":[["Final","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Intro"]}
+{"args":[["サビ","Final","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Final","Outro"]}
+{"args":[["Ending 1","Ending 1","Outro","B",null,"B","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1 (1)","Ending 1 (2)","Outro","B 1","Section 5","B 2","A"]}
+{"args":[["Chorus 2","Coro","Chorus","Verse","Verse 3","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 2","Coro","Chorus","Verse","Verse 3","Outro"]}
+{"args":[["Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 2"]}
+{"args":[["Chorus","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus","Verse 1"]}
+{"args":[["Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus"]}
+{"args":[["Chorus","",null,"Outro",null,"Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 1","Section 2","Section 3","Outro","Section 5","Chorus 2"]}
+{"args":[["Chorus","A","Outro","Chorus","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 1","A 1","Outro","Chorus 2","A 2"]}
+{"args":[["サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ"]}
+{"args":[["Ending 2","A","サビ","Verse 2","Verse","Verse 3","Verse 1","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","A","サビ","Verse 2","Verse","Verse 3","Verse 1","Pre-Chorus"]}
+{"args":[["Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge"]}
+{"args":[["Bridge","Pre-Chorus","Coro","ODYSSEUS","","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge","Pre-Chorus","Coro","ODYSSEUS","Section 5","Intro","Outro"]}
+{"args":[["Intro","","A","サビ","Estribillo","Verse 2","Chorus","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Section 2","A","サビ","Estribillo","Verse 2","Chorus","Verse 3"]}
+{"args":[["Chorus","Coro","Pre-Chorus","B","Ending 1","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus","Coro","Pre-Chorus","B","Ending 1","サビ"]}
+{"args":[["Verse","サビ","Intro","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse","サビ","Intro","ODYSSEUS"]}
+{"args":[["Chorus","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus","Verse 2"]}
+{"args":[["A","Intro","Verse","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Intro","Verse","Coro"]}
+{"args":[["","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Estribillo"]}
+{"args":[["B","Verse","Estribillo","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["B","Verse","Estribillo","Coro"]}
+{"args":[["Final","Verse 2","Intro","サビ","Outro","サビ","B","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Verse 2","Intro","サビ 1","Outro","サビ 2","B","Pre-Chorus"]}
+{"args":[["Intro","Final","Final",null,"Verse","Ending 2","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Final 1","Final 2","Section 4","Verse","Ending 2","サビ"]}
+{"args":[["Ending 2","Pre-Chorus","B"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Pre-Chorus","B"]}
+{"args":[[null,"Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Chorus"]}
+{"args":[["Ending 1","Estribillo","Final","","ODYSSEUS","Bridge","ODYSSEUS","Ending 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1 (1)","Estribillo","Final","Section 4","ODYSSEUS 1","Bridge","ODYSSEUS 2","Ending 1 (2)"]}
+{"args":[["Chorus","Verse 3","Estribillo","Intro","Pre-Chorus","Chorus 2","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus (1)","Verse 3","Estribillo","Intro","Pre-Chorus","Chorus 2","Chorus (2)"]}
+{"args":[["Intro","Estribillo","サビ","Outro","Intro","Verse","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro 1","Estribillo","サビ","Outro","Intro 2","Verse","Verse 2"]}
+{"args":[["Pre-Chorus","Intro","Verse","Ending 2","","サビ","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","Intro","Verse","Ending 2","Section 5","サビ","Final"]}
+{"args":[["ODYSSEUS","Outro","Verse 1","Pre-Chorus","Chorus","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS","Outro","Verse 1","Pre-Chorus 1","Chorus","Pre-Chorus 2"]}
+{"args":[["Verse 3","Verse","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 3","Verse","Intro"]}
+{"args":[["Bridge","Ending 1","Ending 1","Intro","Ending 2","Estribillo","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge","Ending 1 (1)","Ending 1 (2)","Intro","Ending 2","Estribillo","Verse"]}
+{"args":[["サビ","Final","サビ","A","Final","Chorus 2","Ending 2","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ 1","Final 1","サビ 2","A","Final 2","Chorus 2","Ending 2","Coro"]}
+{"args":[["ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS"]}
+{"args":[["Outro","Final",null,"Ending 2","","Verse","Bridge","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Final","Section 3","Ending 2","Section 5","Verse","Bridge","Verse 3"]}
+{"args":[["Coro","Outro","Final","Coro","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro 1","Outro","Final","Coro 2","Verse 3"]}
+{"args":[["Intro","ODYSSEUS","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","ODYSSEUS","Pre-Chorus"]}
+{"args":[["Verse 3","Chorus 2","サビ","Chorus","Chorus","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 3","Chorus 2","サビ","Chorus (1)","Chorus (2)","Intro"]}
+{"args":[["Coro","Ending 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Ending 1"]}
+{"args":[["Outro","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Verse"]}
+{"args":[["Intro","B"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","B"]}
+{"args":[["サビ","ODYSSEUS","Estribillo","B","Verse 3","Chorus","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","ODYSSEUS","Estribillo","B","Verse 3","Chorus","Intro"]}
+{"args":[["Coro","Verse 2","Chorus","Verse 3","Verse 2","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro 1","Verse 2 (1)","Chorus","Verse 3","Verse 2 (2)","Coro 2"]}
+{"args":[["Ending 2","Chorus","Estribillo","Coro","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Chorus","Estribillo","Coro","Bridge"]}
+{"args":[["Final","Bridge","Chorus 2","ODYSSEUS","Estribillo","A","Pre-Chorus","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","Bridge","Chorus 2","ODYSSEUS","Estribillo","A","Pre-Chorus","Verse 3"]}
+{"args":[["Ending 1","Estribillo","Intro","Chorus 2","A","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Estribillo","Intro","Chorus 2","A","Pre-Chorus"]}
+{"args":[["Intro","Chorus","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Chorus 1","Chorus 2"]}
+{"args":[["サビ","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Outro"]}
+{"args":[["ODYSSEUS","Bridge","Ending 2","Ending 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS","Bridge","Ending 2 (1)","Ending 2 (2)"]}
+{"args":[["Bridge","Intro","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge","Intro","Outro"]}
+{"args":[["Verse 2","Outro","サビ","Chorus 2","Outro","Chorus","B","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Outro 1","サビ","Chorus 2","Outro 2","Chorus","B","A"]}
+{"args":[["Bridge","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge","Intro"]}
+{"args":[["Intro","A","Pre-Chorus","Verse","Verse","Verse 2","Chorus 2","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","A 1","Pre-Chorus","Verse (1)","Verse (2)","Verse 2","Chorus 2","A 2"]}
+{"args":[[null,"ODYSSEUS","Verse 1","Intro","Chorus 2","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","ODYSSEUS 1","Verse 1","Intro","Chorus 2","ODYSSEUS 2"]}
+{"args":[["Ending 2","Ending 1","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Ending 1","Bridge"]}
+{"args":[["Intro","Final","Pre-Chorus","Verse 3","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Final","Pre-Chorus","Verse 3","A"]}
+{"args":[["Pre-Chorus","Bridge","Pre-Chorus","Chorus","Coro","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus 1","Bridge","Pre-Chorus 2","Chorus","Coro","Intro"]}
+{"args":[["Ending 1","Coro","Verse 1","Bridge","サビ","Pre-Chorus","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Coro","Verse 1","Bridge","サビ","Pre-Chorus","Chorus 2"]}
+{"args":[["Estribillo","Ending 1","Verse 1","","A","サビ","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Estribillo","Ending 1","Verse 1","Section 4","A","サビ","Bridge"]}
+{"args":[["Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus"]}
+{"args":[["Ending 2","Estribillo","Chorus","B","Final","サビ","Final",""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2","Estribillo","Chorus","B","Final 1","サビ","Final 2","Section 8"]}
+{"args":[["Intro","Verse 3","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 3 (1)","Verse 3 (2)"]}
+{"args":[["Verse 2","Chorus","Verse 1","Intro","B","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Chorus","Verse 1","Intro","B","Verse 3"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Verse","Outro","A","Chorus 2",null,null,"Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse","Outro 1","A","Chorus 2","Section 5","Section 6","Outro 2"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Outro","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","ODYSSEUS"]}
+{"args":[["B","Ending 1","","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["B","Ending 1","Section 3","Intro"]}
+{"args":[["サビ","B","","B","Ending 2","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","B 1","Section 3","B 2","Ending 2","Intro"]}
+{"args":[["Intro","Final","サビ","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Final 1","サビ","Final 2"]}
+{"args":[["Ending 2","Chorus","ODYSSEUS","Ending 1","Verse 3","Pre-Chorus","Ending 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 2 (1)","Chorus","ODYSSEUS","Ending 1","Verse 3","Pre-Chorus","Ending 2 (2)"]}
+{"args":[["A","","Verse 1","Pre-Chorus","ODYSSEUS","サビ","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Section 2","Verse 1","Pre-Chorus","ODYSSEUS","サビ 1","サビ 2"]}
+{"args":[["A","Verse 2","ODYSSEUS","Outro","Chorus 2","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["A","Verse 2","ODYSSEUS","Outro","Chorus 2","Verse 3"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Outro","Intro","B","A","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Intro","B","A","Verse"]}
+{"args":[["Chorus 2","Chorus","Outro","Chorus 2","Final"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus 2 (1)","Chorus","Outro","Chorus 2 (2)","Final"]}
+{"args":[["Verse 2","B","Bridge","Final","Verse 1","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","B","Bridge","Final","Verse 1","Coro"]}
+{"args":[["ODYSSEUS","","Coro","Intro","Verse 2",null]],"fn":"test_conformance_harmony_read.part_names_of","out":["ODYSSEUS","Section 2","Coro","Intro","Verse 2","Section 6"]}
+{"args":[["Chorus","Final","Verse 3","Verse 2","Intro","Intro","Verse 2","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Chorus","Final","Verse 3","Verse 2 (1)","Intro 1","Intro 2","Verse 2 (2)","A"]}
+{"args":[["Coro","Verse 1","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Verse 1","ODYSSEUS"]}
+{"args":[["","サビ","Coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","サビ","Coro"]}
+{"args":[["Coro","Final","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Final","ODYSSEUS"]}
+{"args":[[null,"Estribillo","Verse 2","ODYSSEUS","Estribillo"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Estribillo 1","Verse 2","ODYSSEUS","Estribillo 2"]}
+{"args":[["Coro","Final","B","サビ","Pre-Chorus","Intro","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Final","B","サビ","Pre-Chorus","Intro 1","Intro 2"]}
+{"args":[["サビ","Final","Ending 1","Chorus","Ending 1","","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Final","Ending 1 (1)","Chorus","Ending 1 (2)","Section 6","Verse"]}
+{"args":[["Ending 1","Verse 3","","ODYSSEUS","A"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Verse 3","Section 3","ODYSSEUS","A"]}
+{"args":[["Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus"]}
+{"args":[["Ending 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1"]}
+{"args":[["サビ","Verse 2","Verse","A","Intro","A","Coro","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["サビ","Verse 2","Verse","A 1","Intro","A 2","Coro","Pre-Chorus"]}
+{"args":[["Estribillo","Pre-Chorus","B","Estribillo","Ending 1","Chorus","","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Estribillo 1","Pre-Chorus","B","Estribillo 2","Ending 1","Chorus","Section 7","ODYSSEUS"]}
+{"args":[["Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1"]}
+{"args":[["Verse 1","","Coro","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","Section 2","Coro","Pre-Chorus"]}
+{"args":[["Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Bridge"]}
+{"args":[["Final","ODYSSEUS","Verse 3","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Final","ODYSSEUS","Verse 3","Verse 1"]}
+{"args":[["Outro","Ending 1","Final",null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Outro","Ending 1","Final","Section 4"]}
+{"args":[["Estribillo","Ending 1","","Intro","Coro","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Estribillo","Ending 1","Section 3","Intro","Coro","Pre-Chorus"]}
+{"args":[[null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Pre-Chorus","Verse 3","Chorus","A","Ending 2","Estribillo",null]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","Verse 3","Chorus","A","Ending 2","Estribillo","Section 7"]}
+{"args":[[""]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1"]}
+{"args":[["Pre-Chorus","ODYSSEUS","Ending 2","Ending 1","Verse 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","ODYSSEUS","Ending 2","Ending 1","Verse 2"]}
+{"args":[[null,"Verse 3",null,"Final","Ending 1","Pre-Chorus",null,"Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Verse 3","Section 3","Final","Ending 1","Pre-Chorus","Section 7","Chorus 2"]}
+{"args":[["Estribillo",null,"","Ending 1","サビ"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Estribillo","Section 2","Section 3","Ending 1","サビ"]}
+{"args":[["Ending 1","","ODYSSEUS","Pre-Chorus","","Chorus","Pre-Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Ending 1","Section 2","ODYSSEUS","Pre-Chorus 1","Section 5","Chorus","Pre-Chorus 2"]}
+{"args":[["Pre-Chorus","ODYSSEUS","サビ","Verse 1"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Pre-Chorus","ODYSSEUS","サビ","Verse 1"]}
+{"args":[["Verse 3","B","Verse 3","Ending 1","Chorus 2","Intro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 3 (1)","B","Verse 3 (2)","Ending 1","Chorus 2","Intro"]}
