@@ -278,6 +278,17 @@ It is rows.js's, shared by both pages:
   - pressing a progression's, a colour's or Similar songs' chip (`setLens`) puts the focus on the list's first line,
     as Show all does (`focusList`): the chip goes with the card it was in. A hand-typed `#colour=` that is no chip
     says why whatever filter or search is on.
+  - under a progression or a colour (never a likeness), each line names the parts that play it under its title (the
+    spec's 1A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md; library.js `lensLine`, `p.line-parts`,
+    rows.css): `lensPartsOf(s)` (under `#prog=` the `parts` of every item `progFits`, as `playsProg` matches, merged
+    in the song's order, each place once; under `#colour=` its `colourParts`; a place no whole number or a name no
+    text dropped, so a record of an older caracole names none), `partsWords(parts, partCount)` ("Every part"; three
+    names at most, else two and "+N"). Its sheet button (card.js `aimSheet`) opens the sheet's own page, never a PDF
+    or a site's, at the first part (`sheetAddress(href, places, at, lensWords())`: `#parts=0,1,3`, `&part=` where
+    `at` is not the first, `&lens=` the colour's name or the filter's numerals, `lensWords`), named "Open the sheet
+    at <part>"; where every part plays it, as today. Lines are cached: `lensDrawn` (by the line's title, which a line
+    drawn again has anew) draws them once a lens, and takes them off as the lens goes (test_library_page.py).
+    Named `lensPartsOf`, not the plan's `partsOf`, which library.js has already (a line's parts: it and its card).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the

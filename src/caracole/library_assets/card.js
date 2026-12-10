@@ -711,6 +711,20 @@ const caracoleCard = (icons, rows) => {
     }
     return box;
   };
+  // The line's sheet button aimed at a place in the sheet (library.js: under a progression's or a colour's filter, the
+  // first part that plays it): ``aim`` ({ address(href), said }) where it opens the sheet's own page, never a PDF or a
+  // site's; null puts it back as plays made it.
+  const aimedFrom = new WeakMap();
+  const aimSheet = (line, aim) => {
+    const a = line.querySelector(':scope > .line-title > .line-plays > a.play[data-kind="sheet"]');
+    if (!a || (!aim && !aimedFrom.has(a))) return;
+    if (!aimedFrom.has(a)) aimedFrom.set(a, { href: a.getAttribute("href") || "", said: a.getAttribute("aria-label") });
+    const was = aimedFrom.get(a);
+    const page = Boolean(aim) && /[.]html$/.test(was.href);
+    a.setAttribute("href", page ? aim.address(was.href) : was.href);
+    a.setAttribute("aria-label", page ? aim.said : was.said);
+    a.title = page ? aim.said : was.said;
+  };
 
   // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), at the foot's far end, no heading (the
   // owner's card pass of 2026-12-01): every site's mark, in its colours where it has it, grey where it had nothing,
@@ -840,5 +854,5 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, opensHere, tiles, sites: sitesOf, progressions, colours, findElsewhere, foot, lacuerdaInDrawer };
+  return { plays, aimSheet, opensHere, tiles, sites: sitesOf, progressions, colours, findElsewhere, foot, lacuerdaInDrawer };
 };

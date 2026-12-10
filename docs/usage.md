@@ -2228,6 +2228,13 @@ you left it. You can also write these by hand:
 | `#like=…` | The songs most like one, by its identity (the page's data has it). |
 | `#key=A%20minor`, `#mode=minor`, `#tonic=E` | Your songs in a key, in a mode or on a tonic. |
 
+Under `#prog=` or `#colour=`, each song's line names the parts that play it, under its title
+(`Verse · Chorus 1 · Chorus 3`; more than three: `Verse 1 · Chorus 1 +3`; `Every part`). Its
+sheet button then opens the sheet at the first of them, with each one marked
+(`sheet.html#parts=0,1,3&lens=Axis`). A song whose sheet was drawn before caracole recorded its
+parts names none until its next render, and its button opens the sheet as before. So does the
+button where every part plays it, or where the sheet is a PDF.
+
 For scripts, the page's data is the `<script type="application/json" id="songs">` block. Each song
 there has the `key` and `key_source` of its info.json, and a `source` for its sheet and for each
 file (`ug`, `lacuerda`, `auto`…).

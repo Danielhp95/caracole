@@ -254,10 +254,11 @@
   const CATALOGUE = data.catalogue && typeof data.catalogue === "object" ? data.catalogue : {};
   const progName = (key) => (own.call(CATALOGUE, key) ? String(CATALOGUE[key]) : "");
   const progsOf = (s) => listOf(s && s.progressions).filter((p) => p && typeof p.key === "string" && p.key);
-  const playsProg = (s, key) => {
+  const progFits = (key) => {
     const name = progName(key);
-    return progsOf(s).some((p) => p.key === key || (name !== "" && progName(p.key) === name));
+    return (p) => p.key === key || (name !== "" && progName(p.key) === name);
   };
+  const playsProg = (s, key) => progsOf(s).some(progFits(key));
   const progLabel = (key) => String(key).trim().split(/\s+/).join("–");
   // An address's progression as its key, as harmony.progression_key makes one of numerals given by their roots: "vi IV
   // I V", "vi–IV–I–V" and "IV I V vi IV I V vi" are all "I V vi IV", "bVII" is "♭VII".
@@ -353,6 +354,40 @@
     return c && typeof c.name === "string" ? c.name : String(id);
   };
   const coloursOf = (s) => listOf(s && s.colours).filter((c) => typeof c === "string" && chipOf(c));
+  // Where in a song the progression or colour searched for plays (the spec's 1A): its parts, ``[at, name]``, in the
+  // song's order, each place once. Under ``state.prog``, those of every item playsProg matches (``parts``, each item's
+  // places); under ``state.colour``, the song's ``colourParts`` of it; under a likeness or none, none. A place that is
+  // no whole number, or a name no text, is none (a record of an older caracole has no part: Review Focus 1).
+  const lensPartsOf = (s) => {
+    let found = [];
+    if (state.prog) {
+      for (const p of progsOf(s).filter(progFits(state.prog))) found = found.concat(listOf(p.parts));
+    } else if (state.colour) {
+      const by = tableOf(s && s.colourParts);
+      found = own.call(by, state.colour) ? listOf(by[state.colour]) : [];
+    }
+    const at = new Map();
+    for (const p of found) {
+      if (Array.isArray(p) && Number.isInteger(p[0]) && p[0] >= 0 && typeof p[1] === "string" && !at.has(p[0])) {
+        at.set(p[0], [p[0], p[1]]);
+      }
+    }
+    return Array.from(at.values()).sort((a, b) => a[0] - b[0]);
+  };
+  // The parts in words: "Every part" where they are all the song's (``count``, its partCount); up to three names
+  // ("Verse 1 · Verse 2 · Outro"); more, the first two and how many else ("Verse 1 · Chorus +2").
+  const partsWords = (parts, count) => {
+    const names = parts.map((p) => p[1]);
+    if (names.length && names.length === count) return "Every part";
+    return names.length > 3 ? names.slice(0, 2).join(" · ") + " +" + (names.length - 2) : names.join(" · ");
+  };
+  // What was found, as the sheet's address says it (``lens``): a colour's name, or the progression filter's own
+  // numerals, never its catalogue name.
+  const lensWords = () => (state.colour ? colourName(state.colour) : state.prog ? progNumerals(state.prog) : "");
+  // The sheet's page at its parts (``places``, in the song's order), opened at ``at``, one of them (the first is left
+  // unsaid), and what was found: "sheet.html#parts=0,1,3&part=1&lens=Axis".
+  const sheetAddress = (href, places, at, words) => href + "#parts=" + places.join(",") +
+    (at === places[0] ? "" : "&part=" + at) + "&lens=" + encodeURIComponent(words);
   // Similar songs (the spec's "similar to this song", its first step alone): each song's grams, the cyclic runs of 2
   // and 3 steps of each of its progressions' ``steps`` (the key-free intervals, "2m 8M 7M 7M") of two steps or more
   // (a one-chord section's one step makes no song like another), a song with fewer than 2 none; a gram's weight
@@ -3123,12 +3158,34 @@
       showLine(progressIn(line), { line: { tone: "running", text: "Fetching…" } });
     }
     if (removals.has(id)) countdownIn(line, removals.get(id));  // drawn again while its removal counts down
+    return lensLine(line, s);
+  };
+  // Under a progression's or a colour's filter (never a likeness), a line says under its title the parts that play it
+  // (``p.line-parts``, partsWords), and its sheet button opens the sheet's page at the first of them (card.js aimSheet:
+  // the sheet's own page alone, and not where every part plays it, which is no mark); with no filter, neither. Drawn
+  // for each lens once, kept by its title (lensDrawn: a line drawn again has a title of its own).
+  const lensDrawn = new WeakMap();
+  const lensLine = (line, s) => {
+    const title = line.querySelector(":scope > .line-title");
+    const lens = state.prog ? "prog " + state.prog : state.colour ? "colour " + state.colour : "";
+    if (!title || (lensDrawn.get(title) || "") === lens) return line;
+    lensDrawn.set(title, lens);
+    const was = line.querySelector(":scope > .line-parts");
+    if (was) was.remove();
+    const parts = lens ? lensPartsOf(s) : [];
+    const said = partsWords(parts, Number(s.partCount));
+    if (said) title.after(el("p", "line-parts", said));
+    const places = parts.map((p) => p[0]);
+    card.aimSheet(line, said && said !== "Every part" ? {
+      address: (href) => sheetAddress(href, places, places[0], lensWords()),
+      said: "Open the sheet at " + parts[0][1],
+    } : null);
     return line;
   };
   const lines = new Map();  // song index -> its line, made the first time it shows
   const lineOf = (i) => {
     if (!lines.has(i)) lines.set(i, lineFor(songs[i]));
-    return lines.get(i);
+    return lensLine(lines.get(i), songs[i]);
   };
   // An artist's group: a header that names them and counts the songs of theirs you have, "Soda Stereo · you have
   // 2" (``counts.mine``: all of them, whatever the search or a filter leaves out), and, while the served page searches

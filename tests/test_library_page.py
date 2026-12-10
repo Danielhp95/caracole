@@ -1943,6 +1943,145 @@ def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_c
     assert len(titles_in(listing(dom))) == 4 and prog_line(dom) == ""
 
 
+# Under a progression's or a colour's filter, each line names the parts that play it and its sheet tile opens there.
+AXIS_LOOP = "[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+PART_SHEETS = {
+    # Verse, Chorus 1, Chorus 3 the axis loop (the pop progression); Chorus 2 I–IV.
+    "Axis Song": ("{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n"
+                  "[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n"
+                  "[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n"),
+    # Five parts of six on the axis loop, the Bridge on I–IV.
+    "Five Parts": ("{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP +
+                   "{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP +
+                   "{comment: Bridge}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n" + AXIS_LOOP),
+    # Every part on it.
+    "Every Part": "{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP,
+    # A Verse on I–IV, the Chorus on the loop; the song has no sheet tile (no file).
+    "No Tile": "{title: T}\n{key: C}\n{comment: Verse}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n" + AXIS_LOOP,
+}
+
+
+def parts_library(conn, cfg):
+    """The songs of PART_SHEETS, each recorded as a render records it and with its sheet's page but No Tile; and one
+    whose record an older caracole made (no ``at``); and the page."""
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    made = {}
+    for title, sheet in PART_SHEETS.items():
+        song = made[title] = add_song(conn, "Part Band", title)
+        kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(sheet, "C major", "chords"))
+        if title != "No Tile":
+            put(cfg, song, "sheet.html")
+    old = made["Older Record"] = add_song(conn, "Part Band", "Older Record")
+    record = sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords")
+    kv_set_json(conn, f"{KV}{old.id}", {**record, "sections": [
+        {k: v for k, v in s.items() if k not in ("at", "part")} for s in record["sections"]]})
+    put(cfg, old, "sheet.html")
+    return made
+
+
+def parts_on_line(dom: str, title: str) -> str | None:
+    """The parts the line headed ``title`` names (its ``p.line-parts``), or None."""
+    import html as html_module
+
+    found = re.search(r'<p class="line-parts"[^>]*>(.*?)</p>', line_of(listing(dom), title), re.S)
+    return html_module.unescape(found.group(1)) if found else None
+
+
+def sheet_button(dom: str, title: str) -> dict[str, str]:
+    """The attributes of the line's sheet button (card.js plays' ``a.play[data-kind="sheet"]``)."""
+    import html as html_module
+
+    line = line_of(listing(dom), title)
+    tag = re.search(r'<a [^>]*data-kind="sheet"[^>]*>', line)
+    assert tag, line
+    return {k: html_module.unescape(v) for k, v in re.findall(r'([\w-]+)="([^"]*)"', tag.group(0))}
+
+
+@in_chromium
+def test_under_a_colour_each_line_names_the_parts_that_play_it(conn, cfg, tmp_path):
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert parts_on_line(dom, "Axis Song") == "Verse · Chorus 1 · Chorus 3"
+    assert parts_on_line(dom, "Five Parts") == "Verse 1 · Chorus 1 +3"
+    assert parts_on_line(dom, "Older Record") is None  # Review Focus 1: a record with no parts names none
+    assert parts_on_line(dom, "No Tile") == "Chorus"  # Review Focus 5: no tile, its parts named all the same
+    # The older record's tile opens as today.
+    assert sheet_button(dom, "Older Record")["href"].endswith("sheet.html")
+    assert sheet_button(dom, "Older Record")["aria-label"] == "Open the chords of Older Record"
+
+
+@in_chromium
+def test_the_lines_sheet_tile_opens_the_sheet_at_the_first_part_named(conn, cfg, tmp_path):
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    button = sheet_button(dom, "Axis Song")
+    assert button["href"].endswith("sheet.html#parts=0,1,3&lens=Axis")
+    assert button["aria-label"] == button["title"] == "Open the sheet at Verse"
+    assert sheet_button(dom, "Five Parts")["href"].endswith("sheet.html#parts=0,1,2,3,5&lens=Axis")
+    # Under a progression, every item of the song that plays it, and the filter's own numerals as the lens.
+    dom = dump_dom(path, tmp_path, "#prog=" + quote("I IV"))
+    assert parts_on_line(dom, "Axis Song") == "Chorus 2"
+    assert sheet_button(dom, "Axis Song")["href"].endswith("sheet.html#parts=2&lens=I%E2%80%93IV")
+    assert sheet_button(dom, "Axis Song")["aria-label"] == "Open the sheet at Chorus 2"
+    assert parts_on_line(dom, "No Tile") == "Verse"
+    dom = dump_dom(path, tmp_path, "#prog=" + quote("I V vi IV"))
+    assert parts_on_line(dom, "Axis Song") == "Verse · Chorus 1 · Chorus 3"
+    assert sheet_button(dom, "Axis Song")["href"].endswith(
+        "sheet.html#parts=0,1,3&lens=I%E2%80%93V%E2%80%93vi%E2%80%93IV")
+
+
+@in_chromium
+def test_every_part_says_so_and_a_like_or_no_filter_names_none(conn, cfg, tmp_path):
+    made = parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert parts_on_line(dom, "Every Part") == "Every part"
+    # Every part marked is no mark: its tile opens the sheet as today.
+    button = sheet_button(dom, "Every Part")
+    assert button["href"].endswith("sheet.html") and button["aria-label"] == "Open the chords of Every Part"
+    for fragment in ("", "#like=" + quote(made["Axis Song"].key)):
+        dom = dump_dom(path, tmp_path, fragment)
+        assert 'class="line-parts"' not in listing(dom), fragment
+        assert sheet_button(dom, "Five Parts")["href"].endswith("sheet.html"), fragment
+
+
+# Under #colour=axis: the Axis Song's line and tile, then the same after the line's Show all.
+SHOW_ALL_PARTS = """
+(() => {
+  const line = () => Array.from(document.querySelectorAll("#list article")).find((a) =>
+    a.querySelector("h3").textContent === "Axis Song");
+  const seen = () => {
+    const a = line().querySelector('a.play[data-kind="sheet"]');
+    const p = line().querySelector(".line-parts");
+    return {parts: p ? p.textContent : null, href: a.getAttribute("href"), label: a.getAttribute("aria-label"),
+            title: a.title};
+  };
+  const before = seen();
+  document.querySelector("#prog button").click();
+  document.body.setAttribute("data-after", JSON.stringify({before, after: seen()}));
+})();
+"""
+
+
+@in_chromium
+def test_show_all_takes_the_parts_off_the_lines_and_the_tiles_address(conn, cfg, tmp_path):
+    import html as html_module
+
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), SHOW_ALL_PARTS))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    seen = json.loads(html_module.unescape(re.search(r'data-after="([^"]*)"', dom).group(1)))
+    assert seen["before"]["parts"] == "Verse · Chorus 1 · Chorus 3"
+    assert seen["before"]["href"].endswith("sheet.html#parts=0,1,3&lens=Axis")
+    assert seen["after"]["parts"] is None
+    assert seen["after"]["href"].endswith("sheet.html") and "#" not in seen["after"]["href"]
+    assert seen["after"]["label"] == seen["after"]["title"] == "Open the chords of Axis Song"
+
+
 # Shows a progression from a song's "⋯", then every song again with the line's Show all.
 PROG_CLICK = """
 (() => {""" + cards.KIT + """
