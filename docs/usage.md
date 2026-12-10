@@ -89,10 +89,6 @@ delay = [2.5, 5]
 enabled = true
 budget = 20
 delay = [2.5, 5]
-[providers.musescore]             # MuseScore's song sitemaps, for links to its pages
-enabled = true
-budget = 10
-delay = [2.5, 5]
 [providers.harptabs]              # harmonica tabs, kept for your songs
 enabled = true
 budget = 20
@@ -299,15 +295,15 @@ rewritten in place: the run's step, the requests sent against the site's budget,
 done, and the time left. The budget is the most a step may spend, so its time is the most it may
 take:
 
-    [6/20] lyrics · LRCLIB · 37 of up to 200 requests  up to about 1 min left
+    [6/19] lyrics · LRCLIB · 37 of up to 200 requests  up to about 1 min left
 
 In the journal the same line comes at most once a minute, and `caracole run` adds a line as each
 step starts and ends. A step that doesn't run has its one line:
 
-    [6/20] lyrics…
-    [6/20] lyrics · LRCLIB · 120 of up to 200 requests  up to about 1 min left
-    [6/20] lyrics: 12 found, 3 missing, 0 instrumental, 0 errors (1 min 32 s)
-    [7/20] megalobiz: skipped: megalobiz is off ([providers.megalobiz] enabled = false)
+    [6/19] lyrics…
+    [6/19] lyrics · LRCLIB · 120 of up to 200 requests  up to about 1 min left
+    [6/19] lyrics: 12 found, 3 missing, 0 instrumental, 0 errors (1 min 32 s)
+    [7/19] megalobiz: skipped: megalobiz is off ([providers.megalobiz] enabled = false)
 
 An upgrade of the database by a newer caracole logs one line as it begins, and so does a caracole
 that waits for another's to end: `Upgrading the database from schema 16 to 17 (a copy first:
@@ -316,7 +312,7 @@ verbosity a terminal shows no such line.
 
 `-q` shows none of it. `-v` shows the minute lines and the step lines among its request lines,
 and no live line. `caracole run`, `fetch`, `render`, `ug --directory`, `youtube` and the passes of
-`lyrics`, `lacuerda`, `gtptabs`, `harptabs`, `gametabs`, `ireal` and `musescore` say how far they
+`lyrics`, `lacuerda`, `gtptabs`, `harptabs`, `gametabs` and `ireal` say how far they
 are this way; so do `transcribe` and `youtube --sheet`, a long stage's line (`Vocals · 2 of ~12
 min`). Their report on stdout is as it was. The progress only counts: it changes no pause.
 
@@ -523,7 +519,7 @@ The stages, in order:
    sheet, gtptabs.com for a Guitar Pro file, harptabs.com for a harmonica tab and gametabs.net for
    a tab of game music.
 8. **Pages.** `_todo.md` and `index.html`, the PDF again if the sheet changed, a page for each
-   harmonica tab, and MuseScore's pages matched from its local index.
+   harmonica tab.
 9. **Songbooks.** Each songbook that lists the song is made again, as `caracole songbook render
    NAME` does. A songbooks.toml that can't be read is reported on that line and stops nothing.
 
@@ -826,7 +822,6 @@ but not built ([web-search.md](web-search.md)).
 | gtptabs | Downloads a Guitar Pro file from gtptabs.com for each song that has none. A file you dropped into `_inbox/` comes first. |
 | harptabs | Keeps a harmonica tab from harptabs.com for each song that has none. What is left of its budget reads artist pages, for searches. |
 | gametabs | Keeps a text tab of game music from gametabs.net for each song that has none. What is left of its budget reads game pages, for composers. |
-| musescore | Reads MuseScore's song sitemaps, for the to-do page's links. It downloads nothing. |
 | youtube | Takes the audio of a few songs with no human sheet, for auto-chords. Skipped in a caracole without auto-chords. See [Audio from YouTube](#audio-from-youtube). |
 | render | Writes ChordPro files and PDFs. |
 | todo | Rewrites `_todo.md` and `index.html`. |
@@ -876,7 +871,6 @@ Each site gets a fixed number of requests a run, one at a time, with a random pa
 | harptabs.com | 20 | 2.5–5 s |
 | gametabs.net | 20 | 0.25 s. Its robots.txt asks for 5 s, which caracole doesn't keep. |
 | iReal Pro's forum | 20 | 2.5–5 s |
-| MuseScore | 10 | 2.5–5 s |
 | YouTube | 50 yt-dlp runs | 3.75–7.5 s |
 
 The lyrics sites and LaCuerda have budgets too. You set them all under `[providers.…]` in
@@ -890,7 +884,6 @@ caracole.toml (see [Configure](#configure)). Here is where the requests go:
 - harptabs.com, gametabs.net and iReal Pro's forum: a few pages a song, usually one or two. What is
   left reads about 15 artist pages a night on harptabs.com, about ten game pages on gametabs.net,
   and the forum's other playlists, about six pages.
-- MuseScore: its song sitemaps only, an index and 18 files, read over two nights.
 - YouTube: a search and a download per song, so twenty-five songs a night. Inside a run, yt-dlp waits half
   a second between its own requests and 2.5–5 seconds before a download.
 
@@ -903,7 +896,7 @@ several requests in flight and no pause. Its first read takes about an hour.
 
 #### Blocks and errors
 
-A block is an HTTP 403 or 429, or a challenge page such as MuseScore's Cloudflare one. It stops that
+A block is an HTTP 403 or 429, or a challenge page such as Cloudflare's. It stops that
 site for the rest of the run and sends one ntfy message, which says until when caracole leaves the
 site alone.
 
@@ -1283,17 +1276,6 @@ page is read, each again after 30 days.
 
     iReal Pro's forum: 7 playlist pages read; 7 of 7 playlists read, 1,512 charts in the index.
 
-### caracole musescore
-
-Reads MuseScore's song sitemaps into the local index that the to-do page's MuseScore links come
-from. It asks for nothing else and downloads nothing.
-
-    Index: 2 sitemaps read.
-    MuseScore: 80000 song pages in the index.
-
-A Cloudflare challenge is a block. The command says `MuseScore blocked caracole: …`, sends one ntfy
-message, and caracole leaves MuseScore alone until the cooldown ends.
-
 ### caracole scan
 
 The scan does two things, and never adds a song.
@@ -1310,7 +1292,7 @@ Then it files what you dropped into `_inbox/`, by its name, for any song you hav
 | You drop | Extensions | It becomes |
 |---|---|---|
 | A Guitar Pro or Power Tab file | `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`, `.ptb` | `guitar-N.<ext>` |
-| A score, such as a MuseScore download | `.mscz`, `.mxl`, `.musicxml`, `.pdf`, `.mid`, `.midi` | `score-N.<ext>` |
+| A score you got anywhere | `.mscz`, `.mxl`, `.musicxml`, `.pdf`, `.mid`, `.midi` | `score-N.<ext>` |
 
 Name the file `Soda Stereo - De Musica Ligera.gp5`, or `De Musica Ligera.gp5` when only one song has
 that title. A version number in the name, such as `(ver 2)`, is ignored. N is the lowest free
@@ -1630,7 +1612,7 @@ A command that changes what `_todo.md` and `index.html` show rewrites both when 
 | `match` (not `--dry-run`), `render`, `scan`, `todo`, `add`, `search --add`, `sync`, `autochords`, and every `songbook` command but `list` and `show` | Always. |
 | `transcribe`, `audio` | Once it took the song. |
 | `review` | When an answer changed something. |
-| `fetch`, `lyrics`, `lacuerda`, `gtptabs`, `harptabs`, `gametabs`, `musescore`, `youtube` | When they did something or were blocked, so that Provider health shows the cooldown. |
+| `fetch`, `lyrics`, `lacuerda`, `gtptabs`, `harptabs`, `gametabs`, `youtube` | When they did something or were blocked, so that Provider health shows the cooldown. |
 
 A page caracole can't write ends the command with exit status 1 and
 `can't write …/_todo.md: Permission denied`. The command's own work is saved first. For `add`,
@@ -1962,7 +1944,6 @@ sections, each only when it has something in it:
 | Nothing on YouTube for these | Songs with no video that fits (asked again after 30 days), with a video that can't be downloaded, or with `"none"` under `[youtube]`. The lines to paste under `[youtube]` follow. |
 | Auto-chords couldn't read these purchases | Each file, with the error. Download it again, or convert it (to FLAC, say). A changed file is tried again. For audio from YouTube, paste another video under `[youtube]`. |
 | New Guitar Pro files from gtptabs.com | Files downloaded in the last 7 days. If one isn't the version you want, drop yours into `_inbox/` as `Artist - Title.gp5`. caracole files it beside this one. |
-| Scores on MuseScore | Up to three MuseScore pages with the song's title, each only a possible match. Download a score yourself (most need a Pro account), save it under the name the line gives, such as `Oasis - Wonderwall.mscz`, and drop it into `_inbox/`. caracole never downloads these. If MuseScore is blocking caracole, the section says so. |
 | Guitar parts not found | Songs with no UG text tab and no Guitar Pro or Power Tab file, with Songsterr and YouTube links. |
 | Inbox: files caracole couldn't place | Rename the file `Artist - Title.ext`, as caracole names the song, and the next run files it. Don't move it into the song's folder yourself. A symbolic link is never filed, and `_inbox` itself has to be a folder. |
 | Missing lyrics | Songs no lyrics site has words for yet. caracole asks again after 30 days. |
@@ -2106,8 +2087,7 @@ From top to bottom, a card has:
    grey where caracole asked and it had nothing, faint where caracole hasn't asked yet; hover or tap
    a mark for which.
 5. Files: the song's other files.
-6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
-   you can search for it or buy it.
+6. Elsewhere: for a song without a sheet, links to where you can search for it or buy it.
 7. Progressions: click one to see your songs that play it too.
 8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
    **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
@@ -2263,7 +2243,7 @@ serve](#caracole-serve).
 The tab says what caracole has from each [site it reads](sources.md), with the last nightly run's
 times and requests over the list. It sends no request itself. The sites are grouped by what they
 give: Chord sheets (Ultimate Guitar, LaCuerda, iReal Pro), Tabs (gtptabs.com, harptabs.com,
-gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics), Scores (MuseScore) and Audio (YouTube).
+gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics) and Audio (YouTube).
 
 | Column | What it counts |
 |---|---|
@@ -2492,7 +2472,8 @@ The line beside the artist, with no box round it, says what you are reading: "Ch
 the sheet, the kept versions and the one you are reading. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
-same page as a Guitar Pro file, which plays it.
+same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
+tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
 With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
 kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
@@ -3030,8 +3011,7 @@ LaCuerda 159 · Guitar Pro 12"). Under each artist you see:
   which queues `caracole lacuerda --artist` (one request at the lookup pace);
 - **gtptabs.com**: five songs with a Guitar Pro file;
 - **harptabs.com**, **gametabs.net** and **iReal Pro's forum**, under the artist, the game or
-  the composer (below);
-- **MuseScore** pages last, under their own header, matched by title only.
+  the composer (below).
 
 A song several sites have is one line, with each site's mark and counts ("chords ×9 · LaCuerda ×3
 · Guitar Pro file"). The indexes hold no ratings, so lines show counts, not stars. A site's song
@@ -3039,7 +3019,7 @@ that you already have is your own line.
 
 **Filter** works on the results too. Its Matches keep sites' songs by what the site has (UG's
 chords, tabs or Ukulele Chords, LaCuerda's chords, an iReal Pro chart, a Guitar Pro file, a game
-tab, a harmonica tab, a MuseScore score). With Harmonica on, "yoko kanno" shows her harmonica tabs
+tab, a harmonica tab). With Harmonica on, "yoko kanno" shows her harmonica tabs
 and nothing else. Status, Key and progressions apply to your songs only. The results' head says
 what the filters keep, with **Show all**.
 
@@ -3048,7 +3028,7 @@ A progression typed as numerals ("vi IV I V") or named ("andalusian", "the pop p
 as "pop" or "minor" are read as words.
 
 A row for one instrument has a badge: **Ukulele** (UG's Ukulele Chords), **Harmonica**
-(harptabs.com), **Score** (MuseScore), or **Guitar**, **Bass**, **Mandolin**, **Banjo** for a
+(harptabs.com), or **Guitar**, **Bass**, **Mandolin**, **Banjo** for a
 gametabs.net track. Chord sheets have no badge, since they suit every instrument.
 
 Searching asks no site. It reads the local indexes (5–25 ms a query, up to about 0.15 s for
@@ -3062,7 +3042,7 @@ and a YouTube video suggested when the sites have no sheet. The address keeps th
   are under the line's "⋯", most viewed first, each with its own Fetch. The line's Fetch keeps the
   most viewed (a lookup with `--harptabs`, recorded under `[harptabs]`). A group ends with "+ 1
   more by billy joel on harptabs.com", or offers to read the artist's page (one request,
-  `caracole harptabs --artist`). Tabs no artist page names come after MuseScore's, by title.
+  `caracole harptabs --artist`). Tabs no artist page names come last, by title.
 - **gametabs.net**: tracks appear under their game ("Hollow Knight"), `game tab ×2`, with
   instrument badges. Fetch works as for harptabs.com (`--gametabs`, `[gametabs]`).
 - **iReal Pro's forum**: charts appear under their composer (`iReal Pro chart ×2`). Threads its
@@ -3148,8 +3128,7 @@ A song of yours with no line on the page has **Fetch again**, and a removed one 
 
 Tapping a result's name or blank space unfolds what each site has, and asks no site: UG's
 versions ("Chords 2 of 13", each with an "on UG" link, fetched as `--tab …` and recorded as
-`[pin]`), LaCuerda's page with **Fetch with this sheet**, and gtptabs.com's page. MuseScore pages
-are links only, since caracole never fetches from MuseScore.
+`[pin]`), LaCuerda's page with **Fetch with this sheet**, and gtptabs.com's page.
 
 Tapping an artist's name anywhere searches for them, which asks no site.
 
@@ -3638,7 +3617,7 @@ itself.
 #### Files the server sends
 
 The page links each song's files, which the server sends from the library: PDFs, text, info.json,
-and Guitar Pro, Power Tab and MuseScore files (`.mscz`, `.mxl`, `.musicxml`, `.mid`, `.midi`) as
+and Guitar Pro, Power Tab and score files (`.mscz`, `.mxl`, `.musicxml`, `.mid`, `.midi`) as
 downloads. It never follows a symbolic link and never sends a hidden file, the database or the
 cache. A download is named for its song (`Eagles - Hotel California.gp3`, then
 `Eagles - Hotel California (2).gp5`), with characters a system refuses replaced (`AC_DC - …`).
@@ -3691,10 +3670,12 @@ the file as a download.
 A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's `gametab-N.txt`,
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
 lines into notes in the browser and alphaTab plays them on one guitar track, with the same bar at
-the foot. Each note is an even eighth unless the tab gives a rhythm line (the letters
-W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
-eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
-rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score,
+the foot. A tab that gives a rhythm line (the letters W H Q E S T over the staff, as gametabs.net
+writes them) plays as it says. Elsewhere the rhythm is guessed from the spacing: the gaps between
+notes, scaled to fill a bar of the tab's time signature (the one its header states, "Time
+signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths. An ⓘ after
+the file's name says which ("Rhythm guessed from the spacing: this tab gives no rhythm.", or
+"… where this tab gives no rhythm." when some parts give one; hover or tap it). Under the score,
 **The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
 are counted under the header ("2 parts of the tab are left out: they are below, as written."), the text
@@ -4199,7 +4180,7 @@ Library/                    library_dir: ~/Tabs by default, /var/lib/caracole/li
       songbook (Traditional).pdf  the same in Traditional characters, when a song is Chinese
       songbook.html         the songbook for the phone, in the sheet viewer
       songbook.cho          every sheet in ChordPro, for a songbook app
-  _inbox/                   Guitar Pro and MuseScore downloads waiting to be filed
+  _inbox/                   Guitar Pro files and scores waiting to be filed
   宋冬野/
     斑马斑马/
       sheet.txt             the chosen chord sheet, as plain text
@@ -4432,7 +4413,7 @@ Where the marker is, caracole on its home folders does this:
 
 | Command | What happens |
 |---|---|
-| One that builds an index: `run`, `index build`, `index refresh`, `gtptabs`, `musescore`, `harptabs --index`, `gametabs --index`, `ireal --index`, `lacuerda --index`, `ug --directory` | It exits 2 before it writes or asks anything, and names the two ways on: `sudo caracole-admin gametabs --index` for the service, `caracole --home gametabs --index` for your home. |
+| One that builds an index: `run`, `index build`, `index refresh`, `gtptabs`, `harptabs --index`, `gametabs --index`, `ireal --index`, `lacuerda --index`, `ug --directory` | It exits 2 before it writes or asks anything, and names the two ways on: `sudo caracole-admin gametabs --index` for the service, `caracole --home gametabs --index` for your home. |
 | Any other that writes or sends a request | It warns once, with the `sudo caracole-admin` line for the service, then goes on. `caracole serve` warns as it starts. |
 | One that only reads: `search`, `index stats`, `versions`, `songbook list` and `show`, `backup --list`, `remove --list`, `match --dry-run` | Nothing. |
 
@@ -4445,7 +4426,7 @@ moves into the service's with the two commands below.
     caracole index export FILE [--site SITE]...   # the site indexes into a new SQLite file
     caracole index merge FILE [--site SITE]...    # what FILE read more recently, into this database
 
-The sites are `ug`, `lacuerda`, `gtptabs`, `musescore`, `harptabs`, `gametabs` and `ireal`. With no
+The sites are `ug`, `lacuerda`, `gtptabs`, `harptabs`, `gametabs` and `ireal`. With no
 `--site`, both commands take every one. A file that names a site this caracole doesn't know is merged
 for the sites it knows; the rest of it is left alone.
 
@@ -4465,7 +4446,7 @@ and the file lacks stays, and how far an index has got never moves back.
   in.
 - iReal Pro's forum's thread pages come by when they were read, with their charts, and its playlist
   forums' pages likewise.
-- A gtptabs.com, MuseScore, harptabs.com, gametabs.net or iReal Pro sitemap, or a LaCuerda listing page, the
+- A gtptabs.com, harptabs.com, gametabs.net or iReal Pro sitemap, or a LaCuerda listing page, the
   file only checked again and found unchanged moves its record on, and none of its rows is written
   ("its progress (sitemaps found unchanged)"); a sync's report leaves such a site out.
 - A file that holds only part of an index (the phone's download, `POST /peer/index/newer`) says

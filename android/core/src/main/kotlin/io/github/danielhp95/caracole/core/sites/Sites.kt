@@ -15,7 +15,7 @@ import io.github.danielhp95.caracole.core.search.internal.ug.UgHits
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
-// What search reads of each site's module (harptabs.py, gametabs.py, musescore.py, gtptabs.py), and the helpers
+// What search reads of each site's module (harptabs.py, gametabs.py, gtptabs.py), and the helpers
 // search.py shares between its sites (_title_words, no_ones, _titled_only, _known_song, _listed_names). Every word
 // and key is Normalize's, every Unicode decision core.py's.
 
@@ -89,15 +89,6 @@ internal object GameTabs {
     fun titleKey(title: String): String = Normalize.slugKey(Normalize.cleanTitle(title))
 }
 
-/** musescore.py: its song pages' addresses and title keys. */
-internal object MuseScore {
-    const val BASE_URL = "https://musescore.com"
-
-    fun pageUrl(path: String): String = "$BASE_URL/$path"
-
-    fun titleKey(title: String): String = Normalize.slugKey(Normalize.cleanTitle(title))
-}
-
 /** gtptabs.py: its pages' addresses. */
 internal object GtpTabs {
     const val BASE_URL = "https://gtptabs.com"
@@ -148,7 +139,7 @@ internal object SiteText {
     }
 
     /**
-     * search.py `_known_song`: whether [artist] names the artist of a song titled [titleKey] (a MuseScore title key)
+     * search.py `_known_song`: whether [artist] names the artist of a song titled [titleKey] (a title key, as harptabs.com's titles are keyed)
      * in the Ultimate Guitar index, gtptabs.com's (which files people last name first) or your library. [mine] caches
      * your songs' (artist form, title key) pairs, filled on the first call that needs them.
      */
@@ -168,7 +159,7 @@ internal object SiteText {
         if (forms.isEmpty()) return false
         val pairs = mine.pairs ?: HashSet<Pair<String, String>>().also { pairs ->
             for (song in Songs.list(db)) {
-                val titles = linkedSetOf(MuseScore.titleKey(song.title), MuseScore.titleKey(Normalize.romanize(song.title)))
+                val titles = linkedSetOf(HarpTabs.titleKey(song.title), HarpTabs.titleKey(Normalize.romanize(song.title)))
                 titles.remove("")
                 for (name in LinkedHashSet(song.artists.ifEmpty { listOf(song.artist) })) {
                     for (f in Normalize.nameForms(name)) for (t in titles) pairs.add(Normalize.compact(f) to t)

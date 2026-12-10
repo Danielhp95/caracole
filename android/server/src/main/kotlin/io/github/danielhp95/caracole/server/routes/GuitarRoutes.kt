@@ -27,10 +27,13 @@ import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.page.MirrorPageData
 import io.github.danielhp95.caracole.server.page.PhonePageData
+import io.github.danielhp95.caracole.viewer.sheet.Sheets
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption
@@ -49,8 +52,9 @@ import java.nio.file.attribute.BasicFileAttributes
  * place or a folder of the path that is one is refused (404); past 8 MiB, 413. It shows a text tab the library records
  * too (TextTabFiles.of: `tab.txt` of kind `tabs`, `gametab-N.txt` of kind `gametab`), "Guitar tab" or "Game music tab
  * N", which the page converts in the WebView (textab.js): the same checks, 512 KiB at most ([MAX_TEXT]), its own words
- * when gone; any other path is "Not a tab file". The page is made for each request, nothing is written, and it is
- * served in a sandbox with its own policy.
+ * when gone, and the song's tempo when a sheet of it states one ([songTempo]: `sheet.txt`, then `sheet (auto).txt`),
+ * which textab.js plays a tab that states none at; any other path is "Not a tab file". The page is made for each
+ * request, nothing is written, and it is served in a sandbox with its own policy.
  *
  * The bundle is [alphaTab]'s: on the phone the APK's (AlphaTabBundle.installed), which the app's WebView answers from
  * its assets before any request reaches the server (AlphaTabAssets), since the sandboxed page's request for it carries
@@ -119,11 +123,36 @@ class GuitarRoutes(
             title = song.title, artist = song.artists.ifEmpty { listOf(song.artist) }.joinToString(", "),
             songId = song.id, path = path, label = file.label, data = data, at = at,
             sheet = viewerOf(song), libraryName = libraryName(), kind = if (file.text) "text" else "gp",
+            tempo = if (file.text) songTempo(song) else null,
         )
         // A sandbox, an origin of its own; downloads, for its Download link (the file is sent as an attachment).
         val csp = "sandbox allow-scripts allow-downloads; ${GuitarPage.policy(at)}; ${App.FRAMES}"
         return Response(200, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
                         mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to csp))
+    }
+
+    /**
+     * guitar_routes.song_tempo: the song's tempo, for its text tab's page, the first a sheet of it states (the viewer's
+     * Sheet.parse, its `tempo`), `sheet.txt` then `sheet (auto).txt` (an auto sheet's head says the tempo heard), each
+     * read as [readLibraryFile] reads a file (no link followed) and as strict UTF-8; a sheet not there or that can't be
+     * read states none. Null when none does.
+     */
+    private fun songTempo(song: SongRow): Int? {
+        val (artist, title) = SafeName.songFolder(song.artist, song.title)
+        for (name in SHEET_TEXTS) {
+            val data = try {
+                readLibraryFile("$artist/$title/$name", FileTypes.MAX_BYTES.toInt())
+            } catch (e: Refused) {
+                null
+            } ?: continue
+            val text = try {
+                Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString()
+            } catch (e: CharacterCodingException) {
+                continue
+            }
+            Sheets.parse(text).tempo?.let { return it }
+        }
+        return null
     }
 
     /** What `/guitar` shows of a path: its song, its label, and whether it is a text tab. */
@@ -257,6 +286,9 @@ class GuitarRoutes(
 
         /** library_page._primary's viewers and PDFs, in a line's order (_SHEET_PAGES'). */
         private val SHEETS = listOf("sheet.html", "sheet.pdf", "sheet (auto).html", "sheet (auto).pdf")
+
+        /** songs.SHEET_FILE_NAMES: a song's sheets, the human one first ([songTempo]). */
+        private val SHEET_TEXTS = listOf("sheet.txt", "sheet (auto).txt")
 
         private const val NOT_KEPT = "Not a Guitar Pro file or a guitar tab in the library."
         private const val POWER_TAB = "alphaTab can't read Power Tab files. Download it from its song's ⋯ in the library."

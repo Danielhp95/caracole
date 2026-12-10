@@ -5,7 +5,6 @@ Tables (plan §5, plus ``kv``):
 - ``songs``: what you want to learn, and where each song stands.
 - ``ug_index``: the local Ultimate Guitar index, built from sitemaps.
 - ``gtptabs_index``: the pages gtptabs.com's sitemaps list, its artists and songs (schema 2).
-- ``musescore_index``: the song pages MuseScore's sitemaps list, by title (schema 3).
 - ``removed``: the songs ``caracole remove`` took out, which no source brings back
   until you ask for them again (schema 4).
 - ``ug_keys`` and ``ug_keys_fts``: every key of ``ug_index``, with a trigram index for
@@ -32,6 +31,8 @@ Tables (plan §5, plus ``kv``):
 - ``ireal_index``: the threads iReal Pro's forum's sitemaps list; ``ireal_threads`` and ``ireal_charts``: the thread
   pages caracole read, and the charts each held, with their titles and composers (schema 17, ireal_fetch.py,
   ireal_index.py).
+- Schema 18 dropped ``musescore_index`` (schema 3) and MuseScore's kv records: the owner dropped MuseScore on
+  2026-12-10.
 - ``versions``: every sheet or tab version seen for a song, and the version of each Guitar Pro
   file or score it keeps (gtptabs.com's, your inbox's).
 - ``files``: files kept in the library, with their SHA-256.
@@ -58,7 +59,7 @@ from pathlib import Path
 from typing import Any
 _said = logging.getLogger("caracole.progress")  # an upgrade's lines, where long work says what it does
 
-SCHEMA_VERSION = 17
+SCHEMA_VERSION = 18
 
 _SCHEMA_V1 = """
 CREATE TABLE IF NOT EXISTS songs (
@@ -176,7 +177,7 @@ CREATE INDEX IF NOT EXISTS gtptabs_index_artist ON gtptabs_index(artist_key);
 CREATE INDEX IF NOT EXISTS gtptabs_index_sitemap ON gtptabs_index(sitemap);
 """
 
-# MuseScore's song sitemaps, read by musescore_fetch.py: one row per song page, keyed by
+# MuseScore's song sitemaps (dropped at schema 18): one row per song page, keyed by
 # MuseScore's id, the number ending its path ("song/wonderwall-1524"). The sitemaps name
 # the title alone, so title_key is all there is to match on.
 _SCHEMA_V3 = """
@@ -650,10 +651,20 @@ CREATE TABLE IF NOT EXISTS ireal_charts (
 CREATE INDEX IF NOT EXISTS ireal_charts_title ON ireal_charts(title_key);
 """
 
+# MuseScore dropped, the owner's choice of 2026-12-10: its index and the kv records it kept (site_index.py's
+# sitemaps and complete_at, its cooldown, its last request's time, its icon's ask). Its events stay, as history.
+_SCHEMA_V18 = """
+DROP INDEX IF EXISTS musescore_index_title;
+DROP INDEX IF EXISTS musescore_index_sitemap;
+DROP TABLE IF EXISTS musescore_index;
+DELETE FROM kv WHERE key IN ('musescore:sitemaps', 'musescore:index:complete_at', 'provider:musescore',
+                             'http:last_request:musescore', 'icon:asked:musescore');
+"""
+
 _MIGRATIONS = {1: _SCHEMA_V1, 2: _SCHEMA_V2, 3: _SCHEMA_V3, 4: _SCHEMA_V4, 5: _SCHEMA_V5, 6: _SCHEMA_V6,
                7: _SCHEMA_V7, 8: _SCHEMA_V8, 9: _SCHEMA_V9, 10: _SCHEMA_V10, 11: _SCHEMA_V11, 12: _SCHEMA_V12,
                13: _SCHEMA_V13, 14: _SCHEMA_V14, 15: _SCHEMA_V15,
-               16: _SCHEMA_V16, 17: _SCHEMA_V17}
+               16: _SCHEMA_V16, 17: _SCHEMA_V17, 18: _SCHEMA_V18}
 
 
 class DatabaseTooNew(sqlite3.DatabaseError):

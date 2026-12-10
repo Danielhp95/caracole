@@ -708,7 +708,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - The log goes to stderr, set up once by the root callback (logs.py: `-v`, `-vv`, `-q`, journal priorities; under
   systemd, the information of `JOURNAL_INFO`'s loggers too at the default verbosity: page_log.py's, pipeline.py's
   step lines and `caracole.progress`'s; `logs.level`; `clears_first`, a live line taken off stderr before a record).
-- While it goes, the run says where it is (pipeline.py `_run`): "[6/20] lyrics…" as a step starts, "[6/20] lyrics:
+- While it goes, the run says where it is (pipeline.py `_run`): "[6/19] lyrics…" as a step starts, "[6/19] lyrics:
   <status> (1 min 2 s)" as it ends, one line for a step that doesn't run; between them its `Ticker` (progress.py,
   `StepContext.ticker`) says how far the step is, its last word the unit's status line (`_last_word`).
 
@@ -1044,7 +1044,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - `elsewhere`: the service when a caracole with no config named (no `--config`, no `CARACOLE_CONFIG`) would use
   another database than its. Then, unless the root `--home`:
   - `_common.load_cfg` refuses a command that builds an index (`builds_index=`, its words: run, index build and
-    refresh and publish (but `publish --kept`, which reads no config), gtptabs, musescore, harptabs, gametabs, ireal and lacuerda `--index`, ug `--directory`) with status 2;
+    refresh and publish (but `publish --kept`, which reads no config), gtptabs, harptabs, gametabs, ireal and lacuerda `--index`, ug `--directory`) with status 2;
   - and any other says `warning` once before it writes (`_common.warn_elsewhere`, as it first takes the lock, or as
     add and serve write first).
 - The standard library alone.

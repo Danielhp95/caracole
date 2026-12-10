@@ -95,14 +95,14 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - A test that drives the pages for something else passes `WebApp(searches_lacuerda=False)`, which caracole serve
     never does.
 - **A row for one instrument says which**, a badge as a source has its mark, on both pages (rows.js
-  `instrumentBadges`: Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's tabs, Score for MuseScore's,
+  `instrumentBadges`: Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's tabs, Score for a score you filed,
   Guitar, Bass… for gametabs.net's, as its game pages name them; a song's card's `instruments`, library_page.py
   `instruments_of`).
   - The Filter panel's Matches keep a site's songs too while the sites' results show, the owner's ask of 2026-11-22
     ("search yoko kanno while looking only for harmonica songs"): a site's song by what its rows have something for
     (library.js `rowHas`, `itemHas`: UG's chords, tabs or Ukulele Chords by its counts, LaCuerda's chords, iReal Pro's
-    chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab,
-    MuseScore's score), a group's "+ N more" and read offers and a title alone by what its site has (`SITE_HAS`,
+    chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab),
+    a group's "+ N more" and read offers and a title alone by what its site has (`SITE_HAS`,
     `siteKeeps`), your songs as in the list (`instOf`, a line's holds read the same way). Status, Key and a progression
     keep to your songs alone: a site's song has no status and no key its index knows. The panel is the search bar's
     (body.html), so it opens over the results, under Filter, and stays open as you tap (the bar over the list of
@@ -119,7 +119,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - and a song's tabs by an artist whose page caracole read, a song a line, the most viewed first under its "⋯"
     (rows.js `harpTabsOf`), each Fetch a lookup that keeps that tab (`harptabs`, `caracole get --harptabs`,
     `[harptabs]`);
-  - a tab no page read names is a title alone, as MuseScore's pages, apart.
+  - a tab no page read names is a title alone, apart.
   - An artist's group ends with "+ N more by … on harptabs.com" (`/api/artist?harptabs=`) or, for a page never read,
     the offer to read it (`POST /harptabs/artist`, `caracole harptabs --artist` queued, a job of no song's,
     `jobs.INDEX_READS`).
@@ -186,9 +186,8 @@ It is rows.js's, shared by both pages:
   its row resizes (a `ResizeObserver` a list, its fit in the next frame).
 - `drawCountMarks(list, data, yours, found)`: the row drawn, hidden when it has no mark, fitted; the one call both
   pages make for it (library.js `drawCounts`, lookup_page.py `showCounts`).
-- `countsSaid`: the counts in words ("Nothing in your songs or the sites' indexes" when every one is 0), then a site
-  that blocks caracole ("MuseScore turned us back"), row or no row, so a block is never the tooltip's alone (a site
-  turned off, the owner's choice, the rest's words alone); the line's live region and the box's description, a
+- `countsSaid`: the counts in words ("Nothing in your songs or the sites' indexes" when every one is 0), a site
+  turned off saying nothing (the owner's choice); the line's live region and the box's description, a
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
   (`.counts-row.counted`).
 - `nothingFound`: a query that found nothing on the sites:
@@ -223,7 +222,7 @@ It is rows.js's, shared by both pages:
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
     (`artist.tail`, `tailOf`'s: "+ N more", Their songs, a page's read offered);
   - an artist of one line and nothing else (no tail, no "Did you mean", a group that names an artist: never
-    MuseScore's or harptabs') folds into it (`section.artist.folded`), in the list and the results alike: its heading
+    harptabs.com's) folds into it (`section.artist.folded`), in the list and the results alike: its heading
     a screen reader's alone, the name in it no button, and the line's `.line-by` its overline, the name that searches
     (rows.js `indexLine`'s too, `onSearch`);
   - on a phone library.css's folded grid puts the overline over the title, `.line-title` `display: contents` (its

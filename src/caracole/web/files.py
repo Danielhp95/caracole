@@ -9,7 +9,7 @@ for the last part alone).
 
 Only the kinds of file caracole keeps there are served: PDFs, text (sheets,
 ChordPro, lyrics, the to-do page), info.json, and Guitar Pro and Power Tab
-files and MuseScore's scores (MuseScore, MusicXML, MIDI), as downloads, each named
+files and the scores you filed (MuseScore, MusicXML, MIDI), as downloads, each named
 for its song (web/app.py, download_names.py). Never HTML, SVG or anything a browser would run as the
 server's own page, never a hidden name (Syncthing's folders, caracole's
 temporary files), and never what is under ``hidden``: caracole's state and
@@ -33,7 +33,7 @@ from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS
 
 MAX_BYTES = 64 * 1024 * 1024
 _TEXT = "text/plain; charset=utf-8"
-# Guitar Pro and Power Tab files, and the scores downloaded from MuseScore (a score's PDF is a PDF like any).
+# Guitar Pro and Power Tab files, and the scores you filed (a score's PDF is a PDF like any).
 DOWNLOADS = frozenset(GP_EXTENSIONS + tuple(ext for ext in SCORE_EXTENSIONS if ext != ".pdf"))
 TYPES = {
     ".pdf": "application/pdf",

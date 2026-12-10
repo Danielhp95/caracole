@@ -22,10 +22,10 @@ internal object SongSites {
     const val UNASKED = "unasked"
 
     /** song_sites.ORDER and NAMES. */
-    val ORDER = listOf("ug", "lacuerda", "ireal", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore", "youtube")
+    val ORDER = listOf("ug", "lacuerda", "ireal", "lrclib", "gtptabs", "harptabs", "gametabs", "youtube")
     private val NAMES = mapOf("ug" to "UG", "lacuerda" to "LaCuerda", "ireal" to "iReal Pro", "lrclib" to "LRCLIB",
                               "gtptabs" to "gtptabs", "harptabs" to "harptabs", "gametabs" to "gametabs",
-                              "musescore" to "MuseScore", "youtube" to "YouTube")
+                              "youtube" to "YouTube")
 
     /** song_sites.CHECKED: the steps' kv prefixes of a miss. */
     private val CHECKED = linkedMapOf("ireal" to "ireal:checked:", "gtptabs" to "gtptabs:checked:",
@@ -64,12 +64,9 @@ internal object SongSites {
         return ascii.toString().toBigInteger().takeIf { it.bitLength() < 64 }?.toLong()
     }
 
-    /** song_sites.musescore_read: whether MuseScore's index holds anything. */
-    fun musescoreRead(db: Db): Boolean = db.one("SELECT 1 FROM musescore_index LIMIT 1") { true } ?: false
-
     /** song_sites.song_sites: the song's marks, a site each of [sites]; a day looked said as of [now] in [zone]. */
     fun songSites(song: SongRow, sites: List<String>, origins: Map<String, String>, checks: Map<String, Map<Long, String>>,
-                  lacuerda: Boolean, musescore: Boolean?, musescoreRead: Boolean, youtube: String?, now: Instant,
+                  lacuerda: Boolean, youtube: String?, now: Instant,
                   zone: ZoneId = ZoneId.systemDefault()): List<JsonObject> {
         val came = origins.values.toSet()
         val marks = ArrayList<JsonObject>()
@@ -89,7 +86,6 @@ internal object SongSites {
                     else if (song.lyricsStatus == "found" || song.lyricsStatus == "instrumental") state = HAVE
                     else if (song.lyricsStatus == "missing") { state = NONE; looked = song.lyricsAt }
                 in CHECKED -> checks[site]?.get(song.id)?.let { state = NONE; looked = it }
-                "musescore" -> if (musescore == true) state = HAVE else if (musescoreRead) state = NONE
                 "youtube" -> state = YOUTUBE[youtube] ?: continue
             }
             if (site == "ireal" && state == UNASKED) continue  // asked only for a song the sheet sites left without one
@@ -104,7 +100,6 @@ internal object SongSites {
         val when_ = if (!looked.isNullOrEmpty()) " · looked ${day(looked, now, zone)}" else ""
         return when {
             state == HAVE && site == "lrclib" && song.lyricsStatus == "instrumental" -> "$name: instrumental, no words"
-            state == HAVE && site == "musescore" -> "$name: maybe, by its title"
             state == HAVE -> "$name: has it"
             state == NONE && site == "lrclib" && song.lyricsStatus == "found" -> "$name: nothing timed$when_"
             state == NONE -> "$name: not there$when_"

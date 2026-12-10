@@ -20,7 +20,7 @@ made ``BUILT``:
   path). Some pages and sitemaps read ``EARLY``, some ``LATE``; a record of odd times and numbers
   (``gtptabs:sitemaps``' ``sitemap-tabs-9.xml``: a time that isn't one, ``1.50``, an escaped ``é``); and one row of
   each re-keyed table whose keys no reading of its names gives (``STALE``), which a merge that re-keys nothing keeps.
-- ``partial-export``: its gtptabs.com and MuseScore alone. ``rekey-export``: ``full-export`` made by an older
+- ``partial-export``: its gtptabs.com and harptabs.com alone. ``rekey-export``: ``full-export`` made by an older
   normalizer: its ``keys`` (META) and its kv keys records ``"1"``, ``harptabs:index:keys`` absent (a merge goes by
   the kv records). ``schema-export``, ``format-export``: META's ``schema`` ``"14"``, ``format`` ``"2"``;
   ``columns-export``: ``gtptabs_index`` with a column more; ``nometa-export``: no ``caracole_export`` table.
@@ -110,7 +110,6 @@ from caracole import (
     ireal_fetch,
     ireal_index,
     lacuerda_index,
-    musescore_fetch,
     site_index,
     stamps,
 )
@@ -178,7 +177,6 @@ def computer(conn: sqlite3.Connection) -> None:
     tt.sitemap(conn, gtptabs_fetch.SITE, "sitemap-tabs-2.xml", [f"{GTP}18/radiohead.html",
                                                                 f"{GTP}18/radiohead/creep.html"], EARLY)
     db.kv_set(conn, gtptabs_fetch.SITE.complete_key, _stamp(EARLY))
-    tt.sitemap(conn, musescore_fetch.SITE, "song-1", ["https://musescore.com/song/wonderwall-1524"], LATE)
     tt.sitemap(conn, harptabs_fetch.SITE, site_index.ONE, ["https://www.harptabs.com/artist/1178/billy-joel",
                                                            "https://www.harptabs.com/tab/25/piano-man",
                                                            "https://www.harptabs.com/tab/26/can-t-help-falling"], LATE)
@@ -396,7 +394,7 @@ def newest_stamps(conn: sqlite3.Connection) -> None:
     db.kv_set(conn, lacuerda_index.COMPLETE_KEY, "")
     db.kv_set(conn, gtptabs_fetch.SITE.complete_key, "2026-10-18 23:00:00-05:00")
     db.kv_set_json(conn, gtptabs_fetch.SITE.sitemaps_key, {"x": {"checked_at": "20261017T120000,5+0130"}})
-    db.kv_set_json(conn, musescore_fetch.SITE.sitemaps_key, {"x": {"checked_at": None}})
+    db.kv_set_json(conn, harptabs_fetch.SITE.sitemaps_key, {"x": {"checked_at": None}})
     conn.execute("INSERT INTO harptabs_artists (path, page_id, key, name, tabs, read_at) "
                  "VALUES ('artist/1/a', 1, 'a', 'A', 0, 'garbage')")
     conn.execute("INSERT INTO gametabs_games (path, game, name, tabs, read_at) "
@@ -455,7 +453,6 @@ def _newest_sources() -> dict[str, list[Any]]:
                _record(directory.LETTERS_KEY, "done"), _letter_started],
         "lacuerda": [_record(lacuerda_index.PAGES_KEY, "checked_at"), _kv_time(lacuerda_index.COMPLETE_KEY)],
         "gtptabs": site_index(gtptabs_fetch.SITE),
-        "musescore": site_index(musescore_fetch.SITE),
         "harptabs": [*site_index(harptabs_fetch.SITE),
                      _read_at("INSERT INTO harptabs_artists (path, page_id, key, name, tabs, read_at) "
                               "VALUES ('artist/1/a', 1, 'a', 'A', 0, ?)")],
@@ -508,7 +505,7 @@ def _patch_rekey(c: sqlite3.Connection) -> None:
 
 def _patch_rechecked(c: sqlite3.Connection) -> None:
     """The sitemap sites' records as the computer's next re-check left them, a week after ``full``'s: gtptabs.com's
-    first sitemap, MuseScore's (its rows written ``1.0``, which json.loads reads equal to 1) found unchanged, only their
+    first sitemap (its rows written ``2.0``, which json.loads reads equal to 2) found unchanged, only its
     ``checked_at`` moved; gtptabs.com's second checked too (its etag the computer's, the phone's own another);
     harptabs.com's re-read with no validators, and gametabs.net's record written without its ``keys``; LaCuerda's
     listing page of e re-checked and found unchanged too, its ``checked_at`` alone moved."""
@@ -522,9 +519,7 @@ def _patch_rechecked(c: sqlite3.Connection) -> None:
 
     def gtptabs(r: dict) -> None:
         r["sitemap-tabs-1.xml"]["checked_at"] = r["sitemap-tabs-2.xml"]["checked_at"] = later
-
-    def musescore(r: dict) -> None:
-        r["song-1"].update(checked_at=later, rows=1.0)
+        r["sitemap-tabs-1.xml"]["rows"] = float(r["sitemap-tabs-1.xml"]["rows"])
 
     def harptabs(r: dict) -> None:
         r[site_index.ONE].update(checked_at=later, etag=None)
@@ -538,16 +533,15 @@ def _patch_rechecked(c: sqlite3.Connection) -> None:
 
     recheck(gtptabs_fetch.SITE.sitemaps_key, gtptabs)
     recheck(lacuerda_index.PAGES_KEY, lacuerda)
-    recheck(musescore_fetch.SITE.sitemaps_key, musescore)
     recheck(harptabs_fetch.SITE.sitemaps_key, harptabs)
     recheck(gametabs_fetch.SITE.sitemaps_key, gametabs)
 
 
 EXPORTS: dict[str, tuple[tuple[str, ...] | None, Any]] = {
     "full": (None, None),
-    "rechecked": (("lacuerda", "gtptabs", "musescore", "harptabs", "gametabs"), _patch_rechecked),
+    "rechecked": (("lacuerda", "gtptabs", "harptabs", "gametabs"), _patch_rechecked),
     "records": (("gtptabs",), _patch_records),
-    "partial": (("gtptabs", "musescore"), None),
+    "partial": (("gtptabs", "harptabs"), None),
     "rekey": (None, _patch_rekey),
     "schema": (None, lambda c: c.execute(f"UPDATE {index_transfer.META} SET value = '14' WHERE key = 'schema'")),
     "format": (None, lambda c: c.execute(f"UPDATE {index_transfer.META} SET value = '2' WHERE key = 'format'")),
@@ -573,7 +567,7 @@ MERGES: list[tuple[str, str, str, list[str] | None]] = [
     ("again", "full", "phone-after", None),
     ("rechecked", "rechecked", "phone-after", None),
     ("records", "records", "phone-after", None),
-    ("phone-sites", "full", "phone-before", ["musescore", "gtptabs"]),
+    ("phone-sites", "full", "phone-before", ["harptabs", "gtptabs"]),
     ("rekey", "rekey", "phone-before", None),
     ("fresh-rekey", "rekey", "fresh-before", None),
     ("partial", "partial", "phone-before", None),
@@ -1052,7 +1046,7 @@ def test_the_phone_merge_takes_what_was_read_later_and_marks_the_songs_new_tabs_
     assert taken["ug"] == {"sitemap": 2, "tab of its artist pages": 2, "artist of its directory": 1,
                            "artist page read of its directory": 1}
     assert taken["lacuerda"] == {"listing page": 1, "artist page": 1, "row of its search's answers": 1}
-    assert taken["gtptabs"] == {"sitemap": 2} and taken["musescore"] == {"sitemap": 1}
+    assert taken["gtptabs"] == {"sitemap": 2}
     assert taken["harptabs"] == {"sitemap": 1, "artist page": 1} and taken["gametabs"] == {"sitemap": 1,
                                                                                             "game page": 1}
     assert taken["ireal"] == {"sitemap": 1, "thread page": 2}  # Thad Jones's, and one gone since

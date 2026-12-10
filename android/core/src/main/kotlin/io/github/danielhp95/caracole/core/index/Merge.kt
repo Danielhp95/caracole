@@ -157,7 +157,7 @@ internal object Merge {
         when (name) {
             "ug" -> planUg(db, plan, now)
             "lacuerda" -> planLacuerda(db, plan)
-            "gtptabs", "musescore" -> sitemaps(db, plan, name, "${name}_index")
+            "gtptabs" -> sitemaps(db, plan, name, "${name}_index")
             "harptabs" -> planHarptabs(db, plan)
             "gametabs" -> planGametabs(db, plan)
             "ireal" -> planIreal(db, plan)

@@ -177,21 +177,17 @@ note("lost", partsOf("Yesterday"));
 @pytest.mark.parametrize("size", ["390,844", "1280,900"])
 def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     from caracole.db import kv_set_json
-    from caracole.musescore import parse_song_url
     from caracole.progressions import KV, sheet_progressions
     from test_library_page import PROGRESSIONS
 
     song = hotel(conn, cfg)
     put(cfg, song, "info.json")
-    conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')",
-                 parse_song_url("https://musescore.com/song/hotel_california-1234"))
     kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PROGRESSIONS["pop"], None))
     lost = add_song(conn, "The Beatles", "Yesterday")
     update_song(conn, lost.id, match_decision="not_found")
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
-    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions",
-                              "colours"], found
+    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "progressions", "colours"], found
     assert found["foot"] == ["Fetch again", "Add to a songbook", "Remove Hotel California"], found
     assert found["menu"] == [], found  # no ⋯ (the card pass of 2026-12-01)
     head = found["head"]

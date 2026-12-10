@@ -43,7 +43,7 @@ One module per area, and `caracole search`.
 
 - search.py reads the local indexes alone, never a site:
   - UG's sitemap index and the artist pages caracole read (ug/artist_tabs.py);
-  - gtptabs.com's, MuseScore's, LaCuerda's, harptabs.com's (its sitemap's and the artist pages read,
+  - gtptabs.com's, LaCuerda's, harptabs.com's (its sitemap's and the artist pages read,
     harptabs_index.py) and gametabs.net's tables (its sitemaps' and the game pages read, gametabs_index.py);
   - iReal Pro's forum's charts of the thread pages read (`search_ireal`, ireal_index.py), a chart's title by one
     composer a hit, the composer its artist; and the threads its sitemaps name that caracole never read, by their

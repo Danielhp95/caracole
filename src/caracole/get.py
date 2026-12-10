@@ -51,8 +51,7 @@ Its stages, in order, each reported as it starts and ends (``Progress``):
   nightly run keeps: the song's candidates read at the lookup pace
   (gametabs_fetch.py), or the tab you picked, recorded under ``[gametabs]``.
 - ``pages``: the PDF again if the sheet changed, and the page of each harmonica
-  tab the song keeps (a song with no sheet's too), then _todo.md and index.html,
-  whose MuseScore links come from the local index.
+  tab the song keeps (a song with no sheet's too), then _todo.md and index.html.
 - ``songbooks``: the songbooks of songbooks.toml that list the song, made again
   as ``caracole songbook render`` does (a songbook whose inputs did not change
   is left as it is), then _todo.md and index.html again once one was, as they
@@ -114,7 +113,7 @@ STAGES = (
 )
 STAGE_LABELS = dict(STAGES)
 NAMES = {"ug": "Ultimate Guitar", "lrclib": "LRCLIB", "megalobiz": "Megalobiz", "azlyrics": "AZLyrics",
-         "lacuerda": "LaCuerda", "gtptabs": "gtptabs.com", "musescore": "MuseScore", "harptabs": "harptabs.com", "gametabs": "gametabs.net",
+         "lacuerda": "LaCuerda", "gtptabs": "gtptabs.com", "harptabs": "harptabs.com", "gametabs": "gametabs.net",
          "ireal": "iReal Pro's forum"}
 PROGRESS_PREFIX = "caracole-progress: "  # a JSON line of `caracole get --progress`
 _FIRST_PAGES = 1  # versions pages read before the first sheet is kept: the first lists them all

@@ -51,7 +51,7 @@ object OwnRecords {
         "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed",
         MergedIndexes.KEY, "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
         "phone:catalogues-check",
-        "ug:sitemaps", "gtptabs:sitemaps", "musescore:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps",
+        "ug:sitemaps", "gtptabs:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps",
     )
 
     /** Records kept by the start of their key. */
@@ -60,7 +60,7 @@ object OwnRecords {
         "lacuerda:search:", "gtptabs:unusable:", "ug:artist_url:", "ug:pasted_tab:", "ug:unreadable:",
         "youtube-search:",
         "ug:index:", "ug:artist_tabs:", "ug:directory:", "lacuerda:index:", "harptabs:index:", "harptabs:artists:", "gametabs:index:",
-        "gametabs:games:", "gtptabs:index:", "musescore:index:",
+        "gametabs:games:", "gtptabs:index:",
         "catalogues:", "models:",
     )
 

@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -45,7 +46,7 @@ import java.util.Base64
  *   `CARACOLE_ALPHATAB_DIR`'s files when the environment names them (the JVM's tests, in `nix develop ./android`), their
  *   SHA-256 Python's first: on the device the APK's bundle is GuitarPageTest's to check;
  * - guitar_page's style, script, textab, policy and build_page (a Guitar Pro file's page or a text tab's, its `kind`):
- *   GuitarPage's, the page by its digest (two whole);
+ *   GuitarPage's, the page by its digest (three whole), its `tempo` too;
  * - inbox.guitar_files and text_tab_files: GuitarFiles.of and TextTabFiles.of over the vector's library;
  * - each GET: the phone's App with GuitarRoutes alone (the stand-ins' bundle, or none), over that library, its status,
  *   headers in order and body's digest caracole serve's, and a refusal's message its data's.
@@ -171,15 +172,16 @@ object GuitarReplay : AreaReplay {
             d["fixture"]?.jsonPrimitive?.content?.let { Corpus.fixture(it) }
                 ?: Base64.getDecoder().decode(d.getValue("base64").jsonPrimitive.content)
         }
+        val tempo = (kw["tempo"] as? JsonPrimitive)?.intOrNull
         val name = (kw["library_name"] as? JsonArray)?.let { LibraryName(it[0].jsonPrimitive.content, it[1].jsonPrimitive.contentOrNull) }
         val page = GuitarPage.build(
             title = text("title"), artist = text("artist"), songId = kw.getValue("song_id").jsonPrimitive.long,
             path = text("path"), label = text("label"), data = data, at = at,
             sheet = (kw["sheet"] as? JsonPrimitive)?.contentOrNull, libraryName = name,
-            kind = kw.getValue("kind").jsonPrimitive.content,
+            kind = kw.getValue("kind").jsonPrimitive.content, tempo = tempo,
         )
         val bytes = page.toByteArray(Charsets.UTF_8)
-        val case = "build_page(${text("path")})"
+        val case = "build_page(${text("path")}${if (tempo != null) ", tempo=$tempo" else ""})"
         misses.expect(case, "", r["out"]) {
             JsonObject(mapOf("sha256" to JsonPrimitive(sha256(bytes)), "length" to JsonPrimitive(bytes.size)))
         }

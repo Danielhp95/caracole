@@ -56,7 +56,7 @@ class ListedIndexesTest {
     @Test fun eachSitesNewestIsOfItsOwnRecordsAlone() {
         TestDb.fresh(tmp.newFolder()).use { database ->
             database.writeBlocking { IndexTransfer.seedFresh(it) }
-            assertEquals(listOf("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal"),
+            assertEquals(listOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"),
                          database.read { ListedIndexes.newestBySite(it) }.keys.toList())
             assertTrue(database.read { ListedIndexes.newestBySite(it) }.values.all { it == null })
             database.writeBlocking { db ->
@@ -66,7 +66,7 @@ class ListedIndexesTest {
                 db.kvSet(Merge.completeKey("ireal"), "2026-11-04T00:00:00Z")
             }
             assertEquals(mapOf("ug" to "2026-11-01T00:00:00Z", "lacuerda" to "2026-11-02T00:00:00Z", "gtptabs" to null,
-                               "musescore" to null, "harptabs" to "2026-11-03T00:00:00Z", "gametabs" to null,
+                               "harptabs" to "2026-11-03T00:00:00Z", "gametabs" to null,
                                "ireal" to "2026-11-04T00:00:00Z"),
                          database.read { ListedIndexes.newestBySite(it) })
             assertEquals("2026-11-04T00:00:00Z", database.read { ListedIndexes.newest(it) })
@@ -97,7 +97,7 @@ class ListedIndexesTest {
             }
             later("LaCuerda's listing pages") { db, at -> db.kvSet(Merge.LC_PAGES, records("checked_at", at)) }
             later("LaCuerda's listings read whole") { db, at -> db.kvSet(Merge.LC_COMPLETE, at) }
-            for (site in listOf("gtptabs", "musescore", "harptabs", "gametabs")) {
+            for (site in listOf("gtptabs", "harptabs", "gametabs")) {
                 later("$site's sitemaps") { db, at -> db.kvSet(Merge.sitemapsKey(site), records("checked_at", at)) }
                 later("$site's index read whole") { db, at -> db.kvSet(Merge.completeKey(site), at) }
             }

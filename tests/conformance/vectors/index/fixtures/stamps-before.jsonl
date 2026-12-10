@@ -6,9 +6,9 @@
 {"kv":"gametabs:index:complete_at","value":"2026-10-22T23:59:59.999999"}
 {"kv":"gtptabs:index:complete_at","value":"2026-10-18 23:00:00-05:00"}
 {"kv":"gtptabs:sitemaps","value":"{\"x\": {\"checked_at\": \"20261017T120000,5+0130\"}}"}
+{"kv":"harptabs:sitemaps","value":"{\"x\": {\"checked_at\": null}}"}
 {"kv":"ireal:forums","value":"{\"forums/a.1/\": {\"read_at\": 5}, \"forums/b.2/\": \"x\", \"forums/c.3/\": {\"read_at\": \"2026-10-21T01:00:00+01:00\"}}"}
 {"kv":"lacuerda:index:complete_at","value":""}
 {"kv":"lacuerda:index:pages","value":"{\"tabs/a/index0.html\": {\"checked_at\": \"2026-W43-2\"}}"}
-{"kv":"musescore:sitemaps","value":"{\"x\": {\"checked_at\": null}}"}
 {"kv":"ug:index:refreshed_at","value":"2026-10-19T23:00:00-05:00"}
 {"kv":"ug:sitemaps","value":"{\"a\": {\"indexed_at\": \"2026-10-20T05:00:00+02:00\"}, \"b\": {\"indexed_at\": 5}, \"c\": \"x\", \"d\": {\"indexed_at\": \"garbage\"}, \"e\": {\"indexed_at\": \"2026-10-20T03:00:00.999999Z\"}, \"f\": {}}"}

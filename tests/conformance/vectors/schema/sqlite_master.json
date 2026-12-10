@@ -146,18 +146,6 @@
    "type": "index"
   },
   {
-   "name": "musescore_index_sitemap",
-   "sql": "CREATE INDEX musescore_index_sitemap ON musescore_index(sitemap)",
-   "tbl_name": "musescore_index",
-   "type": "index"
-  },
-  {
-   "name": "musescore_index_title",
-   "sql": "CREATE INDEX musescore_index_title ON musescore_index(title_key)",
-   "tbl_name": "musescore_index",
-   "type": "index"
-  },
-  {
    "name": "songs_added",
    "sql": "CREATE INDEX songs_added ON songs(added_at)",
    "tbl_name": "songs",
@@ -419,12 +407,6 @@
    "name": "lacuerda_index",
    "sql": "CREATE TABLE lacuerda_index (\n  path TEXT PRIMARY KEY,\n  artist_slug TEXT NOT NULL,\n  artist TEXT NOT NULL,\n  artist_key TEXT NOT NULL,\n  title TEXT NOT NULL DEFAULT '',\n  title_key TEXT NOT NULL DEFAULT '',\n  songs INTEGER NOT NULL DEFAULT 0,\n  versions TEXT NOT NULL DEFAULT '',\n  acordes INTEGER NOT NULL DEFAULT 0,\n  popular INTEGER,\n  page TEXT NOT NULL\n)",
    "tbl_name": "lacuerda_index",
-   "type": "table"
-  },
-  {
-   "name": "musescore_index",
-   "sql": "CREATE TABLE musescore_index (\n  page_id INTEGER PRIMARY KEY,\n  path TEXT NOT NULL,\n  title_key TEXT NOT NULL,\n  sitemap TEXT NOT NULL\n)",
-   "tbl_name": "musescore_index",
    "type": "table"
   },
   {

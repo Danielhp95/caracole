@@ -116,7 +116,6 @@ HOSTS = {
     "gtptabs.com": "gtptabs", "www.gtptabs.com": "gtptabs",
     "www.harptabs.com": "harptabs", "harptabs.com": "harptabs",
     "gametabs.net": "gametabs", "www.gametabs.net": "gametabs",
-    "musescore.com": "musescore",
     "www.youtube.com": "youtube", "i.ytimg.com": "ytimg",
 }
 

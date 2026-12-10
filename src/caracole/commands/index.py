@@ -95,7 +95,7 @@ def register(app: typer.Typer) -> None:
         """How many tabs, of which types, and how many artists the index holds."""
         _stats(load_cfg(ctx))
 
-    sites = "ug, lacuerda, gtptabs, musescore, harptabs or gametabs"
+    sites = "ug, lacuerda, gtptabs, harptabs, gametabs or ireal"
 
     @index.command("export")
     def export_cmd(
