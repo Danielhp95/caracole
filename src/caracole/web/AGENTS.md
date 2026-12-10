@@ -32,7 +32,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
     is gone from the library…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
     303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
-    `#gp`, More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
+    `#gp`, and `data-tempo="N"` there when a sheet of the song states a tempo (`guitar_routes.song_tempo`:
+    `sheet.txt`, then `sheet (auto).txt`, read as `read_library_file` reads; a Guitar Pro file's page has none),
+    which guitar.js hands `convert` as `options.tempo`; More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
     bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even

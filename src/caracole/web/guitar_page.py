@@ -28,7 +28,8 @@ no cookie and no way to ask caracole serve for anything but the bundle, which ca
 
 A text tab caracole keeps (``tab.txt``, ``gametab-N.txt``: ``build_page(kind="text")``) has the same page and
 scripts: its bytes are marked ``data-kind="text"``, and guitar.js reads them with textab.js into alphaTex, which
-alphaTab draws and plays, the tab as written beneath (guitar.js). More's link is "Text", the file itself, which
+alphaTab draws and plays, the tab as written beneath (guitar.js), at the song's tempo when a sheet of it states one
+and the tab none (``data-tempo``). More's link is "Text", the file itself, which
 opens in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
 """
 
@@ -81,13 +82,16 @@ def policy(at: AlphaTab) -> str:
 
 
 def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, data: bytes, at: AlphaTab,
-               sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp") -> str:
+               sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp",
+               tempo: int | None = None) -> str:
     """The page for the Guitar Pro file at ``path`` (its library path, ``label`` naming it: "Guitar Pro 1"), of the
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
     viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title
     and icon alone.
     ``kind`` "text": a text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js;
-    More's link "Text", which opens the text, and its own words where JavaScript is off)."""
+    More's link "Text", which opens the text, and its own words where JavaScript is off). ``tempo``, the song's tempo
+    its sheets state (guitar_routes.py ``song_tempo``), as ``data-tempo="N"`` on the bytes, which guitar.js hands
+    textab.js for a tab that states none; the page is the same without it."""
     text = kind == "text"
     href = "/" + quote(path)
     # The head's one action, the sheet viewer as an icon, where the song has one (More is in the bar).
@@ -125,7 +129,8 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',
         _FOOT_HEAD, file_link, _FOOT_TAIL,
         "</div>\n",
-        f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}>'
+        f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}'
+        f'{f' data-tempo="{tempo}"' if tempo is not None else ""}>'
         f'{base64.b64encode(data).decode("ascii")}</script>\n',
         f'<script src="{escape(at.href)}" integrity="{escape(at.integrity)}" crossorigin="anonymous"></script>\n',
         f"<script>{textab()}</script>\n<script>{script()}</script>\n</body>\n</html>\n",

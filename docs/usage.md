@@ -2463,7 +2463,8 @@ The line beside the artist, with no box round it, says what you are reading: "Ch
 the sheet, the kept versions and the one you are reading. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
-same page as a Guitar Pro file, which plays it.
+same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
+tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
 With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
 kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
