@@ -1551,7 +1551,7 @@ def test_more_holds_the_file_and_back_to_the_start(served, tmp_path):
         page.click("#play")
         assert page.wait("window.caracoleGuitar.timePosition > 500", 15)
         page.click("#gp-more > summary")
-        menu = "document.querySelector('#gp-more .gp-menu')"
+        menu = "document.getElementById('gp-settings')"
         assert page.js(f"{menu}.getBoundingClientRect().bottom") <= page.js(f"{FOOT}.getBoundingClientRect().top")
         assert page.js(f"{menu}.getBoundingClientRect().left") >= 0
         page.click("#stop")
@@ -1647,3 +1647,317 @@ def test_on_a_touch_screen_the_tab_s_info_closes_by_a_second_tap_or_escape(cfg, 
         page.close()
         server.shutdown()
         server.server_close()
+
+
+# --- Settings, in More: the tab's size and the theme, kept in the page's address ---------------------------------
+
+MORE = "document.getElementById('gp-more')"
+SUMMARY = "document.querySelector('#gp-more > summary')"
+SCALE = "window.caracoleGuitar.settings.display.scale"
+SIZE_NOW = "document.getElementById('size-now').textContent"
+DRAWN = "Number(document.documentElement.dataset.rendered)"
+
+
+def opened_in(tmp_path, url, scheme, **size):
+    """As ``opened``, the system's colour scheme ``scheme`` from before the page's first moment."""
+    try:
+        page = Browser(tmp_path / "chrome", **size)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    page.send("Page.addScriptToEvaluateOnNewDocument", source=WATCH)
+    page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": scheme}])
+    page.open(url)
+    return page
+
+
+def reload(page):
+    page.js("window.caracoleLeft = true")
+    page.send("Page.reload")
+    assert page.wait("window.caracoleLeft === undefined && document.readyState === 'complete'", 15)
+
+
+def redrawn_after(page, before):
+    """Whether the score was drawn again after ``before`` drawings, its bounds known."""
+    return page.wait(f"{DRAWN} > {before} && window.caracoleGuitar.renderer.boundsLookup.isFinished", 30)
+
+
+@pytest.mark.parametrize("size", [PHONE, {"width": 1280, "height": 800}], ids=["phone", "wide"])
+def test_more_opens_settings_and_it_closes_as_the_spec_says(served, tmp_path, size):
+    _, url = served
+    page = opened(tmp_path, url, **size)
+    try:
+        assert page.wait(RENDERED, 30)
+        foot = box(page, "#gp-foot")
+        page.click("#gp-more > summary")
+        assert page.js(f"{MORE}.open") is True
+        panel = box(page, "#gp-settings")
+        if size is PHONE:
+            # A sheet at the foot, the screen's width, over the bar's top edge.
+            assert panel["left"] == 0 and panel["right"] == 390, panel
+            assert panel["bottom"] == pytest.approx(foot["top"], abs=1), (panel, foot)
+        else:
+            assert panel["right"] - panel["left"] == pytest.approx(400, abs=1), panel
+            assert panel["right"] == pytest.approx(1280 - 16, abs=1), panel
+            assert panel["bottom"] <= foot["top"] - 8 + 0.5, (panel, foot)
+        # The bar's height is as it was: the panel opens over the tab.
+        assert box(page, "#gp-foot")["height"] == pytest.approx(foot["height"], abs=0.5)
+        # Its parts are thumbs' targets.
+        small = page.js("[...document.querySelectorAll('#gp-settings button, #gp-settings a')]"
+                        ".map((e) => e.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length")
+        assert small == 0
+        # A press inside never closes it.
+        page.click("#bigger")
+        assert page.js(f"{MORE}.open") is True
+        page.click("#theme-auto")
+        assert page.js(f"{MORE}.open") is True
+        # ×: closed, the focus back on More.
+        page.click("#gp-settings-x")
+        assert page.js(f"{MORE}.open") is False
+        assert page.js(f"document.activeElement === {SUMMARY}") is True
+        # Escape inside it: the same.
+        page.click("#gp-more > summary")
+        page.js("document.getElementById('smaller').focus()")
+        page.press("Escape")
+        assert page.js(f"{MORE}.open") is False
+        assert page.js(f"document.activeElement === {SUMMARY}") is True
+        # A press outside it.
+        page.click("#gp-more > summary")
+        page.click("#score")
+        assert page.js(f"{MORE}.open") is False
+        # More again.
+        page.click("#gp-more > summary")
+        page.click("#gp-more > summary")
+        assert page.js(f"{MORE}.open") is False
+        # One open at a time: View opening closes it.
+        page.click("#gp-more > summary")
+        page.click("#gp-view > summary")
+        assert page.js(f"{MORE}.open") is False and page.js("document.getElementById('gp-view').open") is True
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+# One guitar's 24 bars at 96: a score taller than a phone's window.
+BARS_24 = ("\\title \"Long study\"\n\\tempo 96\n.\n\\track \"Lead guitar\"\n\\staff {score tabs}\n"
+           "\\tuning e4 b3 g3 d3 a2 e2\n\\instrument 27\n" + " | ".join([":4 0.1 2.1 3.1 0.1"] * 24) + " |\n")
+BAR_BOX = "window.caracoleGuitar.renderer.boundsLookup.findMasterBarByIndex({i}).visualBounds"
+# Bar ``{i}``'s top in the window, by alphaTab's bounds (its index from 0).
+BAR_TOP = ("(() => {{ const b = window.caracoleGuitar.renderer.boundsLookup.findMasterBarByIndex({i});"
+           " return document.querySelector('#score .at-surface').getBoundingClientRect().top + b.visualBounds.y; }})()")
+
+
+# The index of the first bar whose box ends below the window's top.
+FIRST_IN_VIEW = """(() => { const lookup = window.caracoleGuitar.renderer.boundsLookup;
+  const top = document.querySelector('#score .at-surface').getBoundingClientRect().top;
+  for (const system of lookup.staffSystems) for (const bar of system.bars) {
+    if (top + bar.visualBounds.y + bar.visualBounds.h > 0) return bar.index; }
+  return null; })()"""
+
+
+def test_a_size_redraws_the_score_and_keeps_the_bar_in_view(cfg, conn, tmp_path):
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_24)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        assert page.js(BAR_TOP.format(i=11)) == pytest.approx(100, abs=2)
+        # The bar kept: the first whose box ends below the window's top, its top where it was (12 px under the
+        # window's top at the least).
+        first = page.js(FIRST_IN_VIEW)
+        assert first is not None and first <= 11
+        place = max(12, page.js(BAR_TOP.format(i=first)))
+        heading = page.js("getComputedStyle(document.querySelector('.gp-head h1')).fontSize")
+        before = page.js(DRAWN)
+        page.click("#gp-more > summary")
+        page.click("#bigger")
+        assert redrawn_after(page, before)
+        assert page.js(SCALE) == pytest.approx(0.8 * 1.25)
+        assert page.js(SIZE_NOW) == "125%"
+        # That bar where it was once the drawing is over (postRenderFinished), and bar 12 still in view.
+        assert page.wait(f"Math.abs({BAR_TOP.format(i=first)} - {place}) <= 2", 10), page.js(BAR_TOP.format(i=first))
+        assert 0 <= page.js(BAR_TOP.format(i=11)) < box(page, "#gp-foot")["top"]
+        assert page.js("location.hash") == "#size=125"
+        # The page's own words keep their size.
+        assert page.js("getComputedStyle(document.querySelector('.gp-head h1')).fontSize") == heading
+        # Back to 100: no size in the address.
+        before = page.js(DRAWN)
+        page.click("#smaller")
+        assert redrawn_after(page, before)
+        assert page.js(SIZE_NOW) == "100%" and page.js("location.hash") == ""
+        assert page.js(SCALE) == pytest.approx(0.8)
+        # To 75, the smallest: A− says it is at its end, and a press draws nothing more.
+        before = page.js(DRAWN)
+        page.click("#smaller")
+        assert redrawn_after(page, before)
+        assert page.js(SIZE_NOW) == "75%" and page.js("location.hash") == "#size=75"
+        assert page.js("document.getElementById('smaller').getAttribute('aria-disabled')") == "true"
+        assert page.js("document.getElementById('bigger').getAttribute('aria-disabled')") == "false"
+        before = page.js(DRAWN)
+        page.click("#smaller")
+        time.sleep(1)
+        assert page.js(DRAWN) == before and page.js(SIZE_NOW) == "75%"
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_phone_at_200_never_scrolls_sideways(served, tmp_path):  # Review Focus 4
+    _, url = served
+    page = opened(tmp_path, url + "#size=200", **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js(SIZE_NOW) == "200%"
+        assert page.js(SCALE) == pytest.approx(1.6)
+        assert page.js("document.getElementById('bigger').getAttribute('aria-disabled')") == "true"
+        assert page.js("document.documentElement.scrollWidth") <= 390
+        assert page.js(f"{FOOT}.getBoundingClientRect().height") == pytest.approx(63, abs=1)
+    finally:
+        page.close()
+
+
+def test_three_presses_end_at_the_last_size(served, tmp_path):  # Review Focus 2
+    _, url = served
+    page = opened(tmp_path, url, width=1280, height=800)
+    try:
+        assert page.wait(RENDERED + " && window.caracoleGuitar.renderer.boundsLookup.isFinished", 30)
+        first = page.js(f"{BAR_BOX.format(i=0)}.h")
+        before = page.js(DRAWN)
+        page.click("#gp-more > summary")
+        page.js("for (let i = 0; i < 3; i += 1) document.getElementById('bigger').click()")
+        assert page.js(SIZE_NOW) == "175%"
+        assert redrawn_after(page, before)
+        # The drawings settle, and the last is drawn at the last size: its first bar 1.75 times as tall.
+        while True:
+            settled = page.js(DRAWN)
+            time.sleep(1.5)
+            if page.js(DRAWN) == settled:
+                break
+        assert page.wait("window.caracoleGuitar.renderer.boundsLookup.isFinished", 10)
+        assert page.js(SCALE) == pytest.approx(1.75)
+        assert page.js(f"{BAR_BOX.format(i=0)}.h") == pytest.approx(first * 1.75, rel=0.02)
+        assert page.js("window.caracoleGuitar.renderer.boundsLookup.isFinished") is True
+        assert page.js("location.hash") == "#size=175"
+    finally:
+        page.close()
+
+
+def pressed_theme(page):
+    return pressed(page, "#theme button")
+
+
+@pytest.mark.parametrize("scheme, theme", [("dark", "light"), ("light", "dark")])
+def test_a_theme_chosen_wins_over_the_system_s_in_the_page_and_the_score(served, tmp_path, scheme, theme):
+    _, url = served
+    page = opened_in(tmp_path, url + "#theme=" + theme, scheme)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.documentElement.dataset.theme") == theme
+        text, surface, _ = header_text(page)
+        if theme == "light":
+            assert luminance(text) < luminance(surface), (text, surface)  # dark on light
+        else:
+            assert luminance(text) > luminance(surface), (text, surface)  # light on dark
+        assert contrast(text, surface) >= 4.5, (text, surface)
+        assert page.js("getComputedStyle(document.documentElement).colorScheme") == theme
+        assert pressed_theme(page) == [str(t == theme).lower() for t in ("auto", "light", "dark")]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+def serving_with_sheet(cfg, conn):
+    """caracole serve with a song that has a sheet viewer and the synthetic score: it, and the score's page."""
+    from helpers.rendered import rendered_song
+
+    cfg = replace(cfg, alphatab_dir=alphatab_dir())
+    song = rendered_song(conn, cfg)
+    path = keep_guitar(conn, cfg, song, SYNTHETIC.read_bytes(), name="guitar-1.gp5")
+    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
+    server = make_server(app, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}/"
+    return server, base + "guitar?" + urlencode({"file": path})
+
+
+SHEET_HREF = "document.querySelector('a.gp-sheet').getAttribute('href')"
+
+
+def test_pressing_a_theme_redraws_at_once_and_holds_the_system_s_flip(cfg, conn, tmp_path):  # Review Focus 3
+    server, url = serving_with_sheet(cfg, conn)
+    page = opened_in(tmp_path, url, "light")
+    try:
+        assert page.wait(RENDERED, 30)
+        sheet = page.js(SHEET_HREF)
+        assert "#" not in sheet
+        before = page.js(DRAWN)
+        page.click("#gp-more > summary")
+        page.click("#theme-dark")
+        assert page.js("document.documentElement.dataset.theme") == "dark"
+        assert redrawn_after(page, before)
+        text, surface, _ = header_text(page)
+        assert luminance(text) > luminance(surface), (text, surface)  # light on dark
+        assert page.js("location.hash") == "#theme=dark"
+        assert page.js(SHEET_HREF) == sheet + "#theme=dark"
+        assert pressed_theme(page) == ["false", "false", "true"]
+        # Light, then the system goes dark: the page and the score stay light.
+        before = page.js(DRAWN)
+        page.click("#theme-light")
+        assert redrawn_after(page, before)
+        assert page.js(SHEET_HREF) == sheet + "#theme=light"
+        before = page.js(DRAWN)
+        page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
+        assert redrawn_after(page, before)
+        text, surface, _ = header_text(page)
+        assert luminance(text) < luminance(surface), (text, surface)  # dark on light
+        assert contrast(text, surface) >= 4.5, (text, surface)
+        # Auto: the system's (dark now), nothing in the address, the Sheet's link bare.
+        before = page.js(DRAWN)
+        page.click("#theme-auto")
+        assert redrawn_after(page, before)
+        assert page.js("document.documentElement.hasAttribute('data-theme')") is False
+        assert page.js("location.hash") == "" and page.js(SHEET_HREF) == sheet
+        text, surface, _ = header_text(page)
+        assert luminance(text) > luminance(surface), (text, surface)
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_the_address_keeps_the_choices_across_a_reload_and_ignores_what_it_doesnt_know(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url + "#theme=blue&size=130&awake=15", width=1280, height=800)
+    try:
+        assert page.wait(RENDERED, 30)  # Review Focus 1: no error, Auto and 100 %
+        assert page.js("document.documentElement.hasAttribute('data-theme')") is False
+        assert page.js(SIZE_NOW) == "100%" and page.js(SCALE) == 1
+        assert pressed_theme(page) == ["true", "false", "false"]
+        length = page.js("history.length")
+        page.click("#gp-more > summary")
+        before = page.js(DRAWN)
+        page.click("#bigger")
+        # What it doesn't own is kept; its own bad members are gone.
+        assert page.js("location.hash") == "#awake=15&size=125"
+        assert redrawn_after(page, before)
+        page.click("#theme-dark")
+        assert page.js("location.hash") == "#awake=15&size=125&theme=dark"
+        assert page.js("history.length") == length  # written in place, no history step
+        reload(page)
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.documentElement.dataset.theme") == "dark"
+        assert page.js(SIZE_NOW) == "125%" and page.js(SCALE) == pytest.approx(1.25)
+        assert pressed_theme(page) == ["false", "false", "true"]
+        # An address it can't read at all: Auto and 100 %, and no error.
+        page.open(url + "#size=abc&theme=%E0%A4%A")
+        reload(page)
+        assert page.wait(RENDERED, 30)
+        assert page.js(SIZE_NOW) == "100%"
+        assert page.js("document.documentElement.hasAttribute('data-theme')") is False
+        assert pressed_theme(page) == ["true", "false", "false"]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()

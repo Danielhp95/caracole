@@ -19,12 +19,17 @@
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
 // Tempo (its value over its word, and the slider with its word and what it comes to, "96 bpm · 100%": the bpm in
-// force where the cursor is, sayTempo), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
-// the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, and
-// under 1200 px Tempo a panel over the bar, one of the three open at a time; each closes on a choice, a press outside
-// it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar is one row and
-// holds the slider and the track chips itself, the chips scrolling sideways in their own box. Play scrolls nothing:
-// playing, the page moves only to bring the bar played back above the foot (follow).
+// force where the cursor is, sayTempo), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more), which
+// opens Settings (#gp-settings): Text, the tab's size (A−, #size-now, A+: 75 to 200 %) and the theme (Auto, Light,
+// Dark), and File (Download or a text tab's Text, and Back to the start). View is a popover opening upward, Settings
+// a sheet at the foot (a panel over the bar's right end from 1200 px), and under 1200 px Tempo a panel over the bar,
+// one of the three open at a time; each closes on a press outside it or Escape inside it, View on a choice too,
+// Settings by its × or More again (× and Escape give the focus to its tool; a press outside leaves it where the press
+// put it). The size and the theme are kept in the address's hash (keep: `size`, `theme`; the head's THEME_HEAD set
+// html[data-theme] before the body), the score drawn again at once, a new size keeping the bar in view (keepPlace).
+// From 1200 px (the viewer's wide break) the bar is one row and holds the slider and the track chips itself, the
+// chips scrolling sideways in their own box. Play scrolls nothing: playing, the page moves only to bring the bar
+// played back above the foot (follow).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -34,8 +39,9 @@
     status.textContent = text;
     status.classList.toggle("failed", Boolean(failed));
   };
-  // View and More: a press outside one or a choice in it closes it, and Escape inside it, which gives its summary the
-  // focus back; one opening closes the other.
+  // View and More: a press outside one closes it, and Escape inside it, which gives its summary the focus back (a
+  // choice in View closes it; Settings, More's, stays open while its choices are pressed); one opening closes the
+  // other.
   const more = $("gp-more");
   const viewMenu = $("gp-view");
   const menus = [more, viewMenu];
@@ -58,6 +64,77 @@
     });
   }
   $("gp-file").addEventListener("click", () => { more.open = false; });
+  $("gp-settings-x").addEventListener("click", () => {
+    more.open = false;
+    more.querySelector("summary").focus();
+  });
+  // Settings' Text (#gp-settings): the tab's size (A−, #size-now, A+: SIZES, in % of the size the page draws it at)
+  // and the theme (Auto, Light, Dark: html[data-theme], which THEME_HEAD set from the address before the body). Each
+  // choice is kept in the address's hash (keep), the page's one memory in its sandbox: `size` (none at 100) and
+  // `theme` (none for Auto), every other member kept as it came, written in place with no history step; a value it
+  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=). The score is drawn
+  // again at once (drawAgain, once there is one: below), a new size keeping the bar in view where it was (keepPlace).
+  const SIZES = [75, 100, 125, 150, 175, 200];
+  const address = () => {
+    try {
+      return new URLSearchParams(location.hash.slice(1));
+    } catch (e) {
+      return new URLSearchParams();
+    }
+  };
+  let size = SIZES.find((n) => String(n) === address().get("size")) || 100;
+  let theme = root.dataset.theme || "auto";
+  let drawAgain = null;
+  const keep = () => {
+    const params = address();
+    params.delete("size");
+    if (size !== 100) params.append("size", String(size));
+    params.delete("theme");
+    if (theme !== "auto") params.append("theme", theme);
+    const hash = params.toString();
+    try {
+      history.replaceState(history.state, "", hash ? "#" + hash : location.pathname + location.search);
+    } catch (e) {
+      // an address the browser won't rewrite: the choice holds until the page is left
+    }
+  };
+  const smaller = $("smaller");
+  const bigger = $("bigger");
+  const saySize = () => {
+    $("size-now").textContent = size + "%";
+    smaller.setAttribute("aria-disabled", String(size === SIZES[0]));
+    bigger.setAttribute("aria-disabled", String(size === SIZES[SIZES.length - 1]));
+  };
+  const step = (by) => {
+    const next = SIZES[SIZES.indexOf(size) + by];
+    if (next === undefined) return;  // at an end: nothing drawn again
+    size = next;
+    saySize();
+    keep();
+    if (drawAgain) drawAgain(true);
+  };
+  smaller.addEventListener("click", () => step(-1));
+  bigger.addEventListener("click", () => step(1));
+  const sheetLink = document.querySelector("a.gp-sheet");
+  const sheetHref = sheetLink ? sheetLink.getAttribute("href") : "";
+  const themes = ["auto", "light", "dark"].map((name) => [name, $("theme-" + name)]);
+  const sayTheme = () => {
+    for (const [name, button] of themes) button.setAttribute("aria-pressed", String(name === theme));
+    if (sheetLink) sheetLink.setAttribute("href", theme === "auto" ? sheetHref : sheetHref + "#theme=" + theme);
+  };
+  for (const [name, button] of themes) {
+    button.addEventListener("click", () => {
+      if (name === theme) return;
+      theme = name;
+      if (name === "auto") delete root.dataset.theme;
+      else root.dataset.theme = name;
+      sayTheme();
+      keep();
+      if (drawAgain) drawAgain(false);  // the score's colours are the tokens' (colours)
+    });
+  }
+  saySize();
+  sayTheme();
   // Tempo, under 1200 px: its tool opens the slider in a panel over the bar (#tempo-box[data-open]), which a press
   // outside it, Escape inside it (the focus back on the tool), a menu opening or a screen widened to 1200 px close.
   const tempoBox = $("tempo-box");
@@ -237,7 +314,7 @@
     const tab = score === null || shown.every((index) => hasTab(score.tracks[index]));
     viewSwitch.disabled = !tab;
     s.display.staveProfile = tabOnly() && tab ? lib.StaveProfile.Tab : lib.StaveProfile.Default;
-    s.display.scale = narrow.matches ? 0.8 : 1;
+    s.display.scale = (narrow.matches ? 0.8 : 1) * size / 100;
   };
 
   // alphaTab's canvas (1.8.4) draws each part of the score (the header, the tuning's box, each line of bars, its
@@ -351,6 +428,52 @@
   };
   api.error.on(failed);
   say("Drawing the tab…");
+  // A new size keeps the bar in view where it was: before the drawing, the first bar whose box ends below the window's
+  // top and its top's place in the window (alphaTab's bounds, in the surface's pixels, as follow reads them); once the
+  // drawing is over (postRenderFinished), that bar back at that place, 12 px under the window's top at the least.
+  // Nothing kept while the page hasn't scrolled. Presses in a row keep the place the first one saw until the last
+  // drawing they asked for is over (owed).
+  let kept = null;
+  let owed = 0;
+  const surfaceTop = () => {
+    const surface = document.querySelector("#score .at-surface");
+    return surface ? surface.getBoundingClientRect().top : null;
+  };
+  const keepPlace = () => {
+    owed += 1;
+    if (kept || window.scrollY <= 0) return;
+    const lookup = api.renderer.boundsLookup;
+    const top = surfaceTop();
+    if (!lookup || !lookup.isFinished || top === null) return;
+    for (const system of lookup.staffSystems) {
+      for (const bar of system.bars) {
+        const b = bar.visualBounds;
+        if (top + b.y + b.h > 0) {
+          kept = { index: bar.index, offset: Math.max(12, top + b.y) };
+          return;
+        }
+      }
+    }
+  };
+  const placeAgain = (place) => {
+    const lookup = api.renderer.boundsLookup;
+    const found = lookup && lookup.isFinished ? lookup.findMasterBarByIndex(place.index) : null;
+    const top = surfaceTop();
+    if (!found || top === null) return;
+    window.scrollTo({ top: window.scrollY + top + found.visualBounds.y - place.offset, behavior: "auto" });
+  };
+  api.postRenderFinished.on(() => {
+    owed = Math.max(0, owed - 1);
+    const place = kept;
+    if (!owed) kept = null;
+    // The surface takes its new height in the frames after: the place is found again once it has.
+    if (place) requestAnimationFrame(() => requestAnimationFrame(() => placeAgain(place)));
+  });
+  drawAgain = (sized) => {
+    if (sized) keepPlace();
+    say("Drawing the tab…");
+    redraw();
+  };
 
   // The tracks, laid out: a button for each, its name and its kind (its strings, the drums, or no tab: a voice's,
   // a piano's), pressed while it is shown, and a speaker on it that mutes it. A name cut short is whole in the
@@ -683,7 +806,7 @@
     }
   };
   api.playedBeatChanged.on(follow);
-  stop.addEventListener("click", () => {  // Back to the start, in More
+  stop.addEventListener("click", () => {  // Back to the start, in Settings' File
     more.open = false;
     api.stop();
   });

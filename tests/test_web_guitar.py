@@ -8,6 +8,7 @@ import json
 import os
 import re
 from dataclasses import replace
+from pathlib import Path
 from html import escape, unescape
 from urllib.parse import quote, urlencode
 
@@ -16,6 +17,7 @@ from helpers.guitar import SYNTHETIC, keep_guitar, keep_text_tab
 from helpers.rendered import rendered_song
 
 from caracole.inbox import text_tab_files
+from caracole.inline import sha256_source
 from caracole.library import keep_file, song_dir
 from caracole.library_page import WebControls, build_library_page
 from caracole.overrides import Overrides
@@ -213,7 +215,8 @@ def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(a
     page = guitar_page
     expected = (
         "sandbox allow-scripts allow-downloads; default-src 'none'; "
-        f"script-src {at.script_source} {sha_source(page.textab().encode())} {sha_source(page.script().encode())}; "
+        f"script-src {at.script_source} {sha_source(page.THEME_HEAD.encode())} {sha_source(page.textab().encode())} "
+        f"{sha_source(page.script().encode())}; "
         f"style-src {sha_source(page.style().encode())} {sha_source(page.SHARED_STUB.encode())} {at.font_face}; "
         "img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     )
@@ -221,6 +224,66 @@ def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(a
     assert header(response, "content-security-policy") == expected
     # No connect-src: the page asks caracole serve for nothing but the bundle.
     assert "connect-src" not in expected and "unsafe" not in expected
+
+
+def test_the_theme_is_read_in_the_head_by_a_script_its_policy_allows(app, conn, cfg, fake_alphatab):
+    _, path = song_with_gp(conn, cfg)
+    response = get(app, guitar_url(path))
+    html = text(response)
+    at = alphatab.load(fake_alphatab)
+    # Last in the head, after the stylesheets: the theme set before the body is drawn.
+    assert (f'<style id="alphaTabStyle">{guitar_page.SHARED_STUB}</style>\n'
+            f"<script>{guitar_page.THEME_HEAD}</script>\n</head>") in html
+    assert sha256_source(guitar_page.THEME_HEAD) in guitar_page.policy(at)
+    assert sha256_source(guitar_page.THEME_HEAD) in header(response, "content-security-policy")
+    # It reads the address's theme alone, light or dark, and touches nothing else.
+    assert '"theme"' in guitar_page.THEME_HEAD and "dataset.theme" in guitar_page.THEME_HEAD
+    assert "localStorage" not in guitar_page.THEME_HEAD
+
+
+def test_more_is_settings_text_then_file(app, conn, cfg):
+    _, path = song_with_gp(conn, cfg)
+    html = text(get(app, guitar_url(path)))
+    foot = html.split('<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">', 1)[1]
+    more = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
+    assert '<section class="gp-settings" id="gp-settings" aria-labelledby="gp-settings-title">' in more
+    assert '<h2 id="gp-settings-title">Settings</h2>' in more
+    assert ('<button type="button" class="gp-x" id="gp-settings-x" aria-label="Close" title="Close">×</button>'
+            in more)
+    assert re.findall(r'<h3 class="gp-set-head" id="[^"]+">([^<]+)</h3>', more) == ["Text", "File"]
+    assert re.findall(r'<button type="button" id="(smaller|bigger)"', more) == ["smaller", "bigger"]
+    assert '>A\u2212<' in more and '>A+<' in more and '<output id="size-now">100%</output>' in more
+    assert 'aria-label="Smaller tab"' in more and 'aria-label="Bigger tab"' in more
+    assert re.findall(r'id="theme-(\w+)" aria-pressed="(\w+)">(\w+)<', more) == [
+        ("auto", "true", "Auto"), ("light", "false", "Light"), ("dark", "false", "Dark")]
+    assert more.index("Text</h3>") < more.index('id="smaller"') < more.index("File</h3>") < more.index('id="gp-file"')
+    assert more.index('id="gp-file"') < more.index('id="stop"') and 'class="gp-menu"' not in more
+
+
+BASE_CSS = Path(guitar_page.__file__).resolve().parent.parent / "library_assets" / "base.css"
+GUITAR_CSS = Path(guitar_page.__file__).resolve().parent / "guitar.css"
+
+
+def tokens(block):
+    return dict(re.findall(r"(--[\w-]+):\s*([^;]+?)\s*;", block))
+
+
+def rule(css, selector):
+    """The declarations of the first rule ``selector`` opens in ``css`` (no nested braces in it)."""
+    return css.split(selector + " {", 1)[1].split("}", 1)[0]
+
+
+def test_each_theme_holds_base_css_s_palette_whole():
+    base = re.sub(r"/\*.*?\*/", "", BASE_CSS.read_text(encoding="utf-8"), flags=re.S)
+    light = tokens(rule(base, ":root"))
+    dark = tokens(base.split("@media (prefers-color-scheme: dark) {", 1)[1].split("}", 1)[0])
+    assert dark and set(dark) <= set(light)
+    # The palette is what the dark scheme sets again: the radii and --sp (which an @supports sets) are no colours.
+    palette = {name: light[name] for name in dark}
+    css = re.sub(r"/\*.*?\*/", "", GUITAR_CSS.read_text(encoding="utf-8"), flags=re.S)
+    chosen_light, chosen_dark = rule(css, ':root[data-theme="light"]'), rule(css, ':root[data-theme="dark"]')
+    assert tokens(chosen_light) == palette and "color-scheme: light;" in chosen_light
+    assert tokens(chosen_dark) == dark and "color-scheme: dark;" in chosen_dark
 
 
 def test_the_page_links_the_song_s_sheet_viewer(app, conn, cfg):

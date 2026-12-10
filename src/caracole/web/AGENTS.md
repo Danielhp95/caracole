@@ -20,8 +20,18 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     the slider's `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in
     alphaTab's `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose
     textab.js `tempo` is null), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
-    only or Score and tab) and `#gp-more` (the file, `#gp-file`, and `#stop`, Back to the start: alphaTab's Pause
-    stops where it is). Under 1200 px Tempo, View and More open a panel or a popover over the bar, one at a time; from
+    only or Score and tab) and `#gp-more`, which holds `section#gp-settings` (Settings, `#gp-settings-x` its ×):
+    Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of the scale the page draws at,
+    `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`, `aria-pressed`,
+    `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file (`#gp-file`) and `#stop`
+    (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the sandbox having no
+    storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
+    (`history.replaceState`, every other member kept), read at the start, a value it doesn't know Auto or 100 %; the
+    theme set before the body by `guitar_page.THEME_HEAD`, an inline head script allowed by its hash (the phone's
+    `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `#theme=` back to the sheet; a new size keeps the
+    bar in view (`keepPlace`: the first bar in view, alphaTab's `boundsLookup`, put back where it was after
+    `postRenderFinished`). Under 1200 px Tempo, View and More open a panel, a popover or a sheet over the bar, one at a
+    time (Settings over the tab, never growing the bar); from
     1200 px (the viewer's wide break) the bar is one row of pills holding the slider and the track chips (`#tracks`,
     each muted on its own with `changeTrackMute`, one row scrolling sideways in its own box, the track shown brought
     into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js `follow`
