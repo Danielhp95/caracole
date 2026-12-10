@@ -10,7 +10,8 @@
 // their indexes joined by commas; data-textab, a text tab's counts), for the tests.
 //
 // A text tab (#gp's data-kind="text": tab.txt, gametab-N.txt) is read as UTF-8 (a byte that isn't is replaced),
-// converted to alphaTex by textab.js (window.caracoleTextab), and its alphaTex's bytes handed to the same loader a
+// converted to alphaTex by textab.js (window.caracoleTextab: the song's tempo, #gp's data-tempo when a sheet of the
+// song states one, its tempo where the tab states none), and its alphaTex's bytes handed to the same loader a
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
 // in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
@@ -293,7 +294,9 @@
   if (isText) {
     try {
       const heading = document.querySelector("header.gp-head h1");
-      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "");
+      // The song's tempo its sheets state (#gp's data-tempo, guitar_routes.song_tempo), for a tab that states none.
+      const options = { tempo: gp.dataset.tempo ? Number(gp.dataset.tempo) : undefined };
+      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "", options);
     } catch (e) {
       failed(e);
       return;
