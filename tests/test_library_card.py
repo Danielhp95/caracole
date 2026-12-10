@@ -947,6 +947,29 @@ def test_an_auto_songs_tag_says_heard_in_its_tooltip_alone(conn, cfg, tmp_path):
     assert tags[0]["said"].endswith(", heard from the recording"), tags
 
 
+def test_a_loose_colour_chip_of_an_auto_song_says_heard_in_its_tooltip_alone(conn, cfg, tmp_path):
+    """A colour no progression carries (a record of an older caracole: its section has no numerals, so it is no
+    progression to search, its colour all the same) is a chip of its own: its name alone, " · heard" in its tooltip and
+    for a screen reader."""
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV
+
+    song = add_song(conn, "Band F", "Older Heard")
+    put(cfg, song, "sheet (auto).html", "sheet (auto).pdf", "sheet (auto).txt")
+    update_song(conn, song.id, status="found")
+    kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "heard": True,
+                                         "sections": [{"key": "I V vi IV", "colours": ["axis"]}]})
+    script = """
+const box = openCardOf(lineOf("Older Heard")).querySelector(".harmony");
+note("loose", Array.from(box.querySelectorAll("button.colour")).map((c) => ({ text: text(c), title: c.title,
+  said: c.getAttribute("aria-label") })));
+"""
+    chips = attribute_of(run(conn, cfg, tmp_path, HARMONY_KIT + script), "data-loose")
+    assert [c["text"] for c in chips] == ["Axis"], chips  # its name alone, no " · heard"
+    assert "heard from the recording" in chips[0]["title"], chips
+    assert chips[0]["said"].endswith(", heard from the recording"), chips
+
+
 BAND = """
 const panel = openCardOf(lineOf("Axis Song"));
 note("band", bandOf(panel));
@@ -987,7 +1010,7 @@ SHOW_ALL = """
 const panel = openCardOf(lineOf("Axis Song"));
 const before = bandOf(panel);
 document.querySelector("#prog button").click();
-note("shown", { before, after: bandOf(cardOf(lineOf("Axis Song"))) });
+note("shown", { before, after: bandOf(panel) });  // the card made before: its band drawn again, not a new line's
 """
 
 
@@ -999,6 +1022,85 @@ def test_no_band_without_a_filter_and_text_not_chips_without_a_sheet(conn, cfg, 
     # Review Focus 5: a song with no sheet tile: its parts named, as text, no link.
     assert seen["tile"]["lines"][0][1] == [{"name": "Chorus", "tag": "span", "href": None, "said": None}], seen
     assert seen["older"] is None, seen  # Review Focus 1: a record with no parts, no band
+
+
+def test_a_band_whose_sheet_tile_opens_a_pdf_names_its_parts_as_text(conn, cfg, tmp_path):
+    """Review Focus 5: a song whose sheet tile opens its PDF, not the sheet's page: its band's parts are text."""
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+    from test_library_page import PART_SHEETS
+
+    song = add_song(conn, "Part Band", "Pdf Sheet")
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords"))
+    put(cfg, song, "sheet.pdf")
+    script = """
+const panel = openCardOf(lineOf("Pdf Sheet"));
+note("pdf", { band: bandOf(panel), tile: panel.querySelector(".tile-sheet .tile-open").getAttribute("href") });
+"""
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, script, fragment="#colour=axis"), "data-pdf")
+    assert seen["tile"].endswith("sheet.pdf"), seen  # what the tile opens: the PDF
+    parts = seen["band"]["lines"][0][1]
+    assert [p["name"] for p in parts] == ["Verse", "Chorus 1", "Chorus 3"], seen
+    assert {p["tag"] for p in parts} == {"span"} and {p["href"] for p in parts} == {None}, seen
+
+
+LONG_PART = "The Long Instrumental Interlude Before The Final Chorus Comes Back In"
+
+
+def test_a_long_parts_name_is_cut_with_an_ellipsis_and_whole_in_its_title_on_a_phone(conn, cfg, tmp_path):
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+    from test_library_page import AXIS_LOOP
+
+    song = add_song(conn, "Part Band", "Long Part")
+    sheet = "{title: T}\n{key: C}\n{comment: " + LONG_PART + "}\n" + AXIS_LOOP + "{comment: Bridge}\n[C]a [F]b\n"
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(sheet, "C major", "chords"))
+    put(cfg, song, "sheet.html")
+    script = """
+const panel = openCardOf(lineOf("Long Part"));
+const part = panel.querySelector(".band .part");
+const name = part.querySelector(".part-text") || part;
+const box = panel.getBoundingClientRect(), at = part.getBoundingClientRect();
+note("long", { text: text(part), title: part.title, said: part.getAttribute("aria-label"),
+  cut: name.scrollWidth > name.clientWidth, overflow: getComputedStyle(name).textOverflow,
+  inside: at.left >= box.left - 0.5 && at.right <= box.right + 0.5 });
+"""
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, script, fragment="#colour=axis", size="390,844"), "data-long")
+    assert seen["text"] == LONG_PART and seen["title"] == LONG_PART, seen
+    assert seen["said"] == "Open the sheet at " + LONG_PART, seen
+    assert seen["cut"] is True and seen["overflow"] == "ellipsis" and seen["inside"] is True, seen
+
+
+UNIT_BAND = """
+const card = caracoleCard({}, caracoleRows({}));
+const band = card.band({ label: "In this song", lines: [{ text: "", parts: [{ name: "Verse", href: null, said: "" }] }] });
+const go = () => {};
+const label = (h) => (h ? h.querySelector(".card-label").getAttribute("title") : "none");
+note("unit", { progs: band.querySelectorAll(".band-prog").length, spanTitle: band.querySelector(".part").title,
+  withProg: label(card.harmony({ progs: [{ text: "I–IV", said: "s", go }] })),
+  coloursOnly: label(card.harmony({ colours: [{ text: "Axis", title: "t", said: "s", go }] })),
+  similarOnly: label(card.harmony({ similar: { said: "s", go } })) });
+"""
+
+
+def test_a_bands_line_with_no_words_has_no_empty_paragraph_and_the_label_tip_needs_a_progression(conn, cfg,
+                                                                                                    tmp_path):
+    seen = attribute_of(run(conn, cfg, tmp_path, HARMONY_KIT + UNIT_BAND), "data-unit")
+    assert seen["progs"] == 0 and seen["spanTitle"] == "Verse", seen
+    assert seen["withProg"] == "Find songs that play one", seen
+    assert seen["coloursOnly"] is None and seen["similarOnly"] is None, seen
+
+
+SHEET_PAGE = """
+const card = caracoleCard({}, caracoleRows({}));
+const of = (href) => card.sheetPage({ title: "T", files: [{ name: "sheet.html", href, primary: true }] }, {});
+note("page", [of("B/S/sheet.html"), of("/elsewhere/sheet.html"), of("javascript:alert(1)//.html")]);
+"""
+
+
+def test_the_bands_sheet_page_is_the_tiles_own_address_never_one_it_would_refuse(conn, cfg, tmp_path):
+    seen = attribute_of(run(conn, cfg, tmp_path, SHEET_PAGE), "data-page")
+    assert seen == ["B/S/sheet.html", None, None], seen  # rows.js safeHref: the tile's anchor opens "#" for both
 
 
 def test_the_band_goes_with_the_filter_while_the_card_is_open(conn, cfg, tmp_path):

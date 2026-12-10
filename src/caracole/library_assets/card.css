@@ -177,14 +177,16 @@ a.tile-source:hover { background: var(--raised); }
 .band { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-l, 12px);
   background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 .band .band-label { margin: 0; color: var(--accent); }
-.band-line { display: grid; gap: 6px; min-width: 0; }
+.band-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }  /* a long part as wide as the card */
 .band-prog { margin: 0; overflow-wrap: anywhere; font-size: .95rem; font-weight: 700; }
 .band-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .part { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--card)); border-radius: var(--radius-m, 8px);
   background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); font-size: .75rem;
-  font-weight: 700; letter-spacing: .09em; text-decoration: none; text-overflow: ellipsis; text-transform: uppercase;
-  white-space: nowrap; }
+  font-weight: 700; letter-spacing: .09em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+/* Its name in a box of its own, so a long one is cut with an ellipsis (a flex box's bare text is never), whole in the
+   part's title. */
+.part-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .part.sm { min-height: calc(32 * var(--sp)); padding: 0 9px; }
 a.part:hover { border-color: var(--accent); }
 span.part { border-color: transparent; background: none; padding-left: 0; padding-right: 6px; }

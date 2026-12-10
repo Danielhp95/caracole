@@ -2008,6 +2008,9 @@ def test_under_a_colour_each_line_names_the_parts_that_play_it(conn, cfg, tmp_pa
     assert parts_on_line(dom, "Five Parts") == "Verse 1 · Chorus 1 +3"
     assert parts_on_line(dom, "Older Record") is None  # Review Focus 1: a record with no parts names none
     assert parts_on_line(dom, "No Tile") == "Chorus"  # Review Focus 5: no tile, its parts named all the same
+    # A line that names parts is a lens-line (its parts' row on a phone, rows.css); one that names none is not.
+    assert "lens-line" in line_of(listing(dom), "Axis Song").split(">", 1)[0]
+    assert "lens-line" not in line_of(listing(dom), "Older Record").split(">", 1)[0]
     # The older record's tile opens as today.
     assert sheet_button(dom, "Older Record")["href"].endswith("sheet.html")
     assert sheet_button(dom, "Older Record")["aria-label"] == "Open the chords of Older Record"

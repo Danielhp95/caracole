@@ -165,7 +165,7 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
    from 720 px it stays in the action's column, by the play tiles. */
 @media (max-width: 719px) {
   .line { --key-w: calc(36 * var(--sp)); }
-  .line:has(> .line-parts) { grid-template-areas: "title act key" "parts parts parts" "meta meta meta"; }
+  .line.lens-line { grid-template-areas: "title act key" "parts parts parts" "meta meta meta"; }
   .line > .line-parts { grid-area: parts; }
   .line:not(:has(> .line-key)) > .line-action:has(.line-fetch) { grid-area: key; justify-self: center; }
   .line-action .btn.line-fetch { width: var(--key-w); }

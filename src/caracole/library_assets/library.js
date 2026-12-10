@@ -2401,7 +2401,7 @@
   // each showing the songs that play it too, and its colours that are chips (the item's ``colours``), each a tag of
   // the progression that plays it whole, showing the songs with it; a colour no item carries (a record of an older
   // caracole) a chip of its own, as before. A song heard from audio alone (no human sheet: its ``auto``) says so in
-  // each colour's tooltip and name, and on a chip of its own in its words too. Then its Similar songs, where similar
+  // each colour's tooltip and name, never in its words (the spec's call 4). Then its Similar songs, where similar
   // finds any (while SIMILAR_OFFERED).
   const harmonyOf = (s) => {
     const heard = s.auto === true;
@@ -2421,7 +2421,7 @@
         go: () => setProg(p.key), tags: tags.map((id) => colourChip(id, colourName(id))) };
     });
     const colours = coloursOf(s).filter((id) => !carried.has(id))
-      .map((id) => colourChip(id, heard ? colourName(id) + " · heard" : colourName(id)));
+      .map((id) => colourChip(id, colourName(id)));
     const identity = String(s.identity || "");
     const like = SIMILAR_OFFERED && identity && similar(songs.indexOf(s)).length
       ? { said: "Similar songs to " + String(shownName(s, s.title)), go: () => setLens("like", identity) } : null;
@@ -3237,6 +3237,7 @@
     if (was) was.remove();
     const parts = lens ? lensPartsOf(s) : [];
     const said = partsWords(parts, Number(s.partCount));
+    line.classList.toggle("lens-line", Boolean(said));  // its parts' row on a phone (rows.css), no :has() to scroll by
     if (said) {
       const named = el("p", "line-parts", said);
       named.dir = "auto";  // a right-to-left heading beside " · "

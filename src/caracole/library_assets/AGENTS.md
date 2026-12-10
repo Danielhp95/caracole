@@ -261,9 +261,10 @@ It is rows.js's, shared by both pages:
     whose colours are struck or unchecked shows none) a tag at its end, a button of its own beside it (`button.ctag`,
     the two in one `span.prog-pair` drawn as one chip: never a button in a button), its text the colour's name alone,
     "often heard as …" its tooltip, ", heard from the recording" in its tooltip and name on a song whose sheet is an
-    auto one alone (`auto`), pressed `#colour=<id>`; four progressions shown, those with a tag first (each group in the
+    auto one alone (`auto`), never in its words, pressed `#colour=<id>`; four progressions shown, those with a tag first (each group in the
     song's order) and never behind "+N"; then a chip (`button.prog.colour`) a colour no item carries (a record of an
-    older caracole; " · heard" in its words as before); then Similar songs, last. `#colour=` typed by hand with a colour
+    older caracole; its words its name alone too, the spec's call 4); then Similar songs, last. The label's tooltip,
+    "Find songs that play one", only where the box holds a progression. `#colour=` typed by hand with a colour
     that is no chip (`noChip`, `progressions.colours_not_chips`; a sub-label read as its base id) shows no song and says
     why, never an error; anything else is no colour and shows every song (test_library_card.py, test_library_page.py);
   - under a progression's or a colour's filter, the card's band at its top (card.js `band`, `div.band`, library.js
@@ -271,7 +272,9 @@ It is rows.js's, shared by both pages:
     this song" (a line an item `progFits`), each line the item's `plays` and " · <catalogue name>", then its parts as
     part chips (`a.part.sm`, "Open the sheet at <part>"), exactly `lensPartsOf(s)`, each opening
     `sheetAddress(href, every place, that place, lensWords())`; where the song has no sheet page (card.js `sheetPage`,
-    the sheet button's address whose path ends in .html, else null) its names as text (`span.part.sm`). No "×N". Made
+    the sheet tile's address as its anchor has it, rows.js `safeHref`, whose path ends in .html, else null: a PDF's or a
+    site's) its names as text (`span.part.sm`). A part's name in its `span.part-text`, a long one cut with an ellipsis,
+    whole in the part's `title`; a line with no words has no `p.band-prog`. No "×N". Made
     with the card (`cardFor`) and drawn again by `lensLine` as the lens changes while it is made (`placeBand`), so
     Show all takes it away; the laptop's pane shows the same card;
   - Similar songs (`button.prog.similar`, `#like=<identity>`): library.js `similar(i)`, worked out in the page and never
@@ -297,7 +300,8 @@ It is rows.js's, shared by both pages:
     in the song's order, each place once; under `#colour=` its `colourParts`; a place no whole number or a name no
     text dropped, so a record of an older caracole names none), `partsWords(parts, partCount)` ("Every part"; three
     names at most, else two and "+N"; `dir="auto"`, and on a phone its own row of the line's grid, `parts`, right
-    under the title, above the artist and badges, rows.css). Its sheet button (card.js `aimSheet`, the path alone
+    under the title, above the artist and badges, rows.css, by the class `lens-line` lensLine sets on the line and takes
+    off, no `:has()` evaluated on every line as the list scrolls). Its sheet button (card.js `aimSheet`, the path alone
     tested for ".html", never a query) opens the sheet's own page, never a PDF
     or a site's, at the first part (`sheetAddress(href, places, at, lensWords())`: `#parts=0,1,3`, `&part=` where
     `at` is not the first, `&lens=` the colour's name or the filter's numerals, `lensWords`), named "Open the sheet

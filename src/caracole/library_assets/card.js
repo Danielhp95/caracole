@@ -722,8 +722,8 @@ const caracoleCard = (icons, rows) => {
   // (a PDF, a site's page) or the song has no sheet (``opts``: plays's).
   const sheetPage = (s, opts) => {
     const t = things(s, opts).find((x) => x.kind === "sheet");
-    const href = t && t.open ? t.open.href : null;
-    return href && pageOnly(href) ? String(href) : null;
+    const href = t && t.open ? safeHref(t.open.href, false) : null;  // as the tile's anchor has it
+    return href && pageOnly(href) ? href : null;
   };
   const aimSheet = (line, aim) => {
     const a = line.querySelector(':scope > .line-title > .line-plays > a.play[data-kind="sheet"]');
@@ -780,7 +780,7 @@ const caracoleCard = (icons, rows) => {
     if (!progs.length && !hues.length && !p.similar) return null;
     const box = el("div", "harmony");
     const label = el("p", "card-label", "Harmony");
-    label.title = "Find songs that play one";
+    if (progs.length) label.title = "Find songs that play one";
     box.appendChild(label);
     const row = el("div", "progs");
     const tagsOf = (x) => listOf(x.tags).filter((t) => t && t.text);
@@ -827,7 +827,8 @@ const caracoleCard = (icons, rows) => {
   // Under a progression's or a colour's filter, the band at the card's top (the spec's 2A): its ``label`` ("Axis in
   // this song", "In this song"), then a line each (``lines``: { text, parts }), its words (a progression's numerals as
   // the song plays them, and its catalogue name) and its parts (``parts``: { name, href, said }), each a part chip
-  // that opens the sheet there; one with no ``href`` (the song has no sheet page) its name as text. None: null.
+  // that opens the sheet there; one with no ``href`` (the song has no sheet page) its name as text; a long name cut
+  // short, whole in its tooltip. A line with no words has no paragraph for them. None: null.
   const band = (parts) => {
     const p = parts || {};
     const lines = listOf(p.lines).filter((l) => l && listOf(l.parts).length);
@@ -836,10 +837,12 @@ const caracoleCard = (icons, rows) => {
     box.appendChild(el("p", "card-label band-label", p.label));
     for (const l of lines) {
       const line = box.appendChild(el("div", "band-line"));
-      line.appendChild(el("p", "band-prog", l.text));
+      if (l.text) line.appendChild(el("p", "band-prog", l.text));
       const row = line.appendChild(el("div", "band-parts"));
       for (const part of listOf(l.parts)) {
-        const node = part.href ? el("a", "part sm", part.name) : el("span", "part sm", part.name);
+        const node = el(part.href ? "a" : "span", "part sm");
+        node.appendChild(el("span", "part-text", part.name));  // cut with an ellipsis (card.css), whole in its title
+        node.title = String(part.name);
         node.dir = "auto";
         if (part.href) {
           node.setAttribute("href", String(part.href));
