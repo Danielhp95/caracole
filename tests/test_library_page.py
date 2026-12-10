@@ -1992,7 +1992,8 @@ def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(
     assert 'name="csrf" value="t&quot;k"' in fields and f'name="song" value="{s.id}"' in fields
     assert 'name="shown" value="radiohead/creep jeff-buckley/creep misc-musicals/creep-the-musical"' in fields
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required="">', fields)
-    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none"]
+    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none",
+                      "drop"]
     assert re.search(r"<fieldset[^>]*><legend>Which UG song is “Crep” by Radio Head\?</legend>", fields)
     assert re.search(r'<input type="checkbox" name="fetch" value="1" checked="">', fields)
     assert re.search(r'<button[^>]*type="submit"[^>]*>Pick</button>', fields)
@@ -2000,6 +2001,46 @@ def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(
     # A review with no candidate keeps its note and the button that says why it can't be fetched.
     plain = line_with_card(dom, "Bohemian Rhapsody")
     assert re.search(r"<button[^>]*disabled[^>]*>Review first</button>", plain) and "picker" not in plain
+
+
+@in_chromium
+def test_the_served_picker_offers_drop_the_review_and_a_review_with_no_candidates_has_its_button(conn, cfg, tmp_path):
+    from caracole.library_page import WebControls
+
+    index_tabs(conn, (1, "radiohead", "creep", "chords"))
+    s = in_review(conn)
+    bare = add_song(conn, "Someone", "Nothing Close")  # in review with no candidate to pick
+    update_song(conn, bare.id, match_decision="review", review=True)
+    controls = WebControls(csrf="tok", held=frozenset({s.id, bare.id}))
+    html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+    dom = dump_opened(write_library_page(cfg.library_dir, html), tmp_path)
+    card = line_with_card(dom, "Crep")
+    form = re.search(r'<form[^>]*action="/review"[^>]*>(.*?)</form>', card, re.S).group(1)
+    assert 'value="drop"' in form and "Drop the review" in form and "No match. Stop asking." in form
+    assert form.index('value="none"') < form.index('value="drop"')
+    assert "None of these and Drop the review fetch nothing." in form
+    bare_card = cards.card_of(dom, "Nothing Close")
+    assert re.search(r'<form[^>]*class="drop-review"[^>]*action="/review"', bare_card)
+    drop = re.search(r'<form[^>]*class="drop-review".*?</form>', bare_card, re.S).group(0)
+    assert 'name="pick" value="drop"' in drop and 'name="shown" value=""' in drop
+    assert f'name="song" value="{bare.id}"' in drop
+    assert re.search(r'<button[^>]*title="No match. Stop asking."[^>]*>Drop the review</button>', drop)
+    # Its name is the song's, and its hint a line a phone shows too, beside it.
+    assert re.search(r'<button[^>]*aria-label="Drop the review of Nothing Close by Someone"[^>]*>Drop the review<', drop)
+    assert re.search(r'<p class="hint">No match. Stop asking.</p>', drop)
+    # While the song's removal counts down, no button.
+    controls = WebControls(csrf="tok", removing=frozenset({bare.id}), held=frozenset({s.id, bare.id}))
+    html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+    going = cards.card_of(dump_opened(write_library_page(cfg.library_dir, html), tmp_path), "Nothing Close")
+    assert "drop-review" not in going and "Unsure of this match" in going
+    # The same library opened as a file names the command, and sends nothing.
+    on_file = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
+    bare_file = cards.card_of(on_file, "Nothing Close")
+    assert "caracole review --song 'Someone - Nothing Close' --drop" in bare_file
+    assert "/review" not in bare_file and "<form" not in bare_file
+    # Its read-only picker names the key that drops a review.
+    picker = re.search(r'<details class="picker">.*?</details>', line_with_card(on_file, "Crep"), re.S).group(0)
+    assert "<code>d</code> to drop the review" in picker
 
 
 @in_chromium
@@ -2059,7 +2100,8 @@ def test_a_found_song_in_review_gets_the_picker_too(conn, cfg, tmp_path):
     form = re.search(r'<form[^>]*action="/review"[^>]*>(.*?)</form>', card, re.S)
     assert form and f'name="song" value="{s.id}"' in form.group(1)
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)"', form.group(1))
-    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none"]
+    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none",
+                      "drop"]
 
 
 # Opens the first picker from its line's "⋯", by its summary, as a click or Enter does, then notes where the focus

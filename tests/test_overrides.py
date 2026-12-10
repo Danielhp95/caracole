@@ -14,6 +14,7 @@ from caracole.overrides import (
     add_ignore,
     add_lacuerda,
     add_match,
+    add_no_review,
     add_pin,
     add_reject,
     add_version,
@@ -1152,3 +1153,21 @@ def test_the_entry_goes_once_neither_is_left(tmp_path):
     set_lyrics_name(p, "Plan B - Ill Manors", None)
     assert "# its own name finds nothing" in p.read_text(encoding="utf-8")
     assert load_overrides(p).lyrics["plan-b/ill-manors"].asked is None
+
+
+def test_no_review_is_read_as_ignore_is_and_add_no_review_keeps_your_comments(tmp_path):
+    path = tmp_path / "overrides.toml"
+    path.write_text('# mine\n[no_review]\nsongs = "Soda - Persiana Americana"  # by hand\n', encoding="utf-8")
+    assert load_overrides(path).no_review == frozenset({"soda/persiana-americana"})
+    add_no_review(path, "SODA - Persiana americana")  # the same song, written another way
+    add_no_review(path, "Radiohead - Creep")
+    text = path.read_text(encoding="utf-8")
+    assert "# mine" in text and "# by hand" in text and text.count("Persiana") == 1
+    assert load_overrides(path).no_review == frozenset({"soda/persiana-americana", "radiohead/creep"})
+
+
+def test_a_key_other_than_songs_in_no_review_is_an_error(tmp_path):
+    path = tmp_path / "overrides.toml"
+    path.write_text('[no_review]\nsong = ["A - B"]\n', encoding="utf-8")
+    with pytest.raises(OverridesError, match=r"\[no_review\]"):
+        load_overrides(path)

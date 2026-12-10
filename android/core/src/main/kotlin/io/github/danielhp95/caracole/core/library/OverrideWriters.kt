@@ -151,6 +151,14 @@ object OverrideWriters {
         }
     }
 
+    /** overrides.add_no_review: the song in `[no_review] songs`, once. */
+    fun addNoReview(db: Db, display: String) {
+        val key = Addresses.overrideKey(display)
+        db.savepoint("add_no_review") {
+            if (Rows.get(db, "no_review", key) == null) Rows.put(db, "no_review", key, display, JsonPrimitive(true))
+        }
+    }
+
     /**
      * overrides.add_version: the song's `[version]` made [query] (a viewer's address, its "#" or "?" left out, or a
      * version kept by its key), or with null taken out. A version kept by its key is checked by [keyVersion],

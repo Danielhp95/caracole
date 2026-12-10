@@ -796,13 +796,18 @@ def remove_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
     return [("Removing from the library", ("remove", "--yes", "--", display))]
 
 
-def review_steps(display: str, *, pick: str | None = None,
-                 seen: Sequence[str] = ()) -> list[tuple[str, tuple[str, ...]]]:
+def review_steps(display: str, *, pick: str | None = None, seen: Sequence[str] = (),
+                 drop: bool = False) -> list[tuple[str, tuple[str, ...]]]:
     """Answer a song's review as ``caracole review`` does, with no question: ``pick`` (a candidate's
-    ARTIST/SONG), or, without it, none of the candidates ``seen``. It matches the song again (and,
-    with an ``[alias]``, its artist's other songs) and rewrites the pages itself, so a fetch after it
-    needs no ``caracole match``."""
-    answer = (f"--pick={pick}",) if pick is not None else ("--none", *(f"--seen={ref}" for ref in seen))
+    ARTIST/SONG), with ``drop`` Drop the review (``[no_review]``), or, without either, none of the
+    candidates ``seen``. It matches the song again (and, with an ``[alias]``, its artist's other songs)
+    and rewrites the pages itself, so a fetch after it needs no ``caracole match``."""
+    if drop:
+        answer: tuple[str, ...] = ("--drop",)
+    elif pick is not None:
+        answer = (f"--pick={pick}",)
+    else:
+        answer = ("--none", *(f"--seen={ref}" for ref in seen))
     return [("Noting your answer in overrides.toml", ("review", f"--song={display}", *answer))]
 
 

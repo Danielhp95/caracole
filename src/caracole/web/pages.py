@@ -97,7 +97,7 @@ class Pick:
 
 def picker_form(pick: Pick, csrf: str, *, focus: bool = False) -> str:
     """The picker's form, as the library page's script builds it on a card: a radio group of the
-    candidates and "None of these" (not for search hits: nothing proposed them), "Fetch"
+    candidates, "None of these" and "Drop the review" (not for search hits: nothing proposed them), "Fetch"
     (ticked) and Pick, posted to ``/review``. ``focus``: its first candidate takes the focus when the
     page opens (a page for this alone)."""
     rows = []
@@ -116,8 +116,9 @@ def picker_form(pick: Pick, csrf: str, *, focus: bool = False) -> str:
     else:
         rows.append(_choice("none", "None of these", "Drops them for good; we keep looking", cls="choice none")
                     + "</div>")
-        hint = ("Your answer goes in overrides.toml. Fetch then asks UG for the song picked; None of these fetches "
-                "nothing.")
+        rows.append(_choice("drop", "Drop the review", "No match. Stop asking.", cls="choice drop") + "</div>")
+        hint = ("Your answer goes in overrides.toml. Fetch then asks UG for the song picked; None of these and Drop "
+                "the review fetch nothing.")
     shown = " ".join(str(c.get("ref")) for c in pick.choices)
     question = f"Which UG song is “{pick.title}” by {pick.artist}?"
     return (
