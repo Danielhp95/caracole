@@ -11,32 +11,33 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
     title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
-    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right,
-    in `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
-    (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md
-    section 3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc,
-    its word and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in
-    `#tempo-panel`, named by its word `#tempo-w`, and `output#tempo-now`, "96 bpm · 100%" (`#tempo-bpm`, `#tempo-pct`,
-    the slider's `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in
-    alphaTab's `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose
-    textab.js `tempo` is null), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
-    only or Score and tab) and `#gp-more`, which holds `section#gp-settings` (Settings, `#gp-settings-x` its ×):
-    Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of the scale the page draws at,
-    `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`, `aria-pressed`,
-    `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file (`#gp-file`) and `#stop`
-    (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the sandbox having no
-    storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
+    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
+    `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
+    (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md section
+    3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word
+    and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in `#tempo-panel`, named
+    by its word `#tempo-w`, and `output#tempo-now`, "96 bpm · 100%" (`#tempo-bpm`, `#tempo-pct`, the slider's
+    `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in alphaTab's
+    `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose textab.js
+    `tempo` is null, neither it nor its song's sheet stating one), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden
+    for one track), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
+    (Settings, `#gp-settings-x` its ×): Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of
+    the scale the page draws at, `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`,
+    `aria-pressed`, `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file
+    (`#gp-file`) and `#stop` (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the
+    sandbox having no storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
     (`history.replaceState`, every other member kept), read at the start, a value it doesn't know Auto or 100 %; the
     theme set before the body by `guitar_page.THEME_HEAD`, an inline head script allowed by its hash (the phone's
     `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `#theme=` back to the sheet; a new size or theme keeps
     the bar in view (`keepPlace`: the first bar in view, alphaTab's `boundsLookup`, put back where it was after the
-    `postRenderFinished` of the last drawing the presses asked for, counted by `asked` and `over`). Under 1200 px Tempo,
-    View and More open a panel, a popover or a sheet over the bar, one at a time (Settings over the tab, never growing
-    the bar); from 1200 px (the viewer's wide break) the bar is one row of pills holding the slider and the track chips
-    (`#tracks`, each muted on its own with `changeTrackMute`, one row scrolling sideways in its own box, the track shown
-    brought into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js
-    `follow` (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between its top and
-    the foot;
+    `postRenderFinished` of the last drawing the presses asked for, counted by `asked` and `over`, alphaTab's own
+    drawings on a resize, which its `resize` event announces, left out by `queued`; the reader's own wheel, touch move
+    or scrolling key while one is owed lets the place go). Under 1200 px Tempo, View and More open a panel, a popover or
+    a sheet over the bar, one at a time (Settings over the tab, never growing the bar); from 1200 px (the viewer's wide
+    break) the bar is one row of pills holding the slider and the track chips (`#tracks`, each muted on its own with
+    `changeTrackMute`, one row scrolling sideways in its own box, the track shown brought into it by its `scrollLeft`).
+    Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js `follow` (on `playedBeatChanged`) scrolls the
+    window only when the bar played leaves the room between its top and the foot;
   - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;

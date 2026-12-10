@@ -1866,6 +1866,108 @@ def test_a_size_pressed_while_a_theme_is_drawn_keeps_the_bar_in_view_through_its
         server.server_close()
 
 
+def test_a_resize_drawn_while_a_size_is_owed_keeps_the_bar_through_the_size_s_own_drawing(cfg, conn, tmp_path):
+    # Dark, then, as the theme's drawing begins, alphaTab's own resize drawing (a phone turned) and A+: the resize's
+    # drawing is no press's (alphaTab's resize event, as it asks for one), and the bar is where it was once the size's
+    # is over. (Here the drawings end close together; a resize's counted as a press's showed only when the size's
+    # drawing was still underway two frames after it.)
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        first = page.js(FIRST_IN_VIEW)
+        place = max(12, page.js(BAR_TOP.format(i=first)))
+        page.click("#gp-more > summary")
+        before = page.js(DRAWN)
+        page.js("(() => { const a = window.caracoleGuitar; window.resized = 0;"
+                " a.resize.on(() => { window.resized += 1; }); let once = false; a.renderStarted.on(() => {"
+                " if (!once) { once = true; a.triggerResize(); document.getElementById('bigger').click(); } });"
+                " document.getElementById('theme-dark').click(); })()")
+        assert redrawn_after(page, before + 2)
+        assert page.js("window.resized") == 1
+        assert page.js(SCALE) == pytest.approx(0.8 * 1.25)
+        assert page.wait(f"Math.abs({BAR_TOP.format(i=first)} - {place}) <= 2", 10), page.js(BAR_TOP.format(i=first))
+        assert page.js(FIRST_IN_VIEW) == first
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+# The reader's own scroll gestures, sent as the size's drawing begins.
+GESTURES = {
+    "wheel": "window.dispatchEvent(new WheelEvent('wheel', { deltaY: 600, bubbles: true }))",
+    "touch": "document.getElementById('score').dispatchEvent(new Event('touchmove', { bubbles: true }))",
+    "key": "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }))",
+}
+
+
+@pytest.mark.parametrize("gesture", list(GESTURES))
+def test_a_reader_who_scrolls_while_a_size_is_drawn_is_left_where_they_scrolled(cfg, conn, tmp_path, gesture):
+    # A+, and the reader scrolls on while it is drawn: their scroll is the place now, never snapped back to the bar
+    # kept before the press.
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        page.click("#gp-more > summary")
+        before = page.js(DRAWN)
+        page.js("(() => { let once = false; window.caracoleGuitar.renderStarted.on(() => {"
+                f" if (!once) {{ once = true; {GESTURES[gesture]}; scrollBy(0, 600); window.scrolled = scrollY; }} }});"
+                " document.getElementById('bigger').click(); })()")
+        assert redrawn_after(page, before)
+        time.sleep(0.5)  # past the two frames a put-back waits for
+        assert page.js(SIZE_NOW) == "125%"
+        assert page.js("scrollY") == page.js("window.scrolled")
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_drawing_at_no_width_keeps_no_place_for_a_later_press(cfg, conn, tmp_path):
+    # The score hidden (width 0), Dark draws nothing and says nothing; shown again, the reader scrolls to another bar
+    # and presses A+: that bar is kept, and the place seen before Dark is never put back.
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        page.click("#gp-more > summary")
+        page.js("document.getElementById('score').style.display = 'none'")
+        page.js("document.getElementById('theme-dark').click()")
+        time.sleep(0.5)
+        page.js("document.getElementById('score').style.display = ''")
+        while True:  # shown again, alphaTab draws it at its width: settled
+            settled = page.js(DRAWN)
+            time.sleep(1.5)
+            if page.js(DRAWN) == settled:
+                break
+        assert page.wait("window.caracoleGuitar.renderer.boundsLookup.isFinished", 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=40)} - 100)")
+        time.sleep(0.3)
+        first = page.js(FIRST_IN_VIEW)
+        assert first is not None and first > 20
+        place = max(12, page.js(BAR_TOP.format(i=first)))
+        before = page.js(DRAWN)
+        page.js("document.getElementById('bigger').click()")
+        assert redrawn_after(page, before)
+        assert page.wait(f"Math.abs({BAR_TOP.format(i=first)} - {place}) <= 2", 10), page.js(BAR_TOP.format(i=first))
+        assert page.js(FIRST_IN_VIEW) == first
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
 def test_a_phone_at_200_never_scrolls_sideways(served, tmp_path):  # Review Focus 4
     _, url = served
     page = opened(tmp_path, url + "#size=200", **PHONE)

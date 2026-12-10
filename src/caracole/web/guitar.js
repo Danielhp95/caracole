@@ -430,14 +430,21 @@
   const stop = $("stop");
   // The drawings the page asked for (asked) and those over (over: postRenderFinished, never more than asked), which
   // alphaTab makes in the order asked; one it can't make (an error) settles them all, and at no width it makes none
-  // and says nothing, so none is counted (ask).
+  // and says nothing, so none is counted (ask). alphaTab's own drawings on a resize (a phone turned) come in that
+  // order too, each announced by its resize event as it asks for it: `queued` holds, in order, whether each drawing
+  // to come is the page's, so a resize's ending is never counted as a press's (its renderStarted says no resize when
+  // alphaTab draws it whole, so that event can't tell them apart).
   let asked = 0;
   let over = 0;
   let kept = null;
+  const queued = [];
   const ask = () => {
-    if (api.container.width) asked += 1;
-    else kept = null;
+    if (api.container.width) {
+      asked += 1;
+      queued.push(true);
+    } else kept = null;
   };
+  api.resize.on(() => queued.push(false));
   const redraw = () => {
     look(api.settings);
     api.updateSettings();
@@ -481,6 +488,7 @@
     window.scrollTo({ top: window.scrollY + top + found.visualBounds.y - place.offset, behavior: "auto" });
   };
   api.postRenderFinished.on(() => {
+    if (!queued.shift()) return;  // a resize's drawing (or one the page didn't ask for)
     over = Math.min(asked, over + 1);
     if (!kept || over < kept.until) return;
     const place = kept;
@@ -490,7 +498,22 @@
   });
   api.error.on(() => {
     over = asked;
+    queued.length = 0;
     kept = null;
+  });
+  // The reader's own scroll while a drawing is owed (a wheel, a finger moving, a scrolling key outside a control) is
+  // where they are now: the kept place is let go, never snapped back to. A touch's start alone is no scroll (a tap on
+  // A+ starts with one), nor the page's own scrollTo.
+  const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
+  const letGo = () => {
+    kept = null;
+  };
+  window.addEventListener("wheel", letGo, { passive: true });
+  window.addEventListener("touchmove", letGo, { passive: true });
+  window.addEventListener("keydown", (e) => {
+    const inControl = e.target instanceof Element &&
+      e.target.closest("input, select, textarea, button, summary, a, [contenteditable]");
+    if (SCROLL_KEYS.has(e.key) && !inControl) letGo();
   });
   drawAgain = () => {
     keepPlace();
