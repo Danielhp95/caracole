@@ -798,6 +798,11 @@ A song is matched in this order:
 
 A review keeps its five best candidates. The best `catch_all` and the best `typo_artist` candidate
 are always among them. UG songs you rejected for a song under `[reject]` are never offered again.
+A song whose review you dropped (`[no_review]`) is never in review again: what would be a review
+is not found, with no candidates, and the song is looked for on its artist's UG page and the
+other sites as any song not found. An exact match that appears later is still accepted, and a
+`[match]` or a `[pin]` you add wins. Delete its line under `[no_review]` and the next match
+reviews it again if it would.
 
 Matching never asks a search engine. A fallback through a search API with your own key is designed
 but not built ([web-search.md](web-search.md)).

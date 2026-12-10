@@ -749,7 +749,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `round(score, 1)` (`Py.round`), each list sorted in code points, a range's bound U+10FFFF as one code point.
   - `matchAll` writes as `_save` does, through `Versions` (`updateSong`, `markStale`, `refreshStatus`), the candidates
     as json.dumps' text; an index not complete (no `ug:index:built_at`) records no miss and undoes nothing the ladder
-    found.
+    found. Last, a review of a song in `[no_review]` (`Overrides.noReview`), kept or new, is a bare not found
+    (`withoutReview`, match._without_review).
   - `IndexView` loads the artist keys, the title keys and the catch-alls' songs whole only once a step reaches them: a
     song steps 1 and 2 settle loads none (MatcherTest).
   - A stored candidate may name no step (`MatchCandidate.step` null, as match._stored's `c.get("step")`):
