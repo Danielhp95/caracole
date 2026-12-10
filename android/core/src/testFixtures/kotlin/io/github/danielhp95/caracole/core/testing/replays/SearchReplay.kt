@@ -57,7 +57,7 @@ import java.nio.file.Files
  *   "api" handed the other sites' answers /api/search hands it (as the corpus recorded them, else asked of :core);
  * - [names]: names.jsonl, song_names.py's `clean`, `clean_channel` and `read_names` (a video's title with its channel,
  *   or a query with the video suggested for it; with no database, or over a fixture with its songs), SongNamesTest's;
- * - [sites]: sites.jsonl, search.py's other sites (gtptabs.com, MuseScore, harptabs.com, gametabs.net), SiteSearchTest's;
+ * - [sites]: sites.jsonl, search.py's other sites (gtptabs.com, harptabs.com, gametabs.net), SiteSearchTest's;
  * - [lacuerda]: lacuerda.jsonl, lacuerda_index.py's read side and search.py's LaCuerda glue, `lacuerda_leads` handed
  *   UG's answer as index.jsonl records Python's `find_index` of the query, LaCuerdaTest's.
  *
@@ -111,14 +111,13 @@ object SearchReplay : AreaReplay {
     const val SITES = "search/sites.jsonl"
     const val GTPTABS = "caracole.search.search_gtptabs"
     const val GTPTABS_SONGS = "caracole.search.gtptabs_songs"
-    const val MUSESCORE = "caracole.search.search_musescore"
     const val HARPTABS = "caracole.search.search_harptabs"
     const val HARPTABS_ARTIST = "caracole.search.harptabs_artist"
     const val HARPTABS_SONGS = "caracole.search.harptabs_songs"
     const val GAMETABS = "caracole.search.search_gametabs"
     const val IREAL = "caracole.search.search_ireal"
     const val IREAL_THREADS = "caracole.search.search_ireal_threads"
-    val SITES_FNS = setOf(GTPTABS, GTPTABS_SONGS, MUSESCORE, HARPTABS, HARPTABS_ARTIST, HARPTABS_SONGS, GAMETABS, IREAL,
+    val SITES_FNS = setOf(GTPTABS, GTPTABS_SONGS, HARPTABS, HARPTABS_ARTIST, HARPTABS_SONGS, GAMETABS, IREAL,
                           IREAL_THREADS)
 
     const val LACUERDA = "search/lacuerda.jsonl"
@@ -291,8 +290,8 @@ object SearchReplay : AreaReplay {
         RECORDED[fixture to q]?.let { return it }
         val (lcArtists, lcSongs) = LaCuerda.searchLacuerda(db, q, songs = 5)
         val (harpArtists, harpSongs) = SiteSearch.searchHarptabs(db, q, songs = 5)
-        return lcArtists + lcSongs + SiteSearch.searchGtptabs(db, q, 5) + SiteSearch.searchMusescore(db, q, 5) +
-            harpArtists + harpSongs
+        return lcArtists + lcSongs + SiteSearch.searchGtptabs(db, q, 5) + harpArtists +
+            harpSongs
     }
 
     /** The other sites' searches the corpus recorded, by fixture and query, in `_sites`' order. */
@@ -302,13 +301,12 @@ object SearchReplay : AreaReplay {
                 .associate { (it.extra.getValue("fixture").jsonPrimitive.content to it.args[0].jsonPrimitive.content) to it.out!! }
         val lacuerda = calls("search/lacuerda.jsonl", "caracole.search.search_lacuerda")
         val gtptabs = calls("search/sites.jsonl", "caracole.search.search_gtptabs")
-        val musescore = calls("search/sites.jsonl", "caracole.search.search_musescore")
         val harptabs = calls("search/sites.jsonl", "caracole.search.search_harptabs")
-        lacuerda.keys.filter { it in gtptabs && it in musescore && it in harptabs }.associateWith { key ->
+        lacuerda.keys.filter { it in gtptabs && it in harptabs }.associateWith { key ->
             val (lcArtists, lcSongs) = lacuerda.getValue(key).jsonArray
             val (harpArtists, harpSongs) = harptabs.getValue(key).jsonArray
             lcArtists.jsonArray.map { siteArtist(it) } + lcSongs.jsonArray.map { siteHit(it) } +
-                gtptabs.getValue(key).jsonArray.map { siteHit(it) } + musescore.getValue(key).jsonArray.map { siteHit(it) } +
+                gtptabs.getValue(key).jsonArray.map { siteHit(it) } +
                 harpArtists.jsonArray.map { siteArtist(it) } + harpSongs.jsonArray.map { siteHit(it) }
         }
     }
@@ -356,7 +354,7 @@ object SearchReplay : AreaReplay {
 
     // --- sites.jsonl ------------------------------------------------------------------------------------------------
 
-    /** sites.jsonl's records of [fns]: search.py's searches of gtptabs.com's, MuseScore's, harptabs.com's and
+    /** sites.jsonl's records of [fns]: search.py's searches of gtptabs.com's, harptabs.com's and
      * gametabs.net's indexes, and an artist's of harptabs.com, over each fixture. */
     fun sites(misses: Misses, fns: Set<String> = SITES_FNS) = vector(SITES, fns, misses) { db, r ->
         db!!
@@ -364,7 +362,6 @@ object SearchReplay : AreaReplay {
         when (r.fn) {
             GTPTABS -> hits(SiteSearch.searchGtptabs(db, q, r.int("limit") ?: 5))
             GTPTABS_SONGS -> JsonPrimitive(SiteSearch.gtptabsSongs(db, q))
-            MUSESCORE -> hits(SiteSearch.searchMusescore(db, q, r.int("limit") ?: 5))
             HARPTABS -> {
                 val (artists, songs) = SiteSearch.searchHarptabs(db, q, r.int("songs") ?: 5, r.int("artists") ?: 3)
                 JsonArray(listOf(JsonArray(artists.map { it.toJson() }), hits(songs)))

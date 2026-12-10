@@ -73,8 +73,8 @@ def lines(r: RunReport, **kw) -> list[str]:
 
 
 def test_providers_go_by_their_own_names():
-    assert [provider_name(p) for p in ("ug", "lrclib", "lacuerda", "gtptabs", "musescore", "youtube")] == [
-        "Ultimate Guitar", "LRCLIB", "LaCuerda", "gtptabs.com", "MuseScore", "YouTube",
+    assert [provider_name(p) for p in ("ug", "lrclib", "lacuerda", "gtptabs", "youtube")] == [
+        "Ultimate Guitar", "LRCLIB", "LaCuerda", "gtptabs.com", "YouTube",
     ]
     assert provider_name("newsite") == "newsite"  # a provider the report doesn't know yet
 

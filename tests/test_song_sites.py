@@ -34,7 +34,7 @@ def test_a_song_never_asked_has_every_site_grey_and_unasked_in_their_order(conn,
     s = add_song(conn, "Eagles", "Desperado")
     sites = sites_of(conn, cfg, s)
     # The sites on by default; YouTube only where its route runs, which needs auto-chords.
-    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore"]
+    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs"]
     assert {state for state, _ in sites.values()} == {"unasked"}
     assert sites["harptabs"][1] == "harptabs: not asked yet"
 
@@ -83,20 +83,11 @@ def test_lrclib_says_an_instrumental_has_no_words(conn, cfg):
     assert sites_of(conn, cfg, s)["lrclib"] == ("have", "LRCLIB: instrumental, no words")
 
 
-def test_musescore_has_a_possible_match_and_none_once_its_index_is_read(conn, cfg):
-    s = add_song(conn, "Eagles", "Desperado")
-    other = add_song(conn, "Eagles", "Take It Easy")
-    conn.execute("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (1, 'song/desperado-1', 'desperado', 's')")
-    assert sites_of(conn, cfg, s)["musescore"] == ("have", "MuseScore: maybe, by its title")
-    assert sites_of(conn, cfg, other)["musescore"] == ("none", "MuseScore: not there")
-
-
 def test_a_site_turned_off_is_left_out(conn, cfg):
     from dataclasses import replace
 
     s = add_song(conn, "Eagles", "Desperado")
-    off = replace(cfg, providers={**cfg.providers, "gametabs": replace(cfg.provider("gametabs"), enabled=False),
-                                  "musescore": replace(cfg.provider("musescore"), enabled=False)})
+    off = replace(cfg, providers={**cfg.providers, "gametabs": replace(cfg.provider("gametabs"), enabled=False)})
     assert list(sites_of(conn, off, s)) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs"]
 
 

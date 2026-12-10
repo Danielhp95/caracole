@@ -8,21 +8,21 @@ score, in the page's light or dark colours, which scrolls above one bar at the f
 (``#gp-foot``), five tools, an icon over a word each: Play (Pause while it plays: the viewer's own icons in the accent's
 disc), Tempo (its value, "100%", over its word: the slider, 50 to 125 %, alphaTab's ``playbackSpeed``, with the word
 "Tempo" beside it and what it comes to, "96 bpm · 100%": the bpm of the bar the cursor is in, the % alone for a text tab
-that states no tempo), Tracks, View (Tab only or Score and tab: tab only from the start on a screen under 600 px wide,
-where the tab is drawn at 0.8 of its size, three or four bars a line on a phone) and More, which opens Settings
-(``#gp-settings``, the chord sheet's: under 1200 px a sheet at the foot, from 1200 px a panel 400 px wide over the bar's
-right end, opening over the tab, never growing the bar): Text, the tab's size (A−, the size, A+: 75 to 200 % of the size
-the page draws it at) and the theme (Auto, Light, Dark), and File, the file itself (a download or a text tab's "Text")
-and Back to the start. The choices are kept in the page's address (``#size=125``, none at 100; ``#theme=light`` or
-``dark``, none for Auto), the sandbox having no storage; the theme is set before the body is drawn by the head's one
-script (``THEME_HEAD``), and the Sheet icon carries it back to the sheet. The score's tracks (guitar.js: the one it
-opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a chip each, a button that
-shows the track, pressed while it is shown, with a speaker on it that mutes it, and its instrument ("6 strings"); from
-1200 px wide (the viewer's wide break) the bar is one row holding the chips (scrolling sideways in their own box) and
-the slider itself, and below it Tracks opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show
-it, several at once, its name and kind, and its speaker to mute it at once; the score is drawn once, when the sheet
-closes by Done, a tap outside, Escape or Back). Play scrolls nothing: playing, the page moves only to bring the bar
-played back above the foot (guitar.js ``follow``). Every target is 44 px each way at the least.
+whose tempo neither it nor its song's sheet states), Tracks, View (Tab only or Score and tab: tab only from the start on
+a screen under 600 px wide, where the tab is drawn at 0.8 of its size, three or four bars a line on a phone) and More,
+which opens Settings (``#gp-settings``, the chord sheet's: under 1200 px a sheet at the foot, from 1200 px a panel 400
+px wide over the bar's right end, opening over the tab, never growing the bar): Text, the tab's size (A−, the size, A+:
+75 to 200 % of the size the page draws it at) and the theme (Auto, Light, Dark), and File, the file itself (a download
+or a text tab's "Text") and Back to the start. The choices are kept in the page's address (``#size=125``, none at 100;
+``#theme=light`` or ``dark``, none for Auto), the sandbox having no storage; the theme is set before the body is drawn
+by the head's one script (``THEME_HEAD``), and the Sheet icon carries it back to the sheet. The score's tracks
+(guitar.js: the one it opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a
+chip each, a button that shows the track, pressed while it is shown, with a speaker on it that mutes it, and its
+instrument ("6 strings"); from 1200 px wide (the viewer's wide break) the bar is one row holding the chips (scrolling
+sideways in their own box) and the slider itself, and below it Tracks opens a sheet of every track (a modal ``<dialog>``
+at the bottom: a tick to show it, several at once, its name and kind, and its speaker to mute it at once; the score is
+drawn once, when the sheet closes by Done, a tap outside, Escape or Back). Play scrolls nothing: playing, the page moves
+only to bring the bar played back above the foot (guitar.js ``follow``). Every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing runs),
 its stylesheet (base.css, then guitar.css) and its scripts (``THEME_HEAD`` in its head, then textab.js and guitar.js),
@@ -36,8 +36,9 @@ caracole serve for anything but the bundle, which caracole serve answers to any 
 
 A text tab caracole keeps (``tab.txt``, ``gametab-N.txt``: ``build_page(kind="text")``) has the same page and
 scripts: its bytes are marked ``data-kind="text"``, and guitar.js reads them with textab.js into alphaTex, which
-alphaTab draws and plays, the tab as written beneath (guitar.js). Settings' File is "Text", the file itself, which
-opens in the browser (a ``.txt`` is served inline), and its words where JavaScript is off say so.
+alphaTab draws and plays, the tab as written beneath (guitar.js), at the song's tempo when a sheet of it states one
+and the tab none (``data-tempo``). Settings' File is "Text", the file itself, which opens in the browser (a ``.txt``
+is served inline), and its words where JavaScript is off say so.
 """
 
 from __future__ import annotations
@@ -94,13 +95,16 @@ def policy(at: AlphaTab) -> str:
 
 
 def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, data: bytes, at: AlphaTab,
-               sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp") -> str:
+               sheet: str | None = None, library_name: LibraryName | None = None, kind: str = "gp",
+               tempo: int | None = None) -> str:
     """The page for the Guitar Pro file at ``path`` (its library path, ``label`` naming it: "Guitar Pro 1"), of the
     song ``song_id`` (``title`` by ``artist``), its bytes ``data``; ``sheet``, the library path of the song's sheet
     viewer, when it has one; ``library_name``, the library the server shows (library_name.py), in its tab's title
     and icon alone.
     ``kind`` "text": a text tab's page (``data-kind="text"`` on the bytes, which guitar.js converts with textab.js;
-    More's link "Text", which opens the text, and its own words where JavaScript is off)."""
+    Settings' File "Text", which opens the text, and its own words where JavaScript is off). ``tempo``, the song's tempo
+    its sheets state (guitar_routes.py ``song_tempo``), as ``data-tempo="N"`` on the bytes, which guitar.js hands
+    textab.js for a tab that states none; the page is the same without it."""
     text = kind == "text"
     href = "/" + quote(path)
     # The head's one action, the sheet viewer as an icon, where the song has one (More is in the bar).
@@ -139,7 +143,8 @@ def build_page(*, title: str, artist: str, song_id: int, path: str, label: str, 
         f'<noscript><p class="gp-status">{noscript}</p></noscript>\n',
         _FOOT_HEAD, file_link, _FOOT_TAIL,
         "</div>\n",
-        f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}>'
+        f'<script type="application/octet-stream" id="gp"{' data-kind="text"' if text else ""}'
+        f'{f' data-tempo="{tempo}"' if tempo is not None else ""}>'
         f'{base64.b64encode(data).decode("ascii")}</script>\n',
         f'<script src="{escape(at.href)}" integrity="{escape(at.integrity)}" crossorigin="anonymous"></script>\n',
         f"<script>{textab()}</script>\n<script>{script()}</script>\n</body>\n</html>\n",

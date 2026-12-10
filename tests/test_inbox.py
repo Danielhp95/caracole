@@ -355,7 +355,7 @@ def test_extensions():
     assert {".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".ptb"} == set(GP_EXTENSIONS)
 
 
-# --- scores: MuseScore downloads --------------------------------------------------------------
+# --- scores: the files you download yourself ------------------------------------------------------
 
 
 def score_kept(conn, song):
@@ -366,7 +366,7 @@ def score_kept(conn, song):
 
 
 def test_a_score_named_as_the_song_is_filed_as_its_score(conn, cfg):
-    # Any song, with or without picks: MuseScore's pages are listed for every song.
+    # Any song, with or without picks.
     s = add_song(conn, "Oasis", "Wonderwall")
     src = drop(cfg, "Oasis - Wonderwall.mscz", b"PK-MSCZ")
     stats = file_inbox(conn, cfg.library_dir)
@@ -375,7 +375,7 @@ def test_a_score_named_as_the_song_is_filed_as_its_score(conn, cfg):
     assert score_kept(conn, s) == [("score-1.mscz", "inbox", "score")]
 
 
-def test_every_format_musescore_downloads_is_a_score(conn, cfg):
+def test_every_score_format_is_a_score(conn, cfg):
     s = add_song(conn, "Oasis", "Wonderwall")
     for ext in SCORE_EXTENSIONS:
         drop(cfg, f"Oasis - Wonderwall{ext}", f"data{ext}".encode())
@@ -384,7 +384,7 @@ def test_every_format_musescore_downloads_is_a_score(conn, cfg):
 
 
 def test_a_score_pdf_never_takes_the_place_of_the_sheet_pdf(conn, cfg):
-    # caracole renders sheet.pdf itself: a PDF from MuseScore is a score beside it.
+    # caracole renders sheet.pdf itself: a PDF you file as a score is a score beside it.
     s = add_song(conn, "Oasis", "Wonderwall")
     folder = song_dir(cfg.library_dir, s)
     folder.mkdir(parents=True)

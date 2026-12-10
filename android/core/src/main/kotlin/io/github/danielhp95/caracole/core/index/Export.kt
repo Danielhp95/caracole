@@ -26,7 +26,7 @@ data class Exported(val path: File, val sites: List<String>, val rows: Map<Strin
  * tabs, gametabs.net's game pages and theirs), each table's in the database's rowid order; and its kv only the
  * records of how those rows are keyed, which a merge compares, by key: never a sitemap's or a listing page's record,
  * nor how far an index has got, whose rows such a file never holds. A site whose index has no page a lookup reads
- * (gtptabs.com's, MuseScore's) is a [TransferError], as an unknown site is; no page at all, an export of no site.
+ * (gtptabs.com's) is a [TransferError], as an unknown site is; no page at all, an export of no site.
  *
  * The file is made under a name of its own beside [export]'s `to` (`<name>.<12 hex>.part`), attached to the writer
  * as `exported` and filled in one savepoint, so that every table is of one snapshot; then renamed. A file there

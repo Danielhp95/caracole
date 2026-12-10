@@ -20,9 +20,10 @@ the bundle they make. A record a line:
 - ``{"fn": "caracole.web.guitar_page.style" | ".script" | ".textab", "out": {"sha256_source", "length"}}`` and
   ``{"fn": "caracole.web.guitar_page.policy", "out": text}`` (the stand-ins' bundle);
 - ``{"fn": "caracole.web.guitar_page.build_page", "kw": {title, artist, song_id, path, label, data, sheet,
-  library_name, kind}, "out": {"sha256", "length"}}``: the page of the stand-ins' bundle, ``data`` a fixture
+  library_name, kind, tempo}, "out": {"sha256", "length"}}``: the page of the stand-ins' bundle, ``data`` a fixture
   reference or ``{"base64": …}``, ``library_name`` ``[name, badge]`` or null, ``kind`` "gp" or "text" (a text tab's
-  page); one Guitar Pro page and one text tab's ``"page"`` whole too;
+  page), ``tempo`` the song's tempo or null; one Guitar Pro page and two text tabs' ``"page"`` whole too (one with a
+  tempo);
 - ``{"fn": "library", "records": [...], "outside": [...], "make": [...], "library_name": [name, badge]}``: the library
   every record after it reads (``helpers.corpus.dump_fixture``, its database and files), then what the replay makes
   after loading it: ``outside``, files out of the library (``{"path", "base64"}``), and ``make``, ``{"zeros": path,
@@ -183,20 +184,26 @@ def page_records(at: alphatab.AlphaTab) -> list[dict[str, Any]]:
          "Game music tab 2", tab, "caracole tests/<b>Game</b>/sheet.html", None, "text"),
         ("Empty", "", 5, "a/b/gametab-1.txt", "Game music tab 1", {"base64": ""}, None, LibraryName("", "Phone"),
          "text"),
+        # The song's tempo its sheets state, on a text tab's bytes (and, as build_page allows, a Guitar Pro file's).
+        ("Synthetic Étude", "caracole tests", 1, "caracole tests/Synthetic Étude/tab.txt", "Guitar tab", tab, None,
+         NAME, "text", 96),
+        ("Tu calorro", "Estopa", 2, "Estopa/Tu calorro/guitar-1.gp5", "Guitar Pro 1", small, None, None, "gp", 300),
     ]
     for n, (title, artist, song_id, path, label, data, sheet, name, *rest) in enumerate(cases):
         kind = rest[0] if rest else "gp"
+        tempo = rest[1] if len(rest) > 1 else None
         raw = SYNTHETIC_BYTES if "fixture" in data else base64.b64decode(data["base64"])
         page = guitar_page.build_page(title=title, artist=artist, song_id=song_id, path=path, label=label, data=raw,
-                                      at=at, sheet=sheet, library_name=name, kind=kind)
+                                      at=at, sheet=sheet, library_name=name, kind=kind, tempo=tempo)
         encoded = page.encode("utf-8")
         record: dict[str, Any] = {
             "fn": "caracole.web.guitar_page.build_page",
             "kw": {"title": title, "artist": artist, "song_id": song_id, "path": path, "label": label, "data": data,
-                   "sheet": sheet, "library_name": None if name is None else [name.name, name.badge], "kind": kind},
+                   "sheet": sheet, "library_name": None if name is None else [name.name, name.badge], "kind": kind,
+                   "tempo": tempo},
             "out": {"sha256": sha(encoded), "length": len(encoded)},
         }
-        if n in (2, 6):
+        if n in (2, 6, 9):
             record["page"] = page
         out.append(record)
     return out
@@ -299,6 +306,23 @@ def build_library(cfg, conn) -> dict[str, Any]:
     paths["text gone"] = keep(text_gone, "tab.txt", TAB_BYTES + b"gone\n", "43", kind="tabs")
     text_linked = add_song(conn, "caracole tests", "A Link In A Tab's Place")
     paths["a link in a tab's place"] = keep(text_linked, "tab.txt", TAB_BYTES + b"link\n", "44", kind="tabs")
+    # The song's tempo, from its sheets: the human one's first, else the auto one's head; a Guitar Pro file none.
+    timed = add_song(conn, "caracole tests", "Timed")
+    paths["a tab whose auto sheet states a tempo"] = keep(timed, "tab.txt", TAB_BYTES + b"timed\n", "45", kind="tabs")
+    paths["a guitar pro file beside a sheet with a tempo"] = keep(timed, "guitar-1.gp", SYNTHETIC_BYTES + b"\x19", "29")
+    folder = song_dir(cfg.library_dir, timed)
+    (folder / "sheet.txt").write_text("{title: Timed}\n[G]no tempo here\nTempo: 999\n", encoding="utf-8")
+    (folder / "sheet (auto).txt").write_text("{title: Timed}\n{comment: auto}\nTempo: 96 bpm\n[C]la\n",
+                                             encoding="utf-8")
+    human = add_song(conn, "caracole tests", "Human Tempo")
+    paths["a tab whose sheet states a tempo"] = keep(human, "gametab-1.txt", TAB_BYTES + b"human\n", "46",
+                                                     kind="gametab")
+    folder = song_dir(cfg.library_dir, human)
+    (folder / "sheet.txt").write_text("{title: Human Tempo}\n  tempo = 120  \n[G]la\n", encoding="utf-8")
+    (folder / "sheet (auto).txt").write_text("{comment: auto}\nTempo: 90 bpm\n", encoding="utf-8")
+    unread = add_song(conn, "caracole tests", "Unreadable Sheet")
+    paths["a tab whose sheet isn't utf-8"] = keep(unread, "tab.txt", TAB_BYTES + b"unread\n", "47", kind="tabs")
+    (song_dir(cfg.library_dir, unread) / "sheet.txt").write_bytes(b"Tempo: 120\n\xff\n")
 
     # The times SQLite's clock and the songs' writers stamped, fixed: the vector is the same on every run.
     conn.execute("UPDATE files SET created_at = ?", (STAMP,))
@@ -541,8 +565,32 @@ def test_the_cases_meet_what_they_name(made):
     real = next(r for r in made if r.get("case") == "nix/alphatab.nix")
     assert set(real["files"]) == set(alphatab.FILES) and real["licenses"]
     whole = [r for r in made if "page" in r]
-    assert len(whole) == 2 and all(hashlib.sha256(w["page"].encode()).hexdigest() == w["out"]["sha256"] for w in whole)
-    assert [w["kw"]["kind"] for w in whole] == ["gp", "text"] and 'data-kind="text"' in whole[1]["page"]
+    assert len(whole) == 3 and all(hashlib.sha256(w["page"].encode()).hexdigest() == w["out"]["sha256"] for w in whole)
+    assert [w["kw"]["kind"] for w in whole] == ["gp", "text", "text"] and 'data-kind="text"' in whole[1]["page"]
+    assert 'id="gp" data-kind="text" data-tempo="96">' in whole[2]["page"]
+    assert 'id="gp" data-kind="text">' in whole[1]["page"]
+
+
+def test_the_songs_with_sheets_get_the_tempo_they_name(tmp_path):
+    """The library's tempo cases mean what they name: the auto sheet's where the human one states none in range, the
+    human one's first, none from a sheet that isn't UTF-8; and a Guitar Pro file's page carries none."""
+    from caracole.web.app import Request
+
+    with _library(tmp_path / "library") as (cfg, conn):
+        paths = build_library(cfg, conn)["paths"]
+        app = _app(cfg, with_alphatab=standins(tmp_path / "standins"))
+
+        def tag(key: str) -> str:
+            response = app.handle(Request("GET", guitar_target(paths[key]),
+                                          {"host": "localhost", "sec-fetch-site": "same-origin"}))
+            assert response.status == 200, key
+            html = response.body.decode("utf-8")
+            return html[html.index('id="gp"'):].split(">", 1)[0]
+
+        assert tag("a tab whose auto sheet states a tempo") == 'id="gp" data-kind="text" data-tempo="96"'
+        assert tag("a tab whose sheet states a tempo") == 'id="gp" data-kind="text" data-tempo="120"'
+        assert tag("a tab whose sheet isn't utf-8") == 'id="gp" data-kind="text"'
+        assert tag("a guitar pro file beside a sheet with a tempo") == 'id="gp"'
 
 
 def test_the_vectors_are_the_same_on_another_run(made, tmp_path_factory):

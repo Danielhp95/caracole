@@ -184,9 +184,10 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
        cp android/app/build/outputs/apk/release/app-release.apk docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk
        cd docs/fdroid && nix develop ../../android -c nix shell nixpkgs#fdroidserver -c fdroid update
 
-   Before `fdroid update`, the release's "What's new": a suggested text shown to the owner, and only what they
-   approve written as `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500
-   characters at most; the root AGENTS.md, "How work is done here"). F-Droid shows it with the update. The newer
+   Before `fdroid update`, the release's "What's new", written as
+   `docs/fdroid/metadata/io.github.danielhp95.caracole/en-US/changelogs/<versionCode>.txt` (500 characters at most;
+   the root AGENTS.md, "How work is done here": the owner no longer reads it first, and is told the text in the
+   release's report). F-Droid shows it with the update. The newer
    index (index-v2, which current F-Droid apps read) names a version's "What's new" only for the last build listed in
    `docs/fdroid/metadata/io.github.danielhp95.caracole.yml`: replace its `Builds:` entry with this release's
    `versionName`, `versionCode` and the commit it was built from, then check after `fdroid update` that
@@ -281,8 +282,8 @@ What works with no network:
 - Kept versions' pages and songbook pages.
 
 A PDF, a ChordPro file or a Guitar Pro file opens in another app on the phone. Android asks which app when more
-than one can open it, and the app says so when none can. Links to Ultimate Guitar, MuseScore and other sites
-open in the browser, and so does a link to caracole serve.
+than one can open it, and the app says so when none can. Links to Ultimate Guitar and other sites open in
+the browser, and so does a link to caracole serve.
 
 What needs a network: looking songs up, which asks the sites from the phone itself ([Lookups on the
 phone](#lookups-on-the-phone)) or a sheet's other version from Ultimate Guitar, and a sync with the computer. Making
@@ -343,7 +344,7 @@ waits for a sync that runs, and a sync waits for it; a file made by another cara
 merge's words ("the file was exported at schema version 14…": export it again with the computer's caracole).
 
 Then the library page's search works with the computer off: your songs, and the songs of Ultimate Guitar,
-LaCuerda, gtptabs.com, MuseScore, harptabs.com and gametabs.net as the indexes list them, "Did you mean", and an
+LaCuerda, gtptabs.com, harptabs.com and gametabs.net as the indexes list them, "Did you mean", and an
 artist's songs. LaCuerda's own search goes from the phone itself, as on the computer ([Lookups on the
 phone](#lookups-on-the-phone)), and so does YouTube's first video for a search with no sheet on the sites, on an arm64
 phone and an unmetered network (above). A link to an Ultimate Guitar tab or artist
@@ -640,7 +641,7 @@ can't turn off, is in both), each in a process of its own, as a start is:
 | The WAL the import left | 72.7 MiB | 0 | the import's checkpoint (without it, the journal size limit: 16 MiB) |
 | The import: merge, then checkpoint | 5.5 s | 5.5 s, the checkpoint 3 ms | nothing (the optimize is under 0.1 s of it) |
 | A start: the database opened, and the WAL it finds | 3 ms, 72.7 MiB | 3 ms, none | the import's checkpoint (killed before it: the one at open) |
-| The first search's steps in a new process, cold | 133 ms | 116 ms | nothing: the same steps (your songs 32 to 42 ms, MuseScore 44 ms, the close spellings 25 to 29 ms), which the warm-up now pays as the app starts |
+| The first search's steps in a new process, cold | 133 ms | 116 ms | nothing: the same steps (your songs 32 to 42 ms, MuseScore 44 ms (a site dropped since), the close spellings 25 to 29 ms), which the warm-up now pays as the app starts |
 | The first /api/search after a start, and a warm one | 21 ms, 14 ms | 20 ms after a 22 ms warm-up, 12 ms | nothing beyond the emulator's noise |
 | The first search after an import while the app runs, and a warm one | 18 ms, 10 ms | 12 ms, 8 ms | a few ms, near the noise: the optimize's one segment each |
 

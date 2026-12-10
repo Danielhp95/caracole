@@ -568,7 +568,7 @@ def test_links_to_kept_files_are_relative_percent_encoded_and_in_order(conn, cfg
 
 
 def test_scores_are_linked_after_the_guitar_pro_files_and_a_score_pdf_is_never_the_primary(conn, cfg):
-    # caracole renders sheet.pdf; a PDF from MuseScore is a score, so the sheet text stays first.
+    # caracole renders sheet.pdf; a PDF you filed as a score is a score, so the sheet text stays first.
     s = add_song(conn, "Oasis", "Wonderwall")
     put(cfg, s, "sheet.txt", "score-2.pdf", "score-1.mscz", "guitar-1.gp5", "score-1.pdf", "score-1.mid", "tab.txt")
     files = songs_of(page(conn, cfg))[s.display]["files"]
@@ -587,27 +587,6 @@ def test_a_guitar_pro_or_score_file_downloads_under_its_songs_name(conn, cfg):
                      "guitar-2.ptb": "Joaquín Sabina - 19 Días y 500 Noches (2).ptb",
                      "score-1.mscz": "Joaquín Sabina - 19 Días y 500 Noches.mscz", "score-1.pdf": None,
                      "lyrics.txt": None}
-
-
-def test_a_songs_musescore_pages_are_linked_as_possible_matches(conn, cfg):
-    import dataclasses
-
-    from caracole.config import ProviderPolicy
-    from caracole.musescore import parse_song_url
-
-    for path in ("song/wonderwall-680101", "song/creep-680102"):
-        conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')", parse_song_url(f"https://musescore.com/{path}"))
-    oasis = add_song(conn, "Oasis", "Wonderwall")
-    ignored = add_song(conn, "Radiohead", "Creep")
-    html = page(conn, cfg, Overrides(ignore=frozenset({ignored.key})))
-    cards = songs_of(html)
-    assert cards[oasis.display]["museScore"] == [
-        {"label": "wonderwall-680101 (maybe)", "href": "https://musescore.com/song/wonderwall-680101",
-         "source": "musescore"}]
-    assert cards[ignored.display]["museScore"] == []
-    assert '"Scores on MuseScore"' in html  # the card's heading for them
-    off = dataclasses.replace(cfg, providers={**cfg.providers, "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    assert songs_of(page(conn, off))[oasis.display]["museScore"] == []
 
 
 def test_a_guitar_pro_file_from_gtptabs_says_where_it_came_from(conn, cfg):
@@ -3421,7 +3400,7 @@ def test_a_card_marks_which_sites_have_the_song_had_nothing_or_were_not_asked(co
     assert potato["badges"] == [] and potato["marks"] == [], potato
     assert [p["said"] for p in potato["plays"]] == ["Open the harmonica tab of Digging my potato, from harptabs"]
     sites = {source: (state, tip) for source, state, tip, _ in potato["sites"]}
-    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore"], sites
+    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs"], sites
     assert sites["harptabs"] == ("have", "harptabs: has it")
     assert sites["ug"] == ("none", "UG: not there · looked 16 Oct")
     assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13 Oct")
@@ -3659,7 +3638,7 @@ def test_every_mark_of_a_site_shows_whole_at_every_width(conn, cfg, tmp_path, si
     assert wide <= width, drawn["page"]
     lines = {line["title"]: line for line in drawn["lines"]}
     assert {title: len(line["marks"]) for title, line in lines.items()} == {
-        "Hotel California": 8, "Desperado": 8, "Digging my potato": 8, "Take It Easy": 5}, lines
+        "Hotel California": 7, "Desperado": 7, "Digging my potato": 7, "Take It Easy": 5}, lines
     for title, line in lines.items():
         cell = line["cell"]
         assert line["line"][0] - 0.5 <= cell[0] and cell[1] <= line["line"][1] + 0.5, (title, cell, line["line"])
@@ -4284,11 +4263,7 @@ LINE_CLICKS = "(() => {" + cards.KIT + """
 def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path):
     from helpers.targets import noted
 
-    from caracole.musescore import parse_song_url
-
     controls, s = served_states(conn, cfg)
-    conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')",
-                 parse_song_url("https://musescore.com/song/yesterday-680101"))
     put(cfg, s["soda"], "lyrics.txt")
     overrides = Overrides(transpose={s["soda"].key: -2})
     html = build_library_page(conn, cfg, overrides, NOW, controls=controls)
@@ -4318,7 +4293,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     menu = cards.card_of(dom, "Yesterday")
     assert 'data-source="ug" data-state="none"' in menu
     assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in the catalogue</a>', menu)
-    assert "Scores on MuseScore" in menu and "Find the chords" in menu and "yesterday-680101 (maybe)" in menu
+    assert "Find the chords" in menu
     # Found: a button for its sheet and its key on the line, no other action and no badge; its files, its key in
     # words, its transposition, Add to a songbook and Remove under its chevron.
     soda = line_with_card(dom, "De Música Ligera")

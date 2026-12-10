@@ -44,7 +44,8 @@ holds the file and Back to the start alone.
 - The bpm is the tempo of the bar the cursor is in, times the slider's %, rounded to a whole number: it follows
   a file that changes tempo, as it plays and when the cursor is moved. Before anything is played, the file's
   first tempo.
-- Where the tab states no tempo (a text tab, whose tempo is the converter's own): the % alone, no bpm.
+- Where the tab states no tempo (a text tab, whose tempo is the converter's own): the % alone, no bpm. A text tab
+  played at its song's tempo (a sheet of the song states one, `data-tempo`) says that bpm: it is the tempo played.
 - The slider (50 to 125 %, by 5) and the Tempo tool's "100%" over its word are as today. The slider's name for
   a screen reader stays "Tempo"; its value is said as "96 bpm, 100%".
 

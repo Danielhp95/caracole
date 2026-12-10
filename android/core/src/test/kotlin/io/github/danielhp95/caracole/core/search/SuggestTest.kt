@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * whole (SearchReplay.vector).
  *
  * A record with `kw.sites` "api" hands `suggestions` the other sites' answers /api/search hands it: LaCuerda's,
- * gtptabs.com's, MuseScore's and harptabs.com's searches of the query (tests/test_conformance_search.py `_sites`),
+ * gtptabs.com's and harptabs.com's searches of the query (tests/test_conformance_search.py `_sites`),
  * read where the corpus recorded them for that fixture and query (vectors/search/lacuerda.jsonl and sites.jsonl, the
  * same calls), else asked of SiteSearch and LaCuerda. The records are SearchReplay's, which the device runs too.
  */
@@ -59,7 +59,7 @@ class SuggestTest {
             database.read { db ->
                 assertEquals(emptyList(), Suggest.suggestions(db, "lynyrd skynyrd", IndexFound(listOf(named), emptyList(), "artist")))
                 assertEquals(emptyList(), Suggest.suggestions(db, "lynrd", IndexFound(),
-                                                              listOf(SiteHit("musescore", "Lynrd", "https://musescore.com/x", 100.0))))
+                                                              listOf(SiteHit("gtptabs", "Lynrd", "https://gtptabs.com/x", 100.0))))
             }
         }
     }

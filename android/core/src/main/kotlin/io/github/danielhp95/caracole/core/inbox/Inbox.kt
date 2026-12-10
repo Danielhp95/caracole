@@ -66,7 +66,7 @@ object Inbox {
         }
     }
 
-    /** inbox.SCORE_EXTENSIONS: what MuseScore downloads, its own format, MusicXML (compressed or not), PDF and MIDI. */
+    /** inbox.SCORE_EXTENSIONS: a score from anywhere: MuseScore's format, MusicXML (compressed or not), PDF and MIDI. */
     val SCORE_EXTENSIONS: Set<String> = setOf(".mscz", ".mxl", ".musicxml", ".pdf", ".mid", ".midi")
 
     /** inbox.SCORE_KIND: a kept score's version's kind. */

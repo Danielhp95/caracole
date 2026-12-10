@@ -138,10 +138,7 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
             "totals" to obj(
                 "sites" to JsonPrimitive(STATIC.sites.size),
                 "indexed" to JsonPrimitive(lines.sumOf { (it["indexed"] as? JsonObject)?.long("songs") ?: 0L }),
-                // MuseScore's are links to open yourself: caracole keeps nothing of theirs
-                "kept" to JsonPrimitive(lines.filter { it.string("key") != "musescore" }.sumOf {
-                    it.getValue("kept").jsonObject.long("count")
-                })),
+                "kept" to JsonPrimitive(lines.sumOf { it.getValue("kept").jsonObject.long("count") })),
             "songs" to JsonPrimitive(cards.size),
             "list" to JsonArray(lines),
         )
@@ -180,9 +177,6 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
 
         counts(db, "gtptabs", kept).let { (s, t) -> songs = s; tabs = t }
         figures["gtptabs"] = Indexed(songs, "songs", "${grouped(tabs)} tabs, from its sitemaps") to null
-
-        counts(db, "musescore", kept).let { (s, t) -> songs = s; tabs = t }
-        figures["musescore"] = Indexed(songs, "songs", "titles of ${grouped(tabs)} scores, from its sitemaps") to null
 
         counts(db, "harptabs", kept).let { (s, t) -> songs = s; tabs = t }
         val (artists, artistsRead) = db.one(
@@ -245,8 +239,6 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
                        one(db, "SELECT COUNT(*) FROM ug_index"))
         "gtptabs" -> listOf(one(db, "SELECT COUNT(*) FROM (SELECT DISTINCT artist_key, title_key FROM gtptabs_index)"),
                             one(db, "SELECT COUNT(*) FROM gtptabs_index"))
-        "musescore" -> listOf(one(db, "SELECT COUNT(DISTINCT title_key) FROM musescore_index"),
-                              one(db, "SELECT COUNT(*) FROM musescore_index"))
         "harptabs" -> db.one("SELECT COUNT(DISTINCT key), COUNT(*) FROM harptabs_index WHERE kind = ?", "tab") {
             listOf(it.long(0)!!, it.long(1)!!)
         }!!
@@ -279,7 +271,7 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
      * `complete_at`); a site read otherwise is. */
     private fun whole(db: Db, key: String): Boolean = when (key) {
         "ug" -> Matcher.indexState(db) == "complete"
-        "gtptabs", "musescore", "harptabs", "gametabs", "ireal" -> time(db.kvGet("$key:index:complete_at")) != null
+        "gtptabs", "harptabs", "gametabs", "ireal" -> time(db.kvGet("$key:index:complete_at")) != null
         else -> true
     }
 
@@ -346,11 +338,6 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
             val synced = mine.count { "lyrics.lrc" in it }.toLong()
             return keptOf(mine.size.toLong(), "lyrics", mine.size.toLong(),
                           if (mine.isNotEmpty()) "${grouped(synced)} of them timed" else null)
-        }
-        if (key == "musescore") {
-            val links = cards.map { ((it["museScore"] as? JsonArray).orEmpty()).size.toLong() }
-            val sum = links.sum()
-            return keptOf(sum, unit(sum, "links"), links.count { it != 0L }.toLong(), null)
         }
         val (pattern, units) = STATIC.files.getValue(key)
         val each = cards.map { card ->

@@ -841,40 +841,6 @@
     "type": "TEXT"
    }
   ],
-  "musescore_index": [
-   {
-    "cid": 0,
-    "dflt_value": null,
-    "name": "page_id",
-    "notnull": 0,
-    "pk": 1,
-    "type": "INTEGER"
-   },
-   {
-    "cid": 1,
-    "dflt_value": null,
-    "name": "path",
-    "notnull": 1,
-    "pk": 0,
-    "type": "TEXT"
-   },
-   {
-    "cid": 2,
-    "dflt_value": null,
-    "name": "title_key",
-    "notnull": 1,
-    "pk": 0,
-    "type": "TEXT"
-   },
-   {
-    "cid": 3,
-    "dflt_value": null,
-    "name": "sitemap",
-    "notnull": 1,
-    "pk": 0,
-    "type": "TEXT"
-   }
-  ],
   "removed": [
    {
     "cid": 0,

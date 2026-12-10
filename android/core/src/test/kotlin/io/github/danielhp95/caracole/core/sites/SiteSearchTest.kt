@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 /**
- * search.py's other sites against vectors/search/sites.jsonl: `search_gtptabs`, `gtptabs_songs`, `search_musescore`,
+ * search.py's other sites against vectors/search/sites.jsonl: `search_gtptabs`, `gtptabs_songs`,
  * `search_harptabs`, `harptabs_artist`, `harptabs_songs` and `search_gametabs`, each record Python's answer to the
  * same call over the same fixture (tests/test_conformance_search.py), compared whole. The records are
  * SearchReplay.sites', which the device runs too: one replay of the vector, each fixture loaded once, a miss naming its
@@ -19,8 +19,7 @@ class SiteSearchTest {
         assertEquals(SearchReplay.SITES_FNS, Corpus.records(VECTOR).map { it.fn }.toSet(), "a record of each")
     }
 
-    /** gtptabs.com's song pages scored as the index's songs, and counted under the names' forms; MuseScore's titles,
-     * the query or the query less a known artist; harptabs.com's artists then songs, an artist their page's row, their
+    /** gtptabs.com's song pages scored as the index's songs, and counted under the names' forms; harptabs.com's artists then songs, an artist their page's row, their
      * songs the page's most viewed first; gametabs.net's tracks, songs of their games. */
     @Test fun everySiteAnswersAsSearchPyDoes() = Misses(VECTOR).also { SearchReplay.sites(it) }.assertNone()
 

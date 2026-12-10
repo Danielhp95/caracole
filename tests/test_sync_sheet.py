@@ -1158,7 +1158,7 @@ def test_each_index_says_what_its_merge_really_added_and_the_headline_counts_new
          "checked": 1203, "read": "2026-11-01T03:00:00Z"},
         {"site": "ug", "title": "Ultimate Guitar", "direction": "given", "before": 1515000, "after": 1515000,
          "new": 0, "checked": None, "read": "2026-11-03T09:00:00Z"},
-        {"site": "musescore", "title": "MuseScore", "direction": "given", "before": 300, "after": 340, "new": 40,
+        {"site": "harptabs", "title": "harptabs.com", "direction": "given", "before": 300, "after": 340, "new": 40,
          "checked": None, "read": "2026-11-03T09:00:00Z"}])
     fake = indexes_done(report)
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
@@ -1172,7 +1172,7 @@ def test_each_index_says_what_its_merge_really_added_and_the_headline_counts_new
             ["LaCuerda · ", "up to date", f"taken from Studio · read by Studio on 2 Nov{Y}"],
             ["gtptabs.com · ", "1,203 tabs, all new here", f"taken from Studio · read by Studio on 1 Nov{Y}"],
             ["Ultimate Guitar · ", "up to date", "given to Studio"],
-            ["MuseScore · ", "+40 new tabs", "given to Studio · 340 in all on Studio"]]
+            ["harptabs.com · ", "+40 new tabs", "given to Studio · 340 in all on Studio"]]
         ug = [r for r in indexes["rows"] if r[0] == "Ultimate Guitar · "]
         assert len(ug) == 2 and ug[0] != ug[1]
 

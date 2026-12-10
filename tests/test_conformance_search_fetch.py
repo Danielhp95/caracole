@@ -113,7 +113,6 @@ NOT_ROWS: dict[str, str] = {
     "removed": "a song you removed: Add again posts wanted.txt's line, no site's row",
     "kv": "the gates' and the indexes' states (LaCuerda's search, the directory's pass, how far an index is read)",
     "events": "the hour's requests, for LaCuerda's search's gate",
-    "musescore_index": "MuseScore's pages, titles alone: a page to open, never a Fetch (rows.js titleLine)",
     "harptabs_index": "harptabs.com's sitemap: a tab no read page names is a title alone, never a Fetch; its artists "
                       "a group whose page is offered to read (POST /harptabs/artist)",
     "harptabs_artists": "harptabs.com's artists: a group's name and the offer to read their page, no line",

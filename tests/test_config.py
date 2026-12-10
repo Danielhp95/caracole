@@ -187,24 +187,22 @@ def test_gtptabs_can_be_turned_off_and_keeps_its_other_settings(tmp_path):
     assert policy == ProviderPolicy(budget=20, delay=(12.0, 18.0), enabled=False)
 
 
-def test_musescore_is_on_by_default_with_a_small_budget(tmp_path):
-    # Its index is about 19 sitemaps: read over two nights, then refreshed monthly.
-    cfg = load_config(None, env={"HOME": str(tmp_path)})
-    assert cfg.provider("musescore") == ProviderPolicy(budget=10, delay=(2.5, 5.0), enabled=True)
-
-
-def test_musescore_can_be_turned_off(tmp_path):
-    p = write(tmp_path, "[providers.musescore]\nenabled = false\n")
-    assert load_config(p, env={"HOME": str(tmp_path)}).provider("musescore") == ProviderPolicy(
-        budget=10, delay=(2.5, 5.0), enabled=False)
-
-
-def test_only_gtptabs_and_musescore_can_be_turned_off(tmp_path):
+def test_ug_lrclib_and_lacuerda_cannot_be_turned_off(tmp_path):
     # UG, LRCLIB and LaCuerda are what caracole is built on: no switch, so a typo can't pass for one.
     for name in ("ug", "lrclib", "lacuerda"):
         p = write(tmp_path, f"[providers.{name}]\nenabled = false\n")
         with pytest.raises(ConfigError, match=rf"unknown key\(s\) in \[providers\.{name}\]: enabled"):
             load_config(p, env={"HOME": str(tmp_path)})
+
+
+def test_musescore_is_no_provider_any_more(tmp_path):
+    # The owner dropped MuseScore on 2026-12-10: a table for it is a typo's, refused as any unknown provider.
+    from caracole.config import DEFAULT_PROVIDERS, SWITCHABLE
+
+    assert "musescore" not in DEFAULT_PROVIDERS and "musescore" not in SWITCHABLE
+    p = write(tmp_path, "[providers.musescore]\nenabled = false\n")
+    with pytest.raises(ConfigError, match=r"unknown provider \[providers\.musescore\]"):
+        load_config(p, env={"HOME": str(tmp_path)})
 
 
 def test_azlyrics_is_a_switchable_provider_with_no_pause_and_no_budget(tmp_path):
@@ -473,7 +471,7 @@ def test_every_provider_has_an_interactive_pace_by_default(tmp_path):
     cfg = load_config(None, env={"HOME": str(tmp_path)})
     # A song gets 10 requests of a site: Ultimate Guitar's since the owner's choice of 2026-12-05 ("Increase the
     # limit for lookup to 10, and the nightly to 100"), every site's since 2026-12-06 ("10 for all sites"); 6 before.
-    for name in ("ug", "lrclib", "lacuerda", "gtptabs", "musescore"):
+    for name in ("ug", "lrclib", "lacuerda", "gtptabs"):
         policy = cfg.provider(name)
         assert policy.lookup_delay == (0.125, 0.375), name
         assert policy.lookup_requests == 10, name
@@ -501,13 +499,13 @@ def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing
     assert {name: (p.delay, p.lookup_delay) for name, p in cfg.providers.items()} == {
         "ug": ((2.5, 5.0), lookup), "lrclib": ((0.25, 0.5), lookup), "megalobiz": ((0.5, 1.0), (0.5, 0.75)),
         "azlyrics": (none, none), "lacuerda": ((2.5, 5.0), lookup), "gtptabs": ((2.5, 5.0), lookup),
-        "musescore": ((2.5, 5.0), lookup), "harptabs": ((2.5, 5.0), lookup), "gametabs": ((0.25, 0.25), lookup),
+        "harptabs": ((2.5, 5.0), lookup), "gametabs": ((0.25, 0.25), lookup),
         "ireal": ((2.5, 5.0), lookup), "youtube": ((3.75, 7.5), lookup), "ytimg": (none, none),
         "itunes": (none, lookup), "spotify": (none, lookup), "tidal": (none, lookup), "youtube-oembed": (none, lookup),
     }
     assert {name: p.budget for name, p in cfg.providers.items()} == {
         "ug": 100, "lrclib": 200, "megalobiz": 60, "azlyrics": NO_BUDGET, "lacuerda": 30, "gtptabs": 20,
-        "musescore": 10, "harptabs": 20, "gametabs": 20, "ireal": 20, "youtube": 50, "ytimg": 20,
+        "harptabs": 20, "gametabs": 20, "ireal": 20, "youtube": 50, "ytimg": 20,
         "itunes": 0, "spotify": 0, "tidal": 0, "youtube-oembed": 0,
     }
     assert {(p.lookup_requests, p.lookup_per_hour) for name, p in cfg.providers.items()

@@ -34,7 +34,7 @@ object Suggest {
     /**
      * suggestions: [suggestArtists] and [suggestTitles] for a query nothing matches well, as the pages offer them,
      * ranked together, at most three in all; none when the Ultimate Guitar index ([index], Search.findIndex's answer)
-     * or another site's ([sites]: SiteArtists and SiteHits, LaCuerda's, gtptabs.com's, MuseScore's and harptabs.com's
+     * or another site's ([sites]: SiteArtists and SiteHits, LaCuerda's, gtptabs.com's and harptabs.com's
      * as /api/search hands them) leaves no room for one.
      */
     fun suggestions(
@@ -57,14 +57,14 @@ object Suggest {
     private fun key(name: String): String = Normalize.compact(Close.nameWordsKey(name))
 
     /** _no_room: an artist whose whole name the query is, or a name near it, on the Ultimate Guitar index or another
-     * site's; a song whose title (or title and artist) the query is whole; any page of MuseScore's. */
+     * site's; a song whose title (or title and artist) the query is whole. */
     private fun noRoom(index: IndexFound, sites: List<Any>): Boolean {
         if (index.artists.any { !it.part }) return true
         if (index.songs.any { it.score >= 100 && it.via != "artist" }) return true
         for (h in sites) {
             when (h) {
                 is SiteArtist -> if (h.score > SearchLimits.PART && !h.part) return true // a part tops out at PART
-                is SiteHit -> if (h.source == "musescore" || (h.score >= 100 && h.via != "artist")) return true
+                is SiteHit -> if (h.score >= 100 && h.via != "artist") return true
                 else -> throw IllegalArgumentException("not another site's answer: ${h::class.simpleName}")
             }
         }

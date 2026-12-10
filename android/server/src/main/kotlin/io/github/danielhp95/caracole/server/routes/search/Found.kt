@@ -45,13 +45,13 @@ internal const val SITE_HITS = 5
 /**
  * What the offline indexes answer a query (search_routes.IndexAnswers), kept a while ([AnswerCache]): Ultimate
  * Guitar's (`find_index`'s, its songs and artists as JSON, the hint and what the pages say of an artist it may not
- * see), gtptabs.com's and MuseScore's pages, harptabs.com's and LaCuerda's artists and songs, gametabs.net's tracks,
+ * see), gtptabs.com's pages, harptabs.com's and LaCuerda's artists and songs, gametabs.net's tracks,
  * the artists UG's artist directory names whose page caracole hasn't read ([directory]), and the artists and songs
  * spelled close to the query ([close]: null until looked for, once a song of yours doesn't make it moot).
  */
 internal class IndexAnswers(
     val indexFound: IndexFound, val index: List<JsonObject>, val artists: List<JsonObject>, val hint: String?,
-    val unseen: JsonObject?, val gtptabs: List<SiteHit>, val musescore: List<SiteHit>,
+    val unseen: JsonObject?, val gtptabs: List<SiteHit>,
     val harpArtists: List<SiteArtist>, val harptabs: List<SiteHit>, val lcArtists: List<SiteArtist>,
     val lacuerda: List<SiteHit>, val gametabs: List<SiteHit>, val directory: List<DirectoryHit> = emptyList(),
     val ireal: List<SiteHit> = emptyList(), val irealThreads: List<ThreadHit> = emptyList(),
@@ -114,11 +114,8 @@ internal class Found(
             obj("artist" to h.artist, "title" to h.title, "key" to h.key, "removed_at" to h.removedAt) with keyParts(h.key)
         }
         val gtptabs = rows.gtptabs(if ("gtptabs" !in leftOut) kept.gtptabs else emptyList())
-        val musescore = (if ("musescore" !in leftOut) kept.musescore else emptyList()).map { h ->
-            obj("source" to h.source, "title" to h.title, "url" to h.url, "score" to h.score)
-        }
         // harptabs.com's songs, a song's harmonica tabs by an artist whose page caracole read, else a tab by its title
-        // alone, a possible match, as MuseScore's pages are; and its artists, as LaCuerda's
+        // alone, a possible match; and its artists, as LaCuerda's
         val harptabs = rows.harptabs(kept.harptabs)
         val harptabsArtists = kept.harpArtists.map { rows.harptabsArtist(it) }
         check()
@@ -150,7 +147,7 @@ internal class Found(
             "best" to best(answer.best), "hint" to (if (link) null else kept.hint), "progression" to progression,
             "unseen" to (if (link) null else kept.unseen),
             // the artist and the title the query names, which the request form is filled in with; null for none
-            "names" to names, "removed" to removedRows, "gtptabs" to gtptabs, "musescore" to musescore,
+            "names" to names, "removed" to removedRows, "gtptabs" to gtptabs,
             "harptabs" to harptabs, "harptabs_artists" to harptabsArtists, "gametabs" to gametabs, "lacuerda" to lacuerda,
             "ug_directory" to directory, "lacuerda_artists" to lacuerdaArtists, "lacuerda_unlisted" to unlisted,
             "lacuerda_leads" to leads, "lacuerda_search" to gate, "youtube" to youtube, "suggest" to suggest,
@@ -232,8 +229,6 @@ internal class Found(
         val unseen = if (directory.isEmpty()) ug.unseen else null
         val gtptabs = if ("gtptabs" !in leftOut) SiteSearch.searchGtptabs(db, q, SITE_HITS) else emptyList()
         check()
-        val musescore = if ("musescore" !in leftOut) SiteSearch.searchMusescore(db, q, SITE_HITS) else emptyList()
-        check()
         val (harpArtists, harptabs) =
             if ("harptabs" !in leftOut) SiteSearch.searchHarptabs(db, q, songs = SITE_HITS) else emptyList<SiteArtist>() to emptyList()
         check()
@@ -246,7 +241,7 @@ internal class Found(
         check()
         val threads = if ("ireal" in enabled) IRealSearch.searchIrealThreads(db, q, charts = ireal) else emptyList()
         check()
-        return IndexAnswers(ug.found, ug.index, ug.artists, hint, unseen, gtptabs, musescore, harpArtists, harptabs,
+        return IndexAnswers(ug.found, ug.index, ug.artists, hint, unseen, gtptabs, harpArtists, harptabs,
                             lcArtists, lacuerda, gametabs, directory, ireal, threads).also { answers.put(q, it, since) }
     }
 
@@ -275,8 +270,7 @@ internal class Found(
      * once and kept with them. */
     private fun suggested(q: String, kept: IndexAnswers, leftOut: Set<String>): List<Suggestion> {
         kept.close?.let { return it }
-        val sites: List<Any> = kept.lcArtists + kept.lacuerda + kept.gtptabs + kept.musescore + kept.harpArtists +
-            kept.harptabs
+        val sites: List<Any> = kept.lcArtists + kept.lacuerda + kept.gtptabs + kept.harpArtists + kept.harptabs
         return Suggest.suggestions(
             db, q, kept.indexFound, sites, lacuerda = "lacuerda" !in leftOut, harptabs = "harptabs" !in leftOut,
             gtptabs = "gtptabs" !in leftOut,

@@ -15,7 +15,7 @@ artist pages' tabs, LaCuerda's artist pages and its search's rows, ``busca.php``
 their tabs, gametabs.net's game pages and theirs), and its kv only with the records of how those rows are keyed,
 which a merge compares to make keys again: never a sitemap's or a listing page's record, nor how far an index has
 got, whose rows such a file never holds (a record of it the other side lacks would be taken with no row). A site
-whose index has no page a lookup reads (gtptabs.com's, MuseScore's: sitemaps alone) is refused. ``check_pages`` holds
+whose index has no page a lookup reads (gtptabs.com's: sitemaps alone) is refused. ``check_pages`` holds
 a file posted to caracole serve to that shape before its merge is queued, so that nothing but pages comes of it.
 
 **A partial export** (``export(have=)``) is what a sync gives the phone of this side's indexes (``POST
@@ -137,7 +137,6 @@ def _sites() -> dict[str, Site]:
         ireal_fetch,
         ireal_index,
         lacuerda_index,
-        musescore_fetch,
     )
     from caracole.ug import artist_tabs, directory
     from caracole.ug import index as ug
@@ -152,7 +151,6 @@ def _sites() -> dict[str, Site]:
         Site("lacuerda", "LaCuerda", ("lacuerda_index",),
              (lacuerda_index.PAGES_KEY, lacuerda_index.COMPLETE_KEY, lacuerda_index.KEYS_KEY)),
         Site("gtptabs", "gtptabs.com", ("gtptabs_index",), sitemaps(gtptabs_fetch.SITE)),
-        Site("musescore", "MuseScore", ("musescore_index",), sitemaps(musescore_fetch.SITE)),
         Site("harptabs", "harptabs.com", ("harptabs_index", "harptabs_artists", "harptabs_artist_tabs"),
              (*sitemaps(harptabs_fetch.SITE), harptabs_fetch.KEYS_KEY, harptabs_index.KEYS_KEY)),
         Site("gametabs", "gametabs.net", ("gametabs_index", "gametabs_games", "gametabs_game_tabs"),
@@ -213,7 +211,7 @@ _SAME_LISTING = ("etag", "last_modified", "rows", "pages", "total", "gone")
 
 
 def _sitemapped() -> dict[str, Sitemapped]:
-    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, ireal_fetch, lacuerda_index, musescore_fetch
+    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, ireal_fetch, lacuerda_index
     from caracole.ug import index as ug
 
     def site_index(site: Any) -> Sitemapped:
@@ -221,8 +219,8 @@ def _sitemapped() -> dict[str, Sitemapped]:
 
     return {"ug": Sitemapped(ug.SITEMAPS_KEY, "ug_index", "sitemap", _SAME_UG),
             "lacuerda": Sitemapped(lacuerda_index.PAGES_KEY, "lacuerda_index", "page", _SAME_LISTING),
-            "gtptabs": site_index(gtptabs_fetch.SITE), "musescore": site_index(musescore_fetch.SITE),
-            "harptabs": site_index(harptabs_fetch.SITE), "gametabs": site_index(gametabs_fetch.SITE),
+            "gtptabs": site_index(gtptabs_fetch.SITE), "harptabs": site_index(harptabs_fetch.SITE),
+            "gametabs": site_index(gametabs_fetch.SITE),
             "ireal": site_index(ireal_fetch.SITE)}
 
 
@@ -936,7 +934,7 @@ class _Plan:
 
 def _plan(conn: sqlite3.Connection, name: str, tell: Progress = _untold, left: Iterable[str] = ()) -> _Plan:
     plan = _Plan(name, tell, left=frozenset(left))
-    {"ug": _plan_ug, "lacuerda": _plan_lacuerda, "gtptabs": _plan_sitemaps, "musescore": _plan_sitemaps,
+    {"ug": _plan_ug, "lacuerda": _plan_lacuerda, "gtptabs": _plan_sitemaps,
      "harptabs": _plan_harptabs, "gametabs": _plan_gametabs, "ireal": _plan_ireal}[name](conn, plan)
     return plan
 
@@ -1019,9 +1017,9 @@ def _sitemaps(conn: sqlite3.Connection, plan: _Plan, site: Any, noun: str = "sit
 
 
 def _plan_sitemaps(conn: sqlite3.Connection, plan: _Plan) -> None:
-    from caracole import gtptabs_fetch, musescore_fetch
+    from caracole import gtptabs_fetch
 
-    _sitemaps(conn, plan, {"gtptabs": gtptabs_fetch.SITE, "musescore": musescore_fetch.SITE}[plan.site])
+    _sitemaps(conn, plan, {"gtptabs": gtptabs_fetch.SITE}[plan.site])
 
 
 def _pages_read_later(conn: sqlite3.Connection, table: str) -> list[str]:
@@ -1282,7 +1280,6 @@ def newest(conn: sqlite3.Connection) -> dict[str, str]:
         ireal_fetch,
         ireal_index,
         lacuerda_index,
-        musescore_fetch,
     )
     from caracole.ug import index as ug
 
@@ -1304,7 +1301,6 @@ def newest(conn: sqlite3.Connection) -> dict[str, str]:
                *recorded(directory.LETTERS_KEY, "done"), *recorded(directory.LETTERS_KEY, "started")],
         "lacuerda": [*recorded(lacuerda_index.PAGES_KEY, "checked_at"), _kv(conn, "main", lacuerda_index.COMPLETE_KEY)],
         "gtptabs": site_index(gtptabs_fetch.SITE),
-        "musescore": site_index(musescore_fetch.SITE),
         "harptabs": [*site_index(harptabs_fetch.SITE), *read_at("harptabs_artists")],
         "gametabs": [*site_index(gametabs_fetch.SITE), *read_at("gametabs_games")],
     }

@@ -6,7 +6,7 @@
                           those that play the progression the query types or names: ``progression``,
                           progressions.py), the songs you removed (``removed``), the artists the query names, the UG
                           index's songs, which comes first and the row Enter may act on; LaCuerda's
-                          artists and songs, gtptabs.com's and MuseScore's pages, and the sites not
+                          artists and songs, gtptabs.com's pages, and the sites not
                           searched, or not whole, with why (``skipped``, ``partial``), and where it
                           looked, a mark a site (``looked``); for a query the index may not see the
                           artist of, what to paste (``unseen``). Each song's row has the two parts of its
@@ -71,13 +71,13 @@ ones, running or waiting (``superseded``: the page asks again if it still
 wants it). A search of another box, another page or another person's phone,
 never stops one: it waits its turn, and both are answered. The offline
 indexes' answers are kept a few minutes. A query of fewer than three letters (two in Chinese)
-looks nowhere. Of LaCuerda, gtptabs.com, MuseScore and harptabs.com it reads only the tables
+looks nowhere. Of LaCuerda, gtptabs.com and harptabs.com it reads only the tables
 their listings, sitemaps and artist pages filled (``search.search_lacuerda``,
-``search.search_gtptabs``, ``search.search_musescore``, ``search.search_harptabs``: harptabs.com's
+``search.search_gtptabs``, ``search.search_harptabs``: harptabs.com's
 artists, ``harptabs_artists``, as LaCuerda's are, and its songs, ``harptabs``, a song's harmonica tabs by
-an artist whose page caracole read, each with its ``tabs``, else a tab by its title alone, as
-MuseScore's pages; none while harptabs.com is turned off), and says why it left a site out
-(``skipped``): turned off, its index still empty, or MuseScore blocking caracole; and why it
+an artist whose page caracole read, each with its ``tabs``, else a tab by its title alone, a possible
+match; none while harptabs.com is turned off), and says why it left a site out
+(``skipped``): turned off, or its index still empty; and why it
 searched one only in part (``partial``): LaCuerda's index while the nightly run still reads its
 listings, with the letters read so far, and harptabs.com's while its artist pages aren't all read
 (harptabs_index.py, "2 of 10,428 artists"). Of gametabs.net it reads its sitemaps' and game pages' tables
@@ -426,10 +426,8 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
             "removed": [{"artist": h.artist, "title": h.title, "key": h.key, "removed_at": h.removed_at,
                          **_key_parts(h.key)} for h in removed],
             "gtptabs": _gtptabs_rows(app, conn, kept.gtptabs if "gtptabs" not in left_out else [], songs),
-            "musescore": [{"source": h.source, "title": h.title, "url": h.url, "score": h.score}
-                          for h in (kept.musescore if "musescore" not in left_out else [])],
             # harptabs.com's songs, a song's harmonica tabs by an artist whose page caracole read, else a tab by its
-            # title alone, a possible match, as MuseScore's pages are; and its artists, as LaCuerda's
+            # title alone, a possible match; and its artists, as LaCuerda's
             "harptabs": _harptabs_rows(app, conn, kept.harptabs, songs),
             "harptabs_artists": [_harptabs_artist_json(app, conn, a, songs) for a in kept.harp_artists],
             # gametabs.net's tracks of games, the game as the artist, each with its tabs
@@ -466,7 +464,7 @@ def is_link(q: str) -> bool:
 class IndexAnswers:
     """What the offline indexes answer a query, kept a while (``WebApp._found``, with when it was made): Ultimate
     Guitar's (``find_index``'s, its songs and artists as JSON, the hint and what the pages say of an artist it may not
-    see), gtptabs.com's and MuseScore's pages, harptabs.com's and LaCuerda's artists and songs, gametabs.net's tracks,
+    see), gtptabs.com's pages, harptabs.com's and LaCuerda's artists and songs, gametabs.net's tracks,
     and the artists and songs spelled close to the query (``close``: None until looked for, once a song of yours
     doesn't make it moot)."""
 
@@ -476,7 +474,6 @@ class IndexAnswers:
     hint: str | None
     unseen: dict[str, Any] | None
     gtptabs: list[SiteHit]
-    musescore: list[SiteHit]
     harp_artists: list[SiteArtist]
     harptabs: list[SiteHit]
     lc_artists: list[SiteArtist]
@@ -499,7 +496,6 @@ def _index_answers(app: WebApp, conn: sqlite3.Connection, q: str, left_out: set[
         search_ireal,
         search_ireal_threads,
         search_lacuerda,
-        search_musescore,
     )
 
     cached = app._found.get(q)
@@ -512,13 +508,12 @@ def _index_answers(app: WebApp, conn: sqlite3.Connection, q: str, left_out: set[
     if directory:
         hint, unseen = None, None
     gtptabs = search_gtptabs(conn, q, SITE_HITS) if "gtptabs" not in left_out else []
-    musescore = search_musescore(conn, q, SITE_HITS) if "musescore" not in left_out else []
     harp_artists, harptabs = search_harptabs(conn, q, songs=SITE_HITS) if "harptabs" not in left_out else ([], [])
     lc_artists, lacuerda = search_lacuerda(conn, q, songs=SITE_HITS) if "lacuerda" not in left_out else ([], [])
     gametabs = search_gametabs(conn, q, SITE_HITS) if app.cfg.provider("gametabs").enabled else []
     ireal = search_ireal(conn, q, SITE_HITS) if app.cfg.provider("ireal").enabled else []
     threads = search_ireal_threads(conn, q, charts=ireal) if app.cfg.provider("ireal").enabled else []
-    kept = IndexAnswers(index_found, index, artists, hint, unseen, gtptabs, musescore, harp_artists, harptabs,
+    kept = IndexAnswers(index_found, index, artists, hint, unseen, gtptabs, harp_artists, harptabs,
                         lc_artists, lacuerda, gametabs, directory, ireal=ireal, ireal_threads=threads)
     app._found[q] = (time.monotonic(), kept)
     while len(app._found) > CACHE_SIZE:
@@ -532,7 +527,7 @@ def _suggested(conn: sqlite3.Connection, q: str, kept: IndexAnswers, left_out: s
     from caracole.search import suggestions
 
     if kept.close is None:
-        sites = [*kept.lc_artists, *kept.lacuerda, *kept.gtptabs, *kept.musescore, *kept.harp_artists, *kept.harptabs]
+        sites = [*kept.lc_artists, *kept.lacuerda, *kept.gtptabs, *kept.harp_artists, *kept.harptabs]
         kept.close = suggestions(conn, q, kept.index_found, sites, lacuerda="lacuerda" not in left_out,
                                  harptabs="harptabs" not in left_out, gtptabs="gtptabs" not in left_out)
     return kept.close
@@ -779,20 +774,16 @@ def _owners(app: WebApp, conn: sqlite3.Connection, hits: Sequence[SiteHit | Thre
 
 def _skipped(app: WebApp, conn: sqlite3.Connection) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """The sites a search leaves out, and why: one turned off, one whose index the nightly run hasn't
-    filled yet (MuseScore's, while it blocks caracole); and those it searches only in part: LaCuerda's,
+    filled yet; and those it searches only in part: LaCuerda's,
     while the nightly run reads its listings (``search.lacuerda_left_out``)."""
-    from caracole.health import get_state
     from caracole.search import lacuerda_left_out
 
     left = []
-    for source, name, table in (("gtptabs", "gtptabs.com", "gtptabs_index"),
-                                ("musescore", "MuseScore", "musescore_index")):
+    for source, name, table in (("gtptabs", "gtptabs.com", "gtptabs_index"),):
         if not app.cfg.provider(source).enabled:
             why = "off in caracole.toml"
         elif conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None:
             continue
-        elif source == "musescore" and get_state(conn, source).strikes:
-            why = "MuseScore turned us back: its catalogue is empty"
         else:
             why = "its catalogue is empty: tonight's run reads its sitemaps"
         left.append({"source": source, "name": name, "why": why})
@@ -828,9 +819,9 @@ def _harptabs_left_out(app: WebApp, conn: sqlite3.Connection) -> tuple[str, str]
 def _looked(app: WebApp, conn: sqlite3.Connection, skipped: list[dict[str, str]],
             partial: list[dict[str, str]]) -> list[dict[str, str]]:
     """Where the search looked, a site a mark on the pages: Ultimate Guitar's index, gtptabs.com's, LaCuerda's,
-    MuseScore's, harptabs.com's and gametabs.net's, each with its ``state`` (``done``: searched whole; ``partial``:
+    harptabs.com's and gametabs.net's, each with its ``state`` (``done``: searched whole; ``partial``:
     LaCuerda's while its listings are read, harptabs.com's while its artist pages are, gametabs.net's while its game
-    pages are; ``empty``, ``blocked``: MuseScore's, while it blocks caracole; ``off``: turned off in caracole.toml),
+    pages are; ``empty``; ``off``: turned off in caracole.toml),
     its ``label`` ("UG ✓", "LaCuerda: up to C": the letters read whole run from the first to C) and its ``detail``,
     one line: what ``skipped`` and ``partial`` say of it (of gametabs.net, ``_gametabs_looked``)."""
     from caracole.lacuerda import LETTERS
@@ -842,8 +833,7 @@ def _looked(app: WebApp, conn: sqlite3.Connection, skipped: list[dict[str, str]]
     looked.append({"source": "ug", "name": "Ultimate Guitar", "state": "empty" if ug_empty else "done",
                    "label": "UG: empty" if ug_empty else "UG ✓",
                    "detail": UG_EMPTY if ug_empty else "UG: our copy of its catalogue, searched whole."})
-    for source, name in (("gtptabs", "gtptabs.com"), ("lacuerda", "LaCuerda"), ("musescore", "MuseScore"),
-                         ("harptabs", "harptabs.com")):
+    for source, name in (("gtptabs", "gtptabs.com"), ("lacuerda", "LaCuerda"), ("harptabs", "harptabs.com")):
         s = said.get(source)
         why = str(s["why"]) if s else ""
         if source == "harptabs" and s in partial:  # its artist pages read so far, as the line says them
@@ -858,8 +848,6 @@ def _looked(app: WebApp, conn: sqlite3.Connection, skipped: list[dict[str, str]]
             state, label, detail = "done", f"{name} ✓", f"{name}: our copy of its catalogue, searched whole."
         elif why.startswith("off "):
             state, label, detail = "off", f"{name}: off", f"{name} is off in caracole.toml."
-        elif "turned us back" in why:
-            state, label, detail = "blocked", f"{name} turned us back", why[:1].upper() + why[1:] + "."
         elif s in partial:
             read = letters_read(conn)
             run = 0

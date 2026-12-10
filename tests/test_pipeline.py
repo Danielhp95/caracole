@@ -92,17 +92,17 @@ def test_ug_block_cools_down_and_never_marks_not_found(conn, cfg):
 
 
 def test_only_the_first_block_of_a_streak_sends_an_alert_and_the_summary_says_every_one(conn, cfg):
-    # The owner's choice of 2026-11-15: a site that blocks every try (MuseScore, since early November) alerts once
-    # for the streak, never at each try 16, 32, 64 days apart; the run's summary still says each block.
-    blocked = ProviderBlocked("musescore", "https://musescore.com/sitemap.xml", 403, "challenge page")
-    record_block(conn, "musescore", NOW - timedelta(days=3), "challenge page")  # the streak's first, over
+    # The owner's choice of 2026-11-15: a site that blocks every try alerts once for the streak, never at each try
+    # 16, 32, 64 days apart; the run's summary still says each block.
+    blocked = ProviderBlocked("gametabs", "https://gametabs.net/sitemap.xml", 403, "challenge page")
+    record_block(conn, "gametabs", NOW - timedelta(days=3), "challenge page")  # the streak's first, over
     out = Outbox()
     report = run_pipeline(cfg, conn=conn, services=services(out), now=NOW,
-                          steps=[step("musescore", provider="musescore", result=blocked)])
-    assert report.blocked == ["musescore"]
-    assert get_state(conn, "musescore").strikes == 2
+                          steps=[step("gametabs", provider="gametabs", result=blocked)])
+    assert report.blocked == ["gametabs"]
+    assert get_state(conn, "gametabs").strikes == 2
     assert [t for t, _ in out.sent if t.endswith("blocked")] == []
-    assert "MuseScore blocked caracole" in report.summary()
+    assert "gametabs.net blocked caracole" in report.summary()
 
 
 def test_later_steps_of_a_blocked_provider_are_skipped(conn, cfg):
@@ -174,9 +174,9 @@ def test_unexpected_error_marks_the_run_failed_but_later_steps_still_run(conn, c
 def test_report_summary_mentions_requests(conn, cfg):
     out = Outbox()
     report = run_pipeline(cfg, conn=conn, services=services(out, ug=7, lrclib=3), steps=[step("todo")], now=NOW)
-    assert report.requests == {"ug": 7, "lrclib": 3, "megalobiz": 0, "azlyrics": 0, "lacuerda": 0, "gtptabs": 0, "musescore": 0,
+    assert report.requests == {"ug": 7, "lrclib": 3, "megalobiz": 0, "azlyrics": 0, "lacuerda": 0, "gtptabs": 0,
                                "harptabs": 0, "gametabs": 0, "ireal": 0}
-    assert ("Requests: Ultimate Guitar 7, LRCLIB 3, Megalobiz 0, AZLyrics 0, LaCuerda 0, gtptabs.com 0, MuseScore 0, "
+    assert ("Requests: Ultimate Guitar 7, LRCLIB 3, Megalobiz 0, AZLyrics 0, LaCuerda 0, gtptabs.com 0, "
             "harptabs.com 0, gametabs.net 0, iReal Pro's forum 0."
             in report.summary().splitlines())
 
@@ -257,10 +257,10 @@ def test_default_steps_are_in_plan_order():
 
     assert [s.name for s in default_steps()] == [
         "sync", "icons", "index", "ug-directory", "match", "lyrics", "megalobiz", "azlyrics", "fetch", "lacuerda", "ireal",
-        "scan", "gtptabs", "harptabs", "gametabs", "musescore", "youtube", "render", "todo", "backup",
+        "scan", "gtptabs", "harptabs", "gametabs", "youtube", "render", "todo", "backup",
     ]
     providers = {s.name: s.provider for s in default_steps()}
-    assert providers["fetch"] == "ug" and providers["gtptabs"] == "gtptabs" and providers["musescore"] == "musescore"
+    assert providers["fetch"] == "ug" and providers["gtptabs"] == "gtptabs"
     assert providers["harptabs"] == "harptabs" and providers["gametabs"] == "gametabs"
     assert providers["ug-directory"] == "ug" and providers["ireal"] == "ireal"
 
@@ -333,31 +333,26 @@ def test_the_gtptabs_step_says_when_its_budget_is_spent(conn, cfg, monkeypatch):
 
 def test_a_new_sites_steps_say_what_they_did_in_the_runs_summary(conn, cfg, monkeypatch):
     import caracole.gtptabs_fetch as gf
-    import caracole.musescore_fetch as mf
     from caracole.pipeline import default_steps
 
     import caracole.harptabs_fetch as hf
 
     monkeypatch.setattr(gf, "gtptabs_files", lambda *a, **k: gf.GtpTabsStats(tried=3, kept=2, missing=1))
-    monkeypatch.setattr(mf, "musescore_index", lambda *a, **k: mf.MuseScoreStats(sitemaps=2))
     monkeypatch.setattr(hf, "harptabs_tabs", lambda *a, **k: hf.HarpTabsStats(tried=2, kept=1, missing=1))
-    steps = [s for s in default_steps() if s.name in ("gtptabs", "harptabs", "musescore")]
+    steps = [s for s in default_steps() if s.name in ("gtptabs", "harptabs")]
     lines = run_pipeline(cfg, conn=conn, services=services(Outbox()), steps=steps, now=NOW).summary().splitlines()
     assert "gtptabs.com: 2 Guitar Pro files downloaded, 1 song not there." in lines
     assert "harptabs.com: 1 harmonica tab kept, 1 song not there." in lines
-    assert "MuseScore: 2 song sitemaps read." in lines
 
 
 def test_a_new_sites_steps_say_nothing_when_they_did_nothing(conn, cfg, monkeypatch):
     import caracole.gtptabs_fetch as gf
-    import caracole.musescore_fetch as mf
     from caracole.pipeline import default_steps
 
     monkeypatch.setattr(gf, "gtptabs_files", lambda *a, **k: gf.GtpTabsStats())
-    monkeypatch.setattr(mf, "musescore_index", lambda *a, **k: mf.MuseScoreStats())
-    steps = [s for s in default_steps() if s.name in ("gtptabs", "musescore")]
+    steps = [s for s in default_steps() if s.name == "gtptabs"]
     summary = run_pipeline(cfg, conn=conn, services=services(Outbox()), steps=steps, now=NOW).summary()
-    assert "gtptabs.com:" not in summary and "MuseScore:" not in summary
+    assert "gtptabs.com:" not in summary
 
 
 def test_gtptabs_turned_off_is_skipped_and_gets_no_client(conn, cfg, tmp_path):
@@ -369,8 +364,7 @@ def test_gtptabs_turned_off_is_skipped_and_gets_no_client(conn, cfg, tmp_path):
     off = dataclasses.replace(cfg, providers={**cfg.providers, "gtptabs": ProviderPolicy(20, (2.5, 5.0), False)})
     made = make_services(off, conn, "2026-10-19T03:30:00Z")
     try:
-        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "musescore", "harptabs", "gametabs",
-                                     "ireal"}
+        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "harptabs", "gametabs", "ireal"}
     finally:
         made.close()
     steps = [s for s in default_steps() if s.name == "gtptabs"]
@@ -383,7 +377,7 @@ def test_the_run_makes_a_client_for_every_provider_turned_on(conn, cfg):
 
     made = make_services(cfg, conn, "2026-10-19T03:30:00Z")
     try:
-        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "musescore", "harptabs",
+        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs",
                                      "gametabs", "ireal"}
     finally:
         made.close()
@@ -660,78 +654,6 @@ def test_the_gametabs_step_asks_nothing_for_an_empty_library(conn, cfg):
     svc = Services(clients={"gametabs": site.client(cfg.cache_dir, now=NOW)}, notifier=Outbox().notifier())
     steps = [s for s in default_steps() if s.name == "gametabs"]
     run_pipeline(cfg, conn=conn, services=svc, steps=steps, now=NOW)
-    assert site.requests == []
-
-
-def musescore_run(conn, cfg, site, *, budget=10, now=NOW, config=None):
-    """One run of the musescore step alone, against a fake MuseScore."""
-    from caracole.pipeline import default_steps
-
-    client = site.client(cfg.cache_dir, budget=budget, now=now)
-    svc = Services(clients={"musescore": client}, notifier=Outbox().notifier())
-    steps = [s for s in default_steps() if s.name == "musescore"]
-    return run_pipeline(config or cfg, conn=conn, services=svc, steps=steps, now=now)
-
-
-def test_the_musescore_step_says_what_it_read_and_what_the_index_holds(conn, cfg):
-    from conftest import add_song
-    from helpers.musescore_site import FakeMuseScore
-
-    add_song(conn, "Oasis", "Wonderwall")
-    site = FakeMuseScore()
-    report = musescore_run(conn, cfg, site)
-    assert report.ok and report.steps["musescore"] == "2 sitemaps indexed, 19 song pages in the index"
-    again = musescore_run(conn, cfg, site, now=NOW + timedelta(days=1))
-    assert again.steps["musescore"] == "19 song pages in the index"
-
-
-def test_the_musescore_step_says_when_its_budget_is_spent(conn, cfg):
-    from conftest import add_song
-    from helpers.musescore_site import FakeMuseScore
-
-    add_song(conn, "Oasis", "Wonderwall")
-    report = musescore_run(conn, cfg, FakeMuseScore(), budget=2)
-    assert report.ok and report.steps["musescore"] == "1 sitemap indexed, 12 song pages in the index (budget spent)"
-
-
-def test_musescore_errors_reach_provider_health_and_are_no_failure(conn, cfg):
-    from conftest import add_song
-    from helpers.musescore_site import INDEX, FakeMuseScore
-
-    add_song(conn, "Oasis", "Wonderwall")
-    site = FakeMuseScore(pages={INDEX: (502, "Bad gateway", {"Content-Type": "text/html"})})
-    report = musescore_run(conn, cfg, site)
-    assert report.ok and report.steps["musescore"] == "0 song pages in the index, 1 error"
-    assert get_state(conn, "musescore").last_error == "1 error this run"
-
-
-def test_a_musescore_challenge_cools_it_down_and_keeps_the_index(conn, cfg):
-    # What Cloudflare answers caracole: a block like any other, with one ntfy message.
-    from conftest import add_song
-    from helpers.musescore_site import INDEX, FakeMuseScore, challenge
-
-    add_song(conn, "Oasis", "Wonderwall")
-    site = FakeMuseScore()
-    musescore_run(conn, cfg, site)
-    site.pages[INDEX] = challenge()
-    report = musescore_run(conn, cfg, site, now=NOW + timedelta(days=31))
-    assert report.ok and report.blocked == ["musescore"]
-    assert report.steps["musescore"].startswith("blocked")
-    assert is_cooling(conn, "musescore", NOW + timedelta(days=31, hours=25))
-    assert conn.execute("SELECT COUNT(*) FROM musescore_index").fetchone()[0] == 19
-
-
-def test_musescore_turned_off_is_skipped(conn, cfg):
-    import dataclasses
-
-    from helpers.musescore_site import FakeMuseScore
-
-    from caracole.config import ProviderPolicy
-
-    off = dataclasses.replace(cfg, providers={**cfg.providers, "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    site = FakeMuseScore()
-    report = musescore_run(conn, cfg, site, config=off)
-    assert report.steps["musescore"] == "skipped: musescore is off ([providers.musescore] enabled = false)"
     assert site.requests == []
 
 
@@ -1249,14 +1171,13 @@ def todo_step():
 def test_todo_page_counts_this_runs_requests_as_the_last_success(conn, cfg):
     # The page is written before the run ends; a first run must not say "never" after 80 good requests.
     run_pipeline(cfg, conn=conn, services=services(Outbox(), ug=60, lrclib=10, megalobiz=6, lacuerda=5, gtptabs=3,
-                                                   musescore=2, harptabs=1, gametabs=4, ireal=2),
+                                                   harptabs=1, gametabs=4, ireal=2),
                  steps=todo_step(), now=NOW)
     page = todo_page(cfg)
     assert "| ug | OK | 2026-10-18 03:30 UTC |  | 60 |" in page
     assert "| lrclib | OK | 2026-10-18 03:30 UTC |  | 10 |" in page
     assert "| megalobiz | OK | 2026-10-18 03:30 UTC |  | 6 |" in page
     assert "| gtptabs | OK | 2026-10-18 03:30 UTC |  | 3 |" in page
-    assert "| musescore | OK | 2026-10-18 03:30 UTC |  | 2 |" in page
     assert "| harptabs | OK | 2026-10-18 03:30 UTC |  | 1 |" in page
     assert "| gametabs | OK | 2026-10-18 03:30 UTC |  | 4 |" in page
     assert "| ireal | OK | 2026-10-18 03:30 UTC |  | 2 |" in page
@@ -1341,7 +1262,7 @@ def test_the_youtube_step_comes_after_the_sites_and_before_the_pdfs():
     from caracole.pipeline import default_steps
 
     names = [s.name for s in default_steps()]
-    assert names.index("musescore") < names.index("youtube") < names.index("render")
+    assert names.index("gametabs") < names.index("youtube") < names.index("render")
     assert {s.name: s.provider for s in default_steps()}["youtube"] == "youtube"
 
 
@@ -1375,7 +1296,7 @@ def test_with_auto_chords_the_run_makes_a_yt_dlp_runner_that_holds_the_lock(conn
     made = make_services(ycfg, conn, "2026-10-19T03:30:00Z")
     lock = ycfg.state_dir / _common.LOCK_NAME
     try:
-        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "musescore", "harptabs",
+        assert set(made.clients) == {"ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs",
                                      "gametabs", "ireal", "youtube"}
         assert made.clients["youtube"].policy.budget == 50
         assert lock in _common._held
@@ -1678,16 +1599,16 @@ def test_the_runs_clients_count_their_requests_on_its_ticker(conn, cfg, monkeypa
     ticker = _ticker(screen)
     made = make_services(cfg, conn, "2026-10-19T03:30:00Z", ticker=ticker)
     try:
-        ticker.begin("[6/20] lyrics")
+        ticker.begin("[6/19] lyrics")
         made.client("lrclib").get("https://lrclib.net/api/get", params={"track_name": "x"})
     finally:
         made.close()
         ticker.close()
-    assert screen.shown()[-1].startswith("[6/20] lyrics · LRCLIB · 1 of up to 200 requests  up to about ")
+    assert screen.shown()[-1].startswith("[6/19] lyrics · LRCLIB · 1 of up to 200 requests  up to about ")
 
 
 def test_the_run_ends_with_a_last_status_line_so_no_step_looks_under_way(conn, cfg, monkeypatch):
-    # systemctl status caracole, after the run: what it came to, never "[20/20] backup…".
+    # systemctl status caracole, after the run: what it came to, never "[20/19] backup…".
     import caracole.pipeline as pipeline
     from caracole.progress import Ticker
 
