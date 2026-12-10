@@ -185,7 +185,7 @@ def test_a_removed_songs_line_leaves_the_list_once_it_is_removed(serve, cfg, con
     assert timing[2] - timing[1] >= GONE_AFTER * 1000 - 50, timing
     assert after["gone"] == 0 and "Creep" not in after["titles"], after
     assert after["at"] == "Karma Police" and after["focus"] is True, after
-    assert before["summary"] == ["36 wanted"] and counts["summary"] == ["35 wanted"], (before, counts)
+    assert before["foot"] == ["36 wanted"] and counts["foot"] == ["35 wanted"], (before, counts)
     # A screen reader hears Removed on the line, once, before it leaves; the leaving says nothing more.
     assert [s for s in said if s[0] and s[1] == "Removed"] == [[True, "Removed", False]], said
     assert [s for s in said if s[2]] == [], said
@@ -355,11 +355,11 @@ def test_a_song_removed_elsewhere_leaves_the_list_on_the_phone(serve, cfg, conn,
         assert page.wait("window.leftAt !== undefined", timeout=20), page.js("window.lines")
         lines = page.js("window.lines")
         listed = page.js("Array.from(document.querySelectorAll('#list article h3')).map((h) => h.textContent)")
-        summary = page.js(COUNTS)["summary"]
+        foot = page.js(COUNTS)["foot"]
     assert lines[-1] == "Removed", lines
     assert "Creep" not in listed and "Song" in listed, listed
     assert find_song(conn, creep.key) is None
-    assert summary == ["1 wanted"], summary  # Song; Uprising found its sheet
+    assert foot == ["1 wanted"], foot  # Song; Uprising found its sheet
 
 
 def test_a_song_removed_from_the_search_leaves_its_results(serve, cfg, conn, tmp_path, phone_controls):  # noqa: F811

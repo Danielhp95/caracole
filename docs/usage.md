@@ -2067,6 +2067,10 @@ has **Pick**.
 
 Click an artist's name to search for them, as if you had typed it.
 
+At the list's foot a line counts your songs: "145 songs · 14 wanted · 11 need review · 3 ignored".
+Press "14 wanted" or "11 need review" to filter the list by that Status, as the Filter panel does;
+the list goes back to its top. A count of zero is left out.
+
 #### A song's card
 
 Click a song's name, or the blank space on its line, to open its card. Click again to close it. On
@@ -3482,6 +3486,9 @@ them to `requests.jsonl` in the state folder, one JSON object per line, keeping 
 last 200 lines of output at 1,000 characters each. It rewrites the file whole when it grows past
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
 delete it to forget them all.
+
+The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
+review"; each opens the Library with that Status. It goes when both are zero.
 
 **Export for debugging**, at the tab's head, saves the whole Journal as one JSON file
 (`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request

@@ -303,8 +303,8 @@ def test_fetch_now_shows_its_progress_on_the_line_then_its_files(serve, cfg, con
     assert re.search(SHEET_BUTTON, shown) and 'action="/fetch"' not in shown
     assert 'data-status="found"' in shown
     assert 'action="/fetch"' in card(dom, "Wonderwall")  # the other line is as it was
-    # The counts follow: one found song now, in the masthead and on the buttons.
-    assert re.search(r'<li class="stat"><b>1</b> wanted</li>', dom)  # the numbers say what needs attention alone
+    # The counts follow: one found song now, in the foot line and on the buttons.
+    assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>', dom)
     assert re.search(r'data-show="found"[^>]*>Found <span class="n">1</span>', dom)
 
 
@@ -393,8 +393,9 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
     seen = attribute(dom, "data-seen")
     assert "Adding to the library…" in seen or "Queued…" in seen, seen
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
-    # The masthead counts what is wanted, and the bar's placeholder the songs.
-    assert re.search(r'<li class="stat"><b>1</b> wanted</li>', dom) and 'placeholder="Search songs and sites"' in dom
+    # The foot line counts the songs, the one requested among them, and what is wanted.
+    assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>',
+                     dom) and 'placeholder="Search songs and sites"' in dom
     # One song: no list of requests.
     assert re.search(r'<aside[^>]*id="tray"[^>]*hidden', dom)
 
@@ -1031,9 +1032,9 @@ def press_remove(page, item):
     card = cards.open_card(page, item)
     page.click(f"{card} form.remove button")
 
-# The library in numbers, as the masthead, the Filter panel's Status and the count over the list say it.
+# The library in numbers, as the foot line, the Filter panel's Status and the count over the list say it.
 COUNTS = """(() => ({
-  summary: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
+  foot: Array.from(document.querySelectorAll("#lib-foot a.status-link")).map((a) => a.textContent),
   chips: Object.fromEntries(Array.from(document.querySelectorAll("#filter-panel [data-show]"))
     .map((c) => [c.dataset.show, c.querySelector(".n").textContent])),
   count: (document.querySelector("#count .visually-hidden") || { textContent: "" }).textContent }))()"""
@@ -1127,9 +1128,9 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     # (test_library_remove.py).
     assert sent_at is not None and card_at_send is False, (sent_at, card_at_send)
     assert [s for s in shifts if s["value"] > 0 and s["at"] < sent_at] == [], (shifts, sent_at)
-    # It counts no more: the masthead, the buttons and the count agree on twelve songs left.
+    # It counts no more: the foot line, the buttons and the count agree on twelve songs left.
     searched = left == "#q=creep"
-    assert counts == {"summary": ["12 wanted"],
+    assert counts == {"foot": ["12 wanted"],
                       "chips": {"all": "0" if searched else "12", "found": "0", "device": "0",
                                 "wanted": "0" if searched else "12",
                                 "review": "0"},
@@ -1167,7 +1168,7 @@ def test_a_song_that_gets_a_removed_songs_id_is_a_new_song_on_the_page(serve, cf
           artists: Array.from(document.querySelectorAll('#list section.artist')).map((g) => g.dataset.artist),
           list: Array.from(document.querySelectorAll('#list h3')).map((h) => h.textContent),
           requested: Array.from(document.querySelectorAll('#requested article h3')).map((h) => h.textContent),
-          summary: Array.from(document.querySelectorAll('#summary .stat')).map((s) => s.textContent) }))()""")
+          foot: Array.from(document.querySelectorAll('#lib-foot a.status-link')).map((a) => a.textContent) }))()""")
         page.click("#tab-songbooks")
         page.click("#songbooks .new-book")  # Select, on the library
         picks = page.js("Array.from(document.querySelectorAll('#list .pick-label')).map((l) => l.textContent)")
@@ -1184,7 +1185,7 @@ def test_a_song_that_gets_a_removed_songs_id_is_a_new_song_on_the_page(serve, cf
         uprisings = page.js(yours)
     uprising = find_song(conn, override_key("Muse - Uprising"))
     assert uprising.id == creep.id  # its id again
-    assert shown == {"artists": ["band"], "list": ["Song"], "requested": ["Uprising"], "summary": ["1 wanted"]}, shown
+    assert shown == {"artists": ["band"], "list": ["Song"], "requested": ["Uprising"], "foot": ["1 wanted"]}, shown
     assert picks == ["Pick Song by Band"]
     assert (creeps, uprisings) == ([], ["Uprising"])
 
@@ -1246,7 +1247,7 @@ def test_a_song_removed_elsewhere_whose_id_comes_back_is_a_new_song_on_the_page(
         shown = page.js("""(() => { return {
           list: Array.from(document.querySelectorAll('#list h3')).map((h) => h.textContent),
           requested: Array.from(document.querySelectorAll('#requested article h3')).map((h) => h.textContent),
-          summary: Array.from(document.querySelectorAll('#summary .stat')).map((s) => s.textContent),
+          foot: Array.from(document.querySelectorAll('#lib-foot a.status-link')).map((a) => a.textContent),
           said: window.said }; })()""")
         page.click("#tab-songbooks")
         page.click("#songbooks .new-book")
@@ -1262,7 +1263,7 @@ def test_a_song_removed_elsewhere_whose_id_comes_back_is_a_new_song_on_the_page(
     uprising = find_song(conn, override_key("Muse - Uprising"))
     assert uprising.id == creep.id  # its id again
     said = shown.pop("said")
-    assert shown == {"list": ["Song"], "requested": ["Uprising"], "summary": ["1 wanted"]}, shown
+    assert shown == {"list": ["Song"], "requested": ["Uprising"], "foot": ["1 wanted"]}, shown
     # Its line says Removed, never another song's line (Uprising's request is never on it), then leaves; its line in
     # Campfire's set list says nothing.
     assert said == {"list": ["Removed"], "set": []}, said
@@ -1292,7 +1293,7 @@ def test_a_removed_song_counts_no_more_under_needs_review(serve, cfg, conn, tmp_
         page.js(f"{chip}.click()")  # chosen all the same
         listed = page.js("Array.from(document.querySelectorAll('#list article h3')).map((h) => h.textContent)")
         count = page.js("(document.querySelector('#count .visually-hidden') || { textContent: '' }).textContent")
-    assert counts["summary"] == ["1 wanted"]
+    assert counts["foot"] == ["1 wanted"]
     assert counts["chips"] == {"all": "1", "found": "0", "device": "0", "wanted": "1", "review": "0"}, counts
     assert hidden is (left == ""), hidden
     assert (listed, count) == ([], "0 of 1 song")
@@ -1407,7 +1408,7 @@ def test_a_song_asked_for_on_the_page_then_removed_there_is_drawn_as_gone(serve,
     runner = FakeCaracole(cfg)
     url = serve(runner, "(() => {})();\n", timers=QUICK)
     line = "document.querySelector('#requested article')"
-    stats = "Array.from(document.querySelectorAll('#summary .stat')).map((s) => s.textContent)"
+    stats = "document.getElementById('lib-foot').textContent"
     with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
         page.open(url)
         before = page.js(stats)
