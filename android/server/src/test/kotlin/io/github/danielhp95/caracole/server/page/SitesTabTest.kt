@@ -173,7 +173,7 @@ class SitesTabTest {
             val store = LibraryStore(File(tmp.root, "library"))
             val page = PhonePageData(MirrorPageData(null), store, { PhoneConfig.DEFAULTS }, { now })
             val sites = database.read { db -> page.data(db, now.toString()) }.getValue("sites").jsonObject
-            assertEquals(11, sites.getValue("list").jsonArray.size)
+            assertEquals(10, sites.getValue("list").jsonArray.size)
             assertEquals(1L, sites.getValue("lookups").jsonObject.getValue("today").jsonPrimitive.long)
             assertEquals(JsonNull, sites["run"])
             assertEquals(JsonPrimitive(0), sites.getValue("songs"))

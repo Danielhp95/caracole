@@ -125,9 +125,10 @@ class CataloguesTest {
         }
         // No catalogue imported (the record gone, as on a phone whose indexes came from a .caracole file), yet tabs
         // there: the newest of the sitemap and listing records the indexes hold (ListedIndexes, held to Merge's keys
-        // by core's ListedIndexesTest). This export holds gtptabs.com's and MuseScore's indexes alone, whose newest
-        // read IndexTransfer.newest takes from their sitemaps' records alone (neither has pages a phone reads), so here
-        // the two agree; with UG's artist pages or harptabs.com's artists read later they wouldn't.
+        // by core's ListedIndexesTest). This export holds gtptabs.com's and harptabs.com's indexes alone, whose newest
+        // read IndexTransfer.newest takes from their sitemaps' records and harptabs.com's artists, none read later than
+        // the sitemaps, so here the two agree; with UG's artist pages or harptabs.com's artists read later they
+        // wouldn't.
         val database = Caracole.phone(context).parts.database
         val listed = database.read { ListedIndexes.newest(it) }!!.let { Stamps.instant(Stamps.parse(it)!!) }
         val sitemaps = database.read { IndexTransfer.newest(it) }.values.mapNotNull { Stamps.parse(it)?.let(Stamps::instant) }.max()
@@ -285,7 +286,7 @@ class CataloguesTest {
 
     // --- GitHub -----------------------------------------------------------------------------------------------------
 
-    /** An index export of gtptabs.com's and MuseScore's indexes (the corpus's partial export), at this schema, with
+    /** An index export of gtptabs.com's and harptabs.com's indexes (the corpus's partial export), at this schema, with
      * bytes that don't compress (as CataloguesRunnerTest's), gzipped. */
     private fun export(): ByteArray {
         val file = File(context.cacheDir, "catalogue-export-${System.nanoTime()}.sqlite")

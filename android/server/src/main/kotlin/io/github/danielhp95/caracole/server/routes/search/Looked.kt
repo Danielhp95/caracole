@@ -1,6 +1,5 @@
 package io.github.danielhp95.caracole.server.routes.search
 
-import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.sites.IRealIndex
@@ -74,7 +73,6 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             looked.add(when {
                 s == null -> mark(source, name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
                 why.startsWith("off ") -> mark(source, name, "off", "$name: off", "$name is $OFF.")
-                "turned us back" in why -> mark(source, name, "blocked", "$name turned us back", upperFirst(why) + ".")
                 s in inPart -> {
                     val read = LaCuerda.letters(db)
                     val letters = LaCuerda.LETTERS
@@ -174,7 +172,5 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             }
             return (if (n < 0) "-" else "") + out
         }
-
-        private fun upperFirst(s: String): String = if (s.isEmpty()) s else PyUnicode.upper(s.substring(0, 1)) + s.substring(1)
     }
 }

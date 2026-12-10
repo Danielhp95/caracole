@@ -73,7 +73,7 @@ class MergeSpeedBench {
         }
     }
 
-    /** An export of [rows] UG tabs in one sitemap, beside partial-export's gtptabs.com. */
+    /** An export of [rows] UG tabs in one sitemap, beside partial-export's gtptabs.com and harptabs.com. */
     private fun bigExport(): File {
         val export = File(tmp.newFolder(), "export.sqlite")
         Fixtures.loadRaw(export, "index/fixtures/partial-export.jsonl")
@@ -120,7 +120,7 @@ class MergeSpeedBench {
                 val record = "{\"big\": {\"etag\": null, \"last_modified\": null, " +
                     "\"indexed_at\": \"2026-10-28T03:30:00Z\", \"rows\": $rows}}"
                 c.execSQL("INSERT INTO kv (key, value) VALUES ('ug:sitemaps', '$record'), ('ug:artist_tabs:keys', '2')")
-                c.execSQL("UPDATE caracole_export SET value = '[\"ug\", \"gtptabs\"]' " +
+                c.execSQL("UPDATE caracole_export SET value = '[\"ug\", \"gtptabs\", \"harptabs\"]' " +
                               "WHERE key = 'sites'")
                 c.execSQL("COMMIT")
             } finally {
