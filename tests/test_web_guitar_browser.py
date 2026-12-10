@@ -401,7 +401,7 @@ def test_play_starts_on_a_click_and_stop_stops(served, tmp_path):
         page.js("(() => { const t = document.getElementById('tempo'); t.value = '75';"
                 " t.dispatchEvent(new Event('input')); })()")
         assert page.js("window.caracoleGuitar.playbackSpeed") == 0.75
-        assert page.js("document.getElementById('tempo-now').textContent") == "75%"
+        assert page.js("document.getElementById('tempo-now').textContent") == "72 bpm · 75%"
     finally:
         page.close()
 
@@ -1396,6 +1396,7 @@ def test_tempo_opens_its_slider_over_the_bar_and_says_its_value(served, tmp_path
         page.js("(() => { const t = document.getElementById('tempo'); t.value = '75';"
                 " t.dispatchEvent(new Event('input')); })()")
         assert page.js("document.getElementById('tempo-val').textContent") == "75%"
+        assert page.js("document.getElementById('tempo-now').textContent") == "72 bpm · 75%"
         assert page.js(f"{tool}.title") == "Tempo: 75%"
         assert page.js("window.caracoleGuitar.playbackSpeed") == 0.75
         # Escape closes it, the focus back on the tool.
@@ -1418,6 +1419,128 @@ def test_tempo_opens_its_slider_over_the_bar_and_says_its_value(served, tmp_path
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
+
+
+NOW = "document.getElementById('tempo-now').textContent"
+SLIDE = "(() => {{ const t = document.getElementById('tempo'); t.value = '{v}'; t.dispatchEvent(new Event('input')); }})()"
+
+
+def token_colour(page, name):
+    """The computed colour of the page's token ``name``."""
+    return page.js(f"(() => {{ const p = document.createElement('i'); p.style.color = 'var({name})';"
+                   " document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+
+
+def box(page, selector):
+    return page.js(f"(() => {{ const r = document.querySelector({selector!r}).getBoundingClientRect();"
+                   " return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height}; })()")
+
+
+@pytest.mark.parametrize("size", [PHONE, {"width": 1280, "height": 800}], ids=["phone", "desk"])
+def test_tempo_says_its_word_and_the_bpm_beside_the_slider(served, tmp_path, size):
+    _, url = served
+    page = opened(tmp_path, url, **size)
+    try:
+        assert page.wait(RENDERED + " && document.documentElement.dataset.player === 'ready'", 30)
+        phone = size is PHONE
+        if phone:
+            page.click("#tempo-open")
+        # The synthetic file's tempo, 96, at 100 %.
+        assert page.js(NOW) == "96 bpm · 100%"
+        assert page.js("getComputedStyle(document.getElementById('tempo-w')).display") != "none"
+        assert page.js("document.getElementById('tempo-w').textContent") == "Tempo"
+        assert accessible_names(page, "#tempo") == ["Tempo"]
+        assert page.js("document.getElementById('tempo').getAttribute('aria-valuetext')") == "96 bpm, 100%"
+        page.js(SLIDE.format(v=75))
+        assert page.js(NOW) == "72 bpm · 75%"
+        assert page.js("document.getElementById('tempo-val').textContent") == "75%"
+        assert page.js("document.getElementById('tempo').getAttribute('aria-valuetext')") == "72 bpm, 75%"
+        # The % muted, the bpm in the text's colour.
+        assert page.js("getComputedStyle(document.getElementById('tempo-pct')).color") == token_colour(page, "--muted")
+        assert page.js("getComputedStyle(document.getElementById('tempo-bpm')).color") == token_colour(page, "--text")
+        word, words, slider = box(page, "#tempo-w"), box(page, "#tempo-now"), box(page, "#tempo")
+        line = page.js("parseFloat(getComputedStyle(document.getElementById('tempo-now')).fontSize)")
+        assert words["height"] < 2 * line, words  # the words on one line
+        if phone:
+            # "Tempo" at the left and the words at the right on one line, the slider under them at the panel's width.
+            panel = box(page, "#tempo-panel")
+            assert word["top"] == pytest.approx(words["top"], abs=2) and word["left"] < words["left"]
+            assert slider["top"] > words["bottom"] - 1, (slider, words)
+            assert slider["right"] - slider["left"] >= panel["right"] - panel["left"] - 40, (slider, panel)
+            assert page.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
+        else:
+            # In the bar: the word, the slider, the words, in a row; the bar's height as it was.
+            assert word["right"] <= slider["left"] and slider["right"] <= words["left"]
+            # The bar's height unchanged, 63 px with its line, though this file's five chips now scroll sideways.
+            assert page.js("document.getElementById('tracks').scrollWidth > "
+                           "document.getElementById('tracks').clientWidth") is True
+            assert page.js(f"{FOOT}.getBoundingClientRect().height") == pytest.approx(63, abs=1)
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+# One guitar track of four bars: 120 bpm, then 60 from bar 3.
+TEMPOS = """\\title "Two tempos"
+\\tempo 120
+.
+\\track "Lead guitar"
+\\staff {score tabs}
+\\tuning e4 b3 g3 d3 a2 e2
+\\instrument 27
+:4 0.1 2.1 3.1 0.1 | 3.2 1.2 0.2 1.2 | \\tempo 60 :4 0.1 2.1 3.1 0.1 | 3.2 1.2 0.2 1.2 |
+"""
+
+
+def test_the_bpm_follows_the_bar_the_cursor_is_in(cfg, conn, tmp_path):  # Review Focus 5
+    server, url = served_from_tex(cfg, conn, tmp_path, TEMPOS)
+    try:
+        page = opened(tmp_path, url, **PHONE)
+        try:
+            assert page.wait(PLAYER.format(state="ready") + " && !document.getElementById('stop').disabled", 30)
+            assert page.js("window.caracoleGuitar.score.masterBars[2].tempoAutomations[0].value") == 60
+            assert page.js(NOW) == "120 bpm · 100%"  # nothing played yet: the file's first tempo
+            assert page.wait("!!window.caracoleGuitar.tickCache", 15)
+            page.js("window.caracoleGuitar.tickPosition = window.caracoleGuitar.tickCache.masterBars[2].start")
+            assert page.wait(f"{NOW} === '60 bpm · 100%'", 15), page.js(NOW)
+            # The slider moved in that bar: its tempo times the new %, not the file's first.
+            page.js(SLIDE.format(v=55))
+            assert page.js(NOW) == "33 bpm · 55%"
+            page.click("#gp-more > summary")
+            page.click("#stop")  # Back to the start
+            assert page.wait(f"{NOW} === '66 bpm · 55%'", 15), page.js(NOW)
+            assert page.js("window.caracoleViolations") == []
+        finally:
+            page.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize("head, said", [("BPM- 127\n", "127 bpm · 100%"), ("", "100%")], ids=["stated", "none"])
+def test_a_text_tab_says_its_bpm_only_where_it_states_one(cfg, conn, tmp_path, head, said):
+    data = (head + "\n" + "".join(f"{n}|--{'1' if n == 'e' else '-'}--{'3' if n == 'e' else '-'}--|\n"
+                                   for n in "eBGDAE")).encode()
+    server, _, url = serving_text(cfg, conn, data)
+    page = opened(tmp_path, url, width=1280, height=800)
+    try:
+        assert page.wait(RENDERED + " && document.documentElement.dataset.player === 'ready'", 30)
+        assert page.js(NOW) == said
+        valuetext = "document.getElementById('tempo').getAttribute('aria-valuetext')"
+        assert page.js(valuetext) == said.replace(" ·", ",")
+        if not head:
+            assert page.js("document.getElementById('tempo-bpm').textContent") == ""
+            assert page.js("getComputedStyle(document.getElementById('tempo-bpm')).display") == "none"
+            # The % alone, in the text's colour.
+            assert page.js("getComputedStyle(document.getElementById('tempo-pct')).color") == token_colour(
+                page, "--text")
+            page.js(SLIDE.format(v=80))
+            assert page.js(NOW) == "80%"
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
 
 
 def test_more_holds_the_file_and_back_to_the_start(served, tmp_path):

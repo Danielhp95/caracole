@@ -6,7 +6,8 @@ its artist and the file it shows on one line (the artist cut short where it is t
 name, which the tab's title and icon say), and at its right the sheet viewer as an icon (when the song has one). Then the score, in the page's light or dark colours,
 which scrolls above one bar at the foot in the sheet viewer's form (``#gp-foot``), five tools, an icon over a word
 each: Play (Pause while it plays: the viewer's own icons in the accent's disc), Tempo (its value, "100%", over its
-word: the slider, 50 to 125 %, alphaTab's ``playbackSpeed``), Tracks, View (Tab only or Score and tab: tab only from
+word: the slider, 50 to 125 %, alphaTab's ``playbackSpeed``, with the word "Tempo" beside it and what it comes to,
+"96 bpm · 100%": the bpm of the bar the cursor is in, the % alone for a text tab that states no tempo), Tracks, View (Tab only or Score and tab: tab only from
 the start on a screen under 600 px wide, where the tab is drawn at 0.8 of its size, three or four bars a line on a
 phone) and More (the file itself, a download or a text tab's "Text", and Back to the start). The score's tracks
 (guitar.js: the one it opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a
@@ -147,7 +148,8 @@ _VIEW = """<fieldset class="view" id="view"><legend class="gp-menu-head">Show</l
 
 # The bar at the foot, in the sheet viewer's form (viewer.css .bar): five tools, an icon over a word each. Play
 # (Pause while it plays: the viewer's own icons in the accent's disc); Tempo, its value over its word, which opens the
-# slider (from 1200 px the slider is in the bar itself); the tracks' chips (guitar.js fills them; shown from 1200 px)
+# slider, its word "Tempo" (which names it) and what it comes to, "96 bpm · 100%" (from 1200 px the slider is in the
+# bar itself); the tracks' chips (guitar.js fills them; shown from 1200 px)
 # and Tracks, the tool that opens their sheet below it; View, Tab only or Score and tab; More, the file
 # (``file_link``, written between the two halves) and Back to the start.
 _FOOT_HEAD = """<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">
@@ -155,8 +157,8 @@ _FOOT_HEAD = """<div class="gp-foot" id="gp-foot" role="region" aria-label="Play
 <button type="button" class="gp-tool gp-play" id="play" title="Play" disabled><span class="gp-disc"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></span><span class="gp-w">Play</span></button>
 <div class="gp-tempo" id="tempo-box">
 <button type="button" class="gp-tool" id="tempo-open" title="Tempo: 100%" aria-expanded="false" aria-controls="tempo-panel"><span class="gp-val" id="tempo-val" aria-hidden="true">100%</span><span class="gp-w">Tempo</span></button>
-<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
-<output id="tempo-now" for="tempo">100%</output></label></div>
+<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="gp-tempo-w" id="tempo-w">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo" aria-labelledby="tempo-w">
+<output id="tempo-now" for="tempo"><span id="tempo-bpm"></span><span id="tempo-pct">100%</span></output></label></div>
 </div>
 <div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
 <button type="button" class="gp-tool" id="tracks-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tracks-sheet" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.25h12v1.5H2zM2 7.25h12v1.5H2zM2 11.25h12v1.5H2z"/></svg><span class="gp-w">Tracks</span></button>

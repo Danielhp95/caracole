@@ -3659,7 +3659,8 @@ Open in the browser goes to `/guitar?file=<the file's path in the library>`, whe
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's:
 ‹ back to the song, the title, the artist and the file on one line, then the sheet viewer as an
 icon. The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider,
-50 to 125 %), **Tracks**, **View** (Tab only or Score and tab) and **More** (Download, a text tab's
+50 to 125 %, beside it the tempo it plays at, "96 bpm · 100%": the bar being played's tempo, the
+% alone for a text tab that names none), **Tracks**, **View** (Tab only or Score and tab) and **More** (Download, a text tab's
 Text, and Back to the start). On a screen 1200 px wide or more the bar holds the slider and the
 track chips itself. Playing, the page moves only to bring the bar played back into view.
 It starts on the first guitar track with a tab. **Tracks** opens a list of the file's tracks with

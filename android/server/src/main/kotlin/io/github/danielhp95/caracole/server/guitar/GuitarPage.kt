@@ -135,15 +135,15 @@ object GuitarPage {
 """
 
     /** guitar_page._FOOT_HEAD: the bar at the foot, in the sheet viewer's form: Play, Tempo (its value, and the
-     * slider), the tracks' chips and Tracks, View, and More up to the file's link, which [build] writes before
+     * slider with its word and "96 bpm · 100%"), the tracks' chips and Tracks, View, and More up to the file's link, which [build] writes before
      * [FOOT_TAIL]. */
     private const val FOOT_HEAD = """<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">
 <div class="gp-foot-in">
 <button type="button" class="gp-tool gp-play" id="play" title="Play" disabled><span class="gp-disc"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></span><span class="gp-w">Play</span></button>
 <div class="gp-tempo" id="tempo-box">
 <button type="button" class="gp-tool" id="tempo-open" title="Tempo: 100%" aria-expanded="false" aria-controls="tempo-panel"><span class="gp-val" id="tempo-val" aria-hidden="true">100%</span><span class="gp-w">Tempo</span></button>
-<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="visually-hidden">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo">
-<output id="tempo-now" for="tempo">100%</output></label></div>
+<div class="gp-panel" id="tempo-panel"><label class="tempo" for="tempo"><span class="gp-tempo-w" id="tempo-w">Tempo</span><input type="range" id="tempo" min="50" max="125" step="5" value="100" title="Tempo" aria-labelledby="tempo-w">
+<output id="tempo-now" for="tempo"><span id="tempo-bpm"></span><span id="tempo-pct">100%</span></output></label></div>
 </div>
 <div class="gp-tracks" id="tracks" role="group" aria-label="Tracks" hidden></div>
 <button type="button" class="gp-tool" id="tracks-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="tracks-sheet" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.25h12v1.5H2zM2 7.25h12v1.5H2zM2 11.25h12v1.5H2z"/></svg><span class="gp-w">Tracks</span></button>

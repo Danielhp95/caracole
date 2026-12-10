@@ -54,7 +54,9 @@
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line;
-// skipped, groups of candidate lines left out. beats 0: nothing readable, and tex "".
+// skipped, groups of candidate lines left out. beats 0: nothing readable, and tex "". And tempo, the tempo the tab
+// states (30 to 300), or null where it states none and the converter writes its own 90 (and where beats is 0), for
+// the page's bpm.
 (() => {
   "use strict";
   const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
@@ -422,16 +424,17 @@
     return { opens, closes };
   };
   // The tab's tempo: the first line before any block that says it ("BPM- 127", "Tempo: 72"), 30 to 300; else 90.
+  // And whether the tab stated it: { bpm, stated }.
   const tempoOf = (lines, groups) => {
     const before = groups.length ? groups[0].from : lines.length;
     for (const line of lines.slice(0, before)) {
       const said = TEMPO.exec(line);
       if (said) {
         const bpm = Number(said[2]);
-        return bpm >= 30 && bpm <= 300 ? bpm : 90;
+        return bpm >= 30 && bpm <= 300 ? { bpm, stated: true } : { bpm: 90, stated: false };
       }
     }
-    return 90;
+    return { bpm: 90, stated: false };
   };
 
   // A plain label: "(Name)" alone, "Name:" alone, or "Guitar 2", "Part 1", "Riff 3" with a repeat after it ("x2"),
@@ -592,11 +595,12 @@
       });
       if (cut.length) section = null;
     }
-    if (out.beats === 0) return { tex: "", ...out };
+    if (out.beats === 0) return { tex: "", ...out, tempo: null };
     const name = clean(title);
-    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo " + tempoOf(lines, groups) + "\n.\n" +
+    const tempo = tempoOf(lines, groups);
+    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo " + tempo.bpm + "\n.\n" +
       '\\track "Guitar"\n\\staff {tabs}\n\\tuning ' + tuning.map(noteName).join(" ") + "\n";
-    return { tex: head + bars.join(""), ...out };
+    return { tex: head + bars.join(""), ...out, tempo: tempo.stated ? tempo.bpm : null };
   };
 
   window.caracoleTextab = Object.freeze({ convert });

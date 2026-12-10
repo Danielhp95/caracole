@@ -2,8 +2,8 @@
    icons (‹ back to the song, the title and the artist's line, the sheet at its right), the score alphaTab draws, and
    one bar at the foot in the viewer's form (viewer.css .bar): Play, Tempo, Tracks, View and More, an icon over a word
    each. Under 1200 px Tempo and Tracks open the slider and the sheet of tracks; from 1200 px the bar is one row of
-   pills, as the viewer's wide toolbar, holding the slider and the track chips. The head's second line, the artist and
-   the file, keeps to one line. Every target 44 px; the page's tokens, light and dark. */
+   pills, as the viewer's wide toolbar, holding the slider (its word and "96 bpm · 100%" beside it) and the track
+   chips. The head's second line, the artist and the file, keeps to one line. Every target 44 px; the page's tokens, light and dark. */
 .gp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px;
   padding: 6px 0 4px; }
 .gp-back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
@@ -117,7 +117,12 @@
 .gp-pop .gp-menu { top: auto; bottom: calc(100% + 8px); right: 0; }
 .tempo { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
 .tempo input { width: 9rem; min-width: 44px; height: 44px; margin: 0; accent-color: var(--accent); }
-.tempo output { min-width: 3.2em; color: var(--text); font-size: .9rem; font-weight: 600; }
+.tempo output { min-width: 3.2em; color: var(--text); font-size: .9rem; font-weight: 600; white-space: nowrap; }
+/* The slider's word, and what it comes to, "96 bpm · 100%": the bpm in the text's colour, the % muted after it (alone,
+   for a text tab that states no tempo, in the text's colour). */
+.gp-tempo-w { color: var(--muted); font-size: .84rem; font-weight: 600; white-space: nowrap; }
+#tempo-bpm:empty { display: none; }
+#tempo-bpm:not(:empty) + #tempo-pct { color: var(--muted); font-weight: 500; }
 /* The tracks: chips in the bar on a wide screen; under it, Tracks opens a sheet of them (below). Each is a chip of
    two buttons, the speaker that mutes it and its name, which shows it (pressed: shown), and which a long press selects
    no text of. */
@@ -194,14 +199,18 @@
 @media (max-width: 1199.98px) {
   .gp-tracks { display: none; }
   #tempo-box:not([data-open]) .gp-panel { display: none; }
-  /* Tempo's panel: over the bar, the slider at full width and its %. */
+  /* Tempo's panel: over the bar, two lines: "Tempo" at the left and "96 bpm · 100%" at the right, over the slider at
+     the panel's full width. */
   .gp-panel { position: fixed; z-index: 8; left: 12px; right: 12px; bottom: calc(var(--gp-foot) + 8px); display: flex;
     padding: 6px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
     background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
-  .gp-panel .tempo input { flex: 1 1 auto; width: auto; }
+  .gp-panel .tempo { flex-wrap: wrap; gap: 0 8px; padding: 6px 0 2px; }
+  .gp-panel .gp-tempo-w { flex: 1 1 auto; color: var(--text); font-size: .9rem; }
+  .gp-panel .tempo input { order: 3; flex: 1 1 100%; width: auto; }
 }
-/* From 1200 px the bar is one row, as the viewer's wide toolbar (viewer.css): Play, the slider and its %, the chips,
-   View and More, each tool a pill with its icon beside its word; 63 px tall with its line, as under it. */
+/* From 1200 px the bar is one row, as the viewer's wide toolbar (viewer.css): Play, "Tempo", the slider and what it
+   comes to, the chips, View and More, each tool a pill with its icon beside its word; 63 px tall with its line, as
+   under it. */
 @media (min-width: 1200px) {
   #tempo-open, #tracks-open { display: none; }
   .gp-foot { padding: 9px max(16px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom))
@@ -216,8 +225,11 @@
   .gp-disc svg { width: 15px; height: 15px; }
   .gp-panel { display: flex; }
   .gp-panel .tempo input { width: 9rem; }
-  /* The chips keep to one row, scrolling sideways in their own box: the bar's height never changes. */
-  .gp-tracks { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  /* The chips keep to one row, scrolling sideways in their own box: the bar's height never changes. The box counts
+     for 30 px in the row (40 with a scrollbar), its chips level with the tools and its scrollbar, when they scroll,
+     in the bar's bottom padding. */
+  .gp-tracks { flex: 1 1 auto; align-self: flex-start; min-width: 0; margin: -3px 0 -13px; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: thin; }
   .track .show { max-width: 11rem; }
 }
 @media (max-width: 599px) {

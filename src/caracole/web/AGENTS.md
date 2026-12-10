@@ -16,7 +16,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md
     section 3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc,
     its word and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in
-    `#tempo-panel`), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
+    `#tempo-panel`, named by its word `#tempo-w`, and `output#tempo-now`, "96 bpm · 100%" (`#tempo-bpm`, `#tempo-pct`,
+    the slider's `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in
+    alphaTab's `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose
+    textab.js `tempo` is null), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
     only or Score and tab) and `#gp-more` (the file, `#gp-file`, and `#stop`, Back to the start: alphaTab's Pause
     stops where it is). Under 1200 px Tempo, View and More open a panel or a popover over the bar, one at a time; from
     1200 px (the viewer's wide break) the bar is one row of pills holding the slider and the track chips (`#tracks`,

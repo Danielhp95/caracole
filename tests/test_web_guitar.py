@@ -191,6 +191,10 @@ def test_the_foot_is_the_sheets_bar_five_tools_in_order(app, conn, cfg):
     for word in ("Play", "Tempo", "Tracks", "View", "More"):
         assert foot.count(f'<span class="gp-w">{word}</span>') == 1, word
     assert '<span class="gp-val" id="tempo-val" aria-hidden="true">100%</span>' in foot
+    # The slider's word beside it, which names it, and the bpm it comes to with its %.
+    assert '<span class="gp-tempo-w" id="tempo-w">Tempo</span>' in foot
+    assert 'aria-labelledby="tempo-w"' in foot
+    assert '<output id="tempo-now" for="tempo"><span id="tempo-bpm"></span><span id="tempo-pct">100%</span></output>' in foot
     # More: the file, then Back to the start; the view is View's alone.
     more = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
     assert 'id="gp-file"' in more

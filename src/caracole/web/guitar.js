@@ -18,7 +18,8 @@
 // rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
-// Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
+// Tempo (its value over its word, and the slider with its word and what it comes to, "96 bpm · 100%": the bpm in
+// force where the cursor is, sayTempo), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
 // the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, and
 // under 1200 px Tempo a panel over the bar, one of the three open at a time; each closes on a choice, a press outside
 // it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar is one row and
@@ -688,15 +689,46 @@
   });
   // The page takes no key: Space is the browser's (and Vimium's), and a focused button's own press, Play's among them.
 
+  // Tempo: beside the slider, its word and what it comes to, "96 bpm · 100%" (for a screen reader "96 bpm, 100%"):
+  // the tempo in force at the cursor's tick, times the slider's %, rounded. That tempo is alphaTab's tick lookup's
+  // (tickCache, once the MIDI is made): the bar whose ticks hold the cursor (the last one past the end), and of its
+  // tempo changes the last one at or before the cursor; before it is made, the file's first tempo (score.tempo).
+  // playerPositionChanged moves the cursor while it plays and at a seek (a click on the score, Back to the start).
+  // A text tab that states no tempo of its own (textab.js's tempo null) says the % alone.
   const tempo = $("tempo");
-  const tempoNow = $("tempo-now");
-  tempo.addEventListener("input", () => {
-    const percent = Math.min(125, Math.max(50, Number(tempo.value) || 100));
-    tempoNow.textContent = percent + "%";
+  const withBpm = !read || read.tempo !== null;
+  let tick = 0;
+  let saidTempo = "";
+  const percentOf = () => Math.min(125, Math.max(50, Number(tempo.value) || 100));
+  const tempoAt = (at) => {
+    const bars = api.tickCache && api.tickCache.masterBars;
+    if (!bars || !bars.length) return score.tempo;
+    const bar = bars.find((b) => b.start <= at && at < b.end) || bars[bars.length - 1];
+    let now = bar.tempoChanges[0].tempo;
+    for (const change of bar.tempoChanges) if (change.tick <= at) now = change.tempo;
+    return now;
+  };
+  const sayTempo = () => {
+    const percent = percentOf();
+    const bpm = withBpm ? Math.round(tempoAt(tick) * percent / 100) + " bpm" : "";
+    const text = bpm + "|" + percent;
+    if (text === saidTempo) return;
+    saidTempo = text;
+    $("tempo-bpm").textContent = bpm;
+    $("tempo-pct").textContent = (bpm ? " · " : "") + percent + "%";
     $("tempo-val").textContent = percent + "%";
     $("tempo-open").title = "Tempo: " + percent + "%";
-    api.playbackSpeed = percent / 100;
+    tempo.setAttribute("aria-valuetext", (bpm ? bpm + ", " : "") + percent + "%");
+  };
+  tempo.addEventListener("input", () => {
+    sayTempo();
+    api.playbackSpeed = percentOf() / 100;
   });
+  api.playerPositionChanged.on((e) => {
+    tick = e.currentTick;
+    sayTempo();
+  });
+  sayTempo();
   for (const view of views) {
     view.addEventListener("change", () => {
       viewMenu.open = false;
