@@ -612,3 +612,23 @@ def test_one_bar_of_evenly_spaced_notes_with_padding_at_each_end_is_even_notes(p
     _, s = read(page, block(bar), text=True)
     notes = [ch for ch in bar if ch.isdigit()]
     assert s["bars"] == [" ".join(f"{fret}.1:{len(notes)}" for fret in notes)] and all(s["fits"])
+
+
+# A rule: a line of dashes alone, as long as the blocks beside it.
+TWO_BARS = block("--0---2---3---5--|--0---2---3---5--")
+RULE = "-" * 38
+
+
+@pytest.mark.parametrize("text", [TWO_BARS + "\n" + RULE + "\n\n" + TWO_BARS, TWO_BARS + RULE + "\n\n" + TWO_BARS,
+                                  TWO_BARS + "\n" + RULE + "\n" + TWO_BARS],
+                         ids=["between", "right under a block", "right above a block"])
+def test_a_rule_of_dashes_is_no_staff_line_no_string_no_block_and_nothing_left_out(page, text):
+    out, s = read(page, text, text=True)
+    assert (out["beats"], out["blocks"], out["skipped"]) == (16, 2, 0)
+    assert s["tuning"] == STANDARD and len(s["bars"]) == 4
+
+
+def test_a_rule_under_the_title_hides_neither_the_tempo_nor_the_meter(page):
+    out, s = read(page, "My Song\n" + RULE + "\nTempo: 140\nTime signature: 3/4\n\n" + TWO_BARS, text=True)
+    assert s["tempo"] == 140 and out["tempo"] == 140 and s["ts"][0] == [3, 4]
+    assert (out["blocks"], out["skipped"]) == (1, 0)
