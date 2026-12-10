@@ -700,8 +700,11 @@ def test_no_match_names_every_filter_and_show_all_clears_them(shelf, laptop):
     laptop.click("#list > button")
     assert laptop.wait(f"JSON.stringify({TITLES}) === '[\"Hotel California\"]'"), laptop.js(TITLES)
     assert laptop.js("location.hash") == "#q=hotel" and laptop.js(TAGS) == []
-    for address, said in (("#show=review&mode=major", "No songs in a major key needs review."),
+    # Each Status in words that agree, its filters between ("needing review" last: never "songs needs review").
+    for address, said in (("#show=review&mode=major", "No songs in a major key needing review."),
+                          ("#show=review&inst=ukulele", "No songs with ukulele chords needing review."),
                           ("#inst=ukulele&tonic=E", "No songs with ukulele chords in E major or minor."),
+                          ("#show=found&inst=ukulele&tonic=E", "No found songs with ukulele chords in E major or minor."),
                           ("#show=wanted&inst=sheet", "No wanted songs with chord sheet.")):
         laptop.open(shelf.as_uri() + address)
         assert laptop.js(empty) == [said, "Show all"], address
