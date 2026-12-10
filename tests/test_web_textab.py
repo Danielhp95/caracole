@@ -665,3 +665,21 @@ def test_a_line_of_dashes_in_a_block_as_plain_as_it_is_an_empty_string(page, tex
     lines = text.splitlines()
     want = "+".join(f"{line[2]}.{k + 1}" for k, line in enumerate(lines) if line[2] != "-")
     assert s["tuning"] == STANDARD and frets(s) == [want] and (out["blocks"], out["skipped"]) == (1, 0)
+
+
+def test_a_grace_note_whose_main_note_is_past_a_bar_line_goes_with_it(page):
+    # The B string has no | where the others do: its 3g5's grace stands on their bar line, its 5 past it.
+    text = ("-------------------------------------------------------|---------\n"
+            "-------------------------------------------------------3g5------\n"
+            "---------------------------------------------------------------\n"
+            "--------------------------------------1----------------|---------\n")
+    out, s = read(page, text, text=True)
+    assert all(s["fits"]), (out["tex"], s)
+    assert "3.2{gr ob}" in out["tex"] and out["tex"].index("3.2{gr") > out["tex"].index("|")
+
+
+def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(page):
+    # 70 notes fit no grid: eighths, cut after 32, where the grace of 3g5 would end the first piece.
+    out, s = read(page, block("-" + "1-" * 31 + "3g5-" + "1-" * 37 + "|2-------"), text=True)
+    assert all(s["fits"]), (out["tex"], s["bars"])
+    assert "3.1{gr ob}" in out["tex"] and out["beats"] == 71

@@ -25,16 +25,17 @@
 // below for 7 and 8. A block of fewer lines is read by position; one of more lines, or whose names aren't the tuning's,
 // is left out.
 //
-// Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a
-// muted note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last
-// of its span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide to the next fret, / or \ with no fret
-// after it a slide out (down, up), b a bend (a whole tone), ~ v vibrato; anything else is passed over. NbM, M one to
-// three frets above N, is a bend to M (two quarter tones a fret) and NbMrN that bend and back: one note. / or \ with
-// no fret before it slides into the next (from below, from above). A fret alone in brackets, (7), is a ghost note; a
-// run in brackets is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord (one
-// first in its bar on the beat, as there is no beat before it to take its time from). L carries the note before it
-// on its string on (a tie), left out with none before. A line of pm spans (pm…, PM, P.M.) right above or below a
-// block palm-mutes the notes in each span's columns.
+// Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a muted
+// note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last of its
+// span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide to the next fret, / or \ with no fret after it a
+// slide out (down, up), b a bend (a whole tone), ~ v vibrato; anything else is passed over. NbM, M one to three frets
+// above N, is a bend to M (two quarter tones a fret) and NbMrN that bend and back: one note. / or \ with no fret before
+// it slides into the next (from below, from above). A fret alone in brackets, (7), is a ghost note; a run in brackets
+// is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord, in M's bar (past a bar
+// line its own column stands on) and never parted from M where a bar is cut (one first in its bar on the beat, as there
+// is no beat before it to take its time from). L carries the note before it on its string on (a tie), left out with
+// none before. A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
+// columns.
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A * at a bar's start
 // (the body's first column, or right after a |) opens a repeat, one at its end (right before a |, or the body's last
@@ -328,6 +329,9 @@
     return lo;
   };
 
+  // An item's bar: its column's, a grace note's its main note's.
+  const barOf = (barLines, item) => barsBefore(barLines, (item.main || item).col);
+
   // Frets whose columns overlap, one beat; ordered by column.
   const beatsOf = (events) => {
     const sorted = events.slice().sort((a, b) => a.from - b.from || a.string - b.string);
@@ -366,10 +370,10 @@
       beats[b].dotted = letters[l].dotted;
       beats[b].tu = letters[l].tu;
     };
-    const barOf = (col) => barsBefore(barLines, col);
+    const barAt = (col) => barsBefore(barLines, col);
     for (let n = 0; n <= barLines.length; n += 1) {
-      const ls = letters.map((_, l) => l).filter((l) => barOf(letters[l].col) === n);
-      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barOf(beats[b].col) === n);
+      const ls = letters.map((_, l) => l).filter((l) => barAt(letters[l].col) === n);
+      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barAt(beats[b].col) === n);
       if (ls.length && ls.length === bs.length && ls.every((l, i) => Math.abs(beats[bs[i]].col - letters[l].col) <= 2)) {
         ls.forEach((l, i) => give(l, bs[i]));
       }
@@ -446,7 +450,15 @@
     });
     return signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
   };
-  // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole).
+  // The grace notes that end a piece of a bar a later piece follows: moved on to that piece, before their main note
+  // (a grace note last in its bar has nothing to lean on, and alphaTab plays it as a length past the bar's).
+  const graceOn = (piece) => {
+    const graces = [];
+    while (piece.length > 1 && piece[piece.length - 1].grace) graces.unshift(piece.pop());
+    return graces;
+  };
+  // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole), never between
+  // a grace note and its main note.
   const fitted = (bar) => {
     const out = [];
     let piece = [];
@@ -454,8 +466,8 @@
     for (const item of bar) {
       if (piece.length && !signature(length + plainLength(item))) {
         out.push(piece);
-        piece = [];
-        length = 0;
+        piece = graceOn(piece);
+        length = piece.reduce((sum, grace) => sum + plainLength(grace), 0);
       }
       piece.push(item);
       length += plainLength(item);
@@ -663,7 +675,7 @@
       const count = block.inner ? barLines.length + 1 : 1;
       // Each item's bar found once (a block may be one line of thousands of bars).
       const byBar = block.inner ? new Array(count).fill(null).map(() => []) : [items];
-      if (block.inner) for (const item of items) byBar[barsBefore(barLines, item.col)].push(item);
+      if (block.inner) for (const item of items) byBar[barOf(barLines, item)].push(item);
       for (let n = 0; n < count; n += 1) {
         const inside = byBar[n];
         if (!inside.length) continue;
@@ -948,6 +960,11 @@
         return true;
       });
       const beats = beatsOf(kept);
+      // A grace note's bar is its main note's (the next beat's), past a bar line its own column stands on or before.
+      for (let b = beats.length - 1, main = null; b >= 0; b -= 1) {
+        if (beats[b].grace) beats[b].main = main;
+        else main = beats[b];
+      }
       let items = beats.slice();
       if (rhythm) {
         out.timed += 1;
@@ -973,7 +990,7 @@
       // Bars: an untimed one's from its spacing (its room's); else by the bar lines, or by eight when none stands
       // between two of its items (a timed block with no inner bar line one bar), each as long as its notes and no
       // longer than a time signature alphaTab reads.
-      const index = (item) => barsBefore(barLines, item.col);
+      const index = (item) => barOf(barLines, item);
       const read = new Map(rooms.filter((room) => room.block === block && room.bars).map((room) => [room.n, room]));
       let cut = [];
       if (inner) {
@@ -985,7 +1002,10 @@
       } else if (rhythm || read.has(-1)) {
         cut.push({ n: 0, items });  // a timed block with no inner bar line: one bar
       } else {
-        for (let n = 0; n < items.length; n += 8) cut.push({ n: 0, items: items.slice(n, n + 8) });
+        const eights = [];
+        for (let n = 0; n < items.length; n += 8) eights.push(items.slice(n, n + 8));
+        eights.forEach((eight, k) => { if (k + 1 < eights.length) eights[k + 1].unshift(...graceOn(eight)); });
+        for (const eight of eights) cut.push({ n: 0, items: eight });
       }
       cut = cut.flatMap(({ n, items: bar }) => {
         const room = read.get(inner ? n : -1);
