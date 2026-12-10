@@ -37,8 +37,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     which guitar.js hands `convert` as `options.tempo`; More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
-    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
-    eighths, all or where no rhythm line: an ⓘ at the end of the file's line, `infoTip`, its words its button's
+    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (where no
+    rhythm line, all or part: guessed from the spacing, or even eighths where `spaced` is short of it; an ⓘ at the end of the file's line, `infoTip`, its words its button's
     description) and `#gp-left` (the parts `skipped`, in words under the header, the details then open);
     nothing readable or refused, `data-player="none"` and no API made. textab.js reads one meter for the tab (the
     header's "Time signature: 6/8" and the like, else 4/4) and a bar with no rhythm line's lengths from its spacing
