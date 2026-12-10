@@ -10,19 +10,20 @@ disc), Tempo (its value, "100%", over its word: the slider, 50 to 125 %, alphaTa
 "Tempo" beside it and what it comes to, "96 bpm · 100%": the bpm of the bar the cursor is in, the % alone for a text tab
 whose tempo neither it nor its song's sheet states), Tracks, View (Tab only or Score and tab: tab only from the start on
 a screen under 600 px wide, where the tab is drawn at 0.8 of its size, three or four bars a line on a phone) and More,
-which opens Settings (``#gp-settings``, the chord sheet's: under 1200 px a sheet at the foot, from 1200 px a panel 400
-px wide over the bar's right end, opening over the tab, never growing the bar): Text, the tab's size (A−, the size, A+:
-75 to 200 % of the size the page draws it at) and the theme (Auto, Light, Dark), and File, the file itself (a download
-or a text tab's "Text") and Back to the start. The choices are kept in the page's address (``#size=125``, none at 100;
-``#theme=light`` or ``dark``, none for Auto), the sandbox having no storage; the theme is set before the body is drawn
-by the head's one script (``THEME_HEAD``), and the Sheet icon carries it back to the sheet. The score's tracks
-(guitar.js: the one it opens on, and how to show several; none for a score of one track, whose Tracks is hidden) are a
-chip each, a button that shows the track, pressed while it is shown, with a speaker on it that mutes it, and its
-instrument ("6 strings"); from 1200 px wide (the viewer's wide break) the bar is one row holding the chips (scrolling
-sideways in their own box) and the slider itself, and below it Tracks opens a sheet of every track (a modal ``<dialog>``
-at the bottom: a tick to show it, several at once, its name and kind, and its speaker to mute it at once; the score is
-drawn once, when the sheet closes by Done, a tap outside, Escape or Back). Play scrolls nothing: playing, the page moves
-only to bring the bar played back above the foot (guitar.js ``follow``). Every target is 44 px each way at the least.
+which opens Settings (``#gp-settings``, the chord sheet's: under 1200 px a sheet at the foot, from 1200 px a panel
+400 px wide over the bar's right end, opening over the tab, never growing the bar): Text, the tab's size (A−, the size,
+A+: 75 to 200 % of the size the page draws it at) and the theme (Auto, Light, Dark), and File, the file itself (a
+download or a text tab's "Text") and Back to the start. The choices are kept in the page's address (``#size=125``, none
+at 100; ``#theme=light`` or ``dark``, none for Auto), the sandbox having no storage; the theme is set before the body is
+drawn by the head's one script (``THEME_HEAD``), and the Sheet icon carries it back to the sheet, with the screen's
+minutes (``awake``) the sheet's link brought. The score's tracks (guitar.js: the one it opens on, and how to show
+several; none for a score of one track, whose Tracks is hidden) are a chip each, a button that shows the track, pressed
+while it is shown, with a speaker on it that mutes it, and its instrument ("6 strings"); from 1200 px wide (the viewer's
+wide break) the bar is one row holding the chips (scrolling sideways in their own box) and the slider itself, and below
+it Tracks opens a sheet of every track (a modal ``<dialog>`` at the bottom: a tick to show it, several at once, its name
+and kind, and its speaker to mute it at once; the score is drawn once, when the sheet closes by Done, a tap outside,
+Escape or Back). Play scrolls nothing: playing, the page moves only to bring the bar played back above the foot
+(guitar.js ``follow``). Every target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing runs),
 its stylesheet (base.css, then guitar.css) and its scripts (``THEME_HEAD`` in its head, then textab.js and guitar.js),

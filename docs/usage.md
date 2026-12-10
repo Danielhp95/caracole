@@ -3644,10 +3644,10 @@ Score and tab) and **More**, which opens **Settings**: **Text** (A−, the size,
 the tab's size; Auto, Light, Dark) and **File** (Download, a text tab's Text, and Back to the
 start). The size changes the tab alone, keeping the bar you were reading in view; the theme the page
 and the tab. Both are kept in the page's address (`#size=125`, `#theme=dark`), so a reload and Back
-keep them. A served sheet's link to it carries the sheet's theme, and its Sheet icon carries the
-tab's back; from the library it opens at Auto and 100 %. On a screen 1200 px wide or more the bar
-holds the slider and the track chips itself. Playing, the page moves only to bring the bar played
-back into view.
+keep them. A served sheet's link to it carries the sheet's theme and how long it keeps the screen
+on, and its Sheet icon carries both back; from the library it opens at Auto and 100 %. On a screen
+1200 px wide or more the bar holds the slider and the track chips itself. Playing, the page moves
+only to bring the bar played back into view.
 It starts on the first guitar track with a tab. **Tracks** opens a list of the file's tracks with
 ticks, each with its instrument ("6 strings"); on a wide screen each is a chip in the bar: tap one
 to show it instead, or Shift-, Ctrl- or ⌘-tap (press and hold on a touch screen) to add or remove

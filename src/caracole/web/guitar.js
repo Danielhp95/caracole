@@ -74,7 +74,7 @@
   // and the theme (Auto, Light, Dark: html[data-theme], which THEME_HEAD set from the address before the body). Each
   // choice is kept in the address's hash (keep), the page's one memory in its sandbox: `size` (none at 100) and
   // `theme` (none for Auto), every other member kept as it came, written in place with no history step; a value it
-  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=). The score is drawn
+  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=), and `awake`. The score is drawn
   // again at once (drawAgain, once there is one: below), keeping the bar in view where it was (keepPlace).
   const SIZES = [75, 100, 125, 150, 175, 200];
   const address = () => {
@@ -120,9 +120,17 @@
   const sheetLink = document.querySelector("a.gp-sheet");
   const sheetHref = sheetLink ? sheetLink.getAttribute("href") : "";
   const themes = ["auto", "light", "dark"].map((name) => [name, $("theme-" + name)]);
+  // The Sheet icon carries back what the sheet's own address understands (screen.js carry): the theme, and the
+  // screen's minutes (`awake`) as the sheet's link brought them, which keep holds.
   const sayTheme = () => {
     for (const [name, button] of themes) button.setAttribute("aria-pressed", String(name === theme));
-    if (sheetLink) sheetLink.setAttribute("href", theme === "auto" ? sheetHref : sheetHref + "#theme=" + theme);
+    if (!sheetLink) return;
+    const back = new URLSearchParams();
+    if (theme !== "auto") back.set("theme", theme);
+    const awake = address().get("awake");
+    if (awake !== null) back.set("awake", awake);
+    const hash = back.toString();
+    sheetLink.setAttribute("href", hash ? sheetHref + "#" + hash : sheetHref);
   };
   for (const [name, button] of themes) {
     button.addEventListener("click", () => {
@@ -433,7 +441,10 @@
   // and says nothing, so none is counted (ask). alphaTab's own drawings on a resize (a phone turned) come in that
   // order too, each announced by its resize event as it asks for it: `queued` holds, in order, whether each drawing
   // to come is the page's, so a resize's ending is never counted as a press's (its renderStarted says no resize when
-  // alphaTab draws it whole, so that event can't tell them apart).
+  // alphaTab draws it whole, so that event can't tell them apart). Its one blind spot: a resize that posts no finish
+  // would leave the queue off by one; the page's Page layout always posts one (in alphaTab 1.8.4 only
+  // HorizontalScreen has supportsResize false, and an invisible container defers the resize and its event until it
+  // shows).
   let asked = 0;
   let over = 0;
   let kept = null;
@@ -501,19 +512,25 @@
     queued.length = 0;
     kept = null;
   });
-  // The reader's own scroll while a drawing is owed (a wheel, a finger moving, a scrolling key outside a control) is
-  // where they are now: the kept place is let go, never snapped back to. A touch's start alone is no scroll (a tap on
-  // A+ starts with one), nor the page's own scrollTo.
+  // The reader's own scroll while a drawing is owed (a wheel, a finger moving, a scrolling key) is where they are now:
+  // the kept place is let go, never snapped back to. A key a focused control takes as its own is no scroll: Space on a
+  // button, a summary or a link (its press), the arrows, Home and End on a range or a text field; the page keys
+  // (PageUp, PageDown, and the arrows on a button A+ kept the focus of) are. A touch's start alone is no scroll (a tap
+  // on A+ starts with one), nor the page's own scrollTo.
   const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
+  const ownKey = (target, key) => {
+    if (!(target instanceof Element)) return false;
+    if (target.closest("textarea, select, [contenteditable]")) return true;
+    if (key === " " && target.closest("button, summary, a, input")) return true;
+    return key !== "PageUp" && key !== "PageDown" && target.closest("input") !== null;
+  };
   const letGo = () => {
     kept = null;
   };
   window.addEventListener("wheel", letGo, { passive: true });
   window.addEventListener("touchmove", letGo, { passive: true });
   window.addEventListener("keydown", (e) => {
-    const inControl = e.target instanceof Element &&
-      e.target.closest("input, select, textarea, button, summary, a, [contenteditable]");
-    if (SCROLL_KEYS.has(e.key) && !inControl) letGo();
+    if (SCROLL_KEYS.has(e.key) && !ownKey(e.target, e.key)) letGo();
   });
   drawAgain = () => {
     keepPlace();

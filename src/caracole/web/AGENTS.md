@@ -28,16 +28,18 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     sandbox having no storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
     (`history.replaceState`, every other member kept), read at the start, a value it doesn't know Auto or 100 %; the
     theme set before the body by `guitar_page.THEME_HEAD`, an inline head script allowed by its hash (the phone's
-    `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `#theme=` back to the sheet; a new size or theme keeps
-    the bar in view (`keepPlace`: the first bar in view, alphaTab's `boundsLookup`, put back where it was after the
-    `postRenderFinished` of the last drawing the presses asked for, counted by `asked` and `over`, alphaTab's own
-    drawings on a resize, which its `resize` event announces, left out by `queued`; the reader's own wheel, touch move
-    or scrolling key while one is owed lets the place go). Under 1200 px Tempo, View and More open a panel, a popover or
-    a sheet over the bar, one at a time (Settings over the tab, never growing the bar); from 1200 px (the viewer's wide
-    break) the bar is one row of pills holding the slider and the track chips (`#tracks`, each muted on its own with
-    `changeTrackMute`, one row scrolling sideways in its own box, the track shown brought into it by its `scrollLeft`).
-    Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js `follow` (on `playedBeatChanged`) scrolls the
-    window only when the bar played leaves the room between its top and the foot;
+    `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `theme` and `awake` back to the sheet (what screen.js
+    `carry` writes); a new size or theme keeps the bar in view (`keepPlace`: the first bar in view, alphaTab's
+    `boundsLookup`, put back where it was after the `postRenderFinished` of the last drawing the presses asked for,
+    counted by `asked` and `over`, alphaTab's own drawings on a resize, which its `resize` event announces, left out by
+    `queued`; the reader's own wheel, touch move or scrolling key while one is owed lets the place go, but a key a
+    focused control takes as its own: Space on a button, a summary or a link, the arrows, Home and End on a range).
+    Under 1200 px Tempo, View and More open a panel, a popover or a sheet over the bar, one at a time (Settings over the
+    tab, never growing the bar); from 1200 px (the viewer's wide break) the bar is one row of pills holding the slider
+    and the track chips (`#tracks`, each muted on its own with `changeTrackMute`, one row scrolling sideways in its own
+    box, the track shown brought into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off,
+    and guitar.js `follow` (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between
+    its top and the foot;
   - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;

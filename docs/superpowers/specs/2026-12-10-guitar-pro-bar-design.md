@@ -44,8 +44,9 @@ holds the file and Back to the start alone.
 - The bpm is the tempo of the bar the cursor is in, times the slider's %, rounded to a whole number: it follows
   a file that changes tempo, as it plays and when the cursor is moved. Before anything is played, the file's
   first tempo.
-- Where the tab states no tempo (a text tab, whose tempo is the converter's own): the % alone, no bpm. A text tab
-  played at its song's tempo (a sheet of the song states one, `data-tempo`) says that bpm: it is the tempo played.
+- Where nothing gives a tempo (a text tab that states none, whose song's sheet states none either: its tempo is
+  the converter's own): the % alone, no bpm. A text tab played at its song's tempo (a sheet of the song states one,
+  `data-tempo`) says that bpm: it is the tempo played.
 - The slider (50 to 125 %, by 5) and the Tempo tool's "100%" over its word are as today. The slider's name for
   a screen reader stays "Tempo"; its value is said as "96 bpm, 100%".
 
@@ -96,7 +97,7 @@ library's card starts at Auto and 100 %: nothing there knows a choice, as for a 
 ## Calls caracole made, for the owner to check
 
 1. The bpm follows the bar being played, not only the file's first tempo.
-2. A text tab with no tempo of its own shows the % alone.
+2. A text tab with no tempo of its own or of its song's sheet shows the % alone.
 3. Sizes are 75 to 200 % by 25; 100 % is today's size on that screen.
 4. The choices live in the page's address: they hold on a reload and between a song's sheet and tab, and a tab
    opened from the library starts at Auto and 100 %.

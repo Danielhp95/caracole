@@ -1080,21 +1080,23 @@ def test_the_served_sheet_viewer_offers_the_guitar_pro_tab_in_its_version_list(c
     try:
         assert page.js("document.getElementById('guitar-row')") is None  # the version list's alone
         page.js("document.getElementById('theme-dark').click()")  # Dark, chosen on the sheet
+        page.js("document.getElementById('awake-up').click()")  # and the screen kept on 15 minutes, not 10
         page.click("#ver-now")
         link = "document.querySelector('section.kind-group[data-kind=\"guitar\"] a')"
         assert page.wait(f"{link} && {link}.offsetParent !== null")
         assert "in the browser" in page.js(f"{link}.textContent")
-        assert page.js(f"{link}.href") == base + "guitar?file=" + quote(path, safe="") + "#theme=dark"
+        assert page.js(f"{link}.href") == base + "guitar?file=" + quote(path, safe="") + "#theme=dark&awake=15"
         page.js(f"{link}.click()")
         assert page.wait("location.pathname === '/guitar'", 15)
         assert page.wait(RENDERED, 30)
-        # The tab in the sheet's theme, and its Sheet icon carrying it back.
+        # The tab in the sheet's theme, and its Sheet icon carrying the sheet's choices back (theme and awake).
         assert page.js("document.documentElement.dataset.theme") == "dark"
-        assert page.js(SHEET_HREF).endswith("#theme=dark")
+        assert page.js(SHEET_HREF).endswith("#theme=dark&awake=15")
         assert page.js("window.caracoleViolations") == []
         page.js("window.caracoleLeft = true; document.querySelector('a.gp-sheet').click()")
         assert page.wait("window.caracoleLeft === undefined && location.pathname.endsWith('/sheet.html')", 15)
         assert page.wait("document.documentElement.dataset.theme === 'dark'", 5)
+        assert page.wait("window.caracoleScreen && window.caracoleScreen.minutes() === 15", 5)
     finally:
         page.close()
         server.shutdown()
@@ -1923,6 +1925,33 @@ def test_a_reader_who_scrolls_while_a_size_is_drawn_is_left_where_they_scrolled(
         assert redrawn_after(page, before)
         time.sleep(0.5)  # past the two frames a put-back waits for
         assert page.js(SIZE_NOW) == "125%"
+        assert page.js("scrollY") == page.js("window.scrolled")
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_scrolling_key_on_a_pressed_button_lets_the_kept_place_go(cfg, conn, tmp_path):
+    # A+ clicked keeps the focus; PageDown there scrolls the page, as on the page itself: the reader's own scroll,
+    # which lets the kept place go. Space on that button is its press, no scroll.
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        page.click("#gp-more > summary")
+        before = page.js(DRAWN)
+        page.js("(() => { const bigger = document.getElementById('bigger'); let once = false;"
+                " window.caracoleGuitar.renderStarted.on(() => { if (!once) { once = true;"
+                " bigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));"
+                " scrollBy(0, 600); window.scrolled = scrollY; } });"
+                " bigger.focus(); bigger.click(); })()")
+        assert page.js("document.activeElement.id") == "bigger"
+        assert redrawn_after(page, before)
+        time.sleep(0.5)  # past the two frames a put-back waits for
         assert page.js("scrollY") == page.js("window.scrolled")
         assert page.js("window.caracoleViolations") == []
     finally:
