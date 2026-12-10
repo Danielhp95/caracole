@@ -83,10 +83,11 @@ def members(b) -> dict:
 
 
 def buttons(b) -> dict:
-    """The pill's ‹, › and ✕: each one's name, whether it is shown and whether it is disabled."""
+    """The pill's ‹, › and ✕: each one's name, whether it is shown and whether it is inert (aria-disabled)."""
     return b.js("""Object.fromEntries(['found-before', 'found-next', 'found-clear'].map((id) => {
       const x = document.getElementById(id);
-      return [id, {said: x.getAttribute('aria-label'), shown: x.checkVisibility(), disabled: x.disabled}]; }))""")
+      return [id, {said: x.getAttribute('aria-label'), shown: x.checkVisibility(),
+        disabled: x.getAttribute('aria-disabled') === 'true'}]; }))""")
 
 
 @in_chromium
@@ -219,3 +220,75 @@ def test_the_sheets_data_names_its_parts():
     assert song_data(build_viewer(AXIS))["parts"] == ["Verse", "Chorus 1", "Chorus 2", "Chorus 3"]
     keys = list(song_data(build_viewer(AXIS)))
     assert keys[keys.index("shapes") + 1] == "parts"  # right after shapes, as the phone puts it
+
+
+# --- the pill's room, its keyboard and the scroll's pill ------------------------------------------------------------
+
+ROOM = """(() => { const p = document.getElementById('found-pill'), page = document.querySelector('.page');
+  const lines = [...document.querySelectorAll('#sheet p.l')], last = lines[lines.length - 1];
+  return {pillTop: p && p.checkVisibility() ? p.getBoundingClientRect().top : null,
+    lastBottom: last.getBoundingClientRect().bottom,
+    room: parseFloat(getComputedStyle(page).paddingBottom), h: innerHeight}; })()"""
+
+
+@in_chromium
+def test_the_page_keeps_room_for_the_pill_at_its_foot_and_lets_it_go_when_cleared(tmp_path):
+    for size in (PHONE, DESKTOP):
+        with open_at(tmp_path, AXIS, "", **size) as b:
+            bare = b.js(ROOM)["room"]
+        with open_at(tmp_path, AXIS, "#parts=0,1,3&part=3&lens=Axis", **size) as b:
+            b.js("window.scrollTo(0, 1e7)")
+            seen = b.js(ROOM)
+            assert seen["lastBottom"] <= seen["pillTop"], (size, seen)  # the song's last line clear of the pill
+            # The song's room ends above the pill: what layout() lays the song out in leaves it free.
+            assert seen["h"] - seen["room"] <= seen["pillTop"], (size, seen)
+            b.click("#found-clear")
+            assert b.js(ROOM)["room"] == bare, size  # the room goes with the marks
+
+
+@in_chromium
+def test_at_its_end_a_step_is_inert_and_the_focus_stays_and_the_words_are_said(tmp_path):
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        assert b.js("document.querySelector('#found-pill .found-words').getAttribute('aria-live')") == "polite"
+        b.js("document.getElementById('found-next').focus()")
+        b.js("document.getElementById('found-next').click()")
+        assert pill(b) == "Axis · part 3 of 3"
+        state = b.js("""(() => { const n = document.getElementById('found-next');
+          return {aria: n.getAttribute('aria-disabled'), disabled: n.disabled, said: n.getAttribute('aria-label'),
+            focus: document.activeElement.id}; })()""")
+        assert state == {"aria": "true", "disabled": False, "said": "The next part", "focus": "found-next"}, state
+        b.js("document.getElementById('found-next').click()")  # at its end: nothing
+        assert pill(b) == "Axis · part 3 of 3" and members(b)["part"] == "3"
+        assert b.js("document.getElementById('found-before').getAttribute('aria-disabled')") == "false"
+
+
+@in_chromium
+def test_clearing_the_marks_from_the_keyboard_leaves_the_focus_on_the_part_it_was_at(tmp_path):
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        b.js("document.getElementById('found-clear').focus(); document.getElementById('found-clear').click()")
+        assert pill(b) is None
+        at = b.js("""(() => { const a = document.activeElement;
+          return a === document.body ? 'body' : a.closest('section.sec') ?
+            [...document.querySelectorAll('#sheet > section.sec')].indexOf(a.closest('section.sec')) : a.id; })()""")
+        assert at == 1, at
+
+
+@in_chromium
+def test_the_scrolls_pill_hides_the_parts_pill_on_a_phone_and_on_a_wide_screen_both_show(tmp_path):
+    shown = "document.getElementById('pill').checkVisibility()"
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&lens=Axis") as b:
+        b.click("#scroll")
+        assert b.wait(shown)
+        assert pill(b) is None
+        b.click("#pill-end")
+        assert b.wait("!" + shown)
+        assert pill(b) == "Axis · part 1 of 3"
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&lens=Axis", **DESKTOP) as b:
+        b.click("#scroll")
+        assert b.wait(shown)
+        assert pill(b) == "Axis · part 1 of 3"
+        boxes = b.js("""[document.getElementById('pill'), document.getElementById('found-pill')]
+          .map((p) => { const r = p.getBoundingClientRect(); return [r.top, r.bottom]; })""")
+        assert boxes[0][1] <= boxes[1][0] or boxes[1][1] <= boxes[0][0], boxes  # never over one another
+        seen = b.js(ROOM)
+        assert seen["h"] - seen["room"] <= seen["pillTop"], seen  # the foot's room is the parts pill's

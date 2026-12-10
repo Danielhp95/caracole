@@ -141,10 +141,12 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation,
   a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
   `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
-  next part: <name>", disabled at their end, hidden with one part) and × (`#found-clear`, "Clear the marks"); over the
-  bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's column;
-  hidden while the scroll's pill shows, while the Harmony pane shows (`:has`) and over the whole-screen Instruments
-  sheet. `save()` keeps `parts`, `part` (only past the first) and `lens` (only with words) while it is set and drops
+  next part: <name>", `aria-disabled` and inert at their end, the focus kept there, hidden with one part) and ×
+  (`#found-clear`, "Clear the marks", the focus then on the current part's heading); its words a polite live region;
+  over the bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's
+  column; the page's foot keeps its room while it shows (`html[data-found]`'s `--pill`); hidden below 1200 px while the
+  scroll's pill shows (from 1200 px both show), while the Harmony pane shows (`:has`) and over the whole-screen
+  Instruments sheet. `save()` keeps `parts`, `part` (only past the first) and `lens` (only with words) while it is set and drops
   them when it isn't; `vAddress` and the export's address never carry them (test_viewer_found.py).
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition

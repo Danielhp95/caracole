@@ -672,9 +672,11 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .found-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding-right: 6px; }
 .found-words b { font-weight: 700; }
-.pill .found-step:disabled { color: var(--muted); opacity: .45; cursor: default; }
-html[data-pill] .found-pill, html[data-dock="necks-full"] .found-pill,
+.pill .found-step[aria-disabled="true"] { color: var(--muted); opacity: .45; cursor: default; }
+html[data-dock="necks-full"] .found-pill,
 html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { display: none; }
+/* Below 1200 px the scroll's pill takes the same row: the parts' waits for it to go. From 1200 px both show. */
+@media not screen and (min-width: 1200px) { html[data-pill] .found-pill { display: none; } }
 /* The chord sounding (the owner's pick of 2026-12-07, 2.C): a small card just above the pill, its right edge the
    pill's, the pill's surface, border and shadow, its name large in the accent's colour and its shape beside it as the
    card's row draws it (.diagram, by the instrument's kind); out of the pill's row, so the pill never moves as it comes
@@ -730,8 +732,8 @@ html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { disp
    from the bottom. From 900 px wide, the settings are a rail beside the song, and the card a popover by its
    chord and the versions list one under its line (below). */
 :root { --foot: calc(63px + env(safe-area-inset-bottom)); --rail: 360px; --pill: 0px; }
-html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
-@media (pointer: coarse) { html[data-pill] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
+html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the gap under it: the scroll's or the parts' */
+@media (pointer: coarse) { html[data-pill], html[data-found] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
 .sheet-ui { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--foot); max-width: 620px; max-height: 45vh;
   max-height: 45dvh; margin: 0 auto; padding: 6px 16px 14px; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface);
@@ -759,6 +761,9 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 @media screen and (min-width: 1200px) {
   :root { --foot: env(safe-area-inset-bottom); --toolbar: 56px; }
   html[data-pill] { --pill: 0px; }  /* under the toolbar: its room the toolbar's at the top (room()), none at the foot */
+  /* The parts' pill stays at the foot, 16 px over it: its room, the scroll's pill shown or not. */
+  html[data-found] { --pill: 60px; }
+  @media (pointer: coarse) { html[data-found] { --pill: 64px; } }
   html:not([data-full]) { scroll-padding-top: calc(var(--toolbar) + 8px); }
   .bar { position: sticky; z-index: 6; top: 0; left: auto; right: auto; bottom: auto; margin-top: 10px; padding: 6px 0;
     border: 0; background: var(--bg); box-shadow: none; transition: none; }

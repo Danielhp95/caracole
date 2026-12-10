@@ -314,6 +314,7 @@
       at: Math.max(0, /^\d+$/.test(part) ? parts.indexOf(Number(part)) : 0) };
   };
   let found = data.store ? null : foundOf(hash);
+  if (found) doc.dataset.found = "1";  // the page's foot keeps the pill's room (viewer.css) from its first layout
   const save = () => {
     try {
       // Each shape chosen with the chord it was chosen for, so that only that chord gets it back.
@@ -2874,7 +2875,7 @@
   }
   // The found set's marks (the spec's 3A): each of its parts' section.sec ``found`` (a wash of the accent, viewer.css),
   // and its heading a span.found-tag with its words, after the heading's own text and before its progression's name
-  // (drawHeadings appends that after it); then the pill that steps between them (foundPill).
+  // (drawHeadings appends that after it); then the pill that steps between them (drawFoundPill).
   const partName = (place) => (Array.isArray(data.parts) && typeof data.parts[place] === "string" ? data.parts[place]
     : "Section " + (place + 1));
   let foundBox = null;
@@ -2895,8 +2896,8 @@
     if (found || foundBox) drawFoundPill();
   }
   // The pill over the bar (#found-pill, after the scroll's, placed by viewer.css): "Axis · part 2 of 3", then ‹ and ›,
-  // which go to the part before and after and make it current (disabled at their end; neither with one part), and ×,
-  // which clears the set. Made the first time a set shows.
+  // which go to the part before and after and make it current (inert at their end, aria-disabled, so a keyboard keeps
+  // its place on them; neither with one part), and ×, which clears the set. Made the first time a set shows.
   function drawFoundPill() {
     if (!foundBox) {
       foundBox = document.createElement("div");
@@ -2904,7 +2905,9 @@
       foundBox.className = "pill found-pill";
       foundBox.setAttribute("role", "group");
       foundBox.setAttribute("data-controls", "");  // full screen hides it with the bar
-      foundBox.appendChild(document.createElement("span")).className = "found-words";
+      const words = foundBox.appendChild(document.createElement("span"));
+      words.className = "found-words";
+      words.setAttribute("aria-live", "polite");  // a step's new words said, once each
       const button = (id, text, go) => {
         const b = foundBox.appendChild(document.createElement("button"));
         b.type = "button";
@@ -2916,7 +2919,7 @@
       };
       button("found-before", "‹", () => stepFound(-1));
       button("found-next", "›", () => stepFound(1));
-      button("found-clear", "×", () => setFound(null, null)).setAttribute("aria-label", "Clear the marks");
+      button("found-clear", "×", clearFound).setAttribute("aria-label", "Clear the marks");
       pill.after(foundBox);
     }
     foundBox.hidden = !found;
@@ -2932,16 +2935,21 @@
     const one = found.parts.length < 2;
     for (const [id, by, said] of [["found-before", -1, "The part before: "], ["found-next", 1, "The next part: "]]) {
       const b = $(id), to = found.at + by;
+      const end = to < 0 || to >= found.parts.length;
       b.hidden = one;
-      b.disabled = to < 0 || to >= found.parts.length;
-      b.setAttribute("aria-label", b.disabled ? said.slice(0, -2) : said + partName(found.parts[to]));
+      b.setAttribute("aria-disabled", String(end));
+      b.setAttribute("aria-label", end ? said.slice(0, -2) : said + partName(found.parts[to]));
     }
   }
   // The found set made ``next`` (null clears it): marked, the pill drawn, the address written (save); ``scroll``, the
   // current part's heading brought to the window's top: "jump" at once (as the page opens), "step" smoothly unless
   // calm. "Current" is the last part gone to, never read from the scroll.
   function setFound(next, scroll) {
+    const room = Boolean(found) !== Boolean(next);
     found = next;
+    if (found) doc.dataset.found = "1";
+    else delete doc.dataset.found;
+    if (room) layout();  // the song's room at the foot changed with the pill's
     drawFound();
     const sec = found && scroll ? sectionEls()[found.parts[found.at]] : null;
     if (sec) {
@@ -2950,6 +2958,18 @@
     }
     save();
   }
+  // × clears the set; the focus it held goes to the heading of the part the reader was at (made focusable while it
+  // holds it), never lost to the page.
+  const clearFound = () => {
+    const had = foundBox && foundBox.contains(document.activeElement);
+    const sec = found ? sectionEls()[found.parts[found.at]] : null;
+    setFound(null, null);
+    const head = had && sec ? sec.querySelector(":scope > h2.lbl") || sec : null;
+    if (!head) return;
+    head.tabIndex = -1;
+    head.addEventListener("blur", () => head.removeAttribute("tabindex"), { once: true });
+    head.focus({ preventScroll: true });
+  };
   const stepFound = (by) => {
     const at = found ? found.at + by : -1;
     if (at >= 0 && at < found.parts.length) setFound({ words: found.words, parts: found.parts, at }, "step");
