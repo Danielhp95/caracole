@@ -289,10 +289,15 @@ object JobCommands {
     fun removeSteps(display: String): List<Command> =
         listOf(Command("Removing from the library", listOf("remove", "--yes", "--", display)))
 
-    /** Answer a song's review as `caracole review` does, with no question: [pick] (a candidate's ARTIST/SONG), or,
-     * without it, none of the candidates [seen]. */
-    fun reviewSteps(display: String, pick: String? = null, seen: List<String> = emptyList()): List<Command> {
-        val answer = if (pick != null) listOf("--pick=$pick") else listOf("--none") + seen.map { "--seen=$it" }
+    /** Answer a song's review as `caracole review` does, with no question: [pick] (a candidate's ARTIST/SONG), with
+     * [drop] Drop the review (`[no_review]`), or, without either, none of the candidates [seen]. */
+    fun reviewSteps(display: String, pick: String? = null, seen: List<String> = emptyList(),
+                    drop: Boolean = false): List<Command> {
+        val answer = when {
+            drop -> listOf("--drop")
+            pick != null -> listOf("--pick=$pick")
+            else -> listOf("--none") + seen.map { "--seen=$it" }
+        }
         return listOf(Command("Noting your answer in overrides.toml", listOf("review", "--song=$display") + answer))
     }
 

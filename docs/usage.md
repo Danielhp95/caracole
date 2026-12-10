@@ -2003,12 +2003,13 @@ with its score, the UG song, the step that found it and a page of that song:
 
     [1/1] Radio Head - Crep
       1) 89  radiohead/creep (fuzzy_title)  https://tabs.ultimate-guitar.com/tab/radiohead/creep-tabs-4119
-    Pick 1-1, (n)one of these, (p)in a URL, (i)gnore, (s)kip, (q)uit:
+    Pick 1-1, (n)one of these, (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit:
 
 | Answer | What it does |
 |---|---|
 | a number | Accepts that candidate. Writes `[match] "Radio Head - Crep" = "radiohead/creep"`, and `[alias] "Radio Head" = "radiohead"` when the artist's name differs, so the artist's other songs match too. |
 | `n` | None of them is the song. Writes them all under `[reject]`, and caracole goes on looking without them. Not offered for a song with no candidates. |
+| `d` | Drops the review: no match, and caracole stops asking. The song goes under [no_review] and is looked for as any song not found, on its artist's UG page too. Offered with or without candidates. |
 | `p` | Asks for a UG tab address and writes it under `[pin]`. Enter there skips the song. |
 | `i` | Ignores the song: it goes under `[ignore]`. |
 | `s` or Enter | Skips the song. |
@@ -2027,11 +2028,14 @@ To answer for one song without being asked:
     caracole review --song "Radio Head - Crep" --pick 1
     caracole review --song "Radio Head - Crep" --pick radiohead/creep
     caracole review --song "Radio Head - Crep" --none
+    caracole review --song "Radio Head - Crep" --drop
 
 - `--song "ARTIST - TITLE"` on its own asks about that song only.
 - `--pick` takes a candidate's number or its UG song, as the list shows them.
 - `--none` rejects every candidate listed. With `--seen ARTIST/SONG` for each one you saw, it
   rejects only those, in case the nightly run found others since.
+- `--drop` drops the review, as `d` does: the song goes under `[no_review]`, with or without
+  candidates. It answers alone: with `--pick` or `--none` it exits 2.
 - It then matches that song again, rewrites the pages and says where the song stands: matched
   (and how to fetch it now), still in review, or not found.
 - It exits 1 and writes nothing for a song that doesn't need review, and for a number or a UG

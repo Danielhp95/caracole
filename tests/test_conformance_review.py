@@ -35,9 +35,9 @@ which the replay loads into a fresh database for each case that writes.
   (``library_routes.fetch``'s ``lookup_steps`` of the song) in place of caracole serve's ``caracole fetch --song`` and
   ``caracole render --song``: the phone has neither, and its lookup matches the song, fetches it and makes its pages;
 - ``{"fn": "caracole review", "case", "args", "out": {code, error, lines, overrides, songs}}``: the command as the
-  queue spells it, ``caracole review --song=… --pick=…`` (or ``--none``, ``--seen=…``), run on a fresh copy of the
-  library: its exit status, its last word when it fails (``commands._common.fail``'s message, which the phone's
-  queue says as ``error: …``), its lines but the one naming the pages it wrote (``Wrote …``: the phone writes no
+  queue spells it, ``caracole review --song=… --pick=…`` (or ``--none``, ``--seen=…``, ``--drop``), run on a fresh
+  copy of the library: its exit status, its last word when it fails (``commands._common.fail``'s message, which the
+  phone's queue says as ``error: …``), its lines but the one naming the pages it wrote (``Wrote …``: the phone writes no
   _todo.md or index.html), and then every row of overrides.toml as the phone holds it (``rows_of``) and every song's
   match as stored that differs from the library's (``SONG_COLUMNS``, by id: the song and, with an ``[alias]``, its
   artist's songs matched again; every other song is as the fixture has it);
@@ -507,6 +507,10 @@ RUNS = (  # case, args after `caracole review`
     ("a search hit picked", ["--song=Radio Head - Crep", "--pick=radiohead/creep"]),
     ("a search hit by its number", ["--song=Radio Head - Crep", "--pick=1"]),
     ("a search hit [reject] leaves out", ["--song=Radio Head - Crep", "--pick=radiohead/creep-acoustic"]),
+    ("drop the review of one with candidates: the rematch's review not found", ["--song=Radiohead - Paranoid",
+                                                                                "--drop"]),
+    ("drop the review of one with none", ["--song=Queen - Bohemian Rhapsody", "--drop"]),
+    ("drop the review of one with an exact match: the rematch accepts it", ["--song=Radiohead - Creep", "--drop"]),
     # refusals
     ("none of these for a song not found", ["--song=Radio Head - Crep", "--none"]),
     ("none of these with no candidates", ["--song=Queen - Bohemian Rhapsody", "--none"]),
@@ -524,6 +528,11 @@ RUNS = (  # case, args after `caracole review`
     ("--pick with no song", ["--pick=1"]),
     ("--none with no song", ["--none"]),
     ("--pick and --none", ["--song=Radiohead - Creep", "--pick=1", "--none"]),
+    ("--drop of a song that needs no review", ["--song=Oasis - Wonderwall", "--drop"]),
+    ("--drop of an ignored song", ["--song=Café Tacvba - Eres", "--drop"]),
+    ("--drop with no song", ["--drop"]),
+    ("--drop and --pick", ["--song=Radiohead - Creep", "--drop", "--pick=1"]),
+    ("--drop and --none", ["--song=Radiohead - Creep", "--none", "--drop"]),
     ("--seen without --none", ["--song=Radiohead - Creep", "--pick=1", "--seen=radiohead/creep"]),
     ("--seen that isn't a UG song", ["--song=Radiohead - Creep", "--none", "--seen=radiohead"]),
     ("--seen with two slashes", ["--song=Radiohead - Creep", "--none", "--seen=a/b/c"]),

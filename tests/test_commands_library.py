@@ -205,7 +205,7 @@ def test_review_none_of_these_keeps_looking_for_the_song(tmp_path):
     result = run(tmp_path, "review", input="n\n")
     assert result.exit_code == 0, result.output
     assert "(n)one of these" in result.output
-    assert "accepted 0, pinned 0, ignored 0, rejected 1, skipped 0" in result.output
+    assert "accepted 0, pinned 0, ignored 0, rejected 1, dropped 0, skipped 0" in result.output
     overrides = (tmp_path / "lib" / "overrides.toml").read_text(encoding="utf-8")
     assert '[reject]\n"宋冬野 - 斑马斑马" = ["li-zhi/ban-ma-ban-ma"]' in overrides
     song = get_song(conn, sid)
@@ -302,7 +302,7 @@ def test_review_song_pick_answers_as_its_number_does_without_a_question(tmp_path
     assert f'[match]\n"{SONG}" = "song-dongye/ban-ma-ban-ma"' in text
     assert '[alias]\n"宋冬野" = "song-dongye"' in text
     assert held == [True] and free(tmp_path)  # the answer is written under caracole's lock
-    assert "accepted 1, pinned 0, ignored 0, rejected 0, skipped 0" in result.output
+    assert "accepted 1, pinned 0, ignored 0, rejected 0, dropped 0, skipped 0" in result.output
     song = get_song(conn, sid)
     assert (song.match_decision, song.review) == ("accept", False)
     assert "Now matched to song-dongye/ban-ma-ban-ma" in result.output
@@ -402,9 +402,58 @@ def test_review_song_alone_asks_about_that_song_only(tmp_path):
     assert "accepted 1" in result.output and "Signos" not in overrides_text(tmp_path)
 
 
+def test_review_song_drop_writes_no_review_and_the_song_is_not_found(tmp_path):
+    # An index whose only 斑马斑马 is a cover: the rematch would review it again, and the drop makes it not found.
+    conn, sid = seed(tmp_path)
+    index_covers(conn)
+    update_song(conn, sid, review=True, match_decision="review", match_step="title_only", match_candidates=[COVER])
+    result = run(tmp_path, "review", "--song", SONG, "--drop")
+    assert result.exit_code == 0, result.output
+    assert f'[no_review]\nsongs = ["{SONG}"]' in overrides_text(tmp_path)
+    assert f"{SONG}: under [no_review], its review dropped" in result.output
+    assert "accepted 0, pinned 0, ignored 0, rejected 0, dropped 1, skipped 0" in result.output
+    song = get_song(conn, sid)
+    assert (song.match_decision, song.review, song.status) == ("not_found", False, "wanted")
+    assert "caracole goes on looking for it" in result.output and free(tmp_path)
+
+
+def test_review_song_drop_answers_a_review_with_no_candidates_where_none_refuses(tmp_path):
+    conn, sid = in_review(tmp_path)
+    update_song(conn, sid, match_candidates=[])
+    assert run(tmp_path, "review", "--song", SONG, "--none").exit_code == 1
+    result = run(tmp_path, "review", "--song", SONG, "--drop")
+    assert result.exit_code == 0, result.output
+    assert f'[no_review]\nsongs = ["{SONG}"]' in overrides_text(tmp_path)
+    assert get_song(conn, sid).review is False
+
+
+def test_review_song_drop_of_a_song_that_needs_no_review_writes_nothing(tmp_path):
+    conn, sid = seed(tmp_path)
+    update_song(conn, sid, match_decision="not_found")
+    result = run(tmp_path, "review", "--song", SONG, "--drop")
+    assert result.exit_code == 1 and "doesn't need review, so nothing was written" in result.output
+    assert overrides_text(tmp_path) == ""
+
+
+@pytest.mark.parametrize("args,message", [
+    (["--drop", "--pick", "1"], "--drop answers alone: not with --pick or --none"),
+    (["--drop", "--none"], "--drop answers alone: not with --pick or --none"),
+])
+def test_review_drop_with_another_answer_is_refused(tmp_path, args, message):
+    in_review(tmp_path)
+    result = run(tmp_path, "review", "--song", SONG, *args)
+    assert result.exit_code == 2 and message in result.output
+
+
+def test_review_drop_without_a_song_is_refused(tmp_path):
+    result = run(tmp_path, "review", "--drop")
+    assert result.exit_code == 2
+    assert "--pick, --none and --drop answer for one song: name it with --song" in result.output
+
+
 @pytest.mark.parametrize("args,code,message", [
-    (["--pick", "1"], 2, "--pick and --none answer for one song: name it with --song"),
-    (["--none"], 2, "--pick and --none answer for one song: name it with --song"),
+    (["--pick", "1"], 2, "--pick, --none and --drop answer for one song: name it with --song"),
+    (["--none"], 2, "--pick, --none and --drop answer for one song: name it with --song"),
     (["--song", SONG, "--pick", "1", "--none"], 2, "--pick or --none, not both"),
     (["--song", SONG, "--seen", "li-zhi/ban-ma-ban-ma"], 2, "--seen goes with --none"),
     (["--song", SONG, "--none", "--seen", "li-zhi"], 2, "--seen: 'li-zhi' isn't a UG song"),

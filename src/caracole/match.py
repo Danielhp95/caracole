@@ -72,6 +72,8 @@ dropped too; an accept, an override and an ignore are as for any song.
 so only your overrides can. Nor does an index that isn't complete (empty:
 never built, or emptied; partial: a build stopped part-way) undo what the
 ladder found before, or record a miss: it is no evidence that UG lacks a song.
+A dropped review is the one not found saved there too, a bare one, which is no
+miss: the song is tried again as any song never matched.
 """
 
 from __future__ import annotations
@@ -859,7 +861,7 @@ def match_all(conn: sqlite3.Connection, overrides: Overrides, policy: MatchPolic
     override applies or ``[reject]`` names it. While the index is empty or
     partial (``index_state``) so does any song the ladder matched before, and a
     miss is never saved: a song never matched stays unmatched (only an override
-    you took out comes off). Returns one change per song; a kept song's ``new``
+    you took out comes off; a dropped review's bare not found, below, is no miss). Returns one change per song; a kept song's ``new``
     is its stored match (not found, for one never matched). Last, a review of
     a song in ``[no_review]``, kept or new, is saved as a bare not found
     (``_without_review``). ``songs``: these alone, as a lookup (``caracole get``)

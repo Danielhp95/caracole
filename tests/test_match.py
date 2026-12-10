@@ -867,6 +867,8 @@ def test_a_dropped_review_still_takes_an_exact_match_a_match_a_pin_and_yields_to
     assert get_song(conn, s.id).match_decision == "accept"           # call 1
     match_all(conn, Overrides(no_review=drop, match={s.key: ("radiohead", "creep")}), POLICY)
     assert get_song(conn, s.id).match_step == "override"              # call 2
+    match_all(conn, Overrides(no_review=drop, pin={s.key: (1,)}), POLICY)
+    assert get_song(conn, s.id).match_decision == "pinned"
     match_all(conn, Overrides(no_review=drop, ignore=drop), POLICY)
     assert get_song(conn, s.id).status == "ignored"
 

@@ -26,13 +26,15 @@ import io.github.danielhp95.caracole.server.page.internal.cards.Choices
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `caracole review --song=… --pick=…` (or `--none`, `--seen=…`) on the phone (commands/library.py's `_answer`): one
+ * `caracole review --song=… --pick=…` (or `--none`, `--seen=…`, or `--drop`) on the phone (commands/library.py's `_answer`): one
  * song's answer, with no question, as the picker of `POST /review` queues it.
  *
  * - **A pick** (a candidate's number in the list, or its ARTIST/SONG) writes `[match]`, and `[alias]` when the artist
  *   differs ([Review.writesAlias]); for a song not found, one of what `caracole search` finds for it
  *   ([Review.searchCandidates], less its `[reject]`), `[match]` alone.
  * - **None of these** writes the candidates [`--seen`], else every one it lists, under `[reject]`.
+ * - **Drop the review** (`--drop`) writes the song under `[no_review]`, with or without candidates: no match, and
+ *   caracole stops asking; the rematch makes it a bare not found (Matcher.withoutReview).
  * - Then the song is no longer in review, and its match is decided again (Matcher.matchAll), with, after an `[alias]`,
  *   every song with that artist among its artists (aliases apply by each artist's slug_key).
  *
@@ -43,7 +45,7 @@ import kotlinx.serialization.json.JsonObject
  * the library, one that needs no review, a candidate it hasn't or nothing to reject, 1; each in its words.
  * vectors/web/review.jsonl's `caracole review` records hold it to the computer's (ReviewReplay).
  *
- * Without `--pick` or `--none` caracole review asks its questions in a terminal: the phone has none, so it refuses.
+ * Without `--pick`, `--none` or `--drop` caracole review asks its questions in a terminal: the phone has none, so it refuses.
  */
 class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Overrides = Overrides::read) :
     CommandRunner {
@@ -69,9 +71,14 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         val lines = ArrayList<String>()
         var accepted = 0
         var rejected = 0
+        var dropped = 0
         try {
             val pick = asked.pick
-            if (pick != null) {
+            if (asked.drop) {
+                Review.drop(db, song)
+                dropped++
+                lines += "${song.display}: under [no_review], its review dropped"
+            } else if (pick != null) {
                 val wanted = Py.strip(pick)
                 val chosen = picked(cands, wanted)
                     ?: throw CommandExit(1, "\"${song.display}\" has no candidate $wanted now: $again lists them.")
@@ -101,7 +108,7 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         // _rewrite_pages: the songs the answer can change matched again, with the overrides as they are now
         val now = overrides(db)
         Matcher.matchAll(db, now, parts.config().match, Songs.list(db).filter { it.id in changed }, now = Stamps.now())
-        lines += "accepted $accepted, pinned 0, ignored 0, rejected $rejected, skipped 0"
+        lines += "accepted $accepted, pinned 0, ignored 0, rejected $rejected, dropped $dropped, skipped 0"
         lines += standing(Songs.byId(db, song.id) ?: song)
         return lines
     }
@@ -164,10 +171,10 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
 
     /**
      * `caracole review`'s command line, as typer reads it: `--song`, `--pick` and each `--seen` (`--name=value` or
-     * `--name value`), `--none`, a `--` ending the options (click's); an option it hasn't refused as it is read, then
+     * `--name value`), `--none`, `--drop`, a `--` ending the options (click's); an option it hasn't refused as it is read, then
      * any argument (it takes none), then checked as review_cmd checks it, in its order (exit 2).
      */
-    internal class Asked(val song: String, val pick: String?, val seen: List<MatchCandidate>) {
+    internal class Asked(val song: String, val pick: String?, val seen: List<MatchCandidate>, val drop: Boolean = false) {
         companion object {
             private val VALUED = setOf("--song", "--pick", "--seen")
 
@@ -175,6 +182,7 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
                 var song: String? = null
                 var pick: String? = null
                 var none = false
+                var drop = false
                 val seen = ArrayList<String>()
                 val extra = ArrayList<String>()
                 var i = 1  // after `review`
@@ -201,6 +209,7 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
                         "--pick" -> pick = value
                         "--seen" -> seen += value!!
                         "--none" -> if (given == null) none = true else throw CommandExit(2, "Option '--none' does not take a value.")
+                        "--drop" -> if (given == null) drop = true else throw CommandExit(2, "Option '--drop' does not take a value.")
                         else -> throw CommandExit(2, "No such option: $name")
                     }
                     i++
@@ -209,17 +218,18 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
                     val s = if (extra.size == 1) "" else "s"
                     throw CommandExit(2, "Got unexpected extra argument$s (${extra.joinToString(" ")})")
                 }
-                if ((pick != null || none) && song == null) {
-                    throw CommandExit(2, "--pick and --none answer for one song: name it with --song")
+                if ((pick != null || none || drop) && song == null) {
+                    throw CommandExit(2, "--pick, --none and --drop answer for one song: name it with --song")
                 }
+                if (drop && (pick != null || none)) throw CommandExit(2, "--drop answers alone: not with --pick or --none")
                 if (pick != null && none) throw CommandExit(2, "--pick or --none, not both")
                 if (seen.isNotEmpty() && !none) throw CommandExit(2, "--seen goes with --none")
                 val shown = seen.map(::seenCandidate)
-                if (song == null || (pick == null && !none)) {
+                if (song == null || (pick == null && !none && !drop)) {
                     throw CommandExit(2, "caracole review asks its questions in a terminal: on the phone, answer with " +
-                                         "--song and --pick or --none")
+                                         "--song and --pick, --none or --drop")
                 }
-                return Asked(song, pick, shown)
+                return Asked(song, pick, shown, drop)
             }
 
             /** `_seen_candidate`: a `--seen` UG song, as a candidate; one that isn't ARTIST/SONG exits 2. */
@@ -241,7 +251,7 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
 /**
  * review.py's rules on the phone, for the review runner and the picker (ReviewRoutes): the candidates a review lists
  * ([candidatesOf]), a song not found's search hits ([searchCandidates]), the UG song a candidate is ([ref]), whether a
- * pick writes an `[alias]` ([writesAlias]), the two answers ([accept], [reject]), and the picker's choices
+ * pick writes an `[alias]` ([writesAlias]), the three answers ([accept], [reject], [drop]), and the picker's choices
  * ([choices]: library_page.review_choices). What the library page's cards show of a review too (candidates_of, ref,
  * step_words, review_choices) is their port, Choices, read here; vectors/web/review.jsonl holds each to Python's
  * (ReviewReplay).
@@ -297,6 +307,13 @@ object Review {
     /** review.reject: every candidate shown under `[reject]`; the song is still looked for. */
     fun reject(db: Db, song: SongRow, cands: List<MatchCandidate>) {
         OverrideWriters.addReject(db, song.display, cands.map(::ref))
+        Versions.updateSong(db, song.id, mapOf("review" to false))
+    }
+
+    /** review.drop: "Drop the review", the song under `[no_review]`, so the matcher never reviews it again; the review
+     * is settled, and the rematch makes it a bare not found, looked for as any. */
+    fun drop(db: Db, song: SongRow) {
+        OverrideWriters.addNoReview(db, song.display)
         Versions.updateSong(db, song.id, mapOf("review" to false))
     }
 }

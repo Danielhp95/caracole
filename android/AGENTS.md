@@ -1738,11 +1738,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     runs, the lookup's first stage's, as status.py says it of a job with a lookup ("Finding the song…");
   - the page's form token is Assembly's (`ReviewRoutes(parts, csrf)`, no default), so its Pick posts as the card's.
 - server/lookups' `ReviewRunner` is commands/library.py's `_answer`, in one savepoint: `Review.accept` (`[match]`, and
-  `[alias]` when `writesAlias`) or `Review.reject` (the candidates seen, else every one listed, under `[reject]`),
-  `review` false, then `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its
+  `[alias]` when `writesAlias`), `Review.reject` (the candidates seen, else every one listed, under `[reject]`) or,
+  for `--drop`, `Review.drop` (the song under `[no_review]`, with or without candidates), `review` false, then `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its
   artists; its lines caracole review's but `Wrote …` (the phone writes no _todo.md or index.html).
 - `Review` is review.py's rules: `searchCandidates` (core.search's `searchIndex`, less the song's `[reject]`),
-  `writesAlias`, `accept` and `reject`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
+  `writesAlias`, `accept`, `reject` and `drop`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
   `ref`, `stepWords` and the picker's choices (library_page.review_choices).
 - vectors/web/review.jsonl (tests/test_conformance_review.py, `ReviewReplay`, area `review`) holds both routes, the
   rules, the command over a copy of a library, the job's line after it and a pick with Fetch it now's lines as it
