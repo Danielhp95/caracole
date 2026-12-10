@@ -1450,8 +1450,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     without its credit's line), as render.py reads it.
   - The lean record, to the byte: a section's `steps` (`sectionSteps`), `tonic` (`sectionTonic`) and `colours`
     (`Colours.of`), and the record's `heard` for an auto sheet (`record(…, auto)`, SongPass's primary sheet when it is
-    the auto one); `library`'s items `{key, plays, steps}`; `colours` (library_colours: a card's chips, Cards.kt, the
-    computer's card's whenever the phone's record holds no chip: no record, or one with none) and `songsWithColour` (any colour recorded, its `uncertain`). A
+    the auto one); `library`'s items `{key, plays, steps, parts, colours}`; `colours` (library_colours: a card's chips,
+    Cards.kt, the computer's card's whenever the phone's record holds no chip: no record, or one with none);
+    `libraryParts` (library_parts: a card's `colourParts` and `partCount`, Cards.kt, the computer's card's where the
+    phone's record names no part, else absent; a part's `at` read as Python's whole number, past a Long and `-0` as 0)
+    and `songsWithColour` (any colour recorded, its `uncertain`). A
     record Milestone 3's or 4's code wrote, with none of them or odd types in them, reads as no steps and no colours
     and gains them at the next `record`. The page's `colours` and `noChip` tables are the app's own
     (data/caracole/page/empty_library.json, from colours_table and colours_not_chips: PhonePageData puts them after

@@ -222,9 +222,12 @@ def test_each_song_carries_its_progressions_and_the_page_the_catalogues_names(co
     plain = add_song(conn, "Radiohead", "Creep")
     data = data_of(page(conn, cfg))
     songs = {s["display"]: s for s in data["songs"]}
-    # Each once, as its first section plays it; a section held on one chord is none.
-    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"},
-                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M"}]
+    # Each once, as its first section plays it, with the parts that play it and their colours; a section held on one
+    # chord is none.
+    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M",
+                                                   "parts": [[0, "Verse"]], "colours": ["axis"]},
+                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M",
+                                                   "parts": [[1, "Bridge"]]}]
     assert songs[plain.display]["progressions"] == []
     assert data["catalogue"]["I V vi IV"] == data["catalogue"]["i ♭VI ♭III ♭VII"] == "the pop progression"
 
@@ -247,6 +250,29 @@ def test_each_song_carries_its_colours_that_are_chips_and_the_page_names_them(co
     assert [p["steps"] for p in songs[pop.display]["progressions"]] == ["2m 8M 7M 7M", "2M 5M 5M"]
     assert songs[struck.display]["colours"] == songs[plain.display]["colours"] == []  # a struck colour is no chip
     assert data["colours"] == colours_table() and list(data["colours"]) == list(CHIPS)
+
+
+def test_each_song_says_the_parts_of_its_colours_and_how_many_parts_it_has(conn, cfg):
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    axis = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n")
+    pop = add_song(conn, "Placeholder Band", "Synthetic Song")
+    kv_set_json(conn, f"{KV}{pop.id}", sheet_progressions(axis, "C major", "chords"))
+    old = add_song(conn, "Another Band", "Older Record")  # a record an older caracole wrote: no part in it
+    kv_set_json(conn, f"{KV}{old.id}", {"key": "C major", "sections": [
+        {"section": "Verse", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"], "colours": ["axis"]}]})
+    plain = add_song(conn, "Radiohead", "Creep")  # no record at all
+    songs = {s["display"]: s for s in data_of(page(conn, cfg))["songs"]}
+    card = songs[pop.display]
+    assert card["colourParts"] == {"axis": [[0, "Verse", "I V vi IV"], [1, "Chorus 1", "I V vi IV"]]}
+    assert card["partCount"] == 3
+    assert list(card)[list(card).index("colours"):][:3] == ["colours", "colourParts", "partCount"]
+    assert [p["parts"] for p in card["progressions"]] == [[[0, "Verse"], [1, "Chorus 1"]], [[2, "Chorus 2"]]]
+    for song in (old, plain):  # absent, not empty: the page reads it as none
+        assert "colourParts" not in songs[song.display] and "partCount" not in songs[song.display]
+    assert songs[old.display]["progressions"][0]["parts"] == []
 
 
 def test_the_page_says_why_a_colour_is_no_chip():

@@ -342,37 +342,104 @@ def _contained(section: dict[str, Any]) -> list[dict[str, Any]]:
             ] if isinstance(contains, list) else []
 
 
-def library_progressions(conn: sqlite3.Connection) -> dict[int, list[dict[str, str]]]:
+def library_progressions(conn: sqlite3.Connection) -> dict[int, list[dict[str, Any]]]:
     """What the library page's data gives each song: its progressions, each once, in the order its
-    sheet plays them, ``{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"}`` (as its first
-    section that plays it does): each section's cycle, then those of the catalogue it plays within it, by their
-    name's key, and a section that is a named progression whole by its name's key too, where its own is none of
-    that name's (a sus chord's: "I V VI IV"), so that ``#prog=`` finds it by its name. ``steps`` is the section's
-    (``section_steps``), "" for one played within a section, or a record that has none (an older caracole's), or none
-    that is text; an item first met within a section takes the steps of a later section that plays it whole (its
-    plays stay the first's)."""
+    sheet plays them, ``{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M", "parts": [[0, "Verse"],
+    …], "colours": ["axis"]}`` (as its first section that plays it does): each section's cycle, then those of the
+    catalogue it plays within it, by their name's key, and a section that is a named progression whole by its name's
+    key too, where its own is none of that name's (a sus chord's: "I V VI IV"), so that ``#prog=`` finds it by its
+    name. ``steps`` is the section's (``section_steps``), "" for one played within a section, or a record that has none
+    (an older caracole's), or none that is text; an item first met within a section takes the steps of a later section
+    that plays it whole (its plays stay the first's).
+
+    ``parts`` are the parts that play it (``_part``: each ``[at, name]`` once, in the song's order), every section
+    that gave the item: those whose own cycle it is, those that play it within them, and, for a name's key, those of
+    that name; ``[]`` for a record with no part (an older caracole's). ``colours``, left out where there is none, are
+    the chip colours (``colours.CHIPS``, base ids, in ``CHIPS``' order) of the sections that play it whole."""
+    from caracole.viewer.colours import CHIPS
+
     names = catalogue()
     keys = {name: key for key, name in reversed(names.items())}  # each name's first key
-    found: dict[int, list[dict[str, str]]] = {}
+    found: dict[int, list[dict[str, Any]]] = {}
     for song_id, sections in _records(conn).items():
         seen: dict[str, tuple[str, str]] = {}
+        parts: dict[str, dict[int, str]] = {}
+        bases: dict[str, set[str]] = {}
 
-        def whole(key: str, plays: str, cycle: str) -> None:
+        def played(key: str, part: tuple[int, str] | None) -> None:
+            if part is not None:
+                parts.setdefault(key, {}).setdefault(*part)
+
+        def whole(key: str, plays: str, cycle: str, part: tuple[int, str] | None, colours: list[str]) -> None:
             if key not in seen:
                 seen[key] = (plays, cycle)
             elif cycle and not seen[key][1]:
                 seen[key] = (seen[key][0], cycle)
+            played(key, part)
+            bases.setdefault(key, set()).update(c.split("/")[0] for c in colours)
 
         for s in sections:
             plays = "–".join(s["numerals"])
             cycle = s.get("steps") if isinstance(s.get("steps"), str) else ""
-            whole(s["key"], plays, cycle)
+            part = _part(s)
+            colours = _coloured(s)
+            whole(s["key"], plays, cycle, part, colours)
             name = s.get("name")
             if isinstance(name, str) and name in keys and names.get(s["key"]) != name:
-                whole(keys[name], plays, cycle)
+                whole(keys[name], plays, cycle, part, colours)
             for c in _contained(s):
                 seen.setdefault(c["key"], ("–".join(c["numerals"]), ""))
-        found[song_id] = [{"key": k, "plays": plays, "steps": cycle} for k, (plays, cycle) in seen.items()]
+                played(c["key"], part)
+        items: list[dict[str, Any]] = []
+        for k, (plays, cycle) in seen.items():
+            item: dict[str, Any] = {"key": k, "plays": plays, "steps": cycle,
+                                    "parts": [[at, name] for at, name in sorted(parts.get(k, {}).items())]}
+            if chips := [c for c in CHIPS if c in bases.get(k, ())]:
+                item["colours"] = chips
+            items.append(item)
+        found[song_id] = items
+    return found
+
+
+def _part(section: Any) -> tuple[int, str] | None:
+    """A record's section's part, ``(at, name)``: its place among the page's sections, a whole number (never a bool),
+    and its name, a text; None for a section with none (the notes before the song, or a record an older caracole
+    wrote) or with either of odd types."""
+    if not isinstance(section, dict):
+        return None
+    at, name = section.get("at"), section.get("part")
+    if not isinstance(at, int) or isinstance(at, bool) or at < 0 or not isinstance(name, str):
+        return None
+    return at, name
+
+
+def library_parts(conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:
+    """What the library page's data gives each song whose record names any part: ``{"colourParts": {"axis": [[0,
+    "Verse", "I V vi IV"], …]}, "partCount": 4}``. ``colourParts`` are its colours that are chips (``colours.CHIPS``,
+    base ids, in ``CHIPS``' order), each with the parts whose section has it, ``[at, name, key]``, in the song's order,
+    each part once (a lifted part's first half that has it gives its ``key``), ``key`` that section's own cycle's;
+    ``partCount`` how many parts its record has with a progression. A section counts with its part (``_part``) and
+    its key and numerals well formed; a song with none is left out."""
+    from caracole.viewer.colours import CHIPS
+
+    found: dict[int, dict[str, Any]] = {}
+    for song_id, record in _rows(conn).items():
+        places: set[int] = set()
+        by_colour: dict[str, dict[int, list[Any]]] = {}
+        for s in _sections(record):
+            part = _part(s)
+            numerals = s.get("numerals") if part is not None else None
+            if (part is None or not isinstance(s.get("key"), str) or not isinstance(numerals, list)
+                    or not all(isinstance(n, str) for n in numerals)):
+                continue
+            at, name = part
+            places.add(at)
+            for colour in _coloured(s):
+                by_colour.setdefault(colour.split("/")[0], {}).setdefault(at, [at, name, s["key"]])
+        if places:
+            found[song_id] = {"colourParts": {c: [by_colour[c][at] for at in sorted(by_colour[c])]
+                                              for c in CHIPS if c in by_colour},
+                              "partCount": len(places)}
     return found
 
 

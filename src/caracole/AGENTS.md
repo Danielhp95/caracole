@@ -491,7 +491,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - **The record of what the sheet plays** (`_note_progressions`, progressions.py below) is read from the text the
     page is drawn from (`viewer_text or text`: an auto sheet's from a video without its credit's line), so that each
     section's part (`at`) is the page's (test_render_all.py
-    `::test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them`).
+    `::test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them`, which pins that the page and the
+    record agree, not the change: the credit's line never makes a section of its own).
   - **Kept versions**: a viewer page alone for each version kept beside the sheet, `version-<tab>.html` from its
     `.json`, with no Export PDF (an export is the one's), recorded in `render:files:` and dropped once the version
     leaves.
@@ -1197,5 +1198,12 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - index.html's data: each progression's `steps` ("" for one within a section or an older record; an item first
     met within a section takes those of a later section that plays it whole), each song's
     `colours` that are chips (`library_colours`, `colours.CHIPS`' order), the page's `colours` (`colours_table`).
+  - Each progression's `parts`, `[[at, name], …]` (every section that gave the item: its own cycle, one played within
+    it, a name's key's; `[]` for a record with no part), and its `colours`, the chips of the sections that play it
+    whole (left out where none); each song's `colourParts` (`{chip: [[at, name, key], …]}`, each part once, a lifted
+    part's first half that has it giving its `key`) and `partCount`, from `library_parts`, on the cards of songs whose
+    record names a part alone (absent, never empty). A part is a section's whole-number `at` (never a bool, never
+    below 0) with a text `part`; any other is none (`_part`,
+    test_progressions.py `::test_a_record_with_no_parts_gives_none`).
   - `songs_with_colour` (`caracole search --colour`): any colour recorded, chip or not; a base id finds its
     sub-labels; each song says whether its key is in doubt (`Playing.uncertain`).

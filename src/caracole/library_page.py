@@ -286,7 +286,12 @@ progression read in A minor is there too. Served, a progression typed or named i
 carries its section's ``steps`` too, the intervals that need no key ("" for one played within a section), and
 each song its ``colours`` that are chips (``progressions.library_colours``: base ids in ``colours.CHIPS``' order),
 the page each chip's name and how it is often heard (``colours``: ``progressions.colours_table``), and every other
-colour's name and why it is no chip (``noChip``: ``progressions.colours_not_chips``). A chip under a song's chevron
+colour's name and why it is no chip (``noChip``: ``progressions.colours_not_chips``). Each progression says the parts
+of the sheet that play it (``parts``, ``[[at, name], …]``: a part's place among the sheet's sections, and its name,
+as the record keeps them) and the chip colours of those that play it whole (``colours``, left out where none); and a
+song whose record names any part its ``colourParts`` (each of its chips' parts, ``[[at, name, key], …]``, ``key`` the
+section's own cycle's) and ``partCount`` (how many parts its record has), both from ``progressions.library_parts``,
+left out of a song with none (an older caracole's record, or none at all). A chip under a song's chevron
 shows the songs that play it (``#colour=<id>``); ``#like=<identity>`` those whose steps share the most rare runs
 with its own (worked out in the page: library.js ``similar``, whose button no card shows while ``SIMILAR_OFFERED``
 is false).
@@ -342,7 +347,7 @@ from caracole.normalize import clean_title, fold, has_han, romanize, slug_key
 from caracole.overrides import Overrides
 from caracole.library_name import LibraryName
 from caracole.page_icon import mark as page_mark
-from caracole.progressions import (catalogue, colours_not_chips, colours_table, library_colours,
+from caracole.progressions import (catalogue, colours_not_chips, colours_table, library_colours, library_parts,
                                    library_progressions)
 from caracole.sites import sites_data
 from caracole.songbook_section import songbooks_data
@@ -661,10 +666,13 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
     played = library_progressions(conn)  # each song's, as its last render read its sheet
     coloured = library_colours(conn)  # its colours that are chips, from the same record
+    parts = library_parts(conn)  # where each of them is played, and how many parts it has: a record that names any
     chinese = chinese_songs(conn)
     for song, card in zip(library, cards, strict=True):
         card["progressions"] = played.get(song.id, [])
         card["colours"] = coloured.get(song.id, [])
+        if song.id in parts:  # absent, never empty, to keep index.html small: the page reads it as none
+            card.update(parts[song.id])
         # A Chinese song's title and artist in either script, as its viewer shows them (library.js: the choice kept)
         if song.id in chinese and any((names := in_either([card["title"], card["artist"]])).values()):
             card["hanzi"] = names

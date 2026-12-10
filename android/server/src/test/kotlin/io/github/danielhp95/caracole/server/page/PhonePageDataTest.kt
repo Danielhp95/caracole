@@ -68,11 +68,12 @@ class PhonePageDataTest {
         loadFull()
         val cards = database.read { db -> data().data(db, now) }.getValue("songs").jsonArray.map { it.jsonObject }
         val hotel = cards.first { it.getValue("title").jsonPrimitive.content == "Hotel California" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours"), hotel.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "colourParts", "partCount"), hotel.keys.toList())
         val review = cards.first { it.getValue("artist").jsonPrimitive.content == "Soda Stereo" }
         assertEquals(SONG + listOf("initials", "candidates", "sites", "progressions", "colours"), review.keys.toList())
         val zebra = cards.first { it.getValue("artist").jsonPrimitive.content == "宋冬野" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "hanzi"), zebra.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "colourParts", "partCount", "hanzi"),
+                     zebra.keys.toList())
         val file = hotel.getValue("files").jsonArray.map { it.jsonObject }.first { it.getValue("name").jsonPrimitive.content == "guitar-1.gp5" }
         assertEquals(listOf("name", "label", "href", "primary", "source", "guitarPage", "download"), file.keys.toList())
     }
@@ -203,6 +204,15 @@ class PhonePageDataTest {
         // Changed on the phone since the computer listed it: the phone's own card, its PDF moved by nothing it knows.
         val moved = made { "f".repeat(64) }
         assertEquals(JsonPrimitive(0), moved.getValue(queen.getValue("id").jsonPrimitive.long).getValue("transpose"))
+        // A song the phone holds with no record of what it plays: its card's progressions, colours and parts are the
+        // computer's card's, and a card the computer gave none of them has none.
+        assertTrue(withFiles.any { "colourParts" in it && "partCount" in it })
+        assertTrue(withFiles.any { "colourParts" !in it && "partCount" !in it })
+        database.writeBlocking { db -> db.execute("DELETE FROM kv WHERE key GLOB 'render:progressions:*'") }
+        val unread = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
+        for (card in withFiles) {
+            assertEquals(card, unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+        }
     }
 
     @Test

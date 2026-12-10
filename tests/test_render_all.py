@@ -544,6 +544,8 @@ def test_an_auto_sheet_from_youtube_names_the_video_in_words_and_its_viewer_draw
 def test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them(conn, cfg):
     # The record is read from the text the page is drawn from (its .cho less the credit's line): each record
     # section's "at" names a section.sec of its viewer, the same heading at that place, and its "part" that place's name.
+    # It pins that the page and the record agree, not the change to the page's text: the credit's line never makes a
+    # section of its own, so a record read from the .cho with it would say the same here.
     song = add_song(conn, "Nick Cani", "Vikingos veganos")
     head = build_sheet(AUTO_CHORDS, title=song.title, artist=song.artist,
                        source=youtube_credit(VIDEO["title"], VIDEO["channel"], VIDEO["id"])).split("\n\n", 1)[0]
