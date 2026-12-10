@@ -9,7 +9,6 @@
 | Harmonica tabs | harptabs.com |
 | Video game music tabs | gametabs.net |
 | Jazz chord charts | iReal Pro's forum |
-| Scores | MuseScore, as links you open |
 | Audio, for [chords from audio](autochords.md) | YouTube, optional |
 
 caracole is slow on purpose. It sends one request at a time, waits between requests, has a small
@@ -36,7 +35,7 @@ in caracole.toml.
 ## The published catalogues
 
 Once a week the author's computer writes every site's index (Ultimate Guitar, LaCuerda,
-gtptabs.com, MuseScore, harptabs.com and gametabs.net) into one file, and uploads it to this
+gtptabs.com, harptabs.com and gametabs.net) into one file, and uploads it to this
 repository's `indexes` release on GitHub. The app's **Download the site catalogues** fetches it
 ([the phone](phone.md)). It holds only what the sites list: titles, artists and addresses, and the
 artist pages caracole has read. It leaves out your library, your searches on LaCuerda and any

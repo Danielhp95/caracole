@@ -50,7 +50,7 @@ def config(tmp_path) -> Path:
     chordpro.write_text(FAKE_CHORDPRO.format(python=sys.executable), encoding="utf-8")
     chordpro.chmod(0o755)
     providers = "".join(f"[providers.{p}]\ndelay = [0, 0]\nlookup_delay = [0, 0]\n"
-                        for p in ("ug", "lrclib", "lacuerda", "gtptabs", "musescore"))
+                        for p in ("ug", "lrclib", "lacuerda", "gtptabs"))
     path = tmp_path / "caracole.toml"
     path.write_text(f'data_dir = "{tmp_path}"\nchordpro_bin = "{chordpro}"\n{providers}', encoding="utf-8")
     return path

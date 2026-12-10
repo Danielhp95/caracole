@@ -1,4 +1,4 @@
-"""A site's sitemaps, read into a table of the database: gtptabs.com's, MuseScore's and harptabs.com's.
+"""A site's sitemaps, read into a table of the database: gtptabs.com's, harptabs.com's, gametabs.net's and iReal Pro's forum's.
 
 A ``Site`` names its sitemap index, the table its pages go in and how a ``<loc>`` becomes
 a child sitemap's name or a page's row; a site of one sitemap and no index (harptabs.com's)

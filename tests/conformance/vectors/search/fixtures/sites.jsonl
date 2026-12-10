@@ -22,19 +22,6 @@
 {"row":{"artist_key":"john-elton","artist_path":"tabs/10/john-elton.html","base_key":"your-song","path":"tabs/10/john-elton/your-song.html","sitemap":"1","title_key":"your-song"},"table":"gtptabs_index"}
 {"row":{"artist_key":"john-elton","artist_path":"tabs/10/john-elton.html","base_key":"rocket-man","path":"tabs/10/john-elton/rocket-man.html","sitemap":"1","title_key":"rocket-man"},"table":"gtptabs_index"}
 {"row":{"artist_key":"beatles","artist_path":"tabs/2/beatles-the.html","base_key":"yesterday","path":"tabs/2/beatles-the/yesterday.html","sitemap":"1","title_key":"yesterday"},"table":"gtptabs_index"}
-{"row":{"page_id":5,"path":"song/ban_ma_ban_ma-5","sitemap":"1","title_key":"ban-ma-ban-ma"},"table":"musescore_index"}
-{"row":{"page_id":7,"path":"song/creep-7","sitemap":"1","title_key":"creep"},"table":"musescore_index"}
-{"row":{"page_id":8,"path":"song/live_forever-8","sitemap":"1","title_key":"live-forever"},"table":"musescore_index"}
-{"row":{"page_id":9,"path":"song/your_song-9","sitemap":"1","title_key":"your-song"},"table":"musescore_index"}
-{"row":{"page_id":11,"path":"song/oasis-11","sitemap":"1","title_key":"oasis"},"table":"musescore_index"}
-{"row":{"page_id":12,"path":"song/hotel_california-12","sitemap":"1","title_key":"hotel-california"},"table":"musescore_index"}
-{"row":{"page_id":13,"path":"song/eagles-13","sitemap":"1","title_key":"eagles"},"table":"musescore_index"}
-{"row":{"page_id":14,"path":"song/the-14","sitemap":"1","title_key":"the"},"table":"musescore_index"}
-{"row":{"page_id":15,"path":"song/california-15","sitemap":"1","title_key":"california"},"table":"musescore_index"}
-{"row":{"page_id":16,"path":"song/live-16","sitemap":"1","title_key":"live"},"table":"musescore_index"}
-{"row":{"page_id":17,"path":"song/forever-17","sitemap":"1","title_key":"forever"},"table":"musescore_index"}
-{"row":{"page_id":99,"path":"song/wonderwall-99","sitemap":"1","title_key":"wonderwall"},"table":"musescore_index"}
-{"row":{"page_id":1524,"path":"song/wonderwall-1524","sitemap":"1","title_key":"wonderwall"},"table":"musescore_index"}
 {"row":{"key":"beatles","kind":"artist","page_id":50,"path":"artist/50/the-beatles","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"billy-joel","kind":"artist","page_id":1178,"path":"artist/1178/billy-joel","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"ritchie-valens","kind":"artist","page_id":7829,"path":"artist/7829/ritchie-valens","sitemap":"sitemap"},"table":"harptabs_index"}
@@ -48,6 +35,16 @@
 {"row":{"key":"piano-man","kind":"tab","page_id":29525,"path":"tab/29525/piano-man","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"cant-help-falling-in-love","kind":"tab","page_id":30906,"path":"tab/30906/can-t-help-falling-in-love","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"knockin-on-heavens-door","kind":"tab","page_id":1247,"path":"tab/1247/knockin-on-heavens-door","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"wonderwall","kind":"tab","page_id":40001,"path":"tab/40001/wonderwall","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"oasis","kind":"tab","page_id":40002,"path":"tab/40002/oasis","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"hotel-california","kind":"tab","page_id":40003,"path":"tab/40003/hotel-california","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"eagles","kind":"tab","page_id":40004,"path":"tab/40004/eagles","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"the","kind":"tab","page_id":40005,"path":"tab/40005/the","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"california","kind":"tab","page_id":40006,"path":"tab/40006/california","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"live","kind":"tab","page_id":40007,"path":"tab/40007/live","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"forever","kind":"tab","page_id":40008,"path":"tab/40008/forever","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"live-forever","kind":"tab","page_id":40009,"path":"tab/40009/live-forever","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"your-song","kind":"tab","page_id":40010,"path":"tab/40010/your-song","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"billy-joel","name":"billy joel","page_id":1178,"path":"artist/1178/billy-joel","read_at":"2026-10-27T00:00:00Z","tabs":98},"table":"harptabs_artists"}
 {"row":{"key":"beatles","name":"the beatles","page_id":50,"path":"artist/50/the-beatles","read_at":"2026-10-27T00:00:00Z","tabs":40},"table":"harptabs_artists"}
 {"row":{"artist":"artist/1178/billy-joel","difficulty":"Beginner","harp_key":"C","path":"tab/25/piano-man","place":0,"rating":4.0,"song_key":"piano-man","tab_id":25,"title":"piano man","views":1100000},"table":"harptabs_artist_tabs"}

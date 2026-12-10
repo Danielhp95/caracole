@@ -3,13 +3,13 @@
 Every site caracole asks that is on (``shown``), in one order (``ORDER``), is one of three to each song:
 
 - ``have``: something of the song's came from it, or it has the song: UG's index matched it (``accept``, ``pinned``),
-  LaCuerda's sheets caracole met, LRCLIB's lyrics or its word that the song is an instrumental, MuseScore's index a
-  page of its title (a possible match), YouTube the audio of its auto sheet;
+  LaCuerda's sheets caracole met, LRCLIB's lyrics or its word that the song is an instrumental, YouTube the audio of its
+  auto sheet;
 - ``none``: it was asked and had nothing: UG's index matched nothing (``not_found``), LaCuerda was asked
   (``lacuerda_checked_at``), LRCLIB's lyrics missing (or none timed, where Megalobiz's came: its lyrics show on the
   song's card, not as a mark), the misses of iReal Pro's forum, gtptabs.com, harptabs.com and gametabs.net (kv
-  ``<site>:checked:<song id>``, which a song with a file from there never reads as one), MuseScore's index read and no
-  page of its title, nothing on YouTube that fits;
+  ``<site>:checked:<song id>``, which a song with a file from there never reads as one), nothing on YouTube that
+  fits;
 - ``unasked``: not asked yet: the nightly run gets there.
 
 Each with ``said``, its tooltip and its name for a screen reader: "harptabs.com: has it", "Ultimate Guitar: not there ·
@@ -30,9 +30,9 @@ from caracole.songs import Song
 from caracole.stamps import parse, said_day
 
 HAVE, NONE, UNASKED = "have", "none", "unasked"
-ORDER = ("ug", "lacuerda", "ireal", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore", "youtube")
+ORDER = ("ug", "lacuerda", "ireal", "lrclib", "gtptabs", "harptabs", "gametabs", "youtube")
 NAMES = {"ug": "UG", "lacuerda": "LaCuerda", "ireal": "iReal Pro", "lrclib": "LRCLIB", "gtptabs": "gtptabs",
-         "harptabs": "harptabs", "gametabs": "gametabs", "musescore": "MuseScore", "youtube": "YouTube"}
+         "harptabs": "harptabs", "gametabs": "gametabs", "youtube": "YouTube"}
 # The steps' own kv prefixes of a miss (ireal_fetch.py, gtptabs_fetch.py, harptabs_fetch.py, gametabs_fetch.py: their
 # CHECKED_PREFIX), written here so the page imports none of the steps.
 CHECKED = {"ireal": "ireal:checked:", "gtptabs": "gtptabs:checked:", "harptabs": "harptabs:checked:",
@@ -58,18 +58,11 @@ def checked(conn: sqlite3.Connection) -> dict[str, dict[int, str]]:
     return found
 
 
-def musescore_read(conn: sqlite3.Connection) -> bool:
-    """Whether MuseScore's index holds anything: till then, no title of yours is a miss there."""
-    return conn.execute("SELECT 1 FROM musescore_index LIMIT 1").fetchone() is not None
-
-
 def song_sites(song: Song, sites: tuple[str, ...], *, origins: Mapping[str, str], checks: Mapping[str, Mapping[int, str]],
-               lacuerda: bool, musescore: bool | None, musescore_read: bool,
-               youtube: str | None, now: datetime) -> list[dict[str, Any]]:
+               lacuerda: bool, youtube: str | None, now: datetime) -> list[dict[str, Any]]:
     """The song's marks, a site each of ``sites``: ``origins``, where each of its kept files came from
     (``icons.kept_sources``); ``checks``, the misses (``checked``); ``lacuerda``, whether caracole met a sheet of it on
-    LaCuerda; ``musescore``, whether MuseScore's index lists a page of its title (None when that wasn't asked);
-    ``youtube``, its state on YouTube's route, None off it; ``now``, the page's time, whose year a day leaves out."""
+    LaCuerda; ``youtube``, its state on YouTube's route, None off it; ``now``, the page's time, whose year a day leaves out."""
     came = set(origins.values())
     marks = []
     for site in sites:
@@ -96,11 +89,6 @@ def song_sites(song: Song, sites: tuple[str, ...], *, origins: Mapping[str, str]
         elif site in CHECKED:
             if song.id in checks.get(site, {}):
                 state, looked = NONE, checks[site][song.id]
-        elif site == "musescore":
-            if musescore:
-                state = HAVE
-            elif musescore_read:
-                state = NONE
         elif site == "youtube":
             if youtube not in _YOUTUBE:
                 continue
@@ -122,8 +110,6 @@ def _said(site: str, state: str, looked: str | None, song: Song, now: datetime) 
     if state == HAVE:
         if site == "lrclib" and song.lyrics_status == "instrumental":
             return f"{name}: instrumental, no words"
-        if site == "musescore":
-            return f"{name}: maybe, by its title"
         return f"{name}: has it"
     if state == NONE and site == "lrclib" and song.lyrics_status == "found":
         return f"{name}: nothing timed" + (f" · looked {_day(looked, now)}" if looked else "")

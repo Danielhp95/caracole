@@ -18,7 +18,7 @@ Two files:
     zone ``tz``, with config.py's defaults less the providers ``off`` (``enabled`` false), YouTube's
     ``route_problem`` given as ``youtube_problem`` (the phone's is its own: Phone.youtubeProblem), and ``cards`` the
     page's songs as library_page.song_cards gives them (what ``_kept`` reads of each: ``source``, ``files`` with their
-    names and sources, ``museScore``, ``versions``).
+    names and sources, ``versions``).
 
 The worlds: an empty database; the catalogues alone, each site's index read in part and kept counts both current and
 stale; the catalogues read whole; a library whose cards keep files of every site, with requests sent; a block and a
@@ -103,13 +103,6 @@ def _gtptabs(conn):
     kv_set_json(conn, "gtptabs:sitemaps", {"sitemap1.xml": {"rows": 3, "checked_at": "2026-11-30T03:00:00Z"}})
 
 
-def _musescore(conn):
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, 's1.xml')",
-                     [(1, "song/a-1", "hotel california"), (2, "song/a-2", "hotel california"),
-                      (3, "song/b-3", "desperado")])
-    kv_set_json(conn, "musescore:sitemaps", {"s1.xml": {"rows": 3, "checked_at": "2026-11-29T03:00:00Z"}})
-
-
 def _harptabs(conn):
     conn.executemany("INSERT INTO harptabs_index (path, kind, page_id, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap.xml')",
                      [("tab/1/piano-man", "tab", 1, "piano man"), ("tab/2/piano-man", "tab", 2, "piano man"),
@@ -159,7 +152,7 @@ def _ireal(conn):
 
 def _catalogues(conn) -> None:
     """Every site's index read in part: UG's sitemaps two of three, its directory's listings five letters of 27;
-    LaCuerda's listings one letter; the site_index sites with no ``complete_at``; kept counts current for MuseScore
+    LaCuerda's listings one letter; the site_index sites with no ``complete_at``; kept counts current for harptabs.com
     (so its figures are the kept ones, not the table's), stale for gtptabs.com, and of another shape for gametabs.net."""
     _ug(conn, (1, "eagles", "hotel california", "tabs1.xml"), (2, "eagles", "hotel california", "tabs1.xml"),
         (3, "eagles", "desperado", "tabs2.xml"), (4, "soda stereo", "de musica ligera", "tabs2.xml"))
@@ -178,14 +171,13 @@ def _catalogues(conn) -> None:
               ("extremoduro/so_payaso", "extremoduro", "Extremoduro", "extremoduro", "So Payaso", "so payaso", 0))
     kv_set_json(conn, "lacuerda:index:pages", {listing_path("e"): {"pages": [], "checked_at": "2026-11-30T04:00:00Z"}})
     _gtptabs(conn)
-    _musescore(conn)
     _harptabs(conn)
     _gametabs(conn)
     _ireal(conn)
-    # The counts kept: MuseScore's for its records as they are now, gtptabs.com's for records since changed (counted
+    # The counts kept: harptabs.com's for its records as they are now, gtptabs.com's for records since changed (counted
     # again), gametabs.net's of a shape it isn't (counted again).
     kv_set_json(conn, sites.COUNTS, {
-        "musescore": {"stamp": sites._stamp(conn, "musescore"), "counts": [7, 9]},
+        "harptabs": {"stamp": sites._stamp(conn, "harptabs"), "counts": [7, 9]},
         "gtptabs": {"stamp": "0" * 64, "counts": [70, 90]},
         "gametabs": {"stamp": sites._stamp(conn, "gametabs"), "counts": [1, 2]},
     })
@@ -203,7 +195,7 @@ def _whole(conn) -> None:
     _directory(conn, (13, "Leonard Cohen", "", "l", "leonard cohen", "2026-11-22T10:00:00Z"))
     kv_set_json(conn, "lacuerda:index:pages", {listing_path(letter): {"pages": []} for letter in LACUERDA_LETTERS})
     kv_set(conn, "lacuerda:index:complete_at", "2026-12-01T04:00:00Z")
-    for site in ("gtptabs", "musescore", "harptabs", "gametabs", "ireal"):
+    for site in ("gtptabs", "harptabs", "gametabs", "ireal"):
         kv_set(conn, f"{site}:index:complete_at", "2026-12-01T05:00:00Z")
     conn.execute("INSERT INTO harptabs_artists (path, page_id, key, name, tabs, read_at) "
                  "VALUES ('artist/2/neil-young', 2, 'neil young', 'Neil Young', 1, '2026-10-29T03:00:00Z')")
@@ -229,10 +221,10 @@ def _library(conn) -> None:
 
 
 def _blocks(conn) -> None:
-    """MuseScore cooling down after a block; Ultimate Guitar with errors since its last good answer; gtptabs.com
+    """iReal Pro's forum cooling down after a block; Ultimate Guitar with errors since its last good answer; gtptabs.com
     blocked three times in a row and cooling down; LaCuerda blocked three times in a row, its wait over, not asked
     since; harptabs.com blocked once, its wait over, then answered."""
-    health.record_block(conn, "musescore", NOW - timedelta(hours=1), "challenge page")
+    health.record_block(conn, "ireal", NOW - timedelta(hours=1), "challenge page")
     health.record_ok(conn, "ug", NOW - timedelta(days=1))
     health.record_error(conn, "ug", NOW - timedelta(hours=2), "HTTP 502")
     for days in (40, 20, 0):
@@ -254,20 +246,19 @@ class World:
     nows: tuple[datetime, ...] = (NOW,)
 
 
-def card(source=None, files=(), muse=(), versions=None) -> dict[str, Any]:
+def card(source=None, files=(), versions=None) -> dict[str, Any]:
     """A song's card as library_page.song_cards gives it, with what sites_data reads of it."""
-    return {"source": source, "files": [{"name": n, "source": s} for n, s in files],
-            "museScore": [{"href": f"https://musescore.com/{h}"} for h in muse], "versions": versions}
+    return {"source": source, "files": [{"name": n, "source": s} for n, s in files], "versions": versions}
 
 
 CARDS = (
     card("ug", [("sheet.html", "ug"), ("lyrics.lrc", "lrclib"), ("guitar-1.gp5", "gtptabs"),
                 ("harmonica-1.txt", "harptabs")],
-         muse=["song/a-1", "song/a-2"], versions={"list": [{"id": 1}, {"id": 2}, {"id": 3}]}),
+         versions={"list": [{"id": 1}, {"id": 2}, {"id": 3}]}),
     card("ug", [("sheet.html", "ug"), ("lyrics.txt", "megalobiz"), ("guitar-1.gp5", "gtptabs"),
                 ("guitar-2.gpx", "gtptabs")], versions={"list": [{"id": 4}]}),
     card("lacuerda", [("sheet.html", "lacuerda"), ("lyrics.txt", "azlyrics"), ("gametab-1.txt", "gametabs"),
-                      ("gametab-2.txt", "gametabs"), ("guitar-1.gp", "inbox")], muse=["song/b-3"]),
+                      ("gametab-2.txt", "gametabs"), ("guitar-1.gp", "inbox")]),
     card("ireal", [("sheet.html", "ireal"), ("lyrics.lrc", "megalobiz"), ("lyrics.txt", "megalobiz")]),
     card("youtube", [("sheet.html", "youtube"), ("harmonica-1.txt", "inbox"), ("harmonica-2.pdf", "harptabs")]),
     card(None, [("lyrics.lrc", "lrclib")]),
@@ -334,20 +325,20 @@ def test_the_worlds_show_what_each_status_and_figure_says(tmp_path, cfg):
     assert all(s["night"] is None for r in said.values() for s in r["list"])
     assert all(r["run"] is None for r in said.values())
     assert line("catalogues", "ug")["progress"] == {"done": 2, "of": 3, "what": "sitemaps read"}
-    assert line("catalogues", "musescore")["indexed"]["songs"] == 7  # the kept count, its records unchanged
+    assert line("catalogues", "harptabs")["indexed"]["songs"] == 7  # the kept count, its records unchanged
     assert line("catalogues", "gtptabs")["indexed"]["songs"] == 2  # counted again
     assert line("catalogues", "gametabs")["indexed"]["songs"] == 2  # counted again
     assert line("catalogues", "ug")["status"]["state"] == "indexing"
     assert line("whole", "ug")["progress"] == {"done": 2, "of": 3, "what": "bare artists' pages read"}
-    assert {line("whole", k)["status"]["state"] for k in ("lacuerda", "gtptabs", "musescore", "youtube")} == {"ok"}
+    assert {line("whole", k)["status"]["state"] for k in ("lacuerda", "gtptabs", "harptabs", "youtube")} == {"ok"}
     assert line("catalogues", "youtube")["status"] == {"state": "off", "label": "Off", "detail": NO_CHORDS}
-    assert line("blocks", "musescore")["status"]["state"] == "cooling"
+    assert line("blocks", "ireal")["status"]["state"] == "cooling"
     assert line("blocks", "ug")["status"] == {"state": "errors", "label": "Errors", "detail": "HTTP 502"}
     assert "has blocked caracole 3 times in a row" in line("blocks", "gtptabs")["status"]["detail"]
     assert "enabled = false" in line("blocks", "gtptabs")["status"]["detail"]
     lacuerda = line("blocks", "lacuerda")["status"]
     assert lacuerda["state"] == "errors" and "3 times in a row" in lacuerda["detail"] and "enabled" not in lacuerda["detail"]
-    assert line("blocks", "musescore", NOW + timedelta(days=3))["status"]["state"] == "errors"
+    assert line("blocks", "ireal", NOW + timedelta(days=3))["status"]["state"] == "errors"
     assert line("off", "megalobiz")["status"] == {"state": "off", "label": "Off",
                                                   "detail": "[providers.megalobiz] enabled = false"}
     assert line("library", "ug")["progress"] == {"done": 5, "of": 27, "what": "listings read whole"}

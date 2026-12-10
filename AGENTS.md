@@ -84,7 +84,6 @@ src/caracole/AGENTS.md has a section for each step whose modules have more to sa
 | gtptabs | gtptabs.py (URLs, parsing), gtptabs_fetch.py (the step) |
 | harptabs | harptabs.py, harptabs_fetch.py, harptabs_index.py |
 | gametabs | gametabs.py, gametabs_fetch.py, gametabs_index.py |
-| musescore | musescore.py (URLs, parsing), musescore_fetch.py (the step) |
 | youtube | youtube.py, youtube_urls.py, youtube_fetch.py, youtube_sheet.py, youtube_search.py |
 | render | chordpro.py, render.py, pdf_text.py, viewer/, songbook.py |
 | todo | todo.py (`_todo.md`), library_page.py (`index.html`), library_assets/, songbook_section.py, song_sites.py |
@@ -297,10 +296,10 @@ nix flake check                    # when what the package is built from or nix/
 
 - Test first: a test that fails (on the missing name or an assertion), then the code.
 - **Never a live request in a test**: not to ultimate-guitar.com, lrclib.net, megalobiz.com, azlyrics.com,
-  lacuerda.net, gtptabs.com, musescore.com or YouTube.
+  lacuerda.net, gtptabs.com or YouTube.
   - Give `PoliteClient` an `httpx.MockTransport` as `transport=`.
   - CLI tests monkeypatch `caracole.commands._common.transport_for` (and `_common.sleep`).
-  - Pipeline tests pass `Services` with fake clients (`FakeGtpTabs.client` and `FakeMuseScore.client` make real ones).
+  - Pipeline tests pass `Services` with fake clients (`FakeGtpTabs.client` makes real ones).
   - YouTube tests run `FakeYtDlp` as `ytdlp_bin`, never a real yt-dlp: conftest.py points `CARACOLE_YTDLP_BIN` at no
     program for every test, so a command reading the real environment in `nix develop .#autochords` (torch, the model
     paths, yt-dlp on PATH) finds the route off.
@@ -426,7 +425,6 @@ picks one).
   - `lacuerda` 30 (its sheets first, then its listings of every artist, then, once those are read whole, the pages of
     its most popular artists not read in 30 days, `lacuerda_fetch.POPULAR_PAGES` (10) at most);
   - `gtptabs` 20;
-  - `musescore` 10;
   - `harptabs` 20 requests (its sitemap, then a song's candidates, `harptabs_fetch.CANDIDATES` (8) at most, then, once
     the library has a song, artist pages with what is left, `harptabs_index.artist_pass`);
   - `gametabs` 20 requests (its sitemap index and six children, then a song's candidates, `gametabs_fetch.CANDIDATES`
@@ -443,7 +441,7 @@ picks one).
 - Then `BudgetExhausted`.
 - Between any two requests to a provider, a random pause from its `delay`, each a quarter of what it was before
   2026-11-03, the owner's choice that day ("wait times divided by 4"; the budgets and limits are as they were):
-  - 2.5–5 s for UG, LaCuerda, gtptabs.com, MuseScore, harptabs.com and iReal Pro's forum (which asks no pace);
+  - 2.5–5 s for UG, LaCuerda, gtptabs.com, harptabs.com and iReal Pro's forum (which asks no pace);
   - 0.25–0.5 s for LRCLIB;
   - 0.5–1 s for Megalobiz (0.5–0.75 s a lookup's): its API allows 30 a minute, which caracole can now go past, by
     the owner's choice (a 429 is a block, as at any site);
@@ -646,7 +644,7 @@ picks one).
 
 #### Turning a provider off
 
-- Only a provider in `config.SWITCHABLE` (`megalobiz`, `azlyrics`, `gtptabs`, `musescore`, `harptabs`, `gametabs`,
+- Only a provider in `config.SWITCHABLE` (`megalobiz`, `azlyrics`, `gtptabs`, `harptabs`, `gametabs`,
   `ireal`, `youtube`, `ytimg`, and a shared link's `itunes`, `spotify`, `tidal`, `youtube-oembed`) can be turned off
   (`enabled = false`): then it gets no client and its step is skipped (`ytimg` off: a suggested video's row without
   its thumbnail; a shared link's service off: the phone's share page says so, and asks it nothing).
@@ -677,7 +675,6 @@ picks one).
   - not UG's `/search.php` (matching is local, against the sitemap index), `/tab/download`, `/tab/print?` or
     `/download/public/`;
   - nor gtptabs.com's `/ru/` (half of its sitemaps), `/search/` or `/storage/` (an artist's "Download all" archive);
-  - nor musescore.com's `/api/jmuse`, `/score/*/download/*`, `/sheetmusic?` (its search) or `/oembed/*`;
   - nor harptabs.com's `/search`, `/api/` or `/*?*_rsc=`;
   - nor gametabs.net's `/api/`, `/tabs?*` (its filters) or `/preparing-tab-file-download` (every attachment, behind a
     login);
@@ -691,7 +688,7 @@ picks one).
     tidal.link's close nothing).
 - A rule's `$` ends it (`/*.php$`).
 - A host's rules are the `User-agent: *` group of its live robots.txt (tests/fixtures/gtptabs/,
-  tests/fixtures/musescore/robots.txt, tests/fixtures/harptabs/robots.txt, tests/fixtures/gametabs/robots.txt and
+  tests/fixtures/harptabs/robots.txt, tests/fixtures/gametabs/robots.txt and
   tests/fixtures/youtube/ytimg-robots.txt, checked by hand on 2026-10-29; tests/fixtures/itunes/, spotify/, tidal/
   and youtube/www-robots.txt on 2026-11-10).
 - LaCuerda's robots.txt is empty, and so are LRCLIB's and Megalobiz's API hosts' (none; megalobiz.com's, whose favicon
@@ -1025,15 +1022,10 @@ picks one).
   - It never replaces or deletes a file (`test_gtptabs_fetch.py::test_a_song_with_a_guitar_pro_file_gets_no_other`,
     `::test_a_number_a_file_in_the_folder_holds_is_never_reused`).
 
-### MuseScore is links and the inbox
+### Scores are the inbox's
 
-- musescore_fetch.py asks MuseScore for its song sitemaps alone: never a song page, a score, a download or
-  `/api/jmuse`, and never logged in (`test_musescore_fetch.py::test_caracole_asks_for_the_sitemaps_alone`).
-- Its Cloudflare challenge is a block like a 403, and the to-do page then says plainly that MuseScore is blocking
-  caracole, even with no page to list (`todo._musescore_pages`).
-- Every match is on the title alone, a possible match (`musescore.song_pages`).
-- inbox.py files what the user downloads (`SCORE_EXTENSIONS`) as `score-N.<ext>`, never as `sheet.pdf`, under the
-  song's one `inbox` version of kind `score`.
+- inbox.py files a score the user drops into `_inbox/` (`SCORE_EXTENSIONS`) as `score-N.<ext>`, never as
+  `sheet.pdf`, under the song's one `inbox` version of kind `score`; caracole asks no site for one.
 - A MusicXML header is read with `musicxml.header`, up to the part list only.
 
 ### Chinese is compared as pinyin
@@ -1049,7 +1041,7 @@ picks one).
   them once and merges those that now share a key.
   - It re-keys `songs` and the tombstones of removed songs (`removed`, `songs._rekey_removed`) only.
   - `ug_index` keys change when a sitemap is parsed again.
-  - The keys of a table site_index.py fills (`gtptabs_index`, `musescore_index`, `harptabs_index`, `gametabs_index`)
+  - The keys of a table site_index.py fills (`gtptabs_index`, `harptabs_index`, `gametabs_index`)
     at its next refresh, which parses every sitemap again, an unchanged one from the cache
     (`test_gtptabs_fetch.py::test_new_keys_read_the_sitemaps_again_even_when_they_are_unchanged`).
   - `harptabs_index`'s, after a change to how harptabs.py keys a slug alone (`harptabs.joined`: a tab's
@@ -1136,7 +1128,7 @@ picks one).
 
 - `_common.exclusive` holds an flock on `state_dir/caracole.lock`, re-entrant within a process, and the clients of
   `make_client` and the yt-dlp runner of `make_youtube` hold it until closed.
-- Every command that asks UG, LRCLIB, LaCuerda, gtptabs.com, MuseScore or YouTube for pages or writes the library
+- Every command that asks UG, LRCLIB, LaCuerda, gtptabs.com or YouTube for pages or writes the library
   takes it.
 - `search`, `match --dry-run`, `index stats`, `remove --list`, `songbook list`, `songbook show`, `versions` (the list
   alone), `backup --list`, `index export` and `peer export` (one read transaction each) only read and never wait.

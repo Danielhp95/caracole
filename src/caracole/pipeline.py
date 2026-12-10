@@ -1,12 +1,12 @@
 """The nightly ``caracole run`` (plan §6).
 
 Steps, in order: sync → icons → index → ug-directory → match → lyrics → megalobiz → azlyrics → fetch → lacuerda →
-ireal → scan → gtptabs → harptabs → gametabs → musescore → youtube → render → todo → backup. Each step runs
+ireal → scan → gtptabs → harptabs → gametabs → youtube → render → todo → backup. Each step runs
 even if an earlier one failed, so the to-do page is always rewritten; the backup alone, a whole copy of the
 database (backup.py), waits for a run no step of which failed.
 
 - A step's provider is skipped while it is cooling down, and for the rest of
-  the run once it blocks. So are megalobiz, azlyrics, ireal, gtptabs, harptabs, gametabs, musescore and youtube when
+  the run once it blocks. So are megalobiz, azlyrics, ireal, gtptabs, harptabs, gametabs and youtube when
   caracole.toml
   turns one off: it gets no client then. A block records a cooldown (24 h, doubling)
   and sends one ntfy message; it is expected behaviour, not a failed run.
@@ -31,9 +31,9 @@ message the run sends uses the summary's words. A new step plugs in by
 returning one; a step that returns a line of text, or nothing, still works.
 
 While it goes, it says what it is doing. Each step that runs is logged as it
-starts ("[6/20] lyrics…") and as it ends, with its status line and how long it
-took ("[6/20] lyrics: 37 found, … (1 min 2 s)"); a step that doesn't run, once
-("[3/20] index: skipped: …"). The journal shows those lines at the default
+starts ("[6/19] lyrics…") and as it ends, with its status line and how long it
+took ("[6/19] lyrics: 37 found, … (1 min 2 s)"); a step that doesn't run, once
+("[3/19] index: skipped: …"). The journal shows those lines at the default
 verbosity (logs.py ``JOURNAL_INFO``). In between, the run's ``Ticker``
 (progress.py) says how far the step is: its clients' requests against their
 budget, UG's directory's pages, the PDFs made; on a terminal as a live line on
@@ -406,8 +406,8 @@ def _lacuerda(ctx: StepContext) -> StepResult:
     s = lacuerda_fetch.lacuerda_sheets(ctx.conn, client, ctx.cfg.library_dir, ctx.cfg.rank, ctx.now,
                                        overrides=ctx.overrides,
                                        reload_overrides=lambda: load_overrides(ctx.cfg.overrides_file))
-    # The artist listings, for searches to suggest LaCuerda's artists, get what the sheets left of the budget;
-    # as MuseScore's sitemaps, only once the library has a song, so that an empty one asks no site. Then, once
+    # The artist listings, for searches to suggest LaCuerda's artists, get what the sheets left of the budget,
+    # only once the library has a song, so that an empty one asks no site. Then, once
     # they are read whole, the most popular artists' pages get what is left (lacuerda_fetch.popular_pages).
     wanted = any(song.status != "ignored" and song.key not in ctx.overrides.ignore for song in list_songs(ctx.conn))
     ix = (lacuerda_index.index_pass(ctx.conn, client, ctx.now) if wanted and not s.budget_exhausted
@@ -575,23 +575,6 @@ def _gametabs(ctx: StepContext) -> StepResult:
     return result
 
 
-def _musescore(ctx: StepContext) -> StepResult:
-    from caracole.musescore_fetch import index_size, musescore_index
-
-    s = musescore_index(ctx.conn, ctx.services.client("musescore"), ctx.now, overrides=ctx.overrides)
-    read = f"{plural(s.sitemaps, 'sitemap')} indexed, " if s.sitemaps else ""
-    errors = f", {plural(s.errors, 'error')}" if s.errors else ""
-    result = _provider_result(
-        ctx, "musescore", errors=s.errors, error=f"{plural(s.errors, 'error')} this run", spent=s.budget_exhausted,
-        status=f"{read}{plural(index_size(ctx.conn), 'song page')} in the index{errors}", title="MuseScore",
-        done=_counted(_n(s.sitemaps, "song sitemap", "read")),
-    )
-    if s.errors:
-        result.problems.append(Problem("MuseScore's song sitemaps couldn't be read this run; they are asked for "
-                                       "again on the next run, and the log says why."))
-    return result
-
-
 def _youtube(ctx: StepContext) -> StepResult:
     from caracole.youtube_fetch import route_problem, youtube_pass
 
@@ -749,7 +732,6 @@ def default_steps() -> list[Step]:
         Step("gtptabs", _gtptabs, provider="gtptabs"),
         Step("harptabs", _harptabs, provider="harptabs"),
         Step("gametabs", _gametabs, provider="gametabs"),
-        Step("musescore", _musescore, provider="musescore"),
         # After the scan, so a purchase dropped into Music/ is linked first and nothing is downloaded for it.
         Step("youtube", _youtube, provider="youtube"),
         Step("render", _render),

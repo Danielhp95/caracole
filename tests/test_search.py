@@ -382,7 +382,7 @@ def test_library_search_without_a_match(conn):
     assert search_library(conn, "zzzz qqqq") == []
 
 
-# --- gtptabs.com's and MuseScore's offline indexes -------------------------------------------
+# --- gtptabs.com's offline index -------------------------------------------
 
 
 def gtptabs_pages(conn, *urls):
@@ -392,13 +392,6 @@ def gtptabs_pages(conn, *urls):
     rows = [parse_page_url(u) for u in urls]
     conn.executemany("INSERT INTO gtptabs_index (path, artist_path, artist_key, title_key, base_key, sitemap) "
                      "VALUES (?, ?, ?, ?, ?, '1')", [tuple(r) for r in rows])
-
-
-def musescore_pages(conn, *urls):
-    from caracole.musescore import parse_song_url
-
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, '1')",
-                     [tuple(parse_song_url(u)) for u in urls])
 
 
 GTP = "https://gtptabs.com/tabs/"
@@ -445,26 +438,6 @@ def test_gtptabs_songs_counts_the_titles_gtptabs_com_lists_by_an_artist_each_onc
     assert gtptabs_songs(conn, "Elton John") == 2  # filed last name first
     assert gtptabs_songs(conn, "The Beatles") == 1 and gtptabs_songs(conn, "Stone Temple Pilots") == 1
     assert gtptabs_songs(conn, "Muse") == 0 and gtptabs_songs(conn, "") == 0 and gtptabs_songs(conn, " — ") == 0
-
-
-def test_musescore_pages_are_found_by_their_whole_title_alone(conn):
-    from caracole.search import search_musescore
-
-    index(conn, [(1, "oasis", "wonderwall", "chords"), (2, "oasis", "live-forever", "chords")])
-    musescore_pages(conn, "https://musescore.com/song/wonderwall-1524", "https://musescore.com/song/wonderwall-99",
-                    "https://musescore.com/song/creep-7", "https://musescore.com/song/live_forever-8")
-    hits = search_musescore(conn, "wonderwall")
-    assert [(h.source, h.title, h.artist, h.url) for h in hits] == [
-        ("musescore", "Wonderwall", "", "https://musescore.com/song/wonderwall-99"),
-        ("musescore", "Wonderwall", "", "https://musescore.com/song/wonderwall-1524")]
-    # The artist's words around the title are left for it, the sitemaps naming no artist: Oasis has a Wonderwall.
-    assert [h.url for h in search_musescore(conn, "oasis wonderwall")][:1] == ["https://musescore.com/song/wonderwall-99"]
-    assert [h.title for h in search_musescore(conn, "live forever oasis")] == ["Live Forever"]
-    assert search_musescore(conn, "wonder") == []  # a part of a word is no title
-    musescore_pages(conn, "https://musescore.com/song/ban_ma_ban_ma-5")
-    assert [h.url for h in search_musescore(conn, "斑马，斑马")] == ["https://musescore.com/song/ban_ma_ban_ma-5"]
-    assert len(search_musescore(conn, "wonderwall", limit=1)) == 1
-
 
 
 def gametabs_index(conn) -> None:
@@ -899,16 +872,20 @@ def test_harptabs_tab_titled_with_an_apostrophe_is_found_whichever_way_its_slug_
     assert [h.url for h in search_harptabs(conn, "cant help falling in love")[1]] == [can_t]
 
 
-def test_a_musescore_title_is_never_a_word_of_the_query_that_leaves_no_known_song(conn):
-    from caracole.search import search_musescore
+def test_a_harptabs_title_alone_is_never_a_word_of_the_query_that_leaves_no_known_song(conn):
+    from caracole.harptabs import parse_page_url
+    from caracole.search import search_harptabs
+
+    def tabs(*slugs):
+        conn.executemany("INSERT INTO harptabs_index (path, kind, page_id, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap')",
+                         [tuple(parse_page_url(f"https://www.harptabs.com/tab/{n}/{slug}")) for n, slug in slugs])
 
     index(conn, [(1, "oasis", "live-forever", "chords"), (2, "eagles", "hotel-california", "chords"),
                  (3, "hotel", "lobby", "chords"), (4, "forever", "young", "chords")])
-    musescore_pages(conn, *(f"https://musescore.com/song/{title}-{n}" for n, title in enumerate(
-        ["oasis", "hotel_california", "eagles", "the", "california", "live", "forever", "live_forever"], 1)))
+    tabs(*enumerate(["oasis", "hotel-california", "eagles", "the", "california", "live", "forever", "live-forever"], 1))
 
     def titles(query):
-        return [h.title for h in search_musescore(conn, query)]
+        return [h.title for h in search_harptabs(conn, query)[1]]
 
     # A run of the query's words is a title only when the rest names the artist of a song by that title:
     # "Forever" leaves "oasis live", no one's name, and "Oasis" leaves "live forever", no one's song.
@@ -918,7 +895,7 @@ def test_a_musescore_title_is_never_a_word_of_the_query_that_leaves_no_known_son
     assert titles("eagles") == ["Eagles"]  # a whole query is a title whoever sings it
     assert titles("california eagles") == []  # Eagles have no "California"
     gtptabs_pages(conn, GTP + "10/john-elton/your-song.html")
-    musescore_pages(conn, "https://musescore.com/song/your_song-9")
+    tabs((9, "your-song"))
     assert titles("elton john your song") == ["Your Song"]  # gtptabs.com's, filed last name first
     assert titles("forever live") == []  # Forever's one song is "Young"
     add_song(conn, "Forever", "Live")  # a song of yours names its artist too

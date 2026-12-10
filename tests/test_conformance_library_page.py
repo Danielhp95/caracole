@@ -129,7 +129,7 @@ def card(n: int, artist: str, title: str, **more: Any) -> dict[str, Any]:
         "transpose": 0, "lyrics": "found", "lyricsFrom": None, "auto": False,
         "files": [{"name": "sheet.html", "label": "Sheet viewer", "href": f"{artist}/{title}/sheet.html",
                    "primary": True, "source": "ug"}],
-        "instruments": [], "versions": None, "autoSheet": None, "source": "ug", "museScore": [], "links": [],
+        "instruments": [], "versions": None, "autoSheet": None, "source": "ug", "links": [],
         "buy": [], "youtube": None, "youtubeSheet": False, "lacuerda": None, "lacuerdaVersions": [],
         "lacuerdaSheet": None, "identity": f"{sort_artist}/{sort_title}", "sortArtist": sort_artist,
         "sortTitle": sort_title, "artistLetter": _letter(sort_artist), "titleLetter": _letter(sort_title),

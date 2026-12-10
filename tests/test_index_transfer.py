@@ -30,7 +30,6 @@ from caracole import (
     ireal_fetch,
     ireal_index,
     lacuerda_index,
-    musescore_fetch,
     normalize,
     site_index,
 )
@@ -50,7 +49,7 @@ EARLY = datetime(2026, 10, 19, 3, 30, tzinfo=UTC)
 LATE = datetime(2026, 10, 28, 3, 30, tzinfo=UTC)
 NOW = datetime(2026, 10, 29, 18, 0, tzinfo=UTC)
 TAB = "https://tabs.ultimate-guitar.com/tab/"
-SITES = ("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal")
+SITES = ("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal")
 IREAL = "https://forums.irealpro.com/"
 
 
@@ -188,7 +187,6 @@ def full(conn) -> None:
     sitemap(conn, gtptabs_fetch.SITE, "sitemap-tabs-1.xml", ["https://gtptabs.com/tabs/2/blur.html",
                                                              "https://gtptabs.com/tabs/2/blur/song-2-2.html"], EARLY)
     db.kv_set(conn, gtptabs_fetch.SITE.complete_key, "2026-10-19T03:30:00Z")
-    sitemap(conn, musescore_fetch.SITE, "song-1", ["https://musescore.com/song/wonderwall-1524"], EARLY)
     sitemap(conn, harptabs_fetch.SITE, site_index.ONE, ["https://www.harptabs.com/artist/1178/billy-joel",
                                                          "https://www.harptabs.com/tab/25/piano-man"], EARLY)
     db.kv_set(conn, harptabs_fetch.KEYS_KEY, harptabs_fetch.ROW_KEYS)
@@ -227,15 +225,14 @@ def test_an_export_holds_each_sites_tables_and_progress_records_and_nothing_else
     assert meta["format"] == str(transfer.FORMAT) and meta["schema"] == str(db.SCHEMA_VERSION)
     assert json.loads(meta["sites"]) == list(SITES) and meta["exported_at"] == "2026-10-29T18:00:00Z"
     assert tables == {transfer.META, "kv", "ug_index", "ug_artist_tabs", "ug_directory", "lacuerda_index",
-                      "gtptabs_index",
-                      "musescore_index", "harptabs_index", "harptabs_artists", "harptabs_artist_tabs",
+                      "gtptabs_index", "harptabs_index", "harptabs_artists", "harptabs_artist_tabs",
                       "gametabs_index", "gametabs_games", "gametabs_game_tabs", "ireal_index", "ireal_threads",
                       "ireal_charts"}
     assert all(same.values()), same
     assert keys == {"ug:sitemaps", "ug:index:listed", "ug:index:built_at", "ug:index:refreshed_at",
                     "ug:artist_tabs:keys", "ug:directory:letters", "ug:directory:keys", "lacuerda:index:pages",
                     "lacuerda:index:complete_at",
-                    "lacuerda:index:keys", "gtptabs:sitemaps", "gtptabs:index:complete_at", "musescore:sitemaps",
+                    "lacuerda:index:keys", "gtptabs:sitemaps", "gtptabs:index:complete_at",
                     "harptabs:sitemaps", "harptabs:index:keys", "harptabs:artists:keys", "gametabs:sitemaps",
                     "gametabs:games:keys", "ireal:sitemaps", "ireal:index:complete_at", "ireal:charts:keys",
                     "ireal:forums"}
@@ -591,7 +588,6 @@ TABLES = {
     "ug": ("ug_index", "ug_artist_tabs", "ug_directory"),
     "lacuerda": ("lacuerda_index",),
     "gtptabs": ("gtptabs_index",),
-    "musescore": ("musescore_index",),
     "harptabs": ("harptabs_index", "harptabs_artists", "harptabs_artist_tabs"),
     "gametabs": ("gametabs_index", "gametabs_games", "gametabs_game_tabs"),
     "ireal": ("ireal_index", "ireal_threads", "ireal_charts"),
@@ -1296,13 +1292,14 @@ def test_newest_is_each_sites_latest_read_of_its_rows_and_progress_records(home)
     harp_page(home, "artist/1178/billy-joel", ["Piano Man"], LATE)  # an artist page read again
     listing(home, "tabs/e/index1.html", [("el_canto_del_loco", "El Canto del Loco")], LATE)  # a listing page
     db.kv_set(home, gtptabs_fetch.SITE.complete_key, late)  # a site's sitemaps read whole
-    assert transfer.newest(home) == {"ug": late, "lacuerda": late, "gtptabs": late, "musescore": early,
+    assert transfer.newest(home) == {"ug": late, "lacuerda": late, "gtptabs": late,
                                      "harptabs": late, "gametabs": early, "ireal": early}
-    sitemap(home, musescore_fetch.SITE, "song-2", ["https://musescore.com/song/creep-1"], LATE)  # a sitemap read
-    game_page(home, "tabs/actraiser", ["Fillmore"], LATE)  # a game page
+    sitemap(home, gametabs_fetch.SITE, "sitemap-games-2.xml", ["https://gametabs.net/tabs/celeste"], LATE)  # a sitemap
+    assert transfer.newest(home)["gametabs"] == late
+    game_page(home, "tabs/actraiser", ["Fillmore"], datetime(2026, 10, 29, tzinfo=UTC))  # a game page
     db.kv_set(home, ug_index.REFRESHED_KEY, "2026-10-29T03:30:00+00:00")  # any time stamps.parse reads
     assert transfer.newest(home) == {"ug": "2026-10-29T03:30:00Z", "lacuerda": late, "gtptabs": late,
-                                     "musescore": late, "harptabs": late, "gametabs": late, "ireal": early}
+                                     "harptabs": late, "gametabs": "2026-10-29T00:00:00Z", "ireal": early}
     ireal_page(home, MISTY, ["Misty"], LATE)  # a thread page
     assert transfer.newest(home)["ireal"] == late
     ireal_forum(home, "forums/jazz.6/", [], datetime(2026, 10, 30, tzinfo=UTC))  # a playlist forum's page

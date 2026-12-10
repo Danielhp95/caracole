@@ -12,9 +12,6 @@
     "harptabs:sitemaps",
     "harptabs:index:keys"
    ],
-   "musescore": [
-    "musescore:sitemaps"
-   ],
    "ug": [
     "ug:sitemaps"
    ]
@@ -195,36 +192,6 @@
    "provider_name": "gtptabs.com",
    "robots": "Closes its Russian half, its search and its storage (an artist's “Download all”).",
    "role": "Guitar Pro files",
-   "terms": null
-  },
-  {
-   "asked": null,
-   "domain": "musescore.com",
-   "key": "musescore",
-   "more": 24,
-   "name": "MuseScore",
-   "pace_asked": null,
-   "paths": [
-    [
-     "/api/jmuse",
-     "its API"
-    ],
-    [
-     "/score/*/download/*",
-     "downloads"
-    ],
-    [
-     "/sheetmusic?",
-     "its search"
-    ],
-    [
-     "/oembed/*",
-     "embeds"
-    ]
-   ],
-   "provider_name": "MuseScore",
-   "robots": "Closes its API, downloads, search and embeds. We read only its sitemaps.",
-   "role": "Scores, as links you open",
    "terms": null
   },
   {
