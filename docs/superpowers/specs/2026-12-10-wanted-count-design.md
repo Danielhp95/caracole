@@ -1,7 +1,8 @@
 # Where "14 wanted" lives: design
 
 2026-12-10. The owner's picks on the canvas "caracole: where "14 wanted" lives": B on the phone and on a laptop, and
-the count on the Journal's first line too, without "tonight's run looks for them".
+the count on the Journal's first line too, without "tonight's run looks for them"; then, approving the design, reviews
+on that line as well.
 
 ## Why
 
@@ -20,8 +21,8 @@ it: it should cost no room at the top, and do something when pressed.
   - A count of zero is left out; "3 ignored" is plain text (no filter shows them); a library with no song has no
     line.
   - The numbers are the Filter panel's own, and follow what changes on the page (a song added, removed, found).
-- **The Journal's first line**, above Export for debugging: "**14 wanted** · Show them". Show them opens the Library
-  tab with Status at Wanted. No line when nothing is wanted.
+- **The Journal's first line**, above Export for debugging: "14 wanted · 11 need review", the foot's two links: each
+  opens the Library tab with that Status. A count of zero is left out; no line when both are zero.
 - The Filter panel keeps its Status row as it is.
 
 ## Goals, and what stays out
@@ -52,5 +53,6 @@ it: it should cost no room at the top, and do something when pressed.
 ## Calls made here, for the owner to correct
 
 1. "3 ignored" stays, as plain text in the foot line.
-2. The Journal's line names wanted alone, not reviews.
+2. The Journal's line names reviews too (the owner's word, 2026-12-10: "add reviews too"); with two counts, each
+   count is its own link, as at the foot, in place of "Show them".
 3. A link at the foot scrolls back to the top of the list it filtered.
