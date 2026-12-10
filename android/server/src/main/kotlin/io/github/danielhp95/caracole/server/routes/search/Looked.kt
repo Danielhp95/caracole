@@ -1,6 +1,5 @@
 package io.github.danielhp95.caracole.server.routes.search
 
-import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.sites.IRealIndex
@@ -18,23 +17,16 @@ internal data class Left(val source: String, val name: String, val why: String) 
 /**
  * Where a search looked, as search_routes.py says it: the sites it left out and why (`_skipped`), those it searched
  * in part, and a mark a site (`_looked`), read from the indexes' tables and their records alone. A site is on when
- * [enabled] names it (caracole.toml's `enabled`: gtptabs.com, MuseScore, harptabs.com and gametabs.net can be turned
- * off; LaCuerda and Ultimate Guitar can't). MuseScore blocking caracole is its kv `provider:musescore`'s strikes,
- * which the phone, sending no request, never records: there, nothing cools down.
+ * [enabled] names it (caracole.toml's `enabled`: gtptabs.com, harptabs.com and gametabs.net can be turned off;
+ * LaCuerda and Ultimate Guitar can't).
  */
 internal class Looked(private val db: Db, private val enabled: Set<String>) {
     /** search_routes._skipped: the sites left out, and those searched only in part. */
     fun skipped(): Pair<List<Left>, List<Left>> {
         val left = ArrayList<Left>()
-        for ((source, name, table) in listOf(Triple("gtptabs", "gtptabs.com", "gtptabs_index"),
-                                             Triple("musescore", "MuseScore", "musescore_index"))) {
-            val why = when {
-                source !in enabled -> OFF
-                holds(table) -> continue
-                source == "musescore" && strikes(source) != 0L -> "MuseScore turned us back: its catalogue is empty"
-                else -> "its $SITEMAPS_EMPTY"
-            }
-            left.add(Left(source, name, why))
+        when {
+            "gtptabs" !in enabled -> left.add(Left("gtptabs", "gtptabs.com", OFF))
+            !holds("gtptabs_index") -> left.add(Left("gtptabs", "gtptabs.com", "its $SITEMAPS_EMPTY"))
         }
         val partial = ArrayList<Left>()
         LaCuerda.lacuerdaLeftOut(db)?.let { (kind, why) ->
@@ -57,7 +49,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             "so far; ${indexReadsRest("harptabs")}")
     }
 
-    /** search_routes._looked: a mark a site, Ultimate Guitar's index, gtptabs.com's, LaCuerda's, MuseScore's,
+    /** search_routes._looked: a mark a site, Ultimate Guitar's index, gtptabs.com's, LaCuerda's,
      * harptabs.com's and gametabs.net's, and iReal Pro's forum's once its index holds anything: its `state`, its
      * `label` and its `detail`. */
     fun looked(skipped: List<Left>, partial: List<Left>): List<JsonObject> {
@@ -68,7 +60,7 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
         val ugEmpty = !holds("ug_index")
         looked.add(mark("ug", "Ultimate Guitar", if (ugEmpty) "empty" else "done", if (ugEmpty) "UG: empty" else "UG ✓",
                         if (ugEmpty) UG_EMPTY else "UG: our copy of its catalogue, searched whole."))
-        for ((source, name) in listOf("gtptabs" to "gtptabs.com", "lacuerda" to "LaCuerda", "musescore" to "MuseScore",
+        for ((source, name) in listOf("gtptabs" to "gtptabs.com", "lacuerda" to "LaCuerda",
                                       "harptabs" to "harptabs.com")) {
             val s = said[source]
             val why = s?.why ?: ""
@@ -81,7 +73,6 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             looked.add(when {
                 s == null -> mark(source, name, "done", "$name ✓", "$name: our copy of its catalogue, searched whole.")
                 why.startsWith("off ") -> mark(source, name, "off", "$name: off", "$name is $OFF.")
-                "turned us back" in why -> mark(source, name, "blocked", "$name turned us back", upperFirst(why) + ".")
                 s in inPart -> {
                     val read = LaCuerda.letters(db)
                     val letters = LaCuerda.LETTERS
@@ -147,10 +138,6 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
     /** Whether [table] holds a row. */
     private fun holds(table: String): Boolean = db.one("SELECT 1 FROM $table LIMIT 1") { true } ?: false
 
-    /** health.get_state(conn, source).strikes: the blocks in a row its kv records (none on the phone). */
-    private fun strikes(source: String): Long =
-        ((db.kvGetJson("provider:$source") as? JsonObject)?.get("strikes") as? JsonPrimitive)?.longOrNull ?: 0L
-
     /** harptabs_index.index_state's artist pages read, and the artists its sitemap lists. */
     private fun harptabsState(): Pair<Long, Long> =
         SiteKeys.harptabsIndexState(db).let { it.number("read") to it.number("artists") }
@@ -185,7 +172,5 @@ internal class Looked(private val db: Db, private val enabled: Set<String>) {
             }
             return (if (n < 0) "-" else "") + out
         }
-
-        private fun upperFirst(s: String): String = if (s.isEmpty()) s else PyUnicode.upper(s.substring(0, 1)) + s.substring(1)
     }
 }

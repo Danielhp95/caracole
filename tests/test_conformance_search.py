@@ -16,7 +16,7 @@ against the fixture replayed into a fresh database (``replay_fixture``), never t
   LaCuerda's artists beside them;
 - ``titles``: close spellings of titles, on Ultimate Guitar's index, LaCuerda's and harptabs.com's, and iReal Pro's
   forum's curated playlist read, its forum's page too (its index whole: ``_ireal_looked``'s "done");
-- ``sites``: gtptabs.com's, MuseScore's, harptabs.com's, gametabs.net's and iReal Pro's forum's indexes (their captured
+- ``sites``: gtptabs.com's, harptabs.com's, gametabs.net's and iReal Pro's forum's indexes (their captured
   sitemaps and pages; iReal Pro's two threads read, its forum's page naming one more playlist, unread: "partial"), and
   the artists Ultimate Guitar's index names a thread's slug may end with;
 - ``lacuerda``: LaCuerda's index (test_lacuerda_index.py's listings, artist pages and search answers), its listings
@@ -52,9 +52,8 @@ so ``LibraryHit.song`` is the song's key). A record whose ``fn`` is a compositio
   ``find_index(conn, q)``'s songs then its artists (no overrides.toml); ``no_ones``.
 - suggest.jsonl: ``suggest_artists``, ``suggest_titles``; ``suggestions`` of ``find_index(conn, q)``, and, with
   ``kw.sites`` ``"api"``, the other sites' answers /api/search hands it: ``search_lacuerda(conn, q, songs=5)``'s
-  artists and songs, ``search_gtptabs(conn, q, 5)``, ``search_musescore(conn, q, 5)``,
-  ``search_harptabs(conn, q, songs=5)``'s artists and songs, in that order (else none).
-- sites.jsonl: ``search_gtptabs``, ``gtptabs_songs``, ``search_musescore``, ``search_harptabs``, ``harptabs_artist``,
+  artists and songs, ``search_gtptabs(conn, q, 5)``, ``search_harptabs(conn, q, songs=5)``'s artists and songs, in that order (else none).
+- sites.jsonl: ``search_gtptabs``, ``gtptabs_songs``, ``search_harptabs``, ``harptabs_artist``,
   ``harptabs_songs``, ``search_gametabs``; ``search_ireal`` and ``search_ireal_threads`` (with ``kw.charts`` a
   number: ``charts=search_ireal(conn, q, charts)``, as /api/search hands it its chart hits; else none), over
   ``IREAL_FIXTURES`` alone, each fixture's queries and ``IREAL_QUERIES`` (/api/search's records ask those too).
@@ -299,9 +298,6 @@ def build_sites(conn, library: Path) -> None:
                (3, "oasis", "live-forever", "chords"), (4, "eagles", "hotel-california", "chords"),
                (5, "hotel", "lobby", "chords"), (6, "forever", "young", "chords"),
                (7, "billy-joel", "piano-man", "chords"), (8, "radiohead", "creep", "chords")])
-    ts.musescore_pages(conn, *(f"https://musescore.com/song/{t}" for t in (
-        "wonderwall-1524", "wonderwall-99", "creep-7", "live_forever-8", "ban_ma_ban_ma-5", "oasis-11",
-        "hotel_california-12", "eagles-13", "the-14", "california-15", "live-16", "forever-17", "your_song-9")))
     ts.gametabs_index(conn)
     ts.ireal_index(conn)
     from caracole import ireal
@@ -314,7 +310,11 @@ def build_sites(conn, library: Path) -> None:
     ts.harptabs_index(conn)
     conn.executemany("INSERT INTO harptabs_index (path, kind, page_id, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap')",
                      [tuple(parse_page_url(f"https://www.harptabs.com/{p}")) for p in (
-                         "tab/30906/can-t-help-falling-in-love", "tab/1247/knockin-on-heavens-door")])
+                         "tab/30906/can-t-help-falling-in-love", "tab/1247/knockin-on-heavens-door",
+                         # Titles alone, whose words a query may share with an artist's (search._known_song).
+                         "tab/40001/wonderwall", "tab/40002/oasis", "tab/40003/hotel-california", "tab/40004/eagles",
+                         "tab/40005/the", "tab/40006/california", "tab/40007/live", "tab/40008/forever",
+                         "tab/40009/live-forever", "tab/40010/your-song")])
     _songs(conn, ("Forever", "Live"), ("Radiohead", "Creep"))
 
 
@@ -736,8 +736,7 @@ def _sites(conn, q: str) -> list:
 
     lc_artists, lc_songs = search.search_lacuerda(conn, q, songs=5)
     harp_artists, harp_songs = search.search_harptabs(conn, q, songs=5)
-    return [*lc_artists, *lc_songs, *search.search_gtptabs(conn, q, 5), *search.search_musescore(conn, q, 5),
-            *harp_artists, *harp_songs]
+    return [*lc_artists, *lc_songs, *search.search_gtptabs(conn, q, 5), *harp_artists, *harp_songs]
 
 
 def suggest_records(corpus: Corpus) -> list[dict]:
@@ -778,15 +777,13 @@ def site_records(corpus: Corpus) -> list[dict]:
             for q in queries(name):
                 out.append(record("caracole.search.search_gtptabs", name, [q], {},
                                   lambda: search.search_gtptabs(conn, q)))
-                out.append(record("caracole.search.search_musescore", name, [q], {},
-                                  lambda: search.search_musescore(conn, q)))
                 out.append(record("caracole.search.search_harptabs", name, [q], {},
                                   lambda: search.search_harptabs(conn, q)))
                 out.append(record("caracole.search.search_gametabs", name, [q], {},
                                   lambda: search.search_gametabs(conn, q)))
             for q in ("creep", "wonderwall", "main theme", "piano man", "billy joel", "yuzo koshiro"):
                 for kw in ({"limit": 1}, {"limit": 10}):
-                    for fn in ("search_gtptabs", "search_musescore", "search_gametabs"):
+                    for fn in ("search_gtptabs", "search_gametabs"):
                         out.append(record(f"caracole.search.{fn}", name, [q], kw,
                                           lambda: getattr(search, fn)(conn, q, **kw)))
                 for kw in ({"songs": 1}, {"artists": 1}, {"songs": 0, "artists": 0}):

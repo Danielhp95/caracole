@@ -10,7 +10,7 @@ import kotlin.random.Random
 /**
  * A big synthetic Ultimate Guitar index, for the benchmarks and the device's timings of an import and the first
  * search after it (prep-db: CheckpointBench, ColdSearchBench, ColdSearchTest): an export of `caracole index export`'s
- * layout (partial-export.jsonl's gtptabs.com and MuseScore, then [rows] ug_index rows in one sitemap), which a phone
+ * layout (partial-export.jsonl's gtptabs.com and harptabs.com, then [rows] ug_index rows in one sitemap), which a phone
  * merges as an import does (IndexTransfer.merge), its triggers filling the keys, their trigrams and words, the artists
  * and the full-text index as the real index's do.
  *
@@ -85,7 +85,7 @@ class BigIndex(val rows: Int, val seed: Int = 7) {
             val record = "{\"big\": {\"etag\": null, \"last_modified\": null, " +
                 "\"indexed_at\": \"2026-10-28T03:30:00Z\", \"rows\": $rows}}"
             c.execSQL("INSERT INTO kv (key, value) VALUES ('ug:sitemaps', '$record'), ('ug:artist_tabs:keys', '2')")
-            c.execSQL("UPDATE caracole_export SET value = '[\"ug\", \"gtptabs\", \"musescore\"]' WHERE key = 'sites'")
+            c.execSQL("UPDATE caracole_export SET value = '[\"ug\", \"gtptabs\", \"harptabs\"]' WHERE key = 'sites'")
             c.execSQL("COMMIT")
         } finally {
             c.close()

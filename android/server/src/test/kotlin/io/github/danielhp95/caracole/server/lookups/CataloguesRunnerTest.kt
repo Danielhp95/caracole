@@ -90,9 +90,9 @@ class CataloguesRunnerTest {
         for ((name, gz) in files) github.route(asset(name), FakeGitHub.Reply(200, gz))
     }
 
-    /** An index export of gtptabs.com's and MuseScore's indexes (the corpus's partial export), its META's schema and
+    /** An index export of gtptabs.com's and harptabs.com's indexes (the corpus's partial export), its META's schema and
      * sites as given, gzipped. */
-    private fun export(schema: Int = Database.SCHEMA_VERSION, sites: String = """["gtptabs", "musescore"]"""): ByteArray {
+    private fun export(schema: Int = Database.SCHEMA_VERSION, sites: String = """["gtptabs", "harptabs"]"""): ByteArray {
         val file = File(tmp.newFolder(), "export.sqlite")
         Fixtures.loadRaw(file, "index/fixtures/partial-export.jsonl")
         val c = BundledSQLiteDriver().open(file.path)
@@ -135,7 +135,7 @@ class CataloguesRunnerTest {
 
     private fun detail(job: Job): String = job.stages.single().detail
 
-    /** An index export of [rows] UG tabs (BigIndex), gtptabs.com's and MuseScore's beside them, and [padding] bytes
+    /** An index export of [rows] UG tabs (BigIndex), gtptabs.com's and harptabs.com's beside them, and [padding] bytes
      * that don't compress in a table no merge reads (so the download has counts to say), gzipped. */
     private fun bigExport(rows: Int, padding: Int = 300_000): ByteArray {
         val file = io.github.danielhp95.caracole.core.testing.BigIndex(rows).export(File(tmp.newFolder(), "big.sqlite"))
@@ -275,13 +275,13 @@ class CataloguesRunnerTest {
         phone.parts.database.writeBlocking { it.kvSet("gtptabs:index:complete_at", "2026-11-20T09:00:00Z") }
         publish(newest to export())
         assertEquals(Job.DONE, run(phone).state)
-        assertEquals("""{"gtptabs": "2026-10-28T03:30:00Z", "musescore": "2026-10-28T03:30:00Z"}""",
+        assertEquals("""{"gtptabs": "2026-10-28T03:30:00Z", "harptabs": "2026-10-28T03:30:00Z"}""",
                      phone.kv(MergedIndexes.KEY))
     }
 
     @Test fun aSiteItDoesntKnowIsImportedAndSaid() {
         val phone = phone()
-        publish(newest to export(sites = """["gtptabs", "musescore", "newsite"]"""))
+        publish(newest to export(sites = """["gtptabs", "harptabs", "newsite"]"""))
         val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
         assertEquals("Catalogues of 24 Nov. It also holds newsite's, which this version doesn't read. Update " +
@@ -479,7 +479,7 @@ class CataloguesRunnerTest {
             "Asking GitHub for the catalogues…", "Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
             "Comparing with the phone's catalogues…", "Importing · Ultimate Guitar",
             "Importing · Ultimate Guitar · 5 of 12 tabs", "Importing · Ultimate Guitar · 10 of 12 tabs",
-            "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com", "Importing · MuseScore",
+            "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com", "Importing · harptabs.com",
             "Tidying the database…",
         )
         assertTrue(inOrder(told.running(), steps), told.running().joinToString("\n"))

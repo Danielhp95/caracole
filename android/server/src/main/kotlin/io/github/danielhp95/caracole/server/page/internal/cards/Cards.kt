@@ -11,7 +11,6 @@ import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyUrl
-import io.github.danielhp95.caracole.core.sites.MuseScorePages
 import io.github.danielhp95.caracole.core.ug.SheetVersion
 import io.github.danielhp95.caracole.core.ug.SheetVersions
 import io.github.danielhp95.caracole.core.web.DownloadNames
@@ -40,8 +39,8 @@ import java.time.Instant
  * the computer's page makes it of the same library (vectors/web/cards_full.jsonl): `_song` field for field and in its
  * order, `_files`, `_in_line_order` with the sheet's exports, UG's versions (`_ug_versions`, `_versions_data`),
  * LaCuerda's (`_lacuerda_versions`, `_lacuerda_pick`, `_lacuerda_sheet`), the auto sheet beside a human one
- * (`_auto_sheet`), a review's candidates and a song not found (`_add_picks`), the sites (`_add_sites`), MuseScore's
- * links, the buy links (todo.songs_to_buy), the progressions and a Chinese song's names in either script.
+ * (`_auto_sheet`), a review's candidates and a song not found (`_add_picks`), the sites (`_add_sites`), the buy
+ * links (todo.songs_to_buy), the progressions and a Chinese song's names in either script.
  *
  * The phone has no YouTube route: no song has a state there (`song_states` is the computer's alone), so no card says
  * where its audio stands, and its sites name YouTube for none. [names] gives each song's folder's files (the
@@ -78,22 +77,20 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         val toBuy = ToBuy.songsToBuy(db, songs, overrides, now, audio).mapTo(HashSet()) { it.id }
         val fromYoutube = videosByAudio()
         val given = givenNames()
-        val musescore = config.provider("musescore").enabled
-        val pages = if (musescore) songs.associate { it.id to museScoreLinks(it) } else emptyMap()
         val met = lacuerdaVersions(if (only) songs.mapTo(HashSet()) { it.id } else null)
         val ug = ugVersions(songs)
         val made = songs.map { s ->
             val folder = names(s)
             val path = audio[s.id]
             val computer = theirs[s.id]
-            song(s, folder, keys[s.id], s.id in toBuy, sources[s.id].orEmpty(), pages[s.id].orEmpty(),
+            song(s, folder, keys[s.id], s.id in toBuy, sources[s.id].orEmpty(),
                  origins[s.id].orEmpty(), computer?.let(::exportsOf) ?: exports[s.id].orEmpty(),
                  computer?.let(::transposeOf) ?: pdfTranspose(s), met[s.id].orEmpty(), ug[s.id],
                  browsable[s.id], s.id in ukulele, !path.isNullOrEmpty() && path !in fromYoutube,
                  autoAudio(s, path?.let(fromYoutube::get), given[s.id]))
         }.map { LinkedHashMap<String, JsonElement>(it) }
         addPicks(songs, made)
-        addSites(songs, made, origins, met, pages)
+        addSites(songs, made, origins, met)
         val played = Progressions.library(db)
         val coloured = Progressions.colours(db)  // its colours that are chips, from the same record
         val chinese = PhoneRender.chineseSongs(db)  // render.chinese_songs, the phone's records (kv render:<id>:phone)
@@ -171,7 +168,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
 
     /** library_page._song: one song's card, its fields in Python's order. */
     private fun song(song: SongRow, names: Set<String>, key: SongKey?, forBuying: Boolean, sources: Map<String, String>,
-                     musescore: List<JsonObject>, origins: Map<String, String>, exports: Map<String, String>,
+                     origins: Map<String, String>, exports: Map<String, String>,
                      transpose: Long, lacuerda: List<JsonObject>, versions: UgVersions?, guitar: Map<String, String>?,
                      ukulele: Boolean, purchase: Boolean, audio: JsonElement = JsonNull): Map<String, JsonElement> {
         val title = Normalize.cleanTitle(song.title)
@@ -206,7 +203,6 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             "autoSheet" to autoSheet(song, names),
             "autoAudio" to if (auto) audio else JsonNull,  // autoAudio: what its auto sheet was made from
             "source" to (files.firstOrNull { it["primary"] == JsonPrimitive(true) }?.get("source") ?: JsonNull),
-            "museScore" to JsonArray(musescore),
             "links" to JsonArray(links),
             "buy" to JsonArray(buy),
             "youtube" to JsonNull,  // no song is on YouTube's route on the phone (`_youtube_note` of no state)
@@ -411,30 +407,18 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
 
     /** library_page._add_sites: each card's `sites`, song_sites.py's marks. */
     private fun addSites(songs: List<SongRow>, cards: List<LinkedHashMap<String, JsonElement>>,
-                         origins: Map<Long, Map<String, String>>, lacuerda: Map<Long, List<JsonObject>>,
-                         musescore: Map<Long, List<JsonObject>>) {
+                         origins: Map<Long, Map<String, String>>, lacuerda: Map<Long, List<JsonObject>>) {
         val sites = SongSites.shown(config)
         val checks = SongSites.checked(db)
-        val read = "musescore" in sites && SongSites.musescoreRead(db)
         for ((song, card) in songs.zip(cards)) {
             card["sites"] = JsonArray(SongSites.songSites(
                 song, sites, origins[song.id].orEmpty(), checks, lacuerda = !lacuerda[song.id].isNullOrEmpty(),
-                musescore = if ("musescore" in sites) !musescore[song.id].isNullOrEmpty() else null,
-                musescoreRead = read, youtube = null, now = now,
+                youtube = null, now = now,
             ))
         }
     }
 
     // --- read for every song at once ---------------------------------------------------------------------------
-
-    /** library_page._musescore_links: the song's MuseScore pages, each a possible match, none for an ignored song. */
-    private fun museScoreLinks(song: SongRow): List<JsonObject> {
-        if (song.status == "ignored" || song.key in overrides.ignore) return emptyList()
-        return MuseScorePages.songPages(db, song).map { p ->
-            JsonObject(linkedMapOf("label" to JsonPrimitive("${p.path.removePrefix("song/")} (maybe)"),
-                                   "href" to JsonPrimitive(p.url), "source" to JsonPrimitive("musescore")))
-        }
-    }
 
     /** library_page.guitar_pages: the address of the Guitar Pro page of each file it shows, by song and name. */
     private fun guitarPages(): Map<Long, Map<String, String>> {

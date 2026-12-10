@@ -57,7 +57,6 @@ PROVIDER_NAMES: Mapping[str, str] = {
     "azlyrics": "AZLyrics",
     "lacuerda": "LaCuerda",
     "gtptabs": "gtptabs.com",
-    "musescore": "MuseScore",
     "harptabs": "harptabs.com",
     "gametabs": "gametabs.net",
     "ireal": "iReal Pro's forum",

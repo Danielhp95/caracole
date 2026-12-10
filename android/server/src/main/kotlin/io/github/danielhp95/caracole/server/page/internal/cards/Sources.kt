@@ -14,7 +14,7 @@ internal object Sources {
     const val YOUTUBE = "youtube"
 
     /** icons.SOURCES' keys: the places a file comes from, the sites and the audio model and the inbox. */
-    val KEYS: Set<String> = setOf("ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "musescore",
+    val KEYS: Set<String> = setOf("ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs",
                                   "harptabs", "gametabs", "ireal", "youtube", AUTO, INBOX)
 
     const val HUMAN_SHEET = "sheet.txt"

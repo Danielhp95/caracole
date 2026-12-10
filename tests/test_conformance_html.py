@@ -52,7 +52,7 @@ from selectolax.lexbor import LexborHTMLParser
 from caracole import canonical, harptabs
 
 MADE_BY = "tests/test_conformance_html.py"
-SITES = ("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "azlyrics", "megalobiz", "musescore")
+SITES = ("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "azlyrics", "megalobiz")
 PROBE = "CARACOLEQUIRKSPROBE"
 
 

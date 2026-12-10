@@ -1176,7 +1176,7 @@ class SyncEngineTest {
         val export = tmp.newFile("export.sqlite").also { it.delete() }
         io.github.danielhp95.caracole.core.testing.Fixtures.loadRaw(export, "index/fixtures/full-export.jsonl")
         computer.index = { export.readBytes() }
-        computer.indexes = mapOf("gtptabs" to "2026-11-03T10:00:00Z", "musescore" to "2026-11-03T11:00:00Z")
+        computer.indexes = mapOf("gtptabs" to "2026-11-03T10:00:00Z")
         var tick = 0L
         engine.ticks = { tick.also { tick += 2_000_000_000L } }  // two seconds a reading: every count is said
         apply(engine.compare(computer.address.toString()))
@@ -1184,10 +1184,10 @@ class SyncEngineTest {
         val bytes = export.length()
         // Each step's words as the stage's detail, one "…" at their end left off: its line puts its own after them
         // (Status.stageLine, "Updating the site catalogues · Tidying the database…").
-        val steps = listOf("gtptabs, musescore", "The computer is copying its catalogues",
+        val steps = listOf("gtptabs", "The computer is copying its catalogues",
                            "Downloading the computer's catalogues · ${CataloguesSizes.of(0, bytes)}",
                            "Comparing with the phone's catalogues",
-                           "Importing · gtptabs.com", "Importing · MuseScore", "Tidying the database")
+                           "Importing · gtptabs.com", "Tidying the database")
         var at = 0
         for (line in said) if (at < steps.size && line == steps[at]) at++
         assertEquals(steps.size, at, said.joinToString("\n"))
@@ -1199,7 +1199,7 @@ class SyncEngineTest {
         assertEquals("Downloading the computer's catalogues · 0.0 MB so far", SyncEngine.downloading(40_000, -1))
         assertEquals("Downloading the computer's catalogues · 3.4 MB so far", SyncEngine.downloading(3_400_000, -1))
         assertEquals("Downloading the computer's catalogues · 120 MB so far", SyncEngine.downloading(120_000_000, -1))
-        assertEquals("merged gtptabs, musescore", stages.last { it.first == "index" }.third)
+        assertEquals("merged gtptabs", stages.last { it.first == "index" }.third)
     }
 
     @Test fun `a newer index merged takes its sites into the phone's tables, and the stamps are kept`() {
@@ -1207,13 +1207,13 @@ class SyncEngineTest {
         val export = tmp.newFile("export.sqlite").also { it.delete() }
         io.github.danielhp95.caracole.core.testing.Fixtures.loadRaw(export, "index/fixtures/full-export.jsonl")
         computer.index = { export.readBytes() }
-        computer.indexes = mapOf("gtptabs" to "2026-11-03T10:00:00Z", "musescore" to "2026-11-03T11:00:00Z")
+        computer.indexes = mapOf("gtptabs" to "2026-11-03T10:00:00Z")
         val outcome = apply(engine.compare(computer.address.toString()))
-        assertEquals(listOf("gtptabs", "musescore"), outcome.indexed)
+        assertEquals(listOf("gtptabs"), outcome.indexed)
         assertEquals("done", ended()["index"])
-        assertEquals("""{"gtptabs": "2026-11-03T10:00:00Z", "musescore": "2026-11-03T11:00:00Z"}""",
+        assertEquals("""{"gtptabs": "2026-11-03T10:00:00Z"}""",
                      phone.read { it.kvGet(SyncEngine.INDEX_KEY + computer.id) })
-        assertEquals(phone.read { IndexTransfer.newest(it) }.filterKeys { it == "gtptabs" || it == "musescore" },
+        assertEquals(phone.read { IndexTransfer.newest(it) }.filterKeys { it == "gtptabs" },
                      phone.read { MergedIndexes.of(it) }, "and what the file merged read, of the sites merged")
         assertTrue(phone.read { db -> db.one("SELECT COUNT(*) FROM gtptabs_index") { it.long(0) } }!! > 0)
         assertEquals(0L, phone.read { db -> db.one("SELECT COUNT(*) FROM ug_index") { it.long(0) } },
@@ -1666,8 +1666,8 @@ class SyncEngineTest {
     // --- the part of the computer's indexes the phone doesn't hold (POST /peer/index/newer) -------------------------
 
     private val indexTables = listOf("ug_index", "ug_artist_tabs", "ug_directory", "lacuerda_index", "gtptabs_index",
-                                     "musescore_index", "harptabs_index", "harptabs_artists", "harptabs_artist_tabs",
-                                     "gametabs_index", "gametabs_games", "gametabs_game_tabs")
+                                     "harptabs_index", "harptabs_artists", "harptabs_artist_tabs", "gametabs_index",
+                                     "gametabs_games", "gametabs_game_tabs")
 
     /** A dump's lines of the index tables' rows, in order (Dumps' lines). */
     private fun indexRows(lines: List<String>): List<String> =

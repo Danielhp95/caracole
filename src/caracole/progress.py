@@ -231,7 +231,7 @@ class Ticker:
 
     ``show`` says where the work is (its text, and ``tail``, the time left, which stays when the live line is cut
     short): the console's live line at once, and a line of the log once ``every`` seconds have passed since the last.
-    ``prefix``, what the work is part of (the run's step, "[6/20] lyrics"), goes before each text; ``begin`` starts
+    ``prefix``, what the work is part of (the run's step, "[6/19] lyrics"), goes before each text; ``begin`` starts
     such a part, its line live at once and the log's next a whole ``every`` later, its own start line just logged by
     its caller. A record the log writes takes the live line off the screen first (``logs.clears_first``), and so does
     ``clear``, before the command prints on stdout; ``close`` does both for good. ``status``, where given, is told

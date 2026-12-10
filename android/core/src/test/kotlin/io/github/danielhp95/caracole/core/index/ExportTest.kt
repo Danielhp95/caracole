@@ -80,9 +80,9 @@ class ExportTest {
             }
             assertTrue(nowhere.message!!.endsWith("is no folder: name a file in one"))
             val sitemaps = assertFailsWith<TransferError> {
-                database.writeBlocking { IndexExport.export(it, File(dir, "x.sqlite"), mapOf("musescore" to listOf("x"))) }
+                database.writeBlocking { IndexExport.export(it, File(dir, "x.sqlite"), mapOf("gtptabs" to listOf("x"))) }
             }
-            assertEquals("MuseScore's index has no pages a lookup reads, its sitemaps alone: pages are of ug, " +
+            assertEquals("gtptabs.com's index has no pages a lookup reads, its sitemaps alone: pages are of ug, " +
                              "lacuerda, harptabs, gametabs, ireal", sitemaps.message)
         }
         assertEquals(listOf("caracole.sqlite", "there.sqlite"),

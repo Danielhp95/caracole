@@ -417,7 +417,7 @@ ROBOTS_URLS = [
     "https://gametabs.net/x.php", "https://gametabs.net/x.php?a=1", "https://gametabs.net/x.phpx",
     "https://gametabs.net/tabs?game=1", "https://gametabs.net/tabs", "https://www.harptabs.com/tab/12/edit",
     "https://www.harptabs.com/tab/12/view", "https://harptabs.com/song?_rsc=1", "https://harptabs.com/song?a=1&_rsc=x",
-    "https://tabs.ultimate-guitar.com/tab/pr%69nt?id=1", "https://musescore.com/search/caf\u00e9",
+    "https://tabs.ultimate-guitar.com/tab/pr%69nt?id=1", "https://gtptabs.com/search/caf\u00e9",
     "https://tabs.ultimate-guitar.com/tab/print?id=1#frag", "http://tabs.ultimate-guitar.com/tab/print?id=1",
     "https://tabs.ultimate-guitar.com", "https://tabs.ultimate-guitar.com?x", "https://i.ytimg.com/sb/abc/x.jpg",
     "https://i.ytimg.com/vi/abc/hqdefault.jpg", "https://megalobiz.com/lrc/details/1", "https://megalobiz.com/favicon.ico",

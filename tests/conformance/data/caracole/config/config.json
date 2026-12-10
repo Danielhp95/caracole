@@ -90,21 +90,6 @@
    "lookup_per_hour": 60,
    "per_day": null
   },
-  "musescore": {
-   "budget": 10,
-   "delay": [
-    2.5,
-    5.0
-   ],
-   "enabled": true,
-   "lookup_delay": [
-    0.125,
-    0.375
-   ],
-   "lookup_requests": 10,
-   "lookup_per_hour": 60,
-   "per_day": null
-  },
   "harptabs": {
    "budget": 20,
    "delay": [
@@ -249,7 +234,6 @@
   "ireal",
   "itunes",
   "megalobiz",
-  "musescore",
   "spotify",
   "tidal",
   "youtube",

@@ -20,7 +20,7 @@ once more after the owner's three decisions below. What the review changed is li
 3. **Who uploads.** The owner's own user, with a systemd user service and the `gh` login they already have.
    No token file, no upload unit, no agenix; the module still loads no credential.
 4. Published on GitHub, in this repo, in one fixed release, tag `indexes`. Never `releases/latest`.
-5. Every site the export carries: UG, LaCuerda, gtptabs.com, MuseScore, harptabs.com, gametabs.net
+5. Every site the export carries: UG, LaCuerda, gtptabs.com, harptabs.com, gametabs.net
   (`index_transfer.SITES`; iReal Pro's index is the computer's alone).
 6. gzip, read by Android's own `java.util.zip.GZIPInputStream`: no new dependency.
 7. No `--clobber`: no file a phone may be reading is replaced in place.

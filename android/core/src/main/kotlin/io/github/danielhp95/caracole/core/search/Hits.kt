@@ -102,7 +102,7 @@ data class GameTabHit(
     )
 }
 
-/** A song of another site's index (gtptabs.com, MuseScore, LaCuerda, harptabs.com, gametabs.net). [tabs] holds
+/** A song of another site's index (gtptabs.com, LaCuerda, harptabs.com, gametabs.net). [tabs] holds
  * [HarpTabHit]s or [GameTabHit]s. */
 data class SiteHit(
     val source: String, val title: String, val url: String, val score: Double, val artist: String = "",

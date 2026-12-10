@@ -76,8 +76,6 @@ DEFAULT_PROVIDERS: dict[str, ProviderPolicy] = {
     "lacuerda": ProviderPolicy(budget=30, delay=(2.5, 5.0)),
     # Guitar Pro files, downloaded for you: its robots.txt allows /tabs/download/ (gtptabs.py).
     "gtptabs": ProviderPolicy(budget=20, delay=(2.5, 5.0)),
-    # Its song sitemaps, for the to-do page's links: nothing is downloaded (musescore.py).
-    "musescore": ProviderPolicy(budget=10, delay=(2.5, 5.0)),
     # Harmonica tabs, kept for your wanted songs alone (harptabs.py): its sitemap, then a song's candidate pages.
     "harptabs": ProviderPolicy(budget=20, delay=(2.5, 5.0)),
     # Text tabs of game music, kept for your wanted songs alone (gametabs.py): its sitemaps, a song's candidate pages,
@@ -109,7 +107,7 @@ DEFAULT_PROVIDERS: dict[str, ProviderPolicy] = {
 SHARE_PROVIDERS = ("itunes", "spotify", "tidal", "youtube-oembed")
 # The providers [providers.<name>] can turn off with `enabled = false`. The others are what
 # caracole is built on, so for them `enabled` is an unknown key like any other.
-SWITCHABLE = frozenset({"megalobiz", "azlyrics", "gtptabs", "musescore", "harptabs", "gametabs", "ireal", "youtube",
+SWITCHABLE = frozenset({"megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal", "youtube",
                         "ytimg", *SHARE_PROVIDERS})
 
 

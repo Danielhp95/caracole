@@ -2668,7 +2668,7 @@
         "(CARACOLE_ALPHATAB_DIR)."));
     }
     const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
-      { heading: "Scores on MuseScore", links: s.museScore }, { heading: "Buy the track, for an auto sheet", links: s.buy }]);
+      { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
     const progs = progressionsOf(s);
     if (progs) more.push(progs);
@@ -3135,7 +3135,7 @@
   // the sites, the songs each site's index lists of theirs, "· UG 96 · LaCuerda 140 · Guitar Pro 12" (``counts.ug``,
   // ``counts.lacuerda``, ``counts.gtptabs``: gtptabs.com's; ``counts.note``, any other words); then their lines. The
   // name searches for them, served or from a file (searchFor; not a group that names no artist, ``artist.search``
-  // false: MuseScore's). An artist a search may have meant (``artist.meant``, a typo's "Did you mean") says so to a
+  // false: a site's titles alone). An artist a search may have meant (``artist.meant``, a typo's "Did you mean") says so to a
   // screen reader, and their songs on the site that names them come first in the counts (``counts.theirs``: "7 songs
   // on UG"). Under the lines, the group's tail (``artist.tail``, tailOf's: "+ 57 more by Estopa"), if any.
   // An artist of one line and nothing else (no tail, no typo's, a group that names an artist) folds into it
@@ -4400,7 +4400,7 @@
   // --- the bar: your songs and every index as you type ------------------------------------------
   // Typing filters your songs, here, asking nothing. Served, it searches the sites too (searchesAsYouType), a moment
   // after the last key: one list under the bar, in the list's place, its tools with it, until Escape: your songs that
-  // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and MuseScore
+  // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and the other sites
   // (/api/search), under the same artist headers (mergeSites), the newest query's answer alone, the older one staying
   // until it comes. Enter moves the focus to the first result: it never asks for a song, only a result's Get it
   // does. LaCuerda's own search, which finds the songs of artists whose page caracole hasn't read, is one request:
@@ -4487,7 +4487,7 @@
   // The file's answer to Enter: what to run where caracole runs, since searching the sites needs caracole serve.
   const fileAnswer = (q) => {
     const box = el("div", "file-answer");
-    box.appendChild(el("p", null, "Searching UG, LaCuerda, gtptabs and MuseScore needs caracole serve."));
+    box.appendChild(el("p", null, "Searching UG, LaCuerda, gtptabs and the other sites needs caracole serve."));
     const line = el("div", "command");
     const code = el("code", null, "caracole search " + shellNames(q));
     const copy = button("Copy", "small", () => copyText(code, copy), "Copy line");
@@ -4546,11 +4546,11 @@
   // What a site's row of a song has something for, as the Filter panel's Matches asks it (``inst=``) and a song of
   // yours is read (instOf): a chord sheet (Ultimate Guitar's chords or Ukulele Chords, LaCuerda's chords, iReal Pro's
   // chart), a guitar's (UG's tabs, gtptabs.com's Guitar Pro file, gametabs.net's text tab, whatever it is for but the
-  // ukulele), the ukulele's (UG's Ukulele Chords, gametabs.net's ukulele tab), a harmonica tab (harptabs.com's) and a
-  // score (MuseScore's); a removed song's, nothing. A site's whole (SITE_HAS) where nothing more is known: an artist's
+  // ukulele), the ukulele's (UG's Ukulele Chords, gametabs.net's ukulele tab) and a harmonica tab (harptabs.com's);
+  // a removed song's, nothing. A site's whole (SITE_HAS) where nothing more is known: an artist's
   // songs there, a page of a title alone.
   const SITE_HAS = { ug: ["sheet", "guitar", "ukulele"], lacuerda: ["sheet"], gtptabs: ["guitar"],
-    harptabs: ["harmonica"], gametabs: ["guitar", "ukulele"], ireal: ["sheet"], musescore: ["score"] };
+    harptabs: ["harmonica"], gametabs: ["guitar", "ukulele"], ireal: ["sheet"] };
   const ROW_SITES = ["ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"];
   const https = (url) => /^https:[/][/]/i.test(String(url || ""));
   const rowHas = (source, row) => {
@@ -4579,8 +4579,8 @@
   // removed songs it matches first (songs you had), then LaCuerda's artists and songs when it alone has the artist the
   // query names (``lacuerda_leads``), the artists the query names when one leads, Ultimate Guitar's songs, its
   // artists otherwise, LaCuerda's, gtptabs.com's songs, harptabs.com's artists and songs (by an artist whose page
-  // caracole read), iReal Pro's charts and threads; MuseScore's pages, harptabs.com's tabs whose artist no page names
-  // and iReal Pro's threads of no by-line, titles alone, apart. An artist's group is
+  // caracole read), iReal Pro's charts and threads; harptabs.com's tabs whose artist no page names and iReal Pro's
+  // threads of no by-line, titles alone, apart. An artist's group is
   // keyed by the artist part of its rows' identity keys (``artist_key``; an artist's ``group_key``), a row of a song of
   // yours by your song's artist (``song``, ``same_artist``) putting its artist's rows under your artist (UG's "Song
   // Dongye (宋冬野)" is your 宋冬野); within it, a song (``title_key``) is one item, which each site's row of it is on.
@@ -4588,7 +4588,7 @@
     const alone = (h) => h.read === false && !h.artist;
     const ireal = objects(data.ireal).filter((h) => !alone(h));
     const model = { groups: new Map(), order: [], items: new Map(), lines: new Map(), alias: new Map(),
-      titles: objects(data.musescore), harps: objects(data.harptabs).filter((h) => !h.artist),
+      harps: objects(data.harptabs).filter((h) => !h.artist),
       threads: objects(data.ireal).filter(alone),
       unlisted: data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object"
         ? data.lacuerda_unlisted : null, meant: [], card: undefined, line: undefined };
@@ -4655,12 +4655,11 @@
   // How many songs of each site the results show (the marks under the box count them: drawCounts): a line each that
   // has the site's row, but a song it may have meant, and one the filters show (kept, a song of yours; a site's, what
   // the Matches chosen keep); an artist the query names there none of whose songs is listed, one; a title alone
-  // (MuseScore's pages, harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Matches chosen
+  // (harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Matches chosen
   // keep what its site has.
   const FOUND_SITES = ["ug", "gtptabs", "lacuerda", "harptabs", "gametabs", "ireal"];
   const foundNow = (model) => {
-    const n = { ug: 0, gtptabs: 0, lacuerda: 0, musescore: siteKeeps("musescore") ? model.titles.length : 0,
-      harptabs: siteKeeps("harptabs") ? model.harps.length : 0, gametabs: 0,
+    const n = { ug: 0, gtptabs: 0, lacuerda: 0, harptabs: siteKeeps("harptabs") ? model.harps.length : 0, gametabs: 0,
       ireal: siteKeeps("ireal") ? model.threads.length : 0 };
     for (const item of model.items.values()) {
       const shows = item.mine !== undefined ? kept(item.mine) : instKeeps(itemHas(item));
@@ -4678,7 +4677,7 @@
   // found nothing there, and says so as a line of the list (nothingFound). An artist it may have meant, once listed,
   // or a name LaCuerda's page was read for, is something; a song it may have meant is not.
   const foundNothing = (model) => Boolean(model) && !Array.from(model.items.values()).some((item) => !item.meant) &&
-    !model.titles.length && !model.harps.length && !model.threads.length &&
+    !model.harps.length && !model.threads.length &&
     !Array.from(model.groups.values()).some((g) => g.ug || g.lacuerda || g.harptabs || g.directory);
   const yourSong = (row) => (row.song === null || row.song === undefined ? undefined : byIndex.get(Number(row.song)));
   const groupOf = (model, key, name) => {
@@ -5134,18 +5133,13 @@
             ? songsOn(meant) : "" });
       box.appendChild(section);
     }
-    // Titles alone, each group while the Matches chosen keep what its site has: a score, a harmonica tab, a chart.
+    // Titles alone, each group while the Matches chosen keep what its site has: a harmonica tab, a chart.
     const titled = (n, source) => {
       for (const x of SITE_HAS[source]) has[x] += n;
       if (siteKeeps(source)) lines += n;
       return n > 0 && siteKeeps(source);
     };
-    if (model && titled(model.titles.length, "musescore")) {  // MuseScore's pages: a title alone, no artist for them
-      if (!model.titleLines) model.titleLines = model.titles.map(titleLine);
-      box.appendChild(artistGroup({ name: "MuseScore", search: false }, model.titleLines,
-        { note: many(model.titles.length, "page") + " by that title" }));
-    }
-    if (model && titled(model.harps.length, "harptabs")) {  // harptabs.com's harmonica tabs: a title alone too
+    if (model && titled(model.harps.length, "harptabs")) {  // harptabs.com's harmonica tabs: a title alone
       if (!model.harpLines) model.harpLines = model.harps.map(titleLine);
       box.appendChild(artistGroup({ name: "harptabs", search: false }, model.harpLines,
         { note: many(model.harps.length, "harmonica tab") + " by that title" }));

@@ -13,7 +13,6 @@ internal object Sites {
         Site("lacuerda", "LaCuerda", listOf("lacuerda_index"),
              listOf(Merge.LC_PAGES, Merge.LC_COMPLETE, Merge.LC_KEYS)),
         Site("gtptabs", "gtptabs.com", listOf("gtptabs_index"), sitemaps("gtptabs")),
-        Site("musescore", "MuseScore", listOf("musescore_index"), sitemaps("musescore")),
         Site("harptabs", "harptabs.com", listOf("harptabs_index", "harptabs_artists", "harptabs_artist_tabs"),
              sitemaps("harptabs") + listOf(Merge.HARP_ROW_KEYS, Merge.HARP_SONG_KEYS)),
         Site("gametabs", "gametabs.net", listOf("gametabs_index", "gametabs_games", "gametabs_game_tabs"),

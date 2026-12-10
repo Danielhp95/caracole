@@ -1,8 +1,8 @@
 """_todo.md: the whole user interface until a richer one is needed (plan §5).
 
 Every section is a list of things only you can do: confirm a match, buy a
-track, replace a purchase auto-chords can't read, find an artist's UG page,
-download a score. Each comes with the links to do it, and the exact
+track, replace a purchase auto-chords can't read, find an artist's UG page.
+Each comes with the links to do it, and the exact
 overrides.toml line to paste.
 
 The songs no human sheet was found for are a buy list, unless caracole takes
@@ -23,11 +23,10 @@ from urllib.parse import quote
 from caracole.config import DEFAULT_PROVIDERS, SHARE_PROVIDERS, Config
 from caracole.db import kv_get_json
 from caracole.health import get_state
-from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS, SCORE_KIND
+from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS
 from caracole.lacuerda_fetch import may_ask
-from caracole.library import safe_name, write_atomic
+from caracole.library import write_atomic
 from caracole.logs import plural
-from caracole.musescore import song_pages
 from caracole.match import NO_ALIAS_STEPS, PERFORMER_CATCH_ALLS
 from caracole.normalize import clean_title, has_han, slug_key
 from caracole.overrides import ARTIST_PAGE_SHAPE, TAB_PAGE_SHAPE, VIDEO_SHAPE, Overrides
@@ -52,7 +51,6 @@ from caracole.youtube_fetch import (
 )
 
 PROVIDERS = tuple(p for p in DEFAULT_PROVIDERS if p not in SHARE_PROVIDERS)  # the phone's alone: never asked here
-SCORES_TITLE = "Scores on MuseScore"
 NO_SHEET_TITLE = "No human sheet found yet"  # the buy list, when caracole takes the audio from YouTube
 NOTHING_TITLE = "Nothing on YouTube for these"
 NEW_FILES_FOR = timedelta(days=7)  # how long a file downloaded from gtptabs.com is listed as new
@@ -655,65 +653,6 @@ def _new_gtptabs_files(conn: sqlite3.Connection, songs_by_id: dict[int, Song], n
     return items
 
 
-def save_as(song: Song, ext: str = ".mscz") -> str:
-    """The name a score of the song is filed by from ``_inbox/``: "Artist - Title.mscz"."""
-    return safe_name(song.display).replace("`", "'") + ext
-
-
-def _songs_with_a_score(conn: sqlite3.Connection) -> set[int]:
-    rows = conn.execute("SELECT DISTINCT f.song_id FROM files f JOIN versions v ON v.id = f.version_id "
-                        "WHERE v.kind = ?", (SCORE_KIND,))
-    return {r[0] for r in rows}
-
-
-def _musescore_pages(conn: sqlite3.Connection, cfg: Config, songs: list[Song], overrides: Overrides,
-                     now: datetime) -> tuple[list[str], str | None, int, bool]:
-    """Each song's MuseScore pages, the section's intro, how many pages, and whether MuseScore is
-    blocking caracole (the section is shown then, even with no page to list). Nothing while
-    caracole.toml turns MuseScore off. A song with a score filed, or ignored, is left out."""
-    if not cfg.provider("musescore").enabled:
-        return [], None, 0, False
-    with_score = _songs_with_a_score(conn)
-    wanting = [s for s in songs if s.status != "ignored" and s.key not in overrides.ignore and s.id not in with_score]
-    items, n = [], 0
-    for s in wanting:
-        pages = song_pages(conn, s)
-        if not pages:
-            continue
-        links = " · ".join(_link(p.path.removeprefix("song/"), p.url) for p in pages)
-        mark = "possible match" if len(pages) == 1 else "possible matches"
-        items.append(f"- **{md(s.display)}** ({mark}): {links} · save as {_code(save_as(s))}")
-        n += len(pages)
-    intro = (
-        "MuseScore's song sitemaps give titles only, never the artist, so each page here is a possible "
-        "match: a song of the same title. Open one, pick a score, and click its Download button (MuseScore "
-        "asks you to log in, and most scores need a Pro account). Save the file under the name given, with "
-        "its own extension (.mscz, .mxl, .musicxml, .pdf, .mid), and drop it into `_inbox/`: caracole files "
-        "it as the song's score-N. caracole never downloads these itself."
-    )
-    state = get_state(conn, "musescore")
-    if not state.strikes:
-        return items, intro, n, False
-    until = state.cooldown_until
-    wait = (f"it leaves MuseScore alone until {_fmt(until)}" if until and now < until
-            else "it asks again at its next run")
-    error = f" ({md(state.last_error)}, {_fmt(state.last_error_at)})" if state.last_error else ""
-    again = f", block {state.strikes} in a row" if state.strikes > 1 else ""
-    notice = (f"**MuseScore is blocking caracole.** Its Cloudflare protection answered caracole's request for "
-              f"its song sitemaps with a challenge or a refusal{error}{again}. caracole never works around "
-              f"that: {wait}, and each block in a row doubles the wait.")
-    if items:
-        notice += " The pages below come from the sitemaps read before."
-    else:
-        read = conn.execute("SELECT EXISTS (SELECT 1 FROM musescore_index)").fetchone()[0]
-        notice += (" None of the song pages read before has one of your songs' titles." if read else
-                   " caracole has read none of MuseScore's song sitemaps, so it can list no page here.")
-        example = _code(save_as(wanting[0])) if wanting else "`Artist - Title.mscz`"
-        notice += (" You can still find a score on musescore.com yourself, download it, and drop it into "
-                   f"`_inbox/` named as the song is in caracole, such as {example}.")
-    return items, f"{notice}\n\n{intro}" if items else notice, n, True
-
-
 def _guitar_parts_not_found(conn: sqlite3.Connection, songs: list[Song]) -> list[str]:
     items = []
     for s in songs:
@@ -763,7 +702,7 @@ def _inbox(cfg: Config) -> list[str]:
                          "caracole names it")
         elif suffix.lower() in SCORE_EXTENSIONS:
             items.append(f"- {shown}: a score? Rename it \"Artist - Title{suffix}\", the song as caracole "
-                         f"names it, as {SCORES_TITLE} does")
+                         "names it")
         else:
             items.append(f"- {shown}: not a Guitar Pro, Power Tab or score file "
                          f"({', '.join(GP_EXTENSIONS + SCORE_EXTENSIONS)}), so caracole leaves it there")
@@ -933,7 +872,6 @@ def build_todo(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     artists, n_artists = _artists_to_find(conn, songs, overrides)
     unread, unread_intro = _autochords_failures(conn, cfg)
     unheard, unheard_intro, unheard_said = _words_unheard(conn, cfg, songs, overrides, now)
-    ms_pages, ms_intro, n_ms, ms_blocking = _musescore_pages(conn, cfg, songs, overrides, now)
     if route_problem(cfg) is None:  # caracole takes these songs' audio from YouTube
         states = youtube if youtube is not None else song_states(conn, overrides, now)
         handled, nothing, n_nothing = _youtube_lists(conn, by_id, states)
@@ -958,7 +896,6 @@ def build_todo(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
          "caracole downloaded these in the last 7 days, one for each song that had none. Open each in "
          "Guitar Pro or TuxGuitar: if it isn't the version you want, drop the one you want into `_inbox/`, "
          "named as the song is, `Artist - Title.gp5`, and caracole files it beside this one.", None),
-        (SCORES_TITLE, ms_pages, ms_intro, n_ms),
         ("Guitar parts not found", _guitar_parts_not_found(conn, songs), None, None),
         ("Inbox: files caracole couldn't place", _inbox(cfg),
          "caracole files a download by its name, the song as caracole names it: the next run, or "
@@ -970,8 +907,8 @@ def build_todo(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
                             if s.lyrics_status == "missing" and s.status != "ignored"],
          "LRCLIB has no lyrics for these yet.", None),
     ):
-        if items or (title == SCORES_TITLE and ms_blocking) or (title == WORDS_UNHEARD_TITLE and unheard_said):
-            # a block is said, even with nothing to list, and so is why no words were heard
+        if items or (title == WORDS_UNHEARD_TITLE and unheard_said):
+            # why no words were heard is said, even with nothing to list
             out += _section(title, items, intro, count)
     out += _render_status(conn)
     out += _sources(conn, cfg)
