@@ -3475,6 +3475,9 @@ last 200 lines of output at 1,000 characters each. It rewrites the file whole wh
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
 delete it to forget them all.
 
+The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
+review"; each opens the Library with that Status. It goes when both are zero.
+
 **Export for debugging**, at the tab's head, saves the whole Journal as one JSON file
 (`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request
 alone (`caracole-request-<id>-<day>.json`). Beside each a line says what a file holds: "Your songs'

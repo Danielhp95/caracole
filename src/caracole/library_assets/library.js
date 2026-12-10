@@ -3353,12 +3353,23 @@
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 719px)") : null;  // a phone: the placeholder is short
   // The library's songs as the foot line counts them: those the page has and those that arrived since, less the removed.
   const everySong = () => songs.concat(Array.from(arrived.values())).filter(counted);
-  // A count's link at the list's foot: the Filter's Status set as the panel sets it (chooseShow), the list's top
-  // brought into view and the focus on its first line, as a lens does (setLens).
+  // A count's link at the list's foot or in the Journal (requests.js): the Library tab shown, then the Filter's Status
+  // set as the panel sets it (chooseShow), the list's top brought into view and the focus on its first line, as a lens
+  // does (setLens). Where showing the library took the step out of it back (tabs.js's show answers true), the Status
+  // waits for that Back to land, after this script's own popstate handler restores the library's entry.
   const showStatus = (show) => {
-    chooseShow(show);
-    window.scrollTo(0, 0);
-    focusList();
+    const then = () => {
+      chooseShow(show);
+      window.scrollTo(0, 0);
+      focusList();
+    };
+    const tabs = window.caracoleTabs;
+    const library = tabs && tabs.names[0];
+    if (library && tabs.current() !== library && tabs.show(library)) {
+      window.addEventListener("popstate", then, { once: true });
+      return;
+    }
+    then();
   };
   const STATUS_LINKS = {
     wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
@@ -6441,6 +6452,8 @@
     transcribeHint,
     transcribing,
     requestOver,
+    // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
+    statusLinks: () => statusLinks(),
   });
 
   if (server) {

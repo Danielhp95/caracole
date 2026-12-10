@@ -21,6 +21,7 @@ from caracole.overrides import Overrides, override_key
 from caracole.songs import update_song
 
 from conftest import add_song
+from test_web_page import QUICK, FakeCaracole, press_remove, serve  # noqa: F401  (serve: a fixture)
 
 pytestmark = CHROMIUM_MARKS
 
@@ -159,3 +160,73 @@ def test_a_link_clicked_to_open_elsewhere_is_left_to_the_browser(counted, laptop
     assert laptop.js("document.querySelector('#filter-panel [data-show=all]').getAttribute('aria-checked')") == "true"
     assert laptop.js("location.hash") == ""
     assert laptop.js(TITLES) == before and len(before) == 5
+
+
+# The Journal's first line (requests.js `drawCounts`): the foot's two links alone, "2 wanted · 1 needs review",
+# first in the tab, above its Export; a press opens the Library with that Status, after tabs.js's step back lands.
+JOURNAL_LINE = "document.querySelector('#requests .reqs-counts')"
+
+
+@pytest.fixture
+def journal(conn):
+    """Creep found and in review; Wonderwall and Hysteria wanted."""
+    creep = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, creep.id, status="found", review=True)
+    add_song(conn, "Oasis", "Wonderwall")
+    return {"creep": creep, "hysteria": add_song(conn, "Muse", "Hysteria")}
+
+
+def test_the_journals_first_line_is_the_foots_two_links(serve, cfg, conn, tmp_path, journal):  # noqa: F811
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        page.click("#tab-requests")  # the step out of the library, which a link's press takes back
+        assert page.wait("history.state && history.state.tab")
+        line = JOURNAL_LINE
+        assert page.wait(f"{line} !== null && !{line}.hidden")
+        assert page.js(f"{line} === document.getElementById('requests').firstElementChild")
+        assert page.js(f"{line}.nextElementSibling.classList.contains('reqs-export')")
+        assert page.js(f"{line}.textContent") == "2 wanted · 1 needs review"
+        assert page.js(f"[...{line}.querySelectorAll('a.status-link')].map((a) => a.getAttribute('href'))") == [
+            "#show=wanted", "#show=review"]
+        heights = page.js(f"[...{line}.querySelectorAll('a')].map((a) => a.getBoundingClientRect().height)")
+        assert len(heights) == 2 and all(h >= 44 for h in heights), heights
+        page.click("#requests .reqs-counts a[data-status=review]")
+        # the step out of the library taken back, and the Status kept after Back lands
+        assert page.wait("window.caracoleTabs.current() === 'library' && !(history.state && history.state.tab) "
+                         "&& location.hash === '#show=review'")
+        assert page.js("document.querySelector('#filter-panel [data-show=review]').getAttribute('aria-checked')") == "true"
+        assert page.js(TITLES) == ["Creep"] and page.js("document.getElementById('requests').hidden") is True
+        assert page.js("document.getElementById('list').contains(document.activeElement)")
+
+
+def test_a_journal_opened_by_its_address_shows_the_status_at_once(serve, cfg, conn, tmp_path, journal):  # noqa: F811
+    # No step out of the library to take back (the page opened at the Journal): the Status is set there and then.
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url + "#tab=requests")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        page.click("#requests .reqs-counts a[data-status=wanted]")
+        assert page.wait("window.caracoleTabs.current() === 'library' && location.hash === '#show=wanted'")
+        assert page.js(TITLES) == ["Hysteria", "Wonderwall"]
+
+
+def test_the_journals_line_follows_a_change_and_goes_when_nothing_is_wanted(serve, cfg, conn, tmp_path, journal):  # noqa: F811
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    item = f'#list [data-id="{journal["hysteria"].id}"]'
+    with browsers.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        press_remove(page, item)
+        assert page.wait(f"{FOOT}.textContent === '2 songs · 1 wanted · 1 needs review'", timeout=20), \
+            page.js(f"{FOOT}.textContent")
+        page.click("#tab-requests")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        assert page.js(f"{JOURNAL_LINE}.textContent") == "1 wanted · 1 needs review"
+        # A library whose one song is found, needing no review: no line.
+        conn.execute("DELETE FROM songs WHERE id != ?", (journal["creep"].id,))
+        update_song(conn, journal["creep"].id, review=False)
+        page.js("window.caracoleLeft = true; location.reload()")
+        assert page.wait("window.caracoleLeft === undefined && document.readyState === 'complete'")
+        assert page.wait(f"{JOURNAL_LINE} !== null && window.caracoleTabs.current() === 'requests'")
+        assert page.js(f"{JOURNAL_LINE}.hidden") is True
+        assert page.js(f"{JOURNAL_LINE}.childNodes.length") == 0

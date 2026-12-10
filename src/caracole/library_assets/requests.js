@@ -1,7 +1,8 @@
 // The Requests tab, on the page caracole serve serves (the file on disk has none): every request the server
-// remembers, as /requests.json gives them (web/feed.py). Under Now, the request that runs, with how long ago it
-// started, its line and its steps (library.js's list of them, as a song's open card draws it; its line left out where it
-// is the words of the step that runs, ``saidByItsStep``), and those queued under it, each
+// remembers, as /requests.json gives them (web/feed.py), under a first line that counts the library's wanted songs and
+// those that need review (the list's foot's two links, library.js's statusLinks). Under Now, the request that runs,
+// with how long ago it started, its line and its steps (library.js's list of them, as a song's open card draws it; its
+// line left out where it is the words of the step that runs, ``saidByItsStep``), and those queued under it, each
 // with Cancel; then what ended, newest first under Today and Earlier, each with its outcome as a coloured word, its
 // reason, its next step (a link, or a form) and when it ended. Every request keeps its Output folded away: what it
 // ran, and what each command printed, which the tab asks for once it is opened (?open=N). #tab=requests&job=N opens
@@ -117,7 +118,20 @@
   empty.append(toLibrary, ".");
   empty.hidden = true;
   const groupsBox = el("div", "req-groups");
-  panel.append(exportBox("Export for debugging", {}), status, empty, groupsBox);
+  // The tab's first line: the library's wanted songs and those that need review, the list's foot's two links
+  // (library.js's statusLinks), each opening the Library with that Status; none when both are zero. Drawn again at
+  // each change of the counts ("caracole:counts").
+  const counts = el("p", "reqs-counts");
+  const drawCounts = () => {
+    if (!lib || !lib.statusLinks) return;
+    const links = lib.statusLinks();
+    counts.replaceChildren(...links);
+    counts.hidden = !links.length;
+  };
+  counts.hidden = true;
+  drawCounts();
+  document.addEventListener("caracole:counts", drawCounts);
+  panel.append(counts, exportBox("Export for debugging", {}), status, empty, groupsBox);
 
   const opened = new Set();  // the requests whose Output is open
   const items = new Map();  // request id -> { key, node, ago }: what it was drawn from, and its line
