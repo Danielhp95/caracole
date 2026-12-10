@@ -2099,13 +2099,20 @@ From top to bottom, a card has:
 5. Files: the song's other files.
 6. Elsewhere: links to MuseScore pages that may match and, for a song without a sheet, to where
    you can search for it or buy it.
-7. Progressions: click one to see your songs that play it too.
-8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
-   **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
-   whose only sheet is an auto one says **heard** on each. A card offers no Similar songs for now:
-   on real libraries a few long sheets were "similar" to most songs. The address `#like=` followed
-   by a song's identity still lists your songs whose chords move in the most of the same rare steps,
-   the key aside, likest first; choosing another sort lists every song again.
+7. Harmony: the song's progressions, as it plays them; click one to see your songs that play it
+   too. A progression with a harmonic colour that is a chip (see `caracole search --colour`) carries
+   it as a tag at its end (`I–V–vi–IV [Axis]`); hover the tag for how the colour is often heard,
+   click it to see your songs with that colour. Four progressions show, those with a colour first,
+   the rest behind `+N`. A song whose only sheet is an auto one says it was heard from the recording
+   in the tag's tooltip. A card offers no Similar songs for now: on real libraries a few long sheets
+   were "similar" to most songs. The address `#like=` followed by a song's identity still lists
+   your songs whose chords move in the most of the same rare steps, the key aside, likest first;
+   choosing another sort lists every song again.
+
+Under `#prog=` or `#colour=`, a card opens with a band at its top: **In this song** (or **Axis in
+this song**), each progression of the song that plays it, and its parts; click a part to open the
+sheet there, with every part of the band marked (`sheet.html#parts=0,1,3&part=1&lens=Axis`). Where
+the song has no sheet page, the parts are named but open nothing. Show all takes the band away.
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one

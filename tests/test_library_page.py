@@ -2082,14 +2082,70 @@ def test_show_all_takes_the_parts_off_the_lines_and_the_tiles_address(conn, cfg,
     assert seen["after"]["label"] == seen["after"]["title"] == "Open the chords of Axis Song"
 
 
+# Each line under #colour=axis that names its parts: the tops and bottoms of its title's row, its parts and its meta row
+# (null where it takes no box of its own: empty, or from 720 px its cells in the line's one row), and its parts' dir.
+PARTS_PLACE = """
+(() => {
+  const box = (n) => { const b = n.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; };
+  const seen = Array.from(document.querySelectorAll("#list article.line")).filter((l) =>
+    l.querySelector(":scope > .line-parts")).map((l) => {
+      const meta = l.querySelector(":scope > .line-meta");
+      return { name: l.querySelector("h3").textContent, title: box(l.querySelector(":scope > .line-title")),
+        parts: box(l.querySelector(":scope > .line-parts")),
+        meta: meta && meta.checkVisibility() && getComputedStyle(meta).display !== "contents" ? box(meta) : null,
+        dir: l.querySelector(":scope > .line-parts").dir };
+    });
+  document.body.setAttribute("data-place", JSON.stringify(seen));
+})();
+"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["390,844", "1280,900"])
+def test_a_lines_parts_sit_right_under_its_title_above_its_meta_row(conn, cfg, tmp_path, size):
+    import html as html_module
+
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), PARTS_PLACE))
+    phone = size.startswith("390")
+    dom = dump_dom(path, tmp_path, "#colour=axis", size=size, touch=phone)
+    seen = json.loads(html_module.unescape(re.search(r'data-place="([^"]*)"', dom).group(1)))
+    assert len(seen) == 4, seen  # Axis Song, Five Parts, Every Part, No Tile
+    if phone:  # a wanted song's badge makes a meta row on a phone: the parts above it
+        assert any(line["meta"] for line in seen), seen
+    for line in seen:
+        assert line["dir"] == "auto", line  # a right-to-left heading reads right beside " · "
+        assert line["title"][1] <= line["parts"][0], line  # the title's row, then its parts
+        if line["meta"]:
+            assert line["parts"][1] <= line["meta"][0], line  # then the artist and badges' row
+
+
+@in_chromium
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_cards_band_fits_a_touch_phone(conn, cfg, tmp_path, dark):
+    from helpers.targets import ARTIST_NAMES, UNFOLD, noted, noting, small_targets, weak_edges
+
+    parts_library(conn, cfg)
+    script = (UNFOLD + noting("data-short", small_targets(ARTIST_NAMES)) + noting("data-weak", weak_edges("#q"))
+              + noting("data-wide", "[document.documentElement.scrollWidth, innerWidth]"))
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), script))
+    media = {"prefers-color-scheme": "dark"} if dark else None
+    dom = dump_dom(path, tmp_path, "#colour=axis", size="390,844", touch=True, media=media)
+    assert 'class="band"' in listing(dom) and 'class="part sm"' in listing(dom)  # unfolded, its chips measured
+    short, weak = noted(dom, "data-short"), noted(dom, "data-weak")
+    assert short == [] and weak == [], (short, weak)
+    wide, page_width = noted(dom, "data-wide")
+    assert wide <= page_width
+
+
 # Shows a progression from a song's "⋯", then every song again with the line's Show all.
 PROG_CLICK = """
 (() => {""" + cards.KIT + """
   const line = Array.from(document.querySelectorAll("#list article")).find((a) =>
     a.querySelector("h3").textContent === "Synthetic Song");
   const card = openCardOf(line);
-  const go = Array.from(card.querySelectorAll(".progressions button")).map((b) => b.textContent);
-  card.querySelector(".progressions button").click();
+  const go = Array.from(card.querySelectorAll(".harmony button.prog")).map((b) => b.textContent);
+  card.querySelector(".harmony button.prog").click();
   const titles = () => Array.from(document.querySelectorAll("#list article h3")).map((h) => h.textContent).sort();
   const after = {buttons: go, titles: titles(), hash: location.hash, line: document.getElementById("prog").textContent};
   document.querySelector("#prog button").click();
@@ -2128,7 +2184,7 @@ def test_the_progression_line_and_a_songs_progressions_fit_a_touch_phone(conn, c
     media = {"prefers-color-scheme": "dark"} if dark else None
     dom = dump_dom(path, tmp_path, "#prog=" + quote("I V vi IV"), size="390,844", touch=True, media=media)
     assert prog_line(dom).startswith("Songs with I–V–vi–IV")
-    assert 'class="progressions"' in listing(dom)  # a line's card, unfolded, is measured too
+    assert 'class="harmony"' in listing(dom)  # a line's card, unfolded, is measured too
     short, weak = noted(dom, "data-short"), noted(dom, "data-weak")
     assert short == [] and weak == [], (short, weak)
     wide, page_width = noted(dom, "data-wide")

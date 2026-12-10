@@ -190,8 +190,7 @@ def test_a_cards_parts_come_in_the_phones_order(conn, cfg, tmp_path, size):
     update_song(conn, lost.id, match_decision="not_found")
     dom = run(conn, cfg, tmp_path, ORDER, controls=SERVED, size=size)
     found = attribute_of(dom, "data-hotel")
-    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "progressions",
-                              "colours"], found
+    assert found["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere", "harmony"], found
     assert found["foot"] == ["Fetch again", "Add to a songbook", "Remove Hotel California"], found
     assert found["menu"] == [], found  # no ⋯ (the card pass of 2026-12-01)
     head = found["head"]

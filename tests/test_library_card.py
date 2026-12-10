@@ -571,9 +571,9 @@ def test_the_file_page_offers_no_change_but_the_command_that_fetches_versions(co
 PROGS = """
 const line = openCard("Synthetic Song");
 const panel = cardOf(line);
-const chips = Array.from(panel.querySelectorAll(".progressions .prog"));
-const before = { label: text(panel.querySelector(".progressions .card-label").firstChild),
-  em: text(panel.querySelector(".progressions .card-label em")), hint: panel.querySelector(".progressions .card-label").title,
+const chips = Array.from(panel.querySelectorAll(".harmony .prog"));
+const before = { label: text(panel.querySelector(".harmony .card-label").firstChild),
+  em: text(panel.querySelector(".harmony .card-label em")), hint: panel.querySelector(".harmony .card-label").title,
   chips: chips.map((c) => [text(c), c.getAttribute("aria-label"), !!c.querySelector("svg.glyph-search")]) };
 chips[0].click();
 note("progs", { before, hash: location.hash,
@@ -581,12 +581,12 @@ note("progs", { before, hash: location.hash,
 """
 
 
-def test_progressions_are_search_chips_that_filter(conn, cfg, tmp_path):
+def test_the_harmony_boxs_progressions_are_search_chips_that_filter(conn, cfg, tmp_path):
     from test_library_page import progression_library
 
     progression_library(conn, cfg)
     progs = attribute_of(run(conn, cfg, tmp_path, PROGS), "data-progs")
-    assert (progs["before"]["label"], progs["before"]["em"]) == ("Progressions", None)  # no line of words about it
+    assert (progs["before"]["label"], progs["before"]["em"]) == ("Harmony", None)  # no line of words about it
     assert progs["before"]["hint"] == "Find songs that play one"  # the label says it as a tooltip
     assert progs["before"]["chips"][0][0] == "vi–IV–I–V" and progs["before"]["chips"][0][2] is True
     assert progs["before"]["chips"][0][1].startswith("Songs with I–V–vi–IV")
@@ -655,8 +655,8 @@ def test_a_phones_tile_keeps_a_downloads_glyph_and_its_version_whole(conn, cfg, 
 MANY = """
 const card = caracoleCard({}, caracoleRows({}));
 const long = "I–V7/IV–IV–I–vi–V7/V–V7–I–V7/IV–IV–iv–I–vi–V7–I";
-const box = card.progressions(["a", "b", "c", "d", "e", "f"].map((k, n) => ({ text: n ? "I–IV–V" + n : long,
-  said: "Your songs with " + k, go: () => {} })));
+const box = card.harmony({ progs: ["a", "b", "c", "d", "e", "f"].map((k, n) => ({ text: n ? "I–IV–V" + n : long,
+  said: "Your songs with " + k, go: () => {} })) });
 document.body.appendChild(box);
 const shown = () => Array.from(box.querySelectorAll(".prog")).filter((c) => c.checkVisibility());
 const first = shown().map((c) => [Math.round(c.getBoundingClientRect().width), c.getAttribute("aria-label")]);
@@ -667,7 +667,7 @@ note("many", { before, after: shown().length, gone: !box.querySelector("button.p
 """
 
 
-def test_progressions_are_short_chips_four_and_a_button_for_the_rest(conn, cfg, tmp_path):
+def test_the_harmony_boxs_progressions_are_short_chips_four_and_a_button_for_the_rest(conn, cfg, tmp_path):
     many = attribute_of(run(conn, cfg, tmp_path, MANY), "data-many")
     assert many["before"]["n"] == 4 and many["before"]["more"] == "+2", many  # four, and the rest one press away
     assert many["before"]["widest"] <= 17 * 16, many  # a string of numerals is cut, never a wide chip
@@ -708,14 +708,16 @@ def colour_library(conn, cfg):
 
 
 COLOURS_JS = """
+// A card's colours: its progressions' tags and the chips of colours no progression carries, in the Harmony box.
 const chipsOf = (title) => {
-  const box = cardOf(openCard(title)).querySelector(".colours");
-  return box ? Array.from(box.querySelectorAll("button.colour")).map((c) => ({ text: text(c),
-    said: c.getAttribute("aria-label"), title: c.title })) : null;
+  const box = cardOf(openCard(title)).querySelector(".harmony");
+  const found = box ? Array.from(box.querySelectorAll("button.ctag, button.colour")).map((c) => ({ text: text(c),
+    said: c.getAttribute("aria-label"), title: c.title, tag: c.classList.contains("ctag") })) : [];
+  return found.length ? found : null;
 };
 const seen = { chips: chipsOf("Song A"), struck: chipsOf("Struck Alone"), heard: chipsOf("Heard Song"),
   none: chipsOf("Creep") };
-cardOf(lineOf("Song A")).querySelector(".colours button.colour").click();
+cardOf(lineOf("Song A")).querySelector(".harmony button.ctag").click();
 seen.hash = location.hash;
 seen.focus = document.activeElement.closest("#list article.line") !== null;  // a keyboard's place kept in the list
 seen.shown = Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent).sort();
@@ -727,7 +729,7 @@ note("colours", seen);
 """
 
 
-def test_a_colour_chip_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
+def test_a_colour_tag_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
     from caracole.viewer.colours import CHIPS, COLOURS
 
     colour_library(conn, cfg)
@@ -735,10 +737,9 @@ def test_a_colour_chip_filters_to_the_songs_that_play_it(conn, cfg, tmp_path):
     assert "axis" in CHIPS
     seen = attribute_of(run(conn, cfg, tmp_path, COLOURS_JS), "data-colours")
     assert [c["text"] for c in seen["chips"]] == [axis.name] and seen["chips"][0]["title"] == axis.heard_as
+    assert seen["chips"][0]["tag"] is True  # its progression's tag
     assert seen["chips"][0]["said"] == "Songs with " + axis.name + ": " + axis.heard_as
     assert seen["struck"] is None and seen["none"] is None  # a struck colour is no chip, and no colour none
-    assert [c["text"] for c in seen["heard"]] == [axis.name + " · heard"]  # from audio alone: heard, said so
-    assert "heard from the recording" in seen["heard"][0]["title"]
     assert seen["hash"] == "#colour=axis"
     assert seen["focus"] is True, seen
     assert seen["shown"] == ["Heard Song", "Song A", "Song C"]
@@ -789,10 +790,12 @@ def test_similar_songs_rank_by_shared_rare_steps(conn, cfg, tmp_path):
 
 
 SHIPPED_JS = """
-const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
-const a = boxOf("Song A");
-note("shipped", { a: a ? { label: text(a.querySelector(".card-label")),
-  similar: a.querySelector("button.similar") !== null } : null, b: boxOf("Song B") });
+const boxOf = (title) => {
+  const box = cardOf(openCard(title)).querySelector(".harmony");
+  return box ? { label: text(box.querySelector(".card-label")), similar: box.querySelector("button.similar") !== null }
+    : null;
+};
+note("shipped", { a: boxOf("Song A"), b: boxOf("Song B") });
 """
 SHOWN_JS = """
 note("shown", Array.from(document.querySelectorAll("#list .line h3")).map((h) => h.textContent));
@@ -807,27 +810,29 @@ def test_the_page_ships_without_similar_songs_on_a_card_and_the_address_still_sh
     colour_library(conn, cfg)
     a = next(s for s in list_songs(conn) if s.title == "Song A")
     seen = attribute_of(run(conn, cfg, tmp_path, SHIPPED_JS), "data-shipped")
-    assert seen["a"] == {"label": "Colours", "similar": False}, seen
-    assert seen["b"] is None, seen
+    assert seen["a"] == {"label": "Harmony", "similar": False}, seen
+    assert seen["b"] == {"label": "Harmony", "similar": False}, seen
     shown = attribute_of(run(conn, cfg, tmp_path, SHOWN_JS, fragment="#like=" + quote(a.key)), "data-shown")
     assert shown == ["Song B", "Heard Song", "Song C"], shown
 
 
 LABELS_JS = """
-const boxOf = (title) => cardOf(openCard(title)).querySelector(".colours");
+const boxOf = (title) => cardOf(openCard(title)).querySelector(".harmony");
 const seen = {};
-for (const title of ["Song A", "Song B", "Drone A", "Drone B"]) {
+for (const title of ["Song A", "Song B", "Drone A", "Drone B", "Creep"]) {
   const box = boxOf(title);
-  seen[title] = box ? { label: text(box.querySelector(".card-label")), similar: box.querySelector("button.similar") !== null }
-    : null;
+  seen[title] = box ? { label: text(box.querySelector(".card-label")), similar: box.querySelector("button.similar") !== null,
+    last: box.querySelector(".progs").lastElementChild.className } : null;
 }
 note("labels", seen);
 """
 
 
-def test_a_one_chord_section_makes_no_song_similar_and_a_box_of_similar_songs_alone_says_so(conn, cfg, tmp_path):
+def test_a_one_chord_section_makes_no_song_similar_and_similar_songs_is_the_harmony_boxs_last_chip(conn, cfg,
+                                                                                                    tmp_path):
     # Two songs whose one section holds one chord share its one step, which is no likeness: grams come from steps of
-    # two tokens at least. Song B has no colour that is a chip, only its Similar songs: its box says "Similar".
+    # two tokens at least (and the page lists no one-chord progression). Similar songs, where offered, is the Harmony
+    # box's last chip; a song with nothing in it (Creep: no progression, no colour, nothing similar) has no box.
     from caracole.db import kv_set_json
     from caracole.progressions import KV
 
@@ -837,9 +842,204 @@ def test_a_one_chord_section_makes_no_song_similar_and_a_box_of_similar_songs_al
         kv_set_json(conn, f"{KV}{song.id}", {"key": "C major", "sections": [
             {"key": "I", "numerals": ["I"], "steps": "0M"}, {"key": "I", "numerals": ["I"], "steps": "0M"}]})
     seen = attribute_of(run(conn, cfg, tmp_path, LABELS_JS, similar=True), "data-labels")
-    assert seen["Drone A"] is None and seen["Drone B"] is None, seen
-    assert seen["Song B"] == {"label": "Similar", "similar": True}, seen
-    assert seen["Song A"] == {"label": "Colours", "similar": True}, seen
+    assert seen["Drone A"] is None and seen["Drone B"] is None, seen  # a one-chord section is no progression either
+    assert seen["Song B"] == {"label": "Harmony", "similar": True, "last": "prog similar"}, seen
+    assert seen["Song A"] == {"label": "Harmony", "similar": True, "last": "prog similar"}, seen
+    assert seen["Creep"] is None, seen
+
+
+# --- the Harmony box and, under a filter, the band of the parts that play it (the spec's 2A) ----------------------
+
+# The card's Harmony box: its label, its chips shown in order (a progression's tags after it in brackets), its tags,
+# its "+N"; its band: its label, what comes before it, its lines (their words and parts).
+HARMONY_KIT = """
+const harmonyOf = (panel) => {
+  const box = panel.querySelector(".harmony");
+  if (!box) return null;
+  const chips = Array.from(box.querySelectorAll(".progs > .prog, .progs > .prog-pair")).filter((c) => c.checkVisibility());
+  return { label: text(box.querySelector(".card-label")),
+    chips: chips.map((c) => {
+      const body = c.matches(".prog-pair") ? c.querySelector(":scope > button.prog") : c;
+      return text(body) + Array.from(c.querySelectorAll("button.ctag")).map((t) => " [" + text(t) + "]").join("");
+    }),
+    pairs: Array.from(box.querySelectorAll(".prog-pair")).map((p) => [p.querySelectorAll("button button").length,
+      p.children.length]),
+    tags: Array.from(box.querySelectorAll("button.ctag")).map((t) => ({ text: text(t), title: t.title,
+      said: t.getAttribute("aria-label") })),
+    more: text(box.querySelector(".progs-more")) };
+};
+const bandOf = (panel) => {
+  const band = panel.querySelector(":scope > .band");
+  if (!band) return null;
+  return { label: text(band.querySelector(".band-label")), after: band.previousElementSibling.className,
+    lines: Array.from(band.querySelectorAll(".band-line")).map((l) => [text(l.querySelector(".band-prog")),
+      Array.from(l.querySelectorAll(".part")).map((p) => ({ name: text(p), tag: p.tagName.toLowerCase(),
+        href: p.getAttribute("href"), said: p.getAttribute("aria-label") }))]) };
+};
+"""
+
+
+def parts_page(conn, cfg, tmp_path, script, fragment="", **kw):
+    """test_library_page's songs of parts (``parts_library``) on the page, ``script`` run after KIT and HARMONY_KIT."""
+    from test_library_page import parts_library
+
+    parts_library(conn, cfg)
+    return run(conn, cfg, tmp_path, HARMONY_KIT + script, fragment=fragment, **kw)
+
+
+def test_one_harmony_box_its_progression_chip_carrying_its_colour_as_a_tag(conn, cfg, tmp_path):
+    from caracole.viewer.colours import COLOURS
+
+    axis = next(r for r in COLOURS if r.id == "axis")
+    script = 'const panel = openCardOf(lineOf("Axis Song"));\nnote("box", { box: harmonyOf(panel), ' \
+             'parts: Array.from(panel.children).map((c) => c.className) });'
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, script), "data-box")
+    box = seen["box"]
+    assert box["label"] == "Harmony" and box["chips"] == ["vi–IV–I–V [Axis]", "I–IV"], box
+    assert box["pairs"] == [[0, 2]], box  # one chip and its tag side by side: never a button in a button
+    assert box["tags"] == [{"text": "Axis", "title": axis.heard_as, "said": "Songs with Axis: " + axis.heard_as}], box
+    assert not any(c in ("progressions", "colours") for c in seen["parts"]), seen  # one box in their place
+
+
+TAG_PRESS = """
+const press = (what) => {
+  const box = openCardOf(lineOf("Axis Song")).querySelector(".harmony");
+  box.querySelector(what).click();
+  return { hash: decodeURIComponent(location.hash), line: text(document.getElementById("prog")) };
+};
+note("pressed", { tag: press("button.ctag"), body: press(".prog-pair > button.prog") });
+"""
+
+
+def test_the_tag_finds_the_colour_and_the_chips_body_the_progression(conn, cfg, tmp_path):
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, TAG_PRESS), "data-pressed")
+    assert seen["tag"]["hash"] == "#colour=axis", seen
+    assert seen["tag"]["line"].startswith("Songs with Axis"), seen
+    assert seen["body"]["hash"] == "#prog=I+V+vi+IV", seen
+    assert seen["body"]["line"].startswith("Songs with I–V–vi–IV"), seen
+
+
+COLOURED_FIFTH = """
+const card = caracoleCard({}, caracoleRows({}));
+const tag = { text: "Axis", title: "often heard as …", said: "Songs with Axis", go: () => {} };
+const box = card.harmony({ progs: [1, 2, 3, 4, 5, 6].map((n) => ({ text: "I–IV–V" + n, said: "Songs with " + n,
+  go: () => {}, tags: n === 5 ? [tag] : [] })), colours: [{ text: "Lament", title: "t", said: "s", go: () => {} }],
+  similar: { said: "Similar songs to it", go: () => {} } });
+document.body.appendChild(box);
+note("fifth", harmonyOf(document.body));
+"""
+
+
+def test_a_progression_with_a_colour_is_never_behind_the_more_button(conn, cfg, tmp_path):
+    seen = attribute_of(run(conn, cfg, tmp_path, HARMONY_KIT + COLOURED_FIFTH), "data-fifth")
+    # The coloured one first, then the song's order: four shown, two behind "+2"; a colour no progression carries,
+    # then Similar songs, last.
+    assert seen["chips"] == ["I–IV–V5 [Axis]", "I–IV–V1", "I–IV–V2", "I–IV–V3", "Lament", "Similar songs"], seen
+    assert seen["more"] == "+2", seen
+
+
+def test_an_auto_songs_tag_says_heard_in_its_tooltip_alone(conn, cfg, tmp_path):
+    colour_library(conn, cfg)
+    script = 'note("heard", harmonyOf(openCardOf(lineOf("Heard Song"))).tags);'
+    tags = attribute_of(run(conn, cfg, tmp_path, HARMONY_KIT + script), "data-heard")
+    assert [t["text"] for t in tags] == ["Axis"], tags  # its name alone, no " · heard"
+    assert "heard from the recording" in tags[0]["title"], tags
+    assert tags[0]["said"].endswith(", heard from the recording"), tags
+
+
+BAND = """
+const panel = openCardOf(lineOf("Axis Song"));
+note("band", bandOf(panel));
+"""
+
+
+def test_under_a_colour_the_cards_band_lists_the_parts_the_line_names(conn, cfg, tmp_path):
+    band = attribute_of(parts_page(conn, cfg, tmp_path, BAND, fragment="#colour=axis"), "data-band")
+    assert band["label"] == "Axis in this song", band
+    assert band["after"] == "card-head", band  # at the card's top
+    (words, parts), = band["lines"]
+    assert words == "vi–IV–I–V · the pop progression", band
+    assert [p["name"] for p in parts] == ["Verse", "Chorus 1", "Chorus 3"], band
+    assert {p["tag"] for p in parts} == {"a"}, band
+    by = {p["name"]: p for p in parts}
+    assert by["Verse"]["href"].endswith("sheet.html#parts=0,1,3&lens=Axis"), band  # the first: no part=
+    assert by["Chorus 1"]["href"].endswith("sheet.html#parts=0,1,3&part=1&lens=Axis"), band
+    assert by["Chorus 3"]["href"].endswith("sheet.html#parts=0,1,3&part=3&lens=Axis"), band
+    assert by["Chorus 1"]["said"] == "Open the sheet at Chorus 1", band
+
+
+def test_under_a_progression_the_band_says_in_this_song_and_each_item_its_parts(conn, cfg, tmp_path):
+    band = attribute_of(parts_page(conn, cfg, tmp_path, BAND, fragment="#prog=" + quote("I IV")), "data-band")
+    assert band["label"] == "In this song", band
+    assert band["lines"] == [["I–IV", [{"name": "Chorus 2", "tag": "a", "href": band["lines"][0][1][0]["href"],
+                                        "said": "Open the sheet at Chorus 2"}]]], band
+    assert band["lines"][0][1][0]["href"].endswith("sheet.html#parts=2&lens=I%E2%80%93IV"), band
+
+
+NO_BAND = """
+const seen = {};
+seen.none = bandOf(openCardOf(lineOf("Axis Song")));
+seen.tile = bandOf(openCardOf(lineOf("No Tile")));
+seen.older = bandOf(openCardOf(lineOf("Older Record")));
+note("bands", seen);
+"""
+SHOW_ALL = """
+const panel = openCardOf(lineOf("Axis Song"));
+const before = bandOf(panel);
+document.querySelector("#prog button").click();
+note("shown", { before, after: bandOf(cardOf(lineOf("Axis Song"))) });
+"""
+
+
+def test_no_band_without_a_filter_and_text_not_chips_without_a_sheet(conn, cfg, tmp_path):
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, NO_BAND), "data-bands")
+    assert seen["none"] is None, seen  # no filter: no band
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, NO_BAND, fragment="#colour=axis"), "data-bands")
+    assert seen["none"] is not None, seen
+    # Review Focus 5: a song with no sheet tile: its parts named, as text, no link.
+    assert seen["tile"]["lines"][0][1] == [{"name": "Chorus", "tag": "span", "href": None, "said": None}], seen
+    assert seen["older"] is None, seen  # Review Focus 1: a record with no parts, no band
+
+
+def test_the_band_goes_with_the_filter_while_the_card_is_open(conn, cfg, tmp_path):
+    seen = attribute_of(parts_page(conn, cfg, tmp_path, SHOW_ALL, fragment="#colour=axis"), "data-shown")
+    assert seen["before"]["label"] == "Axis in this song", seen
+    assert seen["after"] is None, seen
+
+
+@pytest.mark.parametrize("size", [cards.IN_PLACE, "1280,900"])
+def test_the_band_is_the_same_in_the_laptops_pane(conn, cfg, tmp_path, size):
+    band = attribute_of(parts_page(conn, cfg, tmp_path, BAND, fragment="#colour=axis", size=size), "data-band")
+    assert band["label"] == "Axis in this song" and [p["name"] for p in band["lines"][0][1]] == \
+        ["Verse", "Chorus 1", "Chorus 3"], band
+
+
+AIM_QUERY = """
+const card = caracoleCard({}, caracoleRows({}));
+const lineWith = (href) => {
+  const line = document.createElement("article");
+  const title = line.appendChild(document.createElement("div"));
+  title.className = "line-title";
+  const plays = title.appendChild(document.createElement("span"));
+  plays.className = "line-plays";
+  const a = plays.appendChild(document.createElement("a"));
+  a.className = "play";
+  a.dataset.kind = "sheet";
+  a.setAttribute("href", href);
+  return line;
+};
+const aimed = (href) => {
+  const line = lineWith(href);
+  card.aimSheet(line, { address: (h) => h + "#parts=1", said: "Open the sheet at Chorus" });
+  return line.querySelector("a").getAttribute("href");
+};
+note("aimed", [aimed("B/S/sheet.html?v=2"), aimed("B/S/sheet.pdf"), aimed("B/S/sheet.pdf?x=.html")]);
+"""
+
+
+def test_a_sheets_page_with_a_query_is_still_aimed_and_a_pdf_never(conn, cfg, tmp_path):
+    seen = attribute_of(run(conn, cfg, tmp_path, AIM_QUERY), "data-aimed")
+    assert seen == ["B/S/sheet.html?v=2#parts=1", "B/S/sheet.pdf", "B/S/sheet.pdf?x=.html"], seen
 
 
 # --- its layout: 390 px and a desktop, the drawer right under its tile ----------------------------------------

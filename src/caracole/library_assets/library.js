@@ -2397,25 +2397,87 @@
       focusList();
     }, "Show every song, not only " + only));
   };
-  // The song's progressions, as it plays them, for its card: each shows the songs that play it too.
-  const progressionsOf = (s) => card.progressions(progsOf(s).map((p) => ({ text: String(p.plays || progLabel(p.key)),
-    said: "Songs with " + progSaid(p.key), go: () => setProg(p.key) })));
-  // Its colours that are chips, each showing the songs with it; a song heard from audio alone (no human sheet: its
-  // ``auto``) says so on each. Then its Similar songs, where similar finds any (while SIMILAR_OFFERED).
-  const coloursCard = (s) => {
+  // The song's harmony, one box for its card (card.js harmony, the spec's 2A): its progressions as it plays them,
+  // each showing the songs that play it too, and its colours that are chips (the item's ``colours``), each a tag of
+  // the progression that plays it whole, showing the songs with it; a colour no item carries (a record of an older
+  // caracole) a chip of its own, as before. A song heard from audio alone (no human sheet: its ``auto``) says so in
+  // each colour's tooltip and name, and on a chip of its own in its words too. Then its Similar songs, where similar
+  // finds any (while SIMILAR_OFFERED).
+  const harmonyOf = (s) => {
     const heard = s.auto === true;
-    const items = coloursOf(s).map((id) => {
+    const colourChip = (id, text) => {
       const name = colourName(id);
       const as = String(chipOf(id).heard_as || "");
-      return { text: heard ? name + " · heard" : name,
+      return { text,
         title: (as || name) + (heard ? " · heard from the recording: no sheet a person wrote has it" : ""),
         said: "Songs with " + name + (as ? ": " + as : "") + (heard ? ", heard from the recording" : ""),
         go: () => setLens("colour", id) };
+    };
+    const carried = new Set();
+    const progs = progsOf(s).map((p) => {
+      const tags = listOf(p.colours).filter((c, i, all) => typeof c === "string" && chipOf(c) && all.indexOf(c) === i);
+      for (const c of tags) carried.add(c);
+      return { text: String(p.plays || progLabel(p.key)), said: "Songs with " + progSaid(p.key),
+        go: () => setProg(p.key), tags: tags.map((id) => colourChip(id, colourName(id))) };
     });
+    const colours = coloursOf(s).filter((id) => !carried.has(id))
+      .map((id) => colourChip(id, heard ? colourName(id) + " · heard" : colourName(id)));
     const identity = String(s.identity || "");
     const like = SIMILAR_OFFERED && identity && similar(songs.indexOf(s)).length
       ? { said: "Similar songs to " + String(shownName(s, s.title)), go: () => setLens("like", identity) } : null;
-    return card.colours(items, like);
+    return card.harmony({ progs, colours, similar: like });
+  };
+  // Under a progression's or a colour's filter, the band at the top of the song's card (the spec's 2A): its parts are
+  // exactly its line's (lensPartsOf), each a part chip that opens the sheet's page there, every part of the band
+  // marked (sheetAddress), named as text where the song has no sheet page (card.js sheetPage). Under a colour, "Axis in
+  // this song", a line a progression of its ``colourParts`` (their ``key``, in the order of their first part); under a
+  // progression, "In this song", a line an item it matches. A line's words: the item's numerals as the song plays them,
+  // and its catalogue name. No filter, or no parts: none.
+  const bandOf = (s) => {
+    const parts = lensPartsOf(s);
+    if (!parts.length) return null;
+    const named = new Map(parts);
+    const places = parts.map((p) => p[0]);
+    const href = card.sheetPage(s, { guitar: Boolean(server && server.guitar) });
+    const words = lensWords();
+    const partOf = (at) => ({ name: named.get(at), href: href ? sheetAddress(href, places, at, words) : null,
+      said: "Open the sheet at " + named.get(at) });
+    const wordsOf = (key) => {
+      if (!key) return "";
+      const item = progsOf(s).find((p) => p.key === key);
+      const name = progName(key);
+      return String(item && item.plays ? item.plays : progLabel(key)) + (name ? " · " + name : "");
+    };
+    const lines = [];  // { key, at: [places] }, in the order of their first part
+    const add = (key, at) => {
+      if (!named.has(at)) return;
+      let line = lines.find((l) => l.key === key);
+      if (!line) lines.push(line = { key, at: [] });
+      if (line.at.indexOf(at) < 0) line.at.push(at);
+    };
+    if (state.colour) {
+      for (const p of listOf(tableOf(s.colourParts)[state.colour])) {
+        if (Array.isArray(p)) add(typeof p[2] === "string" ? p[2] : "", p[0]);  // no key: a line of no words
+      }
+    } else {
+      for (const item of progsOf(s).filter(progFits(state.prog))) {
+        for (const p of listOf(item.parts)) if (Array.isArray(p)) add(item.key, p[0]);
+      }
+    }
+    const first = (l) => Math.min(...l.at);
+    lines.sort((a, b) => first(a) - first(b));
+    return card.band({ label: state.colour ? colourName(state.colour) + " in this song" : "In this song",
+      lines: lines.map((l) => ({ text: wordsOf(l.key), parts: l.at.sort((a, b) => a - b).map(partOf) })) });
+  };
+  // A card's band drawn again as the lens is now (lensLine: the card made already, wherever it is), right under its
+  // head.
+  const placeBand = (panel, s) => {
+    const head = panel.querySelector(":scope > .card-head");
+    if (!head) return;  // not made yet: cardFor draws it
+    const was = panel.querySelector(":scope > .band");
+    const now = bandOf(s);
+    if (was) was.remove();
+    if (now) head.after(now);
   };
 
   // Lines: a song a line (resultRow's dense form, from ROWS_SCRIPT: the seam the module docstring describes), in
@@ -2648,6 +2710,8 @@
   const cardFor = (s, chevron) => {
     const id = Number(s.id);
     const more = [cardHead(s, chevron)];
+    const band = bandOf(s);  // under a filter, the parts that play it, at its top
+    if (band) more.push(band);
     // What you play from it first, what a card is opened for, and every file a tile shows: the rest, any, a group of
     // their own.
     const claimed = new Set();
@@ -2705,10 +2769,8 @@
     const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
       { heading: "Scores on MuseScore", links: s.museScore }, { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
-    const progs = progressionsOf(s);
-    if (progs) more.push(progs);
-    const hues = coloursCard(s);
-    if (hues) more.push(hues);
+    const harmony = harmonyOf(s);
+    if (harmony) more.push(harmony);
     const r = removals.get(id);  // counting down: its buttons wait as the line's do, until it is undone
     if (r) for (const part of more) if (part instanceof Element) holdForms(part, r);
     return more;
@@ -3162,8 +3224,9 @@
   };
   // Under a progression's or a colour's filter (never a likeness), a line says under its title the parts that play it
   // (``p.line-parts``, partsWords), and its sheet button opens the sheet's page at the first of them (card.js aimSheet:
-  // the sheet's own page alone, and not where every part plays it, which is no mark); with no filter, neither. Drawn
-  // for each lens once, kept by its title (lensDrawn: a line drawn again has a title of its own).
+  // the sheet's own page alone, and not where every part plays it, which is no mark); its card, made already, its band
+  // (placeBand); with no filter, none of them. Drawn for each lens once, kept by its title (lensDrawn: a line drawn
+  // again has a title of its own).
   const lensDrawn = new WeakMap();
   const lensLine = (line, s) => {
     const title = line.querySelector(":scope > .line-title");
@@ -3174,12 +3237,18 @@
     if (was) was.remove();
     const parts = lens ? lensPartsOf(s) : [];
     const said = partsWords(parts, Number(s.partCount));
-    if (said) title.after(el("p", "line-parts", said));
+    if (said) {
+      const named = el("p", "line-parts", said);
+      named.dir = "auto";  // a right-to-left heading beside " · "
+      title.after(named);
+    }
     const places = parts.map((p) => p[0]);
     card.aimSheet(line, said && said !== "Every part" ? {
       address: (href) => sheetAddress(href, places, places[0], lensWords()),
       said: "Open the sheet at " + parts[0][1],
     } : null);
+    const shown = cardOf(line);  // its card, made already: its band as the lens is now
+    if (shown) placeBand(shown, s);
     return line;
   };
   const lines = new Map();  // song index -> its line, made the first time it shows
