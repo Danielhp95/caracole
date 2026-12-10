@@ -26,7 +26,7 @@
 // one of the three open at a time; each closes on a press outside it or Escape inside it, View on a choice too,
 // Settings by its × or More again (× and Escape give the focus to its tool; a press outside leaves it where the press
 // put it). The size and the theme are kept in the address's hash (keep: `size`, `theme`; the head's THEME_HEAD set
-// html[data-theme] before the body), the score drawn again at once, a new size keeping the bar in view (keepPlace).
+// html[data-theme] before the body), the score drawn again at once, keeping the bar in view (keepPlace).
 // From 1200 px (the viewer's wide break) the bar is one row and holds the slider and the track chips itself, the
 // chips scrolling sideways in their own box. Play scrolls nothing: playing, the page moves only to bring the bar
 // played back above the foot (follow).
@@ -73,7 +73,7 @@
   // choice is kept in the address's hash (keep), the page's one memory in its sandbox: `size` (none at 100) and
   // `theme` (none for Auto), every other member kept as it came, written in place with no history step; a value it
   // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=). The score is drawn
-  // again at once (drawAgain, once there is one: below), a new size keeping the bar in view where it was (keepPlace).
+  // again at once (drawAgain, once there is one: below), keeping the bar in view where it was (keepPlace).
   const SIZES = [75, 100, 125, 150, 175, 200];
   const address = () => {
     try {
@@ -111,7 +111,7 @@
     size = next;
     saySize();
     keep();
-    if (drawAgain) drawAgain(true);
+    if (drawAgain) drawAgain();
   };
   smaller.addEventListener("click", () => step(-1));
   bigger.addEventListener("click", () => step(1));
@@ -130,7 +130,7 @@
       else root.dataset.theme = name;
       sayTheme();
       keep();
-      if (drawAgain) drawAgain(false);  // the score's colours are the tokens' (colours)
+      if (drawAgain) drawAgain();  // the score's colours are the tokens' (colours)
     });
   }
   saySize();
@@ -421,39 +421,50 @@
   root.dataset.player = "loading";
   const play = $("play");
   const stop = $("stop");
+  // The drawings the page asked for (asked) and those over (over: postRenderFinished, never more than asked), which
+  // alphaTab makes in the order asked; one it can't make (an error) settles them all, and at no width it makes none
+  // and says nothing, so none is counted (ask).
+  let asked = 0;
+  let over = 0;
+  let kept = null;
+  const ask = () => {
+    if (api.container.width) asked += 1;
+    else kept = null;
+  };
   const redraw = () => {
     look(api.settings);
     api.updateSettings();
+    ask();
     api.render();
   };
   api.error.on(failed);
   say("Drawing the tab…");
-  // A new size keeps the bar in view where it was: before the drawing, the first bar whose box ends below the window's
-  // top and its top's place in the window (alphaTab's bounds, in the surface's pixels, as follow reads them); once the
-  // drawing is over (postRenderFinished), that bar back at that place, 12 px under the window's top at the least.
-  // Nothing kept while the page hasn't scrolled. Presses in a row keep the place the first one saw until the last
-  // drawing they asked for is over (owed).
-  let kept = null;
-  let owed = 0;
+  // A new size or theme keeps the bar in view where it was: before the drawing, the first bar whose box ends below the
+  // window's top and its top's place in the window (alphaTab's bounds, in the surface's pixels, as follow reads them);
+  // once the drawing it asked for is over (postRenderFinished), that bar back at that place, 12 px under the window's
+  // top at the least. Nothing kept while the page hasn't scrolled, nor while a drawing is underway (its bounds aren't
+  // known). Presses in a row keep the place the first one saw until the last drawing they asked for is over
+  // (kept.until), whatever drawings end before it (an earlier press's, the tracks', alphaTab's own on a resize); a
+  // drawing alphaTab can't make (an error, or none at all at no width) keeps nothing for later ones.
   const surfaceTop = () => {
     const surface = document.querySelector("#score .at-surface");
     return surface ? surface.getBoundingClientRect().top : null;
   };
-  const keepPlace = () => {
-    owed += 1;
-    if (kept || window.scrollY <= 0) return;
+  const placeNow = () => {
     const lookup = api.renderer.boundsLookup;
     const top = surfaceTop();
-    if (!lookup || !lookup.isFinished || top === null) return;
+    if (window.scrollY <= 0 || !lookup || !lookup.isFinished || top === null) return null;
     for (const system of lookup.staffSystems) {
       for (const bar of system.bars) {
         const b = bar.visualBounds;
-        if (top + b.y + b.h > 0) {
-          kept = { index: bar.index, offset: Math.max(12, top + b.y) };
-          return;
-        }
+        if (top + b.y + b.h > 0) return { index: bar.index, offset: Math.max(12, top + b.y) };
       }
     }
+    return null;
+  };
+  const keepPlace = () => {
+    if (!kept) kept = placeNow();
+    if (kept) kept.until = asked + 1;  // the drawing asked for next
   };
   const placeAgain = (place) => {
     const lookup = api.renderer.boundsLookup;
@@ -463,14 +474,19 @@
     window.scrollTo({ top: window.scrollY + top + found.visualBounds.y - place.offset, behavior: "auto" });
   };
   api.postRenderFinished.on(() => {
-    owed = Math.max(0, owed - 1);
+    over = Math.min(asked, over + 1);
+    if (!kept || over < kept.until) return;
     const place = kept;
-    if (!owed) kept = null;
+    kept = null;
     // The surface takes its new height in the frames after: the place is found again once it has.
-    if (place) requestAnimationFrame(() => requestAnimationFrame(() => placeAgain(place)));
+    requestAnimationFrame(() => requestAnimationFrame(() => placeAgain(place)));
   });
-  drawAgain = (sized) => {
-    if (sized) keepPlace();
+  api.error.on(() => {
+    over = asked;
+    kept = null;
+  });
+  drawAgain = () => {
+    keepPlace();
     say("Drawing the tab…");
     redraw();
   };
@@ -552,6 +568,7 @@
     say("Drawing the tab…");
     look(api.settings);
     api.updateSettings();
+    ask();
     api.renderTracks(shown.map((index) => score.tracks[index]));
   };
   const mute = (index, muted) => {
@@ -864,5 +881,6 @@
   wide.addEventListener("change", () => { titles(); reveal(); });  // the chips shown or hidden: a name cut short or not
 
   api.loadSoundFont(bytesOf(at.soundFont), false);
+  ask();
   api.renderScore(score, shown);
 })();

@@ -8,8 +8,8 @@ import json
 import os
 import re
 from dataclasses import replace
-from pathlib import Path
 from html import escape, unescape
+from pathlib import Path
 from urllib.parse import quote, urlencode
 
 import pytest

@@ -1740,6 +1740,8 @@ def test_more_opens_settings_and_it_closes_as_the_spec_says(served, tmp_path, si
 # One guitar's 24 bars at 96: a score taller than a phone's window.
 BARS_24 = ("\\title \"Long study\"\n\\tempo 96\n.\n\\track \"Lead guitar\"\n\\staff {score tabs}\n"
            "\\tuning e4 b3 g3 d3 a2 e2\n\\instrument 27\n" + " | ".join([":4 0.1 2.1 3.1 0.1"] * 24) + " |\n")
+# The same, ten times as long.
+BARS_240 = BARS_24.replace(" | ".join([":4 0.1 2.1 3.1 0.1"] * 24), " | ".join([":4 0.1 2.1 3.1 0.1"] * 240))
 BAR_BOX = "window.caracoleGuitar.renderer.boundsLookup.findMasterBarByIndex({i}).visualBounds"
 # Bar ``{i}``'s top in the window, by alphaTab's bounds (its index from 0).
 BAR_TOP = ("(() => {{ const b = window.caracoleGuitar.renderer.boundsLookup.findMasterBarByIndex({i});"
@@ -1797,6 +1799,35 @@ def test_a_size_redraws_the_score_and_keeps_the_bar_in_view(cfg, conn, tmp_path)
         page.click("#smaller")
         time.sleep(1)
         assert page.js(DRAWN) == before and page.js(SIZE_NOW) == "75%"
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_size_pressed_while_a_theme_is_drawn_keeps_the_bar_in_view_through_its_own_drawing(cfg, conn, tmp_path):
+    # Dark, then A+ as the theme's drawing begins (alphaTab's renderStarted), before it is over: that drawing, at the
+    # old size and over first, is no size's, and the bar is put back where it was once the size's own is over.
+    server, url = served_from_tex(cfg, conn, tmp_path, BARS_240)
+    page = opened(tmp_path, url, **PHONE)
+    try:
+        assert page.wait(RENDERED, 30)
+        page.js(f"scrollTo(0, scrollY + {BAR_TOP.format(i=11)} - 100)")
+        time.sleep(0.3)
+        first = page.js(FIRST_IN_VIEW)
+        assert first is not None and first <= 11
+        place = max(12, page.js(BAR_TOP.format(i=first)))
+        page.click("#gp-more > summary")
+        before = page.js(DRAWN)
+        page.js("(() => { let once = false; window.caracoleGuitar.renderStarted.on(() => {"
+                " if (!once) { once = true; document.getElementById('bigger').click(); } });"
+                " document.getElementById('theme-dark').click(); })()")
+        assert redrawn_after(page, before + 1)
+        assert page.js(SCALE) == pytest.approx(0.8 * 1.25)
+        assert page.js(SIZE_NOW) == "125%"
+        assert page.wait(f"Math.abs({BAR_TOP.format(i=first)} - {place}) <= 2", 10), page.js(BAR_TOP.format(i=first))
+        assert page.js(FIRST_IN_VIEW) == first
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
