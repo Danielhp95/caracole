@@ -1778,7 +1778,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - A text tab: :core's `TextTabFiles.of` is inbox.text_tab_files (`tab.txt`, `gametab-N.txt`, its `label`), which
   GuitarRoutes tries after GuitarFiles (512 KiB, `MAX_TEXT`; its gone words; without a bundle a 303 to the text);
   `GuitarPage.build(kind = "text")` and `textab()`, server/build.gradle.kts copying textab.js beside guitar.js. The
-  converter runs in the WebView alone: no Kotlin port, no vectors of its own.
+  converter runs in the WebView alone: no Kotlin port, no vectors of its own. The song's tempo for it
+  (guitar_routes.song_tempo): GuitarRoutes `songTempo`, the first `Sheets.parse(...).tempo` of `sheet.txt` then
+  `sheet (auto).txt`, read as the tab is (no link) and as strict UTF-8, as `GuitarPage.build(tempo = N)`'s
+  `data-tempo` on `#gp`.
 - Tests: server.guitar's GuitarPageTest (the vector, the APK's bundle as named, the mirror's 303); the app's
   AlphaTabAssetsTest (the build's resource is the port's bundle of the same files); androidTest's GuitarPageTest (the
   APK's bytes Python's, the licences, and the page in the WebView: drawn, the font's stylesheet allowed by its hash, the
