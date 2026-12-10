@@ -862,6 +862,10 @@ sudo systemctl restart caracole-web.service
 yt-dlp falls behind when YouTube changes:
 `sudo uv pip install --compile-bytecode --python /opt/caracole/yt-dlp/bin/python -U 'yt-dlp[default]'`.
 
+An upgrade can retire a key of `/etc/caracole/caracole.toml`, which then stops every command with
+status 2 until you delete it: [usage.md](usage.md#configure)'s "Before you upgrade" names each one
+(1.0.4's `[providers.musescore]` among them).
+
 To roll back, point `current` at the previous commit and restart caracole-web. A commit that
 changes `flake.lock`, `nix/pdf-fonts.py`, `nix/alphatab.nix` or `nix/autochords.nix` also changes
 the versions or files of sections 2, 4 or 12.
