@@ -67,10 +67,12 @@ object GuitarPage {
      * "Guitar Pro 1"), of the song [songId] ([title] by [artist]), its bytes [data]; [sheet], the library path of the
      * song's sheet viewer, when it has one; [libraryName], the library the server shows, in the tab's title and icon
      * alone. [kind] "text": a text tab's page (`data-kind="text"` on its bytes, More's "Text", its own `<noscript>`
-     * words).
+     * words). [tempo], the song's tempo its sheets state (GuitarRoutes.songTempo), as `data-tempo="N"` on the bytes,
+     * which guitar.js hands textab.js for a tab that states none; the page is the same without it.
      */
     fun build(title: String, artist: String, songId: Long, path: String, label: String, data: ByteArray, at: AlphaTab,
-              sheet: String? = null, libraryName: LibraryName? = null, kind: String = "gp"): String {
+              sheet: String? = null, libraryName: LibraryName? = null, kind: String = "gp",
+              tempo: Int? = null): String {
         val text = kind == "text"
         val href = "/" + PyUrl.quote(path)
         // The head's one action, the sheet viewer as an icon, where the song has one (More is in the bar).
@@ -111,7 +113,8 @@ object GuitarPage {
             "<noscript><p class=\"gp-status\">$noscript</p></noscript>\n" +
             FOOT_HEAD + fileLink + FOOT_TAIL +
             "</div>\n" +
-            "<script type=\"application/octet-stream\" id=\"gp\"${if (text) " data-kind=\"text\"" else ""}>" +
+            "<script type=\"application/octet-stream\" id=\"gp\"${if (text) " data-kind=\"text\"" else ""}" +
+            "${if (tempo != null) " data-tempo=\"$tempo\"" else ""}>" +
             "${Base64.getEncoder().encodeToString(data)}</script>\n" +
             "<script src=\"${esc(at.href)}\" integrity=\"${esc(at.integrity)}\" crossorigin=\"anonymous\"></script>\n" +
             "<script>${textab()}</script>\n<script>${script()}</script>\n</body>\n</html>\n"

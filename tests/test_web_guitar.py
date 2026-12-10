@@ -325,6 +325,58 @@ def test_a_text_tab_s_page_holds_its_bytes_and_says_what_it_is(app, conn, cfg, f
     assert 'title="gametab-3.txt">Game music tab 3</span>' in text(get(app, guitar_url(game)))
 
 
+def test_a_text_tab_s_page_carries_the_tempo_its_song_s_sheet_states(app, conn, cfg, tmp_path):
+    song = add_song(conn, "caracole tests", "Timed")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    folder = song_dir(cfg.library_dir, song)
+    gp_tag = '<script type="application/octet-stream" id="gp" data-kind="text"'
+
+    def tag():
+        response = get(app, guitar_url(path))
+        assert response.status == 200
+        html = text(response)
+        return html[html.index(gp_tag):].split(">", 1)[0] + ">"
+
+    assert tag() == gp_tag + ">"  # no sheet: no tempo
+    # The auto sheet's head says the heard tempo.
+    (folder / "sheet (auto).txt").write_text("{title: Timed}\n{comment: auto}\nTempo: 96 bpm\n[C]la\n", "utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    # The human sheet first, when it states one; one that states none, or one out of range, gives way to the auto one.
+    (folder / "sheet.txt").write_text("{title: Timed}\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").write_text("{title: Timed}\nTempo: 500\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").write_text("{title: Timed}\ntempo = 120\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="120">'
+    # A sheet that can't be read is none, never an error: not UTF-8, a link, a folder.
+    (folder / "sheet.txt").write_bytes(b"Tempo: 120\n\xff\n")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").unlink()
+    (tmp_path / "elsewhere.txt").write_text("Tempo: 140\n", encoding="utf-8")
+    (folder / "sheet.txt").symlink_to(tmp_path / "elsewhere.txt")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet (auto).txt").unlink()
+    (folder / "sheet (auto).txt").mkdir()
+    assert tag() == gp_tag + ">"
+
+
+def test_a_guitar_pro_file_s_page_carries_no_tempo_whatever_the_sheet_says(app, conn, cfg):
+    song, path = song_with_gp(conn, cfg)
+    (song_dir(cfg.library_dir, song) / "sheet.txt").write_text("Tempo: 120 bpm\n[C]la\n", encoding="utf-8")
+    assert '<script type="application/octet-stream" id="gp">' in text(get(app, guitar_url(path)))
+
+
+def test_build_page_marks_a_tempo_on_the_bytes_and_is_the_same_page_without_one(fake_alphatab):
+    at = alphatab.load(fake_alphatab)
+    kw = dict(title="T", artist="A", song_id=1, path="A/T/tab.txt", label="Guitar tab", data=TAB, at=at, kind="text")
+    plain = guitar_page.build_page(**kw)
+    assert guitar_page.build_page(**kw, tempo=None) == plain
+    timed = guitar_page.build_page(**kw, tempo=132)
+    assert timed == plain.replace('id="gp" data-kind="text">', 'id="gp" data-kind="text" data-tempo="132">')
+    gp = guitar_page.build_page(**{**kw, "kind": "gp"}, tempo=80)
+    assert '<script type="application/octet-stream" id="gp" data-tempo="80">' in gp
+
+
 def test_a_guitar_pro_page_carries_the_same_scripts_and_keeps_its_words(app, conn, cfg):
     _, path = song_with_gp(conn, cfg)
     html = text(get(app, guitar_url(path)))

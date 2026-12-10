@@ -21,6 +21,12 @@ How the tests are laid out, browser tests, and the programs and models they need
   src/caracole/viewer/colour_shares.json` is the colours' dry run (`colour_shares`: of the songs with a record, how
   many each colour is found in, on the primary sheet as render reads it, `song_colours`), keeping the file's
   `struck`; the report also scores the colours against the owner's `colours`/`not_colours` (`score_colours`).
+- helpers/textab_measure.py is a developer tool and test_web_textab_measure.py's helper: `python -m
+  tests.helpers.textab_measure [--src DIR_OR_FILE ...] [--out FILE]` (in `nix develop`, Chromium) writes the guitar
+  tracks of Guitar Pro files or alphaTex as ASCII tab in four spacings, converts each with textab.js and scores the
+  rhythm read against the score (notes and bars of the right length, onset error); none given, the made-up
+  `measure-*.alphatex` of fixtures/textab, whose floors test_web_textab_measure.py holds. Run it on the owner's
+  `guitar-N.*` files by hand, and never commit what it says of them.
 - test_conformance_search_fetch.py holds every origin of a search's rows to its Fetch (the corpus area
   `search-fetch`): a new table /api/search reads fails it until a record starts a lookup from its row
   (helpers/search_rows.py, rows.js's pick in Python, pinned by test_web_page_search_fetch.py).

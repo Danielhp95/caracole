@@ -2463,7 +2463,8 @@ The line beside the artist, with no box round it, says what you are reading: "Ch
 the sheet, the kept versions and the one you are reading. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
-same page as a Guitar Pro file, which plays it.
+same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
+tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
 With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
 kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
@@ -3658,10 +3659,12 @@ the file as a download.
 A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's `gametab-N.txt`,
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
 lines into notes in the browser and alphaTab plays them on one guitar track, with the same bar at
-the foot. Each note is an even eighth unless the tab gives a rhythm line (the letters
-W H Q E S T over the staff, as gametabs.net writes them); an ⓘ after the file's name says "Even
-eighths: this tab gives no rhythm." when none does, and "Even eighths where this tab gives no
-rhythm." when some parts do (hover or tap it). Each bar lasts as long as its notes. Under the score,
+the foot. A tab that gives a rhythm line (the letters W H Q E S T over the staff, as gametabs.net
+writes them) plays as it says. Elsewhere the rhythm is guessed from the spacing: the gaps between
+notes, scaled to fill a bar of the tab's time signature (the one its header states, "Time
+signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths. An ⓘ after
+the file's name says which ("Rhythm guessed from the spacing: this tab gives no rhythm.", or
+"… where this tab gives no rhythm." when some parts give one; hover or tap it). Under the score,
 **The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
 are counted under the header ("2 parts of the tab are left out: they are below, as written."), the text

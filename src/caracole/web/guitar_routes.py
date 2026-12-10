@@ -15,7 +15,9 @@ following a link) is Refused (404). A file past 8 MiB (``MAX_FILE``) is too larg
 ``/guitar`` shows a text guitar tab caracole recorded too (``inbox.text_tab_files``: Ultimate Guitar's ``tab.txt`` of
 a version of kind ``tabs``, gametabs.net's ``gametab-N.txt`` of kind ``gametab``), labelled "Guitar tab" or "Game
 music tab N", which the page converts in the browser (textab.js): the same checks, a cap of 512 KiB (``MAX_TEXT``),
-and its own words when it is gone ("That tab is gone from the library. Tonight's run fetches it again."). Any path that is
+and its own words when it is gone ("That tab is gone from the library. Tonight's run fetches it again."), and the
+song's tempo when a sheet of it states one (``song_tempo``: ``sheet.txt``, then ``sheet (auto).txt``, whose head says
+the tempo heard), which textab.js plays a tab that states none at; a Guitar Pro file carries its own. Any path that is
 neither is "Not a tab file". The page is made for each request, and nothing is written into the library. It is served
 in a sandbox with its own policy (``guitar_page.policy``), which the route sets as its header.
 
@@ -37,6 +39,7 @@ from caracole.web.app import FRAMES, Response, Route, WebApp, address, html_resp
 from caracole.web.pages import Refused
 
 if TYPE_CHECKING:
+    from caracole.songs import Song
     from caracole.web.alphatab import AlphaTab
 
 ASSETS = "/assets/alphatab/"
@@ -118,10 +121,34 @@ def guitar(app: WebApp, target: str) -> Response:
     label = tabs[0].label if tabs else f"Guitar Pro {kept[0].number}"
     html = guitar_page.build_page(title=song.title, artist=", ".join(song.artists or [song.artist]), song_id=song.id,
                                   path=path, label=label, data=data, at=at, sheet=viewer,
-                                  library_name=app.library_name, kind="text" if tabs else "gp")
+                                  library_name=app.library_name, kind="text" if tabs else "gp",
+                                  tempo=song_tempo(app, song) if tabs else None)
     # A sandbox, an origin of its own; downloads, for its Download link (the file is sent as an attachment).
     csp = f"sandbox allow-scripts allow-downloads; {guitar_page.policy(at)}; {FRAMES}"
     return html_response(200, html, csp=csp)
+
+
+def song_tempo(app: WebApp, song: Song) -> int | None:
+    """The song's tempo, for its text tab's page: the first a sheet of it states (``viewer.sheet.parse_sheet``'s
+    ``tempo``), ``sheet.txt`` then ``sheet (auto).txt`` (``songs.SHEET_FILE_NAMES``; an auto sheet's head says the
+    tempo heard, "Tempo: N bpm"), each read as ``files.read_library_file`` reads a file (no link followed) and as
+    UTF-8; a sheet that is not there or can't be read states none. None when none does."""
+    from caracole.library import song_dir
+    from caracole.songs import SHEET_FILE_NAMES
+    from caracole.viewer.sheet import parse_sheet
+    from caracole.web.files import NotServed, read_library_file
+
+    folder = song_dir(app.cfg.library_dir, song).relative_to(app.cfg.library_dir).as_posix()
+    for name in SHEET_FILE_NAMES:
+        try:
+            data, _kind, _download = read_library_file(app.cfg.library_dir, f"{folder}/{name}",
+                                                       hidden=(app.cfg.state_dir, app.cfg.cache_dir))
+            text = data.decode("utf-8")
+        except (NotServed, OSError, UnicodeDecodeError):
+            continue
+        if (tempo := parse_sheet(text).tempo) is not None:
+            return tempo
+    return None
 
 
 def _viewer_path(href: str | None) -> str | None:

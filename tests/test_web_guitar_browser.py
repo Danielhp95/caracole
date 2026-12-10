@@ -14,7 +14,7 @@ import json
 import threading
 import time
 from dataclasses import replace
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 import pytest
 from helpers import cards
@@ -1116,7 +1116,7 @@ def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneat
     try:
         assert page.wait(RENDERED, 30), page.js("document.getElementById('gp-status').textContent")
         assert json.loads(page.js("document.documentElement.dataset.textab")) == {
-            "beats": 26, "blocks": 2, "timed": 2, "skipped": 0}
+            "beats": 26, "blocks": 2, "timed": 2, "spaced": 0, "skipped": 0}
         assert page.js("window.caracoleGuitar.score.tracks.map((t) => t.name)") == ["Guitar"]
         assert page.js("window.caracoleGuitar.score.title") == "Synthetic Study"
         assert page.js("window.caracoleGuitar.score.masterBars.length") == 3
@@ -1149,14 +1149,14 @@ def test_a_text_tab_is_converted_drawn_and_played_with_the_tab_as_written_beneat
         server.server_close()
 
 
-def test_a_tab_with_no_rhythm_line_says_even_eighths(cfg, conn, tmp_path):
+def test_a_tab_with_no_rhythm_line_says_its_rhythm_is_guessed_from_the_spacing(cfg, conn, tmp_path):
     server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
         # An ⓘ at the end of the file's line, its words in the accessibility tree.
         assert page.js("document.querySelector('#gp-note .gp-tip-text').textContent") == \
-            "Even eighths: this tab gives no rhythm."
+            "Rhythm guessed from the spacing: this tab gives no rhythm."
         assert page.js("document.getElementById('gp-note').closest('.gp-sub') !== null") is True
         assert page.js("document.querySelector('.gp-sub .file').textContent") == "Guitar tab"
         assert page.js("window.caracoleViolations") == []
@@ -1265,13 +1265,29 @@ def test_what_the_page_leaves_out_is_said_and_the_tab_as_written_opens(cfg, conn
         server.server_close()
 
 
-def test_a_tab_timed_in_part_says_even_eighths_where_it_gives_no_rhythm(cfg, conn, tmp_path):
+def test_a_tab_that_states_no_tempo_plays_at_the_one_its_songs_sheet_states(cfg, conn, tmp_path):
+    # guitar_routes.song_tempo puts it on #gp (data-tempo); guitar.js hands it to textab.js, which writes \tempo.
+    server, _, url = serving_text(cfg, conn, fixture("ug-bars.txt").encode())
+    path = parse_qs(urlsplit(url).query)["file"][0]
+    (cfg.library_dir / path).parent.joinpath("sheet (auto).txt").write_text("Tempo: 132 bpm\n[G]la\n", encoding="utf-8")
+    page = opened(tmp_path, url)
+    try:
+        assert page.wait(RENDERED, 30)
+        assert page.js("document.getElementById('gp').dataset.tempo") == "132"
+        assert page.js("window.caracoleGuitar.score.tempo") == 132
+    finally:
+        page.close()
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_tab_timed_in_part_says_where_its_rhythm_is_guessed(cfg, conn, tmp_path):
     server, _, url = serving_text(cfg, conn, (fixture("gt-ten.txt") + "\n" + fixture("ug-bars.txt")).encode())
     page = opened(tmp_path, url)
     try:
         assert page.wait(RENDERED, 30)
         assert page.js("document.querySelector('#gp-note .gp-tip-text').textContent") == \
-            "Even eighths where this tab gives no rhythm."
+            "Rhythm guessed from the spacing where this tab gives no rhythm."
         assert page.js("document.getElementById('gp-left')") is None and page.js(f"{WRITTEN}.open") is False
     finally:
         page.close()
@@ -1464,7 +1480,7 @@ def test_the_tab_s_note_is_an_info_button(cfg, conn, tmp_path):
         assert page.wait(RENDERED, 30)
         button = "document.querySelector('#gp-note .gp-tip-btn')"
         words = "document.querySelector('#gp-note .gp-tip-text')"
-        said = "Even eighths: this tab gives no rhythm."
+        said = "Rhythm guessed from the spacing: this tab gives no rhythm."
         assert page.js(f"{button}.getAttribute('aria-label')") == "About this tab"
         # Its tooltip is its own popover (a title would show the words twice); the words describe the button.
         assert page.js(f"{button}.title") == ""
