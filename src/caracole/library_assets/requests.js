@@ -125,7 +125,8 @@
   const drawCounts = () => {
     if (!lib || !lib.statusLinks) return;
     const links = lib.statusLinks();
-    counts.replaceChildren(...links);
+    const words = links.map((n) => n.textContent).join("");
+    if (words !== counts.textContent) counts.replaceChildren(...links);  // unchanged: a focused link keeps it
     counts.hidden = !links.length;
   };
   counts.hidden = true;

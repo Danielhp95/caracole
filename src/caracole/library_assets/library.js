@@ -3351,23 +3351,33 @@
   // A song removed since the page loaded counts nowhere, and its line leaves the list (leaveSoon).
   const counted = (s) => s.status !== "removed";
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 719px)") : null;  // a phone: the placeholder is short
-  // The library's songs as the foot line counts them: those the page has and those that arrived since, less the removed.
+  // The library's songs as the foot line's "N songs" counts them: those the page has and those that arrived since
+  // (drawn under the bar, never in the list), less the removed.
   const everySong = () => songs.concat(Array.from(arrived.values())).filter(counted);
+  // The songs the list can show under a Status, which a count's link names: the page's own, less the removed.
+  const listSongs = () => songs.filter(counted);
   // A count's link at the list's foot or in the Journal (requests.js): the Library tab shown, then the Filter's Status
   // set as the panel sets it (chooseShow), the list's top brought into view and the focus on its first line, as a lens
   // does (setLens). Where showing the library took the step out of it back (tabs.js's show answers true), the Status
   // waits for that Back to land, after this script's own popstate handler restores the library's entry. A press
-  // while one waits replaces its Status: the last press wins (``pendingShow``, one listener).
+  // while one waits replaces its Status: the last press wins (``pendingShow``, one listener). There the scroll and
+  // the focus wait a frame more, past the scroll a browser may restore after popstate. A count leaves the sites'
+  // search (``chooseShow``'s ``leaveSites``): its lines, never the sites' results.
   let pendingShow = "";
-  const applyShow = (show) => {
-    chooseShow(show);
+  const toTop = () => {
     window.scrollTo(0, 0);
     focusList();
+  };
+  const applyShow = (show) => {
+    chooseShow(show, true);
+    toTop();
   };
   const landed = () => {
     const show = pendingShow;
     pendingShow = "";
-    if (show) applyShow(show);
+    if (!show) return;
+    chooseShow(show, true);
+    requestAnimationFrame(toTop);
   };
   const showStatus = (show) => {
     if (pendingShow) {
@@ -3385,13 +3395,17 @@
   };
   const STATUS_LINKS = {
     wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
-    review: { words: (n) => n + (n === 1 ? " needs review" : " need review"), title: "Show the songs that need review" },
+    review: {
+      words: (n) => n + (n === 1 ? " needs review" : " need review"),
+      title: "Show the songs that need review",
+    },
   };
   // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
   // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status): a click with
   // Ctrl, Meta, Shift or Alt held, or of another button, is left to the browser, as tabs.js leaves one. ``every``:
-  // the songs counted, when the caller has them (summarize), else everySong().
-  const statusLinks = (every = everySong()) => {
+  // the songs counted, when the caller has them (summarize), else listSongs(): the list's, so that a count pressed
+  // shows that many lines.
+  const statusLinks = (every = listSongs()) => {
     const nodes = [];
     for (const show of ["wanted", "review"]) {
       const n = every.filter((s) => SHOWS[show](s)).length;
@@ -3413,19 +3427,22 @@
   // The list's foot line (body.html #lib-foot), right above "Updated by caracole …": "145 songs · 14 wanted · 11 need
   // review · 3 ignored", its wanted and review counts links (statusLinks), a count of zero left out, no line for a
   // library with no song. Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or
-  // Matches narrows them. "N songs" counts the ignored, as the box's placeholder does.
+  // Matches narrows them. "N songs" counts the ignored, as the box's placeholder does, and the songs just asked for;
+  // the links, the list's songs alone (statusLinks). Drawn again only when its words change, so a link the focus
+  // rests on keeps it.
   const summarize = () => {
     const every = everySong();
     const ignored = every.filter((s) => s.status === "ignored").length;
     const foot = byId("lib-foot");
-    foot.textContent = "";
-    foot.hidden = !every.length;
+    const line = document.createDocumentFragment();
     if (every.length) {
-      foot.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
-      const links = statusLinks(every);
-      if (links.length) foot.append(" · ", ...links);
-      if (ignored) foot.append(" · " + ignored + " ignored");
+      line.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
+      const links = statusLinks();
+      if (links.length) line.append(" · ", ...links);
+      if (ignored) line.append(" · " + ignored + " ignored");
     }
+    if (foot.textContent !== line.textContent || !foot.childNodes.length) foot.replaceChildren(line);
+    foot.hidden = !every.length;
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
@@ -4275,16 +4292,18 @@
   }, { passive: true });
   leave.addEventListener("click", backFromSearch);
   // The Filter's Status chosen: by its buttons in the panel, and by a count's link at the list's foot (showStatus).
-  const chooseShow = (show) => {
+  // ``leaveSites``: a count's link (showStatus), which shows its lines, never the sites' results.
+  const chooseShow = (show, leaveSites) => {
     state.show = show;
-    if (state.show === "device" && state.all) {  // the sites' songs aren't on this device: your songs again
+    // The sites' songs aren't on this device, and a count names your songs: your songs again.
+    if ((leaveSites || state.show === "device") && state.all) {
       leaveAll(false);
       return;
     }
     render();
     save();
   };
-  for (const b of statusButtons) b.addEventListener("click", () => chooseShow(b.dataset.show));
+  for (const b of statusButtons) b.addEventListener("click", () => chooseShow(b.dataset.show, false));
   for (const c of instChips) {
     c.addEventListener("click", () => {
       const chosen = instsChosen();

@@ -199,7 +199,8 @@ def test_the_journals_first_line_is_the_foots_two_links(serve, cfg, conn, tmp_pa
                          "&& location.hash === '#show=review'")
         assert page.js("document.querySelector('#filter-panel [data-show=review]').getAttribute('aria-checked')") == "true"
         assert page.js(TITLES) == ["Creep"] and page.js("document.getElementById('requests').hidden") is True
-        assert page.js("document.getElementById('list').contains(document.activeElement)")
+        # the focus a frame after Back lands, past the scroll a browser may restore
+        assert page.wait("document.getElementById('list').contains(document.activeElement)")
 
 
 def test_two_quick_presses_in_the_journal_the_last_one_wins(serve, cfg, conn, tmp_path, journal):  # noqa: F811
@@ -281,3 +282,93 @@ def test_the_journals_line_is_drawn_again_while_it_shows_and_goes_with_the_last_
             page.click("#tab-library")
         assert page.js("window.caracoleFirst") is True
         assert page.wait(f"{FOOT}.textContent === '1 song'")
+
+
+def test_a_press_in_the_journal_brings_the_lists_top_into_view_after_the_library_was_scrolled(
+        serve, cfg, conn, tmp_path):  # noqa: F811
+    # The library scrolled to its foot, then the Journal, then a count: Back restores the library's entry, its scroll
+    # among it, and the list's top must still come into view, its first line focused and seen.
+    for n in range(60):
+        add_song(conn, "Artist", f"Song {n:02}")
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url)
+        page.js("window.scrollTo(0, document.scrollingElement.scrollHeight)")
+        assert page.wait("window.scrollY > 1000")
+        page.click("#tab-requests")
+        assert page.wait("history.state && history.state.tab")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        page.click("#requests .reqs-counts a[data-status=wanted]")
+        assert page.wait("window.caracoleTabs.current() === 'library' && location.hash === '#show=wanted'")
+        page.js("new Promise((done) => setTimeout(done, 600))")  # what the browser restores, restored
+        assert page.js("window.scrollY") == 0
+        assert page.js("document.getElementById('list').contains(document.activeElement)")
+        assert page.js("(() => { const r = document.activeElement.getBoundingClientRect();"
+                       " return r.top >= 0 && r.bottom <= window.innerHeight; })()")
+
+
+def test_a_wanted_count_names_only_the_lines_its_status_shows(serve, cfg, conn, tmp_path):  # noqa: F811
+    # A song just asked for is drawn under the bar while its lookup runs, never in the list: it counts among the
+    # songs, not among the wanted a press shows.
+    add_song(conn, "Oasis", "Wonderwall")
+    runner = FakeCaracole(cfg, fail={"Radiohead - Creep": "UG answered 503 for Radiohead's page. It waits."})
+    url = serve(runner, "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url)
+        page.js("""(() => {
+          const form = document.querySelector("form.request-form");
+          form.elements.namedItem("artist").value = "Radiohead";
+          form.elements.namedItem("title").value = "Creep";
+          form.querySelector('button[type="submit"]').click();
+        })()""")
+        assert page.wait(f"{FOOT}.textContent.startsWith('2 songs')", timeout=20), page.js(f"{FOOT}.textContent")
+        assert page.js(f"{FOOT}.textContent") == "2 songs · 1 wanted"
+        page.click("#lib-foot a[data-status=wanted]")
+        assert page.js(TITLES) == ["Wonderwall"]
+
+
+# A count's link a keyboard rests on stays focused when a request ends and its numbers are as they were.
+FETCH_AND_REST = """(() => {
+  document.querySelector('#list article.line form.fetch button').click();
+  document.querySelector('LINK').focus();
+})()"""
+
+
+def test_a_count_resting_under_the_focus_keeps_it_when_its_numbers_are_unchanged(serve, cfg, conn, tmp_path):  # noqa: F811
+    add_song(conn, "Radiohead", "Creep")
+    add_song(conn, "Oasis", "Wonderwall")  # the first line: its Fetch now fails, and it stays wanted
+    runner = FakeCaracole(cfg, fail={"Oasis - Wonderwall": "UG answered 503 for Oasis's page. It waits."})
+    url = serve(runner, "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url)
+        page.js("document.addEventListener('caracole:counts', () => { window.drawn = (window.drawn || 0) + 1; })")
+        link = "#lib-foot a[data-status=wanted]"
+        page.js(FETCH_AND_REST.replace("LINK", link))
+        assert page.wait("window.drawn >= 1", timeout=20)  # the request over: the counts drawn again
+        assert page.js(f"{FOOT}.textContent") == "2 songs · 2 wanted", runner.calls
+        assert page.js(f"document.activeElement === document.querySelector('{link}')")
+        page.click("#tab-requests")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        page.js("window.drawn = 0")
+        link = "#requests .reqs-counts a[data-status=wanted]"
+        page.js(FETCH_AND_REST.replace("LINK", link))
+        assert page.wait("window.drawn >= 1", timeout=20)
+        assert page.js(f"{JOURNAL_LINE}.textContent") == "2 wanted"
+        assert page.js(f"document.activeElement === document.querySelector('{link}')")
+
+
+def test_a_press_in_the_journal_leaves_the_sites_search_for_the_lines(serve, cfg, conn, tmp_path, journal):  # noqa: F811
+    # The library left with the sites' results in the list's place: a count shows its lines, not those results.
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url + "#q=hysteria&all=1")
+        assert page.wait("document.body.classList.contains('searching-all')")
+        page.click("#tab-requests")
+        assert page.wait("history.state && history.state.tab")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        page.click("#requests .reqs-counts a[data-status=wanted]")
+        assert page.wait("window.caracoleTabs.current() === 'library' && !(history.state && history.state.tab)")
+        assert page.wait("!document.body.classList.contains('searching-all')")
+        assert page.js("location.hash") == "#q=hysteria&show=wanted"
+        assert page.js(TITLES) == ["Hysteria"]
+        assert page.wait("document.getElementById('list').contains(document.activeElement)")
