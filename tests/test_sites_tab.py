@@ -22,11 +22,11 @@ from conftest import add_song
 from test_library_page_songbooks import sha
 
 NOW = datetime(2026, 10, 29, 3, 41, tzinfo=UTC)
-ORDER = ["ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "musescore", "harptabs", "gametabs", "ireal",
+ORDER = ["ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal",
          "youtube"]
 # The table's groups, by what each site gives (the owner's pick of 2026-12-01), each site under one heading.
 GROUPED = [["Chord sheets", ["ug", "lacuerda", "ireal"]], ["Tabs", ["gtptabs", "harptabs", "gametabs"]],
-           ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Scores", ["musescore"]], ["Audio", ["youtube"]]]
+           ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Audio", ["youtube"]]]
 
 
 def figures(conn, cfg):
@@ -84,7 +84,7 @@ def test_the_written_file_draws_the_ledger(conn, cfg):
     assert sorted(out["sites"]) == sorted(ORDER)  # every site the data lists, once
     assert "2 songs" in out["ug"] and "1 sheet" in out["ug"] and "58 / 60" in out["ug"] and "OK" in out["ug"]
     assert out["icon"] is True
-    assert "11 sites" in out["head"] and "58 requests" in out["head"]
+    assert "10 sites" in out["head"] and "58 requests" in out["head"]
 
 
 def test_every_site_caracole_reads_is_in_one_of_the_tables_groups():

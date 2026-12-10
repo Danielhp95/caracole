@@ -1013,8 +1013,8 @@ def test_provider_health_shows_cooldown(conn, cfg):
 
 def test_provider_health_says_a_site_that_keeps_blocking_can_be_turned_off(conn, cfg):
     for days in (40, 20, 0):
-        record_block(conn, "musescore", NOW - timedelta(days=days), "challenge page")
-    [row] = [line for line in todo(conn, cfg).splitlines() if line.startswith("| musescore |")]
+        record_block(conn, "gametabs", NOW - timedelta(days=days), "challenge page")
+    [row] = [line for line in todo(conn, cfg).splitlines() if line.startswith("| gametabs |")]
     assert "cooling down until" in row and "3 times in a row" in row
     assert "enabled = false" in row
 
@@ -1192,96 +1192,6 @@ def test_a_file_moved_is_listed_as_it_was_and_the_page_writes_nothing(conn, cfg,
     assert section_of(todo(conn, cfg), WORDS_UNHEARD) == before
     assert kv_get_json(conn, f"{WHISPER_CANT_READ}{s.id}")["audio"] != get_song(conn, s.id).audio_path
     assert conn.execute("SELECT key, value FROM kv ORDER BY key").fetchall() == kv
-
-
-# --- MuseScore: links and the inbox -------------------------------------------------------------
-
-MS = "https://musescore.com"
-SCORES = "Scores on MuseScore"
-CHALLENGED = "musescore: 403: https://musescore.com/sitemaps/song-index.xml: challenge page"
-
-
-def musescore_index(conn, *paths):
-    from caracole.musescore import parse_song_url
-
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, '18')",
-                     [parse_song_url(f"{MS}/{p}") for p in paths])
-
-
-def test_scores_on_musescore_lists_each_songs_pages_as_possible_matches(conn, cfg):
-    musescore_index(conn, "song/wonderwall-680101", "song/creep-680102", "song/creep-680877")
-    add_song(conn, "Oasis", "Wonderwall")
-    add_song(conn, "Radiohead", "Creep - Remastered")
-    add_song(conn, "Soda Stereo", "Persiana Americana")  # no page with its title
-    section = section_of(todo(conn, cfg), SCORES)
-    assert section.startswith(" (3)\n")
-    assert "MuseScore's song sitemaps give titles only" in section
-    assert (f"- **Oasis - Wonderwall** (possible match): [wonderwall-680101]({MS}/song/wonderwall-680101) · "
-            "save as `Oasis - Wonderwall.mscz`") in section
-    assert (f"- **Radiohead - Creep** (possible matches): [creep-680102]({MS}/song/creep-680102) · "
-            f"[creep-680877]({MS}/song/creep-680877) · save as `Radiohead - Creep.mscz`") in section
-    assert "Persiana" not in section
-
-
-def test_scores_on_musescore_come_right_after_the_new_files_from_gtptabs(conn, cfg):
-    musescore_index(conn, "song/de_musica_ligera-680203")
-    s = add_song(conn)
-    gtptabs_file(conn, cfg, s, 31, "guitar-1.gp4", page="tabs/19/soda-stereo/de-musica-ligera.html")
-    after = todo(conn, cfg).split("## New Guitar Pro files from gtptabs.com", 1)[1]
-    assert after.split("\n## ", 1)[1].startswith(SCORES)
-
-
-def test_a_song_with_a_score_filed_or_ignored_leaves_the_list(conn, cfg):
-    musescore_index(conn, "song/wonderwall-680101", "song/creep-680102")
-    filed = add_song(conn, "Oasis", "Wonderwall")
-    vid = upsert_version(conn, provider="inbox", tab_id="score", song_id=filed.id, slot="guitar", kind="score",
-                         rating=0, votes=0, version=1, label=None, url="", raw={}, now="x")
-    keep_file(conn, cfg.library_dir, song=filed, version_id=vid, name="score-1.mscz", data=b"PK", rank=1)
-    ignored = add_song(conn, "Radiohead", "Creep")
-    assert SCORES not in todo(conn, cfg, Overrides(ignore=frozenset({ignored.key})))
-
-
-def test_musescore_blocking_caracole_is_said_plainly_even_with_nothing_to_list(conn, cfg):
-    add_song(conn, "Oasis", "Wonderwall")
-    record_block(conn, "musescore", datetime(2026, 10, 18, 3, 35, tzinfo=UTC), CHALLENGED)
-    section = section_of(todo(conn, cfg), SCORES)
-    assert "**MuseScore is blocking caracole.**" in section
-    assert "challenge page" in section and "2026-10-19 05:35 UTC" in section  # 24 h + 2 h after the block
-    assert "caracole has read none of MuseScore's song sitemaps" in section
-    assert "drop it into `_inbox/` named as the song is in caracole, such as `Oasis - Wonderwall.mscz`" in section
-
-
-def test_musescore_blocking_caracole_keeps_the_pages_read_before(conn, cfg):
-    musescore_index(conn, "song/wonderwall-680101")
-    add_song(conn, "Oasis", "Wonderwall")
-    record_block(conn, "musescore", datetime(2026, 10, 18, 3, 35, tzinfo=UTC), CHALLENGED)
-    section = section_of(todo(conn, cfg), SCORES)
-    assert "**MuseScore is blocking caracole.**" in section and "from the sitemaps read before" in section
-    assert f"[wonderwall-680101]({MS}/song/wonderwall-680101)" in section
-
-
-def test_a_run_musescore_answered_ends_the_blocking_notice(conn, cfg):
-    from caracole.health import record_ok
-
-    musescore_index(conn, "song/wonderwall-680101")
-    add_song(conn, "Oasis", "Wonderwall")
-    record_block(conn, "musescore", datetime(2026, 10, 15, 3, 35, tzinfo=UTC), CHALLENGED)
-    record_ok(conn, "musescore", datetime(2026, 10, 17, 3, 35, tzinfo=UTC))
-    assert "MuseScore is blocking caracole" not in todo(conn, cfg)
-
-
-def test_musescore_turned_off_lists_nothing_and_says_so_in_provider_health(conn, cfg):
-    import dataclasses
-
-    from caracole.config import ProviderPolicy
-
-    musescore_index(conn, "song/wonderwall-680101")
-    add_song(conn, "Oasis", "Wonderwall")
-    assert "| musescore | OK | never |  |  |" in todo(conn, cfg)
-    off = dataclasses.replace(cfg, providers={**cfg.providers, "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    text = todo(conn, off)
-    assert SCORES not in text
-    assert "| musescore | off ([providers.musescore] enabled = false) | never |  |  |" in text
 
 
 # --- the YouTube route ----------------------------------------------------------------------------

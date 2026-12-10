@@ -1180,8 +1180,8 @@ def test_registering_the_commands_imports_neither_pass(tmp_path):
     # Every command module is imported on every start; the passes wait for their command.
     src = Path(__file__).resolve().parents[1] / "src"
     passes = ("caracole.lyrics", "caracole.lacuerda", "caracole.lacuerda_fetch", "caracole.lacuerda_index",
-              "caracole.lacuerda_search", "caracole.gtptabs", "caracole.gtptabs_fetch", "caracole.musescore",
-              "caracole.musescore_fetch", "caracole.megalobiz", "caracole.megalobiz_fetch", "caracole.azlyrics",
+              "caracole.lacuerda_search", "caracole.gtptabs", "caracole.gtptabs_fetch",
+              "caracole.megalobiz", "caracole.megalobiz_fetch", "caracole.azlyrics",
               "caracole.azlyrics_fetch", "caracole.lyrics_search", "caracole.lyrics_pick", "caracole.song_names",
               "httpx", "rapidfuzz")
     code = (

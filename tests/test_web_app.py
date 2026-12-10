@@ -1737,23 +1737,19 @@ def test_api_artist_lists_an_artists_songs_and_yours(app, conn):
     assert get(app, "/api/artist").status == 400 and get(app, "/api/artist?key=oasis&offset=x").status == 400
 
 
-def site_pages(conn, gtptabs=(), musescore=()):
-    """gtptabs.com's and MuseScore's song pages, as their sitemaps list them."""
+def site_pages(conn, gtptabs=()):
+    """gtptabs.com's song pages, as its sitemaps list them."""
     from caracole.gtptabs import parse_page_url
-    from caracole.musescore import parse_song_url
 
     conn.executemany("INSERT INTO gtptabs_index (path, artist_path, artist_key, title_key, base_key, sitemap) "
                      "VALUES (?, ?, ?, ?, ?, '1')", [tuple(parse_page_url(u)) for u in gtptabs])
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, '1')",
-                     [tuple(parse_song_url(u)) for u in musescore])
 
 
-def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
+def test_the_search_lists_gtptabs_pages_capped(app, conn):
     creep_index(conn)
     mine = add_song(conn, "Radiohead", "Creep")
     site_pages(conn, gtptabs=[f"https://gtptabs.com/tabs/{n}/band-{n}/creep.html" for n in range(1, 8)]
-               + ["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=[f"https://musescore.com/song/creep-{n}" for n in range(1, 8)])
+               + ["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     assert len(as_json(get(app, "/api/search?q=creep"))["gtptabs"]) == 5
     data = as_json(get(app, "/api/search?q=radiohead%20creep"))
     gtp = data["gtptabs"]
@@ -1761,9 +1757,7 @@ def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
     assert gtp[0]["url"] == "https://gtptabs.com/tabs/18/radiohead/creep.html" and gtp[0]["uploads"] == 1
     assert gtp[0]["song"] == mine.id and gtp[0]["library"]["id"] == mine.id  # yours: Get it looks it up as yours
     assert all(h["song"] is None and h["library"] is None for h in gtp[1:])
-    ms = data["musescore"]
-    assert len(ms) == 5 and {h["title"] for h in ms} == {"Creep"}
-    assert ms[0]["url"] == "https://musescore.com/song/creep-1" and "artist" not in ms[0]  # a title alone
+    assert "musescore" not in data
     assert data["skipped"] == [{"source": "lacuerda", "name": "LaCuerda",
                                 "why": "its catalogue is empty: tonight's run reads its listings of every artist"},
                                {"source": "harptabs", "name": "harptabs.com",
@@ -2028,45 +2022,33 @@ def test_the_search_says_which_sites_it_left_out_and_why(app, cfg, conn):
     import dataclasses
 
     from caracole.config import ProviderPolicy
-    from caracole.health import record_block
 
     creep_index(conn)
     skipped = {s["source"]: s["why"] for s in as_json(get(app, "/api/search?q=creep"))["skipped"]}
-    assert "catalogue is empty" in skipped["gtptabs"] and "catalogue is empty" in skipped["musescore"]
-    record_block(conn, "musescore", datetime(2026, 10, 19, tzinfo=UTC), "HTTP 403: a challenge")
-    assert "turned us back" in {s["source"]: s["why"] for s in as_json(
-        get(app, "/api/search?q=creeps"))["skipped"]}["musescore"]
-    off = dataclasses.replace(cfg, providers={**cfg.providers,
-                                              "gtptabs": ProviderPolicy(20, (2.5, 5.0), False),
-                                              "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=["https://musescore.com/song/creep-1"])
+    assert "catalogue is empty" in skipped["gtptabs"]
+    off = dataclasses.replace(cfg, providers={**cfg.providers, "gtptabs": ProviderPolicy(20, (2.5, 5.0), False)})
+    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     data = as_json(get(WebApp(off, JobQueue(Recorder()), allowed=ALLOWED, csrf="tok"), "/api/search?q=creep"))
-    assert data["gtptabs"] == [] and data["musescore"] == []
+    assert data["gtptabs"] == []
     reasons = {s["source"]: s["why"] for s in data["skipped"]}
-    assert reasons["gtptabs"] == reasons["musescore"] == "off in caracole.toml"
+    assert reasons["gtptabs"] == "off in caracole.toml"
     looked = {s["source"]: (s["state"], s["label"]) for s in data["looked"]}
-    assert looked["gtptabs"] == ("off", "gtptabs.com: off") and looked["musescore"] == ("off", "MuseScore: off")
+    assert looked["gtptabs"] == ("off", "gtptabs.com: off")
 
 
 def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn):
-    from caracole.health import record_block
-
     creep_index(conn)
     site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     lacuerda_index(conn, letters=("_num", "a", "b", "c"))
-    record_block(conn, "musescore", datetime(2026, 10, 19, tzinfo=UTC), "HTTP 403: a challenge")
     looked = as_json(get(app, "/api/search?q=lynrd"))["looked"]
-    # UG, gtptabs.com, LaCuerda, MuseScore, harptabs.com, gametabs.net: done, done, partial (the letters read whole run
-    # up to C), blocked, empty, empty. iReal Pro's forum, its index holding no thread read, none.
+    # UG, gtptabs.com, LaCuerda, harptabs.com, gametabs.net: done, done, partial (the letters read whole run up to C),
+    # empty, empty. iReal Pro's forum, its index holding no thread read, none.
     assert [(s["source"], s["state"], s["label"]) for s in looked] == [
         ("ug", "done", "UG ✓"), ("gtptabs", "done", "gtptabs.com ✓"), ("lacuerda", "partial", "LaCuerda: up to C"),
-        ("musescore", "blocked", "MuseScore turned us back"), ("harptabs", "empty", "harptabs.com: empty"),
-        ("gametabs", "empty", "gametabs.net: empty")]
+        ("harptabs", "empty", "harptabs.com: empty"), ("gametabs", "empty", "gametabs.net: empty")]
     detail = {s["source"]: s["detail"] for s in looked}
     assert detail["lacuerda"] == ("LaCuerda's catalogue is being read: 2 artists so far, with #, A–C read whole; "
                                   "tonight's run reads the rest.")
-    assert detail["musescore"] == "MuseScore turned us back: its catalogue is empty."
     assert all("\n" not in d and d for d in detail.values())  # one line each, for a tooltip
     # Letters read that don't run from the start, an empty index, and one read whole.
     from caracole import lacuerda_index as li
@@ -2085,7 +2067,7 @@ def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn
 def test_the_search_says_a_site_whose_index_is_empty_is_empty(app, conn):
     looked = {s["source"]: (s["state"], s["label"]) for s in as_json(get(app, "/api/search?q=creep"))["looked"]}
     assert looked == {"ug": ("empty", "UG: empty"), "gtptabs": ("empty", "gtptabs.com: empty"),
-                      "lacuerda": ("empty", "LaCuerda: empty"), "musescore": ("empty", "MuseScore: empty"),
+                      "lacuerda": ("empty", "LaCuerda: empty"),
                       "harptabs": ("empty", "harptabs.com: empty"), "gametabs": ("empty", "gametabs.net: empty")}
 
 
@@ -2573,10 +2555,9 @@ def test_a_search_asks_no_site_and_takes_no_lock(app, conn, queue, monkeypatch):
     monkeypatch.setattr(_common, "make_client", never)
     monkeypatch.setattr(_common, "exclusive", never)
     creep_index(conn)
-    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=["https://musescore.com/song/creep-1"])
+    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     response = get(app, "/api/search?q=creep")
-    assert response.status == 200 and as_json(response)["gtptabs"] and as_json(response)["musescore"]
+    assert response.status == 200 and as_json(response)["gtptabs"]
     lacuerda_index(conn)  # LaCuerda's index answers, and its artists' songs
     data = as_json(get(app, "/api/search?q=joaquin%20sabina"))
     assert data["lacuerda_artists"] and data["lacuerda_search"]["state"] == "auto"

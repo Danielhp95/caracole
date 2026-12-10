@@ -198,7 +198,7 @@ def test_a_version_1_database_gains_the_gtptabs_index_and_keeps_its_songs(tmp_pa
     assert columns(path.with_name("caracole.sqlite.v1.bak"), "gtptabs_index") == ([], 1)
 
 
-def test_a_version_2_database_gains_the_musescore_index_and_keeps_its_gtptabs_rows(tmp_path):
+def test_a_version_2_database_keeps_its_gtptabs_rows(tmp_path):
     # As the gtptabs.com caracole left it: schema 2, with a row of gtptabs.com's index.
     path = tmp_path / "state" / "caracole.sqlite"
     path.parent.mkdir()
@@ -210,13 +210,10 @@ def test_a_version_2_database_gains_the_musescore_index_and_keeps_its_gtptabs_ro
 
     db.connect(path).close()
 
-    cols, version = columns(path, "musescore_index")
-    assert version == NOW
-    assert cols == ["page_id", "path", "title_key", "sitemap"]
+    assert columns(path, "gtptabs_index")[1] == NOW
     c = sqlite3.connect(path)
     assert c.execute("SELECT artist_key FROM gtptabs_index").fetchall() == [("blur",)]
     c.close()
-    assert columns(path.with_name("caracole.sqlite.v2.bak"), "musescore_index") == ([], 2)
 
 
 def test_a_version_3_database_gains_the_removed_songs_and_keeps_its_songs(tmp_path):
@@ -790,6 +787,35 @@ def test_a_version_16_database_gains_ireal_tables_and_keeps_its_rows(tmp_path):
         assert c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
     c.close()
     assert columns(path.with_name("caracole.sqlite.v16.bak"), "ireal_index") == ([], 16)
+
+
+def test_a_version_17_database_loses_musescores_index_and_records_and_keeps_the_rest(tmp_path):
+    # MuseScore was dropped on 2026-12-10, the owner's choice: its table, its indexes and its kv records go; the
+    # requests it made stay in events, as history.
+    path = tmp_path / "state" / "caracole.sqlite"
+    path.parent.mkdir()
+    old = sqlite3.connect(path)
+    old.executescript("".join(db._MIGRATIONS[n] for n in range(1, 18)) + "\nPRAGMA user_version = 17;")
+    old.execute("INSERT INTO musescore_index VALUES (1524, 'song/wonderwall-1524', 'wonderwall', 'sitemap_songs1')")
+    gone = ("musescore:sitemaps", "musescore:index:complete_at", "provider:musescore",
+            "http:last_request:musescore", "icon:asked:musescore")
+    for key in (*gone, "gtptabs:sitemaps", "provider:gtptabs"):
+        old.execute("INSERT INTO kv (key, value) VALUES (?, '{}')", (key,))
+    old.execute("INSERT INTO events (run, at, provider, url, status, decision) VALUES ('nightly', "
+                "'2026-12-01T03:30:00Z', 'musescore', 'https://musescore.com/sitemaps/song-index.xml', 200, 'ok')")
+    old.commit()
+    old.close()
+
+    c = db.connect(path)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == NOW
+    assert c.execute("SELECT name FROM sqlite_master WHERE name LIKE 'musescore%'").fetchall() == []
+    keys = {r[0] for r in c.execute("SELECT key FROM kv")}
+    assert not keys & set(gone)
+    assert {"gtptabs:sitemaps", "provider:gtptabs"} <= keys
+    assert c.execute("SELECT COUNT(*) FROM events WHERE provider = 'musescore'").fetchone()[0] == 1
+    c.close()
+    assert columns(path.with_name("caracole.sqlite.v17.bak"), "musescore_index") == (
+        ["page_id", "path", "title_key", "sitemap"], 17)
 
 
 def test_a_database_gets_an_id_of_its_own_once_and_keeps_it(tmp_path):

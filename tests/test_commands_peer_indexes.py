@@ -261,10 +261,10 @@ def test_a_site_this_side_holds_is_updated_its_report_counting_the_new_rows_and_
                                   "after": 2, "new": 1, "checked": 2, "read": "2026-11-02T08:00:00Z"}]
 
 
-def musescore_rows(side, locs, at=READ):
-    from caracole import musescore_fetch
+def harptabs_rows(side, locs, at=READ):
+    from caracole import harptabs_fetch
 
-    site = musescore_fetch.SITE
+    site = harptabs_fetch.SITE
     site_index._store(side.conn, site, "song-1", [site.row(loc) for loc in locs],
                       {"etag": '"1"', "last_modified": None}, at)
 
@@ -273,7 +273,7 @@ def test_a_sync_that_takes_and_gives_says_the_give_once_the_take_is_merged(synci
     """The take's merge says its steps; the give then says its own, so the take's last never stands for the give."""
     here, there, asked = syncing
     gtptabs_rows(there, BLUR)
-    musescore_rows(here, ["https://musescore.com/song/wonderwall-1524"])
+    harptabs_rows(here, ["https://www.harptabs.com/tab/29525/piano-man"])
     result, events = synced(here)
     assert result.exit_code == 0, result.output
     said = stage(events, "index")
@@ -283,7 +283,7 @@ def test_a_sync_that_takes_and_gives_says_the_give_once_the_take_is_merged(synci
         ("running", "Exporting 1 catalogue to give"), ("running", "Sending 1 catalogue to the other side"),
         ("running", "Waiting for the other side to merge 1 catalogue")]
     assert index_transfer.tab_counts(here.conn)["gtptabs"] == 2
-    assert index_transfer.tab_counts(there.conn)["musescore"] == 1
+    assert index_transfer.tab_counts(there.conn)["harptabs"] == 1
 
 
 def test_nothing_newer_skips_the_index_stage(syncing):
@@ -324,7 +324,7 @@ def test_a_caracole_of_another_schema_is_asked_for_no_index_either_way_and_the_s
 
     here, there, asked = syncing
     gtptabs_rows(there, BLUR)  # read there alone: newer there
-    musescore_rows(here, ["https://musescore.com/song/wonderwall-1524"])  # read here alone: newer here
+    harptabs_rows(here, ["https://www.harptabs.com/tab/29525/piano-man"])  # read here alone: newer here
     answering_at_schema(monkeypatch, db.SCHEMA_VERSION + there_is)
     words = sync_routes.INDEXES_NEWER if there_is > 0 else sync_routes.INDEXES_OLDER
     for _ in range(2):  # and the next sync alike: nothing downloaded at every sync to be refused
@@ -337,7 +337,7 @@ def test_a_caracole_of_another_schema_is_asked_for_no_index_either_way_and_the_s
         assert reports(events)[0]["indexes_skipped"] == words
     assert ("GET", "/api/peer/index") not in asked and ("POST", "/sync/import/open") not in asked
     assert index_transfer.tab_counts(here.conn)["gtptabs"] == 0
-    assert index_transfer.tab_counts(there.conn)["musescore"] == 0 and leftovers(here) == []
+    assert index_transfer.tab_counts(there.conn)["harptabs"] == 0 and leftovers(here) == []
 
 
 def test_a_caracole_that_says_no_schema_is_asked_as_before_and_its_refusal_names_no_path(syncing, monkeypatch):

@@ -95,7 +95,7 @@ Settle these with the owner where they change what caracole keeps or shows; sett
 ## 8. Commands
 
 - `commands/lyrics.py` holds the per-provider steps (`caracole lyrics`, `lacuerda`, `gtptabs`, `harptabs`,
-  `gametabs`, `musescore`): add `caracole <site>` there, with `--index [--budget N]` if there is an index pass.
+  `gametabs`): add `caracole <site>` there, with `--index [--budget N]` if there is an index pass.
   Heavy imports inside the function (`test_commands_index_match.py` checks registering loads no provider module).
 - `commands/index.py`: a line in `caracole index stats` ("gametabs.net: 412 of 1,658 game pages read").
 - `commands/search.py`: the source's group in `caracole search`'s output.

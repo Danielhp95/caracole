@@ -63,8 +63,8 @@ SECRET_SAID = "[left out]"  # what stands in a file for a secret it would have h
 KNOWN_ROWS = 200  # rows of a table ``known`` and ``song`` give at most
 SIDES = ("computer", "phone")
 # config.py's providers, in its order (DEFAULT_PROVIDERS): the phone's PhoneConfig knows the same
-PROVIDERS = ("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs",
-             "ireal", "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
+PROVIDERS = ("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal",
+             "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
 # What this device's indexes hold for a song (``known``): a name, its table, which rows (``artists``: the artist's
 # keys; ``songs``: the song's; ``compact``: the song's without their hyphens too), and who reads them, a lookup's fetch
 # or a search alone.
@@ -81,7 +81,6 @@ KNOWN = (
     ("gametabs_game_tabs", "gametabs_game_tabs", "title_key IN ({songs})", "fetch"),
     ("ireal_index", "ireal_index", "key IN ({compact})", "fetch"),
     ("ireal_charts", "ireal_charts", "title_key IN ({songs})", "fetch"),
-    ("musescore_index", "musescore_index", "title_key IN ({songs})", "search"),
 )
 _ARTIST_URL = "ug:artist_url:"  # ug/fetch.py's learned artist page, by the artist's key
 
