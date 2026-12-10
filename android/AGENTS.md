@@ -1444,6 +1444,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     text, written only when what json.loads reads there changed), `forget`, `library`, `read`, `songsWith` (the
     library's keys as they are: it re-keys none), `catalogue`, `label`, `keyWords`, which /api/search's `progression`
     reads (Found.kt).
+  - Each section's part, to the byte: `at` (`SheetView.sectionPlaces`, page.section_places: its place among the
+    page's sections, none for the notes before the song) and `part` (`SheetView.partNames`, from `Sections.partNames`),
+    read from the text the page is drawn from (SongPass's `pages()` and `facts()` alike: an auto sheet's from a video
+    without its credit's line), as render.py reads it.
   - The lean record, to the byte: a section's `steps` (`sectionSteps`), `tonic` (`sectionTonic`) and `colours`
     (`Colours.of`), and the record's `heard` for an auto sheet (`record(…, auto)`, SongPass's primary sheet when it is
     the auto one); `library`'s items `{key, plays, steps}`; `colours` (library_colours: a card's chips, Cards.kt, the

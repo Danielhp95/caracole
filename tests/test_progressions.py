@@ -46,7 +46,7 @@ def test_a_sheets_sections_are_read_as_numerals_in_the_key_of_its_viewer():
     found = sheet_progressions(CHO, None)
     assert found["key"] == "C major"
     verse, chorus, outro = found["sections"]
-    assert verse == {"section": "Verse", "numerals": ["vi", "IV", "I", "V"], "repeats": 2, "key": POP,
+    assert verse == {"section": "Verse", "at": 0, "part": "Verse", "numerals": ["vi", "IV", "I", "V"], "repeats": 2, "key": POP,
                      "name": "the pop progression", "ending": "half", "contains": [], "kind": "verse",
                      "steps": "2m 8M 7M 7M", "tonic": ["I", "V", "vi", "IV"], "colours": ["axis"]}
     assert (chorus["section"], chorus["numerals"], chorus["key"]) == ("Chorus", ["I", "V", "vi", "IV"], POP)
@@ -85,6 +85,55 @@ def test_a_lifted_chorus_reads_as_the_same_numerals_a_semitone_up():
     assert found["key"] == "C major" and "uncertain" not in found
     assert first["numerals"] == lifted["numerals"] == ["I", "V", "vi", "IV"]
     assert lifted["lift"] == 1 and "lift" not in first
+
+
+# --- each section's part: its place among the page's sections, and that place's name (sections.part_names) ------
+AXIS = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n")
+# Three lines of notes with no heading before the Verse: what page.preamble_section folds, no part of the song.
+NOTES = "Tabbed by someone\nTuning: standard\nThanks to all\n\n"
+NOTES_THEN_AXIS = AXIS.replace("{comment: Verse}\n", NOTES + "{comment: Verse}\n", 1)
+# The notes, then a riff's tab and chords in their section: what follows the notes there stays a part, the first.
+NOTES_THEN_RIFF = AXIS.replace("{comment: Verse}\n", NOTES + "{start_of_tab}\ne|--0--|\n{end_of_tab}\n"
+                               "[C]a [G]b\n{comment: Verse}\n", 1)
+# A Verse, then a Chorus whose second half is the same loop a semitone up (keyread.find_lifts).
+LIFTED_AFTER_VERSE = LIFTED.replace("{comment: Chorus}\n", "{comment: Verse}\n[Am]a [F]b [C]c [G]d [Am]a [F]b [C]c [G]d\n"
+                                    "{comment: Chorus}\n", 1)
+
+
+def test_each_section_keeps_its_part_and_that_parts_name():
+    found = sheet_progressions(AXIS, "C major", "chords")["sections"]
+    assert [(s["at"], s["part"]) for s in found] == [(0, "Verse"), (1, "Chorus 1"), (2, "Chorus 2"), (3, "Chorus 3")]
+    assert list(found[0])[:3] == ["section", "at", "part"]
+
+
+def test_notes_before_the_song_are_no_part_and_the_parts_count_after_them():
+    from caracole.viewer.page import part_names_of, section_places
+    from caracole.viewer.sheet import parse_sheet
+
+    # The notes take the whole first section of the sheet: it is no part, and the Verse, its second, is the first.
+    sheet = parse_sheet(NOTES_THEN_AXIS)
+    assert section_places(sheet) == [None, 0, 1, 2, 3]
+    assert part_names_of(sheet) == ["Verse", "Chorus 1", "Chorus 2", "Chorus 3"]
+    found = sheet_progressions(NOTES_THEN_AXIS, "C major", "chords")["sections"]
+    assert [(s["at"], s["part"]) for s in found] == [(0, "Verse"), (1, "Chorus 1"), (2, "Chorus 2"), (3, "Chorus 3")]
+    # A riff after the notes, in their section: that section is the first part, unnamed, and the rest count on.
+    sheet = parse_sheet(NOTES_THEN_RIFF)
+    assert section_places(sheet) == [0, 1, 2, 3, 4]
+    assert part_names_of(sheet)[:2] == ["Section 1", "Verse"]
+    found = sheet_progressions(NOTES_THEN_RIFF, "C major", "chords")["sections"]
+    assert [(s["section"], s["at"], s["part"]) for s in found[:2]] == [(None, 0, "Section 1"), ("Verse", 1, "Verse")]
+    # A sheet with no notes: each section is its own place.
+    assert section_places(parse_sheet(AXIS)) == [0, 1, 2, 3]
+
+
+def test_a_lifted_sections_halves_share_its_part_and_a_filled_one_has_its_own():
+    found = sheet_progressions(LIFTED_AFTER_VERSE, None)["sections"]
+    assert [s["at"] for s in found if s["section"] == "Chorus"] == [1, 1] and found[2].get("lift") == 1
+    assert {s["part"] for s in found if s["section"] == "Chorus"} == {"Chorus"}
+    filled = sheet_progressions(CHO + "{comment: Verse 2}\nwords alone\n", None)["sections"][-1]
+    assert filled["filled"] is True and filled["at"] == 3 and filled["part"] == "Verse 2"
 
 
 def test_a_bridge_wholly_in_another_key_is_read_in_its_own_and_says_so():

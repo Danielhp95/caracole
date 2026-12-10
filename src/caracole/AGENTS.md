@@ -488,6 +488,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
       written.
     - An export in the characters its viewer showed, `trad=1` (`export_traditional`, its label ", Traditional").
     - songbook.py's `songbook (Traditional).pdf` for a songbook with a Chinese song.
+  - **The record of what the sheet plays** (`_note_progressions`, progressions.py below) is read from the text the
+    page is drawn from (`viewer_text or text`: an auto sheet's from a video without its credit's line), so that each
+    section's part (`at`) is the page's (test_render_all.py
+    `::test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them`).
   - **Kept versions**: a viewer page alone for each version kept beside the sheet, `version-<tab>.html` from its
     `.json`, with no Export PDF (an export is the one's), recorded in `render:files:` and dropped once the version
     leaves.
@@ -1175,6 +1179,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   them, `"filled": true`; and the record's `"form"` is `sections.song_form`'s ("AABA", "ABAC", "12-bar") of the
   sections with chords or filled. The key is read from the chords as written: a filled section adds none to
   `read_key`. A chordless section of no kind, or none earlier to play, is left out as before.
+- Each section's part: `"at"`, its place among the sections its page shows (`page.section_places`: the notes before
+  the song, `page._shown`'s, are no part and have neither member), and `"part"`, that place's name
+  (`page.part_names_of`, `sections.part_names`), right after `"section"`; a lifted section's halves share one `at`,
+  and a filled section has its own, never its source's.
 - An older record gains these members at the next render pass: render.py records the primary sheet each pass
   (`_note_progressions`, written only when it changed), whatever its bytes
   (`test_progressions.py::test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged`).

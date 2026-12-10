@@ -133,6 +133,7 @@ from caracole.inline import json_block, sha256_source
 from caracole.normalize import clean_title, has_han
 from caracole.page_icon import LINK as PAGE_ICON
 from caracole.viewer import handpan, hanzi, harmony_tables, harp, instruments, pinyin, winds
+from caracole.viewer.sections import part_names
 from caracole.viewer.sheet import (
     BEATS,
     Bars,
@@ -768,6 +769,20 @@ def _shown(sheet: Sheet) -> tuple[Section | None, list[Section]]:
             rest = rest[1:]
         sections[:1] = [Section(None, lines=rest)] if rest else []
     return pre, sections
+
+
+def section_places(sheet: Sheet) -> list[int | None]:
+    """Each of ``sheet.sections``' place among the song's sections its page shows (``_shown``: a part, counted from
+    0), None for one the page shows as no part: the first, where the notes before the song take it whole. What
+    follows the notes in their section is the first part, and the later sections count on from it."""
+    dropped = len(sheet.sections) - len(_shown(sheet)[1])  # 1 where the notes take the first section whole
+    return [None if n < dropped else n - dropped for n in range(len(sheet.sections))]
+
+
+def part_names_of(sheet: Sheet) -> list[str]:
+    """The name of each part of the sheet's page (``_shown``'s song sections), from its heading
+    (``sections.part_names``): what the library and the sheet call it."""
+    return part_names([section.label for section in _shown(sheet)[1]])
 
 
 def _chords_in(section: Section) -> list[int]:

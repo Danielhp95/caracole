@@ -176,7 +176,9 @@ object Sections {
     /** part_names: each section's name, from its heading [labels] in order: as written when its heading is alone,
      * numbered where the same heading repeats ("Chorus 1", "Chorus 2"; "Chorus (1)" where its heading ends in an ASCII
      * digit or a plain name would fold to another part's), "Section N" where it has none. A heading is trimmed as
-     * Python's str.strip trims (PyUnicode's spaces) and compared folded by core's Normalize.fold. */
+     * Python's str.strip trims (PyUnicode's spaces) and compared folded by core's Normalize.fold. Two parts may still
+     * share a name, as in Python: a bracketed name beside a heading written so by hand ("Chorus (1)"), and a heading
+     * written "Section 2" beside an unlabelled second section; a part is opened by its place, never its name. */
     fun partNames(labels: List<String?>): List<String> {
         val headings = labels.map { label -> label?.trim { PyUnicode.isSpace(it.code) } ?: "" }
         val groups = LinkedHashMap<String, MutableList<Int>>()

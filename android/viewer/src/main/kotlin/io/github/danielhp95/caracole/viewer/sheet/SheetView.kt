@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.viewer.sheet
 
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.shapes.Position
 import io.github.danielhp95.caracole.viewer.shapes.Voicings
 import io.github.danielhp95.caracole.viewer.theory.Chord
@@ -37,6 +38,18 @@ object SheetView {
         }
         return pre to sections.toList()
     }
+
+    /** section_places: each of the sheet's sections' place among the song's sections its page shows ([shown]: a
+     * part, counted from 0), null for one the page shows as no part: the first, where the notes before the song take
+     * it whole. What follows the notes in their section is the first part, and the later sections count on from it. */
+    fun sectionPlaces(s: Sheet): List<Int?> {
+        val dropped = s.sections.size - shown(s).second.size
+        return s.sections.indices.map { n -> if (n < dropped) null else n - dropped }
+    }
+
+    /** part_names_of: the name of each part of the sheet's page ([shown]'s song sections), from its heading
+     * ([Sections.partNames]): what the library and the sheet call it. */
+    fun partNames(s: Sheet): List<String> = Sections.partNames(shown(s).second.map { it.label })
 
     /** _drawn_lines: the text of each line of the song's sections as the page draws one (a `p.l`: a sung line's
      * words, none for a line of chords alone, a line of text's), in the page's order: the lines the data's `pinyin`

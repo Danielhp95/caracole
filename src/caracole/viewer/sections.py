@@ -35,8 +35,9 @@ heading alone stays as written, and the same heading again and again is numbered
 text then its number: "Chorus 1", "chorus 2". A group's numbers go in brackets, "Chorus (1)", where its heading ends
 in an ASCII digit ("Verse 1" twice) or where one of its plain names would fold to another part's (a heading alone, a
 "Section N", another group's plain name: "Chorus", "Chorus", "Chorus 2"). A Chinese heading is never turned to the
-other script. A bracketed name may still meet a heading written so by hand ("Chorus (1)"): the one case two parts
-share a name, and which part a link opens is its place, never its name.
+other script. Two parts may still share a name in two cases: a bracketed name and a heading written so by hand
+("Chorus (1)"), and a heading written "Section 2" beside an unlabelled second section; which part a link opens is its
+place, never its name.
 
 **Known gaps.** "Verse2x2" is a verse with no number: its 2 stands before an attached x, a repeat's. An iReal
 Pro chart that writes its A once inside a repeat with no endings gives no AABA: the letters are read as written,

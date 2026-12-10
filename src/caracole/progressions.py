@@ -102,9 +102,13 @@ def key_words(key: Any) -> str:
 def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
                        provider: str | None = None, *, auto: bool = False) -> dict[str, Any] | None:
     """What a ChordPro sheet plays, as ``record`` keeps it: ``{"key": "C major", "sections": [{"section",
-    "numerals", "repeats", "name", "ending", "key", "contains": [{"name", "key", "numerals"}]}]}``, each
-    section's ``section`` its heading (None for none), in the key its viewer reads it in (``key``, the
-    song's, from ``key_source``, else the sheet's own, else estimated).
+    "at", "part", "numerals", "repeats", "name", "ending", "key", "contains": [{"name", "key", "numerals"}]}]}``,
+    each section's ``section`` its heading (None for none), in the key its viewer reads it in (``key``, the
+    song's, from ``key_source``, else the sheet's own, else estimated). ``cho`` is the text the sheet's page is
+    drawn from: a section's ``at`` is its part, its place among the page's sections (``page.section_places``), and
+    ``part`` that part's name (``page.part_names_of``); a section the page shows as no part (the notes before the
+    song) has neither. A lifted section's halves share their section's part; a filled section is at its own, never
+    at the one it plays again.
     The chords of a chord legend's line (its fingerings) are no chords played; one caracole can't read
     (N.C.) is left out. None for a sheet with no chord it can read.
 
@@ -129,7 +133,7 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
     from caracole.viewer.colours import colours_of
     from caracole.viewer.harmony import progression_key, progressions
     from caracole.viewer.keyread import read_key
-    from caracole.viewer.page import GUESSED, _song_key
+    from caracole.viewer.page import GUESSED, _song_key, part_names_of, section_places
     from caracole.viewer.sections import fill_from, section_kind, song_form
     from caracole.viewer.sheet import ChordRow, Lyrics, parse_sheet, written
     from caracole.viewer.theory import Key, parse_chord
@@ -157,40 +161,41 @@ def sheet_progressions(cho: str, key: str | None, key_source: str | None = None,
         steps[lift.section, lift.at] = steps.get((lift.section, lift.at), 0) + lift.steps
         if lift.until is not None:
             steps[lift.until, 0] = steps.get((lift.until, 0), 0) - lift.steps
-    # Each part: (name, chords, its key, its lift, its own key, filled); a chordless section of a known kind plays
-    # the parts of the section its label names (sections.fill_from).
+    # Each part: (name, chords, its key, its lift, its own key, filled, its section's place on the page); a
+    # chordless section of a known kind plays the parts of the section its label names (sections.fill_from).
     fills = fill_from([(name or None, bool(played)) for name, played in sections])
-    parts: list[tuple[str, list[Any], Any, int, Any, bool]] = []
-    of_section: list[list[tuple[str, list[Any], Any, int, Any, bool]]] = []
+    places, names = section_places(sheet), part_names_of(sheet)
+    parts: list[tuple[str, list[Any], Any, int, Any, bool, int | None]] = []
+    of_section: list[list[tuple[str, list[Any], Any, int, Any, bool, int | None]]] = []
     shift = 0
     for s, (name, played) in enumerate(sections):
         own = reading.sections[s] if ours and reading is not None and s < len(reading.sections) else None
-        mine: list[tuple[str, list[Any], Any, int, Any, bool]] = []
+        mine: list[tuple[str, list[Any], Any, int, Any, bool, int | None]] = []
         start = 0
         for i in range(len(played) + 1):
             change = steps.get((s, i), 0) if i < len(played) else 0
             if i == len(played) or (change and i > start):
                 lifted = Key((shapes.tonic + shift) % 12, shapes.mode) if shift else None
-                mine.append((name, played[start:i], own or lifted, shift, own, False))
+                mine.append((name, played[start:i], own or lifted, shift, own, False, places[s]))
                 start = i
             shift += change
         if (source := fills[s]) is not None:
-            mine = [(name, chords, k, lift, o, True) for _, chords, k, lift, o, _ in of_section[source]]
+            mine = [(name, chords, k, lift, o, True, places[s]) for _, chords, k, lift, o, _, _ in of_section[source]]
         of_section.append(mine)
         parts += mine
-    found = progressions([(name, chords) for name, chords, _, _, _, _ in parts], shapes,
-                         [k for _, _, k, _, _, _ in parts])
+    found = progressions([(name, chords) for name, chords, *_ in parts], shapes, [k for _, _, k, *_ in parts])
     if not found:
         return None
-    extras = [(lift, own, filled) for _, chords, _, lift, own, filled in parts if chords]
+    extras = [(lift, own, filled, at) for _, chords, _, lift, own, filled, at in parts if chords]
     out: dict[str, Any] = {"key": key_words(shapes), "sections": [
-        {"section": name or None, "numerals": list(p.numerals), "repeats": p.repeats, "name": p.name,
+        {"section": name or None, **({"at": at, "part": names[at]} if at is not None else {}),
+         "numerals": list(p.numerals), "repeats": p.repeats, "name": p.name,
          "ending": p.ending, "key": progression_key(p.numerals),
          "contains": [{"name": c.name, "key": c.key, "numerals": list(c.numerals)} for c in p.contains],
          **({"lift": lift} if lift else {}), **({"in": key_words(own)} if own is not None else {}),
          **({"kind": kind} if (kind := section_kind(name or None)) is not None else {}),
          **({"filled": True} if filled else {})}
-        for (name, p), (lift, own, filled) in zip(found, extras, strict=True)
+        for (name, p), (lift, own, filled, at) in zip(found, extras, strict=True)
     ]}
     form = song_form([name or None for s, (name, played) in enumerate(sections) if played or fills[s] is not None],
                      [p.name for _, p in found])

@@ -368,6 +368,8 @@ PARTS = (
     ("Verse 1", "Verse 1", "Bridge"), ("副歌", "主歌", "副歌"), ("Chorus", "Chorus 1", "Chorus", "Bridge", "Bridge"),
     (None,), (), ("Verse2",), ("Verse2", "Verse2", "Verse 2"), ("Section", None, "Section"), ("  ", "\t", "Coda"),
     ("Coro", "CORO", "Coro 1", "Coro (1)", "coro"), ("Puente", "Pùente", "Bridge"),
+    # Python's str.strip trims an ideographic space and the separators \x1c-\x1f; a full-width digit is no ASCII one.
+    ("\u3000副歌 ", "副歌", "\x1cChorus\x1f"), ("Verse １", "Verse １"),
 )
 
 
@@ -406,7 +408,8 @@ def test_every_branch_of_sections_is_in_the_vectors():
     names = [section_labels.part_names(x) for x in part_inputs()]
     assert any("(1)" in n and "(1)" not in (x[i] or "") for x, ns in zip(part_inputs(), names) for i, n in
                enumerate(ns)), "a bracketed group"
-    assert any(n.startswith("Section ") for ns in names for n in ns), "a section with no heading"
+    assert any(n.startswith("Section ") and not (x[i] or "").strip() for x, ns in zip(part_inputs(), names)
+               for i, n in enumerate(ns)), "a section with no heading"
     assert any(n.endswith(" 3") and (x[i] or "").strip() != n for x, ns in zip(part_inputs(), names)
                for i, n in enumerate(ns)), "a group of three"
 

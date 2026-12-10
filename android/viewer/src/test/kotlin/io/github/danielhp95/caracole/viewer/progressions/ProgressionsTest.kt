@@ -45,7 +45,8 @@ class ProgressionsTest {
         assertEquals(JsonPrimitive("C major"), found["key"])
         val (verse, chorus, outro) = sections(CHO)
         assertEquals(JsonObject(linkedMapOf(
-            "section" to JsonPrimitive("Verse"), "numerals" to strings(listOf("vi", "IV", "I", "V")),
+            "section" to JsonPrimitive("Verse"), "at" to JsonPrimitive(0), "part" to JsonPrimitive("Verse"),
+            "numerals" to strings(listOf("vi", "IV", "I", "V")),
             "repeats" to JsonPrimitive(2), "name" to JsonPrimitive("the pop progression"),
             "ending" to JsonPrimitive("half"), "key" to JsonPrimitive(POP), "contains" to JsonArray(emptyList()),
             "kind" to JsonPrimitive("verse"), "steps" to JsonPrimitive("2m 8M 7M 7M"),
@@ -53,7 +54,17 @@ class ProgressionsTest {
         assertEquals(JsonPrimitive(POP), chorus["key"])
         assertEquals(JsonPrimitive("I"), outro["key"])
         // its members in Python's order, as kv_set_json writes them
-        assertTrue(PyJson.dumps(found).startsWith("{\"key\": \"C major\", \"sections\": [{\"section\": \"Verse\", \"numerals\""))
+        assertTrue(PyJson.dumps(found).startsWith("{\"key\": \"C major\", \"sections\": [{\"section\": \"Verse\", \"at\": 0, \"part\": \"Verse\", \"numerals\""))
+    }
+
+    @Test fun eachSectionKeepsItsPartAndThatPartsName() {
+        val axis = "{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n"
+        val found = Progressions.sheetProgressions(axis, "C major", "chords")!!.getValue("sections").jsonArray.map { it.jsonObject }
+        assertEquals(listOf(0 to "Verse", 1 to "Chorus 1", 2 to "Chorus 2", 3 to "Chorus 3"),
+                     found.map { it.getValue("at").jsonPrimitive.content.toInt() to it.getValue("part").jsonPrimitive.content })
+        assertEquals(listOf("section", "at", "part"), found[0].keys.take(3))
     }
 
     @Test fun aChordlessSectionPlaysTheOneItsLabelNamesAndAFormIsKept() {

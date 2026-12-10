@@ -132,11 +132,14 @@ object Progressions {
             steps.merge(lift.section to lift.at, lift.steps, Int::plus)
             if (lift.until != null) steps.merge(lift.until to 0, -lift.steps, Int::plus)
         }
+        // Each part's `at` is its section's place on the page (SheetView.sectionPlaces), null for none.
         class Part(val name: String, val chords: List<Chord>, val key: Key?, val lift: Int, val own: Key?,
-                   val filled: Boolean = false)
+                   val at: Int?, val filled: Boolean = false)
 
         // A chordless section of a known kind plays the parts of the section its label names (Sections.fillFrom).
         val fills = Sections.fillFrom(sections.map { (name, played) -> name.ifEmpty { null } to played.isNotEmpty() })
+        val places = SheetView.sectionPlaces(sheet)
+        val names = SheetView.partNames(sheet)
         val parts = ArrayList<Part>()
         val ofSection = ArrayList<List<Part>>()
         var shift = 0
@@ -149,13 +152,15 @@ object Progressions {
                 val change = if (i < played.size) steps[s to i] ?: 0 else 0
                 if (i == played.size || (change != 0 && i > start)) {
                     val lifted = if (shift != 0) Key(Math.floorMod(shapes.tonic + shift, 12), shapes.mode) else null
-                    mine += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own)
+                    mine += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own, places[s])
                     start = i
                 }
                 shift += change
             }
             val source = fills[s]
-            if (source != null) mine = ofSection[source].mapTo(ArrayList()) { Part(name, it.chords, it.key, it.lift, it.own, true) }
+            if (source != null) {
+                mine = ofSection[source].mapTo(ArrayList()) { Part(name, it.chords, it.key, it.lift, it.own, places[s], true) }
+            }
             ofSection += mine
             parts += mine
         }
@@ -168,6 +173,12 @@ object Progressions {
                 val (name, p) = named
                 val section = linkedMapOf<String, JsonElement>(
                     "section" to (name.ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull),
+                )
+                if (part.at != null) {
+                    section["at"] = JsonPrimitive(part.at)
+                    section["part"] = JsonPrimitive(names[part.at])
+                }
+                section += linkedMapOf<String, JsonElement>(
                     "numerals" to strings(p.numerals),
                     "repeats" to JsonPrimitive(p.repeats),
                     "name" to (p.name?.let(::JsonPrimitive) ?: JsonNull),

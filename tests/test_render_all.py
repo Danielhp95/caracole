@@ -16,6 +16,7 @@ import unicodedata
 import zlib
 from dataclasses import replace
 from datetime import UTC, datetime
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -538,6 +539,31 @@ def test_an_auto_sheet_from_youtube_names_the_video_in_words_and_its_viewer_draw
     assert "Audio from YouTube" not in shown and "youtube.com" not in shown
     assert '<p class="credit" id="credit" hidden></p>' in shown  # where the script draws it, under the notice
     assert "made up words" not in shown and ">made </span>" in shown  # the song, as any auto sheet's
+
+
+def test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them(conn, cfg):
+    # The record is read from the text the page is drawn from (its .cho less the credit's line): each record
+    # section's "at" names a section.sec of its viewer, the same heading at that place, and its "part" that place's name.
+    song = add_song(conn, "Nick Cani", "Vikingos veganos")
+    head = build_sheet(AUTO_CHORDS, title=song.title, artist=song.artist,
+                       source=youtube_credit(VIDEO["title"], VIDEO["channel"], VIDEO["id"])).split("\n\n", 1)[0]
+    loop = "[ch]Am[/ch] [ch]F[/ch] [ch]C[/ch] [ch]G[/ch]\nla la la la\n"
+    text = f"{head}\n\n[Verse]\n{loop}{loop}[Chorus]\n[ch]C[/ch] [ch]G[/ch]\nlo lo\n[Chorus]\n{loop}"
+    vid = upsert_version(conn, provider="auto", tab_id=f"auto-{song.id}", song_id=song.id, slot="sheet", kind="auto",
+                         rating=0, votes=0, version=1, label=None, url=VIDEO["url"], raw={"youtube": VIDEO}, now=FETCHED)
+    keep_file(conn, cfg.library_dir, song=song, version_id=vid, name="sheet (auto).txt", data=text.encode("utf-8"),
+              rank=1)
+    render(conn, cfg)
+    record = kv_get_json(conn, f"render:progressions:{song.id}")
+    html = viewer_of(cfg, song, "sheet (auto).html")
+    shown = drawn_part(html)
+    assert "Audio from YouTube" not in shown
+    headings = [unescape(h) if h else None
+                for h in re.findall(r'<section class="sec[^"]*">\n(?:<h2 class="lbl">([^<]*)</h2>)?', shown)]
+    assert headings == ["Verse", "Chorus", "Chorus"]
+    assert [(s["section"], s["at"], s["part"]) for s in record["sections"]] == [
+        ("Verse", 0, "Verse"), ("Chorus", 1, "Chorus 1"), ("Chorus", 2, "Chorus 2")]
+    assert all(headings[s["at"]] == s["section"] for s in record["sections"])
 
 
 def test_youtubes_own_icon_goes_into_the_viewers_data_once_caracole_keeps_it(conn, cfg):

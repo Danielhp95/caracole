@@ -1053,6 +1053,8 @@
 {"args":[["  ","\t","Coda"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Section 2","Coda"]}
 {"args":[["Coro","CORO","Coro 1","Coro (1)","coro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro (1)","CORO (2)","Coro 1","Coro (1)","coro (3)"]}
 {"args":[["Puente","Pùente","Bridge"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Puente 1","Pùente 2","Bridge"]}
+{"args":[["　副歌 ","副歌","\u001cChorus\u001f"]],"fn":"test_conformance_harmony_read.part_names_of","out":["副歌 1","副歌 2","Chorus"]}
+{"args":[["Verse １","Verse １"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse １ 1","Verse １ 2"]}
 {"args":[["Verse 1","Chorus","Verse 2","ODYSSEUS"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 1","Chorus","Verse 2","ODYSSEUS"]}
 {"args":[["Verse 2","Verse","Verse 3"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse 2","Verse","Verse 3"]}
 {"args":[["Coro","Estribillo","Chorus 2"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Coro","Estribillo","Chorus 2"]}

@@ -749,6 +749,10 @@ BLUES = "{title: X}\n{comment: A}\n[C]a [F]b [G]c\n"
 LIFTED = ("{title: X}\n{comment: Chorus}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d\n"
           "[Db]a [Ab]b [Bbm]c [Gb]d [Db]a [Ab]b [Bbm]c [Gb]d\n")
 _VERSE = "{comment: Verse}\n[C]a [Am]b [F]c [G]d [C]a [Am]b [F]c [G]d\n"
+AXIS = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n")
+NOTES = "Tabbed by someone\nTuning: standard\nThanks to all\n\n"  # notes page.preamble_section folds
 WITH_BRIDGE = ("{title: X}\n" + _VERSE + "{comment: Bridge}\n[Eb]a [Cm]b [Ab]c [Bb]d [Eb]a [Cm]b [Ab]c [Bb]d [Eb]e\n"
                + _VERSE)
 TWELVE_BARS = "{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n"
@@ -783,6 +787,14 @@ HAND_PROGRESSIONS = (
     (COLOUR_CHORDS, None, None), (COLOUR_CHORDS, None, None, None, True),
     ("{title: X}\n{comment: A}\n[D]a [E]b [D]c [E]d\n{comment: B}\n[Csus4]a [C]b [G5]c [Bb]d [Csus4]a [C]b [G5]c [Bb]d\n",
      "C", None),
+    # Each section's part (``at``, ``part``): headings that repeat; notes before the song that take its first section
+    # whole, or a riff after them; a lift after a Verse, its halves at one part; a filled section at its own.
+    (AXIS, "C major", "chords"), (AXIS.replace("{comment: Verse}\n", NOTES + "{comment: Verse}\n", 1), "C major",
+                                  "chords"),
+    (AXIS.replace("{comment: Verse}\n", NOTES + "{start_of_tab}\ne|--0--|\n{end_of_tab}\n[C]a [G]b\n{comment: Verse}\n",
+                  1), "C major", "chords"),
+    (LIFTED.replace("{comment: Chorus}\n", _VERSE + "{comment: Chorus}\n", 1) + "{comment: Verse 2}\nwords alone\n",
+     None, None),
 )
 SHEETS = 14
 VARIANTS = ([None, None], ["C", "tab"], ["Am", None])
