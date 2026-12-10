@@ -1,0 +1,128 @@
+"""Where "14 wanted" lives (docs/superpowers/specs/2026-12-10-wanted-count-design.md, the owner's picks of
+2026-12-10): the count leaves the header; a line at the list's foot, right above "Updated by caracole …", counts the
+library's songs, "145 songs · 14 wanted · 11 need review · 3 ignored", its wanted and review counts links that set
+the Filter's Status as the panel does and bring the list's top into view. A count of zero is left out; a library with
+no song has no line. The numbers are library-wide: a query, a Key or Matches never shrinks them.
+"""
+
+from __future__ import annotations
+
+import html as html_module
+import re
+from datetime import UTC, datetime
+
+import pytest
+from helpers import browser as browsers
+from helpers.browser import CHROMIUM_MARKS
+
+from caracole.library_page import build_library_page, write_library_page
+from caracole.overrides import Overrides, override_key
+from caracole.songs import update_song
+
+from conftest import add_song
+
+pytestmark = CHROMIUM_MARKS
+
+NOW = datetime(2026, 10, 27, 3, 0, tzinfo=UTC)
+FOOT = "document.getElementById('lib-foot')"
+LINKS = "[...document.querySelectorAll('#lib-foot a.status-link')].map((a) => [a.textContent, a.getAttribute('href')])"
+TITLES = "[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)"
+TAGS = "[...document.querySelectorAll('#tags .tag')].filter((t) => !t.hidden).map((t) => t.textContent.trim())"
+
+
+@pytest.fixture
+def counted(conn, cfg):
+    """Five songs: Creep found; Wonderwall and Hysteria wanted; De Música Ligera found and in review; Lithium found
+    and ignored."""
+    creep = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, creep.id, status="found")
+    add_song(conn, "Oasis", "Wonderwall")
+    add_song(conn, "Muse", "Hysteria")
+    soda = add_song(conn, "Soda Stereo", "De Música Ligera")
+    update_song(conn, soda.id, status="found", review=True)
+    lithium = add_song(conn, "Nirvana", "Lithium")
+    update_song(conn, lithium.id, status="found")
+    overrides = Overrides(ignore=frozenset({override_key("Nirvana - Lithium")}))
+    return write_library_page(cfg.library_dir, build_library_page(conn, cfg, overrides, NOW))
+
+
+@pytest.fixture
+def laptop(tmp_path):
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        yield page
+
+
+def test_the_foot_counts_the_songs_and_the_header_has_no_count(counted, laptop):
+    laptop.open(counted.as_uri())
+    assert laptop.js("document.getElementById('summary')") is None
+    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"
+    assert laptop.js(f"{FOOT}.querySelector('b').textContent") == "5"
+    assert laptop.js(LINKS) == [["2 wanted", "#show=wanted"], ["1 needs review", "#show=review"]]
+    assert laptop.js("[...document.querySelectorAll('#lib-foot a.status-link')].map((a) => a.title)") == [
+        "Show the wanted songs", "Show the songs that need review"]
+    # right above "Updated by caracole …", in the Library tab's panel
+    assert laptop.js(f"{FOOT}.getBoundingClientRect().bottom <= "
+                     "document.getElementById('updated').getBoundingClientRect().top")
+    assert laptop.js(f"document.getElementById('library-view').contains({FOOT})")
+    laptop.js("document.body.classList.add('searching-all')")  # the sites' results take the list's place
+    assert laptop.js(f"getComputedStyle({FOOT}).display") == "none"
+
+
+FOOT_TAG = re.compile(r'<p class="lib-foot" id="lib-foot"([^>]*)>(.*?)</p>', re.S)
+
+
+@pytest.mark.parametrize(("songs", "said"), [
+    (["wanted"], "1 song · 1 wanted"),
+    (["review", "review"], "2 songs · 2 need review"),
+    (["found"], "1 song"),
+    ([], None),  # no line
+])
+def test_the_words_for_one_and_for_many(conn, cfg, tmp_path, songs, said):
+    for n, kind in enumerate(songs):
+        song = add_song(conn, "Artist", f"Song {n}")
+        if kind != "wanted":
+            update_song(conn, song.id, status="found", review=kind == "review")
+    path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
+    dom = browsers.dump_dom(path.as_uri(), (1280, 900), hide_scrollbars=True)
+    found = FOOT_TAG.search(dom)
+    assert found, dom[-2000:]
+    foot_hidden = "hidden" in found.group(1)
+    foot_text = html_module.unescape(re.sub(r"<[^>]+>", "", found.group(2)))
+    assert (None if foot_hidden else foot_text) == said
+
+
+def test_a_link_sets_the_status_as_the_filter_panel_does_and_brings_the_list_to_the_top(counted, laptop):
+    laptop.open(counted.as_uri())
+    laptop.js("window.scrollTo(0, document.body.scrollHeight)")
+    laptop.click("#lib-foot a[data-status=wanted]")
+    assert laptop.js("document.querySelector('#filter-panel [data-show=wanted]').getAttribute('aria-checked')") == "true"
+    assert laptop.js("location.hash") == "#show=wanted"
+    assert laptop.js(TITLES) == ["Hysteria", "Wonderwall"]
+    assert laptop.js("window.scrollY") == 0
+    assert laptop.js("document.getElementById('list').contains(document.activeElement)")
+    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"  # library-wide
+    laptop.click("#lib-foot a[data-status=review]")
+    assert laptop.js(TITLES) == ["De Música Ligera"] and laptop.js("location.hash") == "#show=review"
+
+
+def test_a_link_keeps_the_query_and_replaces_the_status_by_click_or_enter(counted, laptop):
+    laptop.open(counted.as_uri() + "#q=muse&show=found")
+    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"  # never narrowed
+    laptop.js("document.querySelector('#lib-foot a[data-status=wanted]').focus()")
+    laptop.press("Enter")
+    assert laptop.wait("location.hash === '#q=muse&show=wanted'")
+    assert laptop.js(TITLES) == ["Hysteria"]
+    assert "Wanted" in laptop.js(TAGS) and "Found" not in laptop.js(TAGS)
+    assert laptop.js("document.getElementById('list').contains(document.activeElement)")
+
+
+def test_on_a_phone_the_header_is_one_row_and_each_link_a_thumbs_target(counted, tmp_path):
+    with browsers.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as phone:
+        phone.open(counted.as_uri())
+        assert phone.js("Math.max(...[...document.querySelector('.masthead.lib').children]"
+                        ".filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().bottom))"
+                        " - document.querySelector('.masthead.lib .tabs').getBoundingClientRect().bottom") <= 1
+        heights = phone.js("[...document.querySelectorAll('#lib-foot a.status-link')]"
+                           ".map((a) => a.getBoundingClientRect().height)")
+        assert len(heights) == 2 and all(h >= 44 for h in heights), heights
+        assert phone.js("document.scrollingElement.scrollWidth") <= 390

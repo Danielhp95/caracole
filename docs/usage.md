@@ -2058,6 +2058,10 @@ has **Pick**.
 
 Click an artist's name to search for them, as if you had typed it.
 
+At the list's foot a line counts your songs: "145 songs · 14 wanted · 11 need review · 3 ignored".
+Press "14 wanted" or "11 need review" to filter the list by that Status, as the Filter panel does;
+the list goes back to its top. A count of zero is left out.
+
 #### A song's card
 
 Click a song's name, or the blank space on its line, to open its card. Click again to close it. On

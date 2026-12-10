@@ -3351,20 +3351,56 @@
   // A song removed since the page loaded counts nowhere, and its line leaves the list (leaveSoon).
   const counted = (s) => s.status !== "removed";
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 719px)") : null;  // a phone: the placeholder is short
+  // The library's songs as the foot line counts them: those the page has and those that arrived since, less the removed.
+  const everySong = () => songs.concat(Array.from(arrived.values())).filter(counted);
+  // A count's link at the list's foot: the Filter's Status set as the panel sets it (chooseShow), the list's top
+  // brought into view and the focus on its first line, as a lens does (setLens).
+  const showStatus = (show) => {
+    chooseShow(show);
+    window.scrollTo(0, 0);
+    focusList();
+  };
+  const STATUS_LINKS = {
+    wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
+    review: { words: (n) => n + (n === 1 ? " needs review" : " need review"), title: "Show the songs that need review" },
+  };
+  // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
+  // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status).
+  const statusLinks = () => {
+    const every = everySong();
+    const nodes = [];
+    for (const show of ["wanted", "review"]) {
+      const n = every.filter((s) => SHOWS[show](s)).length;
+      if (!n) continue;
+      const link = el("a", "status-link", STATUS_LINKS[show].words(n));
+      link.href = "#show=" + show;
+      link.dataset.status = show;
+      link.title = STATUS_LINKS[show].title;
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        showStatus(show);
+      });
+      if (nodes.length) nodes.push(document.createTextNode(" · "));
+      nodes.push(link);
+    }
+    return nodes;
+  };
+  // The list's foot line (body.html #lib-foot), right above "Updated by caracole …": "145 songs · 14 wanted · 11 need
+  // review · 3 ignored", its wanted and review counts links (statusLinks), a count of zero left out, no line for a
+  // library with no song. Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or
+  // Matches narrows them. "N songs" counts the ignored, as the box's placeholder does.
   const summarize = () => {
-    const by = { found: 0, wanted: 0, ignored: 0 };
-    const every = songs.concat(Array.from(arrived.values())).filter(counted);
-    for (const s of every) if (own.call(by, s.status)) by[s.status] += 1;
-    const summary = byId("summary");
-    summary.textContent = "";
-    const stat = (n, word) => {
-      const item = el("li", "stat");
-      item.appendChild(el("b", null, n));
-      item.appendChild(document.createTextNode(" " + word));
-      summary.appendChild(item);
-    };
-    if (by.wanted) stat(by.wanted, "wanted");
-    if (by.ignored) stat(by.ignored, "ignored");
+    const every = everySong();
+    const ignored = every.filter((s) => s.status === "ignored").length;
+    const foot = byId("lib-foot");
+    foot.textContent = "";
+    foot.hidden = !every.length;
+    if (every.length) {
+      foot.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
+      const links = statusLinks();
+      if (links.length) foot.append(" · ", ...links);
+      if (ignored) foot.append(" · " + ignored + " ignored");
+    }
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
@@ -3373,6 +3409,7 @@
     const when = caracoleSaid(data.generated);
     const maker = typeof data.caracole === "string" && data.caracole ? data.caracole + " · " : "";
     if (when) byId("updated").textContent = "Updated by caracole " + maker + when + ". ";
+    document.dispatchEvent(new CustomEvent("caracole:counts"));  // the Journal's line follows the foot
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start
@@ -4212,17 +4249,17 @@
     if (document.activeElement === input && !(e.target.closest && e.target.closest(".searchbar"))) input.blur();
   }, { passive: true });
   leave.addEventListener("click", backFromSearch);
-  for (const b of statusButtons) {
-    b.addEventListener("click", () => {
-      state.show = b.dataset.show;
-      if (state.show === "device" && state.all) {  // the sites' songs aren't on this device: your songs again
-        leaveAll(false);
-        return;
-      }
-      render();
-      save();
-    });
-  }
+  // The Filter's Status chosen: by its buttons in the panel, and by a count's link at the list's foot (showStatus).
+  const chooseShow = (show) => {
+    state.show = show;
+    if (state.show === "device" && state.all) {  // the sites' songs aren't on this device: your songs again
+      leaveAll(false);
+      return;
+    }
+    render();
+    save();
+  };
+  for (const b of statusButtons) b.addEventListener("click", () => chooseShow(b.dataset.show));
   for (const c of instChips) {
     c.addEventListener("click", () => {
       const chosen = instsChosen();

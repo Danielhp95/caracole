@@ -3955,7 +3955,7 @@ ONE_BAR = """
       return m ? [Math.round(m.getBoundingClientRect().height), Math.round(m.getBoundingClientRect().right) <= Math.round(w.getBoundingClientRect().right),
         getComputedStyle(m.querySelector("path")).fill === getComputedStyle(document.body).color] : null; })(),
     hint: [document.getElementById("bar-status").textContent, here("bar-status")], count: here("count"),
-    stats: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
+    foot: document.getElementById("lib-foot").textContent, summary: document.getElementById("summary") === null,
   }));
 })();
 """
@@ -3964,7 +3964,7 @@ ONE_BAR = """
 @in_chromium
 def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path, driven):
     # The wordmark, the tabs and Requests are one line; the search and Filter, Sort and Select the next; no title, hint
-    # or count at rest. The numbers say what needs attention (wanted songs) and the placeholder how many songs there are.
+    # or count at rest, and no count of songs in the header: the placeholder says how many songs there are.
     from caracole.library_page import WebControls
 
     for n, (artist, title) in enumerate((("Radiohead", "Creep"), ("Oasis", "Wonderwall"), ("Muse", "Hysteria"))):
@@ -3982,7 +3982,7 @@ def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path, 
         assert bar["title"] <= 1, bar  # the h1 is there for a screen reader alone
         assert bar["mark"] and 14 <= bar["mark"][0] <= 28 and bar["mark"][1] and bar["mark"][2], bar  # the logo, its black the text's
         assert bar["hint"] == ["", 0] and bar["count"] == 0, bar  # nothing to say at rest
-        assert bar["stats"] == ["1 wanted"], bar
+        assert bar["foot"] == "3 songs · 1 wanted" and bar["summary"], bar  # the count at the list's foot, none above
         # Said once the list is narrowed, in the box: "1 / 3", and in words for a screen reader. Typed in a page that
         # runs on the real clock: the list is drawn at the next frame, which a dump's virtual time can run past.
         driven.open(path.as_uri())
