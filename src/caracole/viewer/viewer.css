@@ -404,6 +404,16 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .necks .harmony .round { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk)); font-size: 1.3em; }
 .necks .harmony .link { min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); }
 .lbl .prog-of { font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* A part the sheet was opened at (the spec's 3A, viewer.js drawFound): a wash of the accent behind its section, past
+   its edges by a shadow so nothing in it moves (a chorus's rule stays, over it), its heading brought under the
+   window's top as it is gone to; and in its heading, after its own text, a tag with what was found ("Axis"), its
+   words as written, filled in the accent. */
+.sec.found { --found: color-mix(in srgb, var(--accent) 9%, var(--bg)); background: var(--found);
+  box-shadow: 0 0 0 .5em var(--found); border-radius: 2px; scroll-margin-top: calc(.5em + 8px); }
+.lbl .found-tag { display: inline-block; max-width: 100%; margin-left: .6em; padding: .15em .55em; border-radius: 6px;
+  background: var(--accent); color: var(--on-accent); letter-spacing: .04em; text-transform: none;
+  overflow-wrap: anywhere; vertical-align: .05em; }
+@media print { .sec.found { background: none; box-shadow: none; } .lbl .found-tag { display: none; } }
 /* With the script, a chord may reach over the words after it (.tight); the script widens
    a column only where two chords would touch. It sits in its column's row, a line in its size
    (.tight .s::before, with .w::before). */
@@ -654,6 +664,17 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .pill[data-along] output { line-height: 1; }
 .pill[data-along] output::after { content: "bpm"; display: block; font-size: .6rem; font-weight: 400;
   color: var(--muted); }
+/* The parts the sheet was opened at, a pill of their own (viewer.js drawFoundPill): the scroll's pill's surface,
+   border and buttons, one line across the window over the bar (on a pane's top edge while one is docked, as the
+   scroll's: html[data-dock]), its words cut short where they must. Not while the scroll's pill shows, nor while the
+   Harmony pane shows (its rows step there), nor while the Instruments sheet covers the song whole. */
+.pill.found-pill { left: max(16px, env(safe-area-inset-left)); max-width: 728px; margin: 0 auto; padding-left: 16px; }
+.found-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding-right: 6px; }
+.found-words b { font-weight: 700; }
+.pill .found-step:disabled { color: var(--muted); opacity: .45; cursor: default; }
+html[data-pill] .found-pill, html[data-dock="necks-full"] .found-pill,
+html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { display: none; }
 /* The chord sounding (the owner's pick of 2026-12-07, 2.C): a small card just above the pill, its right edge the
    pill's, the pill's surface, border and shadow, its name large in the accent's colour and its shape beside it as the
    card's row draws it (.diagram, by the instrument's kind); out of the pill's row, so the pill never moves as it comes
@@ -759,6 +780,12 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   .bar .play[aria-pressed="true"] .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
   .sizes { top: calc(100% + 10px); bottom: auto; }
   .pill { top: calc(var(--toolbar-bottom, 0px) + 12px); bottom: auto; }
+  /* The parts' pill at the window's foot, over the song's column (between the rails, the page's own box), as wide as
+     it holds. */
+  .pill.found-pill { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; width: fit-content;
+    max-width: min(728px, calc(100% - 32px)); }
+  html[data-necks] .pill.found-pill { left: var(--necks); }
+  html[data-panel] .pill.found-pill { right: var(--rail); }
   @container toolbar (max-width: 37.5rem) {
     .bar .tool { justify-content: center; min-width: 44px; padding: 0 13px; }
     .bar .tool .bw { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;

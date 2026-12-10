@@ -2562,8 +2562,17 @@ through a reload.
 | `necks=0`, `py=1`, `trad=1` | The necks hidden, the pinyin shown, Traditional characters. |
 | `theme=dark` | The theme, when it isn't Auto. |
 | `awake=15` | The minutes the screen stays on, when they aren't 10. `awake=0` is Off. |
+| `parts=0,1,3`, `part=1`, `lens=Axis` | The parts marked, by their place from 0; the one it opens at (without it, the first); and the words their tags say. |
 
 An address with `t=`, `mode=`, `capo=`, `alt=` or `at=` plays that version, not the song's own.
+
+A sheet opened from the library under a progression or a colour (`parts=`) tints each part that plays
+it and tags its heading with what was found (`Axis`). It opens with the part asked for at the top. A
+pill over the bar says `Axis · part 2 of 3`: ‹ and › go to the part before and after, and × clears
+the marks and takes the three words off the address. A reload keeps them; another version's link, a
+songbook and an export don't. A place that is no part of the sheet is dropped, and with none left
+the sheet opens as before. The pill hides while the Harmony tab shows and while the song scrolls by
+itself.
 Under `caracole serve`, a sheet opened from the library page starts without the choices that are
 yours, because the library's links don't carry them.
 

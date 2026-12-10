@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * page._data: the song's data block, its members in Python's order (a member filled in later, a mode's `names` after
  * the names with no key, keeps its place, as a dict's key does), each the module's answer the viewer packages give:
  * each chord as the script reads it (`rep`), each mode's chords, alternatives, names and capo hints, the fingerings
- * and instruments the page needs, the sheet's own shapes, harmony's, the harmonica's and the winds' tables, and a
+ * and instruments the page needs, the sheet's own shapes and its parts' names, harmony's, the harmonica's and the winds' tables, and a
  * Chinese sheet's pinyin and characters. viewer/page.py's docstring says what each member is.
  */
 internal object PageData {
@@ -91,6 +91,7 @@ internal object PageData {
             data["easy"] = JsonObject(Instruments.EASY.keys.associateWithTo(LinkedHashMap()) { Instruments.easyKeys(it) })
         }
         data["shapes"] = SheetView.shapesOf(sheet)
+        data["parts"] = JsonArray(SheetView.partNames(sheet).map(::JsonPrimitive))  // each part's name, by its place
         data.putAll(HarmonyTables.tables(chords, key, SheetView.places(sheet), mappedByMode, altsByMode))
         data.putAll(Harp.tables(key, mappedByMode, altsByMode))
         data.putAll(Winds.tables(chords, key, mappedByMode, altsByMode))

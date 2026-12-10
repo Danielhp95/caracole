@@ -204,13 +204,15 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 9  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 10  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
 # above the pill with its shape, and a bar under the line lit filling with its time (2026-12-07); 8: an auto sheet's
 # chart rows lit as they play, the bar playing marked and its own bar filling (2026-12-07); 9: the Harmony tab's
-# sections each say their harmonic colours and what each is often heard as, a chip's with its songs (2026-12-09)
+# sections each say their harmonic colours and what each is often heard as, a chip's with its songs (2026-12-09); 10:
+# a sheet opened at a progression's parts marks them and steps between them; the Harmony tab a row a progression, its
+# parts as chips (2026-12-10)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -701,6 +703,7 @@ def _data(sheet: Sheet, chords: list[Chord | None], key: Key | None, origin: str
     if key is not None:
         data["easy"] = {table: instruments.easy_keys(table) for table in instruments.EASY}
     data["shapes"] = shapes_of(sheet)
+    data["parts"] = part_names_of(sheet)  # each part's name, by its place: the marks' pill names them (viewer.js)
     data.update(harmony_tables.tables(chords, key, _places(sheet), mapped_by_mode, alts_by_mode))
     data.update(harp.tables(key, mapped_by_mode, alts_by_mode))
     data.update(winds.tables(chords, key, mapped_by_mode, alts_by_mode))

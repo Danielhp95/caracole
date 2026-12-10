@@ -131,6 +131,21 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `GLYPH_OF`, card.js's glyph of each kind, which
     `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
     library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
+- **The parts it was opened at** (the spec's 3A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md): the
+  data's `parts` (page.py `part_names_of`, right after `shapes`; PageData.kt alike) names each section by its place;
+  viewer.js holds one found set, `found` (`{ words, parts, at }`, never in `state` nor the browser's storage), read once
+  from the address outside a songbook (`foundOf`: `parts` places below `data.parts.length`, each once, in the song's
+  order, `part` the current one's place, else the first, `lens` its words cut at 40 code points; none left, none) and
+  changed by `setFound(next, scroll)`. While it is set: each of its parts' `section.sec` is `found` (a wash of the
+  accent drawn by a shadow, so no line moves; a chorus's rule stays) and its heading a `span.found-tag` of its words
+  (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation,
+  a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
+  `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
+  next part: <name>", disabled at their end, hidden with one part) and × (`#found-clear`, "Clear the marks"); over the
+  bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's column;
+  hidden while the scroll's pill shows, while the Harmony pane shows (`:has`) and over the whole-screen Instruments
+  sheet. `save()` keeps `parts`, `part` (only past the first) and `lens` (only with words) while it is set and drops
+  them when it isn't; `vAddress` and the export's address never carry them (test_viewer_found.py).
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
   alone on one that takes none), is the one count the bar's key and the header's Key say: the bar's key says the

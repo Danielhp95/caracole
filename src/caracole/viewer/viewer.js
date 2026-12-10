@@ -296,6 +296,24 @@
   if (sizeOf(hash.get("fs")) !== null) state.fs = sizeOf(hash.get("fs"));
   if (speedOf(hash.get("speed")) !== null) state.speed = speedOf(hash.get("speed"));
   if (volOf(hash.get("vol")) !== null) state.vol = volOf(hash.get("vol"));
+  // The parts the page was opened at (the spec's 3A: the library's #parts=0,1,3&part=1&lens=Axis): ``words``, what was
+  // found, as text, 40 code points at most; ``parts``, their places among the song's sections, each once, in the song's
+  // order, a place that is no part dropped; ``at``, the current one's index in ``parts`` (``part``'s, else the first).
+  // None left, none. Never in the state nor the browser's storage: the address alone keeps it (save). A songbook's
+  // song reads none.
+  const foundOf = (params) => {
+    const count = Array.isArray(data.parts) ? data.parts.length : 0;
+    const parts = [];
+    for (const p of String(params.get("parts") || "").split(",")) {
+      if (/^\d+$/.test(p) && Number(p) < count && parts.indexOf(Number(p)) < 0) parts.push(Number(p));
+    }
+    if (!parts.length) return null;
+    parts.sort((a, b) => a - b);
+    const part = String(params.get("part") || "");
+    return { words: Array.from(String(params.get("lens") || "")).slice(0, 40).join(""), parts,
+      at: Math.max(0, /^\d+$/.test(part) ? parts.indexOf(Number(part)) : 0) };
+  };
+  let found = data.store ? null : foundOf(hash);
   const save = () => {
     try {
       // Each shape chosen with the chord it was chosen for, so that only that chord gets it back.
@@ -333,6 +351,9 @@
       keep("trad", "1", state.trad);
       keep("inst", state.inst, state.inst !== "guitar" || Boolean(startInst));
       keep("var", now ? now[0] : "", namesVariant());
+      keep("parts", found ? found.parts.join(",") : "", Boolean(found));  // the marks, while they show
+      keep("part", found ? found.parts[found.at] : "", Boolean(found) && found.at > 0);
+      keep("lens", found ? found.words : "", Boolean(found) && found.words !== "");
       screenKit.carry(params);  // the theme while it isn't Auto, the minutes the screen stays on while they aren't 10
       const fragment = params.toString();
       if (fragment !== location.hash.slice(1)) {
@@ -362,7 +383,7 @@
     const version = new URLSearchParams(location.hash.slice(1));
     if (!traditional) version.delete("trad");
     // What an export is asked for is the page's to say, never the address's: Make mine alone adds mine=1.
-    for (const name of ["mine", "sheet"]) version.delete(name);
+    for (const name of ["mine", "sheet", "parts", "part", "lens"]) version.delete(name);  // nor the marks
     if (!served) {
       const quoted = (text) => "'" + text.replace(/'/g, "'\\''") + "'";
       for (const name of ["fs", "speed", "vol", "necks", "py", "theme", "awake"]) version.delete(name);
@@ -2851,6 +2872,88 @@
       tag.textContent = " · " + named[n];
     });
   }
+  // The found set's marks (the spec's 3A): each of its parts' section.sec ``found`` (a wash of the accent, viewer.css),
+  // and its heading a span.found-tag with its words, after the heading's own text and before its progression's name
+  // (drawHeadings appends that after it); then the pill that steps between them (foundPill).
+  const partName = (place) => (Array.isArray(data.parts) && typeof data.parts[place] === "string" ? data.parts[place]
+    : "Section " + (place + 1));
+  let foundBox = null;
+  function drawFound() {
+    sectionEls().forEach((sec, n) => {
+      const on = Boolean(found) && found.parts.indexOf(n) >= 0;
+      sec.classList.toggle("found", on);
+      const head = sec.querySelector(":scope > h2.lbl");
+      const was = head && head.querySelector(":scope > .found-tag");
+      if (was) was.remove();
+      if (on && head && found.words) {
+        const tag = document.createElement("span");
+        tag.className = "found-tag";
+        tag.textContent = found.words;
+        head.insertBefore(tag, head.querySelector(":scope > .prog-of"));
+      }
+    });
+    if (found || foundBox) drawFoundPill();
+  }
+  // The pill over the bar (#found-pill, after the scroll's, placed by viewer.css): "Axis · part 2 of 3", then ‹ and ›,
+  // which go to the part before and after and make it current (disabled at their end; neither with one part), and ×,
+  // which clears the set. Made the first time a set shows.
+  function drawFoundPill() {
+    if (!foundBox) {
+      foundBox = document.createElement("div");
+      foundBox.id = "found-pill";
+      foundBox.className = "pill found-pill";
+      foundBox.setAttribute("role", "group");
+      foundBox.setAttribute("data-controls", "");  // full screen hides it with the bar
+      foundBox.appendChild(document.createElement("span")).className = "found-words";
+      const button = (id, text, go) => {
+        const b = foundBox.appendChild(document.createElement("button"));
+        b.type = "button";
+        b.id = id;
+        b.className = "found-step";
+        b.textContent = text;
+        b.addEventListener("click", go);
+        return b;
+      };
+      button("found-before", "‹", () => stepFound(-1));
+      button("found-next", "›", () => stepFound(1));
+      button("found-clear", "×", () => setFound(null, null)).setAttribute("aria-label", "Clear the marks");
+      pill.after(foundBox);
+    }
+    foundBox.hidden = !found;
+    if (!found) return;
+    const words = foundBox.querySelector(".found-words");
+    words.textContent = "";
+    const where = "part " + (found.at + 1) + " of " + found.parts.length;
+    if (found.words) {
+      words.appendChild(document.createElement("b")).textContent = found.words;
+      words.appendChild(document.createTextNode(" · " + where));
+    } else words.textContent = where;
+    foundBox.setAttribute("aria-label", found.words ? "Parts with " + found.words : "Parts");
+    const one = found.parts.length < 2;
+    for (const [id, by, said] of [["found-before", -1, "The part before: "], ["found-next", 1, "The next part: "]]) {
+      const b = $(id), to = found.at + by;
+      b.hidden = one;
+      b.disabled = to < 0 || to >= found.parts.length;
+      b.setAttribute("aria-label", b.disabled ? said.slice(0, -2) : said + partName(found.parts[to]));
+    }
+  }
+  // The found set made ``next`` (null clears it): marked, the pill drawn, the address written (save); ``scroll``, the
+  // current part's heading brought to the window's top: "jump" at once (as the page opens), "step" smoothly unless
+  // calm. "Current" is the last part gone to, never read from the scroll.
+  function setFound(next, scroll) {
+    found = next;
+    drawFound();
+    const sec = found && scroll ? sectionEls()[found.parts[found.at]] : null;
+    if (sec) {
+      hush();  // the bar stays where it is: the reader's hand didn't move the page
+      sec.scrollIntoView({ block: "start", behavior: scroll === "step" && !calm.matches ? "smooth" : "auto" });
+    }
+    save();
+  }
+  const stepFound = (by) => {
+    const at = found ? found.at + by : -1;
+    if (at >= 0 && at < found.parts.length) setFound({ words: found.words, parts: found.parts, at }, "step");
+  };
   // Looked up as it plays, not with strum.js's ``sound`` above, which the chord taps use.
   const synthesis = () => {
     const found = window.caracoleSound;
@@ -3660,5 +3763,6 @@
   render();
   if (hash.get("panel") === "1") open(panel, null);
   if (hash.has("chord")) openCard(String(hash.get("chord")));
+  if (found) setFound(found, "jump");
   doc.dataset.ready = "1";
 })();
