@@ -1447,6 +1447,31 @@ def test_tempo_opens_its_slider_over_the_bar_and_says_its_value(served, tmp_path
         page.close()
 
 
+# A browser that restores a form's values on a reload (Firefox does, a range input's among them): the slider already
+# at 60 % when the page's script first reads it.
+RESTORED = """new MutationObserver((changes, watch) => {
+  const slider = document.getElementById("tempo");
+  if (slider) { slider.value = "60"; watch.disconnect(); }
+}).observe(document, { childList: true, subtree: true });"""
+
+
+def test_a_slider_the_browser_restored_is_the_speed_it_plays_at(served, tmp_path):
+    _, url = served
+    try:
+        page = Browser(tmp_path / "chrome")
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    try:
+        page.send("Page.addScriptToEvaluateOnNewDocument", source=RESTORED)
+        page.open(url)
+        assert page.wait(RENDERED + " && document.documentElement.dataset.player === 'ready'", 30)
+        assert page.js("document.getElementById('tempo').value") == "60"
+        assert page.js("document.getElementById('tempo-val').textContent") == "60%"
+        assert page.js("window.caracoleGuitar.playbackSpeed") == 0.6
+    finally:
+        page.close()
+
+
 NOW = "document.getElementById('tempo-now').textContent"
 SLIDE = "(() => {{ const t = document.getElementById('tempo'); t.value = '{v}'; t.dispatchEvent(new Event('input')); }})()"
 
