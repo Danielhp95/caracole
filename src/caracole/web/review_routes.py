@@ -50,8 +50,9 @@ def picker(app: WebApp, song_field: str) -> Response:
     if pick is None:
         not_ignored(song, overrides)
     if pick is None and song.review:
-        raise Refused(409, "Nothing to pick", f"{song.display} has no candidates. caracole review offers a "
-                                              "pin or an ignore.")
+        # Its card's button, the answer a page offers it, on the phone too (which has no caracole review).
+        raise Refused(409, "Nothing to pick", f"{song.display} has no candidates to pick. Drop the review on its "
+                                              "card to stop asking.")
     if pick is None:
         raise Refused(409, "Nothing to pick", f"{song.display} needs no review. Nothing to pick.")
     if not pick.choices:
