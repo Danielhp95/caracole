@@ -38,10 +38,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
     eighths, all or where no rhythm line: an ⓘ at the end of the file's line, `infoTip`, its words its button's
     description) and `#gp-left` (the parts `skipped`, in words under the header, the details then open);
-    nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
-    notes' length in 192nds (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a
-    `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the commonest block size, the tempo from a "BPM"
-    or "Tempo" line before the first block, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
+    nothing readable or refused, `data-player="none"` and no API made. textab.js reads one meter for the tab (the
+    header's "Time signature: 6/8" and the like, else 4/4) and a bar with no rhythm line's lengths from its spacing
+    (the columns between onsets scaled to fill the meter, on a grid of 32nds, triplets where they fit clearly better,
+    tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
+    as even eighths), a timed bar's `\ts` from its notes' length in 192nds (alphaTab plays a bar for its time
+    signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the
+    commonest block size, the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first block, else
+    `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
     bends to a fret, one-ended slides, ghost notes and palm mute; it leaves out a block a line it can't read would
     shift or whose names aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
