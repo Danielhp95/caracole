@@ -279,6 +279,13 @@ It is rows.js's, shared by both pages:
     as Show all does (`focusList`): the chip goes with the card it was in. A hand-typed `#colour=` that is no chip
     says why whatever filter or search is on.
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
+- **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
+  song in review with candidates, `reviewFree`, no request of it waiting or running), a form to `POST /review`, its
+  candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
+  asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
+  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
+  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
+  (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
@@ -521,14 +528,6 @@ It is rows.js's, shared by both pages:
   under it. The test pins a wide day (`made_on`), never the clock's.
 
 ## index.html's assets (library_assets/)
-
-- **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
-  song in review with candidates, `reviewFree`, no request of it waiting or running), a form to `POST /review`, its
-  candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
-  asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
-  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
-  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
-  (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
 
 - index.html's stylesheets, scripts and markup are the .css, .js and .html files of library_assets/, inlined byte for
   byte in the order of `library_page.STYLESHEETS`, `SCRIPTS` and `TEMPLATES`, where a new file is listed

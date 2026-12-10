@@ -2046,6 +2046,14 @@ def test_the_served_picker_offers_drop_the_review_and_a_review_with_no_candidate
     assert 'name="pick" value="drop"' in drop and 'name="shown" value=""' in drop
     assert f'name="song" value="{bare.id}"' in drop
     assert re.search(r'<button[^>]*title="No match. Stop asking."[^>]*>Drop the review</button>', drop)
+    # Its name is the song's, and its hint a line a phone shows too, beside it.
+    assert re.search(r'<button[^>]*aria-label="Drop the review of Nothing Close by Someone"[^>]*>Drop the review<', drop)
+    assert re.search(r'<p class="hint">No match. Stop asking.</p>', drop)
+    # While the song's removal counts down, no button.
+    controls = WebControls(csrf="tok", removing=frozenset({bare.id}), held=frozenset({s.id, bare.id}))
+    html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+    going = cards.card_of(dump_opened(write_library_page(cfg.library_dir, html), tmp_path), "Nothing Close")
+    assert "drop-review" not in going and "Unsure of this match" in going
     # The same library opened as a file names the command, and sends nothing.
     on_file = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
     bare_file = cards.card_of(on_file, "Nothing Close")

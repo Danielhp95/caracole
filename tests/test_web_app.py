@@ -1027,6 +1027,19 @@ def test_drop_the_review_of_a_song_matched_since_is_refused(app, conn, queue):
     assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
 
 
+def test_drop_the_review_of_a_song_not_found_is_refused_with_no_search(app, conn, queue, monkeypatch):
+    import caracole.review
+
+    def no_search(*args, **kwargs):
+        raise AssertionError("a drop runs no search")
+
+    monkeypatch.setattr(caracole.review, "search_candidates", no_search)
+    lost = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, lost.id, match_decision="not_found", review=False)
+    response = post(app, "/review", {"song": str(lost.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
+
+
 def test_drop_the_review_of_an_ignored_song_or_while_its_request_runs_is_refused(app, conn, cfg, queue):
     from caracole.overrides import add_ignore
 

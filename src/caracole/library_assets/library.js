@@ -2297,18 +2297,21 @@
       form.appendChild(hidden("shown", ""));
       const go = el("button", "btn small", "Drop the review");
       go.type = "submit";
+      go.setAttribute("aria-label", "Drop the review of " + String(s.title) +
+        (s.artist ? " by " + String(s.artist) : ""));
       go.title = "No match. Stop asking.";
-      form.appendChild(go);
+      form.append(go, el("p", "hint", "No match. Stop asking."));  // the title a phone never shows
       postInPlace(form, go, s);
       box.appendChild(form);
       return box;
     }
     return !server && s.notFound && s.status === "wanted" ? notFoundHint(s) : null;
   };
-  // Whether no request of a song waits or runs (POST /review would refuse an answer then).
+  // Whether no request of a song waits or runs (POST /review would refuse an answer then), nor its removal counts
+  // down.
   const reviewFree = (s) => {
     const job = jobOfSong(s.id);
-    return !busy.has(Number(s.id)) && !(job && isActive(job));
+    return !removing.has(Number(s.id)) && !busy.has(Number(s.id)) && !(job && isActive(job));
   };
   // Whether a song's picker picks (what makes makePicker draw a form, and its line's Pick the match): served, a song
   // in review with candidates, and no request of it waiting or running.

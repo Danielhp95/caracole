@@ -78,7 +78,7 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
     with no_such_song(), app.db() as conn:
         song = get_song(conn, asked)
         same_song(song, form)
-        offered = _offer(conn, song, overrides, search=True)
+        offered = None if pick == DROP else _offer(conn, song, overrides, search=True)  # a drop reads none
     not_ignored(song, overrides)
     if pick == DROP:  # a song not found, or one matched since, has no review to drop
         if not song.review:

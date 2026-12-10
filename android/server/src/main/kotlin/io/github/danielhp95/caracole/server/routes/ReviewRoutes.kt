@@ -103,7 +103,8 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         val (song, overrides, offered) = parts.database.read { db ->
             val overrides = LookupForms.overrides(db)
             val song = LookupForms.song(db, asked).also { LookupForms.sameSong(it, form) }
-            Triple(song, overrides, offer(db, song, overrides, search = true))
+            // A drop reads no offer: a song not found would run a search for nothing.
+            Triple(song, overrides, if (pick == DROP) null else offer(db, song, overrides, search = true))
         }
         LookupForms.notIgnored(song, overrides)
         val (title, commands, fetch) = if (pick == DROP) {  // a song not found, or one matched since, has none to drop
