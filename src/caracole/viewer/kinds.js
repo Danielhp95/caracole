@@ -241,14 +241,16 @@
     };
     // A row of the list: its name, its rating, what it is (the one, kept, this page, gone; a Guitar Pro file "in the
     // browser") and the tabber's note; a link where it opens (``to``: another page of the song by its name, which
-    // links() addresses with carry; or a file, {href, download}), none for this page's own, which a tick marks; under
-    // it, what you can do with it.
+    // links() addresses with carry; the Guitar Pro page, {guitar}, which links() addresses with the screen's choices;
+    // or a file, {href, download}), none for this page's own, which a tick marks; under it, what you can do with it.
     const vItem = (title, rating, tags, note, to, current) => {
       const li = make("li", "ver");
       const opens = Boolean(to) && !current;
       const main = make(opens ? "a" : "div", "ver-main");
       if (opens && typeof to === "string") {
         main.dataset.page = to;
+      } else if (opens && to.guitar) {
+        main.dataset.guitar = to.guitar;  // its address, which links() writes with the screen's choices
       } else if (opens) {
         main.setAttribute("href", to.href);
         if (to.download) main.setAttribute("download", to.download);
@@ -288,18 +290,19 @@
     const folder = typeof o.folder === "string" && o.folder ? o.folder
       : sheetPath ? sheetPath.split("/").slice(0, -1).join("/") : null;
     // Where another kind's row goes: a harmonica tab's page, in this tab, with the reader's choices for the screen;
-    // served, a Guitar Pro file caracole serve draws, its Guitar Pro page (/guitar?file=…, "in the browser"; the
-    // settings' row does so only on a page with no Guitar Pro group here), and a text tab or a game music tab its Guitar Pro page too, which converts and plays it (a server
-    // with no alphaTab sends it on to the text, so its row says nothing more); any other file the file itself, a Guitar
-    // Pro or Power Tab file and a score but a PDF saved under the song's name (``download``), a text tab, a game music
-    // tab and a score's PDF opened.
+    // served, a Guitar Pro file caracole serve draws, its Guitar Pro page (/guitar?file=…, "in the browser", with the
+    // screen's choices: links(); the settings' row does so only on a page with no Guitar Pro group here), and a text
+    // tab or a game music tab its Guitar Pro page too, which converts and plays it (a server with no alphaTab sends it
+    // on to the text, so its row says nothing more); any other file the file itself, a Guitar Pro or Power Tab file and
+    // a score but a PDF saved under the song's name (``download``), a text tab, a game music tab and a score's PDF
+    // opened.
     const itemTo = (kind, item) => {
       if (kind === "harmonica" && typeof item.page === "string" && item.page) return item.page;
       if (kind === "guitar" && served && item.browser === true && folder !== null) {
-        return { href: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name), browser: true };
+        return { guitar: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name), browser: true };
       }
       if ((kind === "tab" || kind === "gametab") && served && folder !== null) {
-        return { href: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name) };
+        return { guitar: "/guitar?file=" + encodeURIComponent(folder + "/" + item.name) };
       }
       const saved = (kind === "guitar" || kind === "score") && typeof item.download === "string" ? item.download : "";
       return { href: encodeURIComponent(item.name), download: saved };
@@ -355,9 +358,15 @@
         group(g.kind, NAMES[g.kind], g.items.length).appendChild(list);
       }
     };
-    // Each link to another page of the song again, with the reader's choices as they are now.
+    // Each link to another page of the song again, with the reader's choices as they are now; a link to the Guitar
+    // Pro page (data-guitar) with the screen's alone (screen.js carry: the theme, the minutes), which that page keeps.
     const links = () => {
       for (const link of vList.querySelectorAll("a[data-page]")) link.setAttribute("href", carry(link.dataset.page));
+      const screen = window.caracoleScreen;
+      const choices = screen && typeof screen.carry === "function" ? screen.carry(new URLSearchParams()).toString() : "";
+      for (const link of vList.querySelectorAll("a[data-guitar]")) {
+        link.setAttribute("href", link.dataset.guitar + (choices ? "#" + choices : ""));
+      }
     };
 
     drawLine();

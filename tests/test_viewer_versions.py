@@ -473,6 +473,41 @@ def test_served_guitar_pro_opens_in_the_browser_and_versions_keep_through_caraco
 
 
 @in_chromium
+def test_served_guitar_pro_links_carry_the_theme_chosen(tmp_path):
+    # The links to the Guitar Pro page take the screen's choices (screen.js carry) as the sheet's address does, so
+    # the tab opens in the theme the sheet shows; at Auto they are bare.
+    folder(tmp_path, WONDERWALL, kinds=EVERY_KIND)
+    with served(tmp_path) as root, viewer(tmp_path, root + "/Artist/Title/sheet.html") as b:
+        b.js("document.getElementById('theme-dark').click()")
+        dark = {kind: items for kind, _, items in b.js(GROUPS)}
+        b.js("document.getElementById('theme-auto').click()")
+        auto = {kind: items for kind, _, items in b.js(GROUPS)}
+    assert dark["guitar"][0][1] == "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5#theme=dark"
+    assert dark["tab"][0][1] == "/guitar?file=Artist%2FTitle%2Ftab.txt#theme=dark"
+    assert dark["gametab"][0][1] == "/guitar?file=Artist%2FTitle%2Fgametab-1.txt#theme=dark"
+    assert dark["guitar"][1][1] == "guitar-2.ptb"  # a download takes nothing
+    assert auto["guitar"][0][1] == "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5"
+    assert auto["tab"][0][1] == "/guitar?file=Artist%2FTitle%2Ftab.txt"
+
+
+@in_chromium
+def test_a_harmonica_tab_s_page_s_links_to_the_guitar_pro_page_carry_the_theme_chosen(tmp_path):
+    # The harmonica tab's page writes the list's links itself (harptab.js, kinds.links()): served, its links to the
+    # Guitar Pro page carry its theme as the sheet's do.
+    folder(tmp_path, WONDERWALL, kinds=EVERY_KIND, pages=("sheet.html", "harmonica-1.html"))
+    with served(tmp_path) as root, viewer(tmp_path, root + "/Artist/Title/harmonica-1.html") as b:
+        b.js("document.getElementById('theme-dark').click()")
+        dark = {kind: items for kind, _, items in b.js(GROUPS)}
+        b.js("document.getElementById('theme-auto').click()")
+        auto = {kind: items for kind, _, items in b.js(GROUPS)}
+    assert dark["guitar"][0][1] == "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5#theme=dark"
+    assert dark["tab"][0][1] == "/guitar?file=Artist%2FTitle%2Ftab.txt#theme=dark"
+    assert dark["gametab"][0][1] == "/guitar?file=Artist%2FTitle%2Fgametab-1.txt#theme=dark"
+    assert dark["guitar"][1][1] == "guitar-2.ptb"
+    assert auto["guitar"][0][1] == "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5"
+
+
+@in_chromium
 def test_a_song_with_no_versions_lists_its_sheet_and_its_other_kinds(tmp_path):
     # UG lists no chords version of the song: its Chords group is its chord sheet alone, a row, then its other kinds.
     # On the sheet's page that row is this page's; on another page of the song (a harmonica tab's, say) it opens the

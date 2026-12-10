@@ -1,7 +1,8 @@
 // A text guitar tab read into alphaTex, for the Guitar Pro page (guitar_page.py, guitar.js), which alphaTab then
 // draws and plays: window.caracoleTextab.convert(text, title, { tempo }) -> { tex, beats, blocks, timed, spaced,
-// skipped }. It reads the text alone (and the tempo it is given): no DOM, no alphaTab, nothing stored. What it can't read it leaves out, never guesses; the page
-// shows the tab as written beneath (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
+// skipped, tempo }. It reads the text alone (and the tempo it is given): no DOM, no alphaTab, nothing stored. What it
+// can't read it leaves out, never guesses; the page shows the tab as written beneath
+// (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
 // Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under
 // the staff, never a string), then an optional string name ([A-Ga-g][#b]?, or a string number 1-8 followed by a
@@ -78,7 +79,9 @@
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line; spaced,
-// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out. beats 0: nothing readable, and tex "".
+// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out. beats 0: nothing
+// readable, and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
+// null where neither and the converter writes its own 90 (and where beats is 0), for the page's bpm.
 (() => {
   "use strict";
   const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
@@ -728,15 +731,17 @@
     return { opens, closes };
   };
   // The tab's tempo: the first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120",
-  // "120 bpm" alone), 30 to 300; else the hint (``options.tempo``, 30 to 300), else 90.
+  // "120 bpm" alone), 30 to 300; else the hint (``options.tempo``, 30 to 300), else 90. And whether the tab or the
+  // hint gave it: { bpm, known } (known false: the converter's own 90).
   const tempoOf = (lines, groups, hint) => {
     const before = groups.length ? groups[0].from : lines.length;
-    const fallback = Number.isInteger(hint) && hint >= 30 && hint <= 300 ? hint : 90;
+    const fallback = Number.isInteger(hint) && hint >= 30 && hint <= 300 ? { bpm: hint, known: true }
+      : { bpm: 90, known: false };
     for (const line of lines.slice(0, before)) {
       const said = TEMPOS.map((form) => form.exec(line)).find(Boolean);
       if (said) {
         const bpm = Number(said[1]);
-        return bpm >= 30 && bpm <= 300 ? bpm : fallback;
+        return bpm >= 30 && bpm <= 300 ? { bpm, known: true } : fallback;
       }
     }
     return fallback;
@@ -883,7 +888,7 @@
       blocks.push({ section, rhythm, items, barLines, inner, repeat, body, end, ...repeatDots(group, barLines) });
       if (items.length) section = null;
     }
-    if (out.beats === 0) return { tex: "", ...out };
+    if (out.beats === 0) return { tex: "", ...out, tempo: null };
 
     const rooms = roomsOf(blocks);
     timeRooms(rooms, meterOf(lines, groups));
@@ -933,9 +938,10 @@
       });
     }
     const name = clean(title);
-    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo " + tempoOf(lines, groups, (options || {}).tempo) +
-      "\n.\n" + '\\track "Guitar"\n\\staff {tabs}\n\\tuning ' + tuning.map(noteName).join(" ") + "\n";
-    return { tex: head + written.join(""), ...out };
+    const tempo = tempoOf(lines, groups, (options || {}).tempo);
+    const head = (name ? '\\title "' + name + '"\n' : "") + "\\tempo " + tempo.bpm + "\n.\n" +
+      '\\track "Guitar"\n\\staff {tabs}\n\\tuning ' + tuning.map(noteName).join(" ") + "\n";
+    return { tex: head + written.join(""), ...out, tempo: tempo.known ? tempo.bpm : null };
   };
 
   window.caracoleTextab = Object.freeze({ convert });

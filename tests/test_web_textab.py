@@ -121,7 +121,7 @@ def test_the_first_blocks_names_are_the_tuning_drop_d(page):
 
 def test_a_file_with_nothing_readable_says_so(page):
     out = convert(page, fixture("nothing.txt"))
-    assert out == {"tex": "", "beats": 0, "blocks": 0, "timed": 0, "spaced": 0, "skipped": 0}
+    assert out == {"tex": "", "beats": 0, "blocks": 0, "timed": 0, "spaced": 0, "skipped": 0, "tempo": None}
     assert convert(page, "") == out
 
 
@@ -393,16 +393,24 @@ def test_a_star_inside_a_bar_is_no_repeat(page):
     assert s["repeat_start"] == [] and s["repeat_count"] == {} and frets(s) == ["1.1", "2.1"]
 
 
-@pytest.mark.parametrize("line, tempo", [("BPM- 127", 127), ("Tempo: 72", 72), ("tempo = 180", 180),
-                                         ("play it at a slow tempo 60 or so", 90), ("BPM: 301", 90), ("bpm 29", 90)])
-def test_a_tempo_line_before_the_first_block_is_the_tempo(page, line, tempo):
+@pytest.mark.parametrize("line, tempo, stated", [
+    ("BPM- 127", 127, True), ("Tempo: 72", 72, True), ("tempo = 180", 180, True),
+    ("play it at a slow tempo 60 or so", 90, False), ("BPM: 301", 90, False), ("bpm 29", 90, False)])
+def test_a_tempo_line_before_the_first_block_is_the_tempo(page, line, tempo, stated):
     out, s = read(page, line + "\n\n" + block("--1--"), text=True)
     assert s["tempo"] == tempo and f"\\tempo {tempo}\n" in out["tex"]
+    # The tempo the tab states, for the page's bpm; none where the converter wrote its own 90.
+    assert out["tempo"] == (tempo if stated else None)
 
 
 def test_a_tempo_line_after_the_first_block_is_not_read(page):
-    _, s = read(page, block("--1--") + "\nBPM 140\n" + block("--2--"), text=True)
-    assert s["tempo"] == 90
+    out, s = read(page, block("--1--") + "\nBPM 140\n" + block("--2--"), text=True)
+    assert s["tempo"] == 90 and out["tempo"] is None
+
+
+def test_a_tab_with_nothing_readable_states_no_tempo(page):
+    out = convert(page, "BPM- 127\nno tab here\n", "")
+    assert out["beats"] == 0 and out["tempo"] is None
 
 
 # --- bends to a fret, slides with one end, ghost notes, palm mute ---------------------------------------------------
@@ -569,12 +577,16 @@ def test_a_meter_inside_a_staff_line_or_after_the_first_block_is_never_read(page
                                          ("Tempo: 80 bpm", 80), ("BPM-135", 135), ("play it at 120 bpm or so", 90),
                                          ("q = 400", 90)])
 def test_more_tempo_forms_before_the_first_block(page, line, tempo):
-    _, s = read(page, line + "\n\n" + spaced([(0, 1)]), text=True)
+    out, s = read(page, line + "\n\n" + spaced([(0, 1)]), text=True)
     assert s["tempo"] == tempo
+    assert out["tempo"] == (None if tempo == 90 else tempo)
 
 
-@pytest.mark.parametrize("text, hint, tempo", [("", 140, 140), ("BPM 100\n", 140, 100), ("", 500, 90),
-                                               ("", "fast", 90), ("", 72.5, 90)])
-def test_the_pages_tempo_is_the_tempo_where_the_text_states_none(page, text, hint, tempo):
+@pytest.mark.parametrize("text, hint, tempo, known", [
+    ("", 140, 140, True), ("BPM 100\n", 140, 100, True), ("BPM 301\n", 140, 140, True), ("", 500, 90, False),
+    ("", "fast", 90, False), ("", 72.5, 90, False)])
+def test_the_pages_tempo_is_the_tempo_where_the_text_states_none(page, text, hint, tempo, known):
     out = convert(page, text + "\n" + spaced([(0, 1)]), "", {"tempo": hint})
     assert score(page, out["tex"])["tempo"] == tempo
+    # The tempo it plays at, for the page's bpm, the song's as much as the tab's; none where it is the converter's 90.
+    assert out["tempo"] == (tempo if known else None)
