@@ -153,6 +153,24 @@ class ReviewRoutesTest {
         assertFalse(creep.review)
     }
 
+    @Test fun `drop the review, with no candidates left to show, is written under no_review and fetches nothing`() {
+        phone.parts.database.writeBlocking { db ->
+            db.execute("UPDATE songs SET match_candidates = '[]' WHERE id = ?", creep.id)
+        }
+        val answer = post("/review", "song" to "${creep.id}", "pick" to "drop", "shown" to "", "fetch" to "1")
+        assertEquals(200, answer.status, answer.text)
+        val job = done(answer.json.jsonObject.getValue("job").jsonObject.getValue("id").jsonPrimitive.int)
+        assertEquals("done", job.state, "${job.steps.map { it.output }}")
+        assertEquals(listOf(listOf("review", "--song=Radiohead - Creep", "--drop")), job.steps.map { it.args })
+        assertEquals("Drop the review of Radiohead - Creep", job.spec.title)
+        assertFalse(job.fetching, "Drop the review fetches nothing")
+        val overrides = phone.parts.database.read { Overrides.read(it) }
+        assertEquals(setOf("radiohead/creep"), overrides.noReview)
+        assertFalse(creep.review)
+        val again = post("/review", "song" to "${creep.id}", "pick" to "drop", "shown" to "")
+        assertEquals(409, again.status, "a song no longer in review has no review to drop: ${again.text}")
+    }
+
     @Test fun `the picker's page, as the app assembles it, carries the form token, and its form's Pick is taken`() {
         val page = handle("GET", "/review?song=${creep.id}", mapOf("sec-fetch-site" to "same-origin"))
         assertEquals(200, page.status, page.text)

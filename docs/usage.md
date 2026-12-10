@@ -2009,7 +2009,7 @@ with its score, the UG song, the step that found it and a page of that song:
 |---|---|
 | a number | Accepts that candidate. Writes `[match] "Radio Head - Crep" = "radiohead/creep"`, and `[alias] "Radio Head" = "radiohead"` when the artist's name differs, so the artist's other songs match too. |
 | `n` | None of them is the song. Writes them all under `[reject]`, and caracole goes on looking without them. Not offered for a song with no candidates. |
-| `d` | Drops the review: no match, and caracole stops asking. The song goes under [no_review] and is looked for as any song not found, on its artist's UG page too. Offered with or without candidates. |
+| `d` | Drops the review: no match, and caracole stops asking. The song goes under `[no_review]` and is looked for as any song not found, on its artist's UG page too. Offered with or without candidates. |
 | `p` | Asks for a UG tab address and writes it under `[pin]`. Enter there skips the song. |
 | `i` | Ignores the song: it goes under `[ignore]`. |
 | `s` or Enter | Skips the song. |
@@ -3383,13 +3383,15 @@ A song that needs review has **Pick**, which opens its candidates in the card. C
 of these. It runs `caracole review --song "ARTIST - TITLE" --pick ARTIST/SONG`, which writes what
 `caracole review` would (`[match]`, and `[alias]` where it would add one), matches the song again
 (and, with an `[alias]`, that artist's other songs) and rewrites the pages. None of these runs
-`--none` with the candidates you saw, which go under `[reject]`.
+`--none` with the candidates you saw, which go under `[reject]`. Drop the review runs `--drop`: no
+match, and the song is never in review again. A song in review with no candidates has a Drop the
+review button on its card.
 
 With Fetch ticked, a pick then runs `caracole fetch --song` and `caracole render --song` for that
-song. None of these fetches nothing. If the matcher finds other candidates, the song is back in
-review with those. The candidates must still be the ones the page showed. If the nightly run
-matched the song again meanwhile, reload the page. A review without candidates keeps its Review
-button, and `caracole review` offers it a pin or an ignore.
+song. None of these and Drop the review fetch nothing. If the matcher finds other candidates, the
+song is back in review with those. The candidates must still be the ones the page showed. If the
+nightly run matched the song again meanwhile, reload the page. A review without candidates keeps
+its Review button, and `caracole review` offers it a drop, a pin or an ignore.
 
 #### Look in index
 

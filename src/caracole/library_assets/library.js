@@ -2255,26 +2255,65 @@
     row.appendChild(pick);
     return row;
   };
+  // The picker's last row: no match, and the song is never in review again (`caracole review --drop`, [no_review]).
+  const dropRow = () => {
+    const row = el("div", "choice drop");
+    const pick = el("label", "choice-pick");
+    const radio = el("input");
+    radio.setAttribute("type", "radio");
+    radio.setAttribute("name", "pick");
+    radio.setAttribute("value", "drop");
+    radio.setAttribute("required", "");
+    pick.appendChild(radio);
+    const text = el("span", "choice-text");
+    text.appendChild(el("span", "choice-name", "Drop the review"));
+    text.appendChild(el("span", "choice-why", "No match. Stop asking."));
+    pick.appendChild(text);
+    row.appendChild(pick);
+    return row;
+  };
   // What a line shows under its chevron of a song with no picker: why its match waits (a review with no candidates
-  // to pick from), or, on the file, the line that lists a song not found's search hits; else nothing (null).
+  // to pick from) and, served, its Drop the review (POST /review's pick=drop, which needs no candidates), or, on the
+  // file, the command that drops it; or, on the file, the line that lists a song not found's search hits; else
+  // nothing (null).
   const unpicked = (s) => {
     if (SHOWS.review(s)) {
       const note = el("p", "note", "Unsure of this match. See the ");
       const todo = el("a", null, "to-do page");
       todo.href = "_todo.md";
       note.appendChild(todo);
+      if (!server) {
+        note.appendChild(document.createTextNode(", or drop the review: "));
+        note.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display)) + " --drop"));
+        note.appendChild(document.createTextNode("."));
+        return note;
+      }
       note.appendChild(document.createTextNode(", or run caracole review."));
-      return note;
+      if (!reviewFree(s)) return note;
+      const box = el("div", "review-none");
+      box.appendChild(note);
+      const form = songForm("drop-review", "/review", s);
+      form.appendChild(hidden("pick", "drop"));
+      form.appendChild(hidden("shown", ""));
+      const go = el("button", "btn small", "Drop the review");
+      go.type = "submit";
+      go.title = "No match. Stop asking.";
+      form.appendChild(go);
+      postInPlace(form, go, s);
+      box.appendChild(form);
+      return box;
     }
     return !server && s.notFound && s.status === "wanted" ? notFoundHint(s) : null;
   };
-  // Whether a song's picker picks (what makes makePicker draw a form, and its line's Pick the match): served, a song
-  // in review with candidates, and no request of it waiting or running (POST /review would refuse a pick then).
-  const canPick = (s) => {
-    if (!server || !SHOWS.review(s) || !listOf(s.candidates).length) return false;
+  // Whether no request of a song waits or runs (POST /review would refuse an answer then).
+  const reviewFree = (s) => {
     const job = jobOfSong(s.id);
     return !busy.has(Number(s.id)) && !(job && isActive(job));
   };
+  // Whether a song's picker picks (what makes makePicker draw a form, and its line's Pick the match): served, a song
+  // in review with candidates, and no request of it waiting or running.
+  const canPick = (s) => Boolean(server) && Boolean(SHOWS.review(s)) && listOf(s.candidates).length > 0 &&
+    reviewFree(s);
   const makePicker = (s) => {
     const cands = listOf(s.candidates).filter((c) => c && c.ref);
     const box = el("details", "picker");
@@ -2296,7 +2335,9 @@
         hint.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display))));
         hint.appendChild(document.createTextNode(": its number, or "));
         hint.appendChild(el("code", null, "n"));
-        hint.appendChild(document.createTextNode(" for none."));
+        hint.appendChild(document.createTextNode(" for none, or "));
+        hint.appendChild(el("code", null, "d"));
+        hint.appendChild(document.createTextNode(" to drop the review."));
         box.appendChild(hint);
       }
       return box;
@@ -2307,6 +2348,7 @@
     group.appendChild(el("legend", null, question));
     for (const c of cands) group.appendChild(choiceRow(c, true));
     group.appendChild(noneRow());
+    group.appendChild(dropRow());
     form.appendChild(group);
     const row = el("div", "pick-row");
     const now = el("label", "pick-check");
@@ -2323,7 +2365,7 @@
     row.appendChild(go);
     form.appendChild(row);
     form.appendChild(el("p", "pick-hint", "Saved in overrides.toml. " +
-      "Fetch at once asks UG for the song picked; None of these fetches nothing."));
+      "Fetch at once asks UG for the song picked; None of these and Drop the review fetch nothing."));
     box.appendChild(form);
     postInPlace(form, go, s);
     // Opened, the picker takes the focus to its candidates: the arrow keys then move between them.

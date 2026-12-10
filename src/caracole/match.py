@@ -857,15 +857,15 @@ def match_all(conn: sqlite3.Connection, overrides: Overrides, policy: MatchPolic
     they leave every slot until the new match lists them. Ignored songs get
     status ``ignored``; songs no longer ignored get their status back.
 
-    A song matched on a UG artist page (A6) keeps that match unless an
-    override applies or ``[reject]`` names it. While the index is empty or
-    partial (``index_state``) so does any song the ladder matched before, and a
-    miss is never saved: a song never matched stays unmatched (only an override
-    you took out comes off; a dropped review's bare not found, below, is no miss). Returns one change per song; a kept song's ``new``
-    is its stored match (not found, for one never matched). Last, a review of
-    a song in ``[no_review]``, kept or new, is saved as a bare not found
-    (``_without_review``). ``songs``: these alone, as a lookup (``caracole get``)
-    matches its one song.
+    A song matched on a UG artist page (A6) keeps that match unless an override
+    applies or ``[reject]`` names it. While the index is empty or partial
+    (``index_state``) so does any song the ladder matched before, and a miss is
+    never saved: a song never matched stays unmatched (only an override you took
+    out comes off; a dropped review's bare not found, below, is no miss).
+    Returns one change per song; a kept song's ``new`` is its stored match (not
+    found, for one never matched). Last, a review of a song in ``[no_review]``,
+    kept or new, is saved as a bare not found (``_without_review``). ``songs``:
+    these alone, as a lookup (``caracole get``) matches its one song.
     """
     index = IndexView(conn)
     complete = index_state(conn) == "complete"

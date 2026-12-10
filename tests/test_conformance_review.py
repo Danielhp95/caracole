@@ -366,14 +366,16 @@ def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = F
     except Refused as e:
         said: dict[str, Any] = {"status": e.status, "title": e.title, "message": e.message}
     else:
-        jobs = [j for j in app.queue.snapshot() if j.title.startswith(("Pick ", "None of these"))]
+        answered = ("Pick ", "None of these", "Drop the review")
+        jobs = [j for j in app.queue.snapshot() if j.title.startswith(answered)]
         assert len(jobs) == 1, (case, jobs)
         job = jobs[0]
         steps = [[s.label, list(s.args)] for s in job.steps]
         song = find_song(conn, job.song_key)
+        answer = asked["pick"].strip()
         review = [[label, list(args)] for label, args in
-                  review_steps(song.display, pick=asked["pick"].strip() if asked["pick"].strip() != "none" else None,
-                               seen=[] if asked["pick"].strip() != "none" else asked["shown"].split())]
+                  review_steps(song.display, pick=answer if answer not in ("none", "drop") else None,
+                               seen=[] if answer != "none" else asked["shown"].split(), drop=answer == "drop")]
         phone = review + ([[label, list(args)] for label, args in lookup_steps(song.artist, song.title)]
                           if job.fetching else [])
         assert steps[:1] == review, (steps, review)
@@ -412,6 +414,12 @@ def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
     a(_posted(cfg, conn, "none of these, fetch asked", [("song", s(creep.id)), ("pick", "none"), ("shown", shown),
                                                         ("fetch", "1")]))
     a(_posted(cfg, conn, "none of these", [("song", s(creep.id)), ("pick", " none "), ("shown", shown)]))
+    a(_posted(cfg, conn, "drop the review, fetch asked", [("song", s(creep.id)), ("pick", "drop"), ("shown", shown),
+                                                          ("fetch", "1")]))
+    a(_posted(cfg, conn, "drop the review, nothing shown", [("song", s(songs["Paranoid"].id)), ("pick", " drop "),
+                                                            ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review with no candidates", [("song", s(songs["Bohemian Rhapsody"].id)),
+                                                                ("pick", "drop"), ("shown", "")]))
     a(_posted(cfg, conn, "a search hit, fetched now", [("song", s(crep.id)), ("pick", hits.split()[0]),
                                                        ("shown", hits), ("fetch", "1")]))
     a(_posted(cfg, conn, "a search hit, not fetched", [("song", s(crep.id)), ("pick", hits.split()[-1]),
@@ -443,6 +451,17 @@ def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
                                                          ("shown", "")]))
     a(_posted(cfg, conn, "an ignored song", [("song", s(songs["Eres"].id)), ("pick", "cafe-tacvba/eres"),
                                              ("shown", "cafe-tacvba/eres")]))
+    a(_posted(cfg, conn, "drop the review of a song that needs none", [("song", s(songs["Wonderwall"].id)),
+                                                                       ("pick", "drop"), ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review of a song not found", [("song", s(crep.id)), ("pick", "drop"),
+                                                                 ("shown", hits)]))
+    a(_posted(cfg, conn, "drop the review of an ignored song", [("song", s(songs["Eres"].id)), ("pick", "drop"),
+                                                                ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review of a song not found in the library", [("song", "999"), ("pick", "drop"),
+                                                                                ("shown", "")]))
+    a(_posted(cfg, conn, "drop the review while a request of the song's waits", [("song", s(creep.id)),
+                                                                                 ("pick", "drop"), ("shown", "")],
+              busy=True))
     a(_posted(cfg, conn, "a request of the song's waits", [("song", s(creep.id)), ("pick", "radiohead/creep"),
                                                            ("shown", shown), ("fetch", "1")], busy=True))
     a(_posted(cfg, conn, "a full queue", [("song", s(creep.id)), ("pick", "radiohead/creep"), ("shown", shown)],
@@ -574,6 +593,8 @@ JOBS = (  # case, song's title, pick, shown (None: its candidates)
     ("none of these, one left", "Lucky", "none", None),
     ("a search hit", "Crep", "radiohead/creep", None),
     ("none of these, another left", "Paranoid", "none", None),
+    ("drop the review", "Paranoid", "drop", ""),
+    ("drop the review with no candidates", "Bohemian Rhapsody", "drop", ""),
 )
 
 
@@ -708,6 +729,18 @@ def test_the_cases_meet_what_they_name(made):
     assert [s[1][0] for s in fetched["phone_steps"]] == ["review", "get"]
     assert posts["a pick, not fetched"]["phone_steps"] == posts["a pick, not fetched"]["job"]["steps"]
     assert not posts["none of these, fetch asked"]["job"]["fetching"]
+    for case in ("drop the review, fetch asked", "drop the review, nothing shown",
+                 "drop the review with no candidates"):
+        dropped = posts[case]["job"]
+        assert not dropped["fetching"] and dropped["title"].startswith("Drop the review of "), case
+        assert [s[1][-1] for s in dropped["steps"]] == ["--drop"] and posts[case]["phone_steps"] == dropped["steps"]
+    for case, status in (("drop the review of a song that needs none", 409),
+                         ("drop the review of a song not found", 409),
+                         ("drop the review of an ignored song", 409),
+                         ("drop the review of a song not found in the library", 404),
+                         ("drop the review while a request of the song's waits", 409)):
+        assert posts[case]["status"] == status, case
+    assert 'value="drop"' in pages["the picker of Creep"]["html"]
     for case, status in (("no song", 400), ("no pick", 400), ("no candidate's", 400), ("the candidates changed", 409),
                          ("none shown", 409), ("none of a search's hits", 400), ("a song that needs no review", 409),
                          ("an ignored song", 409), ("a request of the song's waits", 409), ("a full queue", 503),
@@ -729,6 +762,9 @@ def test_the_cases_meet_what_they_name(made):
     lines = _by(made, "POST /review, run")
     assert lines["a pick"]["line"]["text"] == "Added · fetched tonight"
     assert lines["none of these, another left"]["line"]["tone"] == "review"
+    for case in ("drop the review", "drop the review with no candidates"):
+        assert any(r["tbl"] == "no_review" for r in lines[case]["overrides"]), case
+        assert lines[case]["line"]["tone"] != "review", case
     for case, said in _by(made, "POST /review, fetching").items():
         assert [r["command"] for r in said["running"]] == ["review", "get"], case
         assert all(r["line"]["tone"] == "running" for r in said["running"]), case

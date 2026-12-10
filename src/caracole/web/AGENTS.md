@@ -281,6 +281,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     takes one read more recently there (`peer_sync.Peer.index`, then `index_transfer.merge`), each counted for its
     report (`{"event": "report"}`, `jobs.Job.report`, `jobs_routes.peer_outcome`'s `report`).
   - The phone's SyncFileRoutes answers alike (vectors/web/sync_file_routes.jsonl, its routes' limits among them).
+- **review_routes.py** is a song in review's picker, `GET /review?song=ID` (pages.picker_form: its candidates, None of
+  these and Drop the review, `.choice.drop`, "No match. Stop asking.", the last two not for a song not found's search
+  hits), and its answer, `POST /review`: `pick` a candidate (`--pick`, with `fetch` fetched after it), `none` (`--none
+  --seen`, the candidates `shown` the song's now) or `drop` (`DROP`: `review_steps(display, drop=True)`, "Drop the
+  review of …", no fetch, `shown` unread, so a review with no candidates takes it, the card's `.drop-review` button);
+  a drop of a song not in review now (matched since, or not found) is the 409 "needs no review now", an ignored song's
+  the 409 "Ignored", and every answer waits for the song's own request (409). The phone's ReviewRoutes answers alike
+  (vectors/web/review.jsonl).
 
 ### The router
 

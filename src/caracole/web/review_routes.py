@@ -4,10 +4,12 @@
     POST /review          a song in review's answer, as ``caracole review --song`` writes it
 
 A pick from the picker is ``caracole review --song "A - T" --pick ARTIST/SONG``
-(or ``--none --seen ARTIST/SONG…``), queued and answered like a fetch (to the
+(or ``--none --seen ARTIST/SONG…``, or ``--drop``), queued and answered like a fetch (to the
 page's script, its job; to a form, its line in the Requests tab), and fetched after it
 when asked: the server writes no overrides.toml itself. The candidates the
 page showed must be the song's now, and the song's own request goes first.
+Drop the review settles a song in review whatever its candidates are now, none at all among them (the card of a
+review with no candidates posts it as a button).
 The picker is on the cards too (library_page.py); a request that ended in a review leads to its page
 (``picks_waiting``).
 """
@@ -27,6 +29,8 @@ if TYPE_CHECKING:
     from caracole.overrides import Overrides
     from caracole.songs import Song
 
+
+DROP = "drop"  # the form's answer that drops the review: ``caracole review --song … --drop``
 
 ROUTES = (
     Route("GET", "/review", lambda app, asked: picker(app, query(asked).get("song", [""])[0])),
@@ -61,8 +65,10 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
     ``pick`` is a candidate's ARTIST/SONG, fetched at once with ``fetch``, or
     "none", which rejects the candidates ``shown``. They must be the song's
     candidates now: the nightly run may have matched it again since the page was
-    loaded. A song not found takes one of its search hits, the same way. The
-    song's own request, if one waits or runs, goes first.
+    loaded. A song not found takes one of its search hits, the same way. Or
+    "drop" (``DROP``), which drops the review of a song in review whatever its
+    candidates are now, ``shown`` unread, and fetches nothing. The song's own
+    request, if one waits or runs, goes first.
     """
     from caracole.songs import get_song
 
@@ -74,9 +80,26 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
         same_song(song, form)
         offered = _offer(conn, song, overrides, search=True)
     not_ignored(song, overrides)
+    if pick == DROP:  # a song not found, or one matched since, has no review to drop
+        if not song.review:
+            raise _no_review_now(song)
+        title, steps, fetch = f"Drop the review of {song.display}", review_steps(song.display, drop=True), False
+    else:
+        title, steps, fetch = _answer(song, offered, pick, form)
+    # Never into the song's own request, nor after its fetch: checked under the queue's lock.
+    job, new = app.submit(title, song.key, steps, fetching=fetch, join=False, display=song.display)
+    if not new:
+        raise Refused(409, "Wait for its request",
+                      f"A request for {song.display} is queued or running. Pick once it ends.")
+    return app.queued(job)  # the card's line says how it goes, as Fetch now's
+
+
+def _answer(song: Song, offered: pages.Pick | None, pick: str,
+            form: dict[str, str]) -> tuple[str, list[tuple[str, tuple[str, ...]]], bool]:
+    """A pick or None of these, checked against what the song offers now: the job's title, its steps and whether it
+    fetches. Refused when the song needs no review now, or the answer isn't one of what it offers."""
     if offered is None:
-        raise Refused(409, "Nothing to pick", f"{song.display} needs no review now. Reload to see where it "
-                                              "stands.")
+        raise _no_review_now(song)
     refs = [str(c["ref"]) for c in offered.choices]
     if not pick:
         raise Refused(400, "No answer", "Pick a candidate, or None of these.")
@@ -89,19 +112,17 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
     if pick != "none" and pick not in refs:
         raise Refused(400, "Not a candidate", f"{pick} isn't one of its candidates.")
     if pick == "none":
-        title, steps, fetch = f"None of these for {song.display}", review_steps(song.display, seen=refs), False
-    else:
-        fetch = form.get("fetch") in ("1", "on", "yes")
-        title, steps = f"Pick {pick} for {song.display}", review_steps(song.display, pick=pick)
-        if fetch:  # caracole review matched it again already
-            title += ", and fetch"
-            steps += [step for step in fetch_steps(song.display) if step[1][0] != "match"]
-    # Never into the song's own request, nor after its fetch: checked under the queue's lock.
-    job, new = app.submit(title, song.key, steps, fetching=fetch, join=False, display=song.display)
-    if not new:
-        raise Refused(409, "Wait for its request",
-                      f"A request for {song.display} is queued or running. Pick once it ends.")
-    return app.queued(job)  # the card's line says how it goes, as Fetch now's
+        return f"None of these for {song.display}", review_steps(song.display, seen=refs), False
+    fetch = form.get("fetch") in ("1", "on", "yes")
+    title, steps = f"Pick {pick} for {song.display}", review_steps(song.display, pick=pick)
+    if fetch:  # caracole review matched it again already
+        title += ", and fetch"
+        steps += [step for step in fetch_steps(song.display) if step[1][0] != "match"]
+    return title, steps, fetch
+
+
+def _no_review_now(song: Song) -> Refused:
+    return Refused(409, "Nothing to pick", f"{song.display} needs no review now. Reload to see where it stands.")
 
 
 def review_first(song: Song, overrides: Overrides) -> bool:

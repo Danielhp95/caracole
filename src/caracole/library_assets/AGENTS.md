@@ -522,6 +522,14 @@ It is rows.js's, shared by both pages:
 
 ## index.html's assets (library_assets/)
 
+- **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
+  song in review with candidates, `reviewFree`, no request of it waiting or running), a form to `POST /review`, its
+  candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
+  asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
+  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
+  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
+  (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
+
 - index.html's stylesheets, scripts and markup are the .css, .js and .html files of library_assets/, inlined byte for
   byte in the order of `library_page.STYLESHEETS`, `SCRIPTS` and `TEMPLATES`, where a new file is listed
   (test_library_assets.py).
