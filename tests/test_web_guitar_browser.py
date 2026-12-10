@@ -1051,6 +1051,7 @@ def test_the_served_library_page_opens_it(served, tmp_path):
         opener = f"document.querySelector('{card} .tile-guitar a.tile-open')"  # the card's Guitar Pro tile
         assert page.wait(f"!!{opener}")
         assert page.js(f"{opener}.href") == url
+        assert "#" not in page.js(f"{opener}.href")  # from the library: Auto and 100 %
         page.click(f"{card} .tile-guitar > button.tile-more")  # its drawer: its download
         assert page.js(f"[...document.querySelectorAll('{card} .drawer a.dl')].some((a) => "
                        "a.getAttribute('href').endsWith('guitar-1.gp'))")
@@ -1078,15 +1079,22 @@ def test_the_served_sheet_viewer_offers_the_guitar_pro_tab_in_its_version_list(c
     page = opened(tmp_path, base + "Soda%20Stereo/De%20M%C3%BAsica%20Ligera/sheet.html")
     try:
         assert page.js("document.getElementById('guitar-row')") is None  # the version list's alone
+        page.js("document.getElementById('theme-dark').click()")  # Dark, chosen on the sheet
         page.click("#ver-now")
         link = "document.querySelector('section.kind-group[data-kind=\"guitar\"] a')"
         assert page.wait(f"{link} && {link}.offsetParent !== null")
         assert "in the browser" in page.js(f"{link}.textContent")
-        assert page.js(f"{link}.href") == base + "guitar?file=" + quote(path, safe="")
+        assert page.js(f"{link}.href") == base + "guitar?file=" + quote(path, safe="") + "#theme=dark"
         page.js(f"{link}.click()")
         assert page.wait("location.pathname === '/guitar'", 15)
         assert page.wait(RENDERED, 30)
+        # The tab in the sheet's theme, and its Sheet icon carrying it back.
+        assert page.js("document.documentElement.dataset.theme") == "dark"
+        assert page.js(SHEET_HREF).endswith("#theme=dark")
         assert page.js("window.caracoleViolations") == []
+        page.js("window.caracoleLeft = true; document.querySelector('a.gp-sheet').click()")
+        assert page.wait("window.caracoleLeft === undefined && location.pathname.endsWith('/sheet.html')", 15)
+        assert page.wait("document.documentElement.dataset.theme === 'dark'", 5)
     finally:
         page.close()
         server.shutdown()

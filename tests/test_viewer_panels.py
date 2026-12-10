@@ -584,6 +584,8 @@ def test_guitar_pro_files_are_rows_of_show_and_export_is_an_icon_in_the_head(tmp
             viewer(tmp_path, site + sheet + "#t=-2") as b:
         b.click("#more")
         served_rows = b.js(FILES)
+        b.js("document.getElementById('theme-dark').click()")
+        dark_rows = b.js(FILES)
     assert folded["rows"] == [
         ["Guitar Pro tab 1", "download", "guitar-1.gp5", "Synthetic - In E.gp5"],
         ["Guitar Pro tab 2", "download", "guitar-2.gpx", "Synthetic - In E (2).gpx"]] and folded["inShow"]
@@ -593,6 +595,7 @@ def test_guitar_pro_files_are_rows_of_show_and_export_is_an_icon_in_the_head(tmp
     assert unfolded["file"][0] == "caracole render --song 'Synthetic - In E' --version 'mode=dorian&capo=2'"
     assert [row[:2] for row in served_rows["rows"]] == [["Guitar Pro tab", "in the browser"]]
     assert served_rows["rows"][0][2] == "/guitar?file=" + "Artist%2FFiles%2Fguitar-1.gp5"
+    assert dark_rows["rows"][0][2] == "/guitar?file=" + "Artist%2FFiles%2Fguitar-1.gp5#theme=dark"  # the theme chosen
     assert served_rows["export"][:3] == ["export", "A", "Export PDF: D Major"]
     assert served_rows["export"][3].startswith("/export.pdf?sheet=Artist%2FFiles%2Fsheet.html&t=-2")
 

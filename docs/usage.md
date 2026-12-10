@@ -3664,8 +3664,9 @@ for a text tab that names none), **Tracks**, **View** (Tab only or Score and tab
 which opens **Settings**: **Text** (A−, the size, A+: 75 to 200 % of the tab's size; Auto, Light,
 Dark) and **File** (Download, a text tab's Text, and Back to the start). The size changes the tab
 alone, keeping the bar you were reading in view; the theme the page and the tab. Both are kept in
-the page's address (`#size=125`, `#theme=dark`), so a reload and Back keep them, and the sheet icon
-carries the theme to the song's sheet. On a screen 1200 px wide or more the bar holds the slider and
+the page's address (`#size=125`, `#theme=dark`), so a reload and Back keep them. A served sheet's link
+to it carries the sheet's theme, and its Sheet icon carries the tab's back; from the library it opens
+at Auto and 100 %. On a screen 1200 px wide or more the bar holds the slider and
 the track chips itself. Playing, the page moves only to bring the bar played back into view.
 It starts on the first guitar track with a tab. **Tracks** opens a list of the file's tracks with
 ticks, each with its instrument ("6 strings"); on a wide screen each is a chip in the bar: tap one
