@@ -64,7 +64,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
     as even eighths), a timed bar's `\ts` from its notes' length in 192nds (alphaTab plays a bar for its time
     signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the
-    commonest block size, the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first block, else
+    commonest block size (lines named with their octave, `E2|`, those notes), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first block, else
     `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
     bends to a fret, one-ended slides, ghost notes and palm mute; a rule of dashes alone is no staff line; it leaves
     out a block a line it can't read would shift or whose names aren't the tuning's. Its rules in full are its header's.

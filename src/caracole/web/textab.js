@@ -4,23 +4,24 @@
 // can't read it leaves out, never guesses; the page shows the tab as written beneath
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
-// Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under
-// the staff, never a string), then an optional string name ([A-Ga-g][#b]?, or a string number 1-8 followed by a
-// space or |) and an optional opening |, || or :, then a body of the tab's alphabet alone: - digits | x X h p b r s
-// / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no run of three letters; a rule
-// (dashes alone, with no name, no opening bar, no digit and no |) is none, so it adds no string, spoils no block and
-// hides no header above it. Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
-// after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin
-// 1, 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate
-// lines in a row whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a
-// staff-like line it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines:
-// its strings below would shift.
+// Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
+// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|", or
+// a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's alphabet
+// alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no
+// run of three letters; a rule (dashes alone, with no name, no opening bar, no digit and no |) is none, so it adds no
+// string, spoils no block and hides no header above it. Its body stops at its last | (what follows is never notes; "x2"
+// or "[x2]" there repeats the block); a line with no | after its body is read to its end, less a repeat after a space
+// (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in order with no bar after the number are read with the
+// numbers as labels. A block is 4 to 8 candidate lines in a row whose lengths are within 25 % of each other. Any other
+// group is left out (skipped), and so is one a staff-like line it can't read (a name or a number, a bar, a dash)
+// spoils, on top of it or between two of its lines: its strings below would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
-// common, the larger), named by the first block of that size when every line has a note's name (each the octave
-// nearest standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e
-// is the bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read
-// by position; one of more lines, or whose names aren't the tuning's, is left out.
+// common, the larger), named by the first block of that size when every line has a note's name (every line named with
+// its octave, "E2|", those notes; else each the octave nearest standard tuning's string there; fewer than six lines,
+// the run of standard's strings they fit best: g d a e is the bottom four); else standard, its top lines, and B1, F#1
+// below for 7 and 8. A block of fewer lines is read by position; one of more lines, or whose names aren't the tuning's,
+// is left out.
 //
 // Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a
 // muted note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last
@@ -91,14 +92,15 @@
   const STANDARD = [64, 59, 55, 50, 45, 40, 35, 30];  // E4 B3 G3 D3 A2 E2, then B1 F#1
   const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
-  const LINE = /^(?:([A-Ga-g][#b]?)|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
+  // A string's name (its octave after it where a bar follows: "E2|"), or its number; an opening bar; the body.
+  const LINE = /^(?:([A-Ga-g][#b]?)(?:([0-8])(?=\|))?|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
   const ALPHABET = /^[-0-9|xXhpbrs/\\~v()<>.*Lgt ]+$/;
   const REPEAT = /^\s*\[?\s*(?:[xX]\s*(\d{1,2})|(\d{1,2})\s*[xX])\s*\]?\s*$/;
   // A repeat written after a line with no closing bar, after a space: " x2", " [x2]", " x 4", " (x4)".
   const TRAILING = /\s+([[(]?\s*(?:[xX]\s*\d{1,2}|\d{1,2}\s*[xX])\s*[\])]?)\s*$/;
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
   const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
-  const STAFFLIKE = /^(?:[A-Ga-g][#b]?|[1-8])\|.*-/;
+  const STAFFLIKE = /^(?:[A-Ga-g][#b]?[0-8]?|[1-8])\|.*-/;
   const RHYTHM = /^[WHQEST. ]+$/;
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
@@ -128,10 +130,10 @@
   // ``label``: the length of a string's number written with no bar after it ("1-----"), read as a label.
   const staffLine = (text, label = 0) => {
     if (!text || /^\s/.test(text)) return null;
-    const m = label ? [text, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
+    const m = label ? [text, null, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
     if (!m) return null;
-    const lead = (m[1] || m[2] || "").length + (m[3] || "").length;
-    let body = m[4];
+    const lead = (m[1] || "").length + (m[2] || "").length + (m[3] || "").length + (m[4] || "").length;
+    let body = m[5];
     // trimEnd and slice, never a regex over the whole line: a run of thousands of spaces would backtrack.
     let staff = body.trimEnd();
     let tail = "";
@@ -155,6 +157,7 @@
     const repeat = REPEAT.exec(tail);
     return {
       name: m[1] || null,
+      octave: m[2] ? Number(m[2]) : null,
       start: lead,
       staff,
       end: lead + staff.length,
@@ -171,11 +174,8 @@
     return read.every(Boolean) ? read : null;
   };
 
-  const pitchOf = (name) => {
-    const letter = PITCH[name[0].toLowerCase()];
-    const accidental = name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0;
-    return (letter + accidental + 12) % 12;
-  };
+  const accidentalOf = (name) => (name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0);
+  const pitchOf = (name) => (PITCH[name[0].toLowerCase()] + accidentalOf(name) + 12) % 12;
   const nearest = (pc, ref) => {
     let best = null;
     for (let midi = pc; midi < 128; midi += 12) {
@@ -188,6 +188,10 @@
     const n = lines.length;
     if (!lines.every((line) => line.name)) return STANDARD.slice(0, n);
     const pcs = lines.map((line) => pitchOf(line.name));
+    // Every line named with its octave ("E2|"): those notes.
+    if (lines.every((line) => line.octave !== null)) {
+      return lines.map((line) => PITCH[line.name[0].toLowerCase()] + accidentalOf(line.name) + 12 * (line.octave + 1));
+    }
     let best = null;
     for (let offset = 0; offset + n <= Math.max(6, n); offset += 1) {
       const ref = STANDARD.slice(offset, offset + n);

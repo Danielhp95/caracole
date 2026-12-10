@@ -642,3 +642,15 @@ def test_a_block_of_two_thousand_bars_on_one_line_converts_at_once(page):
     took = page.js(f"(() => {{ const t = performance.now(); window.caracoleTextab.convert({json.dumps(text)}, ''); "
                    "return performance.now() - t; })()", said="timed convert")
     assert took < 1000, took  # 26 s before; tens of ms after, the rest a loaded machine's
+
+
+@pytest.mark.parametrize("names, tuning", [("E4 B3 G3 D3 A2 E2", STANDARD), ("E4 B3 G3 D3 A2 D2", [64, 59, 55, 50, 45, 38]),
+                                           ("G2 D2 A1 E1", [43, 38, 33, 28])])
+def test_strings_named_with_their_octave_are_that_tuning_never_a_chord(page, names, tuning):
+    bodies = ["-----0-----", "-----1-----", "-----0-----", "-----2-----", "-----3-----", "-----------"]
+    text = "".join(f"{name}|{body}|\n" for name, body in zip(names.split(), bodies))
+    out, s = read(page, text, text=True)
+    count = len(tuning)
+    assert s["tuning"] == tuning and (out["blocks"], out["skipped"]) == (1, 0)
+    want = [f"{fret}.{k + 1}" for k, fret in enumerate("01023"[:count]) if k < 5]
+    assert frets(s) == ["+".join(want)] and out["beats"] == len(want)
