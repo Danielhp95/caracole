@@ -139,7 +139,8 @@ def test_the_numbers_stay_library_wide_under_a_key_and_a_matches_filter(counted,
     assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"
 
 
-# A click with Ctrl, Meta or Shift held, or one of another button, is a link's to open elsewhere: left to the browser.
+# A click with Ctrl, Meta, Shift or Alt held, or one of another button, is a link's to open elsewhere (or to save, Alt):
+# left to the browser, as tabs.js leaves a tab's link.
 OTHER_CLICK = """((init) => {
   const link = document.querySelector('#lib-foot a[data-status=wanted]');
   let prevented = null;
@@ -151,8 +152,9 @@ OTHER_CLICK = """((init) => {
 })(INIT)"""
 
 
-@pytest.mark.parametrize("init", [{"ctrlKey": True}, {"metaKey": True}, {"shiftKey": True}, {"button": 1}],
-                         ids=["ctrl", "meta", "shift", "middle"])
+@pytest.mark.parametrize("init", [{"ctrlKey": True}, {"metaKey": True}, {"shiftKey": True}, {"altKey": True},
+                                  {"button": 1}],
+                         ids=["ctrl", "meta", "shift", "alt", "middle"])
 def test_a_link_clicked_to_open_elsewhere_is_left_to_the_browser(counted, laptop, init):
     laptop.open(counted.as_uri())
     before = laptop.js(TITLES)
@@ -200,6 +202,25 @@ def test_the_journals_first_line_is_the_foots_two_links(serve, cfg, conn, tmp_pa
         assert page.js("document.getElementById('list').contains(document.activeElement)")
 
 
+def test_two_quick_presses_in_the_journal_the_last_one_wins(serve, cfg, conn, tmp_path, journal):  # noqa: F811
+    # The first press takes the step out of the library back; the second comes before that Back lands. The Status
+    # shown is the second's, never the first's applied after it.
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url)
+        page.click("#tab-requests")
+        assert page.wait("history.state && history.state.tab")
+        assert page.wait(f"{JOURNAL_LINE} !== null && !{JOURNAL_LINE}.hidden")
+        page.js(f"(() => {{ const line = {JOURNAL_LINE};"
+                " line.querySelector('a[data-status=wanted]').click();"
+                " line.querySelector('a[data-status=review]').click(); })()")
+        assert page.wait("window.caracoleTabs.current() === 'library' && !(history.state && history.state.tab)")
+        page.js("new Promise((done) => setTimeout(done, 300))")  # anything still to land, landed
+        assert page.js("location.hash") == "#show=review"
+        assert page.js("document.querySelector('#filter-panel [data-show=review]').getAttribute('aria-checked')") == "true"
+        assert page.js(TITLES) == ["Creep"]
+
+
 def test_a_journal_opened_by_its_address_shows_the_status_at_once(serve, cfg, conn, tmp_path, journal):  # noqa: F811
     # No step out of the library to take back (the page opened at the Journal): the Status is set there and then.
     url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
@@ -230,3 +251,33 @@ def test_the_journals_line_follows_a_change_and_goes_when_nothing_is_wanted(serv
         assert page.wait(f"{JOURNAL_LINE} !== null && window.caracoleTabs.current() === 'requests'")
         assert page.js(f"{JOURNAL_LINE}.hidden") is True
         assert page.js(f"{JOURNAL_LINE}.childNodes.length") == 0
+
+
+def test_the_journals_line_is_drawn_again_while_it_shows_and_goes_with_the_last_count(serve, cfg, conn, tmp_path):  # noqa: F811
+    # Each removal is pressed on the Library tab and the Journal opened before it is over: the line follows the count
+    # while it shows ("caracole:counts"), and hides once nothing is wanted or to review, with no reload.
+    creep = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, creep.id, status="found")
+    hysteria = add_song(conn, "Muse", "Hysteria")
+    wonderwall = add_song(conn, "Oasis", "Wonderwall")
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
+    with browsers.Browser(tmp_path / "chrome", width=1280, height=900) as page:
+        page.open(url)
+        page.js("window.caracoleFirst = true")  # gone with a reload
+        assert page.js(f"{FOOT}.textContent") == "3 songs · 2 wanted"
+        for song, before, after in ((hysteria, "2 wanted", "1 wanted"), (wonderwall, "1 wanted", None)):
+            press_remove(page, f'#list [data-id="{song.id}"]')
+            page.click("#tab-requests")
+            assert page.wait(f"{JOURNAL_LINE} !== null && !document.getElementById('requests').hidden")
+            assert page.js(f"{JOURNAL_LINE}.textContent") == before  # the removal not over yet
+            if after:
+                assert page.wait(f"{JOURNAL_LINE}.textContent === {json.dumps(after)}", timeout=20), \
+                    page.js(f"{JOURNAL_LINE}.textContent")
+                assert page.js(f"{JOURNAL_LINE}.hidden") is False
+            else:
+                assert page.wait(f"{JOURNAL_LINE}.hidden", timeout=20), page.js(f"{JOURNAL_LINE}.textContent")
+                assert page.js(f"{JOURNAL_LINE}.childNodes.length") == 0
+            assert page.js("document.getElementById('requests').hidden") is False  # it showed all along
+            page.click("#tab-library")
+        assert page.js("window.caracoleFirst") is True
+        assert page.wait(f"{FOOT}.textContent === '1 song'")

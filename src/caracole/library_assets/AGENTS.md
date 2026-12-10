@@ -331,9 +331,9 @@ It is rows.js's, shared by both pages:
   are real links (`#show=wanted`, `#show=review`, a thumb's 44 px), whose press takes the panel's own path
   (`chooseShow`: the query kept, the Status replaced, its tag and the address as a press in the panel), then brings
   the list's top into view and puts the focus on its first line (`focusList`); Enter does what a click does, and a
-  click with Ctrl, Meta or Shift held, or of another button, is left to the browser (a new tab). Hidden while the
-  sites' results take the list's place (`searching-all`), where the footer keeps its gap above. `summarize` ends with `document`'s
-  `"caracole:counts"`. The header has had no count since 2026-12-10 (the owner's pick;
+  click with Ctrl, Meta, Shift or Alt held, or of another button, is left to the browser (a new tab). Hidden while the
+  sites' results take the list's place (`searching-all`), where the footer keeps its gap above. `summarize` ends with
+  `document`'s `"caracole:counts"`. The header has had no count since 2026-12-10 (the owner's pick;
   test_library_wanted_count.py).
 - **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
   caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
@@ -390,18 +390,18 @@ It is rows.js's, shared by both pages:
   - Every `history.replaceState` of library.js, tabs.js, songbooks.js and sync.js passes `history.state`, never
     `null`, so an entry's marker survives the page's own address writes.
 - **The Journal's files for debugging** (requests.js `exportBox`, requests.css `.reqs-export`, `.req-export`): "Export
-  for debugging" first in the tab's panel under its counts' line, "Export this request" at the end of each request's Output, each a 44 px
-  button and beside it, muted, what a file holds (`HOLDS`, debug_export.py's words), under it what went wrong; pressed,
-  `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link with `download` to `GET
-  api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file, the phone's download
-  listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the page's own; the
-  routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
+  for debugging" first in the tab's panel under its counts' line, "Export this request" at the end of each request's
+  Output, each a 44 px button and beside it, muted, what a file holds (`HOLDS`, debug_export.py's words), under it
+  what went wrong; pressed, `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link
+  with `download` to `GET api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file,
+  the phone's download listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the
+  page's own; the routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
   - Above it, the tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the list's foot's two
     links alone, "14 wanted · 11 need review" (`caracoleLibrary.statusLinks`, fresh nodes), drawn again on
     `document`'s `"caracole:counts"`, `hidden` when both are zero. A press opens the Library tab with that Status
     (library.js `showStatus`): where tabs.js took the step out of the library back (`caracoleTabs.show` answers
-    `true`), the Status waits for the next `popstate`, after library.js's own handler restored the library's entry
-    (test_library_wanted_count.py).
+    `true`), the Status waits for the next `popstate`, after library.js's own handler restored the library's entry; a
+    press while one waits replaces its Status, the last press winning (test_library_wanted_count.py).
 
 ### The Sync tab and its sheet
 

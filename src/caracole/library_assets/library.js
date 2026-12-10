@@ -3356,20 +3356,32 @@
   // A count's link at the list's foot or in the Journal (requests.js): the Library tab shown, then the Filter's Status
   // set as the panel sets it (chooseShow), the list's top brought into view and the focus on its first line, as a lens
   // does (setLens). Where showing the library took the step out of it back (tabs.js's show answers true), the Status
-  // waits for that Back to land, after this script's own popstate handler restores the library's entry.
+  // waits for that Back to land, after this script's own popstate handler restores the library's entry. A press
+  // while one waits replaces its Status: the last press wins (``pendingShow``, one listener).
+  let pendingShow = "";
+  const applyShow = (show) => {
+    chooseShow(show);
+    window.scrollTo(0, 0);
+    focusList();
+  };
+  const landed = () => {
+    const show = pendingShow;
+    pendingShow = "";
+    if (show) applyShow(show);
+  };
   const showStatus = (show) => {
-    const then = () => {
-      chooseShow(show);
-      window.scrollTo(0, 0);
-      focusList();
-    };
+    if (pendingShow) {
+      pendingShow = show;
+      return;
+    }
     const tabs = window.caracoleTabs;
     const library = tabs && tabs.names[0];
     if (library && tabs.current() !== library && tabs.show(library)) {
-      window.addEventListener("popstate", then, { once: true });
+      pendingShow = show;
+      window.addEventListener("popstate", landed, { once: true });
       return;
     }
-    then();
+    applyShow(show);
   };
   const STATUS_LINKS = {
     wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
@@ -3377,8 +3389,8 @@
   };
   // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
   // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status): a click with
-  // Ctrl, Meta or Shift held, or of another button, is left to the browser, to open it elsewhere. ``every``: the songs
-  // counted, when the caller has them (summarize), else everySong().
+  // Ctrl, Meta, Shift or Alt held, or of another button, is left to the browser, as tabs.js leaves one. ``every``:
+  // the songs counted, when the caller has them (summarize), else everySong().
   const statusLinks = (every = everySong()) => {
     const nodes = [];
     for (const show of ["wanted", "review"]) {
@@ -3389,7 +3401,7 @@
       link.dataset.status = show;
       link.title = STATUS_LINKS[show].title;
       link.addEventListener("click", (e) => {
-        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         showStatus(show);
       });
