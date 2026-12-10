@@ -2478,15 +2478,17 @@ key's scale on its ten holes and the holes for each chord. Transposing moves eve
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
 **Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
-then each section's progression in numerals with how often it is played ("I–V–vi–IV ×4"), how the
-section ends (an authentic, plagal, half or deceptive cadence) and its name when it has a common
-one. caracole knows more than twenty named progressions, among them the pop progression
-(I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A longer progression says which
-of them it holds ("contains the pop progression ×2").
+then each progression once, in numerals, with how often it is played ("I–V–vi–IV ×4") when every part plays it as
+often. A muted line under it says its colours and what each is often heard as, its name when it has a common one,
+and how it ends (an authentic, plagal, half or deceptive cadence). caracole knows more than twenty named
+progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A
+longer progression says which of them it holds ("contains the pop progression ×2"). The same loop started from
+another chord is another row.
 
-Tap a progression to go to its section. **▶** plays it, one chord per bar, at the tempo above the
-list (80 bpm at first), and **■** stops it. **Songs with this progression** opens the library
-page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
+Under it, a chip for each part that plays it (`Chorus 1`, `Chorus 3`). Tap one to mark those parts in the sheet, as
+a link from the library does, and go to it; its chips light, the one you are at ringed. **▶** plays the first
+part's progression, one chord per bar, at the tempo above the list (80 bpm at first), and **■** stops it. **Songs
+with this progression** opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
@@ -2566,8 +2568,8 @@ through a reload.
 
 An address with `t=`, `mode=`, `capo=`, `alt=` or `at=` plays that version, not the song's own.
 
-A sheet opened from the library under a progression or a colour (`parts=`) tints each part that plays
-it and tags its heading with what was found (`Axis`). It opens with the part asked for at the top. A
+A sheet opened from the library under a progression or a colour (`parts=`), or a part chip tapped in
+Harmony, tints each part that plays it and tags its heading with what was found (`Axis`). It opens with the part asked for at the top. A
 pill over the bar says `Axis · part 2 of 3`: ‹ and › go to the part before and after, and × clears
 the marks and takes `parts`, `part` and `lens` off the address. A reload keeps them; another version's link, a
 songbook and an export don't. A place that is no part of the sheet is dropped, and with none left

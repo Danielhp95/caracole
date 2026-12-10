@@ -589,7 +589,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     was given; it listens to the page only once `awake` is called); no script guards it.
   - **overlay.js**: the rail of a wide screen, Guitar (the necks), Harmonica (the circle of fifths, the key on the
     harp chosen, each chord's holes, the slim bar) and, on a sheet with a key, Harmony (the page's own pane, viewer.js
-    `harmonyPane`: the key's neck, each section's progression), and narrower the phone's sheet,
+    `harmonyPane`: the key's neck, each progression with its parts as chips), and narrower the phone's sheet,
     `window.caracoleOverlay`, which viewer.js and harptab.js draw with what they look up.
   - **harp.py**: the Richter harmonica:
     - its layout in every key, positions by Wikipedia's circle-of-fifths numbering;

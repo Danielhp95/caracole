@@ -2,22 +2,26 @@
 1200 px and in the phone's sheet of necks, on a sheet whose key caracole can tell (a harmonica tab's page has none).
 
 Under the key the numerals are read in, it heads with the key's neck (its scale, or its pentatonic box), which the
-Guitar tab then leaves out, then the tempo and each section's progression: its numerals, one cycle, the times it is
-played (and how many of those vary it), its name, the named progressions it plays within it and how it ends, and its
-harmonic colours, each with what it is often heard as and, for a chip of the library page, its songs. A tap goes
-to its section; ▶ plays it with strum.js's synthesis. Leaving the tab (another tab, ✕, Escape, Hide, the window narrowed
-past the rail) stops it, as closing the Harmony panel did; the settings have no Harmony row. The tests drive the page in
-Chromium on real time (helpers/browser.py's ``Browser``); test_viewer_sound.py records what it plays."""
+Guitar tab then leaves out, then the tempo and a row a progression (the spec's 4B: the sections whose numerals, as
+shown, agree, in the order of each one's first part): its numerals, one cycle, the times it is played (and how many of
+those vary it) where every part plays it so, one muted line of its colours (each with what it is often heard as), its
+name, the named progressions it plays within it and how it ends, its parts as chips, and its songs and those of each
+colour that is a chip of the library page. A part chip marks the row's parts in the sheet (test_viewer_found.py's
+marks) and goes to its part; ▶ plays the row's first part with strum.js's synthesis. Leaving the tab (another tab, ✕,
+Escape, Hide, the window narrowed past the rail) stops it, as closing the Harmony panel did; the settings have no
+Harmony row. The tests drive the page in Chromium on real time (helpers/browser.py's ``Browser``);
+test_viewer_sound.py records what it plays."""
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 from helpers.browser import in_chromium
 from helpers.kazoo import kazoo
 from helpers.targets import small_targets
-from helpers.viewer_pages import harmony_tab, show, viewer, written
+from helpers.viewer_pages import LEAVE_HARMONY, harmony_tab, show, viewer, written
 
 from caracole.viewer import build_viewer
 
@@ -41,7 +45,8 @@ NAMED = ("{title: Named}\n{artist: Synthetic}\n{key: Am}\n"
 # In C major, named with its mode: "C" alone over chords that centre on A minor is A minor (theory.bare_key)
 TWO = "{title: Two}\n{artist: Synthetic}\n{key: C major}\n{comment: Verse}\n[Dm7]a [G7]b [Cmaj7]c [Am]d [G]e [F]f [E7]g\n"
 
-# What the Harmony tab lists, section by section, and where it is; None while it isn't drawn.
+# What the Harmony tab lists, a row a progression, and where it is; None while it isn't drawn. A row's ``about`` is
+# its name, what it contains and how it ends, ``line`` its whole muted line (its colours first), ``parts`` its chips.
 HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!h) return null;
   const box = (el) => { const r = el.getBoundingClientRect();
     return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
@@ -54,10 +59,10 @@ HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!
     first: Boolean(kn) && [...h.querySelectorAll('.kn, #tempo-row, #progs')][0] === kn,
     tempo: !document.getElementById('tempo-row').hidden, bpm: document.getElementById('bpm').textContent,
     rows: [...h.querySelectorAll('.prog')].map((li) => ({
-      section: li.querySelector('.prog-sec').textContent,
+      parts: [...li.querySelectorAll('.prog-parts > .part')].map((c) => c.textContent),
       numerals: [...li.querySelectorAll('.prog-nums .pn')].map((n) => n.textContent),
       repeats: li.querySelector('.prog-x') ? li.querySelector('.prog-x').textContent : '',
-      about: li.querySelector('.prog-about').textContent,
+      about: li.querySelector('.prog-what').textContent, line: li.querySelector('.prog-about').textContent,
       play: !li.querySelector('.prog-play').hidden,
       songs: li.querySelector('.prog-songs').getAttribute('href'),
       named: [...li.querySelectorAll('.prog-named')].map((a) => [a.textContent, a.getAttribute('href')]),
@@ -137,9 +142,9 @@ def test_the_keys_neck_heads_the_harmony_tab_and_the_guitar_tab_has_the_chords_a
 
 # The Harmony tab's parts: each one's font size, and the targets' least height (getComputedStyle's px).
 SIZES = """(() => { const q = (s) => document.querySelector('#harmony ' + s), px = (e, p) => parseFloat(getComputedStyle(e)[p]);
-  const fonts = {key: '#harmony-key', lab: '.lab', inline: '.hint-inline', bpm: '#bpm', sec: '.prog-sec',
+  const fonts = {key: '#harmony-key', lab: '.lab', inline: '.hint-inline', bpm: '#bpm', part: '.prog-parts > .part',
     nums: '.prog-nums', about: '.prog-about', songs: '.prog-songs', named: '.prog-named', neck: '.kn-name'};
-  const targets = {step: '#bpm-up', play: '.prog-play', go: '.prog-go', songs: '.prog-songs'};
+  const targets = {step: '#bpm-up', play: '.prog-play', part: '.prog-parts > .part', songs: '.prog-songs'};
   const out = {};
   for (const [k, s] of Object.entries(fonts)) out[k] = px(q(s), 'fontSize');
   for (const [k, s] of Object.entries(targets)) out['tall:' + k] = px(q(s), 'minHeight');
@@ -157,7 +162,8 @@ def test_the_rails_harmony_tab_is_fifteen_percent_larger_than_the_phones_its_lin
     with viewer(tmp_path, written(tmp_path, SONG, name="Rail"), **DESKTOP) as b:
         harmony_tab(b)
         rail = b.js(SIZES)
-    assert phone["nums"] == 16.8 and phone["sec"] == pytest.approx(11.52) and phone["songs"] == pytest.approx(13.6)
+    # A part chip in the size of the sheet's own section headings (.lbl's .72rem), a finger's 44 px tall.
+    assert phone["nums"] == 16.8 and phone["part"] == pytest.approx(11.52) and phone["songs"] == pytest.approx(13.6)
     assert all(phone[k] == 44 for k in phone if k.startswith("tall:")), phone
     for what, size in phone.items():
         assert rail[what] == pytest.approx(size * 1.15, abs=0.5), (what, phone, rail)
@@ -184,7 +190,7 @@ def test_the_keys_neck_heads_harmony_but_on_the_piano_whose_pane_heads_with_its_
 
 
 @in_chromium
-def test_on_a_phone_the_harmony_tab_lists_each_sections_progression(tmp_path):
+def test_on_a_phone_the_harmony_tab_lists_each_progression_with_its_parts(tmp_path):
     with viewer(tmp_path, written(tmp_path, SONG)) as b:
         harmony_tab(b)
         seen = b.js(HARMONY)
@@ -197,9 +203,11 @@ def test_on_a_phone_the_harmony_tab_lists_each_sections_progression(tmp_path):
     assert seen["rail"]["left"] < seen["box"]["left"] and seen["box"]["right"] < seen["rail"]["right"]
     assert seen["key"] == "In the key of C (from the sheet)."
     assert seen["neck"] == "C scale" and seen["first"]
-    verse, chorus, bridge = seen["rows"]  # the riff has no chord to read
-    assert verse == {"section": "Verse", "numerals": ["I", "V", "vi", "IV"], "repeats": "×4",
+    verse, chorus, bridge = seen["rows"]  # the riff has no chord to read; each plays its own numerals: a row each
+    assert verse == {"parts": ["Verse"], "numerals": ["I", "V", "vi", "IV"], "repeats": "×4",
                      "about": "the pop progression", "play": True,  # strum.js plays it
+                     # one muted line: its colour and what it is often heard as first, then its name
+                     "line": "Axis · often heard as hovers between major and relative minor · the pop progression",
                      "songs": "../../index.html#prog=I%20V%20vi%20IV", "named": [],
                      # its colour, what it is often heard as, and the songs with it (a chip on the library page)
                      "colours": ["Axis · often heard as hovers between major and relative minor"],
@@ -210,7 +218,7 @@ def test_on_a_phone_the_harmony_tab_lists_each_sections_progression(tmp_path):
     assert chorus["named"] == [["Songs with the '50s progression", "../../index.html#prog=I%20vi%20IV%20V"]]
     assert chorus["colours"] == chorus["colourSongs"] == []  # played once: no colour (colours.colours_of)
     assert verse["named"] == []  # the verse is the pop progression whole: its own link says so
-    assert bridge["section"] == "Bridge" and bridge["numerals"][0] == "vi"
+    assert bridge["parts"] == ["Bridge"] and bridge["numerals"][0] == "vi"
     assert seen["tempo"] and seen["bpm"] == "80" and not seen["none"]
     assert seen["inside"] and seen["page"] <= 390 and targets == []
 
@@ -254,10 +262,10 @@ def test_on_a_laptop_the_harmony_tab_is_in_the_rail_beside_the_settings(tmp_path
 
 
 @in_chromium
-def test_a_section_tapped_in_the_tab_comes_into_view(tmp_path):
+def test_a_part_chip_pressed_in_the_tab_brings_its_part_into_view(tmp_path):
     with viewer(tmp_path, written(tmp_path, SONG + "".join(f"{{comment: Outro {n}}}\n[C]la [G]la\n" for n in range(30)))) as b:
         harmony_tab(b)
-        b.js("document.querySelectorAll('#harmony .prog-go')[2].click()")  # the bridge
+        b.js("[...document.querySelectorAll('#harmony .part')].find((c) => c.textContent === 'Bridge').click()")
         assert b.wait("Math.abs(document.querySelectorAll('#sheet section.sec')[3].getBoundingClientRect().top) < 40")
         still = b.js("document.querySelector('#necks #harmony') !== null")
     assert still
@@ -282,8 +290,8 @@ def test_a_sheet_with_no_headings_has_one_section_to_list(tmp_path):
     with viewer(tmp_path, written(tmp_path, UNNAMED)) as b:
         harmony_tab(b)
         seen = b.js(HARMONY)
-    assert [(r["section"], r["numerals"], r["repeats"], r["about"]) for r in seen["rows"]] == [
-        ("Section 1", ["i", "♭VII", "♭VI", "V7"], "×2", "the Andalusian cadence · ends on a half cadence (on V)")]
+    assert [(r["parts"], r["numerals"], r["repeats"], r["about"]) for r in seen["rows"]] == [
+        (["Section 1"], ["i", "♭VII", "♭VI", "V7"], "×2", "the Andalusian cadence · ends on a half cadence (on V)")]
 
 
 @in_chromium
@@ -314,6 +322,9 @@ def test_a_link_focused_in_the_tab_keeps_the_focus_though_the_tab_is_drawn_anew(
                      " document.activeElement !== window.was, window.was.isConnected]")
         b.js("document.querySelector('#harmony #bpm-up').focus(); document.getElementById('t-down').click()")
         tempo = b.js("[document.activeElement.id, document.activeElement.isConnected]")
+        b.js("window.was = document.querySelector('#harmony .part'); was.focus(); document.getElementById('t-up').click()")
+        chip = b.js("[document.activeElement.textContent, document.activeElement.dataset.f, window.was.isConnected]")
+    assert chip == ["Verse", "part:0", False]  # a part chip's focus kept too, drawn anew
     assert links == ["Songs with ii–V–I", "Songs with the Andalusian cadence"]
     # the second link, as before, not the first: drawn anew, its own
     assert after == ["Songs with the Andalusian cadence", True, True, False]
@@ -347,7 +358,7 @@ def test_play_asks_the_synthesis_for_the_progression_and_marks_the_chord_playing
     assert asked["chords"][0] == {"position": shapes, "capo": 0, "tuning": [40, 45, 50, 55, 59, 64], "voice": "guitar"}
     assert marked == ["I"] and later == ["V"] and label == "Stop"
     assert tempo == "85"
-    assert stopped == [True, "Play Verse"]
+    assert stopped == [True, "Play I–V–vi–IV"]  # the row's numerals
 
 
 @in_chromium
@@ -377,7 +388,7 @@ def test_a_progression_playing_stops_once_the_song_is_played_otherwise(tmp_path,
         b.js(f"document.getElementById('{change}').click()")
         after = b.js(f"[window.stopped, {SAID}]")
     assert playing == "Stop"
-    assert after == [True, "Play Verse"], after
+    assert after == [True, "Play I–V–vi–IV"], after
 
 
 @in_chromium
@@ -453,6 +464,142 @@ def test_play_starts_at_the_tempo_the_sheet_states_and_says_it_is_the_songs(tmp_
         said.append([b.js("document.getElementById('bpm').textContent"), b.js(WORDS)])
     assert plain[0]["bpm"] == "80" and plain[1:] == ["bpm · 1 chord a bar", 80]  # no tempo stated: as ever
     assert shown["bpm"] == "96" and asked == 96
-    assert [r["section"] for r in shown["rows"]] == [r["section"] for r in plain[0]["rows"]]  # the line plays nothing
+    assert [r["parts"] for r in shown["rows"]] == [r["parts"] for r in plain[0]["rows"]]  # the line plays nothing
     assert said == ["bpm · the song's · 1 chord a bar", ["101", "bpm · 1 chord a bar"],
                     ["96", "bpm · the song's · 1 chord a bar"]]
+
+
+# --- a row a progression, its parts as chips (the spec's 4B) ---------------------------------------------------------
+
+# Task 2's sheet (test_viewer_found.py): Verse plays the axis loop from vi, Chorus 1 and Chorus 3 from I, Chorus 2
+# I–IV; its parts "Verse", "Chorus 1", "Chorus 2", "Chorus 3".
+from test_viewer_found import AXIS, found_sections, members, pill, tags  # noqa: E402
+
+# Chorus 3 plays the loop once, Chorus 1 twice: one row, which says no times.
+ONCE = AXIS[:AXIS.rindex("[C]a [G]b [Am]c [F]d\n")]
+ROWS = """[...document.querySelectorAll('#harmony .prog')].map((li) => ({
+  numerals: li.querySelector('.prog-nums').textContent,
+  parts: [...li.querySelectorAll('.prog-parts > .part')].map((c) => c.textContent),
+  f: [...li.querySelectorAll('[data-f]')].map((c) => c.dataset.f),
+  play: li.querySelector('.prog-play').getAttribute('aria-label')}))"""
+LIT = "[...document.querySelectorAll('#harmony .part[aria-pressed=\"true\"]')].map((c) => c.textContent)"
+CURRENT = "[...document.querySelectorAll('#harmony .part[aria-current=\"true\"]')].map((c) => c.textContent)"
+PANE = "Math.round(document.getElementById('necks').getBoundingClientRect().top)"
+
+
+@contextmanager
+def harmony_open(tmp_path, cho: str, fragment: str = "", **size):
+    """The sheet of ``cho`` opened at ``fragment`` on its Harmony tab, on a phone unless ``size`` says otherwise."""
+    with viewer(tmp_path, written(tmp_path, cho) + fragment, **(size or PHONE)) as b:
+        harmony_tab(b)
+        yield b
+
+
+def press_part(b, name: str) -> None:
+    b.js(f"[...document.querySelectorAll('#harmony .part')].find((c) => c.textContent === {name!r}).click()")
+
+
+@in_chromium
+def test_a_row_a_progression_its_parts_as_chips(tmp_path):
+    with harmony_open(tmp_path, AXIS) as b:
+        rows = b.js(ROWS)
+        chips = b.js("""[...document.querySelectorAll('#harmony .part')].map((c) => [c.tagName, c.type,
+          c.getAttribute('aria-pressed'), c.hasAttribute('aria-current')])""")
+    # Chorus 1 and Chorus 3 play the loop from the same chord: one row, in the order of each row's first part; the
+    # verse plays it from vi, another row.
+    assert [r["numerals"] for r in rows] == ["vi–IV–I–V×2", "I–V–vi–IV×2", "I–IV×2"]
+    assert [r["parts"] for r in rows] == [["Verse"], ["Chorus 1", "Chorus 3"], ["Chorus 2"]]
+    assert rows[1]["f"] == ["prog-play:1", "part:1", "part:3", "prog-songs:1", "prog-col:1:0"]
+    assert [r["play"] for r in rows] == ["Play vi–IV–I–V", "Play I–V–vi–IV", "Play I–IV"]
+    assert chips == [["BUTTON", "button", "false", False]] * 4  # none lit: nothing is marked
+
+
+@in_chromium
+def test_repeats_that_differ_between_parts_show_no_times(tmp_path):
+    with harmony_open(tmp_path, ONCE) as b:
+        rows = b.js(ROWS)
+    assert [(r["numerals"], r["parts"]) for r in rows] == [
+        ("vi–IV–I–V×2", ["Verse"]), ("I–V–vi–IV", ["Chorus 1", "Chorus 3"]), ("I–IV×2", ["Chorus 2"])]
+
+
+@in_chromium
+def test_a_part_chip_marks_its_rows_parts_and_goes_to_it(tmp_path):
+    with harmony_open(tmp_path, AXIS) as b:
+        pane = b.js(PANE)
+        b.js("document.querySelector('#harmony .part[data-f=\"part:3\"]').focus()")  # Chorus 3, from the keyboard
+        press_part(b, "Chorus 3")
+        assert found_sections(b) == [1, 3] and tags(b) == ["Axis", "Axis"]  # its words: the row's first colour
+        assert b.js(LIT) == ["Chorus 1", "Chorus 3"] and b.js(CURRENT) == ["Chorus 3"]
+        assert members(b) == {"parts": "1,3", "part": "3", "lens": "Axis"} and pill(b) is None  # hidden while Harmony shows
+        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+                      ".getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
+        assert b.js(PANE) == pane  # the pane stays at its height
+        assert b.js("document.activeElement.dataset.f") == "part:3"  # the focus stays on the chip
+        b.js(LEAVE_HARMONY)
+        assert b.wait("document.querySelector('#necks #harmony') === null"
+                      " && document.getElementById('necks').getAnimations().length === 0")
+        assert pill(b) == "Axis · part 2 of 2"  # back as the pane closes, at the chip's part
+
+
+@in_chromium
+def test_a_chip_of_a_row_with_no_colour_says_its_numerals_and_replaces_the_set_shown(tmp_path):
+    with harmony_open(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        press_part(b, "Chorus 2")
+        assert found_sections(b) == [2] and tags(b) == ["I–IV"]
+        assert b.js(LIT) == b.js(CURRENT) == ["Chorus 2"]
+        assert members(b) == {"parts": "2", "lens": "I–IV"}
+
+
+@in_chromium
+def test_the_current_parts_chip_pressed_again_goes_back_to_it_and_keeps_the_set(tmp_path):
+    with harmony_open(tmp_path, AXIS) as b:
+        press_part(b, "Chorus 3")
+        assert b.wait("scrollY > 0")
+        b.js("window.scrollTo(0, 0)")
+        press_part(b, "Chorus 3")
+        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+                      ".getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
+        assert found_sections(b) == [1, 3] and b.js(CURRENT) == ["Chorus 3"]
+
+
+@in_chromium
+def test_an_address_set_lights_its_chips_in_whichever_rows_hold_them(tmp_path):
+    with harmony_open(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        assert b.js(LIT) == ["Verse", "Chorus 1", "Chorus 3"]  # two rows
+        assert b.js(CURRENT) == ["Chorus 1"]
+        # Lit: filled in the accent; the current one ringed besides, not told by its colour alone.
+        looks = b.js("""(() => { const s = (t) => getComputedStyle([...document.querySelectorAll('#harmony .part')]
+          .find((c) => c.textContent === t), '::before');
+          return ['Verse', 'Chorus 1', 'Chorus 2'].map((t) => [s(t).backgroundColor, s(t).outlineStyle]); })()""")
+        accent = b.js("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()")
+    verse, current, plain = looks
+    assert verse[0] == current[0] != plain[0] and verse[1] == "none" and current[1] != "none", (looks, accent)
+
+
+@in_chromium
+def test_play_plays_the_rows_first_part(tmp_path):
+    with harmony_open(tmp_path, ONCE) as b:
+        b.js(FAKE_SOUND)
+        b.js("document.querySelectorAll('#harmony .prog-play')[1].click()")  # Chorus 1 (twice) and Chorus 3 (once)
+        asked = b.js("window.asked.chords.length")
+        label = b.js("document.querySelectorAll('#harmony .prog-play')[1].getAttribute('aria-label')")
+        marked = b.js("[...document.querySelectorAll('#harmony .prog')[1].querySelectorAll('.pn.on')]"
+                      ".map((n) => n.textContent)")
+    assert asked == 4 * 2 and label == "Stop" and marked == ["I"]  # Chorus 1's cycle, its two times
+
+
+@in_chromium
+def test_in_a_songbook_a_part_chip_goes_to_its_part_and_marks_nothing(tmp_path):
+    from caracole.viewer.book import BookSong, build_songbook
+
+    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(build_songbook("Campfire", [BookSong("One", "Synthetic", cho=AXIS, id="aaaa")]), encoding="utf-8")
+    with viewer(tmp_path, path.as_uri() + "#song-1") as b:
+        harmony_tab(b)
+        chips = b.js("[...document.querySelectorAll('#harmony .part')].map((c) => c.getAttribute('aria-pressed'))")
+        press_part(b, "Chorus 3")
+        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+                      ".getBoundingClientRect(); return h.top >= 0 && h.top < 120; })()")
+        marked = [found_sections(b), b.js(LIT), b.js("location.hash")]
+    assert chips == [None] * 4 and marked[:2] == [[], []] and "parts" not in marked[2]

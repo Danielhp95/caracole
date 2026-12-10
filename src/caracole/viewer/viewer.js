@@ -1582,7 +1582,7 @@
     const it = necksOf(), played = it === inst();
     return { it, played, s: played ? shift() : guitarShift() };
   };
-  // A Harmony pane where the settings' Harmony row was: a key to read the numerals in, and each section's progression.
+  // A Harmony pane where the settings' Harmony row was: a key to read the numerals in, and each progression.
   const hasHarmony = Boolean(key) && Boolean(data.numerals) && Boolean(data.progressions);
   // Its progression playing (below), which drawing the overlay may stop as early as a short screen's full screen:
   // {n: the section, at: the numeral sounding, handle, sounds: soundsNow() as it started}.
@@ -2813,12 +2813,13 @@
   tip.addEventListener("pointerover", () => clearTimeout(leaving));
   tip.addEventListener("pointerout", leave);
 
-  // --- the Harmony tab: each section's progression, named, played ---------------------------------------
+  // --- the Harmony tab: each progression, its parts, named, played ---------------------------------------
   // The overlay's third tab (the rail from 1200 px, the phone's sheet narrower), on a sheet with a key (hasHarmony):
-  // the key the numerals are read in, its neck, and each section's progression (page.py's ``progressions``): its
-  // numerals, one cycle, the times it is played (and how many of those vary it), its name, the named progressions it
-  // plays within it, and how it ends; then its harmonic colours, each its name and what it is often heard as (the
-  // row's tenth, the data's ``colours``: harmony_tables.py). Tap one to go to its section; ▶ plays it with strum.js's synthesis
+  // the key the numerals are read in, its neck, and a row a progression, the sections (page.py's ``progressions``)
+  // whose numerals agree: its numerals, one cycle, the times it is played (and how many of those vary it) where its
+  // parts agree; its harmonic colours, each its name and what it is often heard as (the row's tenth, the data's
+  // ``colours``: harmony_tables.py), its name, the named progressions it plays within it, and how it ends; its parts
+  // as chips, which mark them in the sheet (the found set, setFound) and go to one; ▶ plays its first part with strum.js's synthesis
   // (window.caracoleSound, when the page has it), a chord a bar at the tempo set (− and + change it as it plays),
   // each chord as the page shows it, its shape and the capo, and marks the one playing; ■ stops it, and leaving the
   // tab every sound (another tab, the sheet closed, the rail hidden or gone). Songs with this progression is the
@@ -2844,10 +2845,6 @@
     return c && typeof c === "object" && typeof c.name === "string" ? c : null;
   };
   const sectionEls = () => Array.from(sheetEl.querySelectorAll(":scope > section.sec"));
-  const sectionName = (n) => {
-    const head = (sectionEls()[n] || document.body).querySelector(":scope > h2.lbl");
-    return head && head.firstChild ? head.firstChild.textContent : "Section " + (n + 1);
-  };
   // With the numerals shown, each section's heading names its progression, when it has a name, or those it
   // plays within it.
   function drawHeadings() {
@@ -2894,6 +2891,19 @@
       }
     });
     if (found || foundBox) drawFoundPill();
+    drawPartChips();
+  }
+  // The Harmony tab's part chips (harmonyPane), each its part's place in data-part: lit (aria-pressed) where its part is
+  // in the found set, whichever row holds it, and the current one's aria-current besides (ringed, viewer.css). A
+  // songbook's song marks nothing: its chips only go to their part, and say no pressed.
+  function drawPartChips() {
+    for (const chip of document.querySelectorAll("#harmony .part[data-part]")) {
+      const place = Number(chip.dataset.part);
+      const lit = Boolean(found) && found.parts.indexOf(place) >= 0;
+      if (!data.store) chip.setAttribute("aria-pressed", String(lit));
+      if (lit && found.parts[found.at] === place) chip.setAttribute("aria-current", "true");
+      else chip.removeAttribute("aria-current");
+    }
   }
   // The pill over the bar (#found-pill, after the scroll's, placed by viewer.css): "Axis · part 2 of 3", then ‹ and ›,
   // which go to the part before and after and make it current (inert at their end, aria-disabled, so a keyboard keeps
@@ -2981,7 +2991,8 @@
   };
   const soundsNow = () => musicOf(state) + "|" + state.inst + "|" + (inst().kind === "harmonica" ? harpNow() : "") + "|"
     + (variantNow() || [""])[0];
-  // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it).
+  // The one playing marked, and the tab's data-playing while one plays (book.js keeps a songbook's arrows for it). A
+  // row is its group's, keyed by its first part's place (data-n), the part its ▶ plays.
   const drawPlaying = () => {
     const box = document.getElementById("harmony");
     if (box) box.toggleAttribute("data-playing", Boolean(playing));
@@ -2989,7 +3000,8 @@
       const mine = Boolean(playing) && playing.n === Number(li.dataset.n);
       const play = li.querySelector(".prog-play");
       play.textContent = mine ? "■" : "▶";
-      play.setAttribute("aria-label", mine ? "Stop" : "Play " + li.querySelector(".prog-sec").textContent);
+      play.setAttribute("aria-label", mine ? "Stop"
+        : "Play " + Array.from(li.querySelectorAll(".prog-nums > .pn"), (pn) => pn.textContent).join("–"));
       li.querySelectorAll(".pn").forEach((pn, k) => pn.classList.toggle("on", mine && playing.at === k));
     }
   };
@@ -3048,8 +3060,9 @@
   const tempoWords = () => (sheetTempo !== null && state.bpm === sheetTempo ? "bpm · the song's · 1 chord a bar"
     : "bpm · 1 chord a bar");
   // Drawn into the overlay's pane (overlay.js) each time it draws the tab, every control with the data-f the focus
-  // comes back to: bpm-down, bpm-up, and of section n prog-go:n, prog-play:n, prog-songs:n, prog-named:n:j (its
-  // j-th Songs with …) and prog-col:n:j (Songs with its j-th colour that is a chip); the neck's switch keeps keyNeck's. The key's neck where the sheet's instrument's pane has none (below).
+  // comes back to: bpm-down, bpm-up, and of the row whose first part is g prog-play:g, prog-songs:g, prog-named:g:j
+  // (its j-th Songs with …) and prog-col:g:j (Songs with its j-th colour that is a chip), and of each part chip
+  // part:n (n its place); the neck's switch keeps keyNeck's. The key's neck where the sheet's instrument's pane has none (below).
   const harmonyPane = (pane) => {
     // Transposed, or another capo, mode, swap, shape or instrument: what it plays is no longer the page's chords.
     if (playing && playing.sounds !== soundsNow()) stopPlaying();
@@ -3088,66 +3101,94 @@
     make(tempo, "span", "hint-inline", tempoWords());
     const list = make(box, "ol", "progs");
     list.id = "progs";
-    const found = table("progressions") || [];
+    const rows = table("progressions") || [];
     const none = make(box, "p", "hint", "No chords we can read.");
     none.id = "progs-none";
-    none.hidden = found.length > 0;
-    for (const row of found) {
-      const [n, numerals, repeats, name, ending, pkey, chords, variations] = row;
+    none.hidden = rows.length > 0;
+    // A row a progression (the spec's 4B): the sections whose numerals, as shown, agree, in the order of each group's
+    // first part. The same loop from another chord is another row.
+    const groups = [];
+    const byNumerals = new Map();
+    for (const row of rows) {
+      const said = row[1].join(" ");
+      if (!byNumerals.has(said)) groups.push(byNumerals.set(said, []).get(said));
+      byNumerals.get(said).push(row);
+    }
+    for (const group of groups) {
+      const first = group[0];
+      const [g, numerals, , , , pkey, chords] = first;
+      const places = group.map((row) => row[0]);
       const li = make(list, "li", "prog");
-      li.dataset.n = String(n);
-      const go = make(li, "button", "prog-go");
-      go.type = "button";
-      go.dataset.f = "prog-go:" + n;
-      make(go, "span", "prog-sec", sectionName(n));
-      const nums = make(go, "span", "prog-nums");
+      li.dataset.n = String(g);
+      const head = make(li, "div", "prog-head");
+      const nums = make(head, "span", "prog-nums");
       numerals.forEach((numeral, k) => {
         if (k) nums.appendChild(document.createTextNode("–"));
         make(nums, "span", "pn", numeral);
       });
-      if (repeats > 1) {
+      // "×8, 1 variation", the words kept together: only where every part plays it as many times, as varied.
+      const [repeats, variations] = [first[2], first[7]];
+      if (repeats > 1 && group.every((row) => row[2] === repeats && row[7] === variations)) {
         const times = make(nums, "span", "prog-x", "×" + repeats);
-        if (variations > 0) {  // "×8, 1 variation", the words kept together
+        if (variations > 0) {
           times.appendChild(document.createTextNode(", "));
           make(times, "span", "prog-var", counted(variations, "variation"));
         }
       }
-      make(go, "span", "prog-about", [name, containsWords(row), ending && ENDINGS[ending] ? "ends on " + ENDINGS[ending]
-        : ""].filter(Boolean).join(" · "));
-      go.addEventListener("click", () => {
-        const sec = sectionEls()[n];
-        if (sec) sec.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
-      });
+      // One muted line: its colours, each with what it is often heard as ("Axis · often heard as …"), then its name,
+      // what it contains and how it ends; the first part's, which are the others' where they agree.
+      const colours = (Array.isArray(first[9]) ? first[9] : []).filter((id) => colourOf(id));
+      const about = make(head, "span", "prog-about");
+      for (const id of colours) {
+        const c = colourOf(id);
+        if (about.firstChild) about.appendChild(document.createTextNode(" · "));
+        const heard = make(about, "span", "prog-colour");
+        make(heard, "span", "pc-name", c.name);
+        if (typeof c.heard_as === "string" && c.heard_as) heard.appendChild(document.createTextNode(" · " + c.heard_as));
+      }
+      const what = [first[3], containsWords(first), first[4] && ENDINGS[first[4]] ? "ends on " + ENDINGS[first[4]] : ""]
+        .filter(Boolean).join(" · ");
+      if (what && about.firstChild) about.appendChild(document.createTextNode(" · "));
+      make(about, "span", "prog-what", what);
       const play = make(li, "button", "round prog-play");
       play.type = "button";
-      play.dataset.f = "prog-play:" + n;
+      play.dataset.f = "prog-play:" + g;
       play.hidden = !synth || !Array.isArray(chords);
-      play.addEventListener("click", () => playSection(n, repeats, chords || []));
-      // Its colours: "Axis · often heard as hovers between major and relative minor", a line each.
-      const colours = (Array.isArray(row[9]) ? row[9] : []).filter((id) => colourOf(id));
-      if (colours.length) {
-        const heard = make(li, "ul", "prog-colours");
-        for (const id of colours) {
-          const c = colourOf(id);
-          const line = make(heard, "li", "prog-colour");
-          make(line, "span", "pc-name", c.name);
-          if (typeof c.heard_as === "string" && c.heard_as) line.appendChild(document.createTextNode(" · " + c.heard_as));
-        }
-      }
+      play.addEventListener("click", () => playSection(g, first[2], chords || []));
+      // Its parts, a chip each (the sheet's own heading's look): pressed, the row's parts become the found set, its
+      // words the first colour's name, else the numerals, that part current and gone to; the pane stays as it is. In
+      // a songbook, where nothing is marked, it only goes there.
+      const chips = make(li, "div", "prog-parts");
+      places.forEach((place, k) => {
+        const chip = make(chips, "button", "part sm", partName(place));
+        chip.type = "button";
+        chip.dataset.part = String(place);
+        chip.dataset.f = "part:" + place;
+        chip.addEventListener("click", () => {
+          if (data.store) {
+            const sec = sectionEls()[place];
+            if (sec) sec.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+            return;
+          }
+          setFound({ words: colours.length ? colourOf(colours[0]).name : numerals.join("–"), parts: places.slice(),
+            at: k }, "jump");
+        });
+      });
       const songs = make(li, "a", "link prog-songs", "Songs with this progression");
       songs.href = String(data.library || "") + "#prog=" + encodeURIComponent(pkey);
-      songs.dataset.f = "prog-songs:" + n;
-      containedOf(row).forEach(([cname, , ckey], j) => {
+      songs.dataset.f = "prog-songs:" + g;
+      containedOf(first).forEach(([cname, , ckey], j) => {
         const link = make(li, "a", "link prog-named", "Songs with " + cname);
         link.href = String(data.library || "") + "#prog=" + encodeURIComponent(ckey);
-        link.dataset.f = "prog-named:" + n + ":" + j;
+        link.dataset.f = "prog-named:" + g + ":" + j;
       });
       colours.filter((id) => colourOf(id).chip === true).forEach((id, j) => {
         const link = make(li, "a", "link prog-col", "Songs with " + colourOf(id).name);
         link.href = String(data.library || "") + "#colour=" + encodeURIComponent(id);
-        link.dataset.f = "prog-col:" + n + ":" + j;
+        link.dataset.f = "prog-col:" + g + ":" + j;
       });
     }
+    drawPartChips();
     drawPlaying();
   };
   // The progression playing takes the new tempo from its next strum on; the tab shows it where it is drawn.

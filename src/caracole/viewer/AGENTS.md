@@ -220,9 +220,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
     (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the sheet's instrument's pane where the necks are
     the instrument played's, `necksAt().played`, or that pane is an instrument's own drawing (the guitar's neck at its capo,
-    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: under each section's progression its
-    colours, `.prog-colours`, "Axis · often heard as …" a line each, and Songs with each one the library offers as a
-    chip, `.prog-col`, `#colour=`), each control with a `data-f` the
+    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: a row a progression (the spec's 4B),
+    `li.prog` a group of the mode's rows whose numerals as shown agree, in the order of each group's first part
+    (`data-n`, the part its ▶ plays: `drawPlaying` keys the row by it), "×N" only where every part's repeats and
+    variations agree; one muted line, `.prog-about`, the first part's colours, `.prog-colour` "Axis · often heard as
+    …" each, then `.prog-what`, its name, what it contains and how it ends; its parts as chips, `button.part.sm`
+    (`data-part`, its place; named by `partName`, the data's `parts`), which `setFound` the row's parts (its words
+    the first colour's name, else the numerals joined by "–"), that one current, "jump", the pane left as it is: a
+    chip of the current part again only goes back there; `drawPartChips` (drawn with the marks) lights, by
+    `aria-pressed`, every chip whose part is in the found set, whichever row holds it, and the current one's
+    `aria-current` (ringed, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
+    no `aria-pressed`; and Songs with each colour the library offers as a chip, `.prog-col`, `#colour=`), each
+    control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
     `calc(… * var(--nk))`); leaving it (`setShowing`, another pane; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while

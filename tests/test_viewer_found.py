@@ -14,7 +14,7 @@ from contextlib import contextmanager
 
 from helpers.browser import in_chromium
 from helpers.version_pages import EVERY_KIND, WONDERWALL, with_versions
-from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, viewer
+from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, SHOW, viewer
 
 from caracole.viewer import build_viewer
 
@@ -292,3 +292,57 @@ def test_the_scrolls_pill_hides_the_parts_pill_on_a_phone_and_on_a_wide_screen_b
         assert boxes[0][1] <= boxes[1][0] or boxes[1][1] <= boxes[0][0], boxes  # never over one another
         seen = b.js(ROOM)
         assert seen["h"] - seen["room"] <= seen["pillTop"], seen  # the foot's room is the parts pill's
+
+
+# --- a part chip of the Harmony tab beside the sheet, or docked under it ---------------------------------------------
+
+PRESS = "[...document.querySelectorAll('#harmony .part')].find((c) => c.textContent === %r).click()"
+SETTLED = "document.getElementById('necks').getAnimations().length === 0"
+
+
+@in_chromium
+def test_from_1200_px_a_chip_in_the_rail_marks_its_parts_and_the_pill_waits_for_the_rail_to_leave_harmony(tmp_path):
+    # The rail beside the sheet: no pane docked at the foot (no data-dock); the spec's pill hides while Harmony shows.
+    with open_at(tmp_path, AXIS, "", **DESKTOP) as b:
+        b.js(HARMONY_TAB)
+        assert b.wait(f"document.querySelector('#necks #harmony') !== null && {SETTLED}")
+        b.js(PRESS % "Chorus 3")
+        assert found_sections(b) == [1, 3] and pill(b) is None
+        assert b.js("document.documentElement.dataset.dock || null") is None
+        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+                      ".getBoundingClientRect(); return h.top >= 0 && h.top < 120; })()")
+        b.js("(" + SHOW + ")('guitar')")  # the rail on another pane: the pill over the song's column, at the foot
+        assert b.wait(f"document.querySelector('#necks #harmony') === null && {SETTLED}")
+        assert pill(b) == "Axis · part 2 of 2"
+        box = b.js("""(() => { const p = document.getElementById('found-pill').getBoundingClientRect(),
+          c = document.querySelector('.page').getBoundingClientRect(), r = document.getElementById('necks').getBoundingClientRect();
+          return {left: p.left, right: p.right, bottom: p.bottom, cl: c.left, cr: c.right, rail: r.right, h: innerHeight}; })()""")
+        assert box["left"] >= max(box["cl"] - 1, box["rail"]) and box["right"] <= box["cr"] + 1, box
+        assert box["h"] - 40 <= box["bottom"] <= box["h"], box
+        b.js("window.scrollTo(0, 1e7)")
+        seen = b.js(ROOM)
+        assert seen["lastBottom"] <= seen["pillTop"] and seen["h"] - seen["room"] <= seen["pillTop"], seen
+
+
+@in_chromium
+def test_under_1200_px_a_chip_in_the_docked_pane_then_another_pane_puts_the_pill_on_its_top_edge(tmp_path):
+    # From 900 to 1199 px the Instruments sheet docks at the foot (html[data-dock]): the pill rides its top edge, and
+    # the page's foot keeps the pane's room and the pill's.
+    with open_at(tmp_path, AXIS, "", width=1000, height=800, mobile=False) as b:
+        b.js(HARMONY_TAB)
+        assert b.wait(f"document.querySelector('#necks #harmony') !== null && {SETTLED}")
+        b.js(PRESS % "Chorus 1")
+        assert found_sections(b) == [1, 3] and pill(b) is None
+        b.js("(" + SHOW + ")('guitar')")
+        assert b.wait(f"document.querySelector('#necks #harmony') === null && {SETTLED}")
+        assert b.js("document.documentElement.dataset.dock") == "necks"
+        assert pill(b) == "Axis · part 1 of 2"
+        seen = b.js("""(() => { const p = document.getElementById('found-pill').getBoundingClientRect(),
+          n = document.getElementById('necks').getBoundingClientRect(), cs = getComputedStyle(document.documentElement);
+          return {pill: p.bottom, pane: n.top, room: parseFloat(getComputedStyle(document.querySelector('.page')).paddingBottom),
+            dock: parseFloat(cs.getPropertyValue('--dock')), want: parseFloat(cs.getPropertyValue('--pill'))}; })()""")
+        assert seen["pill"] <= seen["pane"], seen
+        assert seen["room"] >= seen["dock"] + seen["want"], seen
+        b.js("window.scrollTo(0, 1e7)")
+        room = b.js(ROOM)
+        assert room["lastBottom"] <= room["pillTop"], room
