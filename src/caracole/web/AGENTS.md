@@ -60,14 +60,15 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     nothing readable or refused, `data-player="none"` and no API made. textab.js reads one meter for the tab (the
     header's "Time signature: 6/8" and the like, else 4/4) and a bar with no rhythm line's lengths from its spacing
     (the columns between onsets scaled to fill the meter, or, where padding ends a bar sooner than its gaps
-    (`--0---2---3---5--`), the first note to the last plus its commonest gap, on a grid of 32nds, triplets where they fit clearly better,
-    tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
+    (`--0---2---3---5--`), the first note to the last plus its commonest gap, on a grid of 32nds, triplets where they
+    fit clearly better, tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
     as even eighths), a timed bar's `\ts` from its notes' length in 192nds (alphaTab plays a bar for its time
     signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the
-    commonest block size (lines named with their octave, `E2|`, those notes), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first block, else
-    `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
-    bends to a fret, one-ended slides, ghost notes and palm mute; a rule of dashes alone is no staff line; it leaves
-    out a block a line it can't read would shift or whose names aren't the tuning's. Its rules in full are its header's.
+    commonest block size (lines named with their octave, `E2|`, those notes), the tempo from a "BPM", "Tempo", "♩ =",
+    "q=" or "120 bpm" line before the first block, else `convert`'s `options.tempo`, else 90, repeats from `x2` and `*`
+    dots, sections from `[name]` and plain labels, bends to a fret, one-ended slides, ghost notes and palm mute; a line
+    of dashes alone beside named or barred lines, or alone, is a rule and no staff line; it leaves out a block a line it
+    can't read would shift or whose names aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human
   sheet since the owner's choice of 2026-12-04 (the auto sheet made beside it; a card's `youtubeSheet` not ignored, no

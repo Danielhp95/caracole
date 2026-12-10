@@ -654,3 +654,14 @@ def test_strings_named_with_their_octave_are_that_tuning_never_a_chord(page, nam
     assert s["tuning"] == tuning and (out["blocks"], out["skipped"]) == (1, 0)
     want = [f"{fret}.{k + 1}" for k, fret in enumerate("01023"[:count]) if k < 5]
     assert frets(s) == ["+".join(want)] and out["beats"] == len(want)
+
+
+
+@pytest.mark.parametrize("text", ["-------\n-------\n-------\n--3----\n--5----\n-------\n",
+                                  "--0----\n-------\n-------\n-------\n--5----\n-------\n"])
+def test_a_line_of_dashes_in_a_block_as_plain_as_it_is_an_empty_string(page, text):
+    # Unnamed lines with no bar: a line of dashes alone at the top, the bottom or between is the block's own string.
+    out, s = read(page, text, text=True)
+    lines = text.splitlines()
+    want = "+".join(f"{line[2]}.{k + 1}" for k, line in enumerate(lines) if line[2] != "-")
+    assert s["tuning"] == STANDARD and frets(s) == [want] and (out["blocks"], out["skipped"]) == (1, 0)

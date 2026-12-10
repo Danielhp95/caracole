@@ -8,13 +8,15 @@
 // staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|", or
 // a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's alphabet
 // alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no
-// run of three letters; a rule (dashes alone, with no name, no opening bar, no digit and no |) is none, so it adds no
-// string, spoils no block and hides no header above it. Its body stops at its last | (what follows is never notes; "x2"
-// or "[x2]" there repeats the block); a line with no | after its body is read to its end, less a repeat after a space
-// (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in order with no bar after the number are read with the
-// numbers as labels. A block is 4 to 8 candidate lines in a row whose lengths are within 25 % of each other. Any other
-// group is left out (skipped), and so is one a staff-like line it can't read (a name or a number, a bar, a dash)
-// spoils, on top of it or between two of its lines: its strings below would shift.
+// run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is a string only inside a run
+// of candidate lines or beside lines as plain as it: at a run's edge beside lines named or barred, or in a run of its
+// kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it. Its body stops
+// at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no | after its body
+// is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in order
+// with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in a row whose
+// lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like line it
+// can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings below
+// would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
 // common, the larger), named by the first block of that size when every line has a note's name (every line named with
@@ -151,8 +153,6 @@
     }
     if (!staff || !ALPHABET.test(staff) || !staff.includes("-")) return null;
     if (!/[0-9]/.test(staff) && !staff.includes("----")) return null;
-    // A rule: dashes alone, with no name, no digit and no bar line, never a string.
-    if (!lead && !/[0-9|]/.test(staff)) return null;
     if (/[A-Za-z]{3,}/.test(staff)) return null;
     const repeat = REPEAT.exec(tail);
     return {
@@ -162,6 +162,7 @@
       staff,
       end: lead + staff.length,
       repeat: repeat ? Number(repeat[1] || repeat[2]) : 0,
+      bare: !lead && !/[0-9|]/.test(staff),  // dashes alone, with no name and no bar: a rule, or an empty string
     };
   };
 
@@ -825,6 +826,26 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
+    // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, or at a run's edge
+    // beside lines named or barred, whose own empty strings would be. Inside a run, or beside lines as plain as it,
+    // it is an empty string.
+    const styled = (line) => !line.bare && (line.start > 0 || line.staff.includes("|"));
+    for (let i = 0; i < staves.length;) {
+      if (!staves[i]) {
+        i += 1;
+        continue;
+      }
+      let j = i;
+      while (j < staves.length && staves[j]) j += 1;
+      const run = staves.slice(i, j);
+      if (run.every((line) => line.bare)) {
+        for (let k = i; k < j; k += 1) staves[k] = null;
+      } else if (run.some(styled)) {
+        for (let k = i; staves[k].bare; k += 1) staves[k] = null;
+        for (let k = j - 1; staves[k].bare; k -= 1) staves[k] = null;
+      }
+      i = j;
+    }
     const out = { beats: 0, blocks: 0, timed: 0, spaced: 0, skipped: 0 };
     // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
     // lines, spoils it: read, its strings below would shift.
