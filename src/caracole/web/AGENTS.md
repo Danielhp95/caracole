@@ -59,7 +59,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     description) and `#gp-left` (the parts `skipped`, in words under the header, the details then open);
     nothing readable or refused, `data-player="none"` and no API made. textab.js reads one meter for the tab (the
     header's "Time signature: 6/8" and the like, else 4/4) and a bar with no rhythm line's lengths from its spacing
-    (the columns between onsets scaled to fill the meter, on a grid of 32nds, triplets where they fit clearly better,
+    (the columns between onsets scaled to fill the meter, or, where padding ends a bar sooner than its gaps
+    (`--0---2---3---5--`), the first note to the last plus its commonest gap, on a grid of 32nds, triplets where they fit clearly better,
     tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
     as even eighths), a timed bar's `\ts` from its notes' length in 192nds (alphaTab plays a bar for its time
     signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the

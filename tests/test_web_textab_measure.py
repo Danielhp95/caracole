@@ -5,7 +5,8 @@ the tool has: a floor under each of its numbers, so that a change to the reading
 The floors sit a little under what the reading measured on 2026-12-10 (exact 100 % of notes and bars; Ultimate
 Guitar's padded and jittered spacing 96 % and 100 %; compact, where the spacing says nothing, 36 % and 73 %; no
 inner bar lines 81 % and 85 %), well over what the even eighths before it read (48 % of notes and 23 % of bars
-whatever the spacing)."""
+whatever the spacing). Hand-typed padding at a bar's end (``padded``, added on 2026-12-10 for a regression: 43 %
+of notes, its evenly spaced bars read with 32nd ties) 58 % and 100 %: a bar's last note's length is unwritten there."""
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
@@ -15,7 +16,8 @@ from helpers.textab_measure import STYLES, measure, write_tab
 pytestmark = CHROMIUM_MARKS
 
 # style: (share of notes of the right length, share of bars of the right length, mean onset error in sixteenths)
-FLOORS = {"exact": (0.95, 0.95, 0.1), "ug": (0.9, 0.95, 0.1), "compact": (0.3, 0.65, 1.6), "nobars": (0.75, 0.8, 1.0)}
+FLOORS = {"exact": (0.95, 0.95, 0.1), "ug": (0.9, 0.95, 0.1), "compact": (0.3, 0.65, 1.6), "nobars": (0.75, 0.8, 1.0),
+          "padded": (0.55, 0.95, 0.9)}
 
 
 @pytest.fixture

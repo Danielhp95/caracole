@@ -590,3 +590,25 @@ def test_the_pages_tempo_is_the_tempo_where_the_text_states_none(page, text, hin
     assert score(page, out["tex"])["tempo"] == tempo
     # The tempo it plays at, for the page's bpm, the song's as much as the tab's; none where it is the converter's 90.
     assert out["tempo"] == (tempo if known else None)
+
+
+# The commonest hand-typed spellings of evenly spaced notes: a dash or a few of padding at each end of a bar, the
+# padding at its end no longer than a gap (the last note's length unwritten). 1.0.4 read each as even notes.
+EVEN_SPELLINGS = ["--0---2---3---5--", "-0---2---3---5---", "--0--2--3--5--", "--0-2-3-5--", "--0-----2-----3-----5----",
+                  "---0---2---3---5--", "--0---2---3---5---", "--0-0-2-2-3-3-5-5--", "--0---2---3---5-", "-0--2--3--5-"]
+
+
+@pytest.mark.parametrize("bar", EVEN_SPELLINGS)
+def test_evenly_spaced_notes_with_padding_at_each_end_are_even_notes(page, bar):
+    out, s = read(page, block("|".join([bar] * 4)), text=True)
+    notes = [ch for ch in bar if ch.isdigit()]
+    even = " ".join(f"{fret}.1:{len(notes)}" for fret in notes)  # four quarters, or eight eighths, in 4/4
+    assert s["bars"] == [even] * 4 and s["ts"] == [[4, 4]] * 4 and all(s["fits"]), out["tex"]
+    assert out["spaced"] == 1
+
+
+@pytest.mark.parametrize("bar", ["--0---2---3---5--", "--0-2-3-5--"])
+def test_one_bar_of_evenly_spaced_notes_with_padding_at_each_end_is_even_notes(page, bar):
+    _, s = read(page, block(bar), text=True)
+    notes = [ch for ch in bar if ch.isdigit()]
+    assert s["bars"] == [" ".join(f"{fret}.1:{len(notes)}" for fret in notes)] and all(s["fits"])
