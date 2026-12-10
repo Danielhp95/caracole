@@ -10,12 +10,14 @@
 // their indexes joined by commas; data-textab, a text tab's counts), for the tests.
 //
 // A text tab (#gp's data-kind="text": tab.txt, gametab-N.txt) is read as UTF-8 (a byte that isn't is replaced),
-// converted to alphaTex by textab.js (window.caracoleTextab), and its alphaTex's bytes handed to the same loader a
+// converted to alphaTex by textab.js (window.caracoleTextab: the song's tempo, #gp's data-tempo when a sheet of the
+// song states one, its tempo where the tab states none), and its alphaTex's bytes handed to the same loader a
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
 // in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
 // when the converter left parts of it out, which a line under the header counts (#gp-left). A tab with blocks with no
-// rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
+// rhythm line says so in an ⓘ at the end of the file's line (#gp-note: its rhythm guessed from the spacing, or even
+// eighths where the spacing fits nothing, there or where it gives none).
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
 // Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
@@ -293,13 +295,15 @@
   if (isText) {
     try {
       const heading = document.querySelector("header.gp-head h1");
-      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "");
+      // The song's tempo its sheets state (#gp's data-tempo, guitar_routes.song_tempo), for a tab that states none.
+      const options = { tempo: gp.dataset.tempo ? Number(gp.dataset.tempo) : undefined };
+      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "", options);
     } catch (e) {
       failed(e);
       return;
     }
     root.dataset.textab = JSON.stringify({ beats: read.beats, blocks: read.blocks, timed: read.timed,
-      skipped: read.skipped });
+      spaced: read.spaced, skipped: read.skipped });
     if (!read.beats) {
       none("No tab in this file the player can read: it is below, as written.", false);
       return;
@@ -313,13 +317,16 @@
     return;
   }
   if (read) {
-    // Where the rhythm is even eighths, an ⓘ at the end of the file's line (how the player reads it); how many
-    // parts of the tab were left out, in words under the header (something is missing: the tab as written then
-    // open).
+    // Where the tab gives no rhythm, an ⓘ at the end of the file's line (how the player reads it: guessed from the
+    // spacing, or even eighths); how many parts of the tab were left out, in words under the header (something is
+    // missing: the tab as written then open).
     if (read.timed < read.blocks) {
       const sub = document.querySelector(".gp-sub");
-      sub.append(" ", infoTip("gp-note", read.timed ? "Even eighths where this tab gives no rhythm."
-        : "Even eighths: this tab gives no rhythm.", "About this tab"));
+      const untimed = read.blocks - read.timed;
+      const how = !read.spaced ? "Even eighths" : read.spaced < untimed ? "Rhythm guessed from the spacing, or even eighths,"
+        : "Rhythm guessed from the spacing";
+      sub.append(" ", infoTip("gp-note", read.timed ? how + " where this tab gives no rhythm."
+        : how + ": this tab gives no rhythm.", "About this tab"));
     }
     if (read.skipped) {
       const note = document.createElement("p");
