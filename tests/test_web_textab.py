@@ -632,3 +632,13 @@ def test_a_rule_under_the_title_hides_neither_the_tempo_nor_the_meter(page):
     out, s = read(page, "My Song\n" + RULE + "\nTempo: 140\nTime signature: 3/4\n\n" + TWO_BARS, text=True)
     assert s["tempo"] == 140 and out["tempo"] == 140 and s["ts"][0] == [3, 4]
     assert (out["blocks"], out["skipped"]) == (1, 0)
+
+
+def test_a_block_of_two_thousand_bars_on_one_line_converts_at_once(page):
+    # Each line one system of 2,000 bars, a note in every bar: each note's bar found once, never for every bar.
+    rows = ["".join(("-" + str(j % 10) + "-|") if i == j % 6 else "---|" for j in range(2000)) for i in range(6)]
+    text = "".join(f"{name}|{row}\n" for name, row in zip("eBGDAE", rows))
+    convert(page, "")
+    took = page.js(f"(() => {{ const t = performance.now(); window.caracoleTextab.convert({json.dumps(text)}, ''); "
+                   "return performance.now() - t; })()", said="timed convert")
+    assert took < 1000, took  # 26 s before; tens of ms after, the rest a loaded machine's

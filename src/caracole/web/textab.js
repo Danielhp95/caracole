@@ -59,17 +59,17 @@
 // 15 % of that number: a pickup, a half bar). A room with no inner bar line is as many bars of the meter as its width
 // holds at the tab's scale (none known, its commonest gap an eighth), its notes spread over them, or, when its notes at
 // that scale run past those, as many bars as they take. A first note 1.75 sixteenths or more past where the tab's bars
-// start has a rest before it. A room's padding at its end may be no longer than its gaps, its last note's length
-// unwritten ("--0---2---3---5--", as most tabs are typed): read from its first note to its last plus its commonest gap,
-// no rest before it, where that fits the grid clearly better (by 0.1 of a sixteenth, its 32nds counted). The places,
-// scaled so the bars fill their length, go on a grid of 32nds, in order, the first on the bar's start but after a rest
-// (a 32nd between two sixteenths costs 0.3 of a sixteenth more); a quarter whose three onsets (or two, with a 32nd
-// among them, or else clearly) sit nearer a triplet's eighths (0, 4/3, 8/3) is a triplet. Each note lasts to the next
-// onset, or its bar's end: a length no one note can have, or one across a bar line, is tied pieces (the largest first;
-// a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places sit 0.3 of a
-// sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths, a block with
-// no inner bar line cut every eight, each bar's time signature its notes' length. Any bar past alphaTab's numerator of
-// 32 is cut where it would be. Lengths are counted in 192nds.
+// start has a rest before it. A room of one bar's padding at its end may be no longer than its gaps, its last note's
+// length unwritten ("--0---2---3---5--", as most tabs are typed): read from its first note to its last plus its
+// commonest gap, no rest before it, where that fits the grid clearly better (by 0.1 of a sixteenth, its 32nds counted).
+// The places, scaled so the bars fill their length, go on a grid of 32nds, in order, the first on the bar's start but
+// after a rest (a 32nd between two sixteenths costs 0.3 of a sixteenth more); a quarter whose three onsets (or two,
+// with a 32nd among them, or else clearly) sit nearer a triplet's eighths (0, 4/3, 8/3) is a triplet. Each note lasts
+// to the next onset, or its bar's end: a length no one note can have, or one across a bar line, is tied pieces (the
+// largest first; a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places
+// sit 0.3 of a sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths,
+// a block with no inner bar line cut every eight, each bar's time signature its notes' length. Any bar past alphaTab's
+// numerator of 32 is cut where it would be. Lengths are counted in 192nds.
 //
 // Tempo. The first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120", "120 bpm"
 // alone), 30 to 300; else the tempo given (options.tempo, a whole number 30 to 300: the song's, from its sheet);
@@ -311,6 +311,18 @@
     return { events, barLines };
   };
 
+  // How many of the bar lines (columns, in order) stand before ``col``: the bar it is in.
+  const barsBefore = (barLines, col) => {
+    let lo = 0;
+    let hi = barLines.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (barLines[mid] < col) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+
   // Frets whose columns overlap, one beat; ordered by column.
   const beatsOf = (events) => {
     const sorted = events.slice().sort((a, b) => a.from - b.from || a.string - b.string);
@@ -349,7 +361,7 @@
       beats[b].dotted = letters[l].dotted;
       beats[b].tu = letters[l].tu;
     };
-    const barOf = (col) => barLines.filter((line) => line < col).length;
+    const barOf = (col) => barsBefore(barLines, col);
     for (let n = 0; n <= barLines.length; n += 1) {
       const ls = letters.map((_, l) => l).filter((l) => barOf(letters[l].col) === n);
       const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barOf(beats[b].col) === n);
@@ -590,10 +602,9 @@
     for (const [g, count] of counts) if (!gap || count > counts.get(gap) || (count === counts.get(gap) && g < gap)) gap = g;
     return gap;
   };
-  // How badly onsets fit their span's grid: their mean distance from it, and a 32nd's cost for each put on one
-  // between two sixteenths (a triplet's none); Infinity where they can't all fit.
-  const fitCost = (us, bars, late) => {
-    const fit = fitSpan(us, bars, late);
+  // How badly a span's onsets fit (``fitSpan``'s): their mean distance from the grid, and a 32nd's cost for each
+  // put on one between two sixteenths (a triplet's none); Infinity where they can't all fit.
+  const fitCost = (fit, us) => {
     if (!fit) return Infinity;
     const thirtySeconds = fit.at.filter((a) => a % SIXTEENTH === SIXTEENTH / 2).length;
     return fit.miss + (THIRTY_SECOND * thirtySeconds) / us.length;
@@ -605,9 +616,8 @@
     return gap ? at[at.length - 1] - at[0] + gap : 0;
   };
 
-  const spaced = (beats, graces, us, bars, late) => {
+  const spaced = (beats, graces, us, bars, late, fit = fitSpan(us, bars, late)) => {
     const total = bars.reduce((sum, l) => sum + l, 0);
-    const fit = fitSpan(us, bars, late);
     if (!fit || fit.miss > MISFIT) return null;
     const { at, tripletBeats } = fit;
     const edges = [];
@@ -645,10 +655,12 @@
     for (const block of blocks) {
       if (block.rhythm || !block.items.length) continue;
       const { barLines, body, end, items } = block;
-      const index = (item) => barLines.filter((col) => col < item.col).length;
       const count = block.inner ? barLines.length + 1 : 1;
+      // Each item's bar found once (a block may be one line of thousands of bars).
+      const byBar = block.inner ? new Array(count).fill(null).map(() => []) : [items];
+      if (block.inner) for (const item of items) byBar[barsBefore(barLines, item.col)].push(item);
       for (let n = 0; n < count; n += 1) {
-        const inside = block.inner ? items.filter((item) => index(item) === n) : items;
+        const inside = byBar[n];
         if (!inside.length) continue;
         const left = block.inner && n > 0 ? barLines[n - 1] : body - 1;
         const last = inside[inside.length - 1].col;
@@ -733,17 +745,20 @@
       const total = bars.reduce((sum, l) => sum + l, 0);
       let us = at.map((a) => ((a - from) / span) * total);
       let rest = late;
+      let fit = fitSpan(us, bars, late);
       // Padding at a bar's end shorter than its gaps (the last note's length left unwritten, "--0---2---3---5--"):
-      // the room read from its first note to its last plus its commonest gap, where that fits the grid clearly better.
-      const even = evenSpan(at);
-      if (even > 0 && even !== span) {
+      // a room of one bar read from its first note to its last plus its commonest gap, where that fits the grid
+      // clearly better (a room of several bars, its padding a sliver of it, never: a long one would be fitted twice).
+      const even = bars.length === 1 ? evenSpan(at) : 0;
+      const cost = fitCost(fit, us);
+      if (even > 0 && even !== span && cost > EVEN_BETTER) {
         const evenUs = at.map((a) => ((a - at[0]) / even) * total);
-        if (fitCost(evenUs, bars, false) + EVEN_BETTER < fitCost(us, bars, late)) {
-          us = evenUs;
-          rest = false;
+        const evenFit = fitSpan(evenUs, bars, false);
+        if (fitCost(evenFit, evenUs) + EVEN_BETTER < cost) {
+          [us, rest, fit] = [evenUs, false, evenFit];
         }
       }
-      room.bars = spaced(room.beats, room.graces, us, bars, rest);
+      room.bars = spaced(room.beats, room.graces, us, bars, rest, fit);
       room.sigs = bars.map((length) => signatureOf(length, den));
     }
   };
@@ -756,7 +771,7 @@
     for (const { staff, start } of lines) {
       for (let c = 0; c < staff.length; c += 1) {
         if (staff[c] !== "*") continue;
-        const n = barLines.filter((col) => col < start + c).length;
+        const n = barsBefore(barLines, start + c);
         if (c === 0 || staff[c - 1] === "|") opens.add(n);
         else if (c === staff.length - 1 || staff[c + 1] === "|") closes.add(n);
       }
@@ -933,7 +948,7 @@
       // Bars: an untimed one's from its spacing (its room's); else by the bar lines, or by eight when none stands
       // between two of its items (a timed block with no inner bar line one bar), each as long as its notes and no
       // longer than a time signature alphaTab reads.
-      const index = (item) => barLines.filter((col) => col < item.col).length;
+      const index = (item) => barsBefore(barLines, item.col);
       const read = new Map(rooms.filter((room) => room.block === block && room.bars).map((room) => [room.n, room]));
       let cut = [];
       if (inner) {
