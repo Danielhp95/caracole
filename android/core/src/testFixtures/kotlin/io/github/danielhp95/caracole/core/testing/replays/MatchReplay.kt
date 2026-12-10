@@ -257,6 +257,7 @@ object MatchReplay : AreaReplay {
                 LaCuerdaPick(p.getValue("artist").jsonPrimitive.content, p.getValue("song").jsonPrimitive.content,
                              p["version"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.int)
             }.orEmpty(),
+            noReview = o["no_review"]?.let(::strings)?.toSet().orEmpty(),
         )
     }
 

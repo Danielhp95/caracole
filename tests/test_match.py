@@ -843,6 +843,56 @@ def test_a_partial_index_keeps_what_the_ladder_found_and_saves_no_new_miss(conn)
     assert {c.song.id: c.new.decision for c in changes}[missing.id] == "not_found"  # as `match --dry-run` shows
 
 
+def test_a_dropped_review_is_not_found_with_no_candidates_and_never_in_review(conn):
+    from caracole.ug.fetch import needs_artist_page
+
+    index(conn, (1, "ana-gabriel", "rayando-el-sol", "chords"), (2, "pablo-alboran", "rayando-el-sol", "chords"))
+    s = add_song(conn, "Maná", "Rayando el Sol")
+    match_all(conn, Overrides(), POLICY)
+    assert get_song(conn, s.id).review is True
+    [change] = match_all(conn, Overrides(no_review=frozenset({s.key})), POLICY)
+    song = get_song(conn, s.id)
+    assert (song.match_decision, song.review, song.status, song.match_candidates) == ("not_found", False, "wanted", [])
+    assert change.new.decision == "not_found" and needs_artist_page(song)
+    index(conn, (3, "jesse-joy", "rayando-el-sol", "chords"))  # a new cover later: still no review
+    match_all(conn, Overrides(no_review=frozenset({s.key})), POLICY)
+    assert get_song(conn, s.id).review is False
+
+
+def test_a_dropped_review_still_takes_an_exact_match_a_match_a_pin_and_yields_to_ignore(conn):
+    index(conn, (1, "radiohead", "creep", "chords"))
+    s = add_song(conn, "Radiohead", "Creep")
+    drop = frozenset({s.key})
+    match_all(conn, Overrides(no_review=drop), POLICY)
+    assert get_song(conn, s.id).match_decision == "accept"           # call 1
+    match_all(conn, Overrides(no_review=drop, match={s.key: ("radiohead", "creep")}), POLICY)
+    assert get_song(conn, s.id).match_step == "override"              # call 2
+    match_all(conn, Overrides(no_review=drop, pin={s.key: (1,)}), POLICY)
+    assert get_song(conn, s.id).match_decision == "pinned"
+    match_all(conn, Overrides(no_review=drop, ignore=drop), POLICY)
+    assert get_song(conn, s.id).status == "ignored"
+
+
+def test_a_stored_review_a_partial_index_keeps_is_dropped_and_the_line_taken_out_reviews_it_again(conn):
+    from caracole.db import kv_delete
+    from caracole.ug.index import BUILT_KEY
+
+    index(conn, (1, "ana-gabriel", "rayando-el-sol", "chords"), (2, "pablo-alboran", "rayando-el-sol", "chords"))
+    s = add_song(conn, "Maná", "Rayando el Sol")
+    match_all(conn, Overrides(), POLICY)
+    assert get_song(conn, s.id).review is True
+    kv_delete(conn, BUILT_KEY)  # a build stopped part-way: the index is partial, and keeps the stored review
+    match_all(conn, Overrides(), POLICY)
+    assert get_song(conn, s.id).review is True
+    match_all(conn, Overrides(no_review=frozenset({s.key})), POLICY)
+    assert (get_song(conn, s.id).match_decision, get_song(conn, s.id).review) == ("not_found", False)
+    assert get_song(conn, s.id).match_candidates == []
+    # complete again, the line deleted: reviewed again
+    mark_built(conn, datetime(2026, 10, 19, 3, 30, tzinfo=UTC))
+    match_all(conn, Overrides(), POLICY)
+    assert get_song(conn, s.id).review is True
+
+
 def test_ignored_songs_get_status_ignored_and_come_back(conn):
     index(conn, (1, "radiohead", "creep", "chords"))
     s = add_song(conn, "Radiohead", "Creep")

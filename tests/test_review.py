@@ -111,7 +111,23 @@ def test_none_of_these_rejects_every_candidate_shown_and_keeps_the_song(conn, cf
     assert not o.ignore and not o.match and not o.alias
     assert (get_song(conn, s.id).review, get_song(conn, s.id).status) == (False, "wanted")
     assert stats.rejected == 1 and stats.changed and rematched == [True]
-    assert script.prompts == ["Pick 1-2, (n)one of these, (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
+    assert script.prompts == ["Pick 1-2, (n)one of these, (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
+
+
+def test_drop_the_review_writes_no_review_and_nothing_else_with_or_without_candidates(conn, cfg):
+    s = review_song(conn)
+    bare = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, bare.id, review=True, match_decision="review", match_candidates=[])
+    script = Script("d", "d")
+    stats = review_songs(conn, cfg, script.io(), rematch=lambda: None)
+    o = load_overrides(cfg.overrides_file)
+    assert o.no_review == frozenset({s.key, bare.key}) and not (o.reject or o.ignore or o.match)
+    assert stats.dropped == 2 and stats.changed
+    assert get_song(conn, s.id).review is False and get_song(conn, s.id).status == "wanted"
+    assert set(script.prompts) == {
+        "Pick 1-2, (n)one of these, (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: ",
+        "Pick (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: ",
+    }
 
 
 def test_none_of_these_is_offered_only_with_candidates(conn, cfg):
@@ -119,7 +135,7 @@ def test_none_of_these_is_offered_only_with_candidates(conn, cfg):
     update_song(conn, s.id, review=True, match_decision="review", match_candidates=[])
     script = Script("n")
     stats = review_songs(conn, cfg, script.io())
-    assert script.prompts == ["Pick (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
+    assert script.prompts == ["Pick (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
     assert stats.skipped == 1 and stats.rejected == 0 and not cfg.overrides_file.exists()
 
 
@@ -183,7 +199,7 @@ def test_the_candidates_a_review_lists_are_numbered_as_it_numbers_them(conn, cfg
     assert [c["song_key"] for c in listed] == ["persiana-americana", *(f"song-{n}" for n in range(8))]
     script = Script("q")
     review_songs(conn, cfg, script.io())
-    assert script.prompts == ["Pick 1-9, (n)one of these, (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
+    assert script.prompts == ["Pick 1-9, (n)one of these, (d)rop the review, (p)in a URL, (i)gnore, (s)kip, (q)uit: "]
 
 
 def test_accepting_one_candidate_writes_what_its_number_writes(conn, cfg):

@@ -3,7 +3,7 @@
 Each rewrites _todo.md and index.html for what it changed (``review`` only when
 an answer changed something), holding caracole's lock while it writes; ``review``
 takes it only after the questions, never while it waits for you. ``review
---song S --pick N`` (or ``--none``) answers for one song with no question, so
+--song S --pick N`` (or ``--none``, or ``--drop``) answers for one song with no question, so
 it holds the lock from reading the song to rewriting the pages: it is what
 caracole serve's picker runs. An
 overrides.toml that can't be read still gets the to-do page rewritten, leading
@@ -79,7 +79,7 @@ def _rewrite_pages(conn: sqlite3.Connection, cfg: Config, what: str, *,
 
 def _counts(stats: ReviewStats) -> str:
     return (f"accepted {stats.accepted}, pinned {stats.pinned}, ignored {stats.ignored}, "
-            f"rejected {stats.rejected}, skipped {stats.skipped}")
+            f"rejected {stats.rejected}, dropped {stats.dropped}, skipped {stats.skipped}")
 
 
 def _song_named(conn: sqlite3.Connection, display: str) -> Song:
@@ -105,19 +105,30 @@ def _seen_candidate(text: str) -> dict[str, str]:
     return {"artist_key": artist_key, "song_key": song_key}
 
 
-def _answer(cfg: Config, display: str, pick: str | None, seen: list[dict[str, str]]) -> None:
+def _answer(cfg: Config, display: str, pick: str | None, seen: list[dict[str, str]], *,
+            drop: bool = False) -> None:
     """One song's answer, as ``caracole review`` takes it, with no question: ``pick`` (a number or
-    ARTIST/SONG), or none of the candidates (those ``seen``, else every one it lists).
+    ARTIST/SONG), none of the candidates (those ``seen``, else every one it lists), or, with ``drop``,
+    Drop the review (``[no_review]``), which needs no candidate.
 
     A song not found has no review, but ``pick`` may be one of what ``caracole search`` finds for
     it (``review.search_candidates``): that writes ``[match]`` alone. It holds caracole's lock from
     reading the song to rewriting the pages, as nothing waits for you here: what caracole serve's
     picker runs (web/review_routes.py). It matches again only the songs the answer can change: the song, whose
-    ``[match]`` or ``[reject]`` it is, and, when it writes an ``[alias]``, every song with that artist
+    ``[match]``, ``[reject]`` or ``[no_review]`` it is, and, when it writes an ``[alias]``, every song with that artist
     among its artists (aliases apply by each artist's ``slug_key``, as ``overrides.add_alias`` keys them).
     """
     from caracole.normalize import slug_key
-    from caracole.review import ReviewStats, accept, candidates_of, ref, reject, search_candidates, writes_alias
+    from caracole.review import (
+        ReviewStats,
+        accept,
+        candidates_of,
+        ref,
+        reject,
+        search_candidates,
+        writes_alias,
+    )
+    from caracole.review import drop as drop_review  # ``drop`` names the flag here
     from caracole.songs import get_song, list_songs
 
     with exclusive(cfg, "review", interactive=True):  # an answer given now
@@ -137,7 +148,11 @@ def _answer(cfg: Config, display: str, pick: str | None, seen: list[dict[str, st
         stats = ReviewStats()
         changed = {song.id}
         try:
-            if pick is not None:
+            if drop:
+                drop_review(conn, cfg, song)
+                stats.dropped += 1
+                typer.echo(f"{song.display}: under [no_review], its review dropped")
+            elif pick is not None:
                 chosen = _picked(cands, pick.strip())
                 if chosen is None:
                     fail(f'"{song.display}" has no candidate {pick.strip()} now: {again} lists them.')
@@ -238,7 +253,7 @@ def register(app: typer.Typer) -> None:
         song: str | None = typer.Option(
             None, "--song", metavar='"ARTIST - TITLE"',
             help="Only this song: ask about it alone (a song not found: list the search hits --pick takes), "
-                 "or answer for it with --pick or --none.",
+                 "or answer for it with --pick, --none or --drop.",
         ),
         pick: str | None = typer.Option(
             None, "--pick", metavar="N|ARTIST/SONG",
@@ -248,6 +263,10 @@ def register(app: typer.Typer) -> None:
         none: bool = typer.Option(
             False, "--none", help="With --song: none of its candidates is the song. Writes them under \\[reject].",
         ),
+        drop: bool = typer.Option(
+            False, "--drop", help="With --song: no candidate is the song, and caracole stops asking. Writes it "
+                                  "under \\[no_review].",
+        ),
         seen: list[str] = typer.Option(
             [], "--seen", metavar="ARTIST/SONG",
             help="With --none: a candidate you were shown; only those are rejected. Repeat for each.",
@@ -256,16 +275,18 @@ def register(app: typer.Typer) -> None:
         """Settle uncertain matches; each answer is written to overrides.toml."""
         from caracole.review import ReviewIO, review_songs
 
-        if (pick is not None or none) and song is None:
-            fail("--pick and --none answer for one song: name it with --song", 2)
+        if (pick is not None or none or drop) and song is None:
+            fail("--pick, --none and --drop answer for one song: name it with --song", 2)
+        if drop and (pick is not None or none):
+            fail("--drop answers alone: not with --pick or --none", 2)
         if pick is not None and none:
             fail("--pick or --none, not both", 2)
         if seen and not none:
             fail("--seen goes with --none", 2)
         shown = [_seen_candidate(text) for text in seen]
         cfg = load_cfg(ctx)
-        if song is not None and (pick is not None or none):
-            _answer(cfg, song, pick, shown)
+        if song is not None and (pick is not None or none or drop):
+            _answer(cfg, song, pick, shown, drop=drop)
             return
         overrides = load_ovr(cfg)  # a broken file stops here, before a question whose answer it couldn't keep
         conn = open_db(cfg)

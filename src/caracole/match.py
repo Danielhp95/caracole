@@ -62,11 +62,18 @@ A song whose sheet you picked on LaCuerda (``[lacuerda]``) is no review of other
 artists' songs alone (``NO_ALIAS_STEPS``): that sheet is the song's, so it is not
 found, and its artist's UG page is read as for any song not found.
 
+A song in ``[no_review]`` (Drop the review) is never a review: what would be one
+is not found, with no candidates. ``match_all`` applies it last, after deciding
+whether the stored match stays, so a stored review a partial index keeps is
+dropped too; an accept, an override and an ignore are as for any song.
+
 ``match_all`` never replaces a match the fetch step made on a UG artist page
 (step ``artist_page``, amendment A6): the index can't see those bare-id tabs,
 so only your overrides can. Nor does an index that isn't complete (empty:
 never built, or emptied; partial: a build stopped part-way) undo what the
 ladder found before, or record a miss: it is no evidence that UG lacks a song.
+A dropped review is the one not found saved there too, a bare one, which is no
+miss: the song is tried again as any song never matched.
 """
 
 from __future__ import annotations
@@ -795,6 +802,14 @@ def _keeps_stored(song: Song, new: MatchResult, rejected: frozenset[tuple[str, s
     return song.match_step in LADDER_STEPS or (song.match_step is None and new.decision == "not_found")
 
 
+def _without_review(song: Song, new: MatchResult, overrides: Overrides) -> MatchResult:
+    """``new``, or a bare not found when it is a review of a song in ``[no_review]``:
+    you dropped its review, so it is looked for as any song not found."""
+    if new.decision == "review" and song.key in overrides.no_review:
+        return MatchResult("not_found", None, None, None, None)
+    return new
+
+
 def _stored(song: Song) -> MatchResult:
     cands = tuple(
         MatchCandidate(c["artist_key"], c["song_key"], c.get("score"), c.get("step"))
@@ -842,13 +857,15 @@ def match_all(conn: sqlite3.Connection, overrides: Overrides, policy: MatchPolic
     they leave every slot until the new match lists them. Ignored songs get
     status ``ignored``; songs no longer ignored get their status back.
 
-    A song matched on a UG artist page (A6) keeps that match unless an
-    override applies or ``[reject]`` names it. While the index is empty or
-    partial (``index_state``) so does any song the ladder matched before, and a
-    miss is never saved: a song never matched stays unmatched (only an override
-    you took out comes off). Returns one change per song; a kept song's ``new``
-    is its stored match (not found, for one never matched). ``songs``: these
-    alone, as a lookup (``caracole get``) matches its one song.
+    A song matched on a UG artist page (A6) keeps that match unless an override
+    applies or ``[reject]`` names it. While the index is empty or partial
+    (``index_state``) so does any song the ladder matched before, and a miss is
+    never saved: a song never matched stays unmatched (only an override you took
+    out comes off; a dropped review's bare not found, below, is no miss).
+    Returns one change per song; a kept song's ``new`` is its stored match (not
+    found, for one never matched). Last, a review of a song in ``[no_review]``,
+    kept or new, is saved as a bare not found (``_without_review``). ``songs``:
+    these alone, as a lookup (``caracole get``) matches its one song.
     """
     index = IndexView(conn)
     complete = index_state(conn) == "complete"
@@ -860,6 +877,10 @@ def match_all(conn: sqlite3.Connection, overrides: Overrides, policy: MatchPolic
         if _keeps_stored(song, new, overrides.reject.get(song.key, frozenset()), complete=complete):
             new = _stored(song)
             kept.add(song.id)
+        dropped = _without_review(song, new, overrides)
+        if dropped is not new:
+            new = dropped
+            kept.discard(song.id)
         changes.append(MatchChange(song, song.match_decision, new))
     if not dry_run:
         now = utc_now_iso()

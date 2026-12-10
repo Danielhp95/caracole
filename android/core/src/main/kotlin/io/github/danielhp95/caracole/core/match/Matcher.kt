@@ -51,7 +51,8 @@ data class MatchChange(val song: SongRow, val old: String?, val new: MatchResult
  * [matchAll] stores what changed as match_all's `_save` does, through Versions (`updateSong`, `markStale`,
  * `refreshStatus`), in one savepoint; it never undoes a match the fetch made on an artist page (A6) but for your
  * overrides, and an index that isn't complete (no `ug:index:built_at`) undoes nothing the ladder found and saves no
- * miss.
+ * miss. A song in `[no_review]` (Drop the review) is never a review: what would be one is not found, with no
+ * candidates, applied after the stored match is kept or not, so a stored review a partial index keeps goes too.
  */
 object Matcher {
     /** ug/index.py's BUILT_KEY: a build of the index finished. */
@@ -60,7 +61,8 @@ object Matcher {
     /**
      * match.match_all over [songs] (Python's `songs=`: a lookup's one song, or every song, newest first, as
      * Songs.list gives them), their matches stored unless [dryRun], at [now] (`matched_at` and `updated_at`). One
-     * change a song; a kept song's `new` is its stored match.
+     * change a song; a kept song's `new` is its stored match. Last, a review of a song in `[no_review]`, kept or
+     * new, is saved as a bare not found ([withoutReview]).
      */
     fun matchAll(db: Db, overrides: Overrides, policy: MatchPolicy, songs: List<SongRow>,
                  dryRun: Boolean = false, now: String = Stamps.now()): List<MatchChange> {
@@ -73,6 +75,11 @@ object Matcher {
             if (keepsStored(song, new, overrides.reject[song.key].orEmpty(), complete)) {
                 new = stored(song)
                 kept += song.id
+            }
+            val dropped = withoutReview(song, new, overrides)
+            if (dropped !== new) {
+                new = dropped
+                kept -= song.id
             }
             changes += MatchChange(song, song.matchDecision, new)
         }
@@ -159,6 +166,11 @@ object Matcher {
         if (complete) return false
         return song.matchStep in Match.LADDER_STEPS || (song.matchStep == null && new.decision == "not_found")
     }
+
+    /** match._without_review: [new], or a bare not found when it is a review of a song in `[no_review]`. */
+    private fun withoutReview(song: SongRow, new: MatchResult, overrides: Overrides): MatchResult =
+        if (new.decision == "review" && song.key in overrides.noReview) MatchResult("not_found", null, null, null, null)
+        else new
 
     /** match._stored: the song's match as stored, its candidates those that name a UG song. */
     private fun stored(song: SongRow): MatchResult {
