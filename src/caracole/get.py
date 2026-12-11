@@ -623,15 +623,27 @@ class _Lookup:
 
     def _other_pins(self, song, tab_id: int) -> list[str]:
         """The song's pins that stay beside a tab you pick, as written: those of another kind group (a
-        text tab beside a chords sheet you pick), by the offline index's types. A pin of the pick's group,
-        or of a tab the index doesn't know on either side, is replaced; the pick goes first anyway. Chords and
-        ukulele chords are one group here: either is the sheet (ug/fetch.py)."""
+        text tab beside a chords sheet you pick), by the offline index's types, else the kind the song's own
+        version of it was recorded as, else the type an artist page caracole read gives it (a bare-id tab). A pin of
+        the pick's group, or of a tab none of them knows on either side, is replaced; the pick goes first anyway.
+        Chords and ukulele chords are one group here: either is the sheet (ug/fetch.py)."""
         from caracole.ug.fetch import CHORDS_KINDS, TAB_KINDS, UKULELE_KINDS
 
+        def kind(tab: int) -> str | None:
+            for sql, args in (("SELECT type FROM ug_index WHERE tab_id = ?", (tab,)),
+                              ("SELECT kind FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                               (song.id, str(tab))),
+                              ("SELECT type FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
+                               (tab,))):
+                row = self.conn.execute(sql, args).fetchone()
+                if row is not None:
+                    return row[0]
+            return None
+
         def group(tab: int) -> tuple[str, ...] | None:
-            row = self.conn.execute("SELECT type FROM ug_index WHERE tab_id = ?", (tab,)).fetchone()
+            known = kind(tab)
             kinds = (CHORDS_KINDS + UKULELE_KINDS, TAB_KINDS)  # the groups a pin replaces (ug/fetch.py)
-            return next((g for g in kinds if row is not None and row[0] in g), None)
+            return next((g for g in kinds if known in g), None)
 
         mine = group(tab_id)
         if mine is None:

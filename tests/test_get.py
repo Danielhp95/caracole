@@ -1405,6 +1405,32 @@ def test_a_lookup_fills_the_artist_pages_tabs_from_the_cache_once_with_no_reques
     assert find_index(conn, "董小姐").songs[0].url == f"{TAB}3016223"
 
 
+def test_picking_a_sheet_the_index_doesnt_know_keeps_the_text_tab_you_pinned(cfg, conn, sites):
+    # 宋冬野's 斑马斑马, all bare ids: you pinned its lesser-rated text tab, then pick its other chords version. The
+    # index knows neither, but the song's versions and its artist page do: your text tab's pin stays, and so does
+    # tab.txt.
+    from helpers.ug_pages import BANMA_UG, SONG_DONGYE_URL, song_dongye_page_html, song_dongye_tab
+
+    from caracole.ug.artist import artist_page_url
+
+    serve_song_dongye(sites, conn, cfg)
+    tabs = [song_dongye_tab(5000002, BANMA_UG, type="Tabs", rating=4.9, votes=80),
+            song_dongye_tab(5000003, BANMA_UG, version=2, type="Tabs", rating=3.0, votes=2)]
+    sites.pages[artist_page_url(SONG_DONGYE_URL, kind="tabs")] = (200, song_dongye_page_html(
+        [song_dongye_tab(5000001, "安和桥 Anhe Bridge", type="Tabs"), *tabs]))
+    for tab in tabs:
+        riff = f"[tab]e|-----0-----3-----|\nB|---1---1-------1-|[/tab]\ntab {tab['id']}"
+        sites.pages[f"{TAB}{tab['id']}"] = (200, make_tab_page_html(tab, [], content=riff, artist_url=SONG_DONGYE_URL))
+    look_up(cfg, sites=sites, artist="宋冬野", title="斑马斑马", tab=f"{TAB}5000003")
+    tab_txt = folder(cfg, "宋冬野", "斑马斑马") / "tab.txt"
+    assert "tab 5000003" in tab_txt.read_text(encoding="utf-8")
+
+    look_up(cfg, sites=sites, artist="宋冬野", title="斑马斑马", tab=f"{TAB}4689017")
+
+    assert sorted(load_overrides(cfg.overrides_file).pin["宋冬野/斑马斑马"]) == [4689017, 5000003]
+    assert "tab 5000003" in tab_txt.read_text(encoding="utf-8")
+
+
 # --- the songbooks the song is in -------------------------------------------------------------------
 
 

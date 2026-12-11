@@ -161,7 +161,8 @@ sitemaps list by bare ids alone, and the fetch their page.
   song's own match when the page names that song (unless `[reject]` names it), else the page's names' slug keys.
   A pin none of them names (a page caracole never read) is matched to no song, never to the ladder's accept, which
   it may be correcting; the fetch reads the page, and the next match is told. Choosing a version never costs the
-  song its text tab, nor a text tab its sheet.
+  song its text tab, nor a text tab its sheet: `get._other_pins` groups a pin by the index's type, else the song's
+  recorded version's kind, else an artist page's type.
 
 ### fetch
 

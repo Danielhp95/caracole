@@ -331,11 +331,19 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
     }
 
     /** get.py's `_other_pins`: the song's pins that stay beside a tab you pick, as written: those of another kind
-     * group (a text tab beside a chords sheet you pick), by the offline index's types; chords and ukulele chords are
-     * one group. A pin of the pick's group, or of a tab the index doesn't know on either side, is replaced. */
+     * group (a text tab beside a chords sheet you pick), by the offline index's types, else the kind the song's own
+     * version of it was recorded as, else the type an artist page caracole read gives it (a bare-id tab); chords and
+     * ukulele chords are one group. A pin of the pick's group, or of a tab none of them knows on either side, is
+     * replaced. */
     private fun otherPins(song: SongRow, tabId: Long): List<String> {
+        fun kind(tab: Long): String? =
+            db.one("SELECT type FROM ug_index WHERE tab_id = ?", tab) { it.text(0) }
+                ?: db.one("SELECT kind FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                          song.id, tab.toString()) { it.text(0) }
+                ?: db.one("SELECT type FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
+                          tab) { it.text(0) }
         fun group(tab: Long): Int? {
-            val type = db.one("SELECT type FROM ug_index WHERE tab_id = ?", tab) { it.text(0) }
+            val type = kind(tab)
             return PIN_GROUPS.indexOfFirst { type in it }.takeIf { it >= 0 }
         }
         val mine = group(tabId) ?: return emptyList()
