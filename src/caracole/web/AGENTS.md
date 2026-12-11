@@ -13,7 +13,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `history.back()` when the library is the page behind, the referrer the page's entry was first loaded with (kept in
     its state, `caracoleFrom` 0 and `caracoleReferrer`, as layers.js marks a viewer page's) the link's page, origin and
     path, `/` and `/index.html` the same, and `history.length` above 1; the link where it isn't, and where the Back took
-    the page nowhere within `LEAVE_MS` (500 ms) with no `beforeunload` or `pagehide`; test_viewer_back.py), the title,
+    the page nowhere within `LEAVE_MS` (500 ms) with no `beforeunload` or `pagehide`; test_viewer_back.py; a link
+    pressed, the ‹ among them, tinted until its page shows: base.css's rule and guitar.js's `pressed`, as
+    library_assets/AGENTS.md says it; test_pressed_tint.py), the title,
     and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an ellipsis,
     never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
     `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form

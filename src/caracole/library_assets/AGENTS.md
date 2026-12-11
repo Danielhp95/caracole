@@ -24,6 +24,14 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     made in place, with no step).
   - A card has no ⋯ menu since the owner's card pass of 2026-12-01 (docs/superpowers/specs/2026-12-01-card-pass.md),
     and with it went card.js's `caracoleMenus` and its history entries.
+- **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): base.css
+  `a[href]:active, a[href].pressed`, the accent at 12 % over what is under it (`[href]` so that a tile's tint outranks
+  card.css's `.play:hover`; a lit tile, all accent, keeps its own); library.js's document `click` listener sets class
+  `pressed` on a link, a plain click nothing prevented, whose address is another than the page's beyond its fragment
+  (http, https or file), with no `download` and no `target`; every `pressed` comes off at `pageshow` (the page the
+  browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app answers natively, `/app/`,
+  leaves the page where it is). base.css's rule tints serve's own pages (pages.py: no script) and the Guitar Pro page
+  too. The tap highlight stays transparent (the owner's ask of 2026-11-23).
 - **Your songs first, the sites when asked** (the owner's choice of 2026-11-30, docs/superpowers/specs/
   2026-11-30-library-search-tiles-pull-sync-design.md): the served bar lists your songs that match as you type and
   sends nothing, not even `/api/search` (library.js `goesToSites`); the sites' results (`state.all`, `#all=1`) come by

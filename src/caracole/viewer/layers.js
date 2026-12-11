@@ -214,13 +214,41 @@
     leaving = null;
     if (layered) layered.thaw(true);
   });
+  // A link pressed that loads another page keeps its tint until that page shows (viewer.css a[href].pressed), on
+  // every viewer page: a plain click on a link with an address other than the page's own beyond its fragment, no
+  // download and no target, that nothing prevented, sets class pressed on it alone, and so does the ‹ that goes back
+  // in the history (below, which prevents its link); every pressed is taken off as a page is shown (pageshow: the
+  // page brought back from the browser's cache comes back as it left) and PRESSED_MS after it was set (a link the app
+  // answers itself leaves the page where it is). library_assets/library.js and web/guitar.js do the same on theirs.
+  const PRESSED_MS = 3000;
+  let pressedTimer = 0;
+  const unpress = () => {
+    clearTimeout(pressedTimer);
+    for (const a of document.querySelectorAll("a.pressed")) a.classList.remove("pressed");
+  };
+  const pressLink = (a) => {
+    unpress();
+    a.classList.add("pressed");
+    pressedTimer = setTimeout(unpress, PRESSED_MS);
+  };
+  // The link's own parts (an <a> reads its address as location does): an SVG link has none, and is no page's.
+  const leavesPage = (a) => ["http:", "https:", "file:"].includes(a.protocol) &&
+    (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search);
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (a && !a.hasAttribute("download") && !a.hasAttribute("target") && leavesPage(a)) pressLink(a);
+  });
+  addEventListener("pageshow", unpress);
   // Every viewer page's ‹ to the library (a.back with no data-sheet: the sheet, a kept version, a songbook, its
   // contents too, a harmonica tab with no sheet), a plain click alone; the harmonica tab's ‹ to its sheet stays a
   // link, which carries the reader's choices in its address.
   document.addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a.back:not([data-sheet])") : null;
     if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (leave(link)) e.preventDefault();
+    if (!leave(link)) return;
+    e.preventDefault();
+    pressLink(link);
   });
 
   const layerHistory = (back) => {

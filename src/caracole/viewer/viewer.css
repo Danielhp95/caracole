@@ -131,6 +131,11 @@ body {
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 a { color: inherit; }
+/* A link that loads another page, tinted the moment it is pressed and, by its click (the page's script: class pressed,
+   taken off as a page is shown again and 3 s on), until that page shows: the press heard at once, while the next page
+   is on its way. [href] in both, so that a pressed tile's tint outranks its hover (card.css .play:hover). The tap
+   highlight stays transparent (html, above). */
+a[href]:active, a[href].pressed { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Room for the bar (--foot: its height and the screen's safe area) and a little more, and the pill's while it shows
    (below 1200 px: from 1200 px it sits under the toolbar, and the page keeps no room for it at its foot, so a song laid

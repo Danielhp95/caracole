@@ -321,6 +321,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     (a slow server), the layers' history going on as before. A served page in its sandbox keeps its referrer
     (`Referrer-Policy: same-origin`). The harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries
     the reader's choices in its address.
+- **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): viewer.css
+  `a[href]:active, a[href].pressed`, the accent at 12 % over what is under it (`[href]` so that it outranks a hover);
+  layers.js's document `click` listener (before the ‹'s) sets class `pressed` on a link, a plain click nothing
+  prevented, whose address is another than the page's beyond its fragment (http, https or file), with no `download`
+  and no `target`, and `pressLink` on the ‹ its own listener takes back in the history; every `pressed` comes off at
+  `pageshow` (a page the browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app
+  answers natively leaves the page where it is). library.js and guitar.js keep the same rule on theirs. The tap
+  highlight stays transparent (the owner's ask of 2026-11-23).
 - **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
   harptab.js alike through layers.js's `toolbar(bar, head)` (`{ wide, place(), edge(), room(pill, docked) }`, neither
   script holding a copy):

@@ -91,6 +91,11 @@ body {
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 a { color: inherit; }
+/* A link that loads another page, tinted the moment it is pressed and, by its click (the page's script: class pressed,
+   taken off as a page is shown again and 3 s on), until that page shows: the press heard at once, while the next page
+   is on its way. [href] in both, so that a pressed tile's tint outranks its hover (card.css .play:hover). The tap
+   highlight stays transparent (html, above). */
+a[href]:active, a[href].pressed { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 1px 5px; border-radius: var(--radius-s);
   background: var(--raised); overflow-wrap: anywhere; }

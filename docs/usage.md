@@ -2113,7 +2113,8 @@ Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at the
 for its name; `IN` is your inbox). A second line says only what you'd choose by: the sheet's
 version (`★ 4.9 · Ver 3`), `2 files` or `2 tabs` when there are several, a score's formats, `timed`
 lyrics. A tile that downloads (a score with no PDF) has a ⬇; one that opens has no arrow. The
-chevron at its end opens its drawer.
+chevron at its end opens its drawer. A tile or a link you press that opens another page, here and
+on a sheet's page, takes a light tint of the accent colour and keeps it until that page shows.
 
 The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
 (`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
