@@ -2,7 +2,8 @@
 /* Until the page's scripts have drawn it (drawn.js), it waits unseen: painted before, as a slow machine may paint it,
    its list would be empty, the request form open under the bar and the library shown though you left the Songbooks
    tab open, and all of it would move once they have run. Should they never get that far, it shows after two seconds;
-   with no script at all, at once. */
+   with no script at all, at once. On a fresh open its scripts draw the first screen of a long list alone before it
+   shows, every run of the list there with its estimate (library.js FIRST_SCREEN), and the rest once it is painted. */
 @media (scripting: enabled) {
   body.drawing .page { visibility: hidden; animation: drawn 0s 2s forwards; }
 }

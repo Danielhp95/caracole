@@ -671,6 +671,22 @@ It is rows.js's, shared by both pages:
     scroll); reading one inside a skipped run off the screen lays it out for that read (test_library_long.py counts
     none).
   - Every line stays in the DOM: no virtualized list (the redesign's rule).
+  - **The first screen first** (the page-transitions spec's D5; library.js `FIRST_SCREEN`, `fill`, drawn.js): on a
+    fresh open (navigation type `navigate`, no `song=` in the address, no progression's or colour's filter, whose
+    estimates read the lines), every draw before the page shows makes every group and run with what it holds, but
+    draws only the first 60 lines shown and the rest of the run the last of them is in; every other line is a
+    stand-in, `div.line-later` (empty, `aria-hidden`, focusable by nothing), in a run of stand-ins alone, its
+    estimate its height; a folded artist of a short row (in no run) is a run of its own meanwhile (`data-later`, one
+    folded artist's estimate). drawn.js shows the page and asks for `caracoleLibrary.fill()` in a task after the
+    next frame (at once for a page out of sight); fill draws every line in its stand-in's place, gives the short
+    rows back their artists, places the plays and sets `body[data-filled="1"]`. A reload, a Back (`back_forward`)
+    or a song in the address draws whole before the page shows, so the browser puts the reader back at their place.
+    The A–Z strip fills first (a flat list's letter may name a stand-in). A page given `window.caracoleHoldFill =
+    true` before its scripts waits for `fill()` (test_library_first_screen.py). On a phone the page's height is the
+    same before and after fill; with a mouse a short row's folded artist's estimate is a few px more than it lays out
+    to (2 % of the 2,000-song list's height, off the screen). Measured with `big_library measure`, 2,000 songs, 390 x
+    844, 4x CPU, before and after interleaved, 7 runs each (2026-12-11): `fcp_ms` 1,736 → 884, `drawn_ms` 1,414 →
+    767 (medians; spread 1,648–1,916 → 788–1,032 and 1,341–1,564 → 682–898).
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room

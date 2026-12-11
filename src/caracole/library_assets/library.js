@@ -3977,6 +3977,44 @@
   const RUN = 40;
   const RUN_MIN = 8;
   const BIG_GROUP = 50;
+  // The first screen first (the page-transitions spec's D5): on a fresh open (a navigation whose address names no song
+  // to go back to), render's first draw makes every group and run of the list, with what each holds (so the page's
+  // height and the A-Z strip are whole from the first paint), but draws only the first FIRST_SCREEN lines shown and
+  // the rest of the run the last of them is in; each other line is a stand-in (``div.line-later``, empty, hidden from
+  // a screen reader, focusable by nothing) in its place, in a run of stand-ins alone off the screen, whose estimate is
+  // its height until its lines are drawn. drawn.js shows the page, and fill draws the rest once it is painted
+  // (``body[data-filled]`` then). A reload, a Back, a song in the address or a progression's or colour's filter (whose
+  // estimates read the lines) draw whole before the page shows: the browser puts the reader back at their place on a
+  // page as long as it was.
+  const FIRST_SCREEN = 60;
+  const standIns = new Map();  // a line's stand-in -> its song's index, until fill draws it
+  const filledAs = new WeakMap();  // a stand-in fill replaced -> the line it drew
+  const freshOpen = (() => {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return Boolean(nav) && nav.type === "navigate" && !new URLSearchParams(location.hash.slice(1)).has("song");
+    } catch (err) {
+      return false;  // a browser that can't say, or a malformed address: whole
+    }
+  })();
+  const fill = () => {
+    const spots = Array.from(standIns);
+    standIns.clear();
+    for (const [spot, i] of spots) {
+      if (!spot.isConnected) continue;  // drawn again since: whole
+      const line = lineOf(i);
+      filledAs.set(spot, line);
+      spot.replaceWith(line);
+    }
+    for (const section of list.querySelectorAll("section.artist[data-later]")) {  // in its short row again
+      section.classList.remove("cv");
+      section.style.removeProperty("--folds");
+      if (!section.getAttribute("style")) section.removeAttribute("style");
+      delete section.dataset.later;
+    }
+    if (spots.length) placePlays();
+    document.body.dataset.filled = "1";
+  };
   const unlaid = (node, holds) => {
     node.classList.add("cv");
     for (const [name, n] of Object.entries(holds)) node.style.setProperty("--" + name, String(n));
@@ -4066,6 +4104,21 @@
     const searchingAll = Boolean(server) && state.all;
     document.body.classList.toggle("searching-all", searchingAll);
     drawBar(!matching.some((i) => counted(songs[i])), keyed(state.q));  // a removed song matches nothing
+    // (every draw before the page shows: a search in the address may draw it twice)
+    const staged = freshOpen && document.body.classList.contains("drawing") && !state.prog && !state.colour;
+    standIns.clear();
+    let drawnLines = 0;
+    // Song i's line, or, past the first screen of a fresh open, its stand-in.
+    const lineAt = (i) => {
+      if (!staged || drawnLines < FIRST_SCREEN) {
+        drawnLines += 1;
+        return lineOf(i);
+      }
+      const spot = el("div", "line-later");
+      spot.setAttribute("aria-hidden", "true");
+      standIns.set(spot, i);
+      return spot;
+    };
     let answerInList = false;  // the file's line that searches the sites, in the list's empty state
     if (searchingAll) {
       count.hidden = true;  // the sites' results say their own counts (tell)
@@ -4115,7 +4168,7 @@
         const more = moreBy && sameName(String(head.artist), state.q) && searchesAsYouType(String(head.artist));
         if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
-          items.map(lineOf), { mine: yours.get(key) || 0 });
+          items.map(lineAt), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
         if (group.classList.contains("folded")) {
           folds.push(group);
@@ -4139,21 +4192,41 @@
         : state.sort === "title" ? "Songs by title" : "Newest first"));
       const box = el("div", "lines");
       box.append(...runsOf(shown.map((i) => {
-        const line = lineOf(i);
+        const line = lineAt(i);
         if (letterOf) first(String(songs[i][letterOf] || "#"), line);
         return line;
       }), "folds"));
       flat.appendChild(box);
       list.appendChild(flat);
     }
+    // A stand-in is left only in a run (a .cv) that holds no line drawn, whose estimate is its height until it is
+    // filled: one beside the first screen's lines is drawn now, so nothing laid out on the first paint changes its
+    // height as the rest arrives. A folded artist in a short row (in no run, laid out always) is a run of its own
+    // until then (``data-later``, its estimate a folded artist's), never laid out before its line is there.
+    if (standIns.size) {
+      const whole = new Map();  // a run -> whether it holds no line drawn
+      for (const [spot, i] of Array.from(standIns)) {
+        const loose = spot.closest(".cv") ? null : spot.closest("section.artist.folded");
+        if (loose) unlaid(loose, { folds: 1 }).dataset.later = "1";
+        const cv = spot.closest(".cv");
+        if (cv && !whole.has(cv)) whole.set(cv, !cv.querySelector("article.line"));
+        if (cv && whole.get(cv)) continue;
+        standIns.delete(spot);
+        const line = lineOf(i);
+        filledAs.set(spot, line);
+        spot.replaceWith(line);
+      }
+    }
     for (const [letter, item] of firsts) {
       const to = el("button", null, letter);
       to.type = "button";
       to.setAttribute("aria-label", "Jump to " + letter);
       to.addEventListener("click", () => {
-        landsOn(item);  // first: whether the page moves is read before it does
-        item.scrollIntoView({ block: "start", behavior: smooth() });
-        item.focus({ preventScroll: true });  // so the next Tab goes on from there
+        fill();  // a line not drawn yet: drawn now, in its stand-in's place
+        const at = filledAs.get(item) || item;
+        landsOn(at);  // first: whether the page moves is read before it does
+        at.scrollIntoView({ block: "start", behavior: smooth() });
+        at.focus({ preventScroll: true });  // so the next Tab goes on from there
       });
       jump.appendChild(to);
     }
@@ -6732,6 +6805,9 @@
     requestOver,
     // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
     statusLinks: () => statusLinks(),
+    // The rest of the list, past the first screen of a fresh open (render's stand-ins): drawn.js asks for it once the
+    // page is painted; a page given ``window.caracoleHoldFill`` waits for it (the tests').
+    fill,
   });
 
   if (server) {
