@@ -150,6 +150,9 @@
       return false;
     }
   })();
+  // Asked for the showing the page is in (pageshow or visibilitychange, whichever came first): let go as the page is
+  // hidden or left, so that a showing asks once.
+  let askedShowing = false;
   let again = false;
   let want = null;  // the request job=N asked for: opened and brought into view once drawn
 
@@ -550,16 +553,24 @@
   document.addEventListener("caracole:transcribe", () => {  // library.js read the offer again, and it changed
     if (fed) draw(fed);
   });
+  // Shown (its tab in sight again, or the page restored alive from the browser's back/forward cache, its timers frozen
+  // while it was away): asked at once, but once a showing, whichever of its visibilitychange and pageshow comes first
+  // (a browser's order is its own); a 403 then (its server restarted meanwhile) loads the page again through
+  // library.js, and says nothing.
+  const askShown = () => {
+    if (askedShowing || tabs.current() !== "requests") return;
+    askedShowing = true;
+    ask();
+  };
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && tabs.current() === "requests") ask();
+    if (document.hidden) askedShowing = false;
+    else askShown();
   });
-  // Restored alive from the browser's back/forward cache, its timers frozen while it was away: asked at once, but once
-  // (its visibilitychange, in the same task, may have asked already); a 403 then (its server restarted meanwhile)
-  // loads the page again through library.js, and says nothing.
+  addEventListener("pagehide", () => { askedShowing = false; });
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
     restored = true;
-    if (tabs.current() === "requests" && !asking) ask();
+    askShown();
   });
   if (tabs.current() === "requests") {
     let words = null;

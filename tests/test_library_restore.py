@@ -473,3 +473,26 @@ def test_a_restored_requests_tab_asks_its_requests_once_at_once(serving, tmp_pat
         restored(page)
         settled(page, served, 0.5)
         assert served.count(since, lambda t: t.startswith("/requests.json")) == 1
+
+
+@pytest.mark.parametrize("order", [("pageshow", "visibilitychange"), ("visibilitychange", "pageshow")])
+def test_a_restored_requests_tab_asks_once_whichever_of_its_two_events_comes_first(serving, tmp_path, order):
+    """A showing asks the Requests tab's requests once, whether its pageshow or its visibilitychange comes first (the
+    order a browser gives them is its own)."""
+    served = serving(timers={"idle": 60000, "poll": 60000})
+    with browser(tmp_path) as page:
+        opened_library(page, served.url + "#tab=requests")
+        assert page.wait("document.body.dataset.tab === 'requests'")
+        assert page.wait("window.fetched.some((f) => f.startsWith('requests.json'))")
+        settled(page, served, 0.5)
+        since = len(served.asked)
+        page.js(f"""(() => {{
+          dispatchEvent(new PageTransitionEvent('pagehide', {{ persisted: true }}));
+          for (const kind of {json.dumps(list(order))}) {{
+            if (kind === 'pageshow') dispatchEvent(new PageTransitionEvent('pageshow', {{ persisted: true }}));
+            else document.dispatchEvent(new Event('visibilitychange'));
+          }}
+        }})()""")
+        settled(page, served, 1.0)
+        assert served.count(since, lambda t: t.startswith("/requests.json")) == 1, order
+
