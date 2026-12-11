@@ -153,6 +153,7 @@ def at_part_3(tmp_path, html=None, **size):
     assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top: a first opening jumps
     b.click("#found-next")
     assert pill(b) == "Axis · part 3 of 3"
+    assert b.wait(AT_PART_3), b.js("scrollY")  # the step's own scroll over, before a test scrolls the page itself
     return cm, b
 
 
