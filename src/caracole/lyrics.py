@@ -46,7 +46,7 @@ from caracole import stamps
 from caracole.db import kv_delete, kv_set
 from caracole.http import Client, ProviderError, Response, read_once_more
 from caracole.library import song_dir, write_atomic
-from caracole.normalize import clean_title, fold, slug_key
+from caracole.normalize import clean_title, fold, name_forms, slug_key
 from caracole.overrides import override_key
 from caracole.provider_pass import PassStats, Reread, again, as_now, each_song
 from caracole.songs import Song, list_songs, update_song
@@ -297,10 +297,34 @@ def _key(name: str) -> str:
     return slug_key(name) or fold(name).strip()
 
 
-def _artist_matches(want: str, got: str) -> bool:
-    return bool(want and got) and (
-        fuzz.ratio(want, got) >= _TEXT_MATCH or want in got or got in want
-    )
+# Where a record's artist names several artists, each one a name of its own: a list ("A, B", "A & B", "A + B",
+# "A x B", "A vs. B") or the artists it features ("A feat. B", "A (feat. B)", "A (with B)").
+_ARTISTS_SPLIT = re.compile(
+    r"\s*(?:[,&+;]|[(\[（［【]\s*(?:feat\.|ft\.|(?:feat|ft|featuring|with)\s)"
+    r"|\s(?:feat\.|ft\.|featuring|x|×|vs\.?|with)\s)\s*",
+    re.IGNORECASE)
+
+
+def _artist_names(name: str) -> set[str]:
+    """The whole names an artist's name is compared by (``_artists_match``): its key, and the keys and forms
+    (``normalize.name_forms``: its parts in two scripts, "The" dropped) of it and of each artist it lists or
+    features. Never a part of a word: "Heart" is no name of "Heartless Bastards"."""
+    names = {_key(name), *name_forms(name)}
+    for piece in _ARTISTS_SPLIT.split(name):
+        if piece.strip():
+            names.update((_key(piece), *name_forms(piece)))
+    names.discard("")
+    return names
+
+
+def _artists_match(want: str, got: str) -> bool:
+    """Whether a record's artist ``got`` is the song's ``want``: their keys close (rapidfuzz ``ratio`` ≥ 85), or a
+    whole name of one is a whole name of the other (``_artist_names``): a duet's or a featuring's artist, a part of
+    a name in two scripts. Never one name found inside the other letter by letter ("X" in "Max Richter")."""
+    want_key, got_key = _key(want), _key(got)
+    if not (want_key and got_key):
+        return False
+    return fuzz.ratio(want_key, got_key) >= _TEXT_MATCH or not _artist_names(want).isdisjoint(_artist_names(got))
 
 
 # Words of a title that make it another kind of version than the song's (a fan's cover, a karaoke track, a vocal
@@ -323,7 +347,7 @@ def fits(*, artist: str, title: str, duration_s: float | None, got_artist: str, 
     when the song's duration isn't known)."""
     want_title, want_artist = _key(clean_title(title)), _key(artist)
     got_t, got_a = _key(clean_title(got_title)), _key(got_artist)
-    if fuzz.ratio(want_title, got_t) < _TEXT_MATCH or not _artist_matches(want_artist, got_a):
+    if fuzz.ratio(want_title, got_t) < _TEXT_MATCH or not _artists_match(artist, got_artist):
         return None
     if duration_s is None:
         return 0, 0.0
@@ -341,7 +365,9 @@ def pick_candidate(
 
     A record must match the title (rapidfuzz ``ratio`` ≥ 85 between the
     ``slug_key`` of both cleaned titles), match the artist (``ratio`` ≥ 85
-    between the keys, or one key containing the other), and have lyrics or be
+    between the keys, or a whole name of one being a whole name of the other:
+    a duet's or a featuring's artist, a part of a name in two scripts, never
+    one name inside the other letter by letter), and have lyrics or be
     marked instrumental. A name that is only punctuation, such as "!!!", has no
     slug key and is compared as written. When the song's duration is known:
 

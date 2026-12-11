@@ -87,8 +87,38 @@ object Lrclib {
     /** lyrics._key: slug_key, or the name folded and stripped where slug_key leaves nothing ("!!!", "?"). */
     private fun key(name: String): String = Normalize.slugKey(name).ifEmpty { Py.strip(Normalize.fold(name)) }
 
-    private fun artistMatches(want: String, got: String): Boolean =
-        want.isNotEmpty() && got.isNotEmpty() && (Fuzz.ratio(want, got) >= TEXT_MATCH || want in got || got in want)
+    /** lyrics._ARTISTS_SPLIT: where a record's artist names several artists, each one a name of its own: a list
+     * ("A, B", "A & B", "A + B", "A x B", "A vs. B") or the artists it features ("A feat. B", "A (feat. B)"). */
+    private val ARTISTS_SPLIT by lazy {
+        PyRegex.compile("(?i)\\s*(?:[,&+;]|[(\\[（［【]\\s*(?:feat\\.|ft\\.|(?:feat|ft|featuring|with)\\s)" +
+                        "|\\s(?:feat\\.|ft\\.|featuring|x|×|vs\\.?|with)\\s)\\s*")
+    }
+
+    /** lyrics._artist_names: the whole names an artist's name is compared by: its key, and the keys and forms
+     * ([Normalize.nameForms]) of it and of each artist it lists or features. Never a part of a word. */
+    private fun artistNames(name: String): Set<String> {
+        val names = linkedSetOf(key(name))
+        names += Normalize.nameForms(name)
+        for (piece in PyRe.split(ARTISTS_SPLIT, name)) {
+            if (piece == null || Py.strip(piece).isEmpty()) continue
+            names += key(piece)
+            names += Normalize.nameForms(piece)
+        }
+        names.remove("")
+        return names
+    }
+
+    /** lyrics._artists_match: whether a record's artist [got] is the song's [want]: their keys close (ratio ≥ 85),
+     * or a whole name of one is a whole name of the other ([artistNames]); never one inside the other letter by
+     * letter ("X" in "Max Richter"). */
+    private fun artistsMatch(want: String, got: String): Boolean {
+        val wantKey = key(want)
+        val gotKey = key(got)
+        if (wantKey.isEmpty() || gotKey.isEmpty()) return false
+        if (Fuzz.ratio(wantKey, gotKey) >= TEXT_MATCH) return true
+        val gotNames = artistNames(got)
+        return artistNames(want).any { it in gotNames }
+    }
 
     /** lyrics.another_version: whether [got]'s title names a kind of version (a cover, a karaoke track) the song's
      * title [want] doesn't. */
@@ -109,7 +139,7 @@ object Lrclib {
         val wantArtist = key(artist)
         val gotT = key(Normalize.cleanTitle(gotTitle))
         val gotA = key(gotArtist)
-        if (Fuzz.ratio(wantTitle, gotT) < TEXT_MATCH || !artistMatches(wantArtist, gotA)) return null
+        if (Fuzz.ratio(wantTitle, gotT) < TEXT_MATCH || !artistsMatch(artist, gotArtist)) return null
         if (durationS == null) return 0 to 0.0
         val delta = if (gotDuration != null) Math.abs(gotDuration - durationS) else Double.POSITIVE_INFINITY
         val band = if (delta <= CLOSE_S) 0 else if (delta <= TEXT_MATCH_S) 1 else 2

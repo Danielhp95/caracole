@@ -222,6 +222,16 @@ def test_a_record_of_stamps_and_no_words_leaves_a_song_with_no_lyrics_missing(co
     assert get_song(conn, song.id).lyrics_status == "missing"
 
 
+def test_another_artists_record_whose_name_holds_the_songs_artists_letter_by_letter_is_a_miss(conn, tmp_path):
+    # "Heart" is in "Heartless Bastards" letter by letter, never as a name: Heart's own lyrics stay.
+    site = FakeMegalobiz([record(lrc_id=777, title="Alone", artist="Heartless Bastards", duration=221.0)])
+    song = add_song(conn, "Heart", "Alone", duration_ms=218000)
+    update_song(conn, song.id, lyrics_status="found", lyrics_at=EARLIER, lyrics_json=PLAIN.to_json())
+    assert run(site, conn, tmp_path) == MegalobizStats(tried=1, missing=1)
+    assert site.endpoints() == ["search"]
+    assert lyrics_from_json(get_song(conn, song.id).lyrics_json) == PLAIN
+
+
 def test_a_song_lrclib_failed_on_and_megalobiz_lacks_stays_pending(conn, tmp_path):
     # LRCLIB's error is never a miss: the song waits for LRCLIB's answer.
     site = FakeMegalobiz()

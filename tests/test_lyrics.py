@@ -36,6 +36,7 @@ from caracole.lyrics import (
     Lyrics,
     LyricsResult,
     fetch_lyrics,
+    fits,
     lyrics_from_json,
     pick_candidate,
     song_lyrics,
@@ -518,12 +519,36 @@ def test_pick_rejects_other_titles_and_artists():
     assert pick([other_title, other_artist, no_artist], duration_s=213.0) is None
 
 
-def test_pick_accepts_one_artist_key_inside_the_other():
+def test_pick_accepts_a_duets_artist_and_a_band_named_in_the_songs_artist():
     duet = record(id=1, artistName="Soda Stereo & Andrea Echeverri")
     assert pick([duet], duration_s=213.0)["id"] == 1
     band = record(id=2, artistName="Bob Marley")
     marley = partial(pick_candidate, artist="Bob Marley & The Wailers", title="De Música Ligera")
     assert marley([band], duration_s=213.0)["id"] == 2
+
+
+@pytest.mark.parametrize(("artist", "other"), [
+    ("X", "Max Richter"), ("Yes", "Eyes Set to Kill"), ("Heart", "Heartless Bastards"),
+    ("Yes", "Yesterday's Children"), ("Air", "Air Supply"), ("Low", "Lowell Fulson"), ("Can", "Canned Heat"),
+])
+def test_another_artist_whose_name_holds_the_songs_letter_by_letter_is_no_match(artist, other):
+    assert fits(artist=artist, title="Changes", duration_s=200.0, got_artist=other, got_title="Changes",
+                got_duration=200.0) is None
+    assert fits(artist=other, title="Changes", duration_s=200.0, got_artist=artist, got_title="Changes",
+                got_duration=200.0) is None
+
+
+@pytest.mark.parametrize(("artist", "other"), [
+    ("Simon", "Simon & Garfunkel"), ("Shakira", "Bizarrap, Shakira"), ("Bizarrap", "Shakira x Bizarrap"),
+    ("Beyoncé", "Beyoncé feat. Jay-Z"), ("Jay-Z", "Beyoncé feat. Jay-Z"), ("Jay-Z", "Beyoncé (feat. Jay-Z)"),
+    ("Song Dongye (宋冬野)", "宋冬野"), ("Song Dongye (宋冬野)", "Song Dongye"), ("宋冬野", "马頔 & 宋冬野"),
+    ("The Beatles", "Beatles"), ("Bob Marley & The Wailers", "Bob Marley"),
+])
+def test_an_artist_matches_a_whole_name_of_the_records_either_way(artist, other):
+    assert fits(artist=artist, title="Changes", duration_s=200.0, got_artist=other, got_title="Changes",
+                got_duration=200.0) == (0, 0.0)
+    assert fits(artist=other, title="Changes", duration_s=200.0, got_artist=artist, got_title="Changes",
+                got_duration=200.0) == (0, 0.0)
 
 
 def test_pick_compares_punctuation_only_names_as_written():
