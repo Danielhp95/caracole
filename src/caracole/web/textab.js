@@ -25,7 +25,7 @@
 // below would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
-// common, the larger), named by the first block of that size when every line has a note's name (every line named with
+// common, the larger), named by the first block of that size whose every line has a note's name (every line named with
 // its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; G D A E a bass's, G2 D2 A1
 // E1, and a five-string's B0 below, a six-string's C3 above; else each the octave nearest
 // standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e is the
@@ -1037,12 +1037,15 @@
       groups.push({ from: i, to: j, at, lines: group, whole });
       i = j;
     }
-    // The tab's tuning: its commonest block's size (of two as common, the larger), named by the first of that size.
+    // The tab's tuning: its commonest block's size (of two as common, the larger), named by the first of that size
+    // whose every line is named (an unnamed block before it names nothing), else standard.
     const sizes = new Map();
     for (const g of groups) if (g.whole) sizes.set(g.lines.length, (sizes.get(g.lines.length) || 0) + 1);
     let size = 0;
     for (const [n, count] of sizes) if (!size || count > sizes.get(size) || (count === sizes.get(size) && n > size)) size = n;
-    const tuning = size ? tuningOf(groups.find((g) => g.whole && g.lines.length === size).lines) : null;
+    const ofSize = groups.filter((g) => g.whole && g.lines.length === size);
+    const namer = ofSize.find((g) => g.lines.every((line) => line.name)) || ofSize[0];
+    const tuning = size ? tuningOf(namer.lines) : null;
     const named = (g) => g.lines.every((line, k) => !line.name || pitchOf(line.name) === tuning[k] % 12);
 
     let section = null;

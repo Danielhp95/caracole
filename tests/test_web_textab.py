@@ -851,3 +851,13 @@ def test_a_chord_name_or_a_mark_or_two_above_a_block_is_no_rhythm_line(page, ove
     out, s = read(page, over + "\n" + body, text=True)
     assert out["tex"] == plain["tex"] and (out["timed"], out["spaced"]) == (0, 1), out["tex"]
     assert {tuple(ts) for ts in s["ts"]} == {(4, 4)} and all(s["fits"])
+
+
+def test_an_unnamed_first_block_names_no_tuning_and_the_first_named_block_does(page):
+    # An intro written with no names, then the riff in drop D: the tab is in drop D, every block read.
+    bare = "|--0---2---3---5--|\n" + "|-----------------|\n" * 5
+    drop_d = "".join(f"{n}|{'--0---0---3---5--' if k == 5 else '-' * 17}|\n" for k, n in enumerate("eBGDAD"))
+    out, s = read(page, bare + "\n" + drop_d + "\n" + drop_d, text=True)
+    assert s["tuning"] == [64, 59, 55, 50, 45, 38], out["tex"]
+    assert (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 12)
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4"] + ["0.6:4 0.6:4 3.6:4 5.6:4"] * 2
