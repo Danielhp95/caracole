@@ -474,6 +474,16 @@ def test_a_capo_hint_may_lower_or_take_off_the_sheets_capo(shapes, capo, hints):
     assert [(fret, key_name(k)) for fret, k in capo_hints(shapes, capo=capo)] == hints
 
 
+def test_a_capo_hint_for_a_capo_past_any_fret_looks_at_a_few_frets_alone(monkeypatch):
+    # A sheet.json's capo has no upper bound (UG's data, a synced device's), and the page asks the hints of every key
+    # in every mode: they are found from fret 0 up, and the search stops at the last one wanted.
+    looked = []
+    really_open = theory._open
+    monkeypatch.setattr(theory, "_open", lambda key: looked.append(key) or really_open(key))
+    hints = [(fret, key_name(k)) for fret, k in theory._capo_hints.__wrapped__(Key(5, "ionian"), 2, 10**6)]
+    assert hints == [(0, "A"), (2, "G")] and len(looked) < 30  # as with capo 4, which sounds the same
+
+
 @pytest.mark.parametrize(
     ("shapes", "capo", "sounds"),
     [
