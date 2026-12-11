@@ -77,11 +77,13 @@ import java.util.Collections
  *   a library not restored then reloaded (revalidated by the phone's 304) drawn whole, and the memory of the app and
  *   its renderer with the library kept alive under a sheet and with the cache off.
  *
- * It prints one line, `TransitionsTest: {json}` (each case's medians, the targets met or not), and a line of detail
- * for each case; then asserts every target this tree can meet. A sheet's ‹ goes back in history from the pages'
- * design [ARROW_GOES_BACK_FROM] on (the pages lane's D3): before it, ‹ is a link that loads the library afresh at its
- * top, so its cases are measured and reported, never asserted ([arrowGoesBack], read from the sheet's own page). Left
- * out of the device set (device-set.py's LEFT_OUT): without `server` it is skipped.
+ * It prints each measurement as it is taken (`TransitionsTest measured NAME: {json}`, a case's medians once its runs
+ * are over, and a line of detail for each run), so a run killed midway loses none it took; then one line,
+ * `TransitionsTest: {json}` (all of them, the targets met or not); then asserts every target this tree can meet. A
+ * sheet's ‹ goes back in history from the pages' design [ARROW_GOES_BACK_FROM] on (the pages lane's D3): before it, ‹
+ * is a link that loads the library afresh at its top, so its cases are measured and reported, never asserted
+ * ([arrowGoesBack], read from the sheet's own page). Left out of the device set (device-set.py's LEFT_OUT): without
+ * `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
 class TransitionsTest {
@@ -121,16 +123,16 @@ class TransitionsTest {
     @Test
     fun movingBetweenPagesOnTheLibrary() {
         val phone = Caracole.phone(context)
-        summary.put("songs", phone.parts.database.read { db -> Songs.list(db).size })
-        summary.put("sync_s", syncSeconds)
-        summary.put("webview", WebViewCompat.getCurrentWebViewPackage(context)?.versionName ?: JSONObject.NULL)
+        measured("songs", phone.parts.database.read { db -> Songs.list(db).size })
+        measured("sync_s", syncSeconds)
+        measured("webview", WebViewCompat.getCurrentWebViewPackage(context)?.versionName ?: JSONObject.NULL)
 
         // The first page the app shows after the sync: every key estimated (no keys.json yet), the page built afresh.
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             library(main)
-            summary.put("first_page", navigation(main))
+            measured("first_page", navigation(main))
             arrowGoesBack = pagesVersion(main) >= ARROW_GOES_BACK_FROM
-            summary.put("arrow_goes_back", arrowGoesBack)
+            measured("arrow_goes_back", arrowGoesBack)
         }
 
         // Each move, RUNS times, in a screen of its own.
@@ -147,13 +149,13 @@ class TransitionsTest {
             Case("guitar", "arrow", cache = false),
         )
         val moves = JSONObject()
-        for (case in cases) moves.put(case.name, moves(case))
-        summary.put("moves", moves)
+        for (case in cases) moves.put(case.name, moves(case).also { say("TransitionsTest measured ${case.name}: $it") })
+        summary.put("moves", moves)  // each case said as it was measured
 
         firstPages(phone)
-        summary.put("build", breakdown(phone))
-        summary.put("memory", memory())
-        summary.put("targets", targets)
+        measured("build", breakdown(phone))
+        measured("memory", memory())
+        summary.put("targets", targets)  // checked of what was said above
         val line = "TransitionsTest: $summary"
         Log.i(TAG, line)
         say(line)
@@ -168,7 +170,7 @@ class TransitionsTest {
      */
     @Test
     fun aCopySyncedForAProcessDeathByHand() {
-        summary.put("songs", Caracole.phone(context).parts.database.read { db -> Songs.list(db).size })
+        measured("songs", Caracole.phone(context).parts.database.read { db -> Songs.list(db).size })
         say("TransitionsTest synced: $summary")
     }
 
@@ -200,7 +202,7 @@ class TransitionsTest {
                     say("TransitionsTest ${case.name} run ${n + 1}: $run")
                     backToLibrary(main)
                 }
-                if (!case.cache && case.how == "back" && case.kind == "sheet") summary.put("revalidated", revalidated(main))
+                if (!case.cache && case.how == "back" && case.kind == "sheet") measured("revalidated", revalidated(main))
             } finally {
                 main.onActivity { script?.remove() }  // the WebView's own thread
             }
@@ -373,17 +375,17 @@ class TransitionsTest {
             val kept = List(RUNS) { reloaded(main) {} }
             val csrf = evaluate(main, "JSON.parse(document.getElementById('songs').textContent).server.csrf") as? String
             val jobs = List(RUNS) { fetched(path = "jobs.json?page=1", token = csrf) }
-            summary.put("jobs_page_token", JSONObject()
+            measured("jobs_page_token", JSONObject()
                 .put("first_byte_ms", median(jobs.mapNotNull { it.optLongOrNull("first_byte_ms") }))
                 .put("runs", JSONArray(jobs)))
             fun of(runs: List<JSONObject>) = JSONObject()
                 .put("server_ms", median(runs.mapNotNull { it.optLongOrNull("server_ms") }))
                 .put("fcp_ms", median(runs.mapNotNull { it.optLongOrNull("fcp_ms") }))
                 .put("runs", JSONArray(runs))
-            summary.put("first_page_after_forget", of(forgot))
-            summary.put("first_page_no_memo", of(noMemo))
-            summary.put("first_page_after_change", of(changed))
-            summary.put("page_kept", of(kept))
+            measured("first_page_after_forget", of(forgot))
+            measured("first_page_no_memo", of(noMemo))
+            measured("first_page_after_change", of(changed))
+            measured("page_kept", of(kept))
             val server = median(forgot.mapNotNull { it.optLongOrNull("server_ms") })
             check("first page after forgetPages", "server time at most $FIRST_PAGE_MS ms (median)",
                   server != null && server <= FIRST_PAGE_MS, server, true)
@@ -655,7 +657,7 @@ class TransitionsTest {
     /** [TRACK_JS] at the start of every library document the screen loads from now on, until removed. */
     private fun track(main: ActivityScenario<MainActivity>): ScriptHandler? {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            summary.put("document_start_script", false)
+            measured("document_start_script", false)
             return null
         }
         var handler: ScriptHandler? = null
@@ -745,6 +747,12 @@ class TransitionsTest {
     private fun median(values: List<Long>): Long? = values.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
 
     private fun JSONObject.optLongOrNull(name: String): Long? = if (isNull(name) || !has(name)) null else optLong(name)
+
+    /** A measurement in the summary, and said at once, so a run killed before its end loses none taken. */
+    private fun measured(name: String, value: Any) {
+        summary.put(name, value)
+        say("TransitionsTest measured $name: $value")
+    }
 
     private fun say(line: String) {
         Log.i(TAG, line)
