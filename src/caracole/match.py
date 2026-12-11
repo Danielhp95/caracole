@@ -346,7 +346,7 @@ class IndexView:
         if not isinstance(artist, str) or not isinstance(song, str):
             return None
         ug_song = raw.get("song_id")
-        return artist, song, ug_song if isinstance(ug_song, int) and not isinstance(ug_song, bool) else None
+        return artist, song, ug_song if _ug_song_id(ug_song) else None
 
     def song_ids_of(self, song_id: int, artist_key: str, song_key: str) -> set[int]:
         """UG's song ids of the song's versions that the index, or an artist page caracole read, files under
@@ -359,9 +359,14 @@ class IndexView:
                 "ON a.tab_id = CAST(v.tab_id AS INTEGER) WHERE v.song_id = ? AND v.provider = 'ug' AND a.artist_key = ?",
                 (song_id, artist_key, song_id, artist_key)):
             ug_song = json.loads(raw).get("song_id") if split_variant(key)[0] == song_key else None
-            if isinstance(ug_song, int) and not isinstance(ug_song, bool):
+            if _ug_song_id(ug_song):
                 found.add(ug_song)
         return found
+
+
+def _ug_song_id(value: Any) -> bool:
+    """Whether a tab record's ``song_id`` is one of UG's: a whole number above 0 (a 0 names no song)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 @dataclass(frozen=True)

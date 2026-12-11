@@ -239,9 +239,9 @@ class IndexView(val db: Db) {
         return found
     }
 
-    /** UG's song id in a tab's record: a whole number, as Python's `isinstance(v, int)` reads it, else null. */
+    /** match._ug_song_id: UG's song id in a tab's record, a whole number above 0 (a 0 names no song), else null. */
     private fun ugSongId(raw: JsonObject): Long? =
-        (raw["song_id"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
+        (raw["song_id"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()?.takeIf { it > 0 }
 
     companion object {
         /** U+10FFFF, one code point: a range's upper bound, as Python's `"\U0010ffff"`. */

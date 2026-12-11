@@ -397,6 +397,19 @@ def test_a_pinned_page_of_the_songs_own_ug_song_keeps_its_index_keys_by_ugs_song
     assert (moved.artist_key, moved.song_key) != keys
 
 
+def test_a_song_id_of_0_names_no_ug_song(conn):
+    # UG's ids start at 1: a record whose song_id is 0 tells nothing, so names decide (and P!nk's aren't pink's).
+    index(conn, (1, "pink", "so-what", "chords"))
+    song = add_song(conn, "P!nk", "So What")
+    update_song(conn, song.id, match_decision="accept", match_step="exact", match_score=100.0,
+                match_artist_key="pink", match_song_key="so-what",
+                match_candidates=[{"artist_key": "pink", "song_key": "so-what", "score": 100.0, "step": "exact"}])
+    page_version(conn, song, 1, "P!nk", "So What", ug_song=0)
+    page_version(conn, song, 3, "P!nk", "So What", ug_song=0)
+    pinned = match_song(get_song(conn, song.id), IndexView(conn), Overrides(pin={song.key: (3,)}), POLICY)
+    assert (pinned.artist_key, pinned.song_key) == ("p-nk", "so-what")
+
+
 def test_a_pin_an_artist_page_lists_is_matched_to_the_song_it_files_it_under(conn):
     # A song a pin left with no match (a library harmed before pins kept it): the artist page caracole read
     # lists the pinned tab, so the song is matched to it again, with no request.
