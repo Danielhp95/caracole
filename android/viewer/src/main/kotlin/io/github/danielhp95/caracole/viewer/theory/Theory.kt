@@ -418,16 +418,19 @@ object Theory {
             if (open(key)) emptyList()
             else {
                 val sounds = sounding(key, capo).tonic
-                val found = (0 until capo + TheoryData.maxCapo + 1).filter { it != capo }
-                    .map { fret -> fret to Key(Math.floorMod(sounds - fret, 12), key.mode) }
+                // From fret 0 up, stopping at the last one wanted: a sheet's capo has no upper bound.
+                val found = (0L..capo.toLong() + TheoryData.maxCapo).asSequence().filter { it != capo.toLong() }
+                    .map { fret -> fret.toInt() to Key(Math.floorMod(sounds - Math.floorMod(fret, 12L).toInt(), 12), key.mode) }
                     .filter { open(it.second) }
-                Collections.unmodifiableList(pySliceTo(found, limit))
+                // a negative limit is a slice's, all but the last -limit, which needs every one
+                Collections.unmodifiableList(if (limit >= 0) found.take(limit).toList() else pySliceTo(found.toList(), limit))
             }
         })
 
     /** The key a song sounds in, played in [shapes] with the capo on fret [capo] (0 for none): E minor shapes with
      * capo 2 sound in F# minor. */
-    fun sounding(shapes: Key, capo: Int): Key = Key(Math.floorMod(shapes.tonic + capo, 12), shapes.mode)
+    fun sounding(shapes: Key, capo: Int): Key = // the capo's own remainder first: no Int overflows with a huge one
+        Key(Math.floorMod(shapes.tonic + Math.floorMod(capo, 12), 12), shapes.mode)
 
     /**
      * The key of the shapes played, from the key a tab names ([named], in its mode as [namedKey] reads it) for a sheet

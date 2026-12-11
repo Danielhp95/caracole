@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyHtml
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyUnicode
+import io.github.danielhp95.caracole.viewer.harmony.Sections
 import io.github.danielhp95.caracole.viewer.theory.Theory
 
 /**
@@ -22,6 +23,7 @@ object ChordPro {
     private val TAB_MARK by lazy { C.pattern("_TAB_MARK") }
     private val SECTION by lazy { C.pattern("_SECTION") }
     private val MARK by lazy { C.pattern("_MARK") }
+    private val NOTE by lazy { C.pattern("_NOTE") }
     private val CHORD_LINE_REST by lazy { C.pattern("_CHORD_LINE_REST") }
     private val STAFF by lazy { C.pattern("_STAFF") }
     private val SOLFEGE by lazy { C.pattern("_SOLFEGE") }
@@ -259,12 +261,14 @@ object ChordPro {
     private fun isLyric(line: String): Boolean =
         !Str.blank(line) && PyRe.search(CHORD, line) == null && section(line) == null
 
-    /** _section: a section header's label, and the chords or repeat mark after it on its line. */
+    /** _section: a section header's label, and the chords, repeat mark or note after it on its line: a note in
+     * brackets or how many times (`_NOTE`) after a label that names a kind of section (Sections.sectionKind). */
     private fun section(line: String): Pair<String, String>? {
         val m = PyRe.fullmatch(SECTION, line) ?: return null
         val label = m.groupValues[1]
         val rest = m.groupValues[2]
-        if (rest.isNotEmpty() && !(isChordLine(rest) || PyRe.fullmatch(MARK, rest) != null)) return null
+        if (rest.isNotEmpty() && !(isChordLine(rest) || PyRe.fullmatch(MARK, rest) != null ||
+                                   (PyRe.fullmatch(NOTE, rest) != null && Sections.sectionKind(label) != null))) return null
         return label to rest
     }
 

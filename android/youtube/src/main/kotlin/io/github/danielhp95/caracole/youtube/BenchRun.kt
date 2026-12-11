@@ -371,7 +371,7 @@ class BenchRun(
                 thrown != null -> ERROR to (thrown.message ?: thrown.javaClass.simpleName)
                 ran!!.ran.timedOut || ran.ran.killed -> ERROR to "timed out or stopped"
                 ran.ran.exit == Classify.OK_EXIT -> OK to null
-                else -> Classify.of(stderr) to YtDlp.reason(stderr)
+                else -> Classify.of(stderr, target) to YtDlp.reason(stderr)
             }
             outcome = decided.first
             reason = decided.second
@@ -385,7 +385,7 @@ class BenchRun(
                 // A run cut off by anything (the gate's log or close, an exception of the run's own) is still an
                 // events row: an error in words, as the runner writes one.
                 val words = reason ?: if (outcome == OK) null else CUT_OFF
-                val status = PyRe.search(data.pattern("status"), stderr)?.groupValues?.get(1)?.toInt()
+                val status = PyRe.search(data.pattern("status"), Classify.unechoed(stderr, target))?.groupValues?.get(1)?.toInt()
                 ledger.record(Entry(runId, target, status, decision, words, outcome == BenchReport.BLOCKED), sessionStart)
             } else {
                 ledger.release(stamp)

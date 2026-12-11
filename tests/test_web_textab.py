@@ -759,9 +759,10 @@ def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(pa
 
 def test_a_grace_note_on_a_bar_lines_column_beside_another_strings_note_goes_with_its_main_note(page):
     # The G string's 3 and the E string's 23g5's grace both start on the D and A lines' bar line: the grace leans on
-    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it).
+    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it). Its
+    # rhythm line a half's rest over the empty bar and an eighth over each note (an H alone is no rhythm line).
     text = (
-        "H\n"
+        "H                                             E  E\n"
         "E---------------------------------------------23g5----------------------------------------------------------\n"
         "G---------------------------------------------3--------------------------------------------------------------\n"
         "D---------------------------------------------|------------------------------------------------------------|\n"
@@ -815,3 +816,172 @@ def test_six_evenly_spaced_notes_in_a_bar_of_four_four_are_even_quarter_note_tri
     out, s = read(page, block("|".join([bar] * 4)), text=True)
     assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4 7.1:4 8.1:4"] * 4, out["tex"]
     assert out["tex"].count("{tu 3}") == 24 and s["ts"] == [[4, 4]] * 4 and all(s["fits"])
+
+
+def test_a_block_indented_alike_is_read_its_columns_kept(page):
+    # Its opening bars typed as a space: every line indented by one, read past it, its palm mutes still on their notes.
+    out, s = read(page, "indented.txt")
+    assert (out["blocks"], out["skipped"], out["beats"]) == (2, 0, 16), out["tex"]
+    assert s["bars"][2:] == ["3.5:4 3.5:4 5.5:4 8.5:4", "3.5:4 3.5:4 8.5:4 7.5:4"]
+    assert s["repeat_start"] == [2] and s["repeat_count"] == {"3": 2}
+    assert out["tex"].count("3.5{pm}") == 4 and "5.5{pm}" not in out["tex"] and all(s["fits"])
+
+
+@pytest.mark.parametrize("opens, closes", [("|:", ":|"), ("||:", ":||")])
+def test_repeat_signs_beside_bar_lines_are_its_repeat(page, opens, closes):
+    rows = [f"{n}{opens}-{'7---7---7---7' if n == 'e' else '-' * 13}-{closes}" for n in "eBGDAE"]
+    out, s = read(page, block("--0---2---3---5--") + "\n" + "".join(row + "\n" for row in rows), text=True)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (2, 0, 8), out["tex"]
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4", "7.1:4 7.1:4 7.1:4 7.1:4"]
+    assert s["repeat_start"] == [1] and s["repeat_count"] == {"1": 2}
+
+
+def test_staff_like_lines_it_cant_read_are_counted_as_left_out(page):
+    # Six named, barred lines with a mark it can't read in every one: never dropped unsaid.
+    unread = "".join(f"{n}|--{'5' if n == 'e' else '-'}--@--|\n" for n in "eBGDAE")
+    out = convert(page, block("--0---2---3---5--") + "\n" + unread)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 4), out["tex"]
+
+
+@pytest.mark.parametrize("over, body", [("   E", TWO_BARS), ("   E                 E", TWO_BARS),
+                                        ("       T       T", block("--0---2--12--14--")), ("E", TWO_BARS),
+                                        ("E                 E", TWO_BARS)],
+                         ids=["a chord", "a chord in each bar", "two taps", "a chord at its first column",
+                              "chords over no note"])
+def test_a_chord_name_or_a_mark_or_two_above_a_block_is_no_rhythm_line(page, over, body):
+    # A letter of W H Q E S T for one or two beats of four or eight: a chord's name or a mark, never the block's rhythm.
+    plain = convert(page, body)
+    out, s = read(page, over + "\n" + body, text=True)
+    assert out["tex"] == plain["tex"] and (out["timed"], out["spaced"]) == (0, 1), out["tex"]
+    assert {tuple(ts) for ts in s["ts"]} == {(4, 4)} and all(s["fits"])
+
+
+def test_an_unnamed_first_block_names_no_tuning_and_the_first_named_block_does(page):
+    # An intro written with no names, then the riff in drop D: the tab is in drop D, every block read.
+    bare = "|--0---2---3---5--|\n" + "|-----------------|\n" * 5
+    drop_d = "".join(f"{n}|{'--0---0---3---5--' if k == 5 else '-' * 17}|\n" for k, n in enumerate("eBGDAD"))
+    out, s = read(page, bare + "\n" + drop_d + "\n" + drop_d, text=True)
+    assert s["tuning"] == [64, 59, 55, 50, 45, 38], out["tex"]
+    assert (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 12)
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4"] + ["0.6:4 0.6:4 3.6:4 5.6:4"] * 2
+
+
+@pytest.mark.parametrize("head, bars, rest, ts", [
+    ("", ["--0---2---3---5--", "--7---7---7---7--"], "r:1", [4, 4]),
+    ("Time signature: 3/4\n\n", ["--0---2---3--", "--7---7---7--"], "r:2 r:4", [3, 4])], ids=["4/4", "3/4"])
+def test_an_empty_bar_between_two_bars_of_notes_is_a_bar_of_rest(page, head, bars, rest, ts):
+    # A bar of silence written between two riffs: the second comes a bar later, as played along with the record.
+    empty = "-" * len(bars[0])
+    out, s = read(page, head + block("|".join([bars[0], empty, bars[1], empty])), text=True)
+    notes = [" ".join(f"{fret}.1:4" for fret in bar.replace("-", "")) for bar in bars]
+    assert s["bars"] == [notes[0], rest, notes[1]], out["tex"]  # the empty bar at the block's end left out
+    assert s["ts"] == [ts] * 3 and all(s["fits"]) and out["beats"] == len("".join(bars).replace("-", ""))
+
+
+@pytest.mark.parametrize("between", [2, 4])
+def test_a_tie_whose_strings_note_is_out_of_alphatabs_reach_is_a_rest_never_an_open_string(page, between):
+    # The B string's 1, then bars on the top string alone, then an L on the B string: alphaTab finds the 1 in the bar
+    # before the tie's and the three before that; any further, it would play an open B, a note the tab hasn't got.
+    bar = "--3---3---3---3---"
+    top = "|".join(["------------------"] + [bar] * between + ["------3---3---3---"])
+    second = "|".join(["--1---------------"] + ["-" * 18] * between + ["--L---------------"])
+    out, s = read(page, block(top, second), text=True)
+    tied = "1.2T:4" if between < 4 else "r:4"
+    assert s["bars"][-1] == f"{tied} 3.1:4 3.1:4 3.1:4", out["tex"]
+    assert "0.2" not in " ".join(s["bars"]) and all(s["fits"]) and out["beats"] == 1 + 4 * between + 3
+
+
+def test_a_rule_above_every_plain_block_is_no_string_of_any(page):
+    # Each block of six plain lines under its rule, longer than its lines: three blocks read, never one left out.
+    plain = ["--0---2---3---5---"] + ["-" * 18] * 5
+    ruled = "".join(line + "\n" for line in ["-" * 40] + plain)
+    out, s = read(page, "Intro\n" + ruled + "\nVerse\n" + ruled + "\nChorus\n" + ruled, text=True)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 12), out["tex"]
+    assert s["tuning"] == STANDARD and s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4"] * 3
+    # As long as its lines, a bare top line of seven is the block's own empty string, every block a seven-string's.
+    seven = "".join(line + "\n" for line in ["-" * 18] + plain)
+    out, s = read(page, seven + "\n" + seven + "\n" + seven, text=True)
+    assert (out["blocks"], out["skipped"]) == (3, 0) and s["tuning"] == STANDARD + [35], out["tex"]
+
+
+WIDE = r"""(() => {
+  const tab = (n) => (__TIMED__ ? "  " + "E ".repeat(n) + "\n" : "") + [`e|${"5-".repeat(n)}|`]
+    .concat([..."BGDAE"].map((name) => `${name}|${"-".repeat(2 * n)}|`)).join("\n") + "\n";
+  const took = (text) => {
+    const t = performance.now();
+    const out = window.caracoleTextab.convert(text, "");
+    return [performance.now() - t, out.beats, out.timed];
+  };
+  took(tab(200));
+  const run = (n) => {
+    const text = tab(n);
+    const all = [0, 1, 2].map(() => took(text));
+    return [Math.min(...all.map((one) => one[0])), all[0][1], all[0][2], new TextEncoder().encode(text).length];
+  };
+  return JSON.stringify({ small: run(Math.floor(__N__ / 4)), big: run(__N__) });
+})()"""
+
+
+@pytest.mark.parametrize("timed", [False, True], ids=["spaced", "timed"])
+def test_a_block_as_wide_as_the_page_takes_with_no_inner_bar_line_converts_at_once(page, timed):
+    # The largest text tab the route serves (MAX_TEXT), one block of one bar line, a note every two columns: its
+    # notes fitted near their own places, never every note against every point (a 2 GB heap ran out at 144 KB), and
+    # each letter of a rhythm line paired with its bar's notes alone. Four times the notes take about four times as
+    # long (each the fastest of three runs), never sixteen: a ratio, whatever the machine's speed.
+    from caracole.web.guitar_routes import MAX_TEXT
+
+    n = (MAX_TEXT // (7 if timed else 6) - 4) // 2
+    convert(page, "")
+    got = json.loads(page.js(WIDE.replace("__TIMED__", json.dumps(timed)).replace("__N__", str(n)),
+                             said="timed convert"))
+    (small, *_), (big, beats, timed_blocks, length) = got["small"], got["big"]
+    assert (beats, timed_blocks) == (n, int(timed)) and length <= MAX_TEXT, got
+    assert big < 8 * max(small, 1), got  # sixteen times, or no memory, before
+
+
+@pytest.mark.parametrize("above", ["".join(f"{n}|--{m}--| {word}\n" for n, m, word in
+                                           zip("eBGD", "hp/b", ["hammer-on", "pull-off", "slide", "bend"])),
+                                   "".join(f"{n}|-x-x-x-x-|\n" for n in "eBGDAE")], ids=["a legend", "muted strums"])
+def test_a_part_it_cant_read_above_the_header_hides_neither_its_meter_nor_its_tempo(page, above):
+    # Lines it counts as left out are no block: the meter and tempo stated after them, before the first block, hold.
+    out, s = read(page, above + "\nTime signature: 3/4\nTempo: 140\n\n" + block("--0---2---3--"), text=True)
+    assert (out["blocks"], out["skipped"], out["tempo"]) == (1, 1, 140), out["tex"]
+    assert s["tempo"] == 140 and s["ts"] == [[3, 4]] and s["bars"] == ["0.1:4 2.1:4 3.1:4"]
+
+
+PLAIN_BLOCK = "|--0---2---3---5--|\n" + "|-----------------|\n" * 5
+
+
+@pytest.mark.parametrize("below", [
+    "|--5--@--|\n" + "|-------|\n" * 5,
+    " -----5-----|\n -----------|\n  ----------|\n -----------|\n -----------|\n -----------|\n",
+    "|-x-x-x-x-|\n" * 6,
+], ids=["a mark it can't read above plain lines", "indented unalike", "muted strums"])
+def test_unnamed_lines_that_look_like_a_staff_it_cant_read_are_counted_as_left_out(page, below):
+    # A bar line in lines of dashes and frets mostly: a part of the tab, never dropped unsaid, named or not.
+    out = convert(page, PLAIN_BLOCK + "\n" + below)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 4), out["tex"]
+
+
+@pytest.mark.parametrize("below", [
+    "| Am - - - | G - - - |\n| F - - - | E - - - |\n" * 2,
+    "| C - - - | G - - - |\n" * 4,
+    "Hel-lo dar-ling | come a-long\nyou and me-e-e | to-ge-ther\nla-la-la | la-la\nend-ing | now\n",
+    "|1-&-2-&-3-&-4-&-|\n" * 4,
+    "|D-DU-UDU|\n" * 4,
+    "Thanks -- to all -- | bye\n" * 4,
+], ids=["a chord chart", "a chart of one-letter chords", "lyrics", "a count", "a strum", "prose"])
+def test_a_chord_chart_lyrics_a_count_or_prose_with_bar_lines_is_no_part_left_out(page, below):
+    # Bar lines and dashes alone make no staff: a chart's chords, words, counts and strums aren't a tab's.
+    out = convert(page, PLAIN_BLOCK + "\n" + below)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 0, 4), out["tex"]
+
+
+def test_a_block_indented_with_a_tab_is_read_as_one_indented_with_spaces(page):
+    # The same block indented by a tab character or by spaces, line by line: the same notes, nothing left out.
+    rows = [f"{n}|{'-----5-----7-----' if n == 'e' else '-' * 17}|" for n in "eBGDAE"]
+    first = block("--0---2---3---5--") + "\n"
+    tabbed = convert(page, first + "".join("\t" + row + "\n" for row in rows))
+    spaced = convert(page, first + "".join("    " + row + "\n" for row in rows))
+    assert (tabbed["blocks"], tabbed["skipped"], tabbed["beats"]) == (2, 0, 6), tabbed["tex"]
+    assert tabbed["tex"] == spaced["tex"]

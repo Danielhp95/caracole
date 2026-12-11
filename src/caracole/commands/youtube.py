@@ -198,7 +198,7 @@ def _youtube(cfg: Config, display: str | None, url: str | None, none: bool) -> N
             state = record_block(conn, PROVIDER, now, str(e))
             message = (f"{e}\nNo more yt-dlp runs until {shown(state.cooldown_until)} (block #{state.strikes}). "
                        "Nothing was marked missing.")
-            _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
+            _common.alert_block(cfg, PROVIDER, message, conn=conn, state=state)
             typer.echo(f"YouTube blocked caracole: {message}")
             write_pages(conn, cfg, _common.overrides_since(cfg, overrides, handed), utcnow())
             return
@@ -341,7 +341,7 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
         except ProviderBlocked as e:
             state = record_block(conn, PROVIDER, now, str(e))
             message = RUNS_ALERT.format(error=e, until=shown(state.cooldown_until), strikes=state.strikes)
-            _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
+            _common.alert_block(cfg, PROVIDER, message, conn=conn, state=state)
             end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=said_soon(state.cooldown_until, '?')))
             return
         except BudgetExhausted:
@@ -415,7 +415,7 @@ def _video(cfg: Config, link: str, *, progress: bool) -> None:
         except ProviderBlocked as e:
             state = record_block(conn, PROVIDER, now, str(e))
             message = RUNS_ALERT.format(error=e, until=shown(state.cooldown_until), strikes=state.strikes)
-            _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
+            _common.alert_block(cfg, PROVIDER, message, conn=conn, state=state)
             end(NOT_SEARCHED + TURNED_BACK.format(error=e, until=said_soon(state.cooldown_until, '?')))
             return
         except BudgetExhausted:
@@ -461,7 +461,7 @@ def _thumbnail(cfg: Config, conn: sqlite3.Connection, video_id: str, key: str, r
     except ProviderBlocked as e:
         state = record_block(conn, THUMBS_PROVIDER, now, str(e))
         _common.alert_block(cfg, THUMBS_PROVIDER, THUMBS_ALERT.format(error=e, until=shown(state.cooldown_until),
-                                                                      strikes=state.strikes), strikes=state.strikes)
+                                                                      strikes=state.strikes), conn=conn, state=state)
         say("thumbnail", "skipped", THUMB_BLOCKED.format(until=said_soon(state.cooldown_until, '?')))
         return
     except BudgetExhausted:

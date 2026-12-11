@@ -60,7 +60,30 @@ internal object Sources {
         }
         val content = ((doc as? JsonObject)?.get("content") as? JsonPrimitive)?.takeIf { it.isString }?.content
         if (content == null || Py.strip(content).isEmpty()) throw RenderError("${file.path} holds no sheet content")
+        loneSurrogate(content)?.let { (at, unit) -> // JSON may escape one ("\ud83d"), which no .cho, PDF or page holds
+            throw RenderError("cannot read ${file.path}: 'utf-8' codec can't encode character " +
+                "'\\u${"%04x".format(unit.code)}' in position $at: surrogates not allowed")
+        }
         return SheetSource(ChordPro.decodeTwice(content), key = keyOf(raw), capo = MusicKeys.sheetCapo((doc as JsonObject)["meta"]))
+    }
+
+    /** The first lone surrogate of [text], as Python's UTF-8 encoder names it: its position in code points, and
+     * itself; null for a text that encodes. */
+    private fun loneSurrogate(text: String): Pair<Int, Char>? {
+        var i = 0
+        var at = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (Character.isHighSurrogate(c) && i + 1 < text.length && Character.isLowSurrogate(text[i + 1])) {
+                i += 2
+            } else if (Character.isSurrogate(c)) {
+                return at to c
+            } else {
+                i++
+            }
+            at++
+        }
+        return null
     }
 
     /** _key: the key UG gives a version (`tonality_name`, often empty). */

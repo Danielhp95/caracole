@@ -760,6 +760,14 @@ def test_a_missed_downbeat_is_filled_in():
     assert sheet.splitlines()[4] == "| [ch]G[/ch] | [ch]C[/ch] | [ch]D[/ch] | [ch]G[/ch] |"
 
 
+def test_a_downbeat_half_a_bar_after_the_last_ends_that_bar_and_drops_none():
+    # A downbeat two beats after another in 4/4 is kept (half a bar), and round(0.5) is 0: the bar before it is no
+    # bar of -1 missing ones, never left out.
+    segs = [seg(0.0, 2.0, "C"), seg(2.0, 4.0, "G"), seg(4.0, 5.0, "Am"), seg(5.0, 7.0, "F"), seg(7.0, 9.0, "C")]
+    sheet = build_sheet(segs, title="T", artist="A", beats=BEATS[:19], downbeats=[0.0, 2.0, 4.0, 5.0, 7.0])
+    assert sheet.splitlines()[4] == "| [ch]C[/ch] | [ch]G[/ch] | [ch]Am[/ch] | [ch]F[/ch] |"
+
+
 def test_bar_with_two_chords_shows_both():
     segs = [seg(0.0, 1.0, "G"), seg(1.0, 2.0, "D"), seg(2.0, 4.0, "Em")]
     sheet = build_sheet(segs, title="T", artist="A", beats=BEATS[:9])

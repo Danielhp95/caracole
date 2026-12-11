@@ -566,7 +566,8 @@ picks one).
   reached the site is ever tried again.
 - `PoliteClient` paces its own requests, and `_common._pause_after_last_request` its first after the last one any
   caracole sent (kv `http:last_request:<provider>`, to the fraction of a second, else `events`), as bulk work's client
-  paces its next one once its process let a lookup go first (`_LockedClient._after_a_lookup`).
+  paces its next one once its process let a lookup go first (`_LockedClient._after_a_lookup`; the yt-dlp runner of
+  `make_youtube` its next run, `_LockedYtDlp`, from the kv its runs move on too).
 - The gap between two requests is the pace's alone: no robots.txt `Crawl-delay` adds to it (gametabs.net's asks 5 s;
   the owner chose, on 2026-10-28, that caracole does not keep it), nor an API's own rate (Megalobiz's 30 a minute;
   the owner chose, on 2026-11-03, the wait times divided by 4, quicker than that). The Sites tab says so of both
@@ -667,9 +668,10 @@ picks one).
     blocking caracole, and how to turn a switchable one off (sites.py `keeps_blocking_words`, `status_of`);
   - and nothing retries or works around it (no proxies).
 - A block a lookup met while bulk work let it go first is that work's too: its client sends nothing more
-  (`_LockedClient._after_a_lookup`), and `record_block` adds no strike for a cooldown that began after its caller did,
-  as `record_ok` clears none
-  (`test_commands_common.py::test_bulk_work_sends_nothing_more_to_a_site_that_blocked_a_lookup_it_let_go_first`).
+  (`_LockedClient._after_a_lookup`; the yt-dlp runner runs nothing more, `_LockedYtDlp`), and `record_block` adds no
+  strike for a cooldown that began after its caller did, as `record_ok` clears none
+  (`test_commands_common.py::test_bulk_work_sends_nothing_more_to_a_site_that_blocked_a_lookup_it_let_go_first`,
+  `::test_yt_dlp_runs_nothing_more_once_a_job_it_let_go_first_was_blocked_by_youtube`).
   So is one the other lookup in the lane met at its turn: one block, one strike
   (`test_commands_lane.py::test_one_lookups_block_stops_the_other_before_its_next_request`).
 
@@ -954,7 +956,8 @@ picks one).
   (`test_lyrics_pending.py::test_a_cached_answer_that_isnt_json_is_asked_for_once_more`).
 - LRCLIB's 503 is its ServerOverloaded, busy, never a miss:
   - `PoliteClient` asks once more after its `Retry-After` (seconds or a date, 30 s at most, within the budget and the
-    pace; a host of `http.RETRY_AFTER_503` alone);
+    pace; a host of `http.RETRY_AFTER_503` alone), waited out whole when bulk work let a lookup go first in it
+    (`_wait_out`, `test_commands_common.py::test_lrclibs_retry_after_is_waited_out_whole_though_a_lookup_went_first_in_it`);
   - and a second 503, or one without it, is an error
     (`test_lyrics_pending.py::test_a_503_from_get_is_an_error_and_the_song_waits_never_missing`).
 - A song's lyrics are missing only once every site asked answered a miss:
@@ -1242,6 +1245,8 @@ picks one).
   - UG's artist directory's client, which has no pause, between two batches of its requests, none in flight
     (ug/directory.py, the client's `between`: a block the lookup met is its too).
 - A bulk caller holding state across a handoff re-reads it after one:
+  - its clients and the yt-dlp runner of `make_youtube` read the provider's cooldown and its last request again
+    (`_LockedClient._after_a_lookup`, `_LockedYtDlp`);
   - ug/fetch.py `fetch_songs` reads each song and overrides.toml again (`_Handoffs`; a song a lookup fetched mid-turn
     is fetched again next run);
   - lacuerda_fetch.py `lacuerda_sheets` reads each song and overrides.toml again and passes over a song no longer to

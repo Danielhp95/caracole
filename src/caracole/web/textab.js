@@ -5,16 +5,19 @@
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
 // Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
-// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or
-// "E2 |", or a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's
+// staff, never a string, but in four or more lines in a row indented alike (spaces or tabs), each read past its
+// indent, its columns kept: a block whose opening bars were typed as spaces), then an optional string name
+// ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or "E2 |", or a string number 1-8 followed by a space
+// or |) and an optional opening |, || or :, then a body of the tab's
 // alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
 // -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
 // beside a line as plain as it or among a block's named or barred lines; alone at a run's edge beside a block of four
 // named, or six or more, such lines, between two such blocks of four or more, or in a run of its kind alone, it is a
 // rule and none, so it adds no string, spoils no block and hides no header above it. Right against a block that names
 // and bars nothing (or four barred lines), one at the run's edge is a rule where the run is a line longer than the
-// tab's other runs mostly are, or, none to go by, where the run is seven plain lines; at both edges, the one whose
-// length is further from the block's lines (a tie, neither).
+// tab's other runs mostly are, or, none to go by, where the run is seven plain lines, or, the tab's runs mostly seven
+// plain lines too, where its length is unlike the block's lines'; at both edges, the one whose length is further from
+// the block's lines (a tie, neither).
 // Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
 // after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
 // 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
@@ -23,7 +26,7 @@
 // below would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
-// common, the larger), named by the first block of that size when every line has a note's name (every line named with
+// common, the larger), named by the first block of that size whose every line has a note's name (every line named with
 // its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; G D A E a bass's, G2 D2 A1
 // E1, and a five-string's B0 below, a six-string's C3 above; else each the octave nearest
 // standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e is the
@@ -39,25 +42,32 @@
 // is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord, in M's bar (past a bar
 // line its own column stands on) and never parted from M where a bar is cut (one first in its bar on the beat, as there
 // is no beat before it to take its time from). L carries the note before it on its string on (a tie), left out with
-// none before. A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
+// none before, or none in its bar or the three before it as written (where alphaTab looks; a beat of nothing else a
+// rest as long). A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
 // columns.
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A * at a bar's start
 // (the body's first column, or right after a |) opens a repeat, one at its end (right before a |, or the body's last
-// column) closes it, played twice; a * elsewhere is passed over.
+// column) closes it, played twice; a * elsewhere is passed over. A repeat sign's : beside a bar line (|: :| ||: :||)
+// is such a *.
 //
 // The meter. The tab has one: the first line before any block that states one ("Time signature: 6/8", "4/4 time
 // signature", "Time Signature-4/4", "Measure 3/4", "4/4" alone on its line; never a staff line, where 2/4 is a slide),
 // else 4/4. A bar's \ts is written only where it differs from the bar's before.
 //
-// Rhythm, from a rhythm line. A line of W H Q E S T, . and spaces right above a block (lines of | digits - and
-// spaces, a triplet's brackets, may sit between) times it. In a bar with as many letters as beats, each within two
-// columns of its beat, they pair in order; else each letter is its beat's when it stands at the beat's column or up
-// to two columns before it (the nearest). "." after a letter dots it; a letter over no fret is a rest. A bracket
-// |-3-| between the rhythm line and the block, or right above the rhythm line, makes the letters in its columns a
-// triplet's; a bar with part of a triplet plays without it. A beat with no letter is an eighth. A timed block with no
-// inner bar line is one bar; a timed bar's time signature is its notes' length (x/4, x/8, … the first that holds it
-// whole), so it plays as long as its notes.
+// Rhythm, from a rhythm line. A line of W H Q E S T, . and spaces right above a block (lines of | digits - and spaces,
+// a triplet's brackets, may sit between) times it, where it has a letter for about every beat: as many letters as the
+// block's beats (its grace notes aside), or three or more and half as many at least; one or two over more beats,
+// wherever they stand, are a chord's name or a mark ("E", "T  T"), and the block is read from its spacing. In a bar
+// with as many letters as beats, each within two columns of its beat, they pair in order; else each letter is its
+// beat's when it stands at the beat's column or up to two columns before it (the nearest). "." after a letter dots
+// it; a letter over no fret is a rest. A bracket |-3-| between the rhythm line and the block, or right above the
+// rhythm line, makes the letters in its columns a triplet's; a bar with part of a triplet plays without it. A beat
+// with no letter is an eighth. A timed block with no inner bar line is one bar; a timed bar's time signature is its
+// notes' length (x/4, x/8, … the first that holds it whole), so it plays as long as its notes.
+//
+// An empty bar between two bars of notes in a block, at least half as wide as its bars of notes mostly are, is a bar
+// of rest of the meter (timed or not); one at a block's start or end is left out.
 //
 // Rhythm, from the spacing (every block with no rhythm line, the most of them). A room is a bar between two bar lines,
 // or a block with no inner bar line whole; a beat's place its first column there. The tab's spacing, from its rooms
@@ -82,7 +92,9 @@
 // a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places sit 0.3 of a
 // sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths, a block with
 // no inner bar line cut every eight, each bar's time signature its notes' length. Any bar past alphaTab's numerator of
-// 32 is cut where it would be. Lengths are counted in 192nds.
+// 32 is cut where it would be. Lengths are counted in 192nds. A room of more notes and points than a few
+// hundred bars hold fits each note within a half note of its own place alone, so the widest tab the page takes (512
+// KiB on one line) reads in time that grows with its notes.
 //
 // Tempo. The first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120", "120 bpm"
 // alone), 30 to 300; else the tempo given (options.tempo, a whole number 30 to 300: the song's, from its sheet);
@@ -95,8 +107,10 @@
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line; spaced,
-// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out. beats 0: nothing
-// readable, and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
+// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out, and runs of four
+// staff-like lines or more none of which it reads (a name or a number, a bar, a dash; or a | in a line of dashes and
+// frets mostly, never a chord chart, lyrics or prose: staffish()). beats 0: nothing readable,
+// and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
 // null where neither and the converter writes its own 90 (and where beats is 0), for the page's bpm.
 (() => {
   "use strict";
@@ -116,6 +130,25 @@
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
   const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
   const STAFFLIKE = /^(?:[A-Ga-g][#b]?(?:[0-8] *)?|[1-8])\|.*-/;
+  // A line that looks like a staff line but isn't one: STAFFLIKE, or, past its indent and a string's name, a line with
+  // a | whose marks are dashes, frets and x for half at least (dashes a quarter at least), outside the tab's alphabet
+  // a fifth at most, with no capital but X and L and no two letters in a row: a chord chart ("| Am - - - |",
+  // "| C - |"), lyrics ("dar-ling |"), a count ("|1-&-2-&-|") and prose are none.
+  const TAB_MARK = /[-0-9|xXhpbrs/\\~v()<>.*Lgt:]/;
+  const staffish = (line) => {
+    const text = line.trim();
+    if (STAFFLIKE.test(text)) return true;
+    if (!text.includes("|")) return false;
+    const body = text.replace(/^(?:[A-Ga-g][#b]?[0-8]?|[1-8])(?= *\|)/, "").replace(/\s/g, "");
+    if (body.length < 4 || /[A-KM-WYZ]|[A-Za-z]{2}/.test(body)) return false;
+    let [dashes, frets, foreign] = [0, 0, 0];
+    for (const mark of body) {
+      if (mark === "-") dashes += 1;
+      else if (/[0-9xX]/.test(mark)) frets += 1;
+      else if (!TAB_MARK.test(mark)) foreign += 1;
+    }
+    return 4 * dashes >= body.length && 2 * (dashes + frets) >= body.length && 5 * foreign <= body.length;
+  };
   const RHYTHM = /^[WHQEST. ]+$/;
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
@@ -143,12 +176,16 @@
 
   // A candidate staff line: its name, where its body starts, the body up to its end, and the repeat after it.
   // ``label``: the length of a string's number written with no bar after it ("1-----"), read as a label.
-  const staffLine = (text, label = 0) => {
+  // ``indent``: the spaces before it, where every line of its block has as many (read past, its columns kept).
+  const staffLine = (text, label = 0, indent = 0) => {
+    if (text && indent) text = text.slice(indent);
     if (!text || /^\s/.test(text)) return null;
     const m = label ? [text, null, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
     if (!m) return null;
     const lead = (m[1] || "").length + (m[2] || "").length + (m[3] || "").length + (m[4] || "").length;
-    let body = m[5];
+    // A repeat sign's colon beside a bar line ("|:", ":|", "||:", ":||") is a repeat dot, in its column.
+    let body = m[5].replace(/:(?=\|)|(?<=\|):/g, "*");
+    if (body[0] === ":" && (m[4] === "|" || m[4] === "||")) body = "*" + body.slice(1);
     // trimEnd and slice, never a regex over the whole line: a run of thousands of spaces would backtrack.
     let staff = body.trimEnd();
     let tail = "";
@@ -171,9 +208,9 @@
     return {
       name: m[1] || null,
       octave: m[2] ? Number(m[2]) : null,
-      start: lead,
+      start: indent + lead,
       staff,
-      end: lead + staff.length,
+      end: indent + lead + staff.length,
       repeat: repeat ? Number(repeat[1] || repeat[2]) : 0,
       bare: !lead && !/[0-9|]/.test(staff),  // dashes alone, with no name and no bar: a rule, or an empty string
     };
@@ -347,6 +384,18 @@
     return lo;
   };
 
+  // The first index of a sorted array whose value is more than ``value`` (``after``), or at least ``value``.
+  const firstPast = (sorted, value, after = true) => {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (after ? sorted[mid] <= value : sorted[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+
   // An item's bar: its column's, a grace note's its main note's.
   const barOf = (barLines, item) => barsBefore(barLines, (item.main || item).col);
 
@@ -388,19 +437,36 @@
       beats[b].dotted = letters[l].dotted;
       beats[b].tu = letters[l].tu;
     };
+    // Each letter's and beat's bar found once, and each letter's beats among those two columns after it alone (a
+    // timed line may be as wide as the page takes).
     const barAt = (col) => barsBefore(barLines, col);
-    for (let n = 0; n <= barLines.length; n += 1) {
-      const ls = letters.map((_, l) => l).filter((l) => barAt(letters[l].col) === n);
-      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barAt(beats[b].col) === n);
+    const lettersIn = new Map();
+    const beatsIn = new Map();
+    letters.forEach((letter, l) => {
+      const n = barAt(letter.col);
+      if (!lettersIn.has(n)) lettersIn.set(n, []);
+      lettersIn.get(n).push(l);
+    });
+    beats.forEach((beat, b) => {
+      if (beat.grace) return;
+      const n = barAt(beat.col);
+      if (!beatsIn.has(n)) beatsIn.set(n, []);
+      beatsIn.get(n).push(b);
+    });
+    for (const [n, ls] of lettersIn) {
+      const bs = beatsIn.get(n) || [];
       if (ls.length && ls.length === bs.length && ls.every((l, i) => Math.abs(beats[bs[i]].col - letters[l].col) <= 2)) {
         ls.forEach((l, i) => give(l, bs[i]));
       }
     }
+    const byCol = beats.map((_, b) => b).filter((b) => !beats[b].grace).sort((x, y) => beats[x].col - beats[y].col || x - y);
+    const cols = byCol.map((b) => beats[b].col);
     const pairs = [];
-    letters.forEach((letter, l) => beats.forEach((beat, b) => {
-      const distance = beat.col - letter.col;
-      if (!beat.grace && distance >= 0 && distance <= 2) pairs.push({ l, b, distance });
-    }));
+    letters.forEach((letter, l) => {
+      const near = [];
+      for (let q = firstPast(cols, letter.col, false); q < cols.length && cols[q] <= letter.col + 2; q += 1) near.push(byCol[q]);
+      near.sort((x, y) => x - y).forEach((b) => pairs.push({ l, b, distance: beats[b].col - letter.col }));
+    });
     pairs.sort((x, y) => x.distance - y.distance || letters[x.l].col - letters[y.l].col);
     for (const { l, b } of pairs) {
       if (!taken.has(l) && !given.has(b)) give(l, b);
@@ -499,6 +565,21 @@
     return out;
   };
 
+  // A tie's note: alphaTab 1.8.4 looks for it in the tie's bar and the three before (Note.findTieOrigin), and plays a
+  // tie it finds none for as an open string, a note the tab hasn't got.
+  const TIE_REACH = 3;
+  // A bar's items (the bar ``at`` in the score) with each tie whose string has no note within its reach left out (a
+  // beat of nothing else a rest as long, a grace note of nothing else none); ``lastOn``, each string's last bar with a
+  // note, moved on.
+  const reachedTies = (bar, at, lastOn) => bar.flatMap((item) => {
+    if (item.rest) return [item];
+    const notes = item.notes.filter((note) => !note.tie || lastOn.get(note.string) >= at - TIE_REACH);
+    for (const note of notes) lastOn.set(note.string, at);
+    if (notes.length === item.notes.length) return [item];
+    if (notes.length) return [Object.assign(item, { notes })];
+    return item.grace ? [] : [{ rest: true, dur: item.dur, dotted: item.dotted, tu: item.tu }];
+  });
+
   // --- Lengths from spacing ---------------------------------------------------------------------------------------
   // Lengths a note can be in one beat, in 192nds, the largest first (dotted ones among them, never a dotted 32nd),
   // and the triplet ones; a length's [duration, dotted, triplet].
@@ -524,13 +605,65 @@
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   };
 
+  // A fit's work: past MOST_CELLS (onsets times points: a few hundred bars of notes with no bar line between them),
+  // each onset is looked for within BAND 32nds of its own place alone, so a block as wide as the page takes (512 KiB)
+  // fits in time and memory that grow with its notes, never with their square.
+  const MOST_CELLS = 1 << 20;
+  const BAND = 16;
+  const cost32 = (u, k) => Math.abs(u - k / 2) + (k % 2 ? THIRTY_SECOND : 0);
+  const quantizeBanded = (us, points, late) => {
+    const n = us.length;
+    const rows = [];  // each onset's points tried: its first, its costs and the point before each (-1 none)
+    for (let i = 0; i < n; i += 1) {
+      let lo = Math.max(i, Math.floor(2 * us[i]) - BAND);
+      let hi = Math.min(points - n + i, Math.ceil(2 * us[i]) + BAND);
+      if (i === 0 && !late) [lo, hi] = [0, 0];
+      lo = Math.min(lo, hi);
+      const row = { lo, cost: new Float64Array(hi - lo + 1).fill(Infinity), back: new Int32Array(hi - lo + 1).fill(-1) };
+      if (i === 0) {
+        for (let k = lo; k <= hi; k += 1) row.cost[k - lo] = cost32(us[0], k);
+      } else {
+        const prev = rows[i - 1];
+        const prevHi = prev.lo + prev.cost.length - 1;
+        let best = Infinity;
+        let at = -1;
+        let p = prev.lo;
+        for (let k = lo; k <= hi; k += 1) {
+          for (; p <= Math.min(k - 1, prevHi); p += 1) {
+            if (prev.cost[p - prev.lo] < best) {
+              best = prev.cost[p - prev.lo];
+              at = p;
+            }
+          }
+          if (best < Infinity) {
+            row.cost[k - lo] = best + cost32(us[i], k);
+            row.back[k - lo] = at;
+          }
+        }
+      }
+      rows.push(row);
+    }
+    const last = rows[n - 1];
+    let end = -1;
+    for (let k = 0; k < last.cost.length; k += 1) if (end < 0 || last.cost[k] < last.cost[end]) end = k;
+    if (end < 0 || last.cost[end] === Infinity) return null;
+    const ks = new Array(n);
+    for (let i = n - 1, k = last.lo + end; i >= 0; i -= 1) {
+      ks[i] = k;
+      k = rows[i].back[k - rows[i].lo];
+    }
+    const at = ks.map((k) => k / 2);
+    return { at, miss: us.reduce((sum, u, i) => sum + Math.abs(u - at[i]), 0) / n };
+  };
+
   // Onsets (``u``, in sixteenths from the span's start) put on a grid of 32nds, in order, each on its own point, the
   // first on 0 unless ``late``: the points (in sixteenths) and the mean distance; null when they can't all fit.
   const quantize = (us, length, late) => {
     const points = length * 2;
     const n = us.length;
     if (!n || n > points) return null;
-    const cost = (u, k) => Math.abs(u - k / 2) + (k % 2 ? THIRTY_SECOND : 0);
+    if (n * points > MOST_CELLS) return quantizeBanded(us, points, late);
+    const cost = cost32;
     let row = new Array(points).fill(Infinity);
     const from = [];
     for (let k = 0; k < points; k += 1) row[k] = late || k === 0 ? cost(us[0], k) : Infinity;
@@ -576,7 +709,11 @@
     const beats = [];
     const straightCost = (inside) =>
       inside.reduce((sum, i) => sum + Math.abs(us[i] - at[i]) + (at[i] % 1 ? THIRTY_SECOND : 0), 0);
-    const onsetsIn = (from, length) => at.map((a, i) => i).filter((i) => at[i] >= from && at[i] < from + length);
+    const onsetsIn = (from, length) => {
+      const out = [];
+      for (let i = firstPast(at, from, false); i < at.length && at[i] < from + length; i += 1) out.push(i);
+      return out;
+    };
     let start = 0;
     for (const length of bars) {
       const halves = [];
@@ -612,12 +749,14 @@
 
   // The pieces a note from ``a`` to ``b`` (192nds) is written in: each a length a beat can have, none across a bar
   // line (``edges``) or into or out of a triplet's place (``tripletBeats``, their starts and lengths), tied.
-  const pieces = (a, b, edges, tripletBeats) => {
+  // (``edges`` in order, ``tripletBeats`` by their starts: none overlaps another.)
+  const pieces = (a, b, edges, tripletBeats, starts = tripletBeats.map((t) => t.at)) => {
     const out = [];
     while (a < b) {
-      const inTriplet = tripletBeats.find((t) => a >= t.at && a < t.at + t.span);
-      let limit = b;
-      for (const edge of edges) if (edge > a && edge < limit) limit = edge;
+      const before = firstPast(starts, a) - 1;
+      const inTriplet = before >= 0 && a < tripletBeats[before].at + tripletBeats[before].span ? tripletBeats[before] : undefined;
+      const edge = edges[firstPast(edges, a)];
+      let limit = edge !== undefined && edge < b ? edge : b;
       if (inTriplet !== undefined) {
         limit = Math.min(limit, inTriplet.at + inTriplet.span);
         const unit = inTriplet.span / 3;
@@ -626,7 +765,8 @@
         a += length;
         continue;
       }
-      for (const t of tripletBeats) if (t.at > a && t.at < limit) limit = t.at;
+      const next = starts[firstPast(starts, a)];
+      if (next !== undefined && next < limit) limit = next;
       const length = STRAIGHT.find((l) => l <= limit - a) || 6;
       out.push({ length, dur: NOTE_OF[length][0], dotted: NOTE_OF[length][1], tu: false });
       a += length;
@@ -676,14 +816,16 @@
   const spaced = (beats, graces, us, bars, late, fit = fitSpan(us, bars, late)) => {
     const total = bars.reduce((sum, l) => sum + l, 0);
     if (!fit || fit.miss > MISFIT) return null;
-    const { at, tripletBeats } = fit;
+    const { at } = fit;
+    const tripletBeats = fit.tripletBeats.slice().sort((x, y) => x.at - y.at);
+    const starts = tripletBeats.map((t) => t.at);
     const edges = [];
     for (let sum = 0, i = 0; i < bars.length; i += 1) edges.push((sum += bars[i]) * SIXTEENTH);
     const out = bars.map(() => []);
-    const put = (pos, item) => out[edges.findIndex((edge) => pos < edge)].push(item);
+    const put = (pos, item) => out[firstPast(edges, pos)].push(item);
     let pos = 0;
     if (at[0] > 0) {
-      for (const piece of pieces(0, at[0], edges, tripletBeats)) {
+      for (const piece of pieces(0, at[0], edges, tripletBeats, starts)) {
         put(pos, { rest: true, ...piece });
         pos += piece.length;
       }
@@ -691,7 +833,7 @@
     beats.forEach((beat, i) => {
       const end = i + 1 < beats.length ? at[i + 1] : total * SIXTEENTH;
       for (const grace of graces[i]) put(pos, grace);
-      const parts = pieces(at[i], end, edges, tripletBeats);
+      const parts = pieces(at[i], end, edges, tripletBeats, starts);
       const tied = parts.slice(1).map((piece, j) => tiedOn(beat, piece, j === parts.length - 2));
       if (tied.length && !tied[tied.length - 1].rest) {
         for (const note of beat.notes) note.marks = note.marks.filter((mark) => note.dead || !LEADING.includes(mark));
@@ -844,11 +986,17 @@
     }
     return { opens, closes };
   };
+  // Where the tab's header ends: its first group of candidate lines (a run of staff-like lines it reads none of, a
+  // legend or a muted intro, ends nothing).
+  const headerEnd = (lines, groups) => {
+    const first = groups.find((g) => !g.unread);
+    return first ? first.from : lines.length;
+  };
   // The tab's tempo: the first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120",
   // "120 bpm" alone), 30 to 300; else the hint (``options.tempo``, 30 to 300), else 90. And whether the tab or the
   // hint gave it: { bpm, known } (known false: the converter's own 90).
   const tempoOf = (lines, groups, hint) => {
-    const before = groups.length ? groups[0].from : lines.length;
+    const before = headerEnd(lines, groups);
     const fallback = Number.isInteger(hint) && hint >= 30 && hint <= 300 ? { bpm: hint, known: true }
       : { bpm: 90, known: false };
     for (const line of lines.slice(0, before)) {
@@ -863,7 +1011,7 @@
   // The tab's meter: the first line before any block that states one ("Time signature: 6/8", "4/4 time signature",
   // "Time Signature-4/4", "Measure 3/4", "4/4" alone), as [numerator, denominator]; else null.
   const meterOf = (lines, groups) => {
-    const before = groups.length ? groups[0].from : lines.length;
+    const before = headerEnd(lines, groups);
     for (const line of lines.slice(0, before)) {
       const said = METERS.map((form) => form.exec(line)).find(Boolean);
       if (!said) continue;
@@ -887,6 +1035,25 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
+    // Four lines or more in a row indented alike, by the same spaces or tabs (" ----3---|", a block whose opening bars
+    // were typed as a space), each a staff line past its indent: a block, its columns as written. One or two such
+    // lines are a triplet's bracket or a mark under the staff.
+    const indentOf = (line) => (/^[ \t]+(?=\S)/.exec(line) || [""])[0];
+    for (let i = 0; i < lines.length;) {
+      const indent = staves[i] ? "" : indentOf(lines[i]);
+      if (!indent) {
+        i += 1;
+        continue;
+      }
+      const read = [];
+      for (let j = i; j < lines.length && !staves[j] && indentOf(lines[j]) === indent; j += 1) {
+        const line = staffLine(lines[j], 0, indent.length);
+        if (!line) break;
+        read.push(line);
+      }
+      if (read.length >= 4) read.forEach((line, k) => { staves[i + k] = line; });
+      i += Math.max(1, read.length);
+    }
     // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, alone at a run's
     // edge beside four named lines, or six or more named or barred (a block of its own), or between two such blocks of
     // four lines or more each, with no blank line between. Beside a line as plain as it, beside five such lines (a
@@ -934,7 +1101,8 @@
     // A rule right against a block that names and bars nothing (or four barred lines), which the pass above can't
     // tell from the block's own empty string: a bare line at the run's edge is a rule where the run is one line
     // longer than the tab's other runs mostly are, or, with none to go by, a run of seven plain lines (six strings and
-    // a rule, far commoner than a seven-string's empty top or bottom string). Bare lines at both edges: the rule is
+    // a rule, far commoner than a seven-string's empty top or bottom string), or, where the tab's runs are mostly
+    // seven plain lines too (each block with its rule), one whose length is unlike its block's other lines'. Bare lines at both edges: the rule is
     // the one whose length is further from the block's other lines (a tie, neither).
     const runs = [];
     for (let i = 0; i < staves.length;) {
@@ -957,7 +1125,14 @@
       let usual = 0;
       for (const [size, count] of counts) if (!usual || count > counts.get(usual)) usual = size;
       const run = staves.slice(i, j);
-      if (!(usual ? n - 1 === usual : n === 7 && !run.some(styled))) return;
+      const seven = n === 7 && !run.some(styled);
+      // Every run of the tab seven plain lines with its rule: the rule where its length is unlike its block's lines'.
+      const unlike = (line) => {
+        const ends = run.filter((other) => other !== line).map((other) => other.end);
+        return Math.abs(line.end - median(ends)) > 0.25 * Math.max(...ends);
+      };
+      const ruled = seven && usual === 7 && [staves[i], staves[j - 1]].some((line) => line.bare && unlike(line));
+      if (!(usual ? n - 1 === usual || ruled : seven)) return;
       let at = staves[i].bare ? i : j - 1;
       if (staves[i].bare && staves[j - 1].bare) {
         const ends = run.filter((line) => !line.bare).map((line) => line.end);
@@ -970,10 +1145,23 @@
     const out = { beats: 0, blocks: 0, timed: 0, spaced: 0, skipped: 0 };
     // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
     // lines, spoils it: read, its strings below would shift.
+    // One at its first column (an indented one is a bracket or a mark under the staff).
+    const spoils = (line) => /^\S/.test(line) && staffish(line);
     const groups = [];
     for (let i = 0; i < lines.length;) {
-      const spoiledAbove = !staves[i] && STAFFLIKE.test(lines[i]) && staves[i + 1];
+      const spoiledAbove = !staves[i] && spoils(lines[i]) && staves[i + 1];
       if (!staves[i] && !spoiledAbove) {
+        // Four staff-like lines or more in a row (staffish(), indented or not), none a staff line it reads: a part of
+        // the tab it can't read, left out and counted so, never dropped unsaid. The last before a block is that
+        // block's to spoil.
+        let j = i;
+        while (j < lines.length && !staves[j] && staffish(lines[j])) j += 1;
+        if (j < lines.length && staves[j] && spoils(lines[j - 1])) j -= 1;
+        if (j - i >= 4) {
+          groups.push({ from: i, to: j, at: i, lines: new Array(j - i).fill(null), whole: false, unread: true });
+          i = j;
+          continue;
+        }
         i += 1;
         continue;
       }
@@ -981,7 +1169,7 @@
       let spoiled = Boolean(spoiledAbove);
       for (;;) {
         while (j < lines.length && staves[j]) j += 1;
-        if (j + 1 < lines.length && STAFFLIKE.test(lines[j]) && staves[j + 1]) {
+        if (j + 1 < lines.length && spoils(lines[j]) && staves[j + 1]) {
           spoiled = true;
           j += 1;
           continue;
@@ -998,12 +1186,15 @@
       groups.push({ from: i, to: j, at, lines: group, whole });
       i = j;
     }
-    // The tab's tuning: its commonest block's size (of two as common, the larger), named by the first of that size.
+    // The tab's tuning: its commonest block's size (of two as common, the larger), named by the first of that size
+    // whose every line is named (an unnamed block before it names nothing), else standard.
     const sizes = new Map();
     for (const g of groups) if (g.whole) sizes.set(g.lines.length, (sizes.get(g.lines.length) || 0) + 1);
     let size = 0;
     for (const [n, count] of sizes) if (!size || count > sizes.get(size) || (count === sizes.get(size) && n > size)) size = n;
-    const tuning = size ? tuningOf(groups.find((g) => g.whole && g.lines.length === size).lines) : null;
+    const ofSize = groups.filter((g) => g.whole && g.lines.length === size);
+    const namer = ofSize.find((g) => g.lines.every((line) => line.name)) || ofSize[0];
+    const tuning = size ? tuningOf(namer.lines) : null;
     const named = (g) => g.lines.every((line, k) => !line.name || pitchOf(line.name) === tuning[k] % 12);
 
     let section = null;
@@ -1038,18 +1229,6 @@
       }
       const group = g.lines;
       out.blocks += 1;
-      // The rhythm line above it, past a triplet's brackets.
-      let k = g.at - 1;
-      while (k >= 0 && lines[k].trim() && bracket(lines[k])) k -= 1;
-      const rhythm = k >= 0 && RHYTHM.test(lines[k]) && /[WHQEST]/.test(lines[k]) ? lines[k] : null;
-      // A triplet's brackets: |--3--| on a line between the rhythm line and the block, or right above the rhythm line.
-      const spans = [];
-      if (rhythm) {
-        for (let q = k - 1; q < g.at; q += 1) {
-          if (q < 0 || q === k || !bracket(lines[q])) continue;
-          for (const found of lines[q].matchAll(/\|-*3-*\|/g)) spans.push([found.index - 1, found.index + found[0].length]);
-        }
-      }
       const { events, barLines } = eventsOf(group);
       // Palm mute: a line of pm spans right above or below the block mutes the notes in each span's columns.
       for (const near of [lines[g.at - 1], lines[g.to]]) {
@@ -1076,6 +1255,23 @@
         if (byColumn[b].grace) byColumn[b].main = main;
         else main = byColumn[b];
       }
+      // The rhythm line above it, past a triplet's brackets: a letter for about every beat (as many as its beats, or
+      // three or more for half of them at least); never a chord's name or a mark or two over a riff ("E", "T  T"),
+      // wherever they stand.
+      let k = g.at - 1;
+      while (k >= 0 && lines[k].trim() && bracket(lines[k])) k -= 1;
+      const letters = k >= 0 && RHYTHM.test(lines[k]) ? (lines[k].match(/[WHQEST]/g) || []).length : 0;
+      const timeable = beats.filter((beat) => !beat.grace).length;
+      const enough = letters >= timeable || (letters >= 3 && 2 * letters >= timeable);
+      const rhythm = letters && enough ? lines[k] : null;
+      // A triplet's brackets: |--3--| on a line between the rhythm line and the block, or right above the rhythm line.
+      const spans = [];
+      if (rhythm) {
+        for (let q = k - 1; q < g.at; q += 1) {
+          if (q < 0 || q === k || !bracket(lines[q])) continue;
+          for (const found of lines[q].matchAll(/\|-*3-*\|/g)) spans.push([found.index - 1, found.index + found[0].length]);
+        }
+      }
       let items = beats.slice();
       if (rhythm) {
         out.timed += 1;
@@ -1092,10 +1288,17 @@
     if (out.beats === 0) return { tex: "", ...out, tempo: null };
 
     const rooms = roomsOf(blocks);
-    timeRooms(rooms, meterOf(lines, groups));
+    const stated = meterOf(lines, groups);
+    timeRooms(rooms, stated);
+    // A bar of rest as long as the meter, its time signature the meter's.
+    const [meterNum, meterDen] = stated || [4, 4];
+    const meterLength = (16 * meterNum) / meterDen;
+    const restBar = () => pieces(0, meterLength * SIXTEENTH, [meterLength * SIXTEENTH], [])
+      .map((piece) => ({ rest: true, ...piece }));
 
     let signed = "4/4";
     const written = [];
+    const lastOn = new Map();  // each string's last bar with a note, for a tie
     for (const block of blocks) {
       const { barLines, inner, items, rhythm } = block;
       // Bars: an untimed one's from its spacing (its room's); else by the bar lines, or by eight when none stands
@@ -1105,11 +1308,21 @@
       const read = new Map(rooms.filter((room) => room.block === block && room.bars).map((room) => [room.n, room]));
       let cut = [];
       if (inner) {
+        const byBar = [];
         for (const item of items) {
           const n = index(item);
-          (cut[n] = cut[n] || []).push(item);
+          (byBar[n] = byBar[n] || []).push(item);
         }
-        cut = cut.map((bar, n) => bar && bar.length ? { n, items: bar } : null).filter(Boolean);
+        // An empty bar between two bars of notes, at least half as wide as the block's bars of notes mostly are: a bar
+        // of rest of the meter, so what follows comes in its time (one at the block's start or end is left out).
+        const filled = [];
+        for (let n = 0; n < byBar.length; n += 1) if (byBar[n]) filled.push(n);
+        const widthOf = (n) => (n < barLines.length ? barLines[n] : block.end) - (n > 0 ? barLines[n - 1] : block.body - 1) - 1;
+        const usual = filled.length ? median(filled.map(widthOf)) : 0;
+        for (let n = filled[0]; n <= filled[filled.length - 1]; n += 1) {
+          if (byBar[n]) cut.push({ n, items: byBar[n] });
+          else if (widthOf(n) >= 2 && 2 * widthOf(n) >= usual) cut.push({ n, items: restBar(), rest: true });
+        }
       } else if (rhythm || read.has(-1)) {
         cut.push({ n: 0, items });  // a timed block with no inner bar line: one bar
       } else {
@@ -1117,7 +1330,8 @@
         for (let n = 0; n < items.length; n += 8) eights.push(items.slice(n, n + 8));
         for (const eight of gracesOn(eights)) cut.push({ n: 0, items: eight });
       }
-      cut = cut.flatMap(({ n, items: bar }) => {
+      cut = cut.flatMap(({ n, items: bar, rest }) => {
+        if (rest) return [{ n, items: bar, sig: signatureOf(meterLength, meterDen) }];
         const room = read.get(inner ? n : -1);
         if (room) {
           return room.bars.map((piece, b) => ({ n: inner ? n : -1, items: piece, sig: room.sigs[b] || barSignature(piece) }));
@@ -1127,7 +1341,8 @@
       // Wherever its bars were cut (by bar lines, by spacing, by length), no grace note ends one a bar follows.
       gracesOn(cut.map((bar) => bar.items));
       if (read.size) out.spaced += 1;
-      cut.forEach(({ n: barNo, items: bar, sig }, n) => {
+      cut.forEach(({ n: barNo, items, sig }, n) => {
+        const bar = reachedTies(items, written.length, lastOn);
         let head = "";
         if (n === 0 && block.section) head += '\\section "' + block.section + '" ';
         const [sNum, sDen] = sig || barSignature(bar);

@@ -213,6 +213,16 @@ class InboxRunnerTest {
         assertEquals(listOf("Oasis - Wonderwall.gp5"), folder.waiting())
     }
 
+    @Test fun anEmptyFileIsNoFileYetAndIsNotFiledAndSaysSo() {
+        val song = add("Oasis", "Wonderwall")
+        val over = await(share("Oasis - Wonderwall.gp5", ByteArray(0)).job!!)
+        assertEquals(Job.FAILED, over.state)
+        assertEquals("Not filed: Oasis - Wonderwall.gp5 is empty: there is no file in it to file.",
+                     JobViews.line(over).text)
+        assertEquals(emptyList(), database.read { db -> Kept.keptFiles(db, song.id) })
+        assertEquals(listOf("Oasis - Wonderwall.gp5"), folder.waiting())  // it stays, as inbox.py leaves it
+    }
+
     @Test fun theBytesOfACopyWhosePlaceHoldsOtherBytesNowAreNotFiledAndSaySo() {
         wired()
         val song = add("Oasis", "Wonderwall")

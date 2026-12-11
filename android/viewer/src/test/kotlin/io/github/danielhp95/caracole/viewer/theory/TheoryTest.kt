@@ -125,6 +125,12 @@ class TheoryTest {
         assertEquals(emptyList(), Theory.capoHints(Key(7, "ionian")))
     }
 
+    @Test fun aCapoHintForACapoPastAnyFretIsFoundFromFretZeroUpAndNoFurther() {
+        // a sheet's capo has no upper bound: the hints are those of a capo that sounds the same, found at once
+        assertEquals(listOf(0 to "A", 2 to "G"),
+                     Theory.capoHints(Key(5, "ionian"), capo = Int.MAX_VALUE - 3).map { it.first to Theory.keyName(it.second) })
+    }
+
     @Test fun chordsAndKeysAreFrozenAndEveryListHandedOutIsACopy() {
         val tones = mutableSetOf(0, 4, 7, 11)
         val chord = Chord(0, "x", tones = tones)

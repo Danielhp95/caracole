@@ -2147,6 +2147,10 @@ def _ug_sheet(path: Path, raw: Mapping[str, Any]) -> _Sheet:
     content = doc.get("content") if isinstance(doc, Mapping) else None
     if not isinstance(content, str) or not content.strip():
         raise RenderError(f"{path} holds no sheet content")
+    try:  # JSON may escape a lone surrogate ("\ud83d"), which no .cho, PDF or page can hold
+        content.encode("utf-8")
+    except UnicodeEncodeError as e:
+        raise RenderError(f"cannot read {path}: {e}") from e
     return _Sheet(decode_twice(content), key=_key(raw), capo=_capo(doc.get("meta")))
 
 

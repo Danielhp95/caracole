@@ -387,6 +387,15 @@ def test_a_re_lay_of_a_sheet_from_youtube_keeps_its_video_and_its_line(conn, cfg
     assert (made.text, relaid) == (sheet(cfg, song), raw(conn, song))
 
 
+def test_a_re_lay_keeps_that_the_owner_asked_for_the_sheet(conn, cfg, tmp_path):
+    from caracole.autochords.sheet import raw_of, relay
+
+    song = _heard_sheet(conn, cfg, tmp_path, "chinese")
+    laid = raw(conn, song)
+    assert "asked" not in raw_of(song, relay(song, laid))
+    assert raw_of(song, relay(song, {**laid, "asked": True}))["asked"] is True
+
+
 def test_a_re_lay_of_wider_lines_counts_display_columns(conn, cfg, tmp_path):
     from caracole.autochords.sheet import raw_of, relay
     from caracole.versions import set_raw

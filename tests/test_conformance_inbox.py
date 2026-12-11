@@ -321,7 +321,7 @@ def cases() -> list[dict[str, Any]]:
         filing("an extension inbox.py files nothing of", "Oasis - Wonderwall.txt", b"lyrics"),
         filing("no extension", "Oasis - Wonderwall", b"GP-no-extension"),
         filing("a MusicXML file whose name is no song's: it waits", "score.musicxml", b"not xml at all"),
-        filing("empty bytes are a file too", "Blur - Song 2.gp3", b""),
+        filing("empty bytes are no download (one that failed, or not finished): it waits", "Blur - Song 2.gp3", b""),
     ]
 
 

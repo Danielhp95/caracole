@@ -483,8 +483,8 @@ class PoliteClient:
       requests are made this run.
     - A 503 the caller rejects, from a host of ``RETRY_AFTER_503`` (LRCLIB), with a
       ``Retry-After`` it can read and no longer than the host's most, is asked once
-      more: after that wait and a jitter under a second (``_wait``, so bulk work
-      hands the lock over in it as in any pause), then the pause before any request,
+      more: after that wait and a jitter under a second (``_wait_out``, so bulk work
+      hands the lock over in it as in any pause, and waits it out whole), then the pause before any request,
       when that is longer. It is an ``error`` event, a request sent and unanswered,
       but not one of the breaker's: the retry's answer is what the request came to.
       A second 503, a 503 without such a ``Retry-After``, or one the budget can't pay
@@ -601,7 +601,7 @@ class PoliteClient:
                      _status_line(resp.status_code), said, wait)
             self._event(at, resp.status_code, "error",
                         f"HTTP {resp.status_code}, asked again in {wait:.1f} s (Retry-After: {said})")
-            self._wait(wait)
+            self._wait_out(wait)
             at, resp = self._answer(full, headers, accept)
 
         status, body = resp.status_code, resp.content
@@ -782,6 +782,11 @@ class PoliteClient:
     def _wait(self, seconds: float) -> None:
         """Spend the pause before the next request."""
         self._sleep(seconds)
+
+    def _wait_out(self, seconds: float) -> None:
+        """Wait out a time the site named (a 503's Retry-After) before asking again: as a pause is spent
+        (``_wait``), but kept whole by a subclass that hands caracole's lock over in it."""
+        self._wait(seconds)
 
     def _fail(self, url: str, status: int | None, message: str) -> None:
         self._errors_in_a_row += 1

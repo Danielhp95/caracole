@@ -23,7 +23,7 @@ night, on these terms (youtube_fetch.py runs it, AGENTS.md says why):
 yt-dlp runs as a program, its arguments a list and never a shell, and whatever comes from
 a song's name follows ``--``, so it is never read as an option. A run that takes too long,
 or that caracole is interrupted in (Ctrl-C reaches caracole alone), is stopped with its
-whole process group (yt-dlp, ffmpeg, deno), even one interrupted as it starts (``_CtrlCHeld``).
+whole process group (yt-dlp, ffmpeg, deno), even one interrupted or stopped (SIGTERM) as it starts (``_CtrlCHeld``).
 
 YouTube's player needs JavaScript solved, which yt-dlp does with deno. Its JIT dies under
 systemd's MemoryDenyWriteExecute, which caracole's units keep, so deno gets
@@ -43,6 +43,7 @@ which the phone's runner says as ``YtDlp`` does.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -52,7 +53,7 @@ import signal
 import subprocess
 import time
 import unicodedata
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -505,6 +506,19 @@ _UNAVAILABLE = re.compile(
     re.IGNORECASE,
 )
 _STATUS = re.compile(r"HTTP Error (\d{3})")
+# A search's target's prefix (SEARCH_PREFIX, any count): yt-dlp writes the query back in its lines, so the patterns
+# above are read with its echoes taken out (``unechoed``), and those alone, never a word of yt-dlp's own: its ERROR and
+# WARNING lines' `query "<query>"` (extractor/youtube/_tab.py's display id), the query between ECHO_QUOTE; and, under
+# -v (the phone's bench), whole lines that are an ECHO_LINES prefix and then the run's target or query, nothing else.
+# No pattern holds a quote, so none can begin or end inside a quoted echo; a line is dropped only when it holds no
+# word but the prefix's and the query's. Any other place the query stands bare is left: a false block at worst.
+SEARCH_TARGET = re.compile(r"^ytsearch[0-9]*:")
+ECHO_QUOTE = '"'
+ECHO_LINES = (  # (prefix, "target" or "query"): YoutubeDL.to_screen's lines, on stderr under --quiet and -v alone
+    ("[youtube:search] Extracting URL: ", "target"),
+    ("[download] Downloading playlist: ", "query"),
+    ("[download] Finished downloading playlist: ", "query"),
+)
 REASON_CHARS = 300
 REASON_CUT = "…"  # what ends a reason cut to REASON_CHARS
 # The phone's alone, read on a failed run's ERROR line (classify): yt-dlp can't read YouTube's page (its extractor is
@@ -621,15 +635,31 @@ def _reason(stderr: str) -> str:
     return text if len(text) <= REASON_CHARS else text[: REASON_CHARS - 1] + REASON_CUT
 
 
-def classify(stderr: str) -> str:
-    """What a run that failed came to, for the phone (``RUN_CLASSES``), by ``CLASSIFY_STEPS``: its lines as
+def unechoed(stderr: str, target: str | None) -> str:
+    """``stderr`` with yt-dlp's echoes of the run's ``target`` taken out (``ECHO_QUOTE``, ``ECHO_LINES``): the query,
+    the target less a search's prefix (``SEARCH_TARGET``), is a song's or a typed search's words, never yt-dlp's (a
+    "Captcha" or a "Try Again Later" in a title is no block, a "Copyright" no video gone), and only where it is quoted
+    or makes a whole line with a prefix of yt-dlp's, so that no word of yt-dlp's own goes with it (a query "bot" leaves
+    "not a bot" whole). Its lines by str.splitlines, joined by a newline. None, or an empty query: as it is."""
+    query = SEARCH_TARGET.sub("", target) if target is not None else ""
+    if not query:
+        return stderr
+    given = {"target": target, "query": query}
+    whole = {prefix + given[of] for prefix, of in ECHO_LINES}
+    quoted = ECHO_QUOTE + query + ECHO_QUOTE
+    return "\n".join(line.replace(quoted, "") for line in stderr.splitlines() if line.strip() not in whole)
+
+
+def classify(stderr: str, target: str | None = None) -> str:
+    """What a run that failed came to, for the phone (``RUN_CLASSES``), by ``CLASSIFY_STEPS``: its stderr less what
+    it wrote back of the run's ``target`` (``unechoed``), its lines as
     ``_lines`` reads them less the ``[debug]`` ones (under ``-v`` they echo the target); ``blocked`` and
     ``unavailable`` over every one, the patterns ``YtDlp._run`` reads over the whole of stderr (the computer's, its
     ``[debug]`` lines and all, ``-v`` never being given there); then on the last ERROR line alone a pass-over's
     words are ``outdated`` where a WARNING line says the challenge solver failed (``_DEGRADED``), else ``pass_over``;
     then ``outdated`` (``_OUTDATED``); else ``error``. The computer's runs never ask it: an extraction error there is
     an error, counted against the video as ever."""
-    lines = [line for line in _lines(stderr) if not line.startswith(DEBUG_PREFIX)]
+    lines = [line for line in _lines(unechoed(stderr, target)) if not line.startswith(DEBUG_PREFIX)]
     errors = [line.removeprefix(ERROR_PREFIX).strip() for line in lines if line.startswith(ERROR_PREFIX)]
     read = {"stderr": lines, "error_line": errors[-1:],
             "warning_lines": [line for line in lines if line.startswith(WARNING_PREFIX)]}
@@ -781,7 +811,7 @@ class YtDlp:
         self._pause()
         argv = [self.binary, *_BASE_ARGS, "--cache-dir", str(self.cache_dir), *args, "--", target]
         env = ytdlp_env(os.environ)
-        held = _CtrlCHeld()  # until caracole holds the process, which a Ctrl-C then stops with it
+        held = _CtrlCHeld()  # until caracole holds the process, which a Ctrl-C or a stop then stops with it
         try:
             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     env=env, start_new_session=True)
@@ -814,14 +844,15 @@ class YtDlp:
             self._event(target, None, "ok", None)
             return stdout
         reason = _reason(stderr)
-        status_m = _STATUS.search(stderr)
+        said = unechoed(stderr, target)  # yt-dlp's own words: the query it writes back is the song's, never a block
+        status_m = _STATUS.search(said)
         status = int(status_m.group(1)) if status_m else None
         self._log(what, target, reason)
-        if _BLOCKED.search(stderr):
+        if _BLOCKED.search(said):
             self._blocked = ProviderBlocked(PROVIDER, target, status if status in BLOCK_STATUSES else None, reason)
             self._event(target, status, "blocked", reason)
             raise self._blocked
-        if _UNAVAILABLE.search(stderr):
+        if _UNAVAILABLE.search(said):
             self._event(target, status, "ok", UNAVAILABLE_SAID.format(reason=reason))
             raise VideoUnavailable(PROVIDER, target, status, reason)
         self._event(target, status, "error", reason)
@@ -867,31 +898,53 @@ def ytdlp_env(environ: Mapping[str, str]) -> dict[str, str]:
 
 
 class _CtrlCHeld:
-    """A Ctrl-C held while yt-dlp starts, and given back once caracole holds its process (``give_back``, where a
-    Ctrl-C stops it): heard as Popen returns, it would leave yt-dlp running in a session of its own, which no Ctrl-C
-    reaches. The main thread alone hears one, its SIGINT handler swapped meanwhile for one that notes it."""
+    """A Ctrl-C, or a stop caracole hears as one (SIGTERM, whose handler cli.py's ``stop_as_ctrl_c`` set: how caracole
+    serve's queue stops a command), held while yt-dlp starts, and given back once caracole holds its process
+    (``give_back``, where either stops it): heard as Popen returns, it would leave yt-dlp running in a session of its
+    own, which neither reaches. The main thread alone hears them, each handler swapped meanwhile for one that notes
+    it; a SIGTERM whose handler is the default (no caracole's) is left as it is. Both are blocked while the handlers
+    are swapped, each way (``_HELD``, ``_unheard``): one heard between two swaps would run a handler of the other
+    side and leave the other one swapped for good."""
 
     def __init__(self) -> None:
-        self.heard = False
-        self._was: Any = None
-        if signal.getsignal(signal.SIGINT) is None:  # a handler Python didn't set: none to give back
-            return
-        try:
-            self._was = signal.signal(signal.SIGINT, self._note)
-        except ValueError:  # not the main thread: nothing to hold
-            self._was = None
+        self.heard: list[int] = []
+        self._was: dict[int, Any] = {}
+        with _unheard():
+            for sig in _HELD:
+                handler = signal.getsignal(sig)
+                if handler is None or (sig == signal.SIGTERM and not callable(handler)):
+                    continue  # a handler Python didn't set, or a stop that ends the process as ever: none to hold
+                try:
+                    self._was[sig] = signal.signal(sig, self._note)
+                except ValueError:  # not the main thread: nothing to hold
+                    return
 
     def _note(self, signum: int, frame: object) -> None:
-        self.heard = True
+        self.heard.append(signum)
 
     def give_back(self) -> None:
-        """The handler as it was, and a Ctrl-C heard meanwhile, now."""
-        if self._was is None:
-            return
-        signal.signal(signal.SIGINT, self._was)
-        self._was = None
-        if self.heard:
-            signal.raise_signal(signal.SIGINT)
+        """The handlers as they were, and what was heard meanwhile, now."""
+        was, self._was = self._was, {}
+        with _unheard():
+            for sig, handler in was.items():
+                signal.signal(sig, handler)
+        for sig in dict.fromkeys(self.heard):
+            signal.raise_signal(sig)
+
+
+_HELD = (signal.SIGINT, signal.SIGTERM)
+
+
+@contextlib.contextmanager
+def _unheard() -> Iterator[None]:
+    """``_HELD`` blocked meanwhile, then as they were: one sent meanwhile waits, and is heard as they are unblocked,
+    by the handler set then. ``pthread_sigmask`` runs the handler of one Python noted before it blocked them, before
+    it returns, so none runs inside."""
+    was = signal.pthread_sigmask(signal.SIG_BLOCK, _HELD)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, was)
 
 
 def _stop(proc: subprocess.Popen) -> None:

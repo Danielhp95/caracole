@@ -214,7 +214,8 @@ object AutochordsReplay : AreaReplay {
                                               kw.getValue("silent").jsonPrimitive.content == "true",
                                               kw.getValue("said").jsonPrimitive.content == "true")
                     val raw = SheetHalf.raw(song, lyrics, made, kw["video"].orNull()?.let { PyJson.loads(str(it)).jsonObject },
-                                            kw["maker"].orNull()?.jsonObject?.let(::maker))
+                                            kw["maker"].orNull()?.jsonObject?.let(::maker),
+                                            asked = kw["asked"]?.jsonPrimitive?.content == "true")
                     JsonObject(made(made, record.out!!.jsonObject) + ("raw" to text(PyJson.dumps(raw),
                                                                                      record.out!!.jsonObject.getValue("raw"))))
                 }

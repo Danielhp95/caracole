@@ -481,6 +481,56 @@ def test_any_other_failure_is_an_error_that_names_yt_dlps_reason(fake, tmp_path)
     assert [ev.decision for ev in events] == ["error"]
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize("query", ["Lil Ugly Mane Captcha", "Gravity Kills Try Again Later", "Some Band Copyright",
+                                   "Not a Bot - HTTP Error 429"])
+def test_a_failed_search_whose_query_holds_a_blocks_words_is_an_error_never_a_block(fake, tmp_path, query):
+    # yt-dlp writes the query back in its ERROR line: a song's words, never yt-dlp's, read neither as a block nor as
+    # a video gone, on both sides (the phone's classify given the run's target).
+    from caracole.youtube import SEARCH_PREFIX, classify
+
+    stderr = (f"[youtube:search] Extracting URL: {SEARCH_PREFIX.format(n=8)}{query}\n"  # -v's lines: the phone's bench
+              f"[download] Downloading playlist: {query}\n"
+              f'ERROR: [youtube:search] query "{query}" page 1: Unable to download API page: [Errno -3] Temporary '
+              "failure in name resolution (caused by TransportError)")
+    fake.search(query, stderr=stderr, exit=1)
+    events = []
+    with pytest.raises(ProviderError) as e:
+        runner(fake, tmp_path, events=events).search(query)
+    assert not isinstance(e.value, (ProviderBlocked, VideoUnavailable)) and e.value.status is None
+    assert [ev.decision for ev in events] == ["error"]
+    assert classify(stderr, SEARCH_PREFIX.format(n=8) + query) == "error"
+    assert classify(f"{stderr}\nERROR: HTTP Error 429: Too Many Requests", SEARCH_PREFIX.format(n=8) + query) == \
+        "blocked"  # yt-dlp's own words still are one
+
+
+BOT_CHECK = ("Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. "
+             "See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass "
+             "cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips "
+             "on effectively exporting YouTube cookies")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("query", ["bot", "a", "not a", "429", "Sign in", "HTTP Error", "Too Many Requests"])
+@pytest.mark.parametrize("said", ["bot-check", "429"])
+def test_a_query_of_a_blocks_words_never_hides_yt_dlps_own_block(fake, tmp_path, query, said):
+    # Only the query's echoes go (quoted, or a whole line of yt-dlp's prefix and it): never a word of yt-dlp's own,
+    # so a bot check or a 429 is a block whatever the query was, on both sides.
+    from caracole.youtube import SEARCH_PREFIX, classify
+
+    error = BOT_CHECK if said == "bot-check" else "Unable to download API page: HTTP Error 429: Too Many Requests"
+    stderr = (f"[youtube:search] Extracting URL: {SEARCH_PREFIX.format(n=8)}{query}\n"
+              f"[download] Downloading playlist: {query}\n"
+              f'ERROR: [youtube:search] query "{query}" page 1: {error}')
+    fake.search(query, stderr=stderr, exit=1)
+    events = []
+    with pytest.raises(ProviderBlocked) as e:
+        runner(fake, tmp_path, events=events).search(query)
+    assert e.value.status == (429 if said == "429" else None)
+    assert [ev.decision for ev in events] == ["blocked"]
+    assert classify(stderr, SEARCH_PREFIX.format(n=8) + query) == "blocked"
+
+
 def gone(pid: int) -> bool:
     """Whether the process ``pid`` is over; one that runs on is killed, with its group."""
     try:
@@ -542,6 +592,67 @@ def test_a_ctrl_c_as_yt_dlp_starts_stops_it_too(fake, tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         runner(fake, tmp_path).search("slow")
     assert gone(started[0]), "yt-dlp went on running after caracole was interrupted"
+
+
+@pytest.mark.slow
+def test_a_stop_as_yt_dlp_starts_stops_it_too(fake, tmp_path, monkeypatch):
+    # A stop (SIGTERM, how caracole serve's queue stops a command: cli.stop_as_ctrl_c hears it as Ctrl-C) heard as
+    # Popen returns is held as a Ctrl-C is, until caracole holds the process it then stops.
+    from caracole import cli
+
+    fake.search("slow", sleep=30)
+    started = []
+    real = subprocess.Popen
+
+    def popen(*args, **kwargs):
+        proc = real(*args, **kwargs)
+        started.append(proc.pid)
+        signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)  # its handler runs here, at once
+        return proc
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    was = cli.stop_as_ctrl_c()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            runner(fake, tmp_path).search("slow")
+    finally:
+        signal.signal(signal.SIGTERM, was if was is not None else signal.SIG_DFL)
+    assert gone(started[0]), "yt-dlp went on running after caracole was stopped"
+
+
+@pytest.mark.parametrize("between", ["holding", "giving back"])
+def test_a_stop_between_two_handler_swaps_leaves_neither_swapped(monkeypatch, between):
+    # SIGINT's handler is swapped, then SIGTERM's (each way): a stop heard between the two as they are held, or a
+    # Ctrl-C as they are given back, is heard once both are swapped or both are back, never leaving one handler as
+    # the one that notes it.
+    from caracole import cli
+    from caracole.youtube import _CtrlCHeld
+
+    real = signal.signal
+    sent = []
+
+    def swap(sig, handler):
+        old = real(sig, handler)
+        if sig == signal.SIGINT and not sent and (between == "holding") == (handler != signal.default_int_handler):
+            sent.append(stop := signal.SIGTERM if between == "holding" else signal.SIGINT)
+            signal.pthread_kill(threading.main_thread().ident, stop)  # unblocked, its handler runs here, at once
+        return old
+
+    was_int = signal.getsignal(signal.SIGINT)
+    was = cli.stop_as_ctrl_c()
+    try:
+        monkeypatch.setattr(signal, "signal", swap)
+        with pytest.raises(KeyboardInterrupt):
+            held = _CtrlCHeld()
+            held.give_back()
+        monkeypatch.undo()
+        assert len(sent) == 1
+        assert signal.getsignal(signal.SIGINT) is was_int  # never left as the one that notes a Ctrl-C
+        # caracole's stop: it heard the SIGTERM, once (and set the default back, as it does), or it is back as it was
+        assert signal.getsignal(signal.SIGTERM) == (signal.SIG_DFL if between == "holding" else cli._stopped)
+    finally:
+        real(signal.SIGINT, was_int)
+        real(signal.SIGTERM, was if was is not None else signal.SIG_DFL)
 
 
 def test_a_missing_yt_dlp_is_an_error_naming_it(tmp_path):
