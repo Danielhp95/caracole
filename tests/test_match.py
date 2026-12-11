@@ -331,6 +331,9 @@ def test_a_pin_the_index_lacks_keeps_the_match_when_its_page_names_the_songs_own
     unread = Overrides(pin={song.key: (2001299,)})  # a page caracole never read: the song keeps its match till it is
     assert summary(match_song(song, IndexView(conn), unread, POLICY)) == (
         "pinned", "pin", None, "song-dongye", "banma-banma")
+    version(conn, song, 2001298)  # a row the fetch left with no record of the page (a 404's): no names, untold
+    nameless = Overrides(pin={song.key: (2001298,)})
+    assert summary(match_song(song, IndexView(conn), nameless, POLICY))[3:] == ("song-dongye", "banma-banma")
     unread_rejected = Overrides(pin={song.key: (2001299,)},
                                 reject={song.key: frozenset({("song-dongye", "banma-banma")})})
     assert summary(match_song(song, IndexView(conn), unread_rejected, POLICY)) == ("pinned", "pin", None, None, None)
