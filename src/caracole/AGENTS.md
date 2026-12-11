@@ -20,7 +20,8 @@ sitemaps list by bare ids alone, and the fetch their page.
     most tabs first, each read by ug/fetch.py's `read_artist_page` with a client that sends nothing (`_Planned`),
     whose misses the workers fetch, then the read again: no rule of the fetch's written twice.
   - A listing never removes an artist; an artist's own page's 404 does (`_gone`). A page cut short, unparseable or a
-    404 is an error, the round going on from it the next time.
+    404 for the first page is an error, the round going on from it the next time; a 404 for a later page ends the
+    round there (`_end_round`: the listing lost pages since the round began).
   - `artist_page_for`: the page the directory names for an artist's keys (ug/fetch.py's `_known_artist_page` and
     `artist_is_known`, after `[artist_url]`, the learned kv and the page the artist's listed tabs name,
     `artist_tabs.artist_page`): the first key that names any, a whole name before a part, the part that is more of

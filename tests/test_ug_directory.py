@@ -95,6 +95,39 @@ def test_a_page_cut_short_is_an_error_and_its_letter_goes_on_from_it_next_time(c
     assert conn.execute("SELECT COUNT(*) FROM ug_directory WHERE letter = 's'").fetchone()[0] == 120
 
 
+def test_a_listing_that_lost_its_last_pages_mid_round_ends_the_round_where_it_ends_now(conn, tmp_path):
+    # 's' has 12 pages; the budget ends the pass with page 12 still to read; UG's listing then loses ten artists, and
+    # page 12 with them. UG's 404 for it is where the listing ends now: the round ends, nothing removed, and the
+    # letter is read again 30 days after, never asked for that page at every pass.
+    site = FakeDirectory({"s": fillers("s", 50 * 11 + 10, start=50_000)})
+    _pass(conn, tmp_path, site, budget=len(LETTERS) + 10, workers=1, bare=False)
+    s = directory.letters(conn)["s"]
+    assert s.reading and (s.next, s.pages) == (12, 12)
+    held = conn.execute("SELECT COUNT(*) FROM ug_directory WHERE letter = 's'").fetchone()[0]
+    site.listings["s"] = fillers("s", 50 * 11, start=50_000)
+    site.build()
+
+    stats, _ = _pass(conn, tmp_path, site, now=NOW + timedelta(days=1), workers=1, bare=False)
+
+    s = directory.letters(conn)["s"]
+    assert not s.reading and s.done == "2026-11-18T20:00:00Z" and "s" in stats.letters_done
+    assert (s.pages, stats.errors) == (11, 0) and index_state(conn).complete
+    assert conn.execute("SELECT COUNT(*) FROM ug_directory WHERE letter = 's'").fetchone()[0] == held
+    before = len(site.requests)
+    _, made = _pass(conn, tmp_path, site, now=NOW + timedelta(days=2), workers=1, bare=False)
+    assert made == 0 and len(site.requests) == before
+
+
+def test_a_404_for_a_listings_first_page_stays_an_error(conn, tmp_path):
+    site = FakeDirectory({"s": fillers("s", 10)})
+    site.listings.pop("s")
+    site.build()
+    stats, _ = _pass(conn, tmp_path, site, workers=1, bare=False)
+    s = directory.letters(conn)["s"]
+    assert listing_url("s") in site.requests
+    assert stats.errors == 1 and (s.next, s.done) == (1, None) and "s" not in stats.letters_done
+
+
 def test_a_listing_never_removes_an_artist(conn, tmp_path):
     site = FakeDirectory({"s": [SONG_DONGYE_ROW, *fillers("s", 3)]})
     _pass(conn, tmp_path, site, bare=False)

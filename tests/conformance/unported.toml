@@ -25,6 +25,7 @@ functions = [
     "PassProgress.words", "_say", "_due_rounds", "_queue", "_batch_size", "_between", "_get_many", "_raise_stop",
     "directory_pass", "_listings", "_max_age", "_listing_batch", "_ask", "_read", "_unreadable", "_letter_error",
     "_Miss.__init__", "_Planned.__init__", "_Planned.get", "due_bare", "_bare_pages", "_bare_batch", "_read_whole",
+    "_end_round",
 ]
 
 [[computer_only]]
