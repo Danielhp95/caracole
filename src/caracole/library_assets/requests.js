@@ -537,6 +537,11 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && tabs.current() === "requests") ask();
   });
+  // Restored alive from the browser's back/forward cache, its timers frozen while it was away: asked at once, but once
+  // (its visibilitychange, in the same task, may have asked already).
+  addEventListener("pageshow", (e) => {
+    if (e.persisted && tabs.current() === "requests" && !asking) ask();
+  });
   if (tabs.current() === "requests") {
     let words = null;
     try {

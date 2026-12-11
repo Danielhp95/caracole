@@ -687,6 +687,21 @@ It is rows.js's, shared by both pages:
     to (2 % of the 2,000-song list's height, off the screen). Measured with `big_library measure`, 2,000 songs, 390 x
     844, 4x CPU, before and after interleaved, 7 runs each (2026-12-11): `fcp_ms` 1,736 → 884, `drawn_ms` 1,414 →
     767 (medians; spread 1,648–1,916 → 788–1,032 and 1,341–1,564 → 682–898).
+- **A page shown again catches up** (the page-transitions spec's D4; library.js `shownAgain`, `poll(again)`,
+  `reloadOnce`; requests.js; test_library_restore.py): restored alive from the browser's back/forward cache (`pageshow`
+  `persisted`, its timers and its poll frozen while it was away), it asks its requests at once, with the token of now
+  (`/jobs.json?page=1`: web/AGENTS.md says what `server.page` means and does not), and the Requests tab asks too if it
+  is shown; drawn again from the HTTP cache by a Back or Forward (navigation type `back_forward`, not restored), it
+  asks the token once. It loads again (`location.reload()`, two frames on, so that the place the browser, or the app
+  a frame after a restore, puts back is the one the reload keeps) where the server answers 403 (another form token: it
+  restarted while the page was away; never "Reload the page" said then) or where the token moved, but for a page
+  restored alive that follows requests of its own (`watched`, which moved the token, and which this ask catches up
+  with): such a page misses a change from elsewhere made while it was away, as a page left open always has. One
+  reload a showing: a flag of the page's, and the page loaded again (`reload`) asks nothing, so a server whose token
+  moved at every answer reloads it once. A load, a reload, the file (no `server`) and a page with no `server.page` and
+  no request to follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll
+  goes in a task of its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here
+  touches the scroll.
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room

@@ -6737,14 +6737,38 @@
       apply(Object.assign({}, views.get(id), { line: { tone: "failed", text }, count: null }));
     }
   };
-  const poll = () => {
+  // The page shown again (the page-transitions spec's D4; ``shownAgain``, below): its token, ``server.page``, a mark of
+  // what the page's data was read from and of the queue's changes as it was served (web/library_kept.py page_token;
+  // none in the file, nor from a server older than it), and its one reload, a flag of the page's: a page loaded again
+  // asks nothing (a ``reload``), so a server whose token moved at every answer reloads it once, never in a loop. The
+  // reload two frames on: the browser puts the reader's place back on the first frame after a page drawn again is
+  // shown (Chromium: after its pageshow), the app on a restored one a frame on, and a reload keeps the place the page is
+  // at as it starts.
+  const TOKEN = server && typeof server.page === "string" ? server.page : "";
+  let reloading = false;
+  const reloadOnce = () => {
+    if (reloading) return;
+    reloading = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => location.reload()));
+  };
+  // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
+  // library's fingerprint afresh: once a showing, never in the poll's turns), ``again.restored`` for a page the
+  // browser kept alive. It loads the page again where the server no longer knows its form token (403: the server
+  // restarted while it was away) or where the token moved, but for a page restored alive that follows requests of its
+  // own: they moved it, and this poll catches up with them.
+  const poll = (again) => {
     timer = 0;
     const ask = pending();
-    fetch("jobs.json?jobs=" + ask.join(","), {
+    const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(again && TOKEN ? ["page=1"] : []);
+    fetch("jobs.json?" + query.join("&"), {
       cache: "no-store",
       headers: { Accept: "application/json", "X-Caracole-Form-Token": String(server.csrf || "") },
     }).then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
       .then((answer) => {
+        if (answer.status === 403 && again) {
+          reloadOnce();
+          return;
+        }
         if (answer.status === 403) {
           stop(failure(answer).line.text);
           return;
@@ -6753,6 +6777,11 @@
           const e = new Error(String(answer.status));
           e.said = answer.body && typeof answer.body.error === "string" ? answer.body.error : "";
           throw e;
+        }
+        const now = answer.body.page;
+        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && watched.size)) {
+          reloadOnce();
+          return;
         }
         misses = 0;
         requestsCount(Number(answer.body.active) || 0);
@@ -6915,12 +6944,36 @@
       }
       apply(view);
     }
+    // Seen again: asked in a task of its own, so that a page restored alive, whose pageshow comes in the same task,
+    // asks once, as shown again (below).
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && timer) {
         clearTimeout(timer);
-        timer = 0;
-        poll();
+        timer = setTimeout(poll, 0);
       }
+    });
+    // Shown again (the page-transitions spec's D4): restored alive from the browser's back/forward cache (``pageshow``
+    // ``persisted``; its timers were frozen meanwhile), its requests and its token asked at once; drawn again from the
+    // browser's HTTP cache by a Back or Forward (a ``back_forward`` load, perhaps as old as when it was left), its token
+    // asked once. A page with no token (the file, an older server) and no request to follow asks nothing, nor does a
+    // load or a reload. The scroll is the browser's (and the app's) to put back: nothing here touches it.
+    const navigation = () => {
+      try {
+        const nav = performance.getEntriesByType("navigation")[0];
+        return nav ? String(nav.type) : "";
+      } catch (err) {
+        return "";  // a browser that can't say: nothing asked
+      }
+    };
+    const shownAgain = (restored) => {
+      if (reloading || (!TOKEN && !pending().length)) return;
+      clearTimeout(timer);
+      timer = 0;
+      poll({ restored });
+    };
+    addEventListener("pageshow", (e) => {
+      if (e.persisted) shownAgain(true);
+      else if (TOKEN && navigation() === "back_forward") shownAgain(false);
     });
     if (tray) {  // folded, on every width: the lines say how each goes, and it would cover them
       trayToggle.addEventListener("click", () => {

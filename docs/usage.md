@@ -2294,7 +2294,9 @@ The ‹ back to the library sits beside the title. ‹ takes you back to the lib
 when you came from it (scrolled to your place, on its tab, with your search), past any panel or card
 you have open, as the browser's Back does; otherwise it opens the library. A songbook's ‹ does the
 same from any of its songs; where the browser can't say how far back the library is (Chromium, once
-you have turned to another song), it opens the library.
+you have turned to another song), it opens the library. On `caracole serve`'s page, the library you
+come back to catches up: the requests it shows say where they are now, and where the library changed
+while you were away (a request, the nightly run, a sync, another tab), it loads again once, at your place.
 Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
 Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
