@@ -899,3 +899,21 @@ def test_a_rule_above_every_plain_block_is_no_string_of_any(page):
     seven = "".join(line + "\n" for line in ["-" * 18] + plain)
     out, s = read(page, seven + "\n" + seven + "\n" + seven, text=True)
     assert (out["blocks"], out["skipped"]) == (3, 0) and s["tuning"] == STANDARD + [35], out["tex"]
+
+
+@pytest.mark.parametrize("timed", [False, True], ids=["spaced", "timed"])
+def test_a_block_as_wide_as_the_page_takes_with_no_inner_bar_line_converts_at_once(page, timed):
+    # The largest text tab the route serves (MAX_TEXT), one block of one bar line, a note every two columns: its
+    # notes fitted near their own places, never every note against every point (a 2 GB heap ran out at 144 KB).
+    from caracole.web.guitar_routes import MAX_TEXT
+
+    n = (MAX_TEXT // (7 if timed else 6) - 4) // 2
+    rows = [f"e|{'5-' * n}|"] + [f"{name}|{'-' * 2 * n}|" for name in "BGDAE"]
+    text = ("  " + "E " * n + "\n" if timed else "") + "".join(row + "\n" for row in rows)
+    assert len(text.encode()) <= MAX_TEXT
+    convert(page, "")
+    got = json.loads(page.js(
+        f"(() => {{ const t = performance.now(); const out = window.caracoleTextab.convert({json.dumps(text)}, ''); "
+        "return JSON.stringify({ took: performance.now() - t, beats: out.beats, timed: out.timed }); })()",
+        said="timed convert"))
+    assert (got["beats"], got["timed"]) == (n, int(timed)) and got["took"] < 5000, got  # minutes, or no memory, before

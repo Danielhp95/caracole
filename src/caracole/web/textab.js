@@ -92,7 +92,9 @@
 // a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places sit 0.3 of a
 // sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths, a block with
 // no inner bar line cut every eight, each bar's time signature its notes' length. Any bar past alphaTab's numerator of
-// 32 is cut where it would be. Lengths are counted in 192nds.
+// 32 is cut where it would be. Lengths are counted in 192nds. A room of more notes and points than a few
+// hundred bars hold fits each note within a half note of its own place alone, so the widest tab the page takes (512
+// KiB on one line) reads in time that grows with its notes.
 //
 // Tempo. The first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120", "120 bpm"
 // alone), 30 to 300; else the tempo given (options.tempo, a whole number 30 to 300: the song's, from its sheet);
@@ -362,6 +364,18 @@
     return lo;
   };
 
+  // The first index of a sorted array whose value is more than ``value`` (``after``), or at least ``value``.
+  const firstPast = (sorted, value, after = true) => {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (after ? sorted[mid] <= value : sorted[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+
   // An item's bar: its column's, a grace note's its main note's.
   const barOf = (barLines, item) => barsBefore(barLines, (item.main || item).col);
 
@@ -403,19 +417,36 @@
       beats[b].dotted = letters[l].dotted;
       beats[b].tu = letters[l].tu;
     };
+    // Each letter's and beat's bar found once, and each letter's beats among those two columns after it alone (a
+    // timed line may be as wide as the page takes).
     const barAt = (col) => barsBefore(barLines, col);
-    for (let n = 0; n <= barLines.length; n += 1) {
-      const ls = letters.map((_, l) => l).filter((l) => barAt(letters[l].col) === n);
-      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barAt(beats[b].col) === n);
+    const lettersIn = new Map();
+    const beatsIn = new Map();
+    letters.forEach((letter, l) => {
+      const n = barAt(letter.col);
+      if (!lettersIn.has(n)) lettersIn.set(n, []);
+      lettersIn.get(n).push(l);
+    });
+    beats.forEach((beat, b) => {
+      if (beat.grace) return;
+      const n = barAt(beat.col);
+      if (!beatsIn.has(n)) beatsIn.set(n, []);
+      beatsIn.get(n).push(b);
+    });
+    for (const [n, ls] of lettersIn) {
+      const bs = beatsIn.get(n) || [];
       if (ls.length && ls.length === bs.length && ls.every((l, i) => Math.abs(beats[bs[i]].col - letters[l].col) <= 2)) {
         ls.forEach((l, i) => give(l, bs[i]));
       }
     }
+    const byCol = beats.map((_, b) => b).filter((b) => !beats[b].grace).sort((x, y) => beats[x].col - beats[y].col || x - y);
+    const cols = byCol.map((b) => beats[b].col);
     const pairs = [];
-    letters.forEach((letter, l) => beats.forEach((beat, b) => {
-      const distance = beat.col - letter.col;
-      if (!beat.grace && distance >= 0 && distance <= 2) pairs.push({ l, b, distance });
-    }));
+    letters.forEach((letter, l) => {
+      const near = [];
+      for (let q = firstPast(cols, letter.col, false); q < cols.length && cols[q] <= letter.col + 2; q += 1) near.push(byCol[q]);
+      near.sort((x, y) => x - y).forEach((b) => pairs.push({ l, b, distance: beats[b].col - letter.col }));
+    });
     pairs.sort((x, y) => x.distance - y.distance || letters[x.l].col - letters[y.l].col);
     for (const { l, b } of pairs) {
       if (!taken.has(l) && !given.has(b)) give(l, b);
@@ -554,13 +585,65 @@
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   };
 
+  // A fit's work: past MOST_CELLS (onsets times points: a few hundred bars of notes with no bar line between them),
+  // each onset is looked for within BAND 32nds of its own place alone, so a block as wide as the page takes (512 KiB)
+  // fits in time and memory that grow with its notes, never with their square.
+  const MOST_CELLS = 1 << 20;
+  const BAND = 16;
+  const cost32 = (u, k) => Math.abs(u - k / 2) + (k % 2 ? THIRTY_SECOND : 0);
+  const quantizeBanded = (us, points, late) => {
+    const n = us.length;
+    const rows = [];  // each onset's points tried: its first, its costs and the point before each (-1 none)
+    for (let i = 0; i < n; i += 1) {
+      let lo = Math.max(i, Math.floor(2 * us[i]) - BAND);
+      let hi = Math.min(points - n + i, Math.ceil(2 * us[i]) + BAND);
+      if (i === 0 && !late) [lo, hi] = [0, 0];
+      lo = Math.min(lo, hi);
+      const row = { lo, cost: new Float64Array(hi - lo + 1).fill(Infinity), back: new Int32Array(hi - lo + 1).fill(-1) };
+      if (i === 0) {
+        for (let k = lo; k <= hi; k += 1) row.cost[k - lo] = cost32(us[0], k);
+      } else {
+        const prev = rows[i - 1];
+        const prevHi = prev.lo + prev.cost.length - 1;
+        let best = Infinity;
+        let at = -1;
+        let p = prev.lo;
+        for (let k = lo; k <= hi; k += 1) {
+          for (; p <= Math.min(k - 1, prevHi); p += 1) {
+            if (prev.cost[p - prev.lo] < best) {
+              best = prev.cost[p - prev.lo];
+              at = p;
+            }
+          }
+          if (best < Infinity) {
+            row.cost[k - lo] = best + cost32(us[i], k);
+            row.back[k - lo] = at;
+          }
+        }
+      }
+      rows.push(row);
+    }
+    const last = rows[n - 1];
+    let end = -1;
+    for (let k = 0; k < last.cost.length; k += 1) if (end < 0 || last.cost[k] < last.cost[end]) end = k;
+    if (end < 0 || last.cost[end] === Infinity) return null;
+    const ks = new Array(n);
+    for (let i = n - 1, k = last.lo + end; i >= 0; i -= 1) {
+      ks[i] = k;
+      k = rows[i].back[k - rows[i].lo];
+    }
+    const at = ks.map((k) => k / 2);
+    return { at, miss: us.reduce((sum, u, i) => sum + Math.abs(u - at[i]), 0) / n };
+  };
+
   // Onsets (``u``, in sixteenths from the span's start) put on a grid of 32nds, in order, each on its own point, the
   // first on 0 unless ``late``: the points (in sixteenths) and the mean distance; null when they can't all fit.
   const quantize = (us, length, late) => {
     const points = length * 2;
     const n = us.length;
     if (!n || n > points) return null;
-    const cost = (u, k) => Math.abs(u - k / 2) + (k % 2 ? THIRTY_SECOND : 0);
+    if (n * points > MOST_CELLS) return quantizeBanded(us, points, late);
+    const cost = cost32;
     let row = new Array(points).fill(Infinity);
     const from = [];
     for (let k = 0; k < points; k += 1) row[k] = late || k === 0 ? cost(us[0], k) : Infinity;
@@ -606,7 +689,11 @@
     const beats = [];
     const straightCost = (inside) =>
       inside.reduce((sum, i) => sum + Math.abs(us[i] - at[i]) + (at[i] % 1 ? THIRTY_SECOND : 0), 0);
-    const onsetsIn = (from, length) => at.map((a, i) => i).filter((i) => at[i] >= from && at[i] < from + length);
+    const onsetsIn = (from, length) => {
+      const out = [];
+      for (let i = firstPast(at, from, false); i < at.length && at[i] < from + length; i += 1) out.push(i);
+      return out;
+    };
     let start = 0;
     for (const length of bars) {
       const halves = [];
@@ -642,12 +729,14 @@
 
   // The pieces a note from ``a`` to ``b`` (192nds) is written in: each a length a beat can have, none across a bar
   // line (``edges``) or into or out of a triplet's place (``tripletBeats``, their starts and lengths), tied.
-  const pieces = (a, b, edges, tripletBeats) => {
+  // (``edges`` in order, ``tripletBeats`` by their starts: none overlaps another.)
+  const pieces = (a, b, edges, tripletBeats, starts = tripletBeats.map((t) => t.at)) => {
     const out = [];
     while (a < b) {
-      const inTriplet = tripletBeats.find((t) => a >= t.at && a < t.at + t.span);
-      let limit = b;
-      for (const edge of edges) if (edge > a && edge < limit) limit = edge;
+      const before = firstPast(starts, a) - 1;
+      const inTriplet = before >= 0 && a < tripletBeats[before].at + tripletBeats[before].span ? tripletBeats[before] : undefined;
+      const edge = edges[firstPast(edges, a)];
+      let limit = edge !== undefined && edge < b ? edge : b;
       if (inTriplet !== undefined) {
         limit = Math.min(limit, inTriplet.at + inTriplet.span);
         const unit = inTriplet.span / 3;
@@ -656,7 +745,8 @@
         a += length;
         continue;
       }
-      for (const t of tripletBeats) if (t.at > a && t.at < limit) limit = t.at;
+      const next = starts[firstPast(starts, a)];
+      if (next !== undefined && next < limit) limit = next;
       const length = STRAIGHT.find((l) => l <= limit - a) || 6;
       out.push({ length, dur: NOTE_OF[length][0], dotted: NOTE_OF[length][1], tu: false });
       a += length;
@@ -706,14 +796,16 @@
   const spaced = (beats, graces, us, bars, late, fit = fitSpan(us, bars, late)) => {
     const total = bars.reduce((sum, l) => sum + l, 0);
     if (!fit || fit.miss > MISFIT) return null;
-    const { at, tripletBeats } = fit;
+    const { at } = fit;
+    const tripletBeats = fit.tripletBeats.slice().sort((x, y) => x.at - y.at);
+    const starts = tripletBeats.map((t) => t.at);
     const edges = [];
     for (let sum = 0, i = 0; i < bars.length; i += 1) edges.push((sum += bars[i]) * SIXTEENTH);
     const out = bars.map(() => []);
-    const put = (pos, item) => out[edges.findIndex((edge) => pos < edge)].push(item);
+    const put = (pos, item) => out[firstPast(edges, pos)].push(item);
     let pos = 0;
     if (at[0] > 0) {
-      for (const piece of pieces(0, at[0], edges, tripletBeats)) {
+      for (const piece of pieces(0, at[0], edges, tripletBeats, starts)) {
         put(pos, { rest: true, ...piece });
         pos += piece.length;
       }
@@ -721,7 +813,7 @@
     beats.forEach((beat, i) => {
       const end = i + 1 < beats.length ? at[i + 1] : total * SIXTEENTH;
       for (const grace of graces[i]) put(pos, grace);
-      const parts = pieces(at[i], end, edges, tripletBeats);
+      const parts = pieces(at[i], end, edges, tripletBeats, starts);
       const tied = parts.slice(1).map((piece, j) => tiedOn(beat, piece, j === parts.length - 2));
       if (tied.length && !tied[tied.length - 1].rest) {
         for (const note of beat.notes) note.marks = note.marks.filter((mark) => note.dead || !LEADING.includes(mark));
