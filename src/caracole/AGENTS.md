@@ -1009,10 +1009,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   `OTHER_KEYS`, `OWN_EXPORT`, `OLDER`, `UNREADABLE`): `read_file` refuses a manifest of songs keyed by other rules
   (`peer_sync.other_keys`; one naming none read as before); `check_importable` refuses a library's own export;
   `newer_than` (in `compare_file`) leaves out each unit agreed on or answered with the file's caracole at or after its
-  `made`, but for an agreement the file's own bases hold for this side, digest and stamp (its caracole held it as it
-  made the file, so a clock behind never makes a change since older:
-  `test_peer_file.py::test_a_file_whose_caracole_holds_this_sides_agreement_speaks_of_a_change_after_it_whatever_its_clock`),
-  and refuses a file with nothing left to take (no difference this side would take, no index read more
+  `made`, and refuses a file with nothing left to take (no difference this side would take, no index read more
   recently) and no newer than this side's last sync with its caracole (its base's latest time, the kept answers'
   included), so an import of some parts, or one that left a unit, leaves the rest of the same file to take.
 - **An import is a sync with the file**:

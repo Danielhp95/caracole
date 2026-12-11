@@ -672,22 +672,6 @@ def test_a_unit_agreed_after_the_file_was_made_is_never_taken_from_it(desk, stud
         compared_with(desk, theirs)
 
 
-def test_a_file_whose_caracole_holds_this_sides_agreement_speaks_of_a_change_after_it_whatever_its_clock(
-        desk, studio, tmp_path, in_utc):
-    """Studio's clock is behind: its file is made (MADE) before the agreement's stamp, yet Studio held that agreement
-    when it made the file (its bases say it, digest and stamp), so what it holds otherwise is a change since."""
-    agreed = {CREEP: desk.units()[CREEP]}
-    sync.record_agreement(desk.conn, OTHER_ID, agreed, agreed, "2026-11-04T08:00:00Z")
-    sync.record_agreement(studio.conn, OWN_ID, agreed, agreed, "2026-11-04T08:00:00Z")
-    theirs = peer_file.read_file(by_studio(studio, tmp_path / "studio.caracole"))
-    assert {d.id: d.proposal for d in compared_with(desk, theirs)}[CREEP] == sync.THEIRS
-    # A file whose caracole held an older agreement of the unit is older than this side's: never taken from it.
-    sync.record_agreement(studio.conn, OWN_ID, agreed, agreed, "2026-11-01T08:00:00Z")
-    older = peer_file.read_file(by_studio(studio, tmp_path / "older.caracole"))
-    with pytest.raises(peer_file.FileError, match="Nothing in this file is newer"):
-        compared_with(desk, older)
-
-
 def test_a_zip_that_asks_for_a_newer_unzip_is_refused_as_unreadable(tmp_path):
     import struct
 

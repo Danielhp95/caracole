@@ -55,8 +55,7 @@ library's own export (``OWN_EXPORT``); ``compare_file`` compares this library wi
 merged with the one the file keeps for this side (``bases.json``) and the answers both remembered
 (``peer_sync.merged_kept``), within the parts the file holds (``peer_sync.in_scope``, so a part it lacks is never read
 as removed), leaving out each unit this side agreed on or answered with the file's caracole at or after the file's
-``made`` (the file is older than that agreement: ``newer_than``), but one whose agreement the file's own bases hold
-for this side, digest and stamp (its caracole held it as it made the file, whatever its clock), and refuses a file with nothing left to take
+``made`` (the file is older than that agreement: ``newer_than``), and refuses a file with nothing left to take
 (``OLDER``: no difference this side would take, no index read more recently, and its ``made`` no later than the
 latest time of this side's base for its id, its kept answers included), so that an import of some of its parts, or
 one that left a unit, leaves the rest of the same file to take; ``FileSource`` is the take's
@@ -677,14 +676,10 @@ def check_importable(file: SyncFile, conn: sqlite3.Connection, *, own: str | Non
         raise FileError(OWN_EXPORT)
 
 
-def _agreed_times(conn: sqlite3.Connection, peer: str, known: sync.Base | None = None) -> dict[str, list]:
-    """Each unit's times in this side's records of ``peer``: its base's agreement and its kept answer, as read. An
-    agreement ``known`` holds the same, digest and stamp (the base the file's caracole kept for this side when it
-    made the file), is none: the file is no older than it, whatever its caracole's clock said."""
+def _agreed_times(conn: sqlite3.Connection, peer: str) -> dict[str, list]:
+    """Each unit's times in this side's records of ``peer``: its base's agreement and its kept answer, as read."""
     times: dict[str, list] = {}
-    for unit_id, (digest, when) in (sync.base_of(conn, peer) or {}).items():
-        if known is not None and known.get(unit_id) == (digest, when):
-            continue
+    for unit_id, (_, when) in (sync.base_of(conn, peer) or {}).items():
         times.setdefault(unit_id, []).append(stamps.parse(when))
     for unit_id, (_, _, when) in sync.kept_of(conn, peer).items():
         times.setdefault(unit_id, []).append(stamps.parse(when))
@@ -694,15 +689,14 @@ def _agreed_times(conn: sqlite3.Connection, peer: str, known: sync.Base | None =
 def newer_than(file: SyncFile, conn: sqlite3.Connection, found: Sequence[sync.Difference],
                now: datetime | None = None) -> list[sync.Difference]:
     """The differences of ``found`` the file may speak of: those of a unit this side agreed on, or answered, with the
-    file's caracole before the file was made (``made``), or never, or whose agreement the file's caracole held when
-    it made the file (its bases: the same digest and stamp, so a clock behind never makes a change since older); then FileError ``OLDER`` when none of them is one
+    file's caracole before the file was made (``made``), or never; then FileError ``OLDER`` when none of them is one
     this side would take (``THEIRS``, ``CONFLICT``), the file reads no index more recently than this library, and
     its ``made`` is no later than the latest of those records: an import of the same file again, all of it taken. Its
     day is said as the pages say one, in this machine's zone (stamps.said_day; ``now``, the clock's)."""
     made = stamps.parse(file.made)
     if file.id is None or made is None:
         return list(found)
-    times = _agreed_times(conn, file.id, file.base_for(sync.own_id(conn))[0])
+    times = _agreed_times(conn, file.id)
     kept = [d for d in found if not any(made <= t for t in times.get(d.id, ()))]
     latest = max((t for ts in times.values() for t in ts), default=None)
     if latest is None or made > latest or any(d.proposal in (sync.THEIRS, sync.CONFLICT) for d in kept):
