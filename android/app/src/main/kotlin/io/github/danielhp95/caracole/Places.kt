@@ -2,29 +2,33 @@ package io.github.danielhp95.caracole
 
 /**
  * Where the reader was on each page the library screen left for another document, by its index in the WebView's
- * history: its address and the WebView's scroll then. MainActivity puts a page a history step brings back at that place
- * (WebView 133 puts a page its back/forward cache restored at its top as it commits it, and puts no place back on an
- * entry the cache held and let go). A step that opens a new entry drops every place past the page left, as the WebView
- * drops that forward history. A place waits for the page left at its index: another address committed there drops it,
- * and it is used up only once it is put back, or the reader or the WebView moved the page first ([used]); a reload of
- * the page before then finds it still waiting. On the UI thread alone.
+ * history: its address, the WebView's scroll then and the view's width it was in. MainActivity puts a page a history
+ * step brings back at that place (WebView 133 puts a page its back/forward cache restored at its top as it commits it,
+ * and puts no place back on an entry the cache held and let go). A step that opens a new entry drops every place past
+ * the page left, as the WebView drops that forward history. A place waits for the page left at its index: another
+ * address committed there drops it, as does a view of another width (the screen turned or resized: the page reflowed,
+ * and the place, in pixels of the old width, means nothing; the WebView's own restoration stands). It is used up once it is put back, or the reader or the WebView moved the page first
+ * ([used]); a reload of the page before then finds it still waiting. On the UI thread alone.
  */
 class Places {
-    private val left = LinkedHashMap<Int, Pair<String, Int>>()
+    private class Place(val url: String, val y: Int, val width: Int)
 
-    /** The page at [index] ([url]) left at [y]; [opensNew]: for a new entry after it (a link, a page the app opens). */
-    fun leaving(index: Int, url: String, y: Int, opensNew: Boolean) {
+    private val left = LinkedHashMap<Int, Place>()
+
+    /** The page at [index] ([url]) left at [y] in a view [width] wide; [opensNew]: for a new entry after it (a link, a
+     * page the app opens). */
+    fun leaving(index: Int, url: String, y: Int, width: Int, opensNew: Boolean) {
         if (opensNew) left.keys.removeAll { it > index }
         left.remove(index)
-        left[index] = url to y
+        left[index] = Place(url, y, width)
         while (left.size > MOST) left.remove(left.keys.first())
     }
 
-    /** The place waiting for the page at [index] ([url]): the one it was left at, below its top, kept until [used];
-     * a place of another address, or at the top, is dropped. */
-    fun waiting(index: Int, url: String?): Int? {
-        val (address, y) = left[index] ?: return null
-        if (address == url && y > 0) return y
+    /** The place waiting for the page at [index] ([url]) in a view [width] wide: the one it was left at, below its top,
+     * kept until [used]; a place of another address, at the top, or of another width is dropped. */
+    fun waiting(index: Int, url: String?, width: Int): Int? {
+        val place = left[index] ?: return null
+        if (place.url == url && place.y > 0 && place.width == width) return place.y
         left.remove(index)
         return null
     }
@@ -35,7 +39,7 @@ class Places {
     }
 
     /** The places held, by index (a test's). */
-    internal val held: Map<Int, Int> get() = left.mapValues { it.value.second }
+    internal val held: Map<Int, Int> get() = left.mapValues { it.value.y }
 
     companion object {
         /** At most this many places: the WebView keeps 50 history entries. */

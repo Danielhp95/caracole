@@ -712,7 +712,7 @@ class MainActivity : Activity() {
             val asked = mainRequested.getAndSet(null) == url?.substringBefore('#')
             val history = view.copyBackForwardList()
             val index = history.currentIndex
-            val y = places.waiting(index, history.currentItem?.url)
+            val y = places.waiting(index, history.currentItem?.url, view.width)
             shownIndex = index
             val start = pageStarts
             placedFor = null
@@ -744,8 +744,8 @@ class MainActivity : Activity() {
             val history = view.copyBackForwardList()
             val item = history.currentItem
             if (url != null && history.currentIndex == shownIndex && item?.url == url &&
-                places.waiting(shownIndex, url) == null) {
-                places.leaving(shownIndex, url, web.scrollY, opensNew = false)
+                places.waiting(shownIndex, url, web.width) == null) {
+                places.leaving(shownIndex, url, web.scrollY, web.width, opensNew = false)
             }
             pageReady = false
             // The load's page began; a load no start saw begin (a script's history.back(), a form's POST): the bar
@@ -825,7 +825,7 @@ class MainActivity : Activity() {
     private fun leaving(opensNew: Boolean) {
         val history = web.copyBackForwardList()
         val item = history.currentItem ?: return
-        places.leaving(history.currentIndex, item.url, web.scrollY, opensNew)
+        places.leaving(history.currentIndex, item.url, web.scrollY, web.width, opensNew)
     }
 
     /**
