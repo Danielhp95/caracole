@@ -596,40 +596,95 @@ def big(tmp_path_factory):
 FRAME = "new Promise((done) => requestAnimationFrame(() => done()))"
 
 
+def kept_page(page: Browser, big: str) -> int:
+    """big_library's page, filled, scrolled to its middle, the line at the middle of the window marked test-here: the
+    place it is at."""
+    opened_library(page, big)
+    assert page.wait("document.body.dataset.filled === '1'", 20)
+    page.js("scrollTo(0, document.scrollingElement.scrollHeight / 2)")
+    page.scroll_settled()
+    page.js(f"{FRAME}.then(() => {FRAME})")
+    y = page.js("scrollY")
+    assert y > 3000
+    page.js("""(() => { const line = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('article');
+      line.id = 'test-here'; })()""")
+    return y
+
+
+HIDE = "dispatchEvent(new PageTransitionEvent('pagehide', { persisted: PERSISTED }))"
+SHOW = "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))"
+KEPT = "document.querySelectorAll('#list .cv.kept').length"
+HERE_DRAWN = "document.getElementById('test-here').checkVisibility({ contentVisibilityAuto: true })"
+
+
 def test_a_page_kept_for_a_restore_draws_the_readers_place_on_the_first_frame(big, tmp_path):
     """A page left for the browser's back/forward cache (``pagehide`` persisted) holds the runs of its list near the
-    screen laid out (``.cv.kept``, ``content-visibility: visible``), so that, put back at the reader's place after a
-    WebView showed it at its top first, the line there is drawn on the first frame rather than a frame or two later;
-    two frames after its ``pageshow`` the runs are the browser's to skip again. Only the runs near the screen: never
-    the whole list, nor on a page left for good (a ``pagehide`` not persisted)."""
+    screen laid out (``.cv.kept``, ``content-visibility: visible``) until two frames after the first scroll that lands
+    back at its place once it is shown again, so that, shown at its top for a few frames first (a WebView reset it
+    before its pageshow, so nothing put it back), the line at the reader's place is drawn on the first frame after the
+    app's scroll back. Only the runs near the screen: never the whole list, none on a page left for good (a
+    ``pagehide`` not persisted), none when the list has no box (another tab shown); and let go a second after a
+    showing that never moved."""
     with browser(tmp_path) as page:
-        opened_library(page, big)
-        assert page.wait("document.body.dataset.filled === '1'", 20)
-        page.js("scrollTo(0, document.scrollingElement.scrollHeight / 2)")
-        page.scroll_settled()
-        page.js(f"{FRAME}.then(() => {FRAME})")
-        y = page.js("scrollY")
-        assert y > 3000
-        page.js("""(() => { const line = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('article');
-          line.id = 'test-here'; })()""")
+        y = kept_page(page, big)
         runs = page.js("document.querySelectorAll('#list .cv').length")
-        dispatchHide = "dispatchEvent(new PageTransitionEvent('pagehide', { persisted: PERSISTED }))"
-        page.js(dispatchHide.replace("PERSISTED", "false"))
-        assert page.js("document.querySelectorAll('#list .cv.kept').length") == 0  # left for good: nothing held
-        page.js(dispatchHide.replace("PERSISTED", "true"))
-        kept = page.js("document.querySelectorAll('#list .cv.kept').length")
+        page.js(HIDE.replace("PERSISTED", "false"))
+        assert page.js(KEPT) == 0  # left for good: nothing held
+        page.js(HIDE.replace("PERSISTED", "true"))
+        kept = page.js(KEPT)
         assert 0 < kept < runs / 3, (kept, runs)  # the runs near the screen alone
         assert page.js("document.getElementById('test-here').closest('.cv.kept') !== null")
         assert page.js("document.querySelector('#list .cv').classList.contains('kept')") is False  # the top: far
-        # As the WebView restores it: at its top for a frame or two, then put back at the reader's place.
+        # At its top already as it is shown, four frames there, then put back at the reader's place by the app.
         drawn = page.js(f"""(async () => {{
           scrollTo(0, 0);
-          await {FRAME}; await {FRAME}; await {FRAME};
-          dispatchEvent(new PageTransitionEvent('pageshow', {{ persisted: true }}));
+          {SHOW};
+          for (let n = 0; n < 4; n++) await {FRAME};
+          const held = {KEPT};
           scrollTo(0, {y});
           await {FRAME};
-          return document.getElementById('test-here').checkVisibility({{ contentVisibilityAuto: true }});
+          return [held, {HERE_DRAWN}, {KEPT}];
         }})()""")
-        assert drawn is True
+        assert drawn == [kept, True, kept]
         page.js(f"{FRAME}.then(() => {FRAME}).then(() => {FRAME})")
-        assert page.js("document.querySelectorAll('#list .cv.kept').length") == 0  # the browser's again
+        assert page.js(KEPT) == 0  # the browser's again
+        # A showing that never moves: let go a second on.
+        page.js(HIDE.replace("PERSISTED", "true"))
+        page.js(SHOW)
+        time.sleep(0.5)
+        assert page.js(KEPT) == kept
+        assert page.wait(f"{KEPT} === 0", 2)
+        # The list hidden behind another tab: nothing measured, nothing held.
+        page.js("location.hash = '#tab=songbooks'")
+        assert page.wait("document.body.dataset.tab === 'songbooks'")
+        assert page.js("document.getElementById('list').getClientRects().length") == 0
+        page.js(HIDE.replace("PERSISTED", "true"))
+        assert page.js(KEPT) == 0
+        page.js(SHOW)
+
+
+def test_a_restored_page_put_back_at_its_top_goes_back_to_its_place_before_the_frame(big, tmp_path):
+    """Shown again at the reader's place, a page the WebView then resets to its top (a scripted scroll to 0 here) is
+    put back at that place by its next frame, the line there drawn: once a showing, never after the reader's own touch,
+    wheel, key or pointer, and a later reset is left alone (the app re-places a page it finds at the top)."""
+    with browser(tmp_path) as page:
+        y = kept_page(page, big)
+        reset = f"""(async () => {{
+          {HIDE.replace("PERSISTED", "true")};
+          {SHOW};
+          BEFORE
+          scrollTo(0, 0);
+          await {FRAME};
+          return [scrollY, {HERE_DRAWN}];
+        }})()"""
+        assert page.js(reset.replace("BEFORE", "")) == [y, True]
+        page.js(f"scrollTo(0, 0); {FRAME}.then(() => {FRAME})")  # a second reset, later: left alone
+        assert page.js("scrollY") == 0
+        for touch in ("new TouchEvent('touchstart')", "new WheelEvent('wheel')"):
+            page.js(f"scrollTo(0, {y})")
+            page.scroll_settled()
+            assert page.js(reset.replace("BEFORE", f"dispatchEvent({touch});"))[0] == 0, touch  # the reader's own
+        # A place at the top as it is shown: nothing to put back.
+        page.js(f"scrollTo(0, 0); {HIDE.replace('PERSISTED', 'true')}; {SHOW}")
+        page.js(f"scrollTo(0, 0); {FRAME}.then(() => {FRAME})")
+        assert page.js("scrollY") == 0
