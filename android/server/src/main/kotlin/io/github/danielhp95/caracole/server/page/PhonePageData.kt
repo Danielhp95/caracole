@@ -54,6 +54,13 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
     /** The Sites tab's data, the phone's own (its counts of the tables read from sitemaps kept between pages). */
     private val sites = SitesTab()
 
+    /** Drop what is kept in memory between pages, as a new process starts without it: the mirror's pages parsed and
+     * the Sites tab's counts (Phone.forgetPages). */
+    fun forget() {
+        mirror.forget()
+        sites.forget()
+    }
+
     override fun data(db: Db, now: String): JsonObject {
         val base = mirror.mirrored(db, now)
         val at = runCatching { Instant.parse(now) }.getOrElse { clock() }.truncatedTo(ChronoUnit.SECONDS)

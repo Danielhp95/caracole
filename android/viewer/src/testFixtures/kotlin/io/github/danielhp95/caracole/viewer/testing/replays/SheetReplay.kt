@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.viewer.sheet.Blank
 import io.github.danielhp95.caracole.viewer.sheet.ChordPro
 import io.github.danielhp95.caracole.viewer.sheet.ChordRow
 import io.github.danielhp95.caracole.viewer.sheet.Item
+import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import io.github.danielhp95.caracole.viewer.sheet.Line
 import io.github.danielhp95.caracole.viewer.sheet.Lyrics
 import io.github.danielhp95.caracole.viewer.sheet.MusicKeys
@@ -274,6 +275,7 @@ object SheetReplay : AreaReplay {
 
     private fun songKeys(fixture: List<JsonObject>, out: JsonArray, misses: Misses) {
         val dir = Files.createTempDirectory("caracole-keys").toFile()
+        KeyMemo.clear()  // the shared memo: each record's keys read afresh, and none left for the next test
         try {
             val library = File(dir, "library")
             TestDb.fresh(dir).use { database ->
@@ -290,6 +292,7 @@ object SheetReplay : AreaReplay {
                 }
             }
         } finally {
+            KeyMemo.clear()
             dir.deleteRecursively()
         }
     }

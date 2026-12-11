@@ -124,7 +124,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by
-  tests/test_android_e2e.py, below).
+  tests/test_android_e2e.py, below), and `PageBuildBench`, a `*Bench` of `gradle :e2e:bench`: the phone's library page
+  build timed part by part against big_library's 2,000-song computer (`python -m tests.helpers.big_library build DIR`,
+  whose `DIR/scenario.json` lets `python -m tests.helpers.e2e_library serve DIR PORT` serve it; skipped without
+  `-Pcaracole.e2e.server` and `-Pcaracole.e2e.dir`; android/README.md's Performance notes, the root AGENTS.md).
 - `:ml` (Android library, the chords-on-the-phone design): BTC and beat_this on ONNX Runtime 1.27.1 built from its
   source (`OrtModels`: `chords`, `beats`, a chunk at a time, `padding` the graph's mean, `RUNTIME` "onnxruntime
   1.27.1"; Gate R, the owner's "Build 1.27.1" of 2026-11-27), an `implementation` of the app, both builds (stage S,
@@ -1361,17 +1364,22 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - The page's data but its `server` member is kept between requests (server/page's `KeptPage`, web/library_kept.py's
     twin: member by member as JSON text, `Inline.jsonText` and `jsonMembers`, the request's own `server` member put
     in where `LibraryPage.withServer` puts it, byte for byte the page built afresh; each song's `fetchable` kept with
-    it, read through the Phone's `held`, as `controls()` reads it), built again once the Phone's fingerprint moves
-    (`Phone.pageFingerprint`, taken before the build): `Database.writeCount` (one more as each write block ends,
-    committed or not: every job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass, the
+    it, read through the Phone's `held` in the build's read, given with the fingerprint as one argument,
+    `PageRoutes.Keeping`, and no longer in `controls()`), built again once the Phone's fingerprint moves
+    (`Phone.pageFingerprint`, taken before the build, no database read): `Database.writeCount` (one more as each write
+    block ends, committed or not: every job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass, the
     overrides and the settings), caracole.sqlite's and its `-wal`'s identity, `JobQueue.ended` (a request that ran
     ended, never one queued or started: the page's `busy` and `jobs` are each request's), the mirror's list as read
     and its file's identity, its layers' (a sync's or an import's pages), and every folder two deep in the library
-    (each song's, each `_songbooks/<folder>`); after `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. One build
-    at a time: a page asked during a build waits for it and takes its data. A page answered from the kept data builds
-    nothing and calls no `afterBuild`. `Phone.forgetPages()` drops the kept data and reads the key memo again from its
-    file, as a new process starts (the acceptance's measure of a first page). `JobQueue.changes` counts every save,
-    for the page's token.
+    (each song's, each `_songbooks/<folder>`); after `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. Missed
+    for those five minutes at most, as caracole serve's are: a file edited in place in a folder whose time doesn't
+    move, and a song's own audio file appearing or going (a card's `audio.here`, Cards' `file.isFile` of the song's
+    `audioPath`), which no signal sees. One build at a time: a page asked during a build waits for it and takes its
+    data. A page answered from the kept data builds nothing and calls no `afterBuild`, whose error is logged
+    (`caracole.page`, a warning) and never fails the page built. `Phone.forgetPages()` drops every cache in memory a
+    new process's first page would not have (the kept data, MirrorPageData's pages parsed and SitesTab's counts:
+    `PhonePageData.forget`) and reads the key memo again from its file (the spec's call 9: the acceptance's measure of
+    a first page). `JobQueue.changes` counts every save, for the page's token.
   - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
     private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
     back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of

@@ -696,7 +696,7 @@ The key estimate is 54 to 55 % of the data (`keys_share` 0.538 and 0.549), so th
 page-transitions plan's gate: 40 % or more). The rest of the data is mostly the cards themselves. JFR's samples spread
 over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
 alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
-two numbers, not a measure of the same build on both. To run it, build the library with `python -m
+two numbers, not a measure of the same build on both; lane A's acceptance probe is to measure it on the emulator. To run it, build the library with `python -m
 tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
 127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
 -Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
@@ -714,10 +714,11 @@ home, the first with no keys.json yet, the next two reading the one it saved:
 | the first page after a start | 1,657 to 2,453 | 3,383 with no keys.json; 1,600 to 1,765 with it |
 
 The keys are now about a tenth of the data (`keys_share` 0.103 to 0.106); what remains of `keys_ms` is each song's
-rows and the stat of its sheet. The first page after a start with the saved memo, 1,600 to 1,765 ms, is about the
-same as the first pages measured before the memo (1,657 to 2,453) or a little better; the 3,383 ms with no keys.json was
-a run on a loaded machine, and is no fair "before". These are JVM numbers; the spec's target for the app's first page (server time at most
-5,823 ms) is the emulator's to measure.
+rows and the stat of its sheet. The saved memo does not make the first page after a start much quicker: with it,
+1,600 to 1,765 ms here (and 1,599 to 2,082 in the runs below), about the same as the first pages measured before the
+memo (1,657 to 2,453) or a little better; the 3,383 ms with no keys.json was a run on a loaded machine, and is no fair
+"before". These are JVM numbers; the spec's target for the app's first page (server time at most 5,823 ms) is the
+emulator's to measure, by lane A's acceptance probe.
 
 **Kept between requests** (2026-12-11, the same bench after `KeptPage`: the page's data but its `server` member kept
 as JSON text until anything it reads changes, `PageRoutes.forget()` before each `build_ms`). Two runs, the saved memo
@@ -732,9 +733,9 @@ read:
 
 A page asked again is now the fingerprint, the server's controls and the page written around the kept text: about
 a twentieth of a build. A build, the first after a start or after a change, costs what it did (the run-to-run noise
-of a shared machine). If the emulator is about ten times slower than the JVM, as above, a return to the library
-with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference, which the
-acceptance probe on the emulator is to measure.
+of a shared machine). If the emulator is about ten times slower than the JVM, as inferred above, a return to the
+library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
+the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
 
 ## Pages built on the phone
 

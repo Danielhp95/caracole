@@ -89,7 +89,7 @@ class PageBuildBench {
         val builtBefore = routes.kept.builds
         val again = median { routes.library() }
         val againBuilds = routes.kept.builds - builtBefore
-        val fingerprint = median { database.read { db -> routes.fingerprint!!(db) } }
+        val fingerprint = median { routes.keeping!!.fingerprint() }
         val songs = database.read { db -> Songs.list(db) }
         val dataMs = median { database.read { db -> data.data(db, now) } }
         val keys = median { database.read { db -> songs.forEach { MusicKeys.songKey(db, phone.libraryDir, it.id) } } }
@@ -135,6 +135,8 @@ class PageBuildBench {
                     .mapTo(HashSet()) { it.fileName.toString() }
             }
         } catch (_: java.io.IOException) {
+            emptySet()
+        } catch (_: java.nio.file.DirectoryIteratorException) {
             emptySet()
         }
     }

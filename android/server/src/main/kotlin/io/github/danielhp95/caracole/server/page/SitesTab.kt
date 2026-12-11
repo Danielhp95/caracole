@@ -72,6 +72,9 @@ class SitesTab(private val side: Side = Side.PHONE, private val zone: ZoneId = Z
     /** `_counted`'s answers by site and records' stamp. */
     private val counted = ConcurrentHashMap<Pair<String, String>, List<Long>>()
 
+    /** Drop the counts kept, as a new process starts without them: the next page counts afresh (Phone.forgetPages). */
+    fun forget() = counted.clear()
+
     /**
      * sites_data over [db] at [now], with [cfg]'s switches and paces; [cards] the page's songs (the phone's own, as
      * PhonePageData makes them); [youtubeProblem] why YouTube is no route here, or null.
