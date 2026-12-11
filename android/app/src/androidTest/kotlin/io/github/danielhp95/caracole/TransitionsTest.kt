@@ -59,8 +59,11 @@ import java.util.Collections
  *     android/scripts/device-test.sh TransitionsTest=DIR
  *
  * (big_library's 420 songs: a few minutes of sync, up to 25 on a busy machine, then the phone's own pages made, then
- * the moves; any computer runs it, `--songs N` another size, a small one's numbers saying little of the targets). Each move is made [RUNS] times by a real press or Back key, and
- * the medians are checked against the spec's targets:
+ * the moves; `--songs N` another size). Each move is made [RUNS] times by a real press or Back key, and the medians are
+ * checked against the spec's targets. Those that grow with the library (a library not restored shown in 2.5 s, the
+ * first page's 5,823 ms) are the spec's for [SPEC_SONGS] songs: asserted only on a library of that many or more, and
+ * on a smaller one measured and reported with its song count, never as met or missed. The others are asserted at
+ * any size:
  *
  * - the bar ([PageLoad]): drawn within 150 ms of the press's lift or the Back key, or the page painted before it was
  *   due (no bar needed); for ‹ going back by history, of `onPageStarted`;
@@ -80,9 +83,10 @@ import java.util.Collections
  * It prints each measurement as it is taken (`TransitionsTest measured NAME: {json}`, a case's medians once its runs
  * are over, and a line of detail for each run), so a run killed midway loses none it took; then one line,
  * `TransitionsTest: {json}` (all of them, the targets met or not); then asserts every target this tree can meet. A
- * sheet's ‹ goes back in history from the pages' design [ARROW_GOES_BACK_FROM] on (the pages lane's D3): before it, ‹
- * is a link that loads the library afresh at its top, so its cases are measured and reported, never asserted
- * ([arrowGoesBack], read from the sheet's own page). Left out of the device set (device-set.py's LEFT_OUT): without
+ * sheet's ‹, and the Guitar Pro page's opened from the library, go back in history from the pages' design
+ * [ARROW_GOES_BACK_FROM] on (the pages lane's D3): before it, ‹ is a link that loads the library afresh (the sheet's
+ * at its top, the Guitar Pro page's at the song's line), so their cases are measured and reported, never asserted
+ * ([arrowGoesBack], read from the library's and the sheet's own pages). Left out of the device set (device-set.py's LEFT_OUT): without
  * `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -94,6 +98,9 @@ class TransitionsTest {
     private val targets = JSONObject()
     private val misses = mutableListOf<String>()
     private var syncSeconds = 0.0
+    /** The library's songs: the size-dependent targets are asserted only from [SPEC_SONGS]. */
+    private var songs = 0
+    private val specSized get() = songs >= SPEC_SONGS
 
     @get:Rule
     val testName = TestName()
@@ -123,7 +130,8 @@ class TransitionsTest {
     @Test
     fun movingBetweenPagesOnTheLibrary() {
         val phone = Caracole.phone(context)
-        measured("songs", phone.parts.database.read { db -> Songs.list(db).size })
+        songs = phone.parts.database.read { db -> Songs.list(db).size }
+        measured("songs", songs)
         measured("sync_s", syncSeconds)
         measured("webview", WebViewCompat.getCurrentWebViewPackage(context)?.versionName ?: JSONObject.NULL)
 
@@ -314,13 +322,21 @@ class TransitionsTest {
         // The targets: asserted where this tree can meet them (a ‹ going back in history needs the pages lane's ‹).
         val asserted = case.how == "back" || arrowGoesBack
         val wantRestored = case.cache && (case.how == "back" || arrowGoesBack)
-        val limit = if (wantRestored) RESTORED_MS else FRESH_MS
         val shown = out.optLong("shown_ms", -1)
-        check(case.name, "the library shown in under $limit ms (median)", shown in 0 until limit, shown, asserted)
+        if (wantRestored) {
+            check(case.name, "the library shown in under $RESTORED_MS ms (median)", shown in 0 until RESTORED_MS, shown, asserted)
+        } else if (specSized) {
+            check(case.name, "the library shown in under $FRESH_MS ms (median, $songs songs)", shown in 0 until FRESH_MS,
+                  shown, asserted)
+        } else {
+            check(case.name, "the library shown, measured on $songs songs (the spec's $FRESH_MS ms is for $SPEC_SONGS)",
+                  shown >= 0, shown, false)
+        }
         if (wantRestored) check(case.name, "restored by the back/forward cache, every run", restored == good.size,
                                 "$restored of ${good.size}", asserted)
-        if (case.kind != "guitar" || case.how == "back") {
-            // ‹ on the Guitar Pro page opens the song's line (`/#song=`), a place of its own.
+        run {
+            // Before ‹ goes back in history, the Guitar Pro page's opens the song's line (`/#song=`), a place of its
+            // own: not asserted then, as no ‹ case is.
             check(case.name, "the reader's place kept, scrollY as it was, every run", good.all { it.getBoolean("y_kept") },
                   "${out.getInt("y_kept")} of ${good.size}", asserted)
             check(case.name, "the reader's place kept, the same line at the screen's middle 2 s on, every run",
@@ -357,8 +373,9 @@ class TransitionsTest {
     /**
      * The app's first page with its caches dropped ([Phone.forgetPages]: the kept page, the mirror's pages parsed and
      * the Sites tab's counts, the key memo read again from keys.json), [RUNS] times: its server time, checked against the
-     * spec's 5,823 ms; then with the key memo emptied too (a start with no keys.json), and after a change (a write to a
-     * song's row: the fingerprint moves, the memo kept), reported.
+     * spec's 5,823 ms on [SPEC_SONGS] songs or more (reported alone on fewer); then with the key memo emptied too (a
+     * start with no keys.json), and after a change (a write to a song's row: the fingerprint moves, the memo kept),
+     * reported.
      */
     private fun firstPages(phone: Phone) {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
@@ -387,8 +404,14 @@ class TransitionsTest {
             measured("first_page_after_change", of(changed))
             measured("page_kept", of(kept))
             val server = median(forgot.mapNotNull { it.optLongOrNull("server_ms") })
-            check("first page after forgetPages", "server time at most $FIRST_PAGE_MS ms (median)",
-                  server != null && server <= FIRST_PAGE_MS, server, true)
+            if (specSized) {
+                check("first page after forgetPages", "server time at most $FIRST_PAGE_MS ms (median, $songs songs)",
+                      server != null && server <= FIRST_PAGE_MS, server, true)
+            } else {
+                check("first page after forgetPages",
+                      "server time, measured on $songs songs (the spec's $FIRST_PAGE_MS ms is for $SPEC_SONGS)",
+                      server != null, server, false)
+            }
         }
     }
 
@@ -825,6 +848,8 @@ class TransitionsTest {
         const val RESTORED_MS = 500L
         const val FRESH_MS = 2_500L
         const val FIRST_PAGE_MS = 5_823L
+        /** The library the spec's size-dependent targets ([FRESH_MS], [FIRST_PAGE_MS]) are stated for. */
+        const val SPEC_SONGS = 2_000
         const val MEMORY_SETTLE_MS = 3_000L
         /** The tile a run presses. */
         const val TILE = "tr-tile"

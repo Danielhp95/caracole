@@ -747,8 +747,14 @@ each move five times by a real press or Back (a sheet, a harmonica tab and the G
 ‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
 library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
 page after `Phone.forgetPages()`, the build's parts timed in the app's process, a reload's 304, and the memory with
-the library kept alive under a sheet and not. Then it asserts the spec's targets. Its ‹ cases are asserted only once
-the sheet's page is of the pages' design 11 or later (‹ going back in history).
+the library kept alive under a sheet and not, with the library's song count. Then it asserts the targets that hold at
+any size: the library restored by the back/forward cache and shown in under 0.5 s, the reader's place kept, the bar
+within 150 ms (the one request a showing asks, none restored, is BackForwardCacheTest's to assert). The spec's targets that grow with the library, a
+library not restored shown in under 2.5 s and the first page's server time of at most 5,823 ms, are stated for
+2,000 songs: they are asserted only on a library of 2,000 songs or more (`--songs 2000`). On a smaller one, the 420
+songs by default, they are measured and printed with the song count, and a pass is no word on them. Its ‹ cases (the
+sheet's, and the Guitar Pro page's opened from the library) are asserted only once the pages are of the pages' design
+11 or later (‹ going back in history).
 
 ## Pages built on the phone
 
