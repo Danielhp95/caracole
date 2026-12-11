@@ -7,7 +7,8 @@ package io.github.danielhp95.caracole
  * and puts no place back on an entry the cache held and let go). A step that opens a new entry drops every place past
  * the page left, as the WebView drops that forward history. A place waits for the page left at its index: another
  * address committed there drops it, as does a view of another width (the screen turned or resized: the page reflowed,
- * and the place, in pixels of the old width, means nothing; the WebView's own restoration stands). It is used up once it is put back, or the reader or the WebView moved the page first
+ * and the place, in pixels of the old width, means nothing; the WebView's own restoration stands), and a page opened
+ * anew there ([committed]). It is used up once it is put back, or the reader or the WebView moved the page first
  * ([used]); a reload of the page before then finds it still waiting. On the UI thread alone.
  */
 class Places {
@@ -31,6 +32,24 @@ class Places {
         if (place.url == url && place.y > 0 && place.width == width) return place.y
         left.remove(index)
         return null
+    }
+
+    /**
+     * The page at [index] committed with a place waiting: how it came, as the place is put back, "restored" (the
+     * back/forward cache's, [restored]), "loaded" (a history step's load: its navigation [type] `back_forward`) or
+     * "reloaded" (`reload`); or null, a page opened anew, never placed, whose place is used up so that a later reload
+     * of the new page is never pulled to it. But for one whole already at its commit ([complete]): a restored page
+     * whose own reload asked for the page before its commit was heard reads so, and its place waits for that reload.
+     */
+    fun committed(index: Int, restored: Boolean, type: String?, complete: Boolean): String? {
+        val how = when {
+            restored -> "restored"
+            type == "back_forward" -> "loaded"
+            type == "reload" -> "reloaded"
+            else -> null
+        }
+        if (how == null && !complete) left.remove(index)
+        return how
     }
 
     /** The place at [index] put back, or no longer to put back. */

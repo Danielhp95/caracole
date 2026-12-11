@@ -72,4 +72,34 @@ class PlacesTest {
         assertEquals(emptyMap(), places.held)
         assertNull(places.waiting(0, library, 1080), "gone, not waiting for the width to come back")
     }
+
+    /** How a page committed with a place waiting came: restored, a history step's load, a reload: put back. */
+    @Test fun aRestoreABackForwardLoadOrAReloadPutsThePlaceBack() {
+        for ((restored, type, how) in listOf(Triple(true, "navigate", "restored"), Triple(false, "back_forward", "loaded"),
+                                              Triple(false, "reload", "reloaded"))) {
+            val places = Places()
+            places.leaving(0, library, 1500, W, opensNew = true)
+            assertEquals(how, places.committed(0, restored, type, complete = !restored))
+            assertEquals(1500, places.waiting(0, library, W), "still waiting until it is put back")
+        }
+    }
+
+    /** The page opened anew at the index and address of a place (a same-address link, the app's own showLibrary): the
+     * place is used up, so a later reload of the new page (from its top) is never pulled to it. */
+    @Test fun aPageOpenedAnewUsesThePlaceUp() {
+        val places = Places()
+        places.leaving(0, library, 1500, W, opensNew = true)
+        assertNull(places.committed(0, restored = false, type = "navigate", complete = false))
+        assertNull(places.waiting(0, library, W))
+    }
+
+    /** A restored page whose own reload asked for the page before its commit was heard reads as opened anew, but whole
+     * at its commit: the place waits for that reload. */
+    @Test fun aPageReadAsOpenedAnewButWholeAtItsCommitKeepsThePlace() {
+        val places = Places()
+        places.leaving(0, library, 1500, W, opensNew = true)
+        assertNull(places.committed(0, restored = false, type = "navigate", complete = true))
+        assertEquals(1500, places.waiting(0, library, W))
+        assertEquals("reloaded", places.committed(0, restored = false, type = "reload", complete = false))
+    }
 }

@@ -722,15 +722,12 @@ class MainActivity : Activity() {
                 val restored = !asked && answer.contains("complete")
                 if (restored && !pageReady) ready(view, url)
                 if (y == null) return@evaluateJavascript
-                val how = when {
-                    restored -> "restored"
-                    answer.contains("back_forward") -> "loaded"
-                    answer.contains("reload") -> "reloaded"
-                    else -> null
-                }
-                // A page opened anew is never placed (a new entry dropped the places past the page left already), and
-                // the place waits: a restored page whose own reload asked for it before this answer reads as one.
-                if (how == null) return@evaluateJavascript
+                val type = answer.trim('"').substringAfter(' ', "")  // SHOWN's: "complete back_forward"
+                // A page opened anew is never placed, and uses its place up (a new entry dropped the places past the
+                // page left already), but for one complete at its commit: a restored page whose own reload asked for
+                // it before this answer reads so, and the place waits for that reload (Places.committed).
+                val how = places.committed(index, restored, type, answer.contains("complete"))
+                    ?: return@evaluateJavascript
                 placedFor = how
                 place(y, index)
             }
