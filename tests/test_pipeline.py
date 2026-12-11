@@ -27,12 +27,15 @@ class Outbox:
     def __init__(self):
         self.sent = []
 
-    def notifier(self):
+    def transport(self):
         def handler(request):
             self.sent.append((request.headers.get("title"), request.content.decode()))
             return httpx.Response(200)
 
-        return Notifier("https://ntfy.sh/t", transport=httpx.MockTransport(handler))
+        return httpx.MockTransport(handler)
+
+    def notifier(self):
+        return Notifier("https://ntfy.sh/t", transport=self.transport())
 
 
 def services(outbox, **requests):
@@ -103,6 +106,32 @@ def test_only_the_first_block_of_a_streak_sends_an_alert_and_the_summary_says_ev
     assert get_state(conn, "gametabs").strikes == 2
     assert [t for t, _ in out.sent if t.endswith("blocked")] == []
     assert "gametabs.net blocked caracole" in report.summary()
+
+
+def test_one_block_sends_one_alert_though_the_run_meets_the_block_a_command_it_let_go_first_alerted_for(
+        conn, cfg, monkeypatch):
+    # The first block of a streak sends one alert, whoever met it (the run's step or a command; a lookup none). In a
+    # pause of the fetch step the run let `caracole fetch --song` (serve's review page) go first, which UG blocked: the
+    # command recorded the block and alerted. Back with the lock, the run's client refuses to send for it, and the step
+    # records the same block (no strike) and sends no second alert.
+    import dataclasses
+
+    from caracole.commands import _common
+    from caracole.config import NtfyConfig
+
+    out = Outbox()
+    monkeypatch.setattr(_common, "transport_for", lambda provider: out.transport())
+    on = dataclasses.replace(cfg, ntfy=NtfyConfig(url="https://ntfy.sh/t"))
+
+    def fetch(ctx):
+        state = record_block(conn, "ug", NOW + timedelta(minutes=5), "ug: 403: https://tabs.ultimate-guitar.com/tab/9")
+        _common.alert_block(on, "ug", "Ultimate Guitar blocked caracole (HTTP 403).", state=state)  # commands/fetch.py
+        raise ProviderBlocked("ug", "https://tabs.ultimate-guitar.com/tab/2", None,
+                              "met by a lookup caracole let go first")  # _LockedClient._after_a_lookup
+
+    run_pipeline(on, conn=conn, services=services(out), steps=[Step("fetch", fetch, provider="ug")], now=NOW)
+    assert get_state(conn, "ug").strikes == 1
+    assert [t for t, _ in out.sent if t == "caracole: Ultimate Guitar blocked"] == ["caracole: Ultimate Guitar blocked"]
 
 
 def test_later_steps_of_a_blocked_provider_are_skipped(conn, cfg):

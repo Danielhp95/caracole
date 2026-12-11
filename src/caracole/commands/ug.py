@@ -109,7 +109,7 @@ def _directory(cfg: Config, budget: int | None) -> None:
             state = record_block(conn, PROVIDER, now, str(e))
             message = (f"{e}\nNo more requests to Ultimate Guitar until {shown(state.cooldown_until)} "
                        f"(block #{state.strikes}). Nothing was marked missing.")
-            _common.alert_block(cfg, PROVIDER, message, strikes=state.strikes)
+            _common.alert_block(cfg, PROVIDER, message, state=state)
             typer.echo(f"Ultimate Guitar blocked caracole: {message}")
             _say_state(index_state(conn))
             return

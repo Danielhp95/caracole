@@ -16,7 +16,7 @@ a switchable one off.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Callable
 
@@ -36,10 +36,12 @@ COOLDOWN_MARGIN = timedelta(hours=2)
 STREAK = 3
 
 
-def alerts(strikes: int) -> bool:
-    """Whether a block that leaves ``strikes`` blocks in a row sends its ntfy alert: the first of a
-    streak alone, the owner's choice of 2026-11-15 (a site that blocks every try needn't say so at each)."""
-    return strikes == 1
+def alerts(state: ProviderState) -> bool:
+    """Whether a block ``record_block`` answered with ``state`` sends its ntfy alert: the first of a streak
+    alone, the owner's choice of 2026-11-15 (a site that blocks every try needn't say so at each), and only
+    by the caller whose block began it (``began``): the nightly run meeting the block a command it let go first
+    met, and alerted for, is that one block."""
+    return state.began and state.strikes == 1
 
 
 def keeps_blocking(state: ProviderState) -> bool:
@@ -55,6 +57,9 @@ class ProviderState:
     last_ok: datetime | None = None
     last_error: str | None = None
     last_error_at: datetime | None = None
+    # Whether the record_block that answered this state began its cooldown (a new strike), never stored: False for a
+    # block met while a cooldown already ran, another caracole's block.
+    began: bool = field(default=False, compare=False)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -104,10 +109,10 @@ def record_block(conn: sqlite3.Connection, provider: str, now: datetime, message
     if s.cooldown_until is not None and now < s.cooldown_until:
         return s
     strikes = s.strikes + 1
-    return _save(conn, replace(
+    return replace(_save(conn, replace(
         s, strikes=strikes, cooldown_until=now + COOLDOWN_BASE * (2 ** (strikes - 1)) + COOLDOWN_MARGIN,
         last_error=message, last_error_at=now,
-    ))
+    )), began=True)
 
 
 def record_ok(conn: sqlite3.Connection, provider: str, now: datetime) -> ProviderState:

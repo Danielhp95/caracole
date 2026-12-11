@@ -61,7 +61,7 @@ import typer
 
 from caracole import db, logs
 from caracole.config import Config, ConfigError, ProviderPolicy, load_config
-from caracole.health import EventLog, is_cooling
+from caracole.health import EventLog, ProviderState, is_cooling
 from caracole.overrides import Overrides, OverridesError, load_overrides, override_key
 from caracole.progress import SENT  # loaded on every start already
 
@@ -780,14 +780,15 @@ def transport_for(provider: str) -> httpx.BaseTransport | None:
     return None
 
 
-def alert_block(cfg: Config, provider: str, message: str, *, strikes: int) -> None:
+def alert_block(cfg: Config, provider: str, message: str, *, state: ProviderState) -> None:
     """The ntfy alert a block sends, titled as the nightly run titles one ("caracole: Ultimate Guitar
     blocked", ``logs.provider_name``) with the command's own message: once for the block, never per
-    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one
-    (``strikes``, the blocks in a row it leaves: ``health.alerts``). Sending never raises (notify.py)."""
+    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one, and only
+    from the caller whose block began it (``state``, what ``record_block`` answered: ``health.alerts``).
+    Sending never raises (notify.py)."""
     from caracole.health import alerts
 
-    if not cfg.ntfy.url or not alerts(strikes):
+    if not cfg.ntfy.url or not alerts(state):
         return
     from caracole.notify import Notifier  # httpx: only when there is an alert to send
 

@@ -658,8 +658,10 @@ picks one).
     nightly run is always skipped);
   - one ntfy alert goes out for the first block of a streak alone (`health.alerts`: k == 1, the owner's choice of
     2026-11-15), never one a song, titled with `logs.provider_name` (the run's step, or `_common.alert_block` in a
-    command, `caracole fetch --song` from serve's review page too; a lookup sends none); the blocks after it are
-    said on the summary and the pages alone;
+    command, `caracole fetch --song` from serve's review page too; a lookup sends none), by the caller whose
+    `record_block` began the cooldown alone (`ProviderState.began`: the run meeting the block a command it let go first
+    met and alerted for sends no second, `test_pipeline.py::test_one_block_sends_one_alert_though_the_run_meets_the_block_a_command_it_let_go_first_alerted_for`);
+    the blocks after it are said on the summary and the pages alone;
   - from the third in a row (`health.STREAK`) the Sites tab and the to-do page's health table say the site keeps
     blocking caracole, and how to turn a switchable one off (sites.py `keeps_blocking_words`, `status_of`);
   - and nothing retries or works around it (no proxies).
