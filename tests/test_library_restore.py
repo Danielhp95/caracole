@@ -26,7 +26,7 @@ from test_viewer_back import LIBRARY_AGAIN, NAVIGATION, SHEET_SONG, library, lin
 from caracole.library_page import build_library_page, write_library_page
 from caracole.overrides import Overrides, override_key
 from caracole.songs import find_song, update_song
-from caracole.web.app import WebApp
+from caracole.web.app import Response, WebApp
 from caracole.web.jobs import JobQueue, lookup_steps
 from caracole.web.security import allowed_hosts
 from caracole.web.server import make_server
@@ -63,15 +63,20 @@ LINE = f"""(() => {{ const line = [...document.querySelectorAll('#list article')
 
 class Served:
     """caracole serve on a free port, for the test to change under the page: its app, what it was asked (each
-    target, in order), and with ``moving`` a token in ``/jobs.json?page=1`` that is another at every answer."""
+    target, in order), with ``moving`` a token in ``/jobs.json?page=1`` that is another at every answer, and with
+    ``failing`` that ask answered 500."""
 
-    def __init__(self, cfg, queue: JobQueue, *, timers: dict | None = None, moving: bool = False):
+    def __init__(self, cfg, queue: JobQueue, *, timers: dict | None = None, moving: bool = False,
+                 failing: bool = False):
         self.app = WebApp(cfg, queue, allowed=allowed_hosts("127.0.0.1"), csrf="tok", timers=timers)
         self.asked: list[str] = []
         answer = self.app.handle
 
         def handle(request):
             self.asked.append(request.target)
+            if failing and request.target.startswith("/jobs.json") and "page=1" in request.target:
+                return Response(500, b'{"error": "boom"}', [("Content-Type", "application/json")],
+                                data={"error": "boom"})
             response = answer(request)
             if moving and request.target.startswith("/jobs.json") and "page=1" in request.target:
                 said = json.loads(response.body)
@@ -260,19 +265,41 @@ def restored(page: Browser) -> None:
     assert page.js(SHOWN)[-1].endswith(":true"), page.js(SHOWN)
 
 
-def test_a_restored_page_asks_its_jobs_at_once(conn, serving, tmp_path):
-    go = threading.Event()
-
+def held(go: threading.Event):
+    """A runner whose commands run until ``go`` is set."""
     def runner(args, emit):
         go.wait(30)
         return 0
 
-    served = serving(JobQueue(runner), timers=SLOW)
+    return runner
+
+
+def followed_here(page: Browser, job_id: int) -> None:
+    """The job followed by the page as one it asked for itself (``caracoleLibrary.track``, as its forms and the
+    Songbooks tab do), its view read as the page's poll reads it."""
+    page.js(f"""fetch('jobs.json?jobs={job_id}', {{ headers: {{ Accept: 'application/json',
+      'X-Caracole-Form-Token': 'tok' }} }}).then((r) => r.json())
+      .then((b) => window.caracoleLibrary.track(b.jobs.find((v) => v.id === {job_id})))""")
+    assert page.wait(f"{LINE} !== null")
+
+
+# Whether the page ever says the server can't answer, on the list or in the Requests tab, kept across its reload.
+SAID = """new MutationObserver(() => { const t = document.body.innerText;
+  if (t.includes('Reload it') || t.includes('Reload the page')) sessionStorage.setItem('said', 'yes'); })
+  .observe(document.body, { subtree: true, childList: true, characterData: true })"""
+
+
+def test_a_restored_page_asks_its_jobs_at_once(conn, serving, tmp_path):
+    """Its own request still running as it left, over while it was away: its line says so at once, with one ask, and
+    the page is kept (the request moved the token). (The jobs asked at once on a restore were asked so before this
+    work too, by visibilitychange; what this pins is the one ask, with the token, and no reload.)"""
+    go = threading.Event()
+    served = serving(JobQueue(held(go)), timers=SLOW)
     try:
-        job = held_lookup(conn, served, go)
         with browser(tmp_path) as page:
             opened_library(page, served.url)
-            assert page.wait(f"{LINE} !== null")
+            job = held_lookup(conn, served, go)
+            followed_here(page, job.id)
             running = page.js(LINE)
             page.js("window.caracoleLeftHere = true")
             to_the_sheet(page)
@@ -281,7 +308,7 @@ def test_a_restored_page_asks_its_jobs_at_once(conn, serving, tmp_path):
             since = len(served.asked)
             back(page)
             restored(page)
-            assert page.wait(f"{LINE} !== {json.dumps(running)}", 2.0), page.js(LINE)  # at once, not at the poll's turn
+            assert page.wait(f"{LINE} !== {json.dumps(running)}", 2.0), page.js(LINE)
             settled(page, served, 0.5)
             assert page.js("window.caracoleLeftHere === true")  # its own request moved the token: no reload for it
             assert served.count(since, page_asks) == 1
@@ -290,36 +317,113 @@ def test_a_restored_page_asks_its_jobs_at_once(conn, serving, tmp_path):
         go.set()
 
 
-def test_a_restored_page_whose_server_restarted_reloads_once(conn, serving, tmp_path):
+def test_a_restored_page_whose_own_request_ended_before_it_left_reloads_on_a_change_elsewhere(conn, serving,
+                                                                                              tmp_path):
     go = threading.Event()
-
-    def runner(args, emit):
-        go.wait(30)
-        return 0
-
-    served = serving(JobQueue(runner), timers=SLOW)
+    served = serving(JobQueue(held(go)))
     try:
-        held_lookup(conn, served, go)
         with browser(tmp_path) as page:
             opened_library(page, served.url)
-            assert page.wait(f"{LINE} !== null")
+            job = held_lookup(conn, served, go)
+            followed_here(page, job.id)
+            running = page.js(LINE)
+            go.set()
+            ended(served, job.id)
+            assert page.wait(f"{LINE} !== {json.dumps(running)}", 10)  # its poll saw it over, here
             page.js("window.caracoleLeftHere = true")
-            page.js(f"""new MutationObserver(() => {{ const t = {LINE};
-              if (t && t.includes('Reload')) sessionStorage.setItem('said', t); }})
-              .observe(document.getElementById('list'), {{ subtree: true, childList: true, characterData: true }})""")
             to_the_sheet(page)
+            update_song(conn, filler(conn).id, status="ignored")  # elsewhere
+            conn.commit()
+            back(page)
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
+            assert songs_status(page, FILLER[1]) == "ignored"
+            kept_its_place(page)
+    finally:
+        go.set()
+
+
+def test_a_restored_page_whose_job_from_elsewhere_ended_reloads(conn, serving, tmp_path):
+    """A job busy as the page loaded (another tab's, the phone's, the queue's) is no request of the page's: over
+    while it was away, it moved the token, and the page loads again."""
+    go = threading.Event()
+    served = serving(JobQueue(held(go)), timers=SLOW)
+    try:
+        job = held_lookup(conn, served, go)
+        with browser(tmp_path) as page:
+            opened_library(page, served.url)
+            assert page.wait(f"{LINE} !== null")  # followed on its line, from the page's own data
+            to_the_sheet(page)
+            go.set()
+            ended(served, job.id)
+            back(page)
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
+    finally:
+        go.set()
+
+
+@pytest.mark.parametrize(("tab", "args", "shown"), [
+    ("", (), "navigate:true"),
+    ("#tab=requests", (), "navigate:true"),
+    ("#tab=requests", (NO_CACHE,), "back_forward:false"),  # drawn again from the HTTP cache with its old form token
+], ids=["list", "requests-tab", "requests-tab-from-the-cache"])
+def test_a_restored_page_whose_server_restarted_reloads_once(conn, serving, tmp_path, tab, args, shown):
+    go = threading.Event()
+    served = serving(JobQueue(held(go)), timers=SLOW)
+    try:
+        held_lookup(conn, served, go)
+        with browser(tmp_path, *args) as page:
+            opened_library(page, served.url + tab)
+            assert page.wait(f"{LINE} !== null")
+            if tab:
+                assert page.wait("document.body.dataset.tab === 'requests'")
+                assert page.wait("window.fetched.some((f) => f.startsWith('requests.json'))")
+            page.js("window.caracoleLeftHere = true")
+            page.js(SAID)
+            if tab:  # the list hidden behind the tab: its sheet opened by its address
+                link = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
+                page.leave(f"location.assign(document.querySelector('{link}').href)")
+                assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+            else:
+                to_the_sheet(page)
             served.app.csrf = "restarted"  # its form token another, as caracole serve's after a restart
             since = len(served.asked)
             back(page)
             assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
-            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
-            kept_its_place(page)
+            assert page.js(SHOWN) == ["navigate:false", shown, "reload:false"]
+            if not tab:
+                kept_its_place(page)
             settled(page, served)
-            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]  # once
+            assert page.js(SHOWN) == ["navigate:false", shown, "reload:false"]  # once
             assert served.count(since, library_loads) == 1
             assert page.js("sessionStorage.getItem('said')") is None  # never "can't answer: reload the page"
+            if tab:
+                assert served.count(since, lambda t: t.startswith("/requests.json")) >= 1  # the tab asked, restored
     finally:
         go.set()
+
+
+def test_a_failed_ask_neither_reloads_nor_says_anything(conn, serving, tmp_path):
+    served = serving(failing=True)  # /jobs.json?page=1 answered 500, once a showing asks it
+    with browser(tmp_path, NO_CACHE) as page:
+        opened_library(page, served.url)
+        page.js(SAID.replace("'said'", "'failed'").replace(
+            "t.includes('Reload it') || t.includes('Reload the page')",
+            "t.includes('answered 500') || t.includes('No answer') || t.includes('boom')"))
+        to_the_sheet(page)
+        update_song(conn, filler(conn).id, status="ignored")
+        conn.commit()
+        since = len(served.asked)
+        back(page)
+        assert page.wait(LIBRARY_AGAIN)
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        settled(page, served)
+        assert served.count(since, page_asks) == 1
+        assert page.js(SHOWN) == ["navigate:false", "back_forward:false"]  # no reload
+        said = "['answered 500', 'No answer', 'boom'].some((w) => document.body.innerText.includes(w))"
+        assert page.js(said) is False  # the words as shown, not the inline scripts' text
+        assert page.js("sessionStorage.getItem('failed')") is None  # nor said for a moment, on either document
 
 
 def test_a_restored_page_whose_library_changed_reloads(conn, serving, tmp_path):

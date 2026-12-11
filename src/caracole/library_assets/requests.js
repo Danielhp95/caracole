@@ -140,6 +140,16 @@
   let fed = null;  // the last answer
   let timer = 0;
   let asking = false;
+  // Shown again by a Back or a Forward (restored alive, or drawn again from the HTTP cache), no answer read since: a 403
+  // then means its server restarted while it was away, and library.js loads it again.
+  let restored = (() => {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return Boolean(nav) && String(nav.type) === "back_forward";
+    } catch (err) {
+      return false;
+    }
+  })();
   let again = false;
   let want = null;  // the request job=N asked for: opened and brought into view once drawn
 
@@ -498,11 +508,17 @@
         asking = false;
         const body = answer.body && typeof answer.body === "object" ? answer.body : null;
         if (!answer.ok || !body || !Array.isArray(body.groups)) {
+          const library = window.caracoleLibrary;
+          if (answer.status === 403 && library && (restored || library.reloading())) {
+            library.reloadOnce();  // shown again, its server restarted meanwhile: loaded again, nothing said
+            return;
+          }
           say((body && typeof body.error === "string" ? body.error : "caracole serve answered " + answer.status +
             ". Reload the page.") + (answer.status === 403 ? "" : " Trying again…"));
           if (answer.status !== 403) later(IDLE);  // 403: the server restarted since this page was loaded
           return;
         }
+        restored = false;
         say("");
         draw(body);
         if (again) {
@@ -538,9 +554,12 @@
     if (!document.hidden && tabs.current() === "requests") ask();
   });
   // Restored alive from the browser's back/forward cache, its timers frozen while it was away: asked at once, but once
-  // (its visibilitychange, in the same task, may have asked already).
+  // (its visibilitychange, in the same task, may have asked already); a 403 then (its server restarted meanwhile)
+  // loads the page again through library.js, and says nothing.
   addEventListener("pageshow", (e) => {
-    if (e.persisted && tabs.current() === "requests" && !asking) ask();
+    if (!e.persisted) return;
+    restored = true;
+    if (tabs.current() === "requests" && !asking) ask();
   });
   if (tabs.current() === "requests") {
     let words = null;

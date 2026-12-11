@@ -6744,20 +6744,38 @@
   // reload two frames on: the browser puts the reader's place back on the first frame after a page drawn again is
   // shown (Chromium: after its pageshow), the app on a restored one a frame on, and a reload keeps the place the page is
   // at as it starts.
+  // ``left``: the page's departures (each pagehide), so that an answer or a reload begun before the page was left
+  // again is let go: the next showing asks for itself. ``ownLeft``: whether a request the page sent itself (``sentHere``,
+  // ``track``) was still on its way as it was last left.
   const TOKEN = server && typeof server.page === "string" ? server.page : "";
+  const sentHere = new Set();  // the jobs this page asked for itself (track): not those of elsewhere busy as it loaded
   let reloading = false;
+  let left = 0;
+  let ownLeft = false;
   const reloadOnce = () => {
     if (reloading) return;
     reloading = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => location.reload()));
+    const at = left;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (left === at) location.reload();  // left again before it went: the next showing asks for itself
+    }));
   };
+  addEventListener("pagehide", () => {
+    left += 1;
+    reloading = false;  // a reload not yet begun is let go with the showing that asked it
+    ownLeft = pending().some((id) => sentHere.has(id));
+  });
   // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
   // library's fingerprint afresh: once a showing, never in the poll's turns), ``again.restored`` for a page the
   // browser kept alive. It loads the page again where the server no longer knows its form token (403: the server
-  // restarted while it was away) or where the token moved, but for a page restored alive that follows requests of its
-  // own: they moved it, and this poll catches up with them.
+  // restarted while it was away) or where the token moved, but for a page restored alive that left while a request it
+  // sent itself was still on its way (``ownLeft``): that request moved the token, and this poll catches up with it.
+  // Such a page misses a change from elsewhere until a later showing, once its requests are over: the token then
+  // differs (its own requests moved it too) and it loads again. An answer that comes once the page was left again is
+  // let go. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said until the third.
   const poll = (again) => {
     timer = 0;
+    const at = left;
     const ask = pending();
     const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(again && TOKEN ? ["page=1"] : []);
     fetch("jobs.json?" + query.join("&"), {
@@ -6765,6 +6783,7 @@
       headers: { Accept: "application/json", "X-Caracole-Form-Token": String(server.csrf || "") },
     }).then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
       .then((answer) => {
+        if (again && left !== at) return;  // left again meanwhile: the next showing asks for itself
         if (answer.status === 403 && again) {
           reloadOnce();
           return;
@@ -6779,7 +6798,7 @@
           throw e;
         }
         const now = answer.body.page;
-        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && watched.size)) {
+        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && ownLeft)) {
           reloadOnce();
           return;
         }
@@ -6809,6 +6828,7 @@
   };
   track = (view) => {
     watched.add(Number(view.id));
+    sentHere.add(Number(view.id));
     trayClosed = false;
     apply(view);
     schedule();
@@ -6834,6 +6854,10 @@
     requestOver,
     // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
     statusLinks: () => statusLinks(),
+    // A page shown again whose server no longer knows its form token (requests.js's 403 on a restore): loaded again,
+    // once (``reloadOnce``); and whether it is being loaded again, so that nothing says the server can't answer meanwhile.
+    reloadOnce,
+    reloading: () => reloading,
     // The rest of the list, past the first screen of a fresh open (render's stand-ins): drawn.js asks for it once the
     // page is painted; a page given ``window.caracoleHoldFill`` waits for it (the tests').
     fill,

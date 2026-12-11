@@ -694,11 +694,16 @@ It is rows.js's, shared by both pages:
   is shown; drawn again from the HTTP cache by a Back or Forward (navigation type `back_forward`, not restored), it
   asks the token once. It loads again (`location.reload()`, two frames on, so that the place the browser, or the app
   a frame after a restore, puts back is the one the reload keeps) where the server answers 403 (another form token: it
-  restarted while the page was away; never "Reload the page" said then) or where the token moved, but for a page
-  restored alive that follows requests of its own (`watched`, which moved the token, and which this ask catches up
-  with): such a page misses a change from elsewhere made while it was away, as a page left open always has. One
-  reload a showing: a flag of the page's, and the page loaded again (`reload`) asks nothing, so a server whose token
-  moved at every answer reloads it once. A load, a reload, the file (no `server`) and a page with no `server.page` and
+  restarted while the page was away; never "Reload the page" said then, on the list or in the Requests tab, whose
+  403 on a restore hands the page to library.js's `reloadOnce`) or where the token moved, but for a page restored
+  alive that was left while a request it sent itself was still on its way (`sentHere`, the jobs it `track`ed, not those of
+  elsewhere busy as it loaded; `ownLeft`, read at `pagehide`): that request moved the token, and this ask catches up
+  with it. Such a page misses a change from elsewhere until a later showing once its requests are over, when the token
+  (its own requests moved it too) differs and it loads again; a page whose requests were over before it left loads
+  again on a moved token, its own requests' or another's. One reload a showing: a flag of the page's, and the page
+  loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads it once. An answer, or a
+  reload not yet begun, that comes once the page was left again (`left`, counted at each `pagehide`) is let go: the
+  next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said. A load, a reload, the file (no `server`) and a page with no `server.page` and
   no request to follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll
   goes in a task of its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here
   touches the scroll.
