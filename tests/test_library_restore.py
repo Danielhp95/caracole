@@ -572,3 +572,57 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
         assert page.js(SHOWN) == ["navigate:false", "navigate:true", "navigate:true", "reload:false"]
         assert songs_status(page, FILLER[1]) == "ignored"
+
+
+# --- the reader's place drawn on the first frame after a restore ---------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def big(tmp_path_factory):
+    """big_library's library of 300 songs, built once for the module: its index.html's address."""
+    from helpers.big_library import build
+
+    return build(tmp_path_factory.mktemp("kept") / "lib", 300).resolve().as_uri()
+
+
+# A frame of the page's: the promise of the next requestAnimationFrame.
+FRAME = "new Promise((done) => requestAnimationFrame(() => done()))"
+
+
+def test_a_page_kept_for_a_restore_draws_the_readers_place_on_the_first_frame(big, tmp_path):
+    """A page left for the browser's back/forward cache (``pagehide`` persisted) holds the runs of its list near the
+    screen laid out (``.cv.kept``, ``content-visibility: visible``), so that, put back at the reader's place after a
+    WebView showed it at its top first, the line there is drawn on the first frame rather than a frame or two later;
+    two frames after its ``pageshow`` the runs are the browser's to skip again. Only the runs near the screen: never
+    the whole list, nor on a page left for good (a ``pagehide`` not persisted)."""
+    with browser(tmp_path) as page:
+        opened_library(page, big)
+        assert page.wait("document.body.dataset.filled === '1'", 20)
+        page.js("scrollTo(0, document.scrollingElement.scrollHeight / 2)")
+        page.scroll_settled()
+        page.js(f"{FRAME}.then(() => {FRAME})")
+        y = page.js("scrollY")
+        assert y > 3000
+        page.js("""(() => { const line = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('article');
+          line.id = 'test-here'; })()""")
+        runs = page.js("document.querySelectorAll('#list .cv').length")
+        dispatchHide = "dispatchEvent(new PageTransitionEvent('pagehide', { persisted: PERSISTED }))"
+        page.js(dispatchHide.replace("PERSISTED", "false"))
+        assert page.js("document.querySelectorAll('#list .cv.kept').length") == 0  # left for good: nothing held
+        page.js(dispatchHide.replace("PERSISTED", "true"))
+        kept = page.js("document.querySelectorAll('#list .cv.kept').length")
+        assert 0 < kept < runs / 3, (kept, runs)  # the runs near the screen alone
+        assert page.js("document.getElementById('test-here').closest('.cv.kept') !== null")
+        assert page.js("document.querySelector('#list .cv').classList.contains('kept')") is False  # the top: far
+        # As the WebView restores it: at its top for a frame or two, then put back at the reader's place.
+        drawn = page.js(f"""(async () => {{
+          scrollTo(0, 0);
+          await {FRAME}; await {FRAME}; await {FRAME};
+          dispatchEvent(new PageTransitionEvent('pageshow', {{ persisted: true }}));
+          scrollTo(0, {y});
+          await {FRAME};
+          return document.getElementById('test-here').checkVisibility({{ contentVisibilityAuto: true }});
+        }})()""")
+        assert drawn is True
+        page.js(f"{FRAME}.then(() => {FRAME}).then(() => {FRAME})")
+        assert page.js("document.querySelectorAll('#list .cv.kept').length") == 0  # the browser's again

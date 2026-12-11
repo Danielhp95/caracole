@@ -6804,6 +6804,31 @@
     catching = false;
     ownLeft = pending().some((id) => sentHere.has(id));
   });
+  // The reader's place drawn on the first frame of a restore: a WebView shows a page its back/forward cache restored
+  // at its top for a frame or two before the app puts it back at the reader's place, and a run of the list
+  // (library.css .cv, content-visibility: auto) that frame left off the screen would paint blank for a frame or two
+  // once back. So a page left for that cache (pagehide persisted) holds the runs within KEPT_SCREENS screens of the
+  // window laid out (class kept: content-visibility: visible), never the whole list, and lets them go two frames after
+  // its pageshow (persisted); a page left for good, or shown afresh, holds none.
+  const KEPT_SCREENS = 1;
+  let keptFor = 0;  // the departure (``left``) the runs are held for
+  addEventListener("pagehide", (e) => {
+    if (!e.persisted || !list) return;
+    const room = innerHeight * KEPT_SCREENS;
+    for (const cv of list.querySelectorAll(".cv")) {
+      const box = cv.getBoundingClientRect();
+      if (box.bottom >= -room && box.top <= innerHeight + room) cv.classList.add("kept");
+    }
+    keptFor = left;
+  });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted || !list) return;
+    const at = keptFor;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (keptFor !== at || left !== at) return;  // left again meanwhile: held for that departure
+      for (const cv of list.querySelectorAll(".cv.kept")) cv.classList.remove("kept");
+    }));
+  });
   // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
   // library's fingerprint afresh: once a showing, never in the poll's turns), ``again.restored`` for a page the
   // browser kept alive. It loads the page again where the server no longer knows its form token (403: the server

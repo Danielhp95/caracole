@@ -717,6 +717,14 @@ It is rows.js's, shared by both pages:
   follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll goes in a task of
   its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
   scroll.
+- **The reader's place drawn on a restore's first frame** (the demo's glitches 1 and 2,
+  .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, library.css `#list .cv.kept`;
+  test_library_restore.py): a WebView shows a page its back/forward cache restored at its top for a frame or two before
+  the app scrolls it back, and the runs at the reader's place, skipped by that frame (`content-visibility: auto`), would
+  paint blank for a frame or two. At `pagehide` persisted the runs within one screen of the window take class `kept`
+  (`content-visibility: visible`), and two frames after `pageshow` persisted they lose it (not if the page was left
+  again meanwhile); a `pagehide` not persisted holds none, and nothing runs at a load, so the long list's numbers
+  don't move (big_library measure, 2,000 songs, 5 runs, before and after: in the report of Task P5).
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room
