@@ -214,6 +214,17 @@ def test_the_query_round_trips():
     assert dataclasses.replace(v, t=0) == Version(mode="dorian", capo=0, at=v.at, alt=v.alt)
 
 
+def test_an_index_a_root_a_bass_or_a_shape_past_an_int_is_dropped_as_the_phone_drops_it():
+    big, most = str(2**31), str(2**31 - 1)
+    assert version_from_query(f"t=2&at=0.99999999999,{big}.1,1.{big},2.{most},{most}.3") == \
+        Version(t=2, at={2: 2**31 - 1, 2**31 - 1: 3})
+    assert version_from_query(f"alt=dorian.{big}.0.m.,dorian.1.{big}.m.,dorian.2.0.m.{big},"
+                              f"dorian.{most}.{most}.m.{most}") == \
+        Version(alt={"dorian": {2**31 - 1: (2**31 - 1, "m", 2**31 - 1)}})
+    # a version holding no more is a plain move, as a songbook's set list and an export's query say
+    assert version_query(version_from_query("t=2&at=0.99999999999")) == "t=2"
+
+
 def test_a_version_is_named_by_the_key_of_its_shapes_and_its_capo():
     assert version_label(Version(mode="dorian", capo=0), Key(7, "ionian"), 0) == "G Dorian, capo 0"
     assert version_label(Version(), Key(7, "ionian"), 2) == "G Major, capo 2"
@@ -327,6 +338,18 @@ def test_the_viewer_reads_a_versions_numbers_as_python_does(tmp_path):
         address, names = shown(cho, None, query, tmp_path)
         assert names == played(applied(cho, v)), query
         assert address == ("#" + version_query(v) if version_query(v) else ""), query
+
+
+@in_chromium
+def test_the_viewer_drops_an_index_or_a_shape_past_an_int_as_python_does(tmp_path):
+    cho = "{title: T}\n{artist: A}\n{key: C}\n[C]la [G]la [Am]la [F]la\n"
+    big = str(2**31)
+    for query in (f"t=2&at=0.{big}", f"t=2&at={big}.1", f"t=2&mode=dorian&alt=dorian.{big}.0.m.",
+                  f"t=2&mode=dorian&alt=dorian.0.{big}.m.", f"t=2&mode=dorian&alt=dorian.0.2.m.{big}"):
+        v = version_from_query(query)
+        address, names = shown(cho, None, query, tmp_path)
+        assert address == "#" + version_query(v), query
+        assert names == played(applied(cho, v)), query
 
 
 # --- a version kept by its key ([version], "Make this my version") ------------------------------------

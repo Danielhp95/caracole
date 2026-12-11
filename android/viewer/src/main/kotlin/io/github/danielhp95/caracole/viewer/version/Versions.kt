@@ -31,8 +31,8 @@ import java.math.BigInteger
  * `apply_version`, which rewrites a sheet's ChordPro for chordpro's PDF of a version, is the computer's alone: the
  * phone prints the viewer itself.
  *
- * Where Kotlin holds less than Python: a chord's index, a shape's number, a swap's root or bass past an Int, in an
- * address, is dropped, as one the viewer can't read is; Python keeps its whole number, which names no chord.
+ * A chord's index, a shape's number, a swap's root or bass past an Int, in an address, is dropped, as Python's
+ * `_INDEX_MAX` and viewer.js drop it.
  */
 object Versions {
     private val D get() = VersionData.version

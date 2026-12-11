@@ -97,6 +97,8 @@
   const speedOf = (v) => (Number(v) >= SPEED.min && Number(v) <= SPEED.max ? Math.round(Number(v)) : null);
   const nmOf = (v) => (v === "both" || v === "numerals" ? v : null);
   const volOf = (v) => (/^[0-3]$/.test(String(v)) ? Number(v) : null);
+  // The highest chord index, shape number, swap's root or bass an address holds (version.py _INDEX_MAX, an Int's).
+  const INDEX_MAX = 2147483647;
   // The address spells the chords swapped as alt=<mode>.<i>.<root>.<suffix>.<bass>,… (suffix
   // URL-encoded, bass empty for none) and the shapes chosen as at=<i>.<n>,….
   const swapsOf = (text) => {
@@ -104,6 +106,7 @@
     for (const part of String(text || "").split(",")) {
       const [mode, i, root, suffix, bass] = part.split(".");
       if (!validMode(mode) || !/^\d+$/.test(i || "") || !/^\d+$/.test(root || "") || !/^(\d+)?$/.test(bass || "")) continue;
+      if (Number(i) > INDEX_MAX || Number(root) > INDEX_MAX || Number(bass || 0) > INDEX_MAX) continue;
       let text;
       try { text = decodeURIComponent(suffix || ""); } catch (err) { continue; }
       out[mode] = out[mode] || {};
@@ -118,7 +121,8 @@
     const out = {};
     for (const part of String(text || "").split(",")) {
       const [i, n] = part.split(".");
-      if (/^\d+$/.test(i || "") && /^\d+$/.test(n || "") && Number(n) > 0) out[i] = Number(n);
+      if (/^\d+$/.test(i || "") && /^\d+$/.test(n || "") && Number(n) > 0 && Number(n) <= INDEX_MAX
+        && Number(i) <= INDEX_MAX) out[i] = Number(n);
     }
     return out;
   };
