@@ -1306,6 +1306,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     saying what no sync carries (exports, a PDF's move, the sites' misses, a purchase) as the computer's card does
     for a song the computer listed a file of at the digest the phone holds. MirrorPageData's own cards (M2–M3's: a
     layer's card read as untrusted, `fromFile`, else the minimal card) are for a page with no library to make them of.
+    Each card's key comes through viewer.sheet's `KeyMemo`; PageRoutes' `afterBuild`, after each page built (a refused
+    one calls nothing), is the Phone's `KeyMemo.save` to `stateDir/cache/page/keys.json` (`Phone.KEY_MEMO`), which the
+    next start's Phone loads, so the first page after a start estimates no sheet it estimated before.
   - The page's Sites tab is the phone's own, with a mirror or none (server/page's `SitesTab`, sites.py's `sites_data`
     ported: vectors/web/sites_tab.jsonl, `SitesReplay`, run with `Side.COMPUTER`, sites.py's words; each site's words
     that are no record's from data/caracole/page/sites.json): each catalogue as the phone's tables hold it, its kept
@@ -1362,7 +1365,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   and `shapesOf`), `ChordPro` (chordpro.py, with render.py's `chordProText`, `asLatin` and `needsFontFile` and
   ug/page.py's `decodeTwice`) and `MusicKeys` (keys.py: `sheetKey`, `sheetKeys`, `songKey` and `letterAlone` over the
   phone's `files` and `versions` as core.library reads them, `Kept.keptFiles` and `Versions.get`, each file read only
-  as a regular file, never through a link; `SongKey`).
+  as a regular file, never through a link; `SongKey`). A sheet's key is kept by what it is read from (`KeyMemo`,
+  keys.py's `_memo`: `KeyMemo.SIZE` 8,192, the oldest dropped first; a human sheet's by its version, sheet.json's
+  version, the tab's `tonality_name` and sheet.json's `identity`, its `fileKey()`, size and mtime in ns with no link
+  followed; an auto sheet's by its version and its text file's identity), the same answer as a fresh reading
+  (KeyMemoTest), and kept across the app's starts: `load` as the Phone is made and `save` after a library page build
+  that added to it, `stateDir/cache/page/keys.json` under the app's version (`PhoneDeps.version`, a debug build's
+  commit in it), written through Kept.writeAtomic; a file of another version, cut short or of another shape loads
+  as nothing, whole.
   - Their constants and patterns exported from the modules by tests/test_conformance_viewer_sheet.py into
     data/caracole/viewer/sheet.json, a member a module, never retyped; Python's lines, whitespace and lengths
     throughout (str.splitlines, str.isspace, code points, a chord's column a display column), never Kotlin's trim or

@@ -40,6 +40,9 @@ data class SongKey(val key: String, val source: String) {
  * human sheet's key (`tab`: UG's `tonality_name`, else a key its markup states; `chords`: estimated from its chords),
  * else the auto sheet's (`audio`: the key the model heard, else estimated from the sheet it wrote).
  *
+ * Each sheet's key is kept by what it is read from ([KeyMemo]: the versions, the tab's `tonality_name` and the file's
+ * identity), and kept across the app's starts, so that a library page estimates each sheet once.
+ *
  * [estimateKey] finds the key of a progression through the viewer's one key reader (KeyReader.readFlat, in whole
  * numbers): the tonic first, then its mode, a blues on its own tonic, a lifted last chorus read back down; said as
  * major or minor.
@@ -252,8 +255,14 @@ object MusicKeys {
         val raw = raw(db, human.versionId)
         val named = namedIn(raw)
         if (named != null && !named.second) return SongKey(named.first, "tab") // its mode named: nothing else needed
-        val (markup, capo) = markup(libraryDir, kept[SHEET_DOC], human)
-        return sheetKey(raw, markup, capo)
+        val doc = kept[SHEET_DOC]
+        val tonality = (raw["tonality_name"] as? JsonPrimitive)?.takeIf { it.isString }?.content // all sheetKey reads of raw
+        val name = KeyMemo.name("human", human.versionId.toString(), doc?.versionId?.toString(), tonality,
+                                doc?.let { KeyMemo.identity(File(libraryDir, it.path)) })
+        return KeyMemo.get(name) {
+            val (markup, capo) = markup(libraryDir, doc, human)
+            sheetKey(raw, markup, capo)
+        }
     }
 
     /** letter_alone: the letter the song's human sheet names its key by alone (UG's `tonality_name`, else the key its
@@ -272,8 +281,10 @@ object MusicKeys {
     private fun autoKey(db: Db, libraryDir: File, kept: Map<String, KeptFile>): SongKey? {
         val auto = kept[AUTO_SHEET] ?: return null
         namedIn(raw(db, auto.versionId), "key")?.let { return SongKey(it.first, "audio") }
-        val text = text(File(libraryDir, auto.path)) ?: return null
-        return estimateKey(chordsInSheet(text))?.let { SongKey(it, "audio") }
+        val file = File(libraryDir, auto.path)
+        return KeyMemo.get(KeyMemo.name("auto", auto.versionId.toString(), KeyMemo.identity(file))) {
+            text(file)?.let { estimateKey(chordsInSheet(it)) }?.let { SongKey(it, "audio") }
+        }
     }
 
     /** _named_in: the key a version's data gives in [field] (UG's `tonality_name`, often empty), if it is a key, and

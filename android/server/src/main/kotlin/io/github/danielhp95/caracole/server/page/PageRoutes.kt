@@ -29,11 +29,13 @@ import java.time.temporal.ChronoUnit
  * the last sync gave it; none before the first), with the phone's badge (LibraryName.phone). Its Songbooks tab's data
  * is the phone's own songbooks ([songbooks]: SongbookSection's, as `/jobs.json` gives them again once a job is over),
  * in place of the mirror's, so a songbook the phone made or changed shows as it is when the page loads; the data's own
- * while that reads none (the keys a KEY_VERSION behind).
+ * while that reads none (the keys a KEY_VERSION behind). After each page built, [afterBuild] (the phone's: the keys
+ * its cards estimated saved for the next start, KeyMemo.save); a page refused calls nothing.
  */
 class PageRoutes(val database: Database, val page: LibraryPage, val data: PageData, val controls: () -> ServerControls,
                  val libraryName: () -> String = { "" },
-                 val songbooks: ((Db) -> JsonObject?)? = songbooksOf(data)) : RouteModule {
+                 val songbooks: ((Db) -> JsonObject?)? = songbooksOf(data),
+                 val afterBuild: () -> Unit = {}) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/", "the library page", get = GetAnswer { library() }),
         Route("GET", "/index.html", "the library page", get = GetAnswer { library() }),
@@ -51,6 +53,7 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
             throw Refused(503, "Can't read overrides.toml", "Can't read overrides.toml: ${e.message}. $FIX_IT")
         }
         val html = page.served(page.withServer(built, controls), controls, libraryName())
+        afterBuild()
         return Response(200, Body.Bytes(html.toByteArray()), mutableListOf("Content-Type" to HTML, "Content-Security-Policy" to App.FRAMES))
     }
 

@@ -1,6 +1,15 @@
 package io.github.danielhp95.caracole.server.page
 
 import io.github.danielhp95.caracole.core.library.LibraryStore
+import io.github.danielhp95.caracole.core.testing.RefusingTransport
+import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.server.Phone
+import io.github.danielhp95.caracole.server.PhoneDeps
+import io.github.danielhp95.caracole.server.routes.SyncSettings
+import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import io.github.danielhp95.caracole.core.py.PyHtml
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.server.http.Response
@@ -140,6 +149,88 @@ class PageRoutesTest {
         val html = app(libraryName = "Dani's songs").get("/").text
         assertTrue("<title>Phone · caracole · Dani&#x27;s songs</title>" in html)
         assertTrue("<p class=\"libname\"><span class=\"name\">Dani&#x27;s songs</span>" in html)
+    }
+
+    @Test
+    fun `each page built is followed by afterBuild, a refused one by nothing`() {
+        var builds = 0
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, PhonePageData(MirrorPageData(mirror), LibraryStore(File(tmp.root, "library"))),
+                              { ServerControls(TestApp.CSRF, sync = true) }, afterBuild = { builds++ }))
+        }).also { opened.add(it) }
+        addSong(test.database, "muse/hysteria", "Muse", "Hysteria")
+        assertEquals(200, test.get("/").status)
+        assertEquals(200, test.get("/index.html").status)
+        assertEquals(2, builds)
+        test.database.writeBlocking { db ->
+            db.execute("INSERT INTO phone_overrides (tbl, key, written, value) VALUES ('transpose', 'muse/hysteria', " +
+                           "'Muse - Hysteria', '99')")
+        }
+        assertEquals(503, test.get("/").status)
+        assertEquals(2, builds)
+    }
+
+    private object NoAddress : SyncSettings {
+        override val address: String? = null
+        override fun remember(address: String) = Unit
+    }
+
+    /** The phone's library page saves the keys it estimated in `stateDir/cache/page/keys.json`, under the app's
+     * version, and the next start of the app reads them before any page is asked for. */
+    @Test
+    fun `a build saves the memo and a start reads it`() {
+        val library = tmp.newFolder("memo-library")
+        val state = tmp.newFolder("memo-state")
+        val keys = File(state, "cache/page/keys.json")
+        fun <T> start(db: String, version: String, block: (Phone, io.github.danielhp95.caracole.core.db.Database) -> T): T {
+            val scope = CoroutineScope(SupervisorJob())
+            try {
+                return TestDb.fresh(tmp.newFolder(db)).use { database ->
+                    block(Phone(PhoneDeps(database, library, state, null, scope, NoAddress, secret = "s".repeat(64),
+                                          csrf = "tok", transport = { RefusingTransport }, version = version)), database)
+                }
+            } finally {
+                scope.cancel()
+            }
+        }
+        KeyMemo.clear()
+        try {
+            start("db1", "1.0.5") { phone, database ->
+                assertEquals(0, KeyMemo.size(), "no file yet: nothing read")
+                database.writeBlocking { db ->
+                    val song = LibraryStore(library).add(db, "Eagles", "Hotel California", now = "2026-11-04T00:00:00Z").id
+                    db.execute("INSERT INTO versions (provider, tab_id, song_id, slot, kind, rating, votes, version, url, raw, " +
+                               "fetched_at) VALUES ('ug', '1', ?, 'sheet', 'chords', 4.5, 10, 1, 'https://example.invalid/1', " +
+                               "'{\"tonality_name\": \"A\"}', '2026-11-04T00:00:00Z')", song)
+                    val version = db.lastRowid()
+                    File(library, "Eagles/Hotel California").mkdirs()
+                    File(library, "Eagles/Hotel California/sheet.json").writeText(
+                        "{\"content\": \"[ch]Am[/ch] [ch]E7[/ch] [ch]G[/ch] [ch]D[/ch] [ch]F[/ch] [ch]C[/ch] [ch]Dm[/ch] [ch]E[/ch]\\n\"}")
+                    File(library, "Eagles/Hotel California/sheet.txt").writeText("Am E7 G D\n")
+                    for (name in listOf("sheet.json", "sheet.txt")) {
+                        db.execute("INSERT INTO files (version_id, song_id, name, path, sha256, kept_rank, created_at) " +
+                                   "VALUES (?, ?, ?, ?, '0', 1, '2026-11-04T00:00:00Z')", version, song, name,
+                                   "Eagles/Hotel California/$name")
+                    }
+                }
+                val routes = phone.modules.filterIsInstance<PageRoutes>().single()
+                assertEquals(200, routes.library().status)
+                assertTrue(keys.isFile, "the memo saved after the build")
+                assertTrue("\"A minor\"" in keys.readText(), keys.readText())
+                fun inode() = java.nio.file.Files.readAttributes(keys.toPath(),
+                                                                 java.nio.file.attribute.BasicFileAttributes::class.java).fileKey()
+                val written = inode()
+                assertEquals(200, routes.library().status)
+                assertEquals(written, inode(), "nothing new: not written again (a save renames a new file over it)")
+            }
+            KeyMemo.clear()
+            start("db2", "1.0.5") { _, _ -> assertEquals(1, KeyMemo.size(), "the next start reads what the last saved") }
+            KeyMemo.clear()
+            start("db3", "1.0.6") { _, _ -> assertEquals(0, KeyMemo.size(), "another version of the app reads none") }
+        } finally {
+            KeyMemo.clear()
+        }
     }
 
     @Test

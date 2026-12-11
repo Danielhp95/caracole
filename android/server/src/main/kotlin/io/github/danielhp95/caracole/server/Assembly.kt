@@ -108,6 +108,7 @@ import io.github.danielhp95.caracole.server.songbooks.SongbookRunner
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
+import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import io.github.danielhp95.caracole.viewer.version.Versions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,6 +187,10 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val queue: JobQueue
     private val store = LibraryStore(deps.libraryDir, File(deps.stateDir, AudioStore.FOLDER),
                                      YouTubeAudio.folder(File(deps.stateDir, "cache")))
+    /** The sheets' keys the library page estimated ([KeyMemo]), kept across the app's starts under its version: read
+     * as the phone is made, written after a page build that added to them. */
+    private val keyMemo = File(deps.stateDir, KEY_MEMO).also { KeyMemo.load(it, deps.version) }
+
     private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version),
                                       youtubeProblem = { cfg -> youtubeProblemOf(cfg) })
 
@@ -369,7 +374,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
         PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
-                   libraryName = { config().libraryName.orEmpty() }),
+                   libraryName = { config().libraryName.orEmpty() }, afterBuild = { KeyMemo.save(keyMemo, deps.version) }),
         search,
         JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) }),
         requests,
@@ -615,6 +620,11 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         )
 
     private fun now(): String = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+
+    companion object {
+        /** The sheets' keys kept across the app's starts, under `stateDir` (KeyMemo's file). */
+        const val KEY_MEMO = "cache/page/keys.json"
+    }
 }
 
 /** The viewer's checks of an overrides entry, which core's take reaches through OverrideChecks: viewer/version.py's
