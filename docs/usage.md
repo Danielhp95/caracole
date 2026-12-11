@@ -2113,7 +2113,8 @@ Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at the
 for its name; `IN` is your inbox). A second line says only what you'd choose by: the sheet's
 version (`★ 4.9 · Ver 3`), `2 files` or `2 tabs` when there are several, a score's formats, `timed`
 lyrics. A tile that downloads (a score with no PDF) has a ⬇; one that opens has no arrow. The
-chevron at its end opens its drawer.
+chevron at its end opens its drawer. A tile or a link you press that opens another page, here and
+on a sheet's page, takes a light tint of the accent colour and keeps it until that page shows.
 
 The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
 (`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
@@ -2289,7 +2290,18 @@ wrote.
 
 #### What the page shows
 
-The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
+The ‹ back to the library sits beside the title. ‹ takes you back to the library where you left it
+when you came from it (scrolled to your place, on its tab, with your search), past any panel or card
+you have open, as the browser's Back does; otherwise it opens the library. A songbook's ‹ does the
+same from any of its songs; where the browser can't say how far back the library is (Chromium, once
+you have turned to another song), it opens the library. On `caracole serve`'s page, the library you
+come back to catches up: the requests it shows say where they are now, and where the library changed
+while you were away (a request, the nightly run, a sync, another tab), it loads again once, at your place.
+While a request you sent from it is still running as you leave, it waits: it loads again on a later
+return once your requests are over. It waits too while one of its fields holds something you typed
+and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a pasted link) or you
+are in one: it catches up on a later return. Your search doesn't count: the address keeps it.
+Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
 Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
 same line), say how you are playing the song now. With a capo, Key names the
@@ -2601,7 +2613,7 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 | **Scroll** | As in the sheet viewer. |
 | **More** (⋯) | The text size and the theme: Auto (your system's), Light or Dark. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |
-| **‹** by the title | Goes back to the song's sheet, or to the library for a song with none. |
+| **‹** by the title | Goes back to the song's sheet, or to the library for a song with none: back to the library where you left it when you came from it; otherwise it opens the library. |
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |
 | **Tab as text**, at the foot | Opens `harmonica-1.txt`. |
 
@@ -3686,7 +3698,9 @@ versions (the line beside the artist), and a songbook's set list has a guitar af
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's: ‹
-back to the song, the title, the artist and the file on one line, then the sheet viewer as an icon.
+back to the song (back to the library where you left it when you came from it; otherwise it opens
+the library at the song), the title, the artist and the file on one line, then the sheet viewer
+as an icon.
 The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider, 50 to
 125 %, beside it the tempo it plays at, "96 bpm · 100%": the bar being played's tempo, the % alone
 for a text tab whose tempo neither it nor its song's sheet names), **Tracks**, **View** (Tab only or

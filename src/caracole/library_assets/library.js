@@ -8,6 +8,34 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
+  // A link pressed that loads another page keeps its tint until that page shows (base.css a[href].pressed): a plain
+  // click (the main button, no modifier) that nothing prevented, on a link whose address is another than the page's
+  // beyond its fragment, with no download and that opens here (no target, or _self), sets class pressed on it alone
+  // (pressLink); every pressed is taken off as a page is shown (pageshow: the page brought back from the browser's
+  // cache comes back as it left) and PRESSED_MS after it was set (a link the app answers itself leaves the page where
+  // it is). viewer/layers.js and web/guitar.js have the same block, as each page inlines its own scripts.
+  const PRESSED_MS = 3000;
+  let pressedTimer = 0;
+  const unpress = () => {
+    clearTimeout(pressedTimer);
+    for (const a of document.querySelectorAll("a.pressed")) a.classList.remove("pressed");
+  };
+  const pressLink = (a) => {
+    unpress();
+    a.classList.add("pressed");
+    pressedTimer = setTimeout(unpress, PRESSED_MS);
+  };
+  // The link's own parts (an <a> reads its address as location does): an SVG link has none, and is no page's.
+  const leavesPage = (a) => ["http:", "https:", "file:"].includes(a.protocol) &&
+    (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search);
+  const opensHere = (a) => !a.hasAttribute("download") &&
+    ["", "_self"].includes((a.getAttribute("target") || "").toLowerCase());
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (a && opensHere(a) && leavesPage(a)) pressLink(a);
+  });
+  addEventListener("pageshow", unpress);
   const list = byId("list");
   const masthead = document.querySelector(".masthead.lib");
   // A filter reset's focus: the control of the first line (never the box, which would be search and a keyboard; an
@@ -3953,6 +3981,44 @@
   const RUN = 40;
   const RUN_MIN = 8;
   const BIG_GROUP = 50;
+  // The first screen first (the page-transitions spec's D5): on a fresh open (a navigation whose address names no song
+  // to go back to), render's first draw makes every group and run of the list, with what each holds (so the page's
+  // height and the A-Z strip are whole from the first paint), but draws only the first FIRST_SCREEN lines shown and
+  // the rest of the run the last of them is in; each other line is a stand-in (``div.line-later``, empty, hidden from
+  // a screen reader, focusable by nothing) in its place, in a run of stand-ins alone off the screen, whose estimate is
+  // its height until its lines are drawn. drawn.js shows the page, and fillRest draws the rest once it is painted
+  // (``body[data-filled]`` then). A reload, a Back, a song in the address or a progression's or colour's filter (whose
+  // estimates read the lines) draw whole before the page shows: the browser puts the reader back at their place on a
+  // page as long as it was.
+  const FIRST_SCREEN = 60;
+  const standIns = new Map();  // a line's stand-in -> its song's index, until fillRest draws it
+  const filledAs = new WeakMap();  // a stand-in fillRest replaced -> the line it drew
+  const freshOpen = (() => {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return Boolean(nav) && nav.type === "navigate" && !new URLSearchParams(location.hash.slice(1)).has("song");
+    } catch (err) {
+      return false;  // a browser that can't say, or a malformed address: whole
+    }
+  })();
+  const fillRest = () => {
+    const spots = Array.from(standIns);
+    standIns.clear();
+    for (const [spot, i] of spots) {
+      if (!spot.isConnected) continue;  // drawn again since: whole
+      const line = lineOf(i);
+      filledAs.set(spot, line);
+      spot.replaceWith(line);
+    }
+    for (const section of list.querySelectorAll("section.artist[data-later]")) {  // in its short row again
+      section.classList.remove("cv");
+      section.style.removeProperty("--folds");
+      if (!section.getAttribute("style")) section.removeAttribute("style");
+      delete section.dataset.later;
+    }
+    if (spots.length) placePlays();
+    document.body.dataset.filled = "1";
+  };
   const unlaid = (node, holds) => {
     node.classList.add("cv");
     for (const [name, n] of Object.entries(holds)) node.style.setProperty("--" + name, String(n));
@@ -4042,6 +4108,21 @@
     const searchingAll = Boolean(server) && state.all;
     document.body.classList.toggle("searching-all", searchingAll);
     drawBar(!matching.some((i) => counted(songs[i])), keyed(state.q));  // a removed song matches nothing
+    // (every draw before the page shows: a search in the address may draw it twice)
+    const staged = freshOpen && document.body.classList.contains("drawing") && !state.prog && !state.colour;
+    standIns.clear();
+    let drawnLines = 0;
+    // Song i's line, or, past the first screen of a fresh open, its stand-in.
+    const lineAt = (i) => {
+      if (!staged || drawnLines < FIRST_SCREEN) {
+        drawnLines += 1;
+        return lineOf(i);
+      }
+      const spot = el("div", "line-later");
+      spot.setAttribute("aria-hidden", "true");
+      standIns.set(spot, i);
+      return spot;
+    };
     let answerInList = false;  // the file's line that searches the sites, in the list's empty state
     if (searchingAll) {
       count.hidden = true;  // the sites' results say their own counts (tell)
@@ -4091,7 +4172,7 @@
         const more = moreBy && sameName(String(head.artist), state.q) && searchesAsYouType(String(head.artist));
         if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
-          items.map(lineOf), { mine: yours.get(key) || 0 });
+          items.map(lineAt), { mine: yours.get(key) || 0 });
         first(String(songs[items[0]].artistLetter || "#"), group);
         if (group.classList.contains("folded")) {
           folds.push(group);
@@ -4115,21 +4196,41 @@
         : state.sort === "title" ? "Songs by title" : "Newest first"));
       const box = el("div", "lines");
       box.append(...runsOf(shown.map((i) => {
-        const line = lineOf(i);
+        const line = lineAt(i);
         if (letterOf) first(String(songs[i][letterOf] || "#"), line);
         return line;
       }), "folds"));
       flat.appendChild(box);
       list.appendChild(flat);
     }
+    // A stand-in is left only in a run (a .cv) that holds no line drawn, whose estimate is its height until it is
+    // filled: one beside the first screen's lines is drawn now, so nothing laid out on the first paint changes its
+    // height as the rest arrives. A folded artist in a short row (in no run, laid out always) is a run of its own
+    // until then (``data-later``, its estimate a folded artist's), never laid out before its line is there.
+    if (standIns.size) {
+      const whole = new Map();  // a run -> whether it holds no line drawn
+      for (const [spot, i] of Array.from(standIns)) {
+        const loose = spot.closest(".cv") ? null : spot.closest("section.artist.folded");
+        if (loose) unlaid(loose, { folds: 1 }).dataset.later = "1";
+        const cv = spot.closest(".cv");
+        if (cv && !whole.has(cv)) whole.set(cv, !cv.querySelector("article.line"));
+        if (cv && whole.get(cv)) continue;
+        standIns.delete(spot);
+        const line = lineOf(i);
+        filledAs.set(spot, line);
+        spot.replaceWith(line);
+      }
+    }
     for (const [letter, item] of firsts) {
       const to = el("button", null, letter);
       to.type = "button";
       to.setAttribute("aria-label", "Jump to " + letter);
       to.addEventListener("click", () => {
-        landsOn(item);  // first: whether the page moves is read before it does
-        item.scrollIntoView({ block: "start", behavior: smooth() });
-        item.focus({ preventScroll: true });  // so the next Tab goes on from there
+        fillRest();  // a line not drawn yet: drawn now, in its stand-in's place
+        const at = filledAs.get(item) || item;
+        landsOn(at);  // first: whether the page moves is read before it does
+        at.scrollIntoView({ block: "start", behavior: smooth() });
+        at.focus({ preventScroll: true });  // so the next Tab goes on from there
       });
       jump.appendChild(to);
     }
@@ -6640,14 +6741,117 @@
       apply(Object.assign({}, views.get(id), { line: { tone: "failed", text }, count: null }));
     }
   };
-  const poll = () => {
+  // The page shown again (the page-transitions spec's D4; ``shownAgain``, below): its token, ``server.page``, a mark of
+  // what the page's data was read from and of the queue's changes as it was served (web/library_kept.py page_token;
+  // none in the file, nor from a server older than it), and its one reload, a flag of the page's: a page loaded again
+  // asks nothing (a ``reload``), so a server whose token moved at every answer reloads it once, never in a loop. The
+  // reload two frames on: the browser puts the reader's place back on the first frame after a page drawn again is
+  // shown (Chromium: after its pageshow), the app on a restored one a frame on, and a reload keeps the place the page is
+  // at as it starts.
+  // ``left``: the page's departures (each pagehide), so that an answer or a reload begun before the page was left
+  // again is let go: the next showing asks for itself. ``ownLeft``: whether a request the page sent itself (``sentHere``,
+  // ``track``) was still on its way as it was last left. ``catching``: the showing's own ask on its way (``poll(again)``;
+  // from the start for a page drawn again by a Back or Forward, which asks once it is shown), so that requests.js hands
+  // a 403 of that showing alone to the reload.
+  const TOKEN = server && typeof server.page === "string" ? server.page : "";
+  const sentHere = new Set();  // the jobs this page asked for itself (track): not those of elsewhere busy as it loaded
+  let reloading = false;
+  let left = 0;
+  let ownLeft = false;
+  let catching = (() => {
+    try {
+      return Boolean(TOKEN) && String(performance.getEntriesByType("navigation")[0].type) === "back_forward";
+    } catch (err) {
+      return false;
+    }
+  })();
+  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page other than the search
+  // box (whose words are in the address, which a reload keeps) that has the focus, or that the reader typed in and
+  // that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a link
+  // pasted. A page holding any isn't loaded again by itself; it catches up at a later showing.
+  const TEXT_KINDS = new Set(["text", "search", "url", "email", "tel", "number", "password"]);
+  const textField = (node) => (node instanceof HTMLTextAreaElement ||
+    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type))) && node.id !== "q";
+  const typedIn = new Set();
+  document.addEventListener("input", (e) => {
+    if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
+  }, true);
+  document.addEventListener("submit", (e) => {
+    for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
+  }, true);
+  const unsent = () => {
+    if (textField(document.activeElement)) return true;
+    for (const field of typedIn) {
+      if (!field.isConnected) typedIn.delete(field);
+      else if (field.value) return true;
+    }
+    return false;
+  };
+  // Whether the page is loaded again (once: a reload already under way is that one), never over unsent text.
+  const reloadOnce = () => {
+    if (reloading) return true;
+    if (unsent()) return false;
+    reloading = true;
+    const at = left;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (left === at) location.reload();  // left again before it went: the next showing asks for itself
+    }));
+    return true;
+  };
+  addEventListener("pagehide", () => {
+    left += 1;
+    reloading = false;  // a reload not yet begun is let go with the showing that asked it
+    catching = false;
+    ownLeft = pending().some((id) => sentHere.has(id));
+  });
+  // The reader's place drawn on the first frame of a restore: a WebView shows a page its back/forward cache restored
+  // at its top for a frame or two before the app puts it back at the reader's place, and a run of the list
+  // (library.css .cv, content-visibility: auto) that frame left off the screen would paint blank for a frame or two
+  // once back. So a page left for that cache (pagehide persisted) holds the runs within KEPT_SCREENS screens of the
+  // window laid out (class kept: content-visibility: visible), never the whole list, and lets them go two frames after
+  // its pageshow (persisted); a page left for good, or shown afresh, holds none.
+  const KEPT_SCREENS = 1;
+  let keptFor = 0;  // the departure (``left``) the runs are held for
+  addEventListener("pagehide", (e) => {
+    if (!e.persisted || !list) return;
+    const room = innerHeight * KEPT_SCREENS;
+    for (const cv of list.querySelectorAll(".cv")) {
+      const box = cv.getBoundingClientRect();
+      if (box.bottom >= -room && box.top <= innerHeight + room) cv.classList.add("kept");
+    }
+    keptFor = left;
+  });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted || !list) return;
+    const at = keptFor;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (keptFor !== at || left !== at) return;  // left again meanwhile: held for that departure
+      for (const cv of list.querySelectorAll(".cv.kept")) cv.classList.remove("kept");
+    }));
+  });
+  // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
+  // library's fingerprint afresh: once a showing, never in the poll's turns), ``again.restored`` for a page the
+  // browser kept alive. It loads the page again where the server no longer knows its form token (403: the server
+  // restarted while it was away) or where the token moved, but for a page restored alive that left while a request it
+  // sent itself was still on its way (``ownLeft``): that request moved the token, and this poll catches up with it.
+  // Such a page misses a change from elsewhere until a later showing, once its requests are over: the token then
+  // differs (its own requests moved it too) and it loads again. A page holding unsent text isn't loaded again: its 403
+  // is said as any page's, and a moved token waits for a later showing. An answer that comes once the page was left
+  // again is let go. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said until the third.
+  const poll = (again) => {
     timer = 0;
+    const at = left;
+    if (again) catching = true;
     const ask = pending();
-    fetch("jobs.json?jobs=" + ask.join(","), {
+    const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(again && TOKEN ? ["page=1"] : []);
+    fetch("jobs.json?" + query.join("&"), {
       cache: "no-store",
       headers: { Accept: "application/json", "X-Caracole-Form-Token": String(server.csrf || "") },
     }).then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
       .then((answer) => {
+        if (again && left !== at) return;  // left again meanwhile: the next showing asks for itself
+        if (again) catching = false;
+        if (answer.status === 403 && again && reloadOnce()) return;
         if (answer.status === 403) {
           stop(failure(answer).line.text);
           return;
@@ -6656,6 +6860,11 @@
           const e = new Error(String(answer.status));
           e.said = answer.body && typeof answer.body.error === "string" ? answer.body.error : "";
           throw e;
+        }
+        const now = answer.body.page;
+        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && ownLeft) &&
+            reloadOnce()) {
+          return;
         }
         misses = 0;
         requestsCount(Number(answer.body.active) || 0);
@@ -6669,6 +6878,7 @@
         schedule();
       })
       .catch((e) => {
+        if (again && left === at) catching = false;
         // The server is restarting, or the network is down: ask again, less and less often. From the third
         // miss in a row the lines say so, until an answer gives them back.
         misses += 1;
@@ -6683,6 +6893,7 @@
   };
   track = (view) => {
     watched.add(Number(view.id));
+    sentHere.add(Number(view.id));
     trayClosed = false;
     apply(view);
     schedule();
@@ -6708,6 +6919,16 @@
     requestOver,
     // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
     statusLinks: () => statusLinks(),
+    // A page shown again whose server no longer knows its form token (requests.js's 403 on a restore): loaded again,
+    // once, unless it holds unsent text (``reloadOnce``, whether it is); whether it is being loaded again, so that
+    // nothing says the server can't answer meanwhile; and whether the showing's own ask is on its way, so that a 403
+    // of that showing alone is handed to the reload.
+    reloadOnce,
+    reloading: () => reloading,
+    catchingUp: () => catching,
+    // The rest of the list, past the first screen of a fresh open (render's stand-ins): drawn.js asks for it once the
+    // page is painted; a page given ``window.caracoleHoldFill`` waits for it (the tests').
+    fill: fillRest,
   });
 
   if (server) {
@@ -6815,12 +7036,36 @@
       }
       apply(view);
     }
+    // Seen again: asked in a task of its own, so that a page restored alive, whose pageshow comes in the same task,
+    // asks once, as shown again (below).
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && timer) {
         clearTimeout(timer);
-        timer = 0;
-        poll();
+        timer = setTimeout(poll, 0);
       }
+    });
+    // Shown again (the page-transitions spec's D4): restored alive from the browser's back/forward cache (``pageshow``
+    // ``persisted``; its timers were frozen meanwhile), its requests and its token asked at once; drawn again from the
+    // browser's HTTP cache by a Back or Forward (a ``back_forward`` load, perhaps as old as when it was left), its token
+    // asked once. A page with no token (the file, an older server) and no request to follow asks nothing, nor does a
+    // load or a reload. The scroll is the browser's (and the app's) to put back: nothing here touches it.
+    const navigation = () => {
+      try {
+        const nav = performance.getEntriesByType("navigation")[0];
+        return nav ? String(nav.type) : "";
+      } catch (err) {
+        return "";  // a browser that can't say: nothing asked
+      }
+    };
+    const shownAgain = (restored) => {
+      if (reloading || (!TOKEN && !pending().length)) return;
+      clearTimeout(timer);
+      timer = 0;
+      poll({ restored });
+    };
+    addEventListener("pageshow", (e) => {
+      if (e.persisted) shownAgain(true);
+      else if (TOKEN && navigation() === "back_forward") shownAgain(false);
     });
     if (tray) {  // folded, on every width: the lines say how each goes, and it would cover them
       trayToggle.addEventListener("click", () => {

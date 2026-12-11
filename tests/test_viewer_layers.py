@@ -46,6 +46,10 @@ document.documentElement.dataset.ready = "1";
 """
 
 
+# The state of the entry a link loaded the page at (layers.js leave): no layer's, and no referrer from about:blank.
+FIRST = {"caracoleFrom": 0, "caracoleReferrer": ""}
+
+
 def bare(tmp_path: Path, name: str = "bare.html", *, tall: bool = False) -> str:
     """A page of two buttons, #open and #shut, each a layer opened or shut, with layers.js's history; its address.
     ``tall``: a page to scroll, its buttons fixed at the top of the screen."""
@@ -112,7 +116,7 @@ def test_a_layer_the_page_closes_takes_the_address_it_wrote_down_with_it(tmp_pat
         b.click("#shut")
         assert b.wait("pops === 1")  # the step down, its listeners all run
         assert until(b, (1, 3)) == (1, 3)
-        assert b.js("[location.hash, history.state]") == ["#t=1", None]  # on the page's own entry now
+        assert b.js("[location.hash, history.state]") == ["#t=1", FIRST]  # on the page's own entry now
 
 
 @in_chromium
@@ -181,7 +185,7 @@ def test_forward_onto_a_layers_entry_with_none_open_comes_back(tmp_path):
         assert entries(b)[0] == 1
         forward(b)  # onto the layer's entry, with no layer open
         assert until(b, (1, 3)) == (1, 3)  # back on the entry of what is open
-        assert b.js("[backs, n, history.state]") == [[1], 0, None]
+        assert b.js("[backs, n, history.state]") == [[1], 0, FIRST]
 
 
 @in_chromium

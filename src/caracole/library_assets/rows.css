@@ -156,7 +156,8 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line-action .btn.line-pick { color: var(--review); }
 /* Its card open, the picker is right there: the line's Pick the match keeps its room, not its button (one way each). */
 .line:has(> .line-more[aria-expanded="true"]) .line-action .line-pick { visibility: hidden; }
-.line-action .btn:hover { border-color: var(--border); background: var(--raised); }
+/* Its colour alone: a link pressed keeps its tint laid over it, hovered or not (base.css a[href].pressed). */
+.line-action .btn:hover { border-color: var(--border); background-color: var(--raised); }
 .line-action .btn:disabled { border-color: var(--border); background: transparent; color: var(--muted); }
 /* Fetch now, Get it: the download glyph alone (rows.js fetchIcon), as wide as a play button. */
 .line-action .btn.line-fetch { width: calc(32 * var(--sp)); min-height: calc(24 * var(--sp)); padding: 0; }

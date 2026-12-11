@@ -117,6 +117,108 @@
   };
   smaller.addEventListener("click", () => step(-1));
   bigger.addEventListener("click", () => step(1));
+  // A link pressed that loads another page keeps its tint until that page shows (base.css a[href].pressed): a plain
+  // click (the main button, no modifier) that nothing prevented, on a link whose address is another than the page's
+  // beyond its fragment, with no download and that opens here (no target, or _self), sets class pressed on it alone
+  // (pressLink), and so does the ‹ that goes back in the history (below, whose own listener prevents its link); every
+  // pressed is taken off as a page is shown (pageshow: the page brought back from the browser's cache comes back as it
+  // left) and PRESSED_MS after it was set (a link the app answers itself leaves the page where it is).
+  // library_assets/library.js and viewer/layers.js have the same block, as each page inlines its own scripts.
+  const PRESSED_MS = 3000;
+  let pressedTimer = 0;
+  const unpress = () => {
+    clearTimeout(pressedTimer);
+    for (const a of document.querySelectorAll("a.pressed")) a.classList.remove("pressed");
+  };
+  const pressLink = (a) => {
+    unpress();
+    a.classList.add("pressed");
+    pressedTimer = setTimeout(unpress, PRESSED_MS);
+  };
+  // The link's own parts (an <a> reads its address as location does): an SVG link has none, and is no page's.
+  const leavesPage = (a) => ["http:", "https:", "file:"].includes(a.protocol) &&
+    (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search);
+  const opensHere = (a) => !a.hasAttribute("download") &&
+    ["", "_self"].includes((a.getAttribute("target") || "").toLowerCase());
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (a && opensHere(a) && leavesPage(a)) pressLink(a);
+  });
+  window.addEventListener("pageshow", unpress);
+  // The ‹ to the song in the library: back in the history when the library is the page behind, so that it comes
+  // back as it was left (scrolled, on its tab, with its search); else the link. Behind, as layers.js says it for the
+  // viewer's pages: the page's entry the one a link loaded it at (the page makes no entry of its own but the Tracks
+  // sheet's, a modal one), history.length above 1, and the referrer it was loaded with (heard) the link's page, origin
+  // and path ("/" and "/index.html" the same), its query and fragment left out. A Back that took the page
+  // nowhere within LEAVE_MS (no entry behind in this tab: history.length counts those ahead too) follows the link; a
+  // page on its way out (beforeunload, pagehide: a slow server's page still to come) waits for it. A click with a
+  // modifier is the browser's.
+  const backLink = document.querySelector("a.gp-back");
+  const LEAVE_MS = 500;
+  const pageOf = (address) => {
+    try {
+      const url = new URL(address);
+      const path = url.pathname;
+      return url.origin + (path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path);
+    } catch (err) {
+      return null;
+    }
+  };
+  // The referrer the page's entry was first loaded with, kept in its state ({ caracoleFrom: 0, caracoleReferrer }, as
+  // layers.js marks a viewer page's), since a sandboxed page loaded again has none; null where the entry is none a
+  // link loaded (a reload, Back or Forward onto one unmarked) or can't be marked.
+  const heard = (() => {
+    const state = history.state;
+    if (state && state.caracoleFrom === 0 && typeof state.caracoleReferrer === "string") return state.caracoleReferrer;
+    let type = "";
+    try {
+      type = performance.getEntriesByType("navigation")[0].type;
+    } catch (err) { /* a browser that can't say */ }
+    if (state !== null || type !== "navigate") return null;
+    try {
+      history.replaceState({ caracoleFrom: 0, caracoleReferrer: document.referrer }, "");
+      return document.referrer;
+    } catch (err) {
+      return null;
+    }
+  })();
+  let leaving = false;
+  let going = false;
+  const sure = () => {  // heard, the beforeunload listener takes itself off: the page left keeps none (Firefox's cache)
+    going = true;
+    window.removeEventListener("beforeunload", sure);
+  };
+  window.addEventListener("pagehide", sure);
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    going = false;
+    leaving = false;
+    window.removeEventListener("beforeunload", sure);
+  });
+  if (backLink) {
+    backLink.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (leaving) {
+        e.preventDefault();  // pressed again on the way
+        return;
+      }
+      const from = heard ? pageOf(heard) : null;
+      if (history.length < 2 || from === null || from !== pageOf(backLink.href)) return;
+      e.preventDefault();
+      pressLink(backLink);
+      leaving = true;
+      going = false;
+      window.addEventListener("beforeunload", sure);
+      history.back();
+      setTimeout(() => {
+        if (!leaving || going) return;
+        leaving = false;
+        window.removeEventListener("beforeunload", sure);
+        location.assign(backLink.href);
+      }, LEAVE_MS);
+    });
+  }
   const sheetLink = document.querySelector("a.gp-sheet");
   const sheetHref = sheetLink ? sheetLink.getAttribute("href") : "";
   const themes = ["auto", "light", "dark"].map((name) => [name, $("theme-" + name)]);

@@ -140,6 +140,9 @@
   let fed = null;  // the last answer
   let timer = 0;
   let asking = false;
+  // Asked for the showing the page is in (pageshow or visibilitychange, whichever came first): let go as the page is
+  // hidden or left, so that a showing asks once.
+  let askedShowing = false;
   let again = false;
   let want = null;  // the request job=N asked for: opened and brought into view once drawn
 
@@ -498,6 +501,13 @@
         asking = false;
         const body = answer.body && typeof answer.body === "object" ? answer.body : null;
         if (!answer.ok || !body || !Array.isArray(body.groups)) {
+          const library = window.caracoleLibrary;
+          // Shown again, its server restarted meanwhile (the showing's own ask on its way, or a reload under way): loaded
+          // again, nothing said; a page holding unsent text isn't, and says so as any page does.
+          if (answer.status === 403 && library && (library.catchingUp() || library.reloading()) &&
+              library.reloadOnce()) {
+            return;
+          }
           say((body && typeof body.error === "string" ? body.error : "caracole serve answered " + answer.status +
             ". Reload the page.") + (answer.status === 403 ? "" : " Trying again…"));
           if (answer.status !== 403) later(IDLE);  // 403: the server restarted since this page was loaded
@@ -534,8 +544,22 @@
   document.addEventListener("caracole:transcribe", () => {  // library.js read the offer again, and it changed
     if (fed) draw(fed);
   });
+  // Shown (its tab in sight again, or the page restored alive from the browser's back/forward cache, its timers frozen
+  // while it was away): asked at once, but once a showing, whichever of its visibilitychange and pageshow comes first
+  // (a browser's order is its own); a 403 then (its server restarted meanwhile) loads the page again through
+  // library.js, and says nothing.
+  const askShown = () => {
+    if (askedShowing || tabs.current() !== "requests") return;
+    askedShowing = true;
+    ask();
+  };
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && tabs.current() === "requests") ask();
+    if (document.hidden) askedShowing = false;
+    else askShown();
+  });
+  addEventListener("pagehide", () => { askedShowing = false; });
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) askShown();
   });
   if (tabs.current() === "requests") {
     let words = null;

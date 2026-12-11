@@ -2,7 +2,8 @@
 /* Until the page's scripts have drawn it (drawn.js), it waits unseen: painted before, as a slow machine may paint it,
    its list would be empty, the request form open under the bar and the library shown though you left the Songbooks
    tab open, and all of it would move once they have run. Should they never get that far, it shows after two seconds;
-   with no script at all, at once. */
+   with no script at all, at once. On a fresh open its scripts draw the first screen of a long list alone before it
+   shows, every run of the list there with its estimate (library.js FIRST_SCREEN), and the rest once it is painted. */
 @media (scripting: enabled) {
   body.drawing .page { visibility: hidden; animation: drawn 0s 2s forwards; }
 }
@@ -279,6 +280,9 @@ section.artist + section.artist, .groups > section + section.nothing { border-to
   var(--band-h) + var(--lines, 0) * var(--line-h) + var(--folds, 0) * var(--fold-h) + var(--parts, 0) *
   var(--parts-h) + var(--fold-parts, 0) * var(--fold-parts-h)); overflow-clip-margin: 6px; }
 #list .cv:has(.line-panel:not([hidden])) { content-visibility: visible; }
+/* Held laid out across a stay in the back/forward cache (library.js, kept: the runs near the screen as the page was
+   left, until two frames after it is shown again), so that the reader's place paints on the first frame of a restore. */
+#list .cv.kept { content-visibility: visible; }
 .lines > .run + .run > .line:first-child, .groups > * + .run > section.artist:first-child,
 .groups > .run + section.artist { border-top: 1px solid var(--border); }
 .lines > .run:has(> .line:last-child:not(.hit):not(.selected) > .line-more[aria-expanded="true"])
