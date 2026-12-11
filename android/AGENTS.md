@@ -2102,8 +2102,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`LibraryStore.youtubeDir`, removal.py's `youtube_audio`).
 - vectors/lookup/youtube_sheet.jsonl (`YouTubeSheetReplay`, area `youtube-sheet`): Python's job over FakeYtDlp, fake
   models and the fake lyrics sites, replayed through the runner with a `Plan` of the record's yt-dlp (its runs
-  compared) and `at_yield` written at the chords' yield alone; compared apart: AudioSheetReplay's, plus
-  `http:last_request:youtube`, and, where the sheet was kept, the phone's let-go applied to Python's after-state;
+  compared) and `at_yield` written at the chords' yield alone; compared apart: AudioSheetReplay's (YouTube's last run,
+  `http:last_request:youtube`, both runners keep, compared), and, where the sheet was kept, the phone's let-go applied to Python's after-state;
   the done line's requests (`out.sent`, commands/youtube.py's `sent_words`); no model run where Python's sheet was up
   to date. Its records hold the error ladder (a network error, a counted one, a third failure pasted and searched) and
   the same job again on the phone's own state after the let-go (`let_go`), Python's second run its answer.

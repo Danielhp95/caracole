@@ -37,8 +37,8 @@ helpers/fake_ytdlp.py's ``FakeYtDlp`` (never a real one), the models E21's fake 
 - ``out.sent``: what the command's done line says it sent (commands/youtube.py ``sent_words``), its time aside;
 - ``apart``: what the replay compares apart, by design: ``lyrics`` (get.py's words at the lookup pace on the phone),
   ``events_run`` and ``pauses`` (the bulk pace's against the lookup's), and ``kv`` the phone never writes
-  (``autochords:status``, ``autochords:failed:``) or the computer doesn't (``http:last_request:youtube``: the
-  phone's runner keeps its last run there, the computer's reads its events).
+  (``autochords:status``, ``autochords:failed:``). YouTube's last run, kv ``http:last_request:youtube``, both sides'
+  runners keep, each at its own clock, which the replay fixes at ``now``: compared as any kv.
 
 Every path under the world's state folder is written ``{state}``, under its cache folder ``{cache}``.
 
@@ -110,9 +110,8 @@ OTHER = "SomethingEl"  # a video of another song
 WATCH = "https://www.youtube.com/watch?v={}"
 PROVIDERS = {"youtube": {"delay": (0.0, 0.0)}}
 # The kv the replay compares apart: the to-do page's record of a run and the file auto-chords couldn't read (E21's),
-# which the phone never writes; and YouTube's last run, which the phone's runner keeps in kv (core.youtube.YtDlp) where
-# the computer's reads its events.
-APART_KV = ["autochords:status", "autochords:failed:", "http:last_request:youtube"]
+# which the phone never writes.
+APART_KV = ["autochords:status", "autochords:failed:"]
 NO_FORMAT = (f"ERROR: [youtube] {PASTED}: Requested format is not available. Use --list-formats for a list of "
              "available formats")
 UNAVAILABLE = f"ERROR: [youtube] {PASTED}: Video unavailable"
