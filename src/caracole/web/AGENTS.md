@@ -233,7 +233,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   docs/superpowers/specs/2026-12-05-journal-debug-export.md): `POST /journal/export` (a `json` route, `{"job": N}` a
   request's, `{}` the whole Journal's, made in one read transaction, no lock, no request, nothing written; 404 a request
   the queue doesn't hold, 400 a `job` that isn't a whole number) and `GET /api/journal/export?export=` (the file once,
-  an attachment, kept in memory an hour at most, one at a time).
+  an attachment, kept in memory an hour at most, one at a time; a HEAD 405, as the sync's export answers it).
   - The whole Journal's: the head (`format`, `made`, `side`, `caracole`, `app`, `schema`, `keys`, `design`), `sites`,
     `library`, `requests` (each `request` and `asks`); a request's: the head, `sites`, `library`, `request`, `asks`,
     `song`, `known` (`KNOWN`, its tables by name, 200 rows each, `more` past them). `request.journal` is the request as

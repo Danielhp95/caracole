@@ -137,6 +137,16 @@ def test_a_file_is_sent_once_and_one_never_made_is_404(served):
     assert fetched(served, {"export": "0" * 16}).status == 404
 
 
+def test_a_head_is_refused_and_leaves_the_file_for_its_one_get(served):
+    # Something that asks HEAD before GET (a download manager, a link checker) would spend the file's one download,
+    # as the sync's export and the index copy refuse it.
+    made = json.loads(make(served, {"job": 2}).body)
+    head = served.handle(Request("HEAD", f"/api/journal/export?export={made['export']}",
+                                 {"host": HOST, "sec-fetch-site": "same-origin"}))
+    assert head.status == 405 and header(head, "Allow") == "GET"
+    assert fetched(served, made).status == 200
+
+
 def test_a_request_the_journal_doesnt_hold_is_404_and_a_job_that_isnt_a_number_400(served):
     assert make(served, {"job": 99}).status == 404
     assert make(served, {"job": "2"}).status == 400

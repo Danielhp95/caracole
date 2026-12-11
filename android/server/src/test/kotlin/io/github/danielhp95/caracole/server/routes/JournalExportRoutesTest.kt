@@ -86,6 +86,17 @@ class JournalExportRoutesTest {
         }
     }
 
+    @Test fun aHeadIsRefusedAndLeavesTheFileForItsOneGet() {
+        app(JobQueue(scope)).use { app ->
+            val made = app.json("/journal/export", JsonObject(emptyMap())).json.jsonObject
+            val target = "/api/journal/export?export=${made.getValue("export").jsonPrimitive.content}"
+            val head = app.handle(app.request("HEAD", target, mapOf("sec-fetch-site" to "same-origin")))
+            assertEquals(405, head.status, "a HEAD would spend its one GET")
+            assertEquals("GET", head.header("Allow"))
+            assertEquals(200, app.get(target).status)
+        }
+    }
+
     @Test fun theWholeJournalsFileHoldsEachRequestAndWhatItAsked() {
         val queue = JobQueue(scope)
         runBlocking { queue.await(queue.submit(JobSpec("Add a/b", "a/b", "add", emptyList(), run = {})).first.id) }

@@ -7,7 +7,7 @@ Export is (sync_file_routes.py).
                               request the Journal doesn't hold, 400 for a ``job`` that isn't one, 503 for a database
                               that can't be read
     GET  /api/journal/export?export=   that file, an attachment by its name, sent once: 404 after, and for one made
-                              more than an hour before or never
+                              more than an hour before or never; 405 for a HEAD, which would spend its one GET
 
 Making one is a read: one read transaction of the database, as ``caracole search`` reads it, no lock, no request to
 any site, nothing written (but the file, in this process's memory until it is sent or an hour has gone). The making
@@ -42,7 +42,7 @@ _ID = re.compile(r"[0-9a-f]{16}")
 
 ROUTES = (
     Route("POST", "/journal/export", lambda app, asked, doc: make(app, doc), body="json", limit=MAX_BODY),
-    Route("GET", "/api/journal/export", lambda app, asked: download(app, _params(asked.target))),
+    Route("GET", "/api/journal/export", lambda app, asked: download(app, asked, _params(asked.target))),
 )
 
 # Each server's file made and not sent yet: its id, its name, its bytes and when it was made (``time.monotonic``).
@@ -103,11 +103,13 @@ def make(app: WebApp, doc: Any) -> Response:
     return json_response(200, {"export": made_id, "name": name, "size": len(data)})
 
 
-def download(app: WebApp, params: dict[str, str]) -> Response:
+def download(app: WebApp, asked, params: dict[str, str]) -> Response:
     """``GET /api/journal/export``: the file ``export`` names, once; 404 for one sent, older than an hour or never
-    made."""
+    made; 405 for a HEAD, which would spend its one GET."""
     from caracole.download_names import content_disposition
 
+    if asked.method == "HEAD":
+        return Response(405, b"", [("Allow", "GET")])
     made_id = params.get("export", "")
     with _made_lock:
         found = _made.get(app)
