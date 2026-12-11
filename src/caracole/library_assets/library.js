@@ -3986,13 +3986,13 @@
   // height and the A-Z strip are whole from the first paint), but draws only the first FIRST_SCREEN lines shown and
   // the rest of the run the last of them is in; each other line is a stand-in (``div.line-later``, empty, hidden from
   // a screen reader, focusable by nothing) in its place, in a run of stand-ins alone off the screen, whose estimate is
-  // its height until its lines are drawn. drawn.js shows the page, and fill draws the rest once it is painted
+  // its height until its lines are drawn. drawn.js shows the page, and fillRest draws the rest once it is painted
   // (``body[data-filled]`` then). A reload, a Back, a song in the address or a progression's or colour's filter (whose
   // estimates read the lines) draw whole before the page shows: the browser puts the reader back at their place on a
   // page as long as it was.
   const FIRST_SCREEN = 60;
-  const standIns = new Map();  // a line's stand-in -> its song's index, until fill draws it
-  const filledAs = new WeakMap();  // a stand-in fill replaced -> the line it drew
+  const standIns = new Map();  // a line's stand-in -> its song's index, until fillRest draws it
+  const filledAs = new WeakMap();  // a stand-in fillRest replaced -> the line it drew
   const freshOpen = (() => {
     try {
       const nav = performance.getEntriesByType("navigation")[0];
@@ -4001,7 +4001,7 @@
       return false;  // a browser that can't say, or a malformed address: whole
     }
   })();
-  const fill = () => {
+  const fillRest = () => {
     const spots = Array.from(standIns);
     standIns.clear();
     for (const [spot, i] of spots) {
@@ -4226,7 +4226,7 @@
       to.type = "button";
       to.setAttribute("aria-label", "Jump to " + letter);
       to.addEventListener("click", () => {
-        fill();  // a line not drawn yet: drawn now, in its stand-in's place
+        fillRest();  // a line not drawn yet: drawn now, in its stand-in's place
         const at = filledAs.get(item) || item;
         landsOn(at);  // first: whether the page moves is read before it does
         at.scrollIntoView({ block: "start", behavior: smooth() });
@@ -6903,7 +6903,7 @@
     catchingUp: () => catching,
     // The rest of the list, past the first screen of a fresh open (render's stand-ins): drawn.js asks for it once the
     // page is painted; a page given ``window.caracoleHoldFill`` waits for it (the tests').
-    fill,
+    fill: fillRest,
   });
 
   if (server) {
