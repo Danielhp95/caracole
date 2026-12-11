@@ -274,20 +274,22 @@ def _sheet_said(out) -> tuple[str, str] | str:
 
 def _rest_said(out) -> tuple[str, str] | str:
     """The ug stage's words for what its pass kept: "sheet N · tab M · kept beside it: tab A, tab B"; with nothing
-    kept, why when the artist's page wasn't read (as ``_sheet_said``)."""
+    kept, why when the artist's page wasn't read (as ``_sheet_said``); and each pinned tab UG answered gone (404),
+    which pins nothing."""
     from caracole.ug.fetch import PAGE_UNFOUND, PAGE_UNKNOWN
 
+    gone = [f"pinned tab {t} is gone from UG" for t in out.gone_pins]
     if out.sheet is None and out.tab is None and not out.kept_versions:
         if out.artist_page == PAGE_UNKNOWN:
-            return "skipped", UG_PAGE_UNKNOWN
+            return "skipped", " · ".join([UG_PAGE_UNKNOWN, *gone])
         if out.artist_page == PAGE_UNFOUND:
-            return UG_PAGE_UNFOUND
+            return " · ".join([UG_PAGE_UNFOUND, *gone])
     parts = [f"sheet {out.sheet}" if out.sheet is not None else "no UG sheet"]
     if out.tab is not None:
         parts.append(f"tab {out.tab}")
     if out.kept_versions:
         parts.append("kept beside it: " + ", ".join(f"tab {t}" for t in out.kept_versions))
-    return " · ".join(parts)
+    return " · ".join(parts + gone)
 
 
 class _Stop(Exception):

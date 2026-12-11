@@ -1484,9 +1484,10 @@ def test_a_pin_of_an_unread_page_keeps_the_songs_match_and_its_text_tab(conn, tm
 
 
 @pytest.mark.parametrize("answer", [404, 500])
-def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(conn, tmp_path, answer):
+def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(conn, tmp_path, answer, caplog):
     # The pinned page answers 404 (gone) or an error, night after night: nothing of it is recorded, so the song keeps
-    # its match, its sheet and its text tab while the pin stands.
+    # its match, its sheet and its text tab while the pin stands. A gone page is said in the log each night (an
+    # error stays an error, never "gone"); a correcting pin to a gone page corrects nothing: a [match] line does.
     song = accepted(conn)
     index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
     ug = FakeUG()
@@ -1502,10 +1503,16 @@ def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(
         match_all(conn, pinned, MatchPolicy(), songs=[get_song(conn, song.id)])
         song = get_song(conn, song.id)
         assert (song.match_artist_key, song.match_song_key) == ("soda-stereo", "persiana-americana"), night
+        caplog.clear()
         try:
-            process_song(context(conn, client, tmp_path, pinned), song)
+            out = process_song(context(conn, client, tmp_path, pinned), song)
         except ProviderError:
             assert answer != 404  # an error: the song waits for the next run, its files as they were
+        else:
+            assert out.gone_pins == (777,)
+        gone = [r.getMessage() for r in caplog.records if "is gone from UG" in r.getMessage()]
+        assert gone == ([f"{song.display}: pinned tab 777 is gone from UG (404): it pins nothing; pin another or "
+                         "take it out of [pin]"] if answer == 404 else []), night
         assert "sheet 101" in read(tmp_path, song, "sheet.txt"), night
         assert "the tab" in read(tmp_path, song, "tab.txt"), night
     assert not any(r.tab_id == "777" for r in song_versions(conn, song.id, include_gone=True))

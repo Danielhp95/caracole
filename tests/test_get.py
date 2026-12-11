@@ -436,6 +436,18 @@ def test_a_pick_the_index_doesnt_know_keeps_the_other_kinds_pin_by_its_address_o
     assert load_overrides(cfg.overrides_file).pin["radiohead/creep"] == (9999, 104, 401)
 
 
+def test_a_pinned_tab_gone_from_ug_is_said_by_the_lookup(cfg, conn, sites):
+    # Your pin of a page UG answers gone (404): it pins nothing, and the ug stage says so in its line.
+    from caracole.overrides import add_pin
+
+    serve_creep(sites, conn)
+    add_pin(cfg.overrides_file, "Radiohead - Creep", [f"{TAB}radiohead/creep-chords-104"])
+
+    result, progress = look_up(cfg, sites=sites, artist="Radiohead", title="Creep")
+
+    assert "pinned tab 104 is gone from UG" in result.details["ug"]
+
+
 def test_a_lookup_reads_overrides_once_it_holds_the_lock_so_a_pin_written_while_it_waited_stays(cfg, conn, sites,
                                                                                                   monkeypatch):
     # While the lookup waits for caracole's lock, the caracole holding it pins the song's text tab: the lookup, which

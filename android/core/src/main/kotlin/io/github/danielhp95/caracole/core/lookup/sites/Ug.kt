@@ -73,16 +73,22 @@ internal object UgStages {
     }
 
     /** `_rest_said`: the ug stage's end for what its pass kept: "sheet N · tab M · kept beside it: tab A, tab B";
-     * with nothing kept, why when the artist's page wasn't read (as [sheetSaid]). */
+     * with nothing kept, why when the artist's page wasn't read (as [sheetSaid]); and each pinned tab UG answered
+     * gone (404), which pins nothing. */
     fun restSaid(out: SongFetchOutcome): StageEnd {
+        val gone = out.gonePins.map { "pinned tab $it is gone from UG" }
         if (out.sheet == null && out.tab == null && out.keptVersions.isEmpty()) {
-            if (out.artistPage == UgFetch.PAGE_UNKNOWN) return StageEnd("skipped", LookupWords.UG_PAGE_UNKNOWN)
-            if (out.artistPage == UgFetch.PAGE_UNFOUND) return StageEnd("done", LookupWords.UG_PAGE_UNFOUND)
+            if (out.artistPage == UgFetch.PAGE_UNKNOWN) {
+                return StageEnd("skipped", (listOf(LookupWords.UG_PAGE_UNKNOWN) + gone).joinToString(" · "))
+            }
+            if (out.artistPage == UgFetch.PAGE_UNFOUND) {
+                return StageEnd("done", (listOf(LookupWords.UG_PAGE_UNFOUND) + gone).joinToString(" · "))
+            }
         }
         val parts = mutableListOf(if (out.sheet != null) "sheet ${out.sheet}" else "no UG sheet")
         if (out.tab != null) parts += "tab ${out.tab}"
         if (out.keptVersions.isNotEmpty()) parts += "kept beside it: " + out.keptVersions.joinToString(", ") { "tab $it" }
-        return StageEnd("done", parts.joinToString(" · "))
+        return StageEnd("done", (parts + gone).joinToString(" · "))
     }
 
     /** `_fetch_context`: the first pass scores one sheet alone, and the versions kept beside it wait for the ug stage. */

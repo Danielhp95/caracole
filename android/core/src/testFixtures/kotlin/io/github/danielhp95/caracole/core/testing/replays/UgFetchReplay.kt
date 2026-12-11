@@ -352,6 +352,6 @@ object UgFetchReplay : AreaReplay {
     /** SongFetchOutcome as helpers.corpus.plain writes it. */
     fun outcome(o: SongFetchOutcome): Map<String, Any?> = linkedMapOf(
         "song_id" to o.songId, "sheet" to o.sheet, "tab" to o.tab, "requests" to o.requests, "settled" to o.settled,
-        "kept_versions" to o.keptVersions, "artist_page" to o.artistPage,
+        "kept_versions" to o.keptVersions, "artist_page" to o.artistPage, "gone_pins" to o.gonePins,
     )
 }
