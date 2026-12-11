@@ -89,6 +89,10 @@
     "pattern": "[(\\[]\\s*(?:[xX×]\\s*\\d+|\\d+\\s*[xX×]?)\\s*[)\\]]|(?<!\\w)(?:[xX×]\\d+|\\d+[xX×])(?!\\w)|(?<!\\w)(?i:n\\.?c\\.?)(?!\\w)",
     "ignorecase": false
    },
+   "_NOTE": {
+    "pattern": "\\([^()]*\\)|\\d+\\s*(?:times|veces|vez)",
+    "ignorecase": false
+   },
    "_CHORD_LINE_REST": {
     "pattern": "[\\s|/\\\\.,:;()*~–—-]*",
     "ignorecase": false

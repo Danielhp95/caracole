@@ -1249,7 +1249,7 @@ def test_a_stray_letter_that_looks_latin_needs_no_font(conn, cfg):
     stats = render(conn, cfg)
     assert stats.rendered == 1 and stats.font_error is None
     cho = (song_dir(cfg.library_dir, song) / "sheet.cho").read_text(encoding="utf-8")
-    assert "(Intro) (x2)" in cho and chr(0x445) not in cho
+    assert "{comment: Intro (x2)}" in cho and chr(0x445) not in cho  # a known section with a note: its header
 
 
 def test_a_stray_letter_that_looks_latin_keeps_the_built_in_fonts(conn, cfg, tmp_path):

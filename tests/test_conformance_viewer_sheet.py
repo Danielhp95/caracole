@@ -17,7 +17,7 @@ as a leading ``(?i)``, true only for a pattern that doesn't start with its own `
   ``BAR``, ``_TEMPO``; ``BEATS``, ``_ESCAPED_BACKSLASH``, ``COMMENTS``, ``_STANDARD`` and autochords.merge's
   ``AUTO_MARKER``, ``TEMPO_MIN`` and ``TEMPO_MAX``;
 - ``page``: ``_SOURCES`` and ``_OF_THE_SHAPES``;
-- ``chordpro``: ``_CHORD``, ``_TAB_MARK``, ``_SECTION``, ``_MARK``, ``_CHORD_LINE_REST``, ``_STAFF``,
+- ``chordpro``: ``_CHORD``, ``_TAB_MARK``, ``_SECTION``, ``_MARK``, ``_NOTE``, ``_CHORD_LINE_REST``, ``_STAFF``,
   ``_SOLFEGE``, ``_LEAD_GAP``, ``_WORD``, ``_MARKUP_START``, ``_DECODED_BACKSLASH``, ``_DIRECTIVE_LIKE``;
   ``_SOLFEGE_LETTER``, ``TAB_STOP``, ``_BRACKETS`` (``{character: what it becomes}``), ``_ESCAPED_BACKSLASH``;
 - ``render``: ``_LATIN_LOOKALIKES`` (``{character: its Latin letter}``) and ``cp1252``, the code points above
@@ -236,7 +236,7 @@ def constants() -> dict:
         },
         "page": {"_SOURCES": dict(page._SOURCES), "_OF_THE_SHAPES": sorted(page._OF_THE_SHAPES)},
         "chordpro": {
-            "patterns": _patterns(chordpro, ("_CHORD", "_TAB_MARK", "_SECTION", "_MARK", "_CHORD_LINE_REST", "_STAFF",
+            "patterns": _patterns(chordpro, ("_CHORD", "_TAB_MARK", "_SECTION", "_MARK", "_NOTE", "_CHORD_LINE_REST", "_STAFF",
                                              "_SOLFEGE", "_LEAD_GAP", "_WORD", "_MARKUP_START", "_DECODED_BACKSLASH",
                                              "_DIRECTIVE_LIKE")),
             "_SOLFEGE_LETTER": dict(chordpro._SOLFEGE_LETTER),

@@ -423,6 +423,33 @@ def test_section_header_followed_by_chords_on_its_line():
     assert body("[Intro] [ch]G[/ch] [ch]D[/ch]\nWords") == ["{comment: Intro}", "[G] [D]", "Words"]
 
 
+@pytest.mark.parametrize(
+    "header,comment",
+    [
+        ("[Chorus] (everybody)", "Chorus (everybody)"),
+        ("[Chorus] (all together, loud)", "Chorus (all together, loud)"),
+        ("[Coro] 2 veces", "Coro 2 veces"),
+        ("[Chorus] 2 times", "Chorus 2 times"),
+        ("[Verse 2] (twice)", "Verse 2 (twice)"),
+    ],
+)
+def test_a_known_section_header_with_a_note_after_it_is_still_its_header(header, comment):
+    # A section's label a musician reads as one ("Chorus", "Coro", "Verse 2"), then a note in brackets or how many
+    # times: the section starts there, the note kept in its heading.
+    assert body(f"[ch]C[/ch]     [ch]G[/ch]\nWords here\n{header}\n[ch]F[/ch]\nMore") == [
+        "[C]Words [G]here", f"{{comment: {comment}}}", "[F]More"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["[Chorus] - loud", "[Verse] Hello darkness my old friend", "[ODYSSEUS] (to the crew)", "[x2] (again)",
+     "[Chorus] (everybody) sings along"],
+)
+def test_a_header_followed_by_words_or_an_unknown_label_with_a_note_stays_a_lyric(line):
+    # Words after a label may be the song's own, and a label of no kind may name a singer: as written, a lyric.
+    assert body(line) == [line.replace("[", "(").replace("]", ")")]
+
+
 def test_bracketed_note_before_lyrics_stays_a_lyric_line():
     content = "[ch]G[/ch]          [ch]D[/ch]\n[x2] again and again"
     assert body(content) == ["[G](x2) again [D]and again"]
