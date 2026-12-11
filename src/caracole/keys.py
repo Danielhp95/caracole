@@ -31,6 +31,8 @@ sheet.json kept with it, its ``tonality_name`` and sheet.json's identity (``_ide
 modification time, the file never followed through a link), an auto sheet's under its version and its text file's
 identity. A sheet written again, by caracole or a synced device, is a new file (``library.write_atomic``) or one of
 another size or time, so it is read again; the answer is what a fresh reading gives (``forget_memo`` drops them all).
+A key read from a file that had no identity, missing as it was asked, or that couldn't be read whole (an I/O error)
+is never kept, for it is no function of its name.
 
 ``estimate_key`` finds the key of a chord progression, offline and with the
 standard library, through the viewer's one key reader (``viewer.keyread.read_flat``,
@@ -58,7 +60,7 @@ from typing import Any
 
 from caracole.chordpro import is_chord_line, normalize_chord, tag_forgotten
 from caracole.db import kv_get_json, kv_set_json
-from caracole.library import KeptFile, kept_files, read_json, read_regular, write_info
+from caracole.library import KeptFile, NotRegularFile, kept_files, read_json, read_regular, write_info
 from caracole.songs import AUTO_SHEET, HUMAN_SHEET, Song, list_songs
 from caracole.versions import get_version
 
@@ -257,13 +259,15 @@ def _human_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, K
         return SongKey(named[0], "tab")
     doc = kept.get(SHEET_DOC)
     tonality = raw.get("tonality_name")
+    identity = _identity(library_dir / doc.path) if doc is not None else None
     name = ("human", human.version_id, doc.version_id if doc is not None else None,
             tonality if isinstance(tonality, str) else None,  # all sheet_key reads of raw
-            _identity(library_dir / doc.path) if doc is not None else None)
+            identity)
 
-    def read() -> SongKey | None:
-        markup, capo = _markup(library_dir, doc, human)
-        return sheet_key(raw, markup, capo)
+    def read() -> tuple[SongKey | None, bool]:
+        markup, capo, failed = _markup_read(library_dir, doc, human)
+        # kept only where sheet.json, if the sheet keeps one, had an identity and was read whole
+        return sheet_key(raw, markup, capo), (doc is None or identity is not None) and not failed
 
     return _memo(name, read)
 
@@ -330,12 +334,18 @@ def _auto_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, Ke
     if heard is not None:
         return SongKey(heard, "audio")
 
-    def read() -> SongKey | None:
-        text = _text(library_dir / auto.path)
-        estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
-        return SongKey(estimated, "audio") if estimated is not None else None
+    path = library_dir / auto.path
+    identity = _identity(path)
 
-    return _memo(("auto", auto.version_id, _identity(library_dir / auto.path)), read)
+    def read() -> tuple[SongKey | None, bool]:
+        try:
+            text = _text(path)
+        except OSError:  # a file missing or unreadable as it was read: its answer is kept nowhere
+            return None, False
+        estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
+        return (SongKey(estimated, "audio") if estimated is not None else None), identity is not None
+
+    return _memo(("auto", auto.version_id, identity), read)
 
 
 _memo_lock = threading.Lock()
@@ -353,17 +363,21 @@ def _identity(path: Path) -> tuple[int, int, int] | None:
     return st.st_ino, st.st_size, st.st_mtime_ns
 
 
-def _memo(name: tuple, compute: Callable[[], SongKey | None]) -> SongKey | None:
-    """The key kept under ``name``, everything the key is read from, else ``compute``'s, kept (None too): at most
-    ``MEMO_SIZE``, the oldest dropped first. Two threads may compute one at once; both answers are the same."""
+def _memo(name: tuple, read: Callable[[], tuple[SongKey | None, bool]]) -> SongKey | None:
+    """The key kept under ``name``, everything the key is read from, else ``read``'s, kept (None too) where ``read``
+    says it may be: at most ``MEMO_SIZE``, the oldest dropped first. ``read`` says no for a key read from a file that
+    had no identity when it was asked (``_identity`` None: missing at that moment) or couldn't be read whole (an I/O
+    error, a file unreadable): that answer is no function of its name, so it is given and kept nowhere, and the next
+    asking reads again. Two threads may read one at once; both answers are the same."""
     with _memo_lock:
         if name in _memo_kept:
             return _memo_kept[name]
-    found = compute()
-    with _memo_lock:
-        _memo_kept[name] = found
-        while len(_memo_kept) > MEMO_SIZE:
-            del _memo_kept[next(iter(_memo_kept))]
+    found, keep = read()
+    if keep:
+        with _memo_lock:
+            _memo_kept[name] = found
+            while len(_memo_kept) > MEMO_SIZE:
+                del _memo_kept[next(iter(_memo_kept))]
     return found
 
 
@@ -421,16 +435,28 @@ def _markup(library_dir: Path, doc: KeptFile | None, sheet: KeptFile) -> tuple[s
     Any synced device can write that file, so whatever it holds gives None at worst
     (``library.read_json``).
     """
+    markup, capo, _ = _markup_read(library_dir, doc, sheet)
+    return markup, capo
+
+
+def _markup_read(library_dir: Path, doc: KeptFile | None, sheet: KeptFile) -> tuple[str | None, int | None, bool]:
+    """``_markup``'s markup and capo, and whether sheet.json couldn't be read whole: missing as it was read, or an
+    I/O error (not a link or another file in its place, which is refused unread, nor bytes that aren't JSON: both are
+    what the file is)."""
     if doc is None or doc.version_id != sheet.version_id:
-        return None, None
+        return None, None, False
     try:
         data = read_json(library_dir / doc.path)
-    except (OSError, ValueError):
-        return None, None
+    except NotRegularFile:
+        return None, None, False
+    except OSError:
+        return None, None, True
+    except ValueError:
+        return None, None, False
     if not isinstance(data, dict):
-        return None, None
+        return None, None, False
     content = data.get("content")
-    return (content if isinstance(content, str) else None), sheet_capo(data.get("meta"))
+    return (content if isinstance(content, str) else None), sheet_capo(data.get("meta")), False
 
 
 def sheet_capo(meta: Any) -> int | None:
@@ -445,10 +471,13 @@ def sheet_capo(meta: Any) -> int | None:
 
 
 def _text(path: Path) -> str | None:
-    """A library file as UTF-8 text, never read through a link; None if it can't be read so."""
+    """A library file as UTF-8 text, never read through a link: None for a link or another file in its place, or bytes
+    that aren't UTF-8 (what the file is); a file missing or that can't be read (an I/O error) raises its OSError."""
     try:
         return read_regular(path).decode("utf-8")
-    except (OSError, UnicodeDecodeError):
+    except NotRegularFile:
+        return None
+    except UnicodeDecodeError:
         return None
 
 

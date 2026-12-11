@@ -1140,7 +1140,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - A sheet's key is kept in memory by everything it is read from (`_memo`, `MEMO_SIZE` 8,192): the versions, the
   `tonality_name`, the file's identity (`_identity`: inode, size, mtime in ns, no link followed), so caracole serve's
   library page estimates each sheet once (test_keys_memo.py). A key that comes to read anything else puts it in the
-  memo's name.
+  memo's name. A key read from a file that had no identity (missing as it was asked) or couldn't be read whole (an
+  I/O error) is never kept: the next asking reads again (a link or bytes that aren't JSON or UTF-8 are what the file
+  is, kept). A song with no sheet asks no file; a human sheet with no sheet.json, none either.
 - `estimate_key` reads through `viewer.keyread.read_flat`, the one key reader's reading of chords with no sections
   (theory.estimate_key reads through it too, a chord weighing 1): a name weighs 1000, a heard chord its milliseconds (`floor(seconds * 1000 + 0.5)`, as the phone counts
   them); Ionian, Lydian and Mixolydian say major, the other modes minor; a reading whose mode holds less than
