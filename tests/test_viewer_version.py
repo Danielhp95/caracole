@@ -260,10 +260,10 @@ window.addEventListener("load", () => {
 """
 
 
-def shown(cho: str, key: str | None, query: str, tmp_path: Path) -> tuple[str, list[str]]:
-    """The address of ``cho``'s viewer (``key``: the song's) opened at ``#query`` once its script ran, and each
-    chord it shows, in turn, in Chromium."""
-    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', "", build_viewer(cho, key=key))
+def shown(cho: str, key: str | None, query: str, tmp_path: Path, start: str | None = None) -> tuple[str, list[str]]:
+    """The address of ``cho``'s viewer (``key``: the song's; ``start``: the song's own version) opened at ``#query``
+    once its script ran, and each chord it shows, in turn, in Chromium."""
+    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', "", build_viewer(cho, key=key, start=start))
     page = tmp_path / "Artist" / "Title" / "sheet.html"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(html.replace("</body>", HARNESS + "</body>"), encoding="utf-8")
@@ -305,6 +305,28 @@ def test_python_and_the_viewer_name_every_chord_alike(cho, key, tmp_path):
         # the viewer keeps the version in its address as Python writes it (a capo on the sheet's own fret is none)
         kept = dataclasses.replace(v, capo=None if v.capo == capo else v.capo)
         assert address == "#" + version_query(kept), v
+
+
+# Numbers JavaScript's Number() reads and version.py's _number doesn't (hex, binary, octal, Infinity; a byte-order
+# mark it trims), and one _number reads past Number()'s trim (Python strips U+001C): the page reads each as version.py.
+ODD_NUMBERS = ("t=0x2", "t=0b10", "t=0o2", "t=Infinity", "t=-Infinity", "capo=0x2", "capo=Infinity",
+               "capo=+Infinity", "t=%EF%BB%BF2", "t=%1C2", "capo=%1C3", "t=2")
+
+
+@in_chromium
+def test_the_viewer_reads_a_versions_numbers_as_python_does(tmp_path):
+    script = (HERE / "viewer.js").read_text(encoding="utf-8")
+    assert re.search(r"const DECIMAL = /\^(.*?)\$/;", script).group(1) == version._NUMBER.pattern
+    cho = "{title: T}\n{artist: A}\n{key: C}\n[C]la [G]la [Am]la [F]la\n"
+    for query in ODD_NUMBERS:
+        v = version_from_query(query)
+        # as the song's own version ([version] in overrides.toml), which its PDF, set list and exports play
+        _, names = shown(cho, None, "", tmp_path, start=query)
+        assert names == played(applied(cho, v)), query
+        # as an address, which the page writes back as Python does
+        address, names = shown(cho, None, query, tmp_path)
+        assert names == played(applied(cho, v)), query
+        assert address == ("#" + version_query(v) if version_query(v) else ""), query
 
 
 # --- a version kept by its key ([version], "Make this my version") ------------------------------------
