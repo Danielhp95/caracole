@@ -49,7 +49,8 @@ sealed interface Filed {
  * the song's `guitar-N.<ext>` or `score-N.<ext>` (Numbering: the lowest number no file holds, so none is ever
  * replaced) under the song's one `inbox` version of its kind. A file with the bytes of one caracole keeps is that file
  * again, when its name is no other song's: written back where the library lost it, a duplicate where the library
- * holds it, left waiting where its place holds other bytes now. MusicXML's header is never read on the phone: a score
+ * holds it, left waiting where its place holds other bytes now. An empty file is no file yet (a download that failed,
+ * or not finished): it waits. MusicXML's header is never read on the phone: a score
  * is placed by its name alone (the plan's §11, Q12).
  */
 object Inbox {
@@ -93,6 +94,7 @@ object Inbox {
     fun file(db: Db, lib: LibraryStore, name: String, data: ByteArray, now: String): Filed {
         val ext = extension(name)
         if (ext !in GuitarFiles.EXTENSIONS && ext !in SCORE_EXTENSIONS) return Filed.Unmatched
+        if (data.isEmpty()) return Filed.Unmatched  // a download that failed, or not finished: no file yet, it waits
         lib.ensureCurrentKeys(db)  // list_songs'
         val found = downloadSong(db, name)
         val copies = copies(db, Canonical.sha256Hex(data))
@@ -131,7 +133,7 @@ object Inbox {
      */
     fun fits(db: Db, lib: LibraryStore, name: String, data: ByteArray,
              among: Candidates = Candidates.of(db)): Boolean {
-        if (!keeps(name)) return false
+        if (!keeps(name) || data.isEmpty()) return false
         val found = downloadSong(db, name, among)
         val copies = copies(db, Canonical.sha256Hex(data))
         if (copies.isNotEmpty() && (found == null || copies.any { it.songId == found.id })) {
@@ -149,7 +151,7 @@ object Inbox {
      * is of no such copy. Only reads.
      */
     fun changed(db: Db, lib: LibraryStore, name: String, data: ByteArray): KeptFile? {
-        if (!keeps(name)) return null
+        if (!keeps(name) || data.isEmpty()) return null
         val copies = copies(db, Canonical.sha256Hex(data))
         if (copies.isEmpty()) return null  // no copy's bytes: no song's names read
         val found = downloadSong(db, name)

@@ -15,8 +15,8 @@
 {"args":["creep.gpx"],"fn":"caracole.inbox.parse_download_name","out":[null,"creep",null]}
 {"args":["Somebody Else - Unknown Song.gp5"],"fn":"caracole.inbox.parse_download_name","out":["Somebody Else","Unknown Song",null]}
 {"args":["notes.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"notes",null]}
-{"args":["A download.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"A download",null]}
 {"args":["Soda Stereo - De Musica Ligera.pdf"],"fn":"caracole.inbox.parse_download_name","out":["Soda Stereo","De Musica Ligera",null]}
+{"args":["A download.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"A download",null]}
 {"args":["Oasis - Wonderwall.mxl"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
 {"args":["Oasis - Wonderwall.gp5"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
 {"args":["Oasis - Wonderwall.mscz"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
@@ -45,6 +45,7 @@
 {"args":["guitar-2.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-2",null]}
 {"args":["guitar-3.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-3",null]}
 {"args":["guitar-1.gp"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-1",null]}
+{"args":["guitar-1.gpx"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-1",null]}
 {"args":["sheet.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"sheet",null]}
 {"args":["score-2.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-2",null]}
 {"args":["score-1.musicxml"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-1",null]}

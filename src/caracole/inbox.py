@@ -368,6 +368,9 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
     descriptor. A link in place of ``_inbox`` is refused (``refused`` holds it): nothing in the
     folder it points at is read, filed or deleted.
 
+    An empty file is no download (one that failed, or the empty file a browser leaves under the
+    name while it downloads): it waits, ``unmatched``, and is filed once it holds the file.
+
     A file caracole can't read, or can't take out of the folder once filed (the OSError of one file:
     no permission, say), is left there, logged and listed in ``failed`` with why, and the rest of the
     folder is filed: one file a synced device left never stops the scan.
@@ -407,6 +410,9 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
                 continue
             except OSError as e:
                 _failed(stats, path, f"can't read it: {e.strerror or e}")
+                continue
+            if not data:  # a download that failed, or the empty file a browser leaves while it downloads: it waits
+                stats.unmatched.append(path)
                 continue
             found = _download_song(conn, entry, ext, data)
             copies = _copies(conn, hashlib.sha256(data).hexdigest())

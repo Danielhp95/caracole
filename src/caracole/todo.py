@@ -685,12 +685,13 @@ def _inbox(cfg: Config) -> list[str]:
     try:
         with os.scandir(fd) as found:
             entries = sorted((e.name, e.is_symlink(), e.is_file(follow_symlinks=False),
-                              os.access(e.name, os.R_OK, dir_fd=fd, follow_symlinks=False))
+                              os.access(e.name, os.R_OK, dir_fd=fd, follow_symlinks=False),
+                              _empty(e))
                              for e in found if not e.name.startswith("."))
     finally:
         os.close(fd)
     items = []
-    for name, link, regular, readable in entries:
+    for name, link, regular, readable, empty in entries:
         suffix = Path(name).suffix
         shown = _file_name(name)
         if link:
@@ -701,6 +702,9 @@ def _inbox(cfg: Config) -> list[str]:
         elif not readable:
             items.append(f"- {shown}: caracole can't read it (its permissions), so it stays there. Let caracole's "
                          "user read it, or take it out")
+        elif empty:
+            items.append(f"- {shown}: empty (a download that failed, or one not finished), so caracole files "
+                         "it once it holds the file")
         elif suffix.lower() in GP_EXTENSIONS:
             items.append(f"- {shown}: a Guitar Pro file? Rename it \"Artist - Title{suffix}\", the song as "
                          "caracole names it")
@@ -711,6 +715,14 @@ def _inbox(cfg: Config) -> list[str]:
             items.append(f"- {shown}: not a Guitar Pro, Power Tab or score file "
                          f"({', '.join(GP_EXTENSIONS + SCORE_EXTENSIONS)}), so caracole leaves it there")
     return items
+
+
+def _empty(entry: os.DirEntry) -> bool:
+    """Whether a regular file of the inbox is empty (one gone since it was listed is not)."""
+    try:
+        return entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size == 0
+    except OSError:
+        return False
 
 
 def _file_name(name: str) -> str:

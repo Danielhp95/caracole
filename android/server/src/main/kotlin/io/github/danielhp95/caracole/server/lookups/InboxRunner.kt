@@ -114,7 +114,7 @@ class InboxRunner(val parts: PhoneParts, private val clock: () -> Instant = Inst
             Filed.Unmatched -> {
                 val waits = PhoneKinds.fill(kind.otherwise!!, "name" to name)
                 val changed = Inbox.changed(db, parts.store, name, data)
-                Said(waits, notFiled = changed?.let {
+                Said(waits, notFiled = if (data.isEmpty()) "$name is empty: there is no file in it to file" else changed?.let {
                     "$name is ${it.name} of ${song(db, it.songId).display}, whose place holds other bytes now, " +
                         "and nothing is replaced"
                 })

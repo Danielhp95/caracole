@@ -1307,7 +1307,8 @@ number, so no file is written over. The formats of one score share a number.
 
 A file the library already has is removed from the inbox. One the library had and lost is put back
 in its place. A file caracole can't place stays in the inbox, and so does one whose place in the
-song's folder now holds another file.
+song's folder now holds another file. An empty file (a download that failed, or one not finished)
+stays too, and is filed once it holds the file.
 
 A symbolic link is never read, and stays too:
 `Inbox: 0 filed, 0 duplicates, 0 left, 1 symbolic link refused`. If `_inbox` is a link itself,

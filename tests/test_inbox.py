@@ -241,6 +241,31 @@ def test_unmatched_stays(conn, cfg):
     assert sorted(stats.unmatched) == sorted([a, b]) and a.exists() and b.exists()
 
 
+def test_an_empty_file_is_no_download_and_waits(conn, cfg):
+    # A download that failed, or the empty file a browser leaves under the name while it downloads: filed, it would be
+    # the song's Guitar Pro file (and gtptabs.com never asked for one), and the real one guitar-2.
+    s = add_song(conn)
+    empty = drop(cfg, "Soda Stereo - De Musica Ligera.gpx", b"")
+    score = drop(cfg, "Soda Stereo - De Musica Ligera.pdf", b"")
+    stats = file_inbox(conn, cfg.library_dir)
+    assert stats.unmatched == [empty, score] and stats.filed == [] and empty.exists() and score.exists()
+    assert kept_files(conn, s.id) == []
+    empty.write_bytes(b"GP-DATA")  # the download done
+    assert file_inbox(conn, cfg.library_dir).filed == [song_dir(cfg.library_dir, s) / "guitar-1.gpx"]
+
+
+def test_the_todo_page_says_an_empty_file_in_the_inbox_waits_for_its_bytes(conn, cfg):
+    from datetime import UTC, datetime
+
+    from caracole.overrides import Overrides
+    from caracole.todo import build_todo
+
+    add_song(conn)
+    drop(cfg, "Soda Stereo - De Musica Ligera.gp5", b"")
+    todo = build_todo(conn, cfg, Overrides(), datetime(2026, 12, 11, tzinfo=UTC))
+    assert "`Soda Stereo - De Musica Ligera.gp5`: empty" in todo
+
+
 def test_a_symlink_in_the_inbox_is_refused_and_left_alone(conn, cfg, tmp_path):
     # Anyone who can write to the library could point a link at a private file of caracole's (an HTTP cache
     # entry, say), under a name the to-do page would list (its inbox section).
