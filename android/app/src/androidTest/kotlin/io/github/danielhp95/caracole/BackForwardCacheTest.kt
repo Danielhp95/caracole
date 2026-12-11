@@ -51,8 +51,7 @@ import java.util.Collections
  * harmonica tab or the Guitar Pro page (of a file the phone holds itself: one only the computer's pages list is handed
  * to another app, GuitarRoutes) shows the very document left (`pageshow` persisted, the test's own token still in its
  * `window`), with no request, at the reader's place (`scrollY` as it was, three seconds on: the WebView puts the page
- * at its top as it commits it, and MainActivity puts it back), the bar ended and hidden. Each Back's callbacks, the
- * page's own calls that scroll it and the WebView's scroll (who moved it) are recorded beside it.
+ * at its top as it commits it, and MainActivity puts it back), the bar ended and hidden.
  * A restore sends the app `onPageStarted` and `onPageCommitVisible` but no `onPageFinished`: a message the app had for
  * the library page while it came back is said on it, and one after it at once. Settings opened over a sheet, and the
  * app sent to the background, evict nothing. A page not restored (a pinch's text size evicts it: a settings change)
@@ -92,10 +91,6 @@ class BackForwardCacheTest {
                 .find((e) => new URL(e.href).searchParams.get('file') === ${JSONObject.quote(path)});
                 if (!a) return null; a.id = '$GUITAR_TILE'; return a.getAttribute('href'); })()""")
             record("guitar: tile", id ?: JSONObject.NULL)
-            if (id == null) record("guitar: tiles", evaluate(main, """JSON.stringify({path: ${JSONObject.quote(path)},
-                tiles: [...document.querySelectorAll('a.play[data-kind="guitar"]')].map((a) => a.getAttribute('href')),
-                named: document.body.textContent.includes('Zz Synthetic'),
-                guitar: (() => { try { return JSON.parse(document.getElementById('songs').textContent).server.guitar } catch (e) { return String(e) } })()})""") ?: "none")
             assertTrue("a Guitar Pro tile opening the phone's own file's page: $id", (id as? String)?.startsWith("guitar?file=") == true)
         }, away = { main ->
             waitUntil("alphaTab to draw the score", 90_000) {
@@ -199,8 +194,7 @@ class BackForwardCacheTest {
                 assertEquals("Back drew the library whole", lines, lines(main))
                 val settled = placeKept(main, "not restored", before)
                 assertEquals("put back as a history step's load", "loaded", placedFor(main))
-                record("not restored: back", back.put("requests", JSONArray(watch.requests())).put("settled", settled)
-                    .put("viewScrolls", JSONArray(watch.viewScrolls())))
+                record("not restored: back", back.put("requests", JSONArray(watch.requests())).put("settled", settled))
                 for (n in 1..2) {
                     watch.clear()
                     evaluate(main, "window.__reloading = $n; true")
@@ -295,7 +289,6 @@ class BackForwardCacheTest {
     @Test
     fun twoQuickBacksFromTwoPagesDeepFindTheLibraryAtItsPlace() {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
-            val watch = Watch.on(main)
             library(main)
             val harmonica = evaluate(main, "document.querySelector('a.play[data-kind=\"harmonica\"]').href") as String
             val before = leave(main, LAST_SHEET, "sheet")
@@ -304,7 +297,6 @@ class BackForwardCacheTest {
                 url(main).substringBefore('#') == harmonica.substringBefore('#') &&
                     evaluate(main, "document.readyState") == "complete" && load(main).first
             }
-            watch.clear()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             instrumentation.waitForIdleSync()
@@ -316,7 +308,7 @@ class BackForwardCacheTest {
                 back()
             }
             val after = backAtLibrary(main)
-            record("two backs: back", JSONObject().put("after", after).put("callbacks", JSONArray(watch.calls())))
+            record("two backs: back", after)
             placeKept(main, "two backs", before)
         }
         Log.i(TAG, "RESULT $found")
@@ -387,14 +379,12 @@ class BackForwardCacheTest {
      */
     private fun reloadsItself(what: String, afterMs: Int?, then: (ActivityScenario<MainActivity>) -> Unit = {}) {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
-            val watch = Watch.on(main)
             library(main)
             val reload = "sessionStorage.setItem('bfReloads', String(Number(sessionStorage.getItem('bfReloads') || 0) + 1)); location.reload();"
             val later = if (afterMs == null) reload else "setTimeout(() => { $reload }, $afterMs);"
             evaluate(main, "sessionStorage.removeItem('bfReloads'); " +
                 "addEventListener('pageshow', (e) => { if (e.persisted) { $later } }, {once: true}); true")
             val before = leave(main, LAST_SHEET, "sheet")
-            watch.clear()
             back()
             waitUntil("the library reloaded", 30_000) {
                 url(main).substringBefore('#') == Pages.address("") &&
@@ -402,13 +392,8 @@ class BackForwardCacheTest {
                         "performance.getEntriesByType('navigation')[0].type === 'reload' && " +
                         "!!document.querySelector('a.play[data-kind=\"sheet\"]')") == true
             }
-            val settled = try {
-                placeKept(main, what, before)
-            } catch (e: AssertionError) {
-                throw AssertionError("${e.message}; placed: ${placed(main)}; callbacks: ${watch.calls()}", e)
-            }
-            record("$what: back", JSONObject().put("settled", settled).put("placed", placed(main))
-                .put("callbacks", JSONArray(watch.calls())))
+            val settled = placeKept(main, what, before)
+            record("$what: back", JSONObject().put("settled", settled).put("placed", placed(main)))
             assertEquals("$what: reloaded once", "1", evaluate(main, "sessionStorage.getItem('bfReloads')"))
             then(main)
         }
@@ -464,8 +449,7 @@ class BackForwardCacheTest {
         Thread.sleep(SETTLE_MS)
         val settled = state(main)
         record("$what: back", JSONObject().put("before", before).put("after", after).put("settled", settled)
-            .put("seenMs", seen).put("callbacks", JSONArray(watch.calls())).put("requests", JSONArray(watch.requests()))
-            .put("viewScrolls", JSONArray(watch.viewScrolls())).put("placed", placed(main)))
+            .put("seenMs", seen).put("requests", JSONArray(watch.requests())).put("placed", placed(main)))
         assertTrue("$what: the library restored, alive: $after", after.getBoolean("kept"))
         assertTrue("$what: pageshow persisted: $after", after.getJSONArray("shows").let {
             it.length() == 1 && it.getJSONObject(0).getBoolean("persisted") })
@@ -473,7 +457,7 @@ class BackForwardCacheTest {
         val load = load(main)
         assertTrue("$what: the bar's load ended: $load", load.first)
         assertFalse("$what: the bar hidden", load.second)
-        assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled; ${settled.opt("scrolls")}",
+        assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled",
                      before.getDouble("scrollY"), settled.getDouble("scrollY"), 1.0)
         assertEquals("$what: put back as a restored page", "restored", placedFor(main))
     }
@@ -509,16 +493,17 @@ class BackForwardCacheTest {
         val q = JSONObject.quote(selector)
         assertEquals("a $what tile on the library", true, evaluate(main, "!!document.querySelector($q)"))
         evaluate(main, "document.querySelector($q).scrollIntoView({block: 'center'}); true")
-        Thread.sleep(400)
+        // The page's scroll, and the WebView's view, which follows it a frame later: what the app notes as it goes.
+        waitUntil("the $what tile in view") { (evaluate(main, "scrollY") as Number).toDouble() > 0 && scrollOf(main) > 0 }
         evaluate(main, WATCH_JS)
         // Its place as it is left (the press scrolls its tile to the middle, where it is already).
         val before = JSONObject(evaluate(main, "JSON.stringify({scrollY: scrollY, href: location.href})") as String)
         Pages.press(main, selector)
         waitUntil("the $what page", 60_000) {
             val now = url(main).substringBefore('#')
-            now != from && now.isNotEmpty() && evaluate(main, "document.readyState") == "complete"
+            now != from && now.isNotEmpty() && evaluate(main, "document.readyState") == "complete" &&
+                load(main).let { (ended, showing) -> ended && !showing }
         }
-        Thread.sleep(1000)
         record("$what: left", before)
         assertTrue("the library left scrolled down, so its place is worth keeping: $before", before.getDouble("scrollY") > 0)
         return before
@@ -535,12 +520,9 @@ class BackForwardCacheTest {
 
     private fun state(main: ActivityScenario<MainActivity>): JSONObject = JSONObject(evaluate(main, """(() => {
         const n = performance.getEntriesByType('navigation')[0];
-        let nrr = null;
-        try { nrr = n && n.notRestoredReasons ? JSON.parse(JSON.stringify(n.notRestoredReasons)) : null; } catch (e) { nrr = String(e); }
         const w = window.__bf;
-        return JSON.stringify({kept: !!w && w.token === '$TOKEN', shows: w ? w.shows : [], scrolls: w ? w.scrolls : [], leftAt: w ? w.leftAt : null,
-          scrollY: scrollY, type: n ? n.type : null, nrr: nrr, url: location.href,
-          active: document.activeElement ? document.activeElement.tagName + '#' + document.activeElement.id : null});
+        return JSON.stringify({kept: !!w && w.token === '$TOKEN', shows: w ? w.shows : [], scrollY: scrollY,
+          type: n ? n.type : null, url: location.href});
         })()""") as String)
 
     private fun navigation(main: ActivityScenario<MainActivity>): JSONObject = JSONObject(evaluate(main, """(() => {
@@ -645,24 +627,15 @@ class BackForwardCacheTest {
 
     /**
      * The library screen's own WebViewClient, every callback MainActivity overrides passed on to it, each main-frame
-     * request and page callback noted with its time; [armed] run at each `doUpdateVisitedHistory`, after the screen's
-     * own; and the WebView's own scroll noted with who moved it.
+     * request noted; [armed] run at each `doUpdateVisitedHistory`, after the screen's own.
      */
     private class Watch(private val inner: WebViewClient) : WebViewClient() {
         private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
-        private val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
-        private val scrolls: MutableList<String> = Collections.synchronizedList(mutableListOf())
         @Volatile var armed: ((String?) -> Unit)? = null
         @Volatile var offered: Boolean? = null
 
-        fun clear() { requests.clear(); calls.clear(); scrolls.clear() }
+        fun clear() = requests.clear()
         fun requests(): List<String> = synchronized(requests) { requests.toList() }
-        fun calls(): List<String> = synchronized(calls) { calls.toList() }
-        fun viewScrolls(): List<String> = synchronized(scrolls) { scrolls.toList() }
-
-        @Volatile var web: WebView? = null
-        /** Each noted with its time in tenths of a ms (System.nanoTime) and the WebView's scroll then. */
-        private fun note(s: String) { calls.add("${System.nanoTime() / 100_000} $s y=${web?.scrollY}") }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             if (request.isForMainFrame) requests.add(request.url.toString())
@@ -671,11 +644,10 @@ class BackForwardCacheTest {
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
             inner.shouldOverrideUrlLoading(view, request)
-        override fun onPageCommitVisible(view: WebView, url: String?) { note("commitVisible $url"); inner.onPageCommitVisible(view, url); note("commitVisible ran") }
-        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { note("started $url"); inner.onPageStarted(view, url, favicon) }
-        override fun onPageFinished(view: WebView, url: String?) { note("finished $url"); inner.onPageFinished(view, url) }
+        override fun onPageCommitVisible(view: WebView, url: String?) = inner.onPageCommitVisible(view, url)
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = inner.onPageStarted(view, url, favicon)
+        override fun onPageFinished(view: WebView, url: String?) = inner.onPageFinished(view, url)
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-            note("history $url")
             inner.doUpdateVisitedHistory(view, url, isReload)
             armed?.invoke(url)
         }
@@ -691,17 +663,7 @@ class BackForwardCacheTest {
                 var watch: Watch? = null
                 main.onActivity {
                     val web = it.findViewById<WebView>(R.id.web)
-                    val w = Watch(web.webViewClient)
-                    web.webViewClient = w
-                    w.web = web
-                    web.setOnScrollChangeListener { _, _, y, _, oldY ->
-                        if (w.scrolls.size < 40) {
-                            val by = Throwable().stackTrace.drop(4).take(20)
-                                .joinToString(" < ") { e -> "${e.className.substringAfterLast('.')}.${e.methodName}" }
-                            w.scrolls.add("${System.nanoTime() / 100_000} $oldY->$y by $by")
-                        }
-                    }
-                    watch = w
+                    watch = Watch(web.webViewClient).also { w -> web.webViewClient = w }
                 }
                 return watch!!
             }
@@ -720,33 +682,10 @@ class BackForwardCacheTest {
         /** How long after the library came back its place is read again. */
         const val SETTLE_MS = 3_000L
 
-        /**
-         * The page's token, its `pageshow`s, its place as it went (`leftAt`, at `pagehide`), and every call of the page's that
-         * scrolls it (`scrollTo`, `scroll`, `scrollBy`, `scrollIntoView`, `focus` without `preventScroll`, a
-         * `scrollTop` set) with its stack, beside each `scroll` event's time and place: who moved it, if the page did.
-         */
+        /** The page's token, which a page loaded again has not, and its `pageshow`s. */
         val WATCH_JS = """(() => {
-            const w = window.__bf = {token: '$TOKEN', shows: [], scrolls: [], leftAt: scrollY};
-            const now = () => Math.round(performance.now());
-            const note = (what) => { if (w.scrolls.length < 60) w.scrolls.push({t: now(), y: scrollY, what: what,
-              stack: String(new Error().stack).split('\n').slice(2, 8).join(' | ')}); };
-            addEventListener('pageshow', (e) => w.shows.push({persisted: e.persisted, t: now(), y: scrollY}));
-            addEventListener('pagehide', () => { w.leftAt = scrollY; });
-            addEventListener('scroll', () => { if (w.scrolls.length < 60) w.scrolls.push({t: now(), y: scrollY, what: 'event'}); }, true);
-            addEventListener('popstate', () => note('popstate'));
-            addEventListener('hashchange', () => note('hashchange'));
-            for (const name of ['scrollTo', 'scroll', 'scrollBy']) {
-              const f = window[name]; window[name] = function (...a) { note('window.' + name + ' ' + JSON.stringify(a)); return f.apply(this, a); };
-            }
-            for (const name of ['scrollIntoView', 'scrollTo', 'scroll', 'scrollBy']) {
-              const f = Element.prototype[name];
-              Element.prototype[name] = function (...a) { note(name + ' ' + (this.id || this.className || this.tagName)); return f.apply(this, a); };
-            }
-            const focus = HTMLElement.prototype.focus;
-            HTMLElement.prototype.focus = function (o) { if (!(o && o.preventScroll)) note('focus ' + (this.id || this.tagName)); return focus.call(this, o); };
-            const top = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
-            Object.defineProperty(Element.prototype, 'scrollTop', {configurable: true, get: top.get,
-              set(v) { if (this === document.scrollingElement) note('scrollTop=' + v); top.set.call(this, v); }});
+            const w = window.__bf = {token: '$TOKEN', shows: []};
+            addEventListener('pageshow', (e) => w.shows.push({persisted: e.persisted, y: scrollY}));
             return true; })()"""
     }
 }
