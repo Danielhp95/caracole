@@ -222,6 +222,10 @@
   "network": {
    "pattern": "\\[Errno|Temporary failure|timed out|Connection (?:reset|refused|aborted)|Network is unreachable|Remote end closed|HTTP Error 5\\d\\d|Tunnel connection failed: 5\\d\\d",
    "ignorecase": true
+  },
+  "search_target": {
+   "pattern": "^ytsearch[0-9]*:",
+   "ignorecase": false
   }
  },
  "classes": [
@@ -235,6 +239,7 @@
   "ok_exit": 0,
   "ok_class": "ok",
   "order": "the gate's log first (its step, the runner's), then the exit status (ok_exit is ok_class whatever stderr says), then the steps over stderr",
+  "echo": "first, the run's target less search_target (a search's query) taken out of stderr wherever it is written (str.replace, none when empty): yt-dlp writes the query back, a song's words, never its own; the runner reads status, blocked and unavailable over that stderr too",
   "lines": "str.splitlines, each str.strip()ped; empty lines and those beginning skip_prefix dropped",
   "skip_prefix": "[debug]",
   "error_prefix": "ERROR:",

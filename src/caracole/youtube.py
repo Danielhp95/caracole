@@ -505,6 +505,9 @@ _UNAVAILABLE = re.compile(
     re.IGNORECASE,
 )
 _STATUS = re.compile(r"HTTP Error (\d{3})")
+# A search's target's prefix (SEARCH_PREFIX, any count): yt-dlp writes the query back in its lines (its ERROR line's
+# `query "<query>"`), so the patterns above are read with the run's target, less it, taken out (``unechoed``).
+SEARCH_TARGET = re.compile(r"^ytsearch[0-9]*:")
 REASON_CHARS = 300
 REASON_CUT = "…"  # what ends a reason cut to REASON_CHARS
 # The phone's alone, read on a failed run's ERROR line (classify): yt-dlp can't read YouTube's page (its extractor is
@@ -621,15 +624,24 @@ def _reason(stderr: str) -> str:
     return text if len(text) <= REASON_CHARS else text[: REASON_CHARS - 1] + REASON_CUT
 
 
-def classify(stderr: str) -> str:
-    """What a run that failed came to, for the phone (``RUN_CLASSES``), by ``CLASSIFY_STEPS``: its lines as
+def unechoed(stderr: str, target: str | None) -> str:
+    """``stderr`` with each place yt-dlp wrote back the run's ``target`` taken out: the target less a search's prefix
+    (``SEARCH_TARGET``), a search's query, which a song's or a typed search's words make, never yt-dlp's (a "Captcha"
+    or a "Try Again Later" in a title is no block, a "Copyright" no video gone). None, or an empty query: as it is."""
+    echo = SEARCH_TARGET.sub("", target) if target is not None else ""
+    return stderr.replace(echo, "") if echo else stderr
+
+
+def classify(stderr: str, target: str | None = None) -> str:
+    """What a run that failed came to, for the phone (``RUN_CLASSES``), by ``CLASSIFY_STEPS``: its stderr less what
+    it wrote back of the run's ``target`` (``unechoed``), its lines as
     ``_lines`` reads them less the ``[debug]`` ones (under ``-v`` they echo the target); ``blocked`` and
     ``unavailable`` over every one, the patterns ``YtDlp._run`` reads over the whole of stderr (the computer's, its
     ``[debug]`` lines and all, ``-v`` never being given there); then on the last ERROR line alone a pass-over's
     words are ``outdated`` where a WARNING line says the challenge solver failed (``_DEGRADED``), else ``pass_over``;
     then ``outdated`` (``_OUTDATED``); else ``error``. The computer's runs never ask it: an extraction error there is
     an error, counted against the video as ever."""
-    lines = [line for line in _lines(stderr) if not line.startswith(DEBUG_PREFIX)]
+    lines = [line for line in _lines(unechoed(stderr, target)) if not line.startswith(DEBUG_PREFIX)]
     errors = [line.removeprefix(ERROR_PREFIX).strip() for line in lines if line.startswith(ERROR_PREFIX)]
     read = {"stderr": lines, "error_line": errors[-1:],
             "warning_lines": [line for line in lines if line.startswith(WARNING_PREFIX)]}
@@ -814,14 +826,15 @@ class YtDlp:
             self._event(target, None, "ok", None)
             return stdout
         reason = _reason(stderr)
-        status_m = _STATUS.search(stderr)
+        said = unechoed(stderr, target)  # yt-dlp's own words: the query it writes back is the song's, never a block
+        status_m = _STATUS.search(said)
         status = int(status_m.group(1)) if status_m else None
         self._log(what, target, reason)
-        if _BLOCKED.search(stderr):
+        if _BLOCKED.search(said):
             self._blocked = ProviderBlocked(PROVIDER, target, status if status in BLOCK_STATUSES else None, reason)
             self._event(target, status, "blocked", reason)
             raise self._blocked
-        if _UNAVAILABLE.search(stderr):
+        if _UNAVAILABLE.search(said):
             self._event(target, status, "ok", UNAVAILABLE_SAID.format(reason=reason))
             raise VideoUnavailable(PROVIDER, target, status, reason)
         self._event(target, status, "error", reason)

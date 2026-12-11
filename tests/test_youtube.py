@@ -481,6 +481,27 @@ def test_any_other_failure_is_an_error_that_names_yt_dlps_reason(fake, tmp_path)
     assert [ev.decision for ev in events] == ["error"]
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize("query", ["Lil Ugly Mane Captcha", "Gravity Kills Try Again Later", "Some Band Copyright",
+                                   "Not a Bot - HTTP Error 429"])
+def test_a_failed_search_whose_query_holds_a_blocks_words_is_an_error_never_a_block(fake, tmp_path, query):
+    # yt-dlp writes the query back in its ERROR line: a song's words, never yt-dlp's, read neither as a block nor as
+    # a video gone, on both sides (the phone's classify given the run's target).
+    from caracole.youtube import SEARCH_PREFIX, classify
+
+    stderr = (f'ERROR: [youtube:search] query "{query}" page 1: Unable to download API page: [Errno -3] Temporary '
+              "failure in name resolution (caused by TransportError)")
+    fake.search(query, stderr=stderr, exit=1)
+    events = []
+    with pytest.raises(ProviderError) as e:
+        runner(fake, tmp_path, events=events).search(query)
+    assert not isinstance(e.value, (ProviderBlocked, VideoUnavailable)) and e.value.status is None
+    assert [ev.decision for ev in events] == ["error"]
+    assert classify(stderr, SEARCH_PREFIX.format(n=8) + query) == "error"
+    assert classify(f"{stderr}\nERROR: HTTP Error 429: Too Many Requests", SEARCH_PREFIX.format(n=8) + query) == \
+        "blocked"  # yt-dlp's own words still are one
+
+
 def gone(pid: int) -> bool:
     """Whether the process ``pid`` is over; one that runs on is killed, with its group."""
     try:
