@@ -917,6 +917,7 @@
     sayTempo();
   });
   sayTempo();
+  api.playbackSpeed = percentOf() / 100;  // a slider the browser restored on a reload (Firefox does) is the speed
   for (const view of views) {
     view.addEventListener("change", () => {
       viewMenu.open = false;
