@@ -643,6 +643,11 @@ def test_a_rule_of_dashes_is_no_staff_line_no_string_no_block_and_nothing_left_o
     assert s["tuning"] == STANDARD and len(s["bars"]) == 4
 
 
+def test_a_rule_between_two_named_blocks_with_no_blank_line_keeps_both(page):
+    out, s = read(page, TWO_BARS + RULE + "\n" + TWO_BARS, text=True)
+    assert (out["beats"], out["blocks"], out["skipped"]) == (16, 2, 0) and s["tuning"] == STANDARD
+
+
 def test_a_rule_under_the_title_hides_neither_the_tempo_nor_the_meter(page):
     out, s = read(page, "My Song\n" + RULE + "\nTempo: 140\nTime signature: 3/4\n\n" + TWO_BARS, text=True)
     assert s["tempo"] == 140 and out["tempo"] == 140 and s["ts"][0] == [3, 4]

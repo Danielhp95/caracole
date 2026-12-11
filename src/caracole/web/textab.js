@@ -8,14 +8,14 @@
 // staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|", or
 // a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's alphabet
 // alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no
-// run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is a string only inside a run
-// of candidate lines or beside lines as plain as it: at a run's edge beside lines named or barred, or in a run of its
-// kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it. Its body stops
-// at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no | after its body
-// is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in order
-// with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in a row whose
-// lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like line it
-// can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings below
+// run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string beside a
+// line as plain as it; at a run's edge beside lines named or barred, between such lines above and below, or in a run of
+// its kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it. Its body
+// stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no | after its
+// body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in
+// order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in a row
+// whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like line
+// it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings below
 // would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
@@ -851,9 +851,9 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
-    // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, or at a run's edge
-    // beside lines named or barred, whose own empty strings would be. Inside a run, or beside lines as plain as it,
-    // it is an empty string.
+    // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, at a run's edge
+    // beside lines named or barred, or between lines named or barred above and below (two blocks with no blank line
+    // between), whose own empty strings would be. Beside a line as plain as it, it is an empty string.
     const styled = (line) => !line.bare && (line.start > 0 || line.staff.includes("|"));
     for (let i = 0; i < staves.length;) {
       if (!staves[i]) {
@@ -866,8 +866,16 @@
       if (run.every((line) => line.bare)) {
         for (let k = i; k < j; k += 1) staves[k] = null;
       } else if (run.some(styled)) {
-        for (let k = i; staves[k].bare; k += 1) staves[k] = null;
-        for (let k = j - 1; staves[k].bare; k -= 1) staves[k] = null;
+        // Each bare line's nearest other line above and below in the run (none past an edge: as if named).
+        const above = [];
+        for (let k = 0, seen = null; k < run.length; k += 1) {
+          above.push(seen);
+          if (!run[k].bare) seen = run[k];
+        }
+        for (let k = run.length - 1, below = null; k >= 0; k -= 1) {
+          if (!run[k].bare) below = run[k];
+          else if ((!above[k] || styled(above[k])) && (!below || styled(below))) staves[i + k] = null;
+        }
       }
       i = j;
     }
