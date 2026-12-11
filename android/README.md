@@ -681,12 +681,29 @@ number is the median of 3 warm runs:
 
 The key estimate is 54 to 55 % of the data (`keys_share` 0.538 and 0.549), so the key memo is built (the
 page-transitions plan's gate: 40 % or more). The rest of the data is mostly the cards themselves. JFR's samples spread
-over the key reader's scoring, regular expressions and maps, with no other single hot spot. The emulator is about ten
-times slower than the JVM here, which matches the 10 s. To run it, build the library with `python -m
+over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
+alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
+two numbers, not a measure of the same build on both. To run it, build the library with `python -m
 tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
 127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
 -Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
 {json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
+
+**With the key memo** (2026-12-11, the same bench after `KeyMemo`: each sheet's key kept by its file's identity, and
+kept across the app's starts in `stateDir/cache/page/keys.json`, 141 KB for these 2,000 songs). Three runs on the same
+home, the first with no keys.json yet, the next two reading the one it saved:
+
+| Part | ms before (S1) | ms with the memo |
+|---|---|---|
+| `MusicKeys.songKey` over every song, warm | 415 to 435 | 47 to 55 |
+| `PhonePageData.data`, warm | 757 to 810 | 460 to 519 |
+| `PageRoutes.library()`, warm | 893 to 986 | 652 to 676 |
+| the first page after a start | 1,657 to 2,453 | 3,383 with no keys.json; 1,600 to 1,765 with it |
+
+The keys are now about a tenth of the data (`keys_share` 0.103 to 0.106); what remains of `keys_ms` is each song's
+rows and the stat of its sheet. The first page after a start with the saved memo took about half of the same day's
+first page without it. These are JVM numbers; the spec's target for the app's first page (server time at most
+5,823 ms) is the emulator's to measure.
 
 ## Pages built on the phone
 
