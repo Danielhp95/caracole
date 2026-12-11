@@ -1,0 +1,6 @@
+- Filter your songs by a chord loop and each one names the parts that play it; tap a part and its sheet opens there, the parts marked
+- Text tabs play with a rhythm read from how they are spaced, at the song's tempo
+- The tab player shows the tempo in bpm, and has settings for size and theme
+- "Drop the review" for a song with no right match
+- Wanted songs are counted at the foot of the list and in the Journal
+- Backups made before an update can be restored after it
