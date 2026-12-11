@@ -1061,11 +1061,9 @@ def render_library(conn, cfg, tmp_path, overrides):
                       runner=fake_chordpro, now=NOW)
 
 
-@pytest.mark.parametrize("correction", [
-    '[match]\n"Soda Stereo - Persiana Americana" = "soda-stereo/persiana-americana"\n',
-    '[pin]\n"Soda Stereo - Persiana Americana" = ["https://tabs.ultimate-guitar.com/tab/999"]\n',  # gone
-], ids=["match", "pin"])
-def test_a_correction_whose_fetch_finds_no_sheet_leaves_none_of_the_old_ones(conn, cfg, tmp_path, correction):
+def test_a_correction_whose_fetch_finds_no_sheet_leaves_none_of_the_old_ones(conn, cfg, tmp_path):
+    # (A pin of a page that is gone keeps the old match instead: test_a_pinned_page_that_is_gone_or_errs_….)
+    correction = '[match]\n"Soda Stereo - Persiana Americana" = "soda-stereo/persiana-americana"\n'
     # Persiana Americana was wrongly accepted as "Signos"; corrected, UG has no sheet of it caracole can see.
     song = accepted(conn, akey="soda-stereo", skey="signos")
     index(conn, (901, "soda-stereo", "signos", "chords"))
@@ -1083,13 +1081,6 @@ def test_a_correction_whose_fetch_finds_no_sheet_leaves_none_of_the_old_ones(con
                 songs_to_fetch(conn, overrides, NOW))
     render_library(conn, cfg, tmp_path, overrides)
 
-    if correction.startswith("[pin]"):
-        # A pinned page caracole never read (here gone, 404) can't tell it is a correction: the song keeps its match
-        # and its files while the pin stands, rather than lose what may be right (fix round 2's ruling). A [match]
-        # line, or a pin of a page that answers, corrects it.
-        assert get_song(conn, song.id).match_song_key == "signos"
-        assert {"sheet.txt", "sheet.json"} <= {p.name for p in folder.iterdir()}
-        return
     assert names(conn, song) == set() and get_song(conn, song.id).status == "wanted"
     assert sorted(p.name for p in folder.iterdir()) == ["info.json"]
     assert json.loads(read(tmp_path, song, "info.json"))["render"] is None
