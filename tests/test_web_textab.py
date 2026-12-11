@@ -148,7 +148,7 @@ def test_groups_of_fewer_than_four_or_more_than_eight_lines_are_skipped(page):
     nine = "".join(f"{n}|--0--|\n" for n in "eBGDAEBGD")
     bass = "g|--2--|\nd|-----|\na|-----|\ne|--0--|\n"
     out, s = read(page, three + "\n" + nine + "\n" + bass, text=True)
-    assert (out["blocks"], out["skipped"]) == (1, 2) and s["tuning"] == [55, 50, 45, 40]
+    assert (out["blocks"], out["skipped"]) == (1, 2) and s["tuning"] == [43, 38, 33, 28]
 
 
 def test_seven_and_eight_unnamed_lines_add_low_strings(page):
@@ -776,3 +776,42 @@ def test_a_ukuleles_strings_a_e_c_g_are_its_re_entrant_tuning(page):
     text = "".join(f"{name}|--{fret}--|\n" for name, fret in zip("AECG", "0003"))
     out, s = read(page, text, text=True)
     assert s["tuning"] == [69, 64, 60, 67] and frets(s) == ["0.1+0.2+0.3+3.4"] and out["blocks"] == 1
+
+
+@pytest.mark.parametrize("names, tuning", [("GDAE", [43, 38, 33, 28]), ("GDAEB", [43, 38, 33, 28, 23]),
+                                           ("CGDAEB", [48, 43, 38, 33, 28, 23])])
+def test_a_basss_strings_named_without_octaves_sound_an_octave_below_a_guitars(page, names, tuning):
+    # G D A E (and a 5-string's low B, a 6-string's high C) is a bass's: G2 D2 A1 E1, never a guitar's G3 D3 A2 E2.
+    text = "".join(f"{name}|--{fret}--|\n" for name, fret in zip(names, "023012"))
+    out, s = read(page, text, text=True)
+    assert s["tuning"] == tuning and (out["blocks"], out["skipped"]) == (1, 0), out["tex"]
+
+
+PLAIN = ["--0-----2---", "--1---------", "--0---------", "--2---------", "--3---------", "------------"]
+
+
+@pytest.mark.parametrize("where", ["above", "under"])
+def test_a_rule_right_against_an_unnamed_unbarred_block_is_no_seventh_string(page, where):
+    rule = "-" * 14
+    lines = [rule] + PLAIN if where == "above" else PLAIN + [rule]
+    out, s = read(page, "".join(line + "\n" for line in lines), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == STANDARD, out["tex"]
+    assert frets(s) == ["0.1+1.2+0.3+2.4+3.5", "2.1"]
+
+
+@pytest.mark.parametrize("where", ["above", "under"])
+def test_a_rule_right_against_four_barred_unnamed_lines_in_a_tab_of_such_blocks_is_no_fifth_string(page, where):
+    rows = [f"|--{f}--|" for f in "0123"]
+    rule = "-" * 7
+    first = [rule] + rows if where == "above" else rows + [rule]
+    text = "".join(line + "\n" for line in first) + "\n" + "".join(row + "\n" for row in rows)
+    out, s = read(page, text, text=True)
+    assert (out["blocks"], out["skipped"]) == (2, 0) and len(s["tuning"]) == 4, out["tex"]
+    assert frets(s) == ["0.1+1.2+2.3+3.4"] * 2
+
+
+@pytest.mark.parametrize("bar", ["--0--2--3--5--7--8--", "0--2--3--5--7--8--", "-0-----2-----3-----5-----7-----8-----"])
+def test_six_evenly_spaced_notes_in_a_bar_of_four_four_are_even_quarter_note_triplets(page, bar):
+    out, s = read(page, block("|".join([bar] * 4)), text=True)
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4 7.1:4 8.1:4"] * 4, out["tex"]
+    assert out["tex"].count("{tu 3}") == 24 and s["ts"] == [[4, 4]] * 4 and all(s["fits"])

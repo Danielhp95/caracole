@@ -11,7 +11,10 @@
 // -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
 // beside a line as plain as it or among a block's named or barred lines; alone at a run's edge beside a block of four
 // named, or six or more, such lines, between two such blocks of four or more, or in a run of its kind alone, it is a
-// rule and none, so it adds no string, spoils no block and hides no header above it.
+// rule and none, so it adds no string, spoils no block and hides no header above it. Right against a block that names
+// and bars nothing (or four barred lines), one at the run's edge is a rule where the run is a line longer than the
+// tab's other runs mostly are, or, none to go by, where the run is seven plain lines; at both edges, the one whose
+// length is further from the block's lines (a tie, neither).
 // Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
 // after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
 // 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
@@ -21,7 +24,8 @@
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
 // common, the larger), named by the first block of that size when every line has a note's name (every line named with
-// its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; else each the octave nearest
+// its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; G D A E a bass's, G2 D2 A1
+// E1, and a five-string's B0 below, a six-string's C3 above; else each the octave nearest
 // standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e is the
 // bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read by
 // position; one of more lines, or whose names aren't the tuning's, is left out.
@@ -70,8 +74,10 @@
 // tab's bars' start, a rest before it, where that note is late and stands past the column the tab's bars usually start
 // at (the first quartile) by more than one. Padding longer than the gap is the last note's length, written. The places,
 // scaled so the bars fill their length, go on a grid of 32nds, in order, the first on the bar's start but after a rest
-// (a 32nd between two sixteenths costs 0.3 of a sixteenth more); a quarter whose three onsets (or two, with a 32nd
-// among them, or else clearly) sit nearer a triplet's eighths (0, 4/3, 8/3) is a triplet. Each note lasts to the next
+// (a 32nd between two sixteenths costs 0.3 of a sixteenth more); a half (on a bar's first or third beat) whose three
+// onsets sit nearer a quarter-note triplet's (0, 8/3, 16/3) is one (six even notes in a bar of 4/4), and a quarter
+// in no such half whose three onsets (or two, with a 32nd among them, or else clearly) sit nearer a triplet's eighths
+// (0, 4/3, 8/3) is a triplet. Each note lasts to the next
 // onset, or its bar's end: a length no one note can have, or one across a bar line, is tied pieces (the largest first;
 // a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places sit 0.3 of a
 // sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths, a block with
@@ -97,6 +103,7 @@
   const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
   const STANDARD = [64, 59, 55, 50, 45, 40, 35, 30];  // E4 B3 G3 D3 A2 E2, then B1 F#1
   const UKULELE = [69, 64, 60, 67];  // A4 E4 C4 G4: its G re-entrant, above its C
+  const BASS = [48, 43, 38, 33, 28, 23];  // C3 G2 D2 A1 E1 B0: a six-string bass, its four strings G2 to E1
   const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
   // A string's name (its octave after it where a bar follows, after spaces or none: "E2|", "E2 |"), or its number;
@@ -201,6 +208,10 @@
     }
     // Four lines named A E C G: a ukulele's.
     if (pcs.join(" ") === UKULELE.map((note) => note % 12).join(" ")) return UKULELE.slice();
+    // G D A E, and a five-string's B below or a six-string's C above too: a bass's, an octave below a guitar's.
+    for (const strings of [BASS.slice(1, 5), BASS.slice(1), BASS]) {
+      if (pcs.join(" ") === strings.map((note) => note % 12).join(" ")) return strings;
+    }
     let best = null;
     for (let offset = 0; offset + n <= Math.max(6, n); offset += 1) {
       const ref = STANDARD.slice(offset, offset + n);
@@ -496,7 +507,7 @@
     288: [1, true], 192: [1, false], 144: [2, true], 96: [2, false], 72: [4, true], 48: [4, false],
     36: [8, true], 24: [8, false], 18: [16, true], 12: [16, false], 6: [32, false],
   };
-  const TRIPLET_OF = { 32: 4, 16: 8 };
+  const TRIPLET_OF = { 64: 2, 32: 4, 16: 8 };
   const SIXTEENTH = 12;  // 192nds
   const LATE = 1.75;  // sixteenths a bar's first note stands past the tab's usual start before a rest comes first
   const MISFIT = 0.3;  // the mean distance, in sixteenths, past which a bar's spacing fits no grid
@@ -554,25 +565,42 @@
     return { at, miss: us.reduce((sum, u, i) => sum + Math.abs(u - at[i]), 0) / n };
   };
 
-  // A beat (a quarter, whole within its bar) whose two or three onsets, the first on its start, sit nearer a
-  // triplet's eighths (0, 4/3, 8/3) than the sixteenths and 32nds they were put on (their cost counted, and for two
-  // onsets clearly nearer): its onsets moved there. ``at`` in sixteenths; the onsets in 192nds, and the triplets'
-  // beats' starts.
+  // A half (two beats, whole within its bar, on its first or third beat) whose three onsets, the first on its start,
+  // sit nearer a quarter-note triplet's (0, 8/3, 16/3) than the sixteenths and 32nds they were put on (their cost
+  // counted): six evenly spaced notes in a bar of 4/4, three in each half. Then a beat (a quarter, whole within its
+  // bar, in no such half) whose two or three onsets, the first on its start, sit nearer a triplet's eighths (0, 4/3,
+  // 8/3) than the grid (for two onsets clearly nearer): its onsets moved there. ``at`` in sixteenths; the onsets in
+  // 192nds, and the triplets' places: each one's start and length in 192nds.
   const triplets = (us, at, bars) => {
     const out = at.map((a) => a * SIXTEENTH);
     const beats = [];
+    const straightCost = (inside) =>
+      inside.reduce((sum, i) => sum + Math.abs(us[i] - at[i]) + (at[i] % 1 ? THIRTY_SECOND : 0), 0);
+    const onsetsIn = (from, length) => at.map((a, i) => i).filter((i) => at[i] >= from && at[i] < from + length);
     let start = 0;
     for (const length of bars) {
+      const halves = [];
+      for (let half = start; half + 8 <= start + length; half += 8) {
+        const inside = onsetsIn(half, 8);
+        if (inside.length !== 3 || at[inside[0]] !== half) continue;
+        const triplet = inside.reduce((sum, i, j) => sum + Math.abs(us[i] - half - (8 * j) / 3), 0);
+        if (triplet < straightCost(inside)) {
+          inside.forEach((i, j) => { out[i] = (half + (8 * j) / 3) * SIXTEENTH; });
+          beats.push({ at: half * SIXTEENTH, span: 96 });
+          halves.push(half);
+        }
+      }
       for (let beat = start; beat + 4 <= start + length; beat += 4) {
-        const inside = at.map((a, i) => i).filter((i) => at[i] >= beat && at[i] < beat + 4);
+        if (halves.some((half) => beat >= half && beat < half + 8)) continue;
+        const inside = onsetsIn(beat, 4);
         if (inside.length < 2 || inside.length > 3 || at[inside[0]] !== beat) continue;
-        const straight = inside.reduce((sum, i) => sum + Math.abs(us[i] - at[i]) + (at[i] % 1 ? THIRTY_SECOND : 0), 0);
+        const straight = straightCost(inside);
         const options = inside.length === 3 ? [[0, 4 / 3, 8 / 3]] : [[0, 4 / 3], [0, 8 / 3]];
         for (const option of options) {
           const triplet = inside.reduce((sum, i, j) => sum + Math.abs(us[i] - beat - option[j]), 0);
           if (inside.length === 3 || inside.some((i) => at[i] % 1) ? triplet < straight : triplet + 0.15 < straight / 2) {
             inside.forEach((i, j) => { out[i] = (beat + option[j]) * SIXTEENTH; });
-            beats.push(beat * SIXTEENTH);
+            beats.push({ at: beat * SIXTEENTH, span: 48 });
             break;
           }
         }
@@ -583,21 +611,22 @@
   };
 
   // The pieces a note from ``a`` to ``b`` (192nds) is written in: each a length a beat can have, none across a bar
-  // line (``edges``) or into or out of a triplet's beat (``tripletBeats``, their starts), tied.
+  // line (``edges``) or into or out of a triplet's place (``tripletBeats``, their starts and lengths), tied.
   const pieces = (a, b, edges, tripletBeats) => {
     const out = [];
     while (a < b) {
-      const inTriplet = tripletBeats.find((t) => a >= t && a < t + 48);
+      const inTriplet = tripletBeats.find((t) => a >= t.at && a < t.at + t.span);
       let limit = b;
       for (const edge of edges) if (edge > a && edge < limit) limit = edge;
       if (inTriplet !== undefined) {
-        limit = Math.min(limit, inTriplet + 48);
-        const length = limit - a >= 32 ? 32 : 16;
+        limit = Math.min(limit, inTriplet.at + inTriplet.span);
+        const unit = inTriplet.span / 3;
+        const length = limit - a >= 2 * unit ? 2 * unit : unit;
         out.push({ length, dur: TRIPLET_OF[length], dotted: false, tu: true });
         a += length;
         continue;
       }
-      for (const t of tripletBeats) if (t > a && t < limit) limit = t;
+      for (const t of tripletBeats) if (t.at > a && t.at < limit) limit = t.at;
       const length = STRAIGHT.find((l) => l <= limit - a) || 6;
       out.push({ length, dur: NOTE_OF[length][0], dotted: NOTE_OF[length][1], tu: false });
       a += length;
@@ -902,6 +931,42 @@
       }
       i = j;
     }
+    // A rule right against a block that names and bars nothing (or four barred lines), which the pass above can't
+    // tell from the block's own empty string: a bare line at the run's edge is a rule where the run is one line
+    // longer than the tab's other runs mostly are, or, with none to go by, a run of seven plain lines (six strings and
+    // a rule, far commoner than a seven-string's empty top or bottom string). Bare lines at both edges: the rule is
+    // the one whose length is further from the block's other lines (a tie, neither).
+    const runs = [];
+    for (let i = 0; i < staves.length;) {
+      if (!staves[i]) {
+        i += 1;
+        continue;
+      }
+      let j = i;
+      while (j < staves.length && staves[j]) j += 1;
+      runs.push([i, j]);
+      i = j;
+    }
+    runs.forEach(([i, j], r) => {
+      const n = j - i;
+      if (n < 5 || (!staves[i].bare && !staves[j - 1].bare)) return;
+      const counts = new Map();
+      runs.forEach(([a, b], q) => {
+        if (q !== r && b - a >= 4 && b - a <= 8) counts.set(b - a, (counts.get(b - a) || 0) + 1);
+      });
+      let usual = 0;
+      for (const [size, count] of counts) if (!usual || count > counts.get(usual)) usual = size;
+      const run = staves.slice(i, j);
+      if (!(usual ? n - 1 === usual : n === 7 && !run.some(styled))) return;
+      let at = staves[i].bare ? i : j - 1;
+      if (staves[i].bare && staves[j - 1].bare) {
+        const ends = run.filter((line) => !line.bare).map((line) => line.end);
+        const off = (line) => Math.abs(line.end - median(ends));
+        if (off(staves[i]) === off(staves[j - 1])) return;
+        at = off(staves[i]) > off(staves[j - 1]) ? i : j - 1;
+      }
+      staves[at] = null;
+    });
     const out = { beats: 0, blocks: 0, timed: 0, spaced: 0, skipped: 0 };
     // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
     // lines, spoils it: read, its strings below would shift.
