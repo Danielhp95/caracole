@@ -41,7 +41,8 @@
 // is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord, in M's bar (past a bar
 // line its own column stands on) and never parted from M where a bar is cut (one first in its bar on the beat, as there
 // is no beat before it to take its time from). L carries the note before it on its string on (a tie), left out with
-// none before. A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
+// none before, or none in its bar or the three before it as written (where alphaTab looks; a beat of nothing else a
+// rest as long). A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
 // columns.
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A * at a bar's start
@@ -511,6 +512,21 @@
     if (piece.length) out.push(piece);
     return out;
   };
+
+  // A tie's note: alphaTab 1.8.4 looks for it in the tie's bar and the three before (Note.findTieOrigin), and plays a
+  // tie it finds none for as an open string, a note the tab hasn't got.
+  const TIE_REACH = 3;
+  // A bar's items (the bar ``at`` in the score) with each tie whose string has no note within its reach left out (a
+  // beat of nothing else a rest as long, a grace note of nothing else none); ``lastOn``, each string's last bar with a
+  // note, moved on.
+  const reachedTies = (bar, at, lastOn) => bar.flatMap((item) => {
+    if (item.rest) return [item];
+    const notes = item.notes.filter((note) => !note.tie || lastOn.get(note.string) >= at - TIE_REACH);
+    for (const note of notes) lastOn.set(note.string, at);
+    if (notes.length === item.notes.length) return [item];
+    if (notes.length) return [Object.assign(item, { notes })];
+    return item.grace ? [] : [{ rest: true, dur: item.dur, dotted: item.dotted, tu: item.tu }];
+  });
 
   // --- Lengths from spacing ---------------------------------------------------------------------------------------
   // Lengths a note can be in one beat, in 192nds, the largest first (dotted ones among them, never a dotted 32nd),
@@ -1154,6 +1170,7 @@
 
     let signed = "4/4";
     const written = [];
+    const lastOn = new Map();  // each string's last bar with a note, for a tie
     for (const block of blocks) {
       const { barLines, inner, items, rhythm } = block;
       // Bars: an untimed one's from its spacing (its room's); else by the bar lines, or by eight when none stands
@@ -1196,7 +1213,8 @@
       // Wherever its bars were cut (by bar lines, by spacing, by length), no grace note ends one a bar follows.
       gracesOn(cut.map((bar) => bar.items));
       if (read.size) out.spaced += 1;
-      cut.forEach(({ n: barNo, items: bar, sig }, n) => {
+      cut.forEach(({ n: barNo, items, sig }, n) => {
+        const bar = reachedTies(items, written.length, lastOn);
         let head = "";
         if (n === 0 && block.section) head += '\\section "' + block.section + '" ';
         const [sNum, sDen] = sig || barSignature(bar);

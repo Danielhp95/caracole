@@ -873,3 +873,16 @@ def test_an_empty_bar_between_two_bars_of_notes_is_a_bar_of_rest(page, head, bar
     notes = [" ".join(f"{fret}.1:4" for fret in bar.replace("-", "")) for bar in bars]
     assert s["bars"] == [notes[0], rest, notes[1]], out["tex"]  # the empty bar at the block's end left out
     assert s["ts"] == [ts] * 3 and all(s["fits"]) and out["beats"] == len("".join(bars).replace("-", ""))
+
+
+@pytest.mark.parametrize("between", [2, 4])
+def test_a_tie_whose_strings_note_is_out_of_alphatabs_reach_is_a_rest_never_an_open_string(page, between):
+    # The B string's 1, then bars on the top string alone, then an L on the B string: alphaTab finds the 1 in the bar
+    # before the tie's and the three before that; any further, it would play an open B, a note the tab hasn't got.
+    bar = "--3---3---3---3---"
+    top = "|".join(["------------------"] + [bar] * between + ["------3---3---3---"])
+    second = "|".join(["--1---------------"] + ["-" * 18] * between + ["--L---------------"])
+    out, s = read(page, block(top, second), text=True)
+    tied = "1.2T:4" if between < 4 else "r:4"
+    assert s["bars"][-1] == f"{tied} 3.1:4 3.1:4 3.1:4", out["tex"]
+    assert "0.2" not in " ".join(s["bars"]) and all(s["fits"]) and out["beats"] == 1 + 4 * between + 3
