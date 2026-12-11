@@ -1421,6 +1421,32 @@ def test_choosing_a_version_the_index_lacks_of_an_indexed_song_keeps_its_text_ta
     assert "the tab" in read(tmp_path, song, "tab.txt")
 
 
+def test_a_pin_correcting_a_wrong_accept_the_ladder_still_makes_never_takes_that_songs_text_tab(conn, tmp_path):
+    # The ladder accepts Soda Stereo's song, and still does; the owner pins a page of Gustavo Cerati's, which the
+    # index doesn't list. Neither the night of the pin nor any after keeps Soda Stereo's text tab beside it.
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    song = add_song(conn, "Soda Stereo", "Persiana Americana")
+    match_all(conn, Overrides(), MatchPolicy(), songs=[song])
+    ug = FakeUG()
+    ug.tab(v(101, rating=4.9, votes=100), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the wrong tab"))
+    cerati = version_dict(900, type="Chords", song="Persiana Americana", artist="Gustavo Cerati", tab_url=f"{TAB}900")
+    ug.tab(cerati, content=sheet("sheet 900", LINES))
+    client = ug.client(tmp_path / "cache")
+    process_song(context(conn, client, tmp_path), get_song(conn, song.id))
+    assert "the wrong tab" in read(tmp_path, song, "tab.txt")
+
+    pinned = Overrides(pin={song.key: (900,)})
+    for night in range(3):
+        match_all(conn, pinned, MatchPolicy(), songs=[get_song(conn, song.id)])
+        song = get_song(conn, song.id)
+        assert song.match_artist_key != "soda-stereo", night
+        process_song(context(conn, client, tmp_path, pinned), song)
+        assert "sheet 900" in read(tmp_path, song, "sheet.txt")
+        assert "tab.txt" not in kept_names(conn, song), night
+    assert (song.match_artist_key, song.match_song_key) == ("gustavo-cerati", "persiana-americana")
+
+
 def test_banma_found_on_the_artist_page_ugs_directory_names_with_no_page_pasted(conn, tmp_path):
     # UG's artist directory (ug/directory.py) names 宋冬野's page: no [artist_url], and no tab read to learn it.
     from caracole.ug import directory

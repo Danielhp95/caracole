@@ -80,6 +80,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import json
 import sqlite3
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
@@ -331,6 +332,17 @@ class IndexView:
         row = self.conn.execute("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? "
                                 "ORDER BY read_at DESC, page LIMIT 1", (tab_id,)).fetchone()
         return (row[0], row[1]) if row else None
+
+    def page_names(self, song_id: int, tab_id: int) -> tuple[str, str] | None:
+        """The (artist name, song name) a tab's own UG record gives, as the fetch recorded it among the song's versions
+        (a tab its page or its song's version list showed), if it did: what the pinned page says it is."""
+        row = self.conn.execute("SELECT raw FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                                (song_id, str(tab_id))).fetchone()
+        raw = json.loads(row[0]) if row else None  # json.dumps's, as versions.upsert_version writes it
+        if not isinstance(raw, dict):
+            return None
+        artist, song = raw.get("artist_name"), raw.get("song_name")
+        return (artist, song) if isinstance(artist, str) and isinstance(song, str) else None
 
 
 @dataclass(frozen=True)
@@ -713,26 +725,49 @@ def _pinned_keys(index: IndexView, pins: tuple[int, ...]) -> tuple[str | None, s
     return None, None
 
 
-def _pin_keys(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy,
-              pins: tuple[int, ...]) -> tuple[str | None, str | None]:
+def _names(key: str, name: str) -> bool:
+    """Whether ``name``, as UG writes it, is the one ``key`` is made of: they share a form, hyphens aside."""
+    return compact(key) in {compact(f) for f in name_forms(name)}
+
+
+def _page_keys(song: Song, index: IndexView, overrides: Overrides,
+               pins: tuple[int, ...]) -> tuple[str | None, str | None]:
+    """The UG song the first pinned page caracole recorded names itself (``IndexView.page_names``): the song's own
+    match when that is the song the page names (and ``[reject]`` doesn't name it), else the page's names' keys."""
+    had = (song.match_artist_key, song.match_song_key)
+    rejected = overrides.reject.get(song.key, frozenset())
+    for tab_id in pins:
+        names = index.page_names(song.id, tab_id)
+        if names is None:
+            continue
+        artist_name, title = names[0], clean_title(names[1])
+        if (had[0] and had[1] and _names(had[0], artist_name)
+                and _names(split_variant(had[1])[0], title)):
+            if had in rejected:
+                continue
+            return had[0], had[1]
+        keys = (slug_key(artist_name), split_variant(slug_key(title))[0])
+        if keys[0] and keys[1] and keys not in rejected:
+            return keys
+    return None, None
+
+
+def _pin_keys(song: Song, index: IndexView, overrides: Overrides, pins: tuple[int, ...]) -> tuple[str | None, str | None]:
     """The UG song a pinned song is matched to, whose other slot (the text tab beside a chosen sheet, the sheet
     beside a chosen tab) the fetch fills under it: your ``[match]``, else the song of the first pin the index holds,
-    else of the first an artist page caracole read lists (a bare-id tab).
+    else of the first an artist page caracole read lists (a bare-id tab), else the song the first pinned page caracole
+    recorded names itself (a version of the song's own UG song keeps its match): choosing a version never costs the
+    song its other slot.
 
-    A pin neither names (a tab newer than both) keeps a match the index can't judge, one made on the song's artist
-    page or by an earlier pin (unless ``[reject]`` names it), else takes the one the ladder accepts: choosing a
-    version never costs the song its other slot. A match the ladder no longer makes (a wrong accept the pin corrects,
-    a review) is none."""
+    A pin none of them names (a page caracole never read: a correction of a wrong match, or a version newer than the
+    song's last fetch) can't be told, so it is matched to no song, never to the one the ladder accepts, which it may
+    be correcting; the fetch then reads the pinned page and the next match is told."""
     if song.key in overrides.match:
         return overrides.match[song.key]
     keys = _pinned_keys(index, pins)
     if keys != (None, None):
         return keys
-    had = (song.match_artist_key, song.match_song_key)
-    if song.match_step in (ARTIST_PAGE, "pin") and all(had) and had not in overrides.reject.get(song.key, ()):
-        return song.match_artist_key, song.match_song_key
-    found = _ladder(song, index, overrides, policy)
-    return (found.artist_key, found.song_key) if found.decision == "accept" else (None, None)
+    return _page_keys(song, index, overrides, pins)
 
 
 def match_song(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy) -> MatchResult:
@@ -742,7 +777,7 @@ def match_song(song: Song, index: IndexView, overrides: Overrides, policy: Match
         return MatchResult("ignored", "override", None, None, None)
     if ident in overrides.pin:
         pins = tuple(overrides.pin[ident])
-        artist_key, song_key = _pin_keys(song, index, overrides, policy, pins)
+        artist_key, song_key = _pin_keys(song, index, overrides, pins)
         return MatchResult("pinned", "pin", None, artist_key, song_key, pinned=pins)
     if ident in overrides.match:
         artist_key, song_key = overrides.match[ident]

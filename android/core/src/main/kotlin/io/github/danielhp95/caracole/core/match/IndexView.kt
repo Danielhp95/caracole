@@ -1,8 +1,11 @@
 package io.github.danielhp95.caracole.core.match
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.Py
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** match.IndexTitle: one title of an artist in the index, its base key, the song keys filed under it (`creep`,
  * `creep-acoustic`), and how many tabs they list. */
@@ -205,6 +208,18 @@ class IndexView(val db: Db) {
     fun listedKeys(tabId: Long): Pair<String, String>? =
         db.one("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
                tabId) { it.text(0)!! to it.text(1)!! }
+
+    /** page_names: the (artist name, song name) a tab's own UG record gives, as the fetch recorded it among the song's
+     * versions (a tab its page or its song's version list showed), if it did: what the pinned page says it is. */
+    fun pageNames(songId: Long, tabId: Long): Pair<String, String>? {
+        val text = db.one("SELECT raw FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                          songId, tabId.toString()) { it.text(0) } ?: return null
+        val raw = PyJson.loads(text) as? JsonObject ?: return null  // PyJson.dumps', as Versions.upsert writes it
+        fun name(field: String) = (raw[field] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val artist = name("artist_name") ?: return null
+        val song = name("song_name") ?: return null
+        return artist to song
+    }
 
     companion object {
         /** U+10FFFF, one code point: a range's upper bound, as Python's `"\U0010ffff"`. */

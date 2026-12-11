@@ -285,10 +285,8 @@ def test_ignore_pin_and_match_overrides(conn):
     assert summary(pinned) == ("pinned", "pin", None, "oasis", "wonderwall") and pinned.pinned == (2, 999)
     assert summary(m(pin=pin, match=over)) == ("pinned", "pin", None, "oasis", "wonderwall-ii")
     assert summary(m(match=over)) == ("accept", "override", 100.0, "oasis", "wonderwall-ii")
-    bare = m(pin={"oasis/wonderwall": (85053,)})  # a tab the index lacks: the song the ladder accepts
-    assert summary(bare) == ("pinned", "pin", None, "oasis", "wonderwall") and bare.pinned == (85053,)
-    assert summary(match(conn, "Nobody", "Nothing", Overrides(pin={"nobody/nothing": (85053,)}))) == (
-        "pinned", "pin", None, None, None)  # and the ladder none: no song
+    bare = m(pin={"oasis/wonderwall": (85053,)})  # a page nothing names: no song, never the ladder's guess
+    assert summary(bare) == ("pinned", "pin", None, None, None) and bare.pinned == (85053,)
 
 
 def list_on_an_artist_page(conn, page, *tabs):
@@ -301,14 +299,25 @@ def list_on_an_artist_page(conn, page, *tabs):
          for t, a, s, k in tabs])
 
 
-def test_a_pin_the_index_lacks_keeps_the_match_the_song_found_on_its_artists_page(conn):
-    # Choosing a bare-id version ("Make this the sheet", versions --choose, get --tab) of a song found on its
-    # artist's page: the song stays matched to it, so the fetch still fills its text tab under those keys.
+def page_version(conn, song, tab_id, artist_name, song_name, kind="chords"):
+    """A version of the song as the fetch records a UG page or a version list: its raw record names its UG song."""
+    return upsert_version(conn, provider="ug", tab_id=str(tab_id), song_id=song.id,
+                          slot="sheet" if kind == "chords" else "guitar", kind=kind, rating=4.5, votes=10, version=1,
+                          label=None, url=f"https://tabs.ultimate-guitar.com/tab/{tab_id}",
+                          raw={"id": tab_id, "song_name": song_name, "artist_name": artist_name, "type": "Chords"},
+                          now="2026-10-18T03:30:00Z")
+
+
+def test_a_pin_the_index_lacks_keeps_the_match_when_its_page_names_the_songs_own(conn):
+    # Choosing a bare-id version ("Make this the sheet", versions --choose, get --tab) of the song's own UG song,
+    # which its last fetch recorded: the song stays matched to it, so the fetch still fills its text tab.
     song = add_song(conn, "宋冬野", "斑马斑马")
     update_song(conn, song.id, match_decision="accept", match_step="artist_page", match_score=100.0,
                 match_artist_key="song-dongye", match_song_key="banma-banma",
                 match_candidates=[{"artist_key": "song-dongye", "song_key": "banma-banma", "score": 100.0,
                                    "step": "artist_page"}])
+    for tab_id in (2001235, 2001236):
+        page_version(conn, song, tab_id, "Song Dongye (宋冬野)", "斑马斑马")
     [change] = match_all(conn, Overrides(pin={song.key: (2001235,)}), POLICY)
     assert summary(change.new) == ("pinned", "pin", None, "song-dongye", "banma-banma")
     match_all(conn, Overrides(pin={song.key: (2001236,)}), POLICY)  # another version chosen: its match stays
@@ -316,6 +325,43 @@ def test_a_pin_the_index_lacks_keeps_the_match_the_song_found_on_its_artists_pag
     assert (song.match_decision, song.match_artist_key, song.match_song_key) == ("pinned", "song-dongye", "banma-banma")
     rejected = Overrides(pin={song.key: (2001236,)}, reject={song.key: frozenset({("song-dongye", "banma-banma")})})
     assert summary(match_song(song, IndexView(conn), rejected, POLICY)) == ("pinned", "pin", None, None, None)
+    unread = Overrides(pin={song.key: (2001299,)})  # a page caracole never read: it can't tell which song
+    assert summary(match_song(song, IndexView(conn), unread, POLICY)) == ("pinned", "pin", None, None, None)
+
+
+def test_a_pin_that_corrects_a_wrong_accept_never_keeps_the_song_it_corrects(conn):
+    # The ladder accepts Oasis's Wonderwall for a song that is Ryan Adams's cover, and still does; the owner pins
+    # the cover's page, which neither the index nor an artist page caracole read names. That night the song is
+    # matched to no song (never to the one the pin corrects); the fetch reads the pinned page, and from then on the
+    # song is matched to the song that page names, on every night after.
+    index(conn, (1, "oasis", "wonderwall", "chords"), (2, "oasis", "wonderwall", "tabs"))
+    song = add_song(conn, "Oasis", "Wonderwall")
+    match_all(conn, Overrides(), POLICY)
+    song = get_song(conn, song.id)
+    assert (song.match_decision, song.match_artist_key) == ("accept", "oasis")
+    pinned = Overrides(pin={song.key: (85053,)})
+
+    [change] = match_all(conn, pinned, POLICY)
+    assert summary(change.new) == ("pinned", "pin", None, None, None)
+    page_version(conn, song, 85053, "Ryan Adams", "Wonderwall")  # what the fetch of the pinned page records
+    for night in range(2):
+        match_all(conn, pinned, POLICY)
+        song = get_song(conn, song.id)
+        assert (song.match_decision, song.match_artist_key, song.match_song_key) == (
+            "pinned", "ryan-adams", "wonderwall"), night
+    ladder = match_song(song, IndexView(conn), Overrides(), POLICY)  # the wrong accept the ladder still makes
+    assert (ladder.decision, ladder.artist_key) == ("accept", "oasis")
+
+
+def test_a_pinned_page_that_names_another_song_moves_the_match_to_it(conn):
+    # The pinned page was read while the song still had the wrong match (a fetch run before any match saw the pin):
+    # the page names its own song, which wins over the match the pin corrects.
+    index(conn, (1, "oasis", "wonderwall", "chords"))
+    song = add_song(conn, "Oasis", "Wonderwall")
+    match_all(conn, Overrides(), POLICY)
+    page_version(conn, song, 85053, "Ryan Adams", "Wonderwall")
+    [change] = match_all(conn, Overrides(pin={song.key: (85053,)}), POLICY)
+    assert summary(change.new) == ("pinned", "pin", None, "ryan-adams", "wonderwall")
 
 
 def test_a_pin_an_artist_page_lists_is_matched_to_the_song_it_files_it_under(conn):

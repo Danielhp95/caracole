@@ -156,9 +156,12 @@ sitemaps list by bare ids alone, and the fetch their page.
 
 - match.py: the ladder (`match_song`, `match_all`). A `[pin]`'s UG song (`_pin_keys`), whose other slot the fetch
   fills under it: `[match]`, else the song the index files a pin under, else the one an artist page caracole read
-  files it under (`ug_artist_tabs`, `IndexView.listed_keys`), else the match the song had on its artist's page or by
-  an earlier pin unless `[reject]` names it, else the ladder's accept; none only when the ladder accepts nothing (a pin that corrects a wrong
-  accept). Choosing a version never costs the song its text tab, nor a text tab its sheet.
+  files it under (`ug_artist_tabs`, `IndexView.listed_keys`), else the song the pinned page itself names, as the
+  fetch recorded it among the song's versions (`IndexView.page_names`, its raw `artist_name` and `song_name`): the
+  song's own match when the page names that song (unless `[reject]` names it), else the page's names' slug keys.
+  A pin none of them names (a page caracole never read) is matched to no song, never to the ladder's accept, which
+  it may be correcting; the fetch reads the page, and the next match is told. Choosing a version never costs the
+  song its text tab, nor a text tab its sheet.
 
 ### fetch
 

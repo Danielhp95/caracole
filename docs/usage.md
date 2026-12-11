@@ -777,9 +777,13 @@ overrides on your whole library. Without it, `caracole match` saves the decision
 
 A song is matched in this order:
 
-1. Your overrides: `[ignore]`, then `[pin]`, then `[match]`. A pinned song stays matched to the UG song
-   of the tab you chose, or, for a tab UG lists only by its id, to the match it had, so choosing a
-   version keeps the song's text tab, and choosing a text tab keeps its sheet.
+1. Your overrides: `[ignore]`, then `[pin]`, then `[match]`. A pinned song is matched to your `[match]`,
+   else to the UG song of the tab you chose: as the index lists it, else as an artist page caracole
+   read lists it, else as that tab's own page names it once caracole has read it (a version of the
+   song's own UG song keeps the match it had). So choosing a version keeps the song's text tab, and
+   choosing a text tab keeps its sheet, with your other pin. A tab none of these names yet (a page
+   caracole hasn't read) leaves the song matched to no UG song until the fetch reads that page, so a
+   pin that corrects a wrong match never keeps the song it corrects.
 2. The title under each of the song's artists. An artist is tried as `[alias]` names them, then
    under their own name, also without hyphens (`AC/DC` meets `acdc`), with or without a leading
    Spanish article (Enanitos Verdes meets `los-enanitos-verdes`) and, for a Chinese name, in pinyin
