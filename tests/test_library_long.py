@@ -637,3 +637,81 @@ def test_no_action_reads_the_layout_of_more_lines_with_more_songs(tmp_path_facto
         many = counts[2000][action]
         assert few <= 12 and many <= 12, (action, counts)
         assert abs(many - few) <= 2, (action, counts)
+
+
+@pytest.fixture(scope="module")
+def lensed(tmp_path_factory):
+    """big_library's library of 300 songs, each with a record of its progressions naming 1 to 12 parts (Axis in most),
+    its pages written again: its index.html's address."""
+    from helpers.big_library import NOW, build
+    from helpers.e2e_library import Computer
+
+    from caracole import db
+    from caracole.db import kv_set_json
+    from caracole.overrides import Overrides
+    from caracole.progressions import KV, sheet_progressions
+    from caracole.todo import write_pages
+
+    folder = tmp_path_factory.mktemp("lensed") / "lib"
+    build(folder, 300)
+    axis, other = "[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n", "[C]a [F]b [C]c [F]d\n"
+    labels = ["Verse", "Chorus", "Bridge", "Pre-Chorus", "Solo", "Outro", "Intro"]
+    cfg = Computer(folder).cfg()
+    conn = db.connect(cfg.db_path)
+    try:
+        for k, (sid,) in enumerate(conn.execute("SELECT id FROM songs ORDER BY id").fetchall()):
+            secs = "".join("{comment: %s}\n%s" % (labels[(k + i) % len(labels)], axis if (k + i) % 5 < 3 else other)
+                           for i in range([1, 2, 3, 4, 6, 12][k % 6]))
+            record = sheet_progressions("{title: T}\n{key: C}\n" + secs, "C major", "chords")
+            if record:
+                kv_set_json(conn, f"{KV}{sid}", record)
+        conn.commit()
+        _, index = write_pages(conn, cfg, Overrides(), NOW)
+        conn.commit()
+    finally:
+        conn.close()
+    return index.resolve().as_uri()
+
+
+@SIZES
+@pytest.mark.parametrize("lens", ["#colour=axis", ""], ids=["axis", "none"])
+@pytest.mark.parametrize("motion", ["smooth", "reduced"])
+def test_the_strips_first_jump_on_a_page_just_opened_lands_under_a_filter_too(lensed, tmp_path, size, lens, motion):
+    # Under a progression's or a colour's filter each line has a row of its parts: the runs' estimates count it, so
+    # that the first jump on a page just opened, which passes runs never laid out, lands where it aims: smoothly (the
+    # landing set right after, landsOn) and at once with reduced motion (nothing after it), within a line.
+    b = _open(tmp_path, lensed + lens, size)
+    if motion == "reduced":
+        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    try:
+        if lens:
+            assert b.js("document.querySelectorAll('#list .line.lens-line').length") > 100
+        letters = b.js("[...document.querySelectorAll('#jump button')].map((x) => x.textContent)")
+        assert len(letters) > 10, letters
+        b.js(JUMP_TO.format(json.dumps(letters[-3])))
+        landed = b.js(SETTLED)
+        b.js("document.activeElement.scrollIntoView({ block: 'start' })")  # where an instant jump puts it now
+        assert abs(b.js(SETTLED) - landed) <= (1 if motion == "smooth" else 24), (letters[-3], landed, b.js("scrollY"))
+    finally:
+        b.close()
+
+
+# The page's height as the runs' estimates make it, then laid out whole: [estimated, real].
+ESTIMATE = """(() => { const est = document.scrollingElement.scrollHeight;
+  for (const c of document.querySelectorAll('#list .cv')) c.style.contentVisibility = 'visible';
+  return [est, document.scrollingElement.scrollHeight]; })()"""
+
+
+@SIZES
+@pytest.mark.parametrize("lens", ["#colour=axis", "#colour=axis&sort=title", ""], ids=["axis", "axis-flat", "none"])
+def test_the_runs_estimates_count_a_lines_row_of_parts(lensed, tmp_path, size, lens):
+    # Under a filter a line is a row of parts taller (rows.css .line-parts): the runs' estimates (--parts, --parts-h)
+    # count it, so the page's height before it is laid out is near what it is after, as it is with no filter.
+    b = _open(tmp_path, lensed + lens, size)
+    try:
+        if lens.startswith("#colour=axis&sort=title"):
+            assert b.wait("document.querySelector('#list section.flat') !== null")
+        estimated, real = b.js(ESTIMATE)
+        assert abs(estimated - real) <= real * 0.08, (estimated, real)
+    finally:
+        b.close()

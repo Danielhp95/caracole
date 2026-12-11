@@ -3947,8 +3947,9 @@
   // band group of BIG_GROUP lines or fewer is one, a larger one's lines are in runs of RUN (``div.run``), each one;
   // folded artists in a row, and a flat list's lines, in runs of RUN too, the last of them RUN_MIN or more (a shorter
   // one goes with the run before it, which then holds up to RUN + RUN_MIN - 1), and a row shorter than RUN_MIN in
-  // none. Each says what it holds, ``--bands``, ``--lines`` (under a band) and ``--folds`` (folded artists, or a flat
-  // list's lines, drawn as theirs), which library.css's heights make its estimate of until it has been laid out once.
+  // none. Each says what it holds, ``--bands``, ``--lines`` (under a band), ``--folds`` (folded artists, or a flat
+  // list's lines, drawn as theirs) and ``--parts`` or ``--fold-parts`` (those of its lines with a row of parts:
+  // partsRows), which library.css's heights make its estimate of until it has been laid out once.
   const RUN = 40;
   const RUN_MIN = 8;
   const BIG_GROUP = 50;
@@ -3956,6 +3957,18 @@
     node.classList.add("cv");
     for (const [name, n] of Object.entries(holds)) node.style.setProperty("--" + name, String(n));
     return node;
+  };
+  // How many of ``nodes`` (lines, or folded artists' groups) are lines with a row of their parts under a progression's
+  // or a colour's filter (lensLine's ``lens-line``), which library.css's ``--parts-h`` adds to an estimate: read from
+  // the class lensLine set as the line was drawn, never measured.
+  const partsRows = (nodes) => {
+    if (!state.prog && !state.colour) return 0;
+    let n = 0;
+    for (const node of nodes) {
+      if (node.classList.contains("line")) n += node.classList.contains("lens-line") ? 1 : 0;
+      else n += node.querySelectorAll(".line.lens-line").length;
+    }
+    return n;
   };
   // ``nodes`` (a row of them, in order) cut into runs, each holding ``kind``; too few, as they are.
   const runsOf = (nodes, kind) => {
@@ -3965,7 +3978,8 @@
     if (sizes.length > 1 && sizes[sizes.length - 1] < RUN_MIN) sizes[sizes.length - 2] += sizes.pop();
     let at = 0;
     return sizes.map((size) => {
-      const run = unlaid(el("div", "run"), { [kind]: size });
+      const run = unlaid(el("div", "run"), { [kind]: size,
+        [kind === "folds" ? "fold-parts" : "parts"]: partsRows(nodes.slice(at, at + size)) });
       run.append(...nodes.slice(at, at + size));
       at += size;
       return run;
@@ -4085,7 +4099,8 @@
         }
         foldsEnd();
         if (items.length <= BIG_GROUP) {
-          unlaid(group, { bands: more ? 2 : 1, lines: items.length });  // More by…'s tail about a band's height
+          unlaid(group, { bands: more ? 2 : 1, lines: items.length,  // More by…'s tail about a band's height
+            parts: partsRows(Array.from(group.querySelectorAll(":scope > .lines > .line"))) });
         } else {  // its band always laid out, its lines in runs
           const box = group.querySelector(":scope > .lines");
           box.replaceChildren(...runsOf(Array.from(box.children), "lines"));

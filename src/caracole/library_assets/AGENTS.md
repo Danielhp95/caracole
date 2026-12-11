@@ -636,7 +636,11 @@ It is rows.js's, shared by both pages:
   - A `.cv` is `content-visibility: auto`, its `contain-intrinsic-size` `auto` and what it holds (`--bands`, `--lines`,
     `--folds`, by `style.setProperty`: the page's policy allows no `style` attribute in markup) times library.css's
     heights (`--band-h`, `--line-h`, `--fold-h`, by width and pointer, the means over tests/helpers/big_library.py's
-    songs), each within a quarter of what it lays out to; once laid out, as tall as it was; a flow root, so that an
+    songs), each within a quarter of what it lays out to; under a progression's or a colour's filter also `--parts`
+    and `--fold-parts`, its lines with a row of parts (`partsRows`, read from `lens-line`, never measured), times
+    `--parts-h` and `--fold-parts-h`, so that the A-Z strip's first jump on a page just opened lands under a filter as
+    without one (test_library_long.py: the page's estimate within 8 % of its laid-out height); once laid out, as tall
+    as it was; a flow root, so that an
     open card's margins never move it as its containment comes and goes (test_web_page.py's Remove: no shift).
   - Its containment clips what is painted outside it `overflow-clip-margin: 6px` out, room for a focused line's ring
     (base.css's, 2 to 5 px outside the line, as wide as its run: test_library_long.py reads its four sides' pixels).
