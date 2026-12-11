@@ -108,7 +108,8 @@
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line; spaced,
 // those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out, and runs of four
-// staff-like lines or more (a name or a number, a bar, a dash) none of which it reads. beats 0: nothing readable,
+// staff-like lines or more none of which it reads (a name or a number, a bar, a dash; or a | in a line of dashes and
+// frets mostly, never a chord chart, lyrics or prose: staffish()). beats 0: nothing readable,
 // and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
 // null where neither and the converter writes its own 90 (and where beats is 0), for the page's bpm.
 (() => {
@@ -129,6 +130,25 @@
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
   const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
   const STAFFLIKE = /^(?:[A-Ga-g][#b]?(?:[0-8] *)?|[1-8])\|.*-/;
+  // A line that looks like a staff line but isn't one: STAFFLIKE, or, past its indent and a string's name, a line with
+  // a | whose marks are dashes, frets and x for half at least (dashes a quarter at least), outside the tab's alphabet
+  // a fifth at most, with no capital but X and L and no two letters in a row: a chord chart ("| Am - - - |",
+  // "| C - |"), lyrics ("dar-ling |"), a count ("|1-&-2-&-|") and prose are none.
+  const TAB_MARK = /[-0-9|xXhpbrs/\\~v()<>.*Lgt:]/;
+  const staffish = (line) => {
+    const text = line.trim();
+    if (STAFFLIKE.test(text)) return true;
+    if (!text.includes("|")) return false;
+    const body = text.replace(/^(?:[A-Ga-g][#b]?[0-8]?|[1-8])(?= *\|)/, "").replace(/\s/g, "");
+    if (body.length < 4 || /[A-KM-WYZ]|[A-Za-z]{2}/.test(body)) return false;
+    let [dashes, frets, foreign] = [0, 0, 0];
+    for (const mark of body) {
+      if (mark === "-") dashes += 1;
+      else if (/[0-9xX]/.test(mark)) frets += 1;
+      else if (!TAB_MARK.test(mark)) foreign += 1;
+    }
+    return 4 * dashes >= body.length && 2 * (dashes + frets) >= body.length && 5 * foreign <= body.length;
+  };
   const RHYTHM = /^[WHQEST. ]+$/;
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
@@ -1124,16 +1144,18 @@
     const out = { beats: 0, blocks: 0, timed: 0, spaced: 0, skipped: 0 };
     // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
     // lines, spoils it: read, its strings below would shift.
+    // One at its first column (an indented one is a bracket or a mark under the staff).
+    const spoils = (line) => /^\S/.test(line) && staffish(line);
     const groups = [];
     for (let i = 0; i < lines.length;) {
-      const spoiledAbove = !staves[i] && STAFFLIKE.test(lines[i]) && staves[i + 1];
+      const spoiledAbove = !staves[i] && spoils(lines[i]) && staves[i + 1];
       if (!staves[i] && !spoiledAbove) {
-        // Four staff-like lines or more in a row (a name or a string's number, a bar, a dash), none a staff line it
-        // reads: a part of the tab it can't read, left out and counted so, never dropped unsaid. The last before a
-        // block is that block's to spoil.
+        // Four staff-like lines or more in a row (staffish(), indented or not), none a staff line it reads: a part of
+        // the tab it can't read, left out and counted so, never dropped unsaid. The last before a block is that
+        // block's to spoil.
         let j = i;
-        while (j < lines.length && !staves[j] && STAFFLIKE.test(lines[j].trimStart())) j += 1;
-        if (j < lines.length && staves[j] && STAFFLIKE.test(lines[j - 1])) j -= 1;
+        while (j < lines.length && !staves[j] && staffish(lines[j])) j += 1;
+        if (j < lines.length && staves[j] && spoils(lines[j - 1])) j -= 1;
         if (j - i >= 4) {
           groups.push({ from: i, to: j, at: i, lines: new Array(j - i).fill(null), whole: false, unread: true });
           i = j;
@@ -1146,7 +1168,7 @@
       let spoiled = Boolean(spoiledAbove);
       for (;;) {
         while (j < lines.length && staves[j]) j += 1;
-        if (j + 1 < lines.length && STAFFLIKE.test(lines[j]) && staves[j + 1]) {
+        if (j + 1 < lines.length && spoils(lines[j]) && staves[j + 1]) {
           spoiled = true;
           j += 1;
           continue;

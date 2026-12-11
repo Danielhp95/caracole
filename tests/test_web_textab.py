@@ -930,3 +930,31 @@ def test_a_part_it_cant_read_above_the_header_hides_neither_its_meter_nor_its_te
     out, s = read(page, above + "\nTime signature: 3/4\nTempo: 140\n\n" + block("--0---2---3--"), text=True)
     assert (out["blocks"], out["skipped"], out["tempo"]) == (1, 1, 140), out["tex"]
     assert s["tempo"] == 140 and s["ts"] == [[3, 4]] and s["bars"] == ["0.1:4 2.1:4 3.1:4"]
+
+
+PLAIN_BLOCK = "|--0---2---3---5--|\n" + "|-----------------|\n" * 5
+
+
+@pytest.mark.parametrize("below", [
+    "|--5--@--|\n" + "|-------|\n" * 5,
+    " -----5-----|\n -----------|\n  ----------|\n -----------|\n -----------|\n -----------|\n",
+    "|-x-x-x-x-|\n" * 6,
+], ids=["a mark it can't read above plain lines", "indented unalike", "muted strums"])
+def test_unnamed_lines_that_look_like_a_staff_it_cant_read_are_counted_as_left_out(page, below):
+    # A bar line in lines of dashes and frets mostly: a part of the tab, never dropped unsaid, named or not.
+    out = convert(page, PLAIN_BLOCK + "\n" + below)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 4), out["tex"]
+
+
+@pytest.mark.parametrize("below", [
+    "| Am - - - | G - - - |\n| F - - - | E - - - |\n" * 2,
+    "| C - - - | G - - - |\n" * 4,
+    "Hel-lo dar-ling | come a-long\nyou and me-e-e | to-ge-ther\nla-la-la | la-la\nend-ing | now\n",
+    "|1-&-2-&-3-&-4-&-|\n" * 4,
+    "|D-DU-UDU|\n" * 4,
+    "Thanks -- to all -- | bye\n" * 4,
+], ids=["a chord chart", "a chart of one-letter chords", "lyrics", "a count", "a strum", "prose"])
+def test_a_chord_chart_lyrics_a_count_or_prose_with_bar_lines_is_no_part_left_out(page, below):
+    # Bar lines and dashes alone make no staff: a chart's chords, words, counts and strums aren't a tab's.
+    out = convert(page, PLAIN_BLOCK + "\n" + below)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 0, 4), out["tex"]
