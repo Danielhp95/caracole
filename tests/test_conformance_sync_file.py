@@ -82,6 +82,7 @@ NOW = datetime(2026, 11, 3, 21, 10, tzinfo=UTC)
 MADE = "2026-11-03T21:10:00Z"
 TAKEN = "2026-11-04T09:00:00Z"  # when an import's take is made
 T0, T1 = "2026-11-01T10:00:00Z", "2026-11-02T10:00:00Z"
+AHEAD = "2026-11-04T08:00:00Z"  # an agreement stamped by a clock ahead of the exporter's: after its file's MADE
 EXPORTER, IMPORTER, FRESH, THIRD = "a1b2c3d4e5f60718", "0f1e2d3c4b5a6978", "2233445566778899", "1122334455667788"
 CREEP, KARMA = "song/radiohead/creep", "song/radiohead/karma-police"
 ZIP_DATE = (2026, 11, 3, 21, 10, 0)
@@ -186,12 +187,14 @@ def _exporter(corpus: FileCorpus, fixture: str, tag: str, kv: dict[str, str]) ->
 
 
 def _bases(corpus: FileCorpus) -> dict[str, str]:
-    """``full``'s bases: one for a third caracole, and one for ``IMPORTER``, no unit agreed and Karma Police kept
-    there, as an import of ``IMPORTER``'s file (``file_conflict``) answered "keep mine"."""
+    """``full``'s bases: one for a third caracole, Creep agreed as ``plain`` holds it, stamped ``AHEAD`` by a clock
+    ahead of the exporter's (so after the file's ``made``), and one for ``IMPORTER``, no unit agreed and Karma Police
+    kept there, as an import of ``IMPORTER``'s file (``file_conflict``) answered "keep mine"."""
     from caracole import peer_sync as sync
 
     rich, conflict = corpus.replayed("sync", "rich").digests(), corpus.replayed("sync", "file_conflict").digests()
-    third = {"format": sync.FORMAT, "units": {CREEP: [rich[CREEP], T0]}}
+    plain = corpus.replayed("sync", "plain").digests()
+    third = {"format": sync.FORMAT, "units": {CREEP: [plain.get(CREEP), AHEAD]}}
     importer = {"format": sync.FORMAT, "units": {}, "kept": {KARMA: [rich[KARMA], conflict[KARMA], T1]}}
     return {sync.BASE_KEY + THIRD: json.dumps(third), sync.BASE_KEY + IMPORTER: json.dumps(importer)}
 
@@ -681,6 +684,9 @@ IMPORTS: list[tuple[str, dict[str, Any]]] = [
      {"here": "empty", "id": FRESH, "file": "full", "base": "file", "base_parts": ["songbooks"], "base_at": MADE}),
     ("every unit agreed on since the file was made: nothing left to take, refused as no newer",
      {"here": "plain", "id": FRESH, "file": "full", "base": "file", "base_at": MADE}),
+    ("a unit whose agreement the file's caracole held when it made the file is the file's to speak of, though the"
+     " agreement's stamp is later than the file's made (a clock behind)",
+     {"here": "plain", "id": THIRD, "file": "full", "base": "known"}),
 ]
 
 
@@ -722,6 +728,10 @@ def _import_records(corpus: FileCorpus) -> list[dict]:
             held = peer_file.read_file(path).state.units
             units = {u: [x.digest, given["base_at"]] for u, x in sorted(held.items())
                      if sync.part_of(u) in given.get("base_parts", PARTS)}
+            kv = {sync.BASE_KEY + EXPORTER: json.dumps({"format": sync.FORMAT, "units": units})}
+        elif given.get("base") == "known":  # this side's base for the exporter is the one the file keeps for it
+            known, _ = peer_file.read_file(path).base_for(given["id"])
+            units = {u: list(v) for u, v in sorted(known.items())}
             kv = {sync.BASE_KEY + EXPORTER: json.dumps({"format": sync.FORMAT, "units": units})}
         elif given.get("base"):  # this side agreed with the exporter, at T0, on what it holds now
             units = {u: [x.digest, T0] for u, x in sorted(lib.units().items())}

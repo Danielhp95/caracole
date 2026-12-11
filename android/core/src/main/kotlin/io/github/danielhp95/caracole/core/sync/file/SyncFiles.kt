@@ -647,18 +647,22 @@ object SyncFiles {
 
     /**
      * peer_file.newer_than: the differences of [found] the file may speak of, those of a unit this side agreed on, or
-     * answered, with the file's caracole before the file was made (`made`), or never; then a FileError, OLDER (its
+     * answered, with the file's caracole before the file was made (`made`), or never, or whose agreement the file's
+     * caracole held when it made the file (its bases for [own]: the same digest and stamp, so a clock behind never
+     * makes a change since older); then a FileError, OLDER (its
      * day in [zone] as of [now], "3 Nov": core.web.Dates, stamps.said_day), when none of them is one this side would take (theirs, conflict), the file reads no
      * index more recently than this library, and its `made` is no later than the latest of those records: an import
      * of the same file again, all of it taken. So an import of some of its parts, or one that left a unit, leaves
      * the rest of the same file to take.
      */
-    fun newerThan(db: Db, file: SyncFile, found: List<Difference>, zone: ZoneId,
+    fun newerThan(db: Db, file: SyncFile, found: List<Difference>, own: String?, zone: ZoneId,
                   now: Instant = Instant.now()): List<Difference> {
         val peer = file.id ?: return found
         val made = file.made?.let(::parsed) ?: return found
+        val known = file.baseFor(own).first
         val times = LinkedHashMap<String, MutableList<Long>>()
         for ((unitId, entry) in Compare.baseOf(db, peer) ?: emptyMap()) {
+            if (known != null && known[unitId] == entry) continue  // the file's caracole held it: no older than it
             parsed(entry.second)?.let { times.getOrPut(unitId) { mutableListOf() }.add(it) }
         }
         for ((unitId, entry) in Compare.keptOf(db, peer)) {
@@ -847,7 +851,7 @@ object SyncFiles {
         val fileBooks = source.documents().filterKeys { it.startsWith("songbook/") }.mapValues { it.value["unit"] }
         val listed = Scope.listedOn(listOf(hereBooks, fileBooks), mine.keys + state.units.keys)
         val agreed = listOfNotNull(hereBase, fileBase).flatMap { b -> b.values.map { it.second } }
-        return FileCompared(newerThan(db, file, Scope.inScope(found, file.holds, listed, file.holds), zone, now), mine,
+        return FileCompared(newerThan(db, file, Scope.inScope(found, file.holds, listed, file.holds), own, zone, now), mine,
                             base, kept, listed, agreed.maxWithOrNull(Py.CODE_POINT_ORDER))
     }
 
