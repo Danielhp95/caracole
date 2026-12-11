@@ -65,6 +65,7 @@ from caracole.chordpro import directive_text
 from caracole.db import kv_delete, kv_get_json, kv_set_json
 from caracole.keys import sheet_keys
 from caracole.library import (
+    BOM,
     holds,
     kept_files,
     read_regular,
@@ -441,16 +442,18 @@ def _edit[T](path: Path, change: Callable[[Any, list[Songbook]], T]) -> T:
 
     A file that can't be read is an error and is left alone: a change never builds on a broken file.
     """
-    old = read_text(path, SongbookFileError)
+    old = read_text(path, SongbookFileError, keep_bom=True)
+    bom = BOM if old is not None and old.startswith(BOM) else ""  # kept, as the rest of the file's bytes are
+    body = None if old is None else old[len(bom):]
     try:
-        books = [] if old is None else _parse(tomllib.loads(old))
-        doc = tomlkit.parse(old) if old is not None and old.strip() else _new_document()
+        books = [] if body is None else _parse(tomllib.loads(body))
+        doc = tomlkit.parse(body) if body is not None and body.strip() else _new_document()
     except (tomllib.TOMLDecodeError, TOMLKitError, SongbookError) as e:
         raise SongbookFileError(f"{path}: {e}") from e
     except RecursionError:
         raise SongbookFileError(f"{path}: {TOO_DEEP}") from None
     result = change(doc, books)
-    text = tomlkit.dumps(doc)
+    text = bom + tomlkit.dumps(doc)
     if text != old:
         write_atomic(path, text.encode("utf-8"))
     return result

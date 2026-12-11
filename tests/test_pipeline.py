@@ -1,4 +1,5 @@
 import logging
+import os
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -1153,6 +1154,50 @@ def test_default_scan_step_says_how_many_links_the_inbox_refused(conn, cfg, tmp_
     for name in ("a.gp5", "b.gp5"):
         (cfg.library_dir / "_inbox" / name).symlink_to(elsewhere / "Soda Stereo - Signos.gp5")
     assert _scan(ctx).status == "0 purchases linked, 0 Guitar Pro files filed, 2 symbolic links refused"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads files it has no permission for")
+def test_the_scan_step_names_an_inbox_file_it_couldnt_read_and_doesnt_fail(conn, cfg):
+    from caracole.overrides import Overrides
+    from caracole.pipeline import StepContext, _scan
+
+    ctx = StepContext(cfg=cfg, conn=conn, overrides=Overrides(), now=NOW, run_id="r", services=services(Outbox()),
+                      report=RunReport(run_id="r", started="r"))
+    inbox = cfg.library_dir / "_inbox"
+    inbox.mkdir(parents=True)
+    locked = inbox / "A download.gp5"
+    locked.write_bytes(b"GP")
+    locked.chmod(0)
+    try:
+        result = _scan(ctx)
+    finally:
+        locked.chmod(0o644)
+    assert result.status == "0 purchases linked, 0 Guitar Pro files filed, 1 unreadable"
+    assert [p.text for p in result.problems] == [
+        "Left in _inbox: A download.gp5 (can't read it: Permission denied)."]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes into read-only folders")
+def test_the_scan_step_counts_a_file_filed_but_not_taken_out_of_the_inbox_apart(conn, cfg):
+    from caracole.overrides import Overrides
+    from caracole.pipeline import StepContext, _scan
+    from conftest import add_song
+
+    add_song(conn, "Soda Stereo", "Signos")
+    ctx = StepContext(cfg=cfg, conn=conn, overrides=Overrides(), now=NOW, run_id="r", services=services(Outbox()),
+                      report=RunReport(run_id="r", started="r"))
+    inbox = cfg.library_dir / "_inbox"
+    inbox.mkdir(parents=True)
+    (inbox / "Soda Stereo - Signos.gp5").write_bytes(b"GP")
+    inbox.chmod(0o555)
+    try:
+        result = _scan(ctx)
+    finally:
+        inbox.chmod(0o755)
+    assert result.status == "0 purchases linked, 1 Guitar Pro files filed, 1 not taken out of _inbox"
+    assert [p.text for p in result.problems] == [
+        "Left in _inbox: Soda Stereo - Signos.gp5 (filed, but caracole can't take it out of _inbox: "
+        "Permission denied)."]
 
 
 def test_the_scan_step_keeps_a_songs_own_audio_file_and_lets_go_of_one_no_song_names(conn, cfg):

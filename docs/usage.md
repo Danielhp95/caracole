@@ -1307,11 +1307,19 @@ number, so no file is written over. The formats of one score share a number.
 
 A file the library already has is removed from the inbox. One the library had and lost is put back
 in its place. A file caracole can't place stays in the inbox, and so does one whose place in the
-song's folder now holds another file.
+song's folder now holds another file. An empty file (a download that failed, or one not finished)
+stays too, and is filed once it holds the file.
 
 A symbolic link is never read, and stays too:
 `Inbox: 0 filed, 0 duplicates, 0 left, 1 symbolic link refused`. If `_inbox` is a link itself,
 nothing in the folder it points at is read, filed or deleted.
+
+A file caracole can't read (its permissions) stays, is named with why, and the rest of the inbox is
+still filed: `Inbox: 1 filed, 0 duplicates, 0 left, 1 unreadable`, then
+`  A download.gp5: can't read it: Permission denied`. A file filed (or a duplicate) that caracole
+can't take out of the inbox, when it can't write to `_inbox`, stays too, counted apart:
+`…, 1 not taken out of _inbox`. The nightly run says either under "Music and inbox", and the to-do
+page lists each with what to do.
 
 ### caracole render
 
