@@ -17,6 +17,7 @@ import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.viewer.pages.BookSong
 import io.github.danielhp95.caracole.viewer.pages.SongbookPage
 import io.github.danielhp95.caracole.viewer.render.OwnVersions
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import io.github.danielhp95.caracole.viewer.version.Version
@@ -136,11 +137,19 @@ class SongbookPagesImpl(val database: Database, val store: LibraryStore, val mir
             "assets" to JsonPrimitive(build()),
         ))
         val digest = Canonical.sha256Hex(PyJson.dumps(inputs, sortKeys = true).toByteArray())
+        // What the page is made of, never how this build draws it: while the Redraw question waits
+        // (PagesDesign.pending) a page still as written and made of the songbook as it is now is kept, whatever the
+        // build, as a sheet's page is; one never noted (an older build's) taken as made of it now, as Python's.
+        val ofTheBook = JsonPrimitive(Canonical.sha256Hex(
+            PyJson.dumps(JsonObject(inputs.filterKeys { it != "assets" }), sortKeys = true).toByteArray()))
         val path = folder.resolve(HTML_NAME)
         val unit = WrittenPages.songbookUnit(db, SafeName.safeName(book.name))?.let { WrittenPages.songbookDigest(db, it) }
         val was = WrittenPages.entryOf(record.files[HTML_NAME])
-        if (record.inputs[HTML_NAME] == JsonPrimitive(digest) && was != null && Kept.holds(path, was.first, was.second)) {
-            record.files[HTML_NAME] = entry(was.first, was.second, unit)
+        val holds = was != null && Kept.holds(path, was.first, was.second)
+        if (holds && (record.inputs[HTML_NAME] == JsonPrimitive(digest) ||
+                      PagesDesign.pending(db) && (record.held[HTML_NAME] ?: ofTheBook) == ofTheBook)) {
+            record.files[HTML_NAME] = entry(was!!.first, was.second, unit)
+            record.held[HTML_NAME] = ofTheBook
             return Done.UP_TO_DATE
         }
         val data = try {
@@ -162,6 +171,7 @@ class SongbookPagesImpl(val database: Database, val store: LibraryStore, val mir
         }
         record.files[HTML_NAME] = entry(sha, data.size.toLong(), unit)
         record.inputs[HTML_NAME] = JsonPrimitive(digest)
+        record.held[HTML_NAME] = ofTheBook
         return if (written) Done.WRITTEN else Done.UP_TO_DATE
     }
 
@@ -235,14 +245,18 @@ class SongbookPagesImpl(val database: Database, val store: LibraryStore, val mir
         val whole = LinkedHashMap<String, JsonElement>(stored.orEmpty())
         val inputs = LinkedHashMap((whole["inputs"] as? JsonObject).orEmpty())
         val files = LinkedHashMap((whole["files"] as? JsonObject).orEmpty())
-        return Record(whole, inputs, files)
+        val held = LinkedHashMap((whole["held"] as? JsonObject).orEmpty())
+        return Record(whole, inputs, files, held)
     }
 
+    /** kv `songbook:<folder>` as Python's `_record` keeps it; [held], songbook.html's inputs but the build, which
+     * [page] keeps the page by while the Redraw question waits. */
     private class Record(val whole: LinkedHashMap<String, JsonElement>, val inputs: LinkedHashMap<String, JsonElement>,
-                         val files: LinkedHashMap<String, JsonElement>) {
+                         val files: LinkedHashMap<String, JsonElement>, val held: LinkedHashMap<String, JsonElement>) {
         fun json(): JsonObject {
             whole["inputs"] = JsonObject(inputs)
             whole["files"] = JsonObject(files)
+            whole["held"] = JsonObject(held)
             return JsonObject(whole)
         }
     }

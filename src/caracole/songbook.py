@@ -61,6 +61,7 @@ from typing import TYPE_CHECKING, Any
 import tomlkit
 from tomlkit.exceptions import TOMLKitError
 
+from caracole import pages_design
 from caracole.chordpro import directive_text
 from caracole.db import kv_delete, kv_get_json, kv_set_json
 from caracole.keys import sheet_keys
@@ -918,7 +919,8 @@ def _render_book(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, bo
         return done
     record = _record(conn, book.folder)
     try:
-        _make_files(cfg, book, entries, folder, record, done, font=font, fonts=fonts, runner=runner, force=force)
+        _make_files(cfg, book, entries, folder, record, done, font=font, fonts=fonts, runner=runner, force=force,
+                    hold=pages_design.pending(conn))
     finally:  # what was written stays recorded, whatever stopped the rest
         kv_set_json(conn, f"{RECORD_KEY}{book.folder}", record)
     return done
@@ -926,10 +928,12 @@ def _render_book(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, bo
 
 def _make_files(cfg: Config, book: Songbook, entries: list[Entry], folder: Path, record: dict[str, Any],
                 done: _BookDone, *, font: Path | None, runner: Runner, force: bool,
-                fonts: PdfFonts | None = None) -> None:
+                fonts: PdfFonts | None = None, hold: bool = False) -> None:
     """songbook.cho, songbook.pdf (its Chinese in Simplified characters), the same in Traditional ones for a
     songbook with Chinese (``TRADITIONAL_PDF``; none for another, and one made before goes), then songbook.html,
-    into ``folder``, each written in ``record``."""
+    into ``folder``, each written in ``record``. With ``hold`` (``pages_design.pending``: the Redraw question
+    waits), songbook.html is kept as it is while it is still as written and made of the songbook as it is now,
+    whatever this caracole's assets, as render.py's ``_held`` keeps a sheet's page: nothing redraws it by itself."""
     playable = [e for e in entries if e.cho is not None]
 
     def make(name: str, inputs: Any, build: Callable[[], bytes | None]) -> None:
@@ -1001,6 +1005,13 @@ def _make_files(cfg: Config, book: Songbook, entries: list[Entry], folder: Path,
                            missing=e.missing, id=_song_id(e), start=_start(e)) for e in entries]
     page_inputs = {"name": book.name, "songs": [list(vars(s).values()) for s in book_songs],
                    "files": sorted(present), "assets": assets_version()}
+    # What the page is made of, never how this caracole draws it (its assets): the record ``hold`` keeps it by, one
+    # never noted (a page an older caracole wrote) taken as made of the songbook as it is now, as render._held does.
+    of_the_book = _digest({part: value for part, value in page_inputs.items() if part != "assets"})
+    if hold and record["held"].get(HTML_NAME, of_the_book) == of_the_book \
+            and _holds(folder / HTML_NAME, record["files"].get(HTML_NAME)):
+        record["held"][HTML_NAME] = of_the_book
+        return
 
     def page() -> bytes:
         try:
@@ -1013,6 +1024,8 @@ def _make_files(cfg: Config, book: Songbook, entries: list[Entry], folder: Path,
         return html.encode("utf-8")
 
     make(HTML_NAME, page_inputs, page)
+    if record["inputs"].get(HTML_NAME) == _digest(page_inputs):  # made of these, or written so already
+        record["held"][HTML_NAME] = of_the_book
 
 
 def _start(entry: Entry) -> str | None:
@@ -1049,11 +1062,13 @@ def _drop(path: Path, entry: Any) -> None:
 
 
 def _record(conn: sqlite3.Connection, folder: str) -> dict[str, Any]:
-    """kv ``songbook:<folder>``: {"inputs": {file: digest}, "files": {file: {"sha256", "size"}}}."""
+    """kv ``songbook:<folder>``: {"inputs": {file: digest}, "files": {file: {"sha256", "size"}}, "held": {file:
+    digest}}, "held" songbook.html's inputs but this caracole's assets, which ``_make_files`` keeps the page by while
+    the Redraw question waits."""
     record = kv_get_json(conn, f"{RECORD_KEY}{folder}")
     if not isinstance(record, dict):
         record = {}
-    for part in ("inputs", "files"):
+    for part in ("inputs", "files", "held"):
         if not isinstance(record.get(part), dict):
             record[part] = {}
     return record
