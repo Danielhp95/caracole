@@ -99,8 +99,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `PageMessage` offered during the restore is said.
   - The reader's place (`Places`): where a link, Back, the share's Cancel or a page the app opens (`showPage`,
     `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll and width, the
-    text size and the page's scrollable height by history index (a text size changed since, a pinch on the page above
-    it, scales the place by the ratio of the scrollable heights once the page's has settled: `Places.Spot.at`; a new entry drops the places past it, as the WebView drops that forward history); a place waits for
+    text size, the view's height and the page's full height by history index (a text size changed since, a pinch on
+    the page above it, keeps the line at the screen's middle once the page's height has settled, y' = (y + V/2)·(H'/H)
+    − V'/2 clamped to the page: `Places.Spot.at`, `Places.anchored`; the ratio of the scrollable heights, right only
+    halfway down, missed by rows near either end; at the same text size the place is its pixel, a sync's rows
+    never scaled; a new entry drops the places past it, as the WebView drops that forward history); a place waits for
     the page left there (another address committed at its index drops it, as does a view of another width: the screen
     turned or resized, the page reflowed, and the WebView's own restoration stands; and a page opened anew there,
     `Places.committed`: one rule, `Places.commitOf`, says at the commit what it is: no main-frame request for it,
@@ -129,7 +132,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     sheet, a harmonica tab and the Guitar Pro page of a file the phone holds (one only the computer's pages list is
     a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings,
     the background, a share's page and two quick Backs; a library a pinch evicted drawn whole from the HTTP cache at
-    its place, and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
+    its place (the song at the screen's middle within a row, left near the foot and, the text made smaller, near the
+    top), and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
     again after Back at its top, its own place held; the library at its place after a recreation, and when it
     reloads itself as it is shown again, before or after its place is back (a reader's reload from its top left
     there). PlacesTest (JVM).
