@@ -302,6 +302,44 @@ def test_repeat_marks_kept_as_annotations():
     assert body("[ch]Bm[/ch]-[ch]G[/ch](4)") == ["[Bm] [G] [*(4)]"]
 
 
+@pytest.mark.parametrize(
+    ("line", "chords"),
+    [
+        ("| [ch]C[/ch] | % | [ch]G[/ch] | % |", "[*|] [C] [*|] [*%] [*|] [G] [*|] [*%] [*|]"),  # the bar repeated
+        ("[ch]C[/ch] [ch]G[/ch] x 2", "[C] [G] [*x 2]"),
+        ("[ch]C[/ch] [ch]G[/ch] 2 x", "[C] [G] [*2 x]"),
+        ("[ch]C[/ch] [ch]G[/ch] (2 times)", "[C] [G] [*(2 times)]"),
+        ("[ch]C[/ch] [ch]G[/ch] 3 times", "[C] [G] [*3 times]"),
+        ("[ch]C[/ch] [ch]G[/ch] (2 veces)", "[C] [G] [*(2 veces)]"),
+        ("[ch]C[/ch] [ch]G[/ch] (twice)", "[C] [G] [*(twice)]"),
+        ("[ch]C[/ch] → [ch]G[/ch]", "[C] [G]"),
+        ("[ch]C[/ch] -> [ch]G[/ch] > [ch]Am[/ch]", "[C] [G] [Am]"),
+        ("[ch]C[/ch] [ch]G[/ch] …", "[C] [G]"),
+        ("[ch]C[/ch]​[ch]G[/ch]", "[C] [G]"),  # a zero-width space
+        ("﻿[ch]C[/ch]  [ch]G[/ch]", "[C] [G]"),  # a byte-order mark
+    ],
+)
+def test_a_chord_line_with_a_repeat_sign_arrow_ellipsis_or_invisible_character_keeps_its_chords(line, chords):
+    # Marks no lyric holds beside chords alone: the repeat sign and counts are kept as marks, the arrows, the ellipsis
+    # and the invisible characters left out; the chords stay chords, which transpose with the rest.
+    assert is_chord_line(line)
+    assert body(line) == [chords]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x 2", "2 times", "% of the time", "→ there", "Am I", "A", "Go", "Bad", "Dad",
+        "[ch]G[/ch] Am I → there",  # words beside the marks: a lyric with a chord in it
+        "[ch]G[/ch] go 2 times …",
+        "[ch]C[/ch] (hold) [ch]G[/ch]",  # a word in brackets: maybe the song's
+        "[ch]C[/ch] 100% [ch]G[/ch]",
+    ],
+)
+def test_a_lyric_with_a_repeat_count_an_arrow_or_a_percent_is_no_chord_line(line):
+    assert not is_chord_line(line)
+
+
 def test_repeat_mark_merged_at_its_column():
     assert (
         merge_chord_line("[ch]G[/ch]        (x2)", "Once more again") == "[G]Once more[*(x2)] again"

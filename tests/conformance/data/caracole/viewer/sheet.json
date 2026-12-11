@@ -86,7 +86,7 @@
     "ignorecase": false
    },
    "_MARK": {
-    "pattern": "[(\\[]\\s*(?:[xX×]\\s*\\d+|\\d+\\s*[xX×]?)\\s*[)\\]]|(?<!\\w)(?:[xX×]\\d+|\\d+[xX×])(?!\\w)|(?<!\\w)(?i:n\\.?c\\.?)(?!\\w)",
+    "pattern": "[(\\[]\\s*(?:[xX×]\\s*\\d+|\\d+\\s*[xX×]?|\\d+\\s*(?:times|veces)|twice)\\s*[)\\]]|(?<!\\w)(?:[xX×] ?\\d+|\\d+ ?[xX×]|\\d+ (?:times|veces))(?!\\w)|(?<!\\S)%(?!\\S)|(?<!\\w)(?i:n\\.?c\\.?)(?!\\w)",
     "ignorecase": false
    },
    "_NOTE": {
@@ -94,7 +94,7 @@
     "ignorecase": false
    },
    "_CHORD_LINE_REST": {
-    "pattern": "[\\s|/\\\\.,:;()*~–—-]*",
+    "pattern": "[\\s|/\\\\.,:;()*~–—>→⇒…​⁠﻿-]*",
     "ignorecase": false
    },
    "_STAFF": {
