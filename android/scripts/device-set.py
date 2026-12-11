@@ -43,19 +43,20 @@ REPO = HERE.parent.parent
 COMPUTER, SITES = "computer", "sites"
 SITES_SCENARIO = "lookups"
 
-# Each class: what it needs, and its test time (`am instrument`'s Time:) in seconds at caracole 1.0.0 (2026-12-04,
-# .superpowers/sdd/release-1.0.0/device-*.log), None where it wasn't measured.
+# Each class: what it needs, and its test time (`am instrument`'s Time:) in seconds as last measured (most at caracole
+# 1.0.0, 2026-12-04, .superpowers/sdd/release-1.0.0/device-*.log; BackForwardCacheTest and PageLoadBarTest on
+# 2026-12-11, as the page transitions came), None where it wasn't measured.
 SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "SyncSheetTest": ((COMPUTER,), 226),
     "PhoneEndToEndTest": ((COMPUTER,), 197),
     "PullToSyncDeviceTest": ((COMPUTER,), 195),
     "ExportImportTest": ((COMPUTER,), 189),
-    "BackForwardCacheTest": ((COMPUTER,), 149),
+    "PageLoadBarTest": ((COMPUTER,), 123),
     "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
+    "BackForwardCacheTest": ((COMPUTER,), 116),
     "EndToEndTest": ((COMPUTER,), 109),
     "PagesOnDeviceTest": ((COMPUTER, SITES), 107),
-    "PageLoadBarTest": ((COMPUTER,), 67),
     "ColdSearchTest": ((), 57),
     "AlertsTest": ((), 55),
     "ShareTest": ((), 49),

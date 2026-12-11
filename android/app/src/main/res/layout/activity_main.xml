@@ -34,8 +34,9 @@
             android:importantForAccessibility="no"
             android:visibility="invisible">
 
+            <!-- Its width is LoadBar's (a share of the bar's), set as it shows. -->
             <View
-                android:layout_width="96dp"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:background="@color/accent" />
         </FrameLayout>
