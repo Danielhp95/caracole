@@ -6765,13 +6765,15 @@
       return false;
     }
   })();
-  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page other than the search
-  // box (whose words are in the address, which a reload keeps) that has the focus, or that the reader typed in and
-  // that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a link
-  // pasted. A page holding any isn't loaded again by itself; it catches up at a later showing.
-  const TEXT_KINDS = new Set(["text", "search", "url", "email", "tel", "number", "password"]);
-  const textField = (node) => (node instanceof HTMLTextAreaElement ||
-    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type))) && node.id !== "q";
+  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page that the reader typed
+  // in and that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a
+  // YouTube link pasted in a song's card. A query box (type search: the library's own box, whose words are in the
+  // address, which a reload keeps, and the Songbooks tab's Add a song, which keeps its query) never counts, nor does
+  // the focus alone (a showing comes when nobody is mid-word). A page holding any isn't loaded again by itself; it
+  // catches up at a later showing.
+  const TEXT_KINDS = new Set(["text", "url", "email", "tel", "number", "password"]);
+  const textField = (node) => node instanceof HTMLTextAreaElement ||
+    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type));
   const typedIn = new Set();
   document.addEventListener("input", (e) => {
     if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
@@ -6780,7 +6782,6 @@
     for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
   }, true);
   const unsent = () => {
-    if (textField(document.activeElement)) return true;
     for (const field of typedIn) {
       if (!field.isConnected) typedIn.delete(field);
       else if (field.value) return true;
@@ -6804,30 +6805,74 @@
     catching = false;
     ownLeft = pending().some((id) => sentHere.has(id));
   });
-  // The reader's place drawn on the first frame of a restore: a WebView shows a page its back/forward cache restored
-  // at its top for a frame or two before the app puts it back at the reader's place, and a run of the list
-  // (library.css .cv, content-visibility: auto) that frame left off the screen would paint blank for a frame or two
-  // once back. So a page left for that cache (pagehide persisted) holds the runs within KEPT_SCREENS screens of the
-  // window laid out (class kept: content-visibility: visible), never the whole list, and lets them go two frames after
-  // its pageshow (persisted); a page left for good, or shown afresh, holds none.
-  const KEPT_SCREENS = 1;
+  // The reader's place drawn on the first frame of a restore. A WebView shows a page its back/forward cache restored
+  // at its top: scrollY still the reader's place in pageshow, then 0 from the next frame, the app's own put-back
+  // (Places) a few frames later still; and a run of the list (library.css .cv, content-visibility: auto) a frame at
+  // the top left off the screen would paint blank for a frame or two once back.
+  // - Held: a page left for that cache (pagehide persisted) holds the runs within KEPT_SCREENS screens of the window
+  //   laid out (class kept: content-visibility: visible), never the whole list, nor any when the list has no box (a
+  //   tab other than the list shown), and remembers where it was (``keptY``). It lets them go two frames after the
+  //   first scroll that lands within a screen of that place once it is shown again, or KEPT_MS after its pageshow
+  //   (a page that was never moved); a page left for good, or shown afresh, holds none.
+  // - Put back: shown again (pageshow persisted) at a place below the top, the first scroll event or frame within
+  //   PUT_BACK_MS that finds the page at 0, with no touch, wheel, key or pointer of the reader's since, scrolls it back
+  //   to that place, once, before that frame is painted. The app re-places a restored page only if it finds it at the
+  //   top, and a page already at its place is left alone, so the two never fight; a later reset is left alone.
+  const KEPT_SCREENS = 1, KEPT_MS = 1000, PUT_BACK_MS = 300;
+  const INPUTS = ["touchstart", "wheel", "keydown", "pointerdown"];
   let keptFor = 0;  // the departure (``left``) the runs are held for
+  let keptY = 0;
   addEventListener("pagehide", (e) => {
     if (!e.persisted || !list) return;
-    const room = innerHeight * KEPT_SCREENS;
-    for (const cv of list.querySelectorAll(".cv")) {
-      const box = cv.getBoundingClientRect();
-      if (box.bottom >= -room && box.top <= innerHeight + room) cv.classList.add("kept");
-    }
     keptFor = left;
+    keptY = scrollY;
+    if (!list.getClientRects().length) return;  // no box (another tab shown): nothing near the screen to hold
+    const room = innerHeight * KEPT_SCREENS;
+    // Every box read before any class is set: a class set between two reads would lay the list out again at each.
+    const near = Array.from(list.querySelectorAll(".cv")).filter((cv) => {
+      const box = cv.getBoundingClientRect();
+      return box.bottom >= -room && box.top <= innerHeight + room;
+    });
+    for (const cv of near) cv.classList.add("kept");
   });
   addEventListener("pageshow", (e) => {
     if (!e.persisted || !list) return;
-    const at = keptFor;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (keptFor !== at || left !== at) return;  // left again meanwhile: held for that departure
-      for (const cv of list.querySelectorAll(".cv.kept")) cv.classList.remove("kept");
-    }));
+    const at = left, since = performance.now(), place = scrollY;
+    let waiting = place > 0, letting = false;
+    const done = () => {
+      waiting = false;
+      for (const kind of INPUTS) removeEventListener(kind, done, true);
+    };
+    const putBack = () => {
+      if (!waiting) return;
+      if (left !== at || performance.now() - since > PUT_BACK_MS) done();
+      else if (scrollY === 0) {
+        done();
+        scrollTo(scrollX, place);
+      }
+    };
+    const letGo = () => {
+      if (letting) return;
+      letting = true;
+      removeEventListener("scroll", scrolled);
+      clearTimeout(cap);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (keptFor !== at || left !== at) return;  // left again meanwhile: held for that departure
+        for (const cv of list.querySelectorAll(".cv.kept")) cv.classList.remove("kept");
+      }));
+    };
+    const scrolled = () => {
+      putBack();
+      if (left === at && Math.abs(scrollY - keptY) <= innerHeight) letGo();
+    };
+    const cap = setTimeout(letGo, KEPT_MS);
+    addEventListener("scroll", scrolled, { passive: true });
+    if (waiting) for (const kind of INPUTS) addEventListener(kind, done, { capture: true, passive: true });
+    const frame = () => {
+      putBack();
+      if (waiting) requestAnimationFrame(frame);
+    };
+    if (waiting) requestAnimationFrame(frame);
   });
   // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
   // library's fingerprint afresh: once a showing, never in the poll's turns), ``again.restored`` for a page the

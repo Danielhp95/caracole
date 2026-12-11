@@ -706,10 +706,11 @@ It is rows.js's, shared by both pages:
   showing once its requests are over, when the token (its own requests moved it too) differs and it loads again; a
   page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
   it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a
-  `textarea`) other than the search box `#q` (whose words are in the address, which a reload keeps) that has the
-  focus, or that the reader typed in (a trusted `input` event) and still holds text, until its form is submitted (the
-  add box, a songbook's name, the Sync and lyrics forms, a pasted YouTube or UG link, the card's fields): such a page
-  is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
+  `textarea`) that the reader typed in (a trusted `input` event) and that still holds text, until its form is
+  submitted (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
+  fields). A query box (`type=search`: `#q`, whose words are in the address, which a reload keeps, and songbooks.js's
+  `#add-q`, in no form, which keeps its query) never counts, nor does the focus alone (a showing comes when nobody is
+  mid-word). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
   the page's, and the page loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads
   it once. An answer, or a reload not yet begun, that comes once the page was left again (`left`, counted at each
   `pagehide`) is let go: the next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no
@@ -718,13 +719,24 @@ It is rows.js's, shared by both pages:
   its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
   scroll.
 - **The reader's place drawn on a restore's first frame** (the demo's glitches 1 and 2,
-  .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, library.css `#list .cv.kept`;
-  test_library_restore.py): a WebView shows a page its back/forward cache restored at its top for a frame or two before
-  the app scrolls it back, and the runs at the reader's place, skipped by that frame (`content-visibility: auto`), would
-  paint blank for a frame or two. At `pagehide` persisted the runs within one screen of the window take class `kept`
-  (`content-visibility: visible`), and two frames after `pageshow` persisted they lose it (not if the page was left
-  again meanwhile); a `pagehide` not persisted holds none, and nothing runs at a load, so the long list's numbers
-  don't move (big_library measure, 2,000 songs, 5 runs, before and after: in the report of Task P5).
+  .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, `KEPT_MS`, `PUT_BACK_MS`,
+  library.css `#list .cv.kept`; test_library_restore.py). A WebView (133, measured by the app lane on the emulator)
+  shows a page its back/forward cache restored with `scrollY` still the reader's place in `pageshow`, then resets it to
+  0 before the next frame, and the app's own put-back (`Places`) comes a commit later; the runs at the reader's place,
+  skipped by a frame at the top (`content-visibility: auto`), would paint blank for a frame or two once back.
+  - Held: at `pagehide` persisted the runs within one screen of the window take class `kept` (`content-visibility:
+    visible`), none when the list has no box (another tab shown), and the place is noted (`keptY`); they lose it two
+    frames after the first `scroll` that lands within a screen of that place once the page is shown again, or
+    `KEPT_MS` (1 s) after its `pageshow`, not if the page was left again meanwhile. A `pagehide` not persisted holds
+    none, and nothing runs at a load.
+  - Put back: at `pageshow` persisted with `scrollY` above 0, the first `scroll` event or animation frame within
+    `PUT_BACK_MS` (300 ms) that finds the page at 0, with no `touchstart`, `wheel`, `keydown` or `pointerdown` since,
+    scrolls it back to that place, once, before that frame is painted (that scroll is the one that lets the runs go).
+    A later reset is left alone, and so is a page already at its place: the app re-places a restored page only if it
+    finds it at the top, so the two never fight. The device half is checked by the app lane's BackForwardCacheTest
+    after the merge.
+  - Cost: `pagehide`'s marking on big_library's 2,000 songs, and the long list's load numbers (big_library measure,
+    2,000 songs, interleaved, 3 rounds of 3 runs, before and after): in the report of Task P5.
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room

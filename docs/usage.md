@@ -2307,8 +2307,9 @@ come back to catches up: the requests it shows say where they are now, and where
 while you were away (a request, the nightly run, a sync, another tab), it loads again once, at your place.
 While a request you sent from it is still running as you leave, it waits: it loads again on a later
 return once your requests are over. It waits too while one of its fields holds something you typed
-and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a pasted link) or you
-are in one: it catches up on a later return. Your search doesn't count: the address keeps it.
+and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a YouTube link pasted
+in a song's card): it catches up on a later return. A search box doesn't count: the library's own
+search is kept in the address, and the Songbooks tab's Add a song keeps its words.
 Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
 Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
