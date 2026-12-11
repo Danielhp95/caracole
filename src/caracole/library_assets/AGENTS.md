@@ -711,7 +711,7 @@ It is rows.js's, shared by both pages:
   page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
   it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a
   `textarea`) that the reader typed in (a trusted `input` event) and that still holds text, until its form is
-  submitted (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
+  submitted (unsent again once the server refuses the request form, its text left in it: `refusedUnsent`) (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
   fields). A query box (`type=search`: `#q`, whose words are in the address, which a reload keeps, and songbooks.js's
   `#add-q`, in no form, which keeps its query) never counts, nor does the focus alone (a showing comes when nobody is
   mid-word). Nor while a removal its last `pagehide` undid says "Not removed" (`undidLeaving`). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of

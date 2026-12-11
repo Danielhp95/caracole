@@ -6798,9 +6798,16 @@
   document.addEventListener("input", (e) => {
     if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
   }, true);
+  const sentFields = new WeakMap();  // a form -> the typed fields its last submit let go of (refusedUnsent)
   document.addEventListener("submit", (e) => {
-    for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
+    const sent = [...typedIn].filter((field) => field.form === e.target);
+    for (const field of sent) typedIn.delete(field);
+    sentFields.set(e.target, sent);
   }, true);
+  // A form the server refused, its text left in its fields: what was typed there is unsent again.
+  const refusedUnsent = (form) => {
+    for (const field of sentFields.get(form) || []) typedIn.add(field);
+  };
   const unsent = () => {
     for (const field of typedIn) {
       if (!field.isConnected) typedIn.delete(field);
@@ -7241,7 +7248,10 @@
         button.disabled = true;
         sendRequest(typed("artist"), typed("title"), () => send(requestForm)).then((view) => {
           button.disabled = false;
-          if (!view) return;
+          if (!view) {
+            refusedUnsent(requestForm);
+            return;
+          }
           for (const name of ["artist", "title", "album", "duration", "youtube"]) {
             if (field(name)) field(name).value = "";  // a YouTube video's field only where a sheet can be made of one
           }

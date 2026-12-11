@@ -2309,7 +2309,8 @@ while you were away (a request, the nightly run, a sync, another tab), it loads 
 While a request you sent from it is still running as you leave, it waits: it loads again on a later
 return once your requests are over. It waits too while one of its fields holds something you typed
 and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a YouTube link pasted
-in a song's card): it catches up on a later return. A search box doesn't count: the library's own
+in a song's card; a request the server refused, its words left in the form, counts as unsent): it
+catches up on a later return. A search box doesn't count: the library's own
 search is kept in the address, and the Songbooks tab's Add a song keeps its words.
 Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,

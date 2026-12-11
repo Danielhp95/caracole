@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.library_search import into_sites
 from helpers.viewer_pages import back
 from test_viewer_back import LIBRARY_AGAIN, NAVIGATION, SHEET_SONG, library, link_of, opened_library, to_the_sheet
 
@@ -579,6 +580,51 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
         assert page.js(SHOWN) == ["navigate:false", "navigate:true", "navigate:true", "reload:false"]
         assert songs_status(page, FILLER[1]) == "ignored"
+
+
+def test_a_request_the_server_refused_keeps_its_typed_text_unsent(conn, serving, tmp_path):
+    """The request form sent and refused (its text stays in the box, the refusal said on its line): what was typed is
+    still unsent, so a showing whose library changed meanwhile doesn't load the page again over it."""
+    served = serving()
+    answer = served.app.handle
+
+    def refusing(request):
+        if request.method == "POST" and request.target == "/request":
+            served.asked.append(request.target)
+            return Response(400, b'{"error": "nope"}', [("Content-Type", "application/json")], data={"error": "nope"})
+        return answer(request)
+
+    served.app.handle = refusing
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        link = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
+        sheet = page.js(f"document.querySelector('{link}').href")
+        into_sites(page, "Zzyzx Qwv")  # the request form shows under the sites' results
+        page.js("document.getElementById('request-box').open = true")
+        for name, text in (("artist", "Muse"), ("title", "Hysteria")):
+            page.js(f"""(() => {{ const f = document.querySelector('form.request-form input[name={name}]');
+              f.value = ''; f.focus(); }})()""")
+            page.type(text)
+        page.js("document.querySelector('form.request-form button[type=submit]').click()")
+        assert page.wait("document.querySelector('#requested .progress') && "
+                         "document.querySelector('#requested .progress').textContent.includes('nope')"), \
+            (page.js("document.getElementById('requested').innerHTML"), served.asked[-5:])
+        assert page.js("document.querySelector('form.request-form input[name=artist]').value") == "Muse"
+        page.js("document.activeElement.blur()")
+        page.js("window.caracoleLeftHere = true")
+        page.leave(f"location.assign({json.dumps(sheet)})")
+        assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+        update_song(conn, filler(conn).id, status="ignored")  # elsewhere
+        conn.commit()
+        back(page)
+        assert page.wait("document.readyState === 'complete' && !!window.fetched")
+        assert page.js("window.caracoleLeftHere === true"), "the library wasn't restored from the back/forward cache"
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        time.sleep(1.0)  # a moment for a reload the page would still begin
+        assert page.wait("document.readyState === 'complete'")
+        assert page.js("window.caracoleLeftHere === true")  # kept, with what was typed
+        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
+        assert page.js("document.querySelector('form.request-form input[name=artist]').value") == "Muse"
 
 
 # --- a removal counting down ------------------------------------------------------------------------------------------
