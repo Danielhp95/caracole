@@ -2927,7 +2927,8 @@
       else chip.removeAttribute("aria-current");
     }
   }
-  // The pill over the bar (#found-pill, after the scroll's, placed by viewer.css): "Axis · part 2 of 3", then ‹ and ›,
+  // The pill over the bar (#found-pill, placed by viewer.css; in the document right before the song, after the toolbar
+  // where the bar is one, so a keyboard reader meets it before the sheet): "Axis · part 2 of 3", then ‹ and ›,
   // which go to the part before and after and make it current (inert at their end, aria-disabled, so a keyboard keeps
   // its place on them; neither with one part), and ×, which clears the set. Made the first time a set shows.
   function drawFoundPill() {
@@ -2952,7 +2953,7 @@
       button("found-before", "‹", () => stepFound(-1));
       button("found-next", "›", () => stepFound(1));
       button("found-clear", "×", clearFound).setAttribute("aria-label", "Clear the marks");
-      pill.after(foundBox);
+      sheetEl.before(foundBox);  // fixed on the screen: in the order a keyboard meets, right before the song
     }
     foundBox.hidden = !found;
     if (!found) return;

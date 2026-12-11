@@ -146,8 +146,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   loads in a WebView with no page cache); else once the load has settled (`load`, then two frames) if the page is
   still at its top (Firefox restores nothing on a reload of a page served with a sandbox and COOP) and no hand of the
   reader's came first (`reveal.touched`); test_viewer_found.py),
-  a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
-  `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
+  a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script right before `#sheet`: fixed on
+  the screen, it comes in the document where a keyboard meets it before the song, after the toolbar from 1200 px,
+  never after the whole sheet; `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
   next part: <name>", `aria-disabled` and inert at their end, the focus kept there, hidden with one part) and ×
   (`#found-clear`, "Clear the marks", the focus then on the current part's heading); its words a polite live region;
   over the bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's

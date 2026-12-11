@@ -466,3 +466,31 @@ def test_under_1200_px_a_chip_in_the_docked_pane_then_another_pane_puts_the_pill
         b.js("window.scrollTo(0, 1e7)")
         room = b.js(ROOM)
         assert room["lastBottom"] <= room["pillTop"], room
+
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["phone", "desktop"])
+def test_a_keyboard_meets_the_parts_pill_before_the_song(tmp_path, size):
+    # The pill is fixed on the screen, so its place in the document moves nothing there: it comes right before the song
+    # (after the toolbar where the bar is one, from 1200 px), so a keyboard reader meets ‹ before the sheet's own
+    # stops, not after the whole sheet, the settings and the credit's links.
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis", **(PHONE if size == "phone" else DESKTOP)) as b:
+        order = b.js("""(() => { const p = document.getElementById('found-pill'), s = document.getElementById('sheet'),
+          bar = document.getElementById('bar');
+          return { beforeSheet: Boolean(p.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING),
+                   afterBar: Boolean(bar.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }; })()""")
+        assert order["beforeSheet"], order
+        if size == "desktop":
+            assert order["afterBar"], order  # the toolbar first, then the pill, then the song
+        b.js("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
+        stops = []
+        for _ in range(80):
+            b.press("Tab")
+            at = b.js("(() => { const a = document.activeElement; return a.id || a.tagName + '.' + a.className; })()")
+            stops.append(at)
+            if at == "found-before" or b.js("document.getElementById('sheet').contains(document.activeElement)"):
+                break
+        assert stops[-1] == "found-before", stops
+        assert b.js("document.getElementById('found-pill').querySelector('.found-words').getAttribute('aria-live')") \
+            == "polite"
