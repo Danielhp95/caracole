@@ -7,8 +7,9 @@ library changes. So the route (library_routes.py ``library``) keeps it, as JSON 
 before ``songbooks`` (``payload``): the requests of now, never those of the request that built it; byte for byte the
 page built afresh at the moment the data was.
 
-It is built again when its ``fingerprint`` moved, taken before the build (a write during a build is read by it, and
-builds the next page again):
+It is built again when its ``fingerprint`` moved, taken before anything the data is built from is read
+(library_routes.py takes it first, before overrides.toml and the songs' review state; a write after it is read by the
+build or not, and builds the next page again):
 
 | A write                                                          | Its signal                                       |
 |------------------------------------------------------------------|--------------------------------------------------|
@@ -21,9 +22,11 @@ builds the next page again):
 | a songbook's folder written                                      | each ``_songbooks/<folder>``'s identity and mtime|
 | an icon fetched                                                  | the icons folder's mtime                         |
 | time passes (the buy list's ages, the Sites tab's days)          | ``KEPT_SECONDS``: kept 5 minutes at most         |
+| a song's own audio file appears or goes in Music/ (by hand),     | none: ``KEPT_SECONDS``                           |
+| the card's ``audio.here``                                        |                                                  |
 
-A file edited in place inside a folder whose mtime doesn't move (a sheet.json written over by hand) is missed for
-those 5 minutes at most. SQLite's ``-wal`` is made anew, empty, by each connection that opens a database no other
+Missed for those 5 minutes at most: a file edited in place inside a folder whose mtime doesn't move (a sheet.json
+written over by hand), and a purchase's audio file added or deleted in Music/ (``audio.here``, its ``is_file``). SQLite's ``-wal`` is made anew, empty, by each connection that opens a database no other
 holds and is deleted as the last one closes, as caracole serve's own requests do: an empty one holds no write and
 counts as none, so the server's own reads move nothing.
 

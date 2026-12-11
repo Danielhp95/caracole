@@ -286,3 +286,55 @@ def test_forget_drops_the_kept_page(app, library, builds):
     get(app)
     assert builds() == 2
 
+
+
+@pytest.mark.parametrize("write", ["overrides", "review"])
+def test_a_write_while_the_route_reads_before_its_build_builds_the_next_page_again(app, conn, cfg, library, builds,
+                                                                                    monkeypatch, write):
+    # The route reads overrides.toml, then each song's review state (``held``), before it builds: a write landing
+    # just after one of those reads is in no page of this request, so the fingerprint it keeps the page under must be
+    # the one of before them, and the next request builds again and shows it.
+    from caracole import db
+    from caracole.web import library_routes
+
+    song = library[6]
+    done = []
+
+    def once():
+        if done:
+            return
+        done.append(1)
+        if write == "overrides":
+            add_ignore(cfg.overrides_file, song.display)
+        else:
+            other = db.connect(cfg.db_path)
+            try:
+                update_song(other, song.id, match_decision="review", review=True)
+            finally:
+                other.close()
+
+    if write == "overrides":
+        read = app.overrides
+
+        def overrides(*args, **kwargs):
+            loaded = read(*args, **kwargs)
+            once()  # overrides.toml written just after the route read it
+            return loaded
+
+        monkeypatch.setattr(app, "overrides", overrides)
+    else:
+        real = library_routes.review_first
+
+        def review_first(s, overrides):
+            once()  # the song's review state written as the route reads each song's
+            return real(s, overrides)
+
+        monkeypatch.setattr(library_routes, "review_first", review_first)
+    first = card(get(app), song.id)
+    assert first["status"] != "ignored" and first["fetchable"] is True
+    second = card(get(app), song.id)
+    assert builds() == 2
+    if write == "overrides":
+        assert second["status"] == "ignored"
+    else:
+        assert second["fetchable"] is False

@@ -17,12 +17,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `build_library_page` gives as of the kept data's `generated`, the requests of now, never an older request's. The
     route still calls `build_library_page`, with `keep` (`KeptLibrary.kept` under the fingerprint of now), so a test
     that wraps it wraps the served page.
-  - Built again when its `fingerprint`, taken before the build, moved: caracole.sqlite's and its `-wal`'s inode, size
+  - Built again when its `fingerprint`, taken first in the route (before overrides.toml and the songs' review state
+    are read), moved: caracole.sqlite's and its `-wal`'s inode, size
     and mtime (an empty `-wal` counts as none: serve's own connections make it anew), overrides.toml's and
     songbooks.toml's, each song folder's (`library/<artist>/<title>`) and each `_songbooks/<folder>`'s inode and mtime,
     the icons folder's identity, and `JobQueue.ended`, the queue's requests ended (a request queued or started moves
     nothing; `JobQueue.changes` counts every change saved); and used `KEPT_SECONDS` (300 s) at most whatever it says,
-    for what depends on the time and an edit in place no folder's mtime shows.
+    for what depends on the time, an edit in place no folder's mtime shows, and a purchase's audio file added to or
+    deleted from Music/ by hand (a card's `audio.here`).
   - One build at a time (`KeptLibrary`): a request that comes during one waits and takes it; a build that fails keeps
     nothing. Its log line, from the kept build's, ends "(kept)" (page_log.py `PageBuild.reused`).
   - serve writes nothing for it: in memory, gone with the process (tests/test_web_library_kept.py).

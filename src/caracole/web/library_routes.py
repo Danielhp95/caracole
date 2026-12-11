@@ -64,10 +64,12 @@ def library(app: WebApp, asked: Request) -> Response:
     from caracole.web.library_kept import fingerprint
 
     built = PageBuild(app.cfg, "served", asked.headers.get("host") or "no host")
+    # The fingerprint first, before anything the kept data is built from is read (overrides.toml, each song's review
+    # state for ``held``, the build itself): a write after it is in this page or not, and builds the next one again.
+    seen = fingerprint(app.cfg, app.queue.ended)
     overrides = app.overrides(" Fix it, then reload this page.")
     from caracole.songs import list_songs
 
-    ended = app.queue.ended  # read before the queue's jobs: one that ends after it builds the next page again
     jobs = app.queue.snapshot()
     try:
         with app.db() as conn:
@@ -84,8 +86,6 @@ def library(app: WebApp, asked: Request) -> Response:
             controls = WebControls(app.csrf, busy, app.queue.active_count(), held, removing=removing, jobs=active,
                                    timers=app.timers, guitar=available(app.cfg.alphatab_dir),
                                    badge=app.library_name.badge, sync="tab", lyrics_search=True)
-            # The fingerprint before the build: a write during it is read by it, and builds the next page again.
-            seen = fingerprint(app.cfg, ended)
             html = build_library_page(conn, app.cfg, overrides, datetime.now(UTC).replace(microsecond=0),
                                       controls=controls, note=built.note,
                                       keep=lambda build: app.library.kept(seen, build, built))
