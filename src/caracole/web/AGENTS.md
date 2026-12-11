@@ -67,7 +67,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note
     `{gr}` of none), the tuning from the commonest block size (lines named with their octave, `E2|`, those notes; `A E C
     G` a ukulele's, its G above its C; `G D A E` a bass's, an octave below a guitar's), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first
-    block, else `convert`'s `options.tempo`, else 90, repeats from `x2`, `*` dots and `|:` `:|`, a block indented alike line by line (four lines or more) past its indent, sections from `[name]` and plain
+    block, else `convert`'s `options.tempo`, else 90, repeats from `x2`, `*` dots and `|:` `:|`, a block indented alike line by line (four lines or more, by spaces or tabs) past its indent, sections from `[name]` and plain
     labels, bends to a fret, one-ended slides, ghost notes and palm mute; one line of dashes alone beside a block of
     named or barred lines, between two, or alone, is a rule and no staff line, and among a block's lines its empty
     string (right against a plain block, a rule where the block is a line longer than the tab's others, or seven

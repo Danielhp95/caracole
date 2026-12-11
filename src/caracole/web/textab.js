@@ -5,10 +5,10 @@
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
 // Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
-// staff, never a string, but in four or more lines in a row indented alike, each read past its indent, its columns
-// kept: a block whose opening bars were typed as spaces), then an optional string name ([A-Ga-g][#b]?, its octave
-// after it where a | follows, "E2|" or "E2 |", or a string number 1-8 followed by a space or |) and an optional
-// opening |, || or :, then a body of the tab's
+// staff, never a string, but in four or more lines in a row indented alike (spaces or tabs), each read past its
+// indent, its columns kept: a block whose opening bars were typed as spaces), then an optional string name
+// ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or "E2 |", or a string number 1-8 followed by a space
+// or |) and an optional opening |, || or :, then a body of the tab's
 // alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
 // -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
 // beside a line as plain as it or among a block's named or barred lines; alone at a run's edge beside a block of four
@@ -1035,18 +1035,19 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
-    // Four lines or more in a row indented alike (" ----3---|", a block whose opening bars were typed as a space),
-    // each a staff line past its indent: a block, its columns as written. One or two such lines are a triplet's
-    // bracket or a mark under the staff.
+    // Four lines or more in a row indented alike, by the same spaces or tabs (" ----3---|", a block whose opening bars
+    // were typed as a space), each a staff line past its indent: a block, its columns as written. One or two such
+    // lines are a triplet's bracket or a mark under the staff.
+    const indentOf = (line) => (/^[ \t]+(?=\S)/.exec(line) || [""])[0];
     for (let i = 0; i < lines.length;) {
-      const indent = staves[i] ? 0 : (/^ +(?=\S)/.exec(lines[i]) || [""])[0].length;
+      const indent = staves[i] ? "" : indentOf(lines[i]);
       if (!indent) {
         i += 1;
         continue;
       }
       const read = [];
-      for (let j = i; j < lines.length && !staves[j] && /^ +(?=\S)/.exec(lines[j])?.[0].length === indent; j += 1) {
-        const line = staffLine(lines[j], 0, indent);
+      for (let j = i; j < lines.length && !staves[j] && indentOf(lines[j]) === indent; j += 1) {
+        const line = staffLine(lines[j], 0, indent.length);
         if (!line) break;
         read.push(line);
       }

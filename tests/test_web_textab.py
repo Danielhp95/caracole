@@ -958,3 +958,13 @@ def test_a_chord_chart_lyrics_a_count_or_prose_with_bar_lines_is_no_part_left_ou
     # Bar lines and dashes alone make no staff: a chart's chords, words, counts and strums aren't a tab's.
     out = convert(page, PLAIN_BLOCK + "\n" + below)
     assert (out["blocks"], out["skipped"], out["beats"]) == (1, 0, 4), out["tex"]
+
+
+def test_a_block_indented_with_a_tab_is_read_as_one_indented_with_spaces(page):
+    # The same block indented by a tab character or by spaces, line by line: the same notes, nothing left out.
+    rows = [f"{n}|{'-----5-----7-----' if n == 'e' else '-' * 17}|" for n in "eBGDAE"]
+    first = block("--0---2---3---5--") + "\n"
+    tabbed = convert(page, first + "".join("\t" + row + "\n" for row in rows))
+    spaced = convert(page, first + "".join("    " + row + "\n" for row in rows))
+    assert (tabbed["blocks"], tabbed["skipped"], tabbed["beats"]) == (2, 0, 6), tabbed["tex"]
+    assert tabbed["tex"] == spaced["tex"]
