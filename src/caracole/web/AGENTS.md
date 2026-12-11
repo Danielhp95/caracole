@@ -62,15 +62,18 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (the columns between onsets scaled to fill the meter, or, where padding ends a bar sooner than its gaps
     (`--0---2---3---5--`), the first note (or a rest it enters after) to the last plus its commonest gap, on a grid of
     32nds, triplets where they fit clearly better (three even notes in half a bar of 4/4 quarter-note triplets), tied where no one length holds a note; a pickup or half bar from the
-    tab's steady scale; a bar that fits nothing as even eighths), a timed bar's `\ts` from its notes' length in 192nds
+    tab's steady scale; a bar that fits nothing as even eighths; a rhythm line only where it has about a letter a beat, never a chord's name
+    or a mark or two over a riff; an empty bar between two bars of notes a bar of rest), a timed bar's `\ts` from its notes' length in 192nds
     (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note
     `{gr}` of none), the tuning from the commonest block size (lines named with their octave, `E2|`, those notes; `A E C
     G` a ukulele's, its G above its C; `G D A E` a bass's, an octave below a guitar's), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first
-    block, else `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain
+    block, else `convert`'s `options.tempo`, else 90, repeats from `x2`, `*` dots and `|:` `:|`, a block indented alike line by line (four lines or more, by spaces or tabs) past its indent, sections from `[name]` and plain
     labels, bends to a fret, one-ended slides, ghost notes and palm mute; one line of dashes alone beside a block of
     named or barred lines, between two, or alone, is a rule and no staff line, and among a block's lines its empty
     string (right against a plain block, a rule where the block is a line longer than the tab's others, or seven
-    lines); it leaves out a block a line it can't read would shift or whose names aren't the tuning's. Its rules in full
+    lines); it leaves out a block a line it can't read would shift or whose names aren't the tuning's, and counts as left out
+    four staff-like lines or more in a row it reads none of (named, or a bar line in dashes and frets mostly; never a
+    chord chart, lyrics, a count or prose; no block: a header after them still holds). Its rules in full
     are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human
@@ -230,7 +233,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   docs/superpowers/specs/2026-12-05-journal-debug-export.md): `POST /journal/export` (a `json` route, `{"job": N}` a
   request's, `{}` the whole Journal's, made in one read transaction, no lock, no request, nothing written; 404 a request
   the queue doesn't hold, 400 a `job` that isn't a whole number) and `GET /api/journal/export?export=` (the file once,
-  an attachment, kept in memory an hour at most, one at a time).
+  an attachment, kept in memory an hour at most, one at a time; a HEAD 405, as the sync's export answers it).
   - The whole Journal's: the head (`format`, `made`, `side`, `caracole`, `app`, `schema`, `keys`, `design`), `sites`,
     `library`, `requests` (each `request` and `asks`); a request's: the head, `sites`, `library`, `request`, `asks`,
     `song`, `known` (`KNOWN`, its tables by name, 200 rows each, `more` past them). `request.journal` is the request as
@@ -352,6 +355,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 ### Jobs and requests
 
+- **One caracole serve a state folder**: requests.jsonl has one writer, so `caracole serve` holds an flock of its own,
+  `state_dir/serve.lock` (commands/serve.py `_the_one_server`, never caracole.lock), from before its history is read
+  until it stops, and a second one of the same state folder refuses to start in words; the lock goes with a killed
+  process (`test_commands_serve.py::test_a_second_server_on_the_same_state_folder_refuses_to_start_while_the_first_runs`).
 - Beyond a wanted.txt line, every change runs as a `caracole` command queued in jobs.py (One caracole at a time,
   the root AGENTS.md): in the queue, one at a time, or in the lookups' lane (`jobs.lane_of`: a lookup, a pasted UG link,
   LaCuerda's search, an artist's page, a song's lyrics searched under a name, `lyrics --as`), up to `LANE` (3) at once

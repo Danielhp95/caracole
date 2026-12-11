@@ -817,6 +817,25 @@ def auto_raw(conn, song) -> dict:
 
 
 @pytest.mark.usefixtures("before_heard")
+def test_a_sheet_asked_for_beside_is_marked_asked_and_keeps_the_mark_when_made_again(conn, cfg, tmp_path):
+    # A sheet from a video or a file the owner chose (beside): its raw says so, which a complete human sheet respects
+    # (versions.asked_for); made again for other words, who asked for it is unchanged. The passes caracole runs by
+    # itself, and `caracole autochords --song`, mark none.
+    asked = with_audio(conn, tmp_path, add_song(conn, "Nobody", "River Road"), name="asked.wav")
+    alone = with_audio(conn, tmp_path, add_song(conn, "Nobody", "Hill Song"), name="alone.wav")
+    named = with_audio(conn, tmp_path, add_song(conn, "Nobody", "Lake Song"), name="named.wav")
+    assert run(conn, cfg, only={asked.id}, beside=True).generated == 1
+    assert run(conn, cfg, only={named.id}).generated == 1
+    assert run(conn, cfg).generated == 1
+    assert auto_raw(conn, asked)["asked"] is True
+    assert "asked" not in auto_raw(conn, alone) and "asked" not in auto_raw(conn, named)
+
+    update_song(conn, asked.id, lyrics_status="found", lyrics_json=lyrics_json(plain="Up the hill\nDown again"))
+    assert run(conn, cfg).generated == 1
+    assert auto_raw(conn, asked)["asked"] is True
+
+
+@pytest.mark.usefixtures("before_heard")
 def test_a_sheet_over_plain_lyrics_is_made_again_once_timed_ones_arrive(conn, cfg, tmp_path):
     # Timed lyrics put each chord over the word it is played on: the plain sheet is made again, once.
     s = with_audio(conn, tmp_path, add_song(conn, "Nobody", "River Road"), lyrics_status="found",

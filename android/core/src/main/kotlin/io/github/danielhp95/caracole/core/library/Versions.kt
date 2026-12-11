@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.library.internal.writes.SongColumns
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** versions.VersionRow: a row of `versions`, [gone] when its provider answered 404 for it, [stale] when it was found
  * under an earlier match of its song and not listed since. */
@@ -23,6 +24,21 @@ object Versions {
     /** versions.SHEET_KINDS: every kind the sheet slot holds (UG chords and ukulele chords, LaCuerda's acordes,
      * auto-chords); a kept sheet becomes the slot's only pick, so picks are cleared across all of them. */
     val SHEET_KINDS: List<String> = listOf("chords", "ukulele", "acordes", "auto")
+
+    /** versions.ASKED: an auto sheet's raw member, true where the owner asked for it from a video or an audio file
+     * they chose (a job asked for now, never an automatic one): a complete human sheet never retires it (the owner's
+     * choice of 2026-12-04), where one made by itself only stands in for one. */
+    const val ASKED = "asked"
+
+    /** versions.asked_for: whether [version] is an auto sheet the owner asked for (its raw's [ASKED] is JSON true). */
+    fun askedFor(version: VersionRow?): Boolean =
+        (version?.raw?.get(ASKED) as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true
+
+    /** versions.auto_version_of: the song's one auto sheet version, the one a kept file names first, else the
+     * first; null for none. */
+    fun autoVersionOf(db: Db, songId: Long): VersionRow? =
+        db.one("SELECT * FROM versions v WHERE song_id = ? AND provider = 'auto' ORDER BY EXISTS (SELECT 1 FROM " +
+                   "files f WHERE f.version_id = v.id) DESC, id LIMIT 1", songId) { row(it) }
 
     /** `versions.gone`: a live version, one its provider says is gone, one an earlier match found. */
     const val LIVE = 0

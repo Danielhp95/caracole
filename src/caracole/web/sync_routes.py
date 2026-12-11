@@ -273,6 +273,8 @@ def _compared(app: WebApp, address: str, *, documents: bool = True) -> _Found:
                 for d in differing}
     except sync.OtherKeys as e:
         raise _other_keys(e) from None
+    except sync.NotAnAddress as e:
+        raise Refused(400, "Not an address", str(e)) from None
     except sync.PeerError as e:
         raise Refused(502, "Not reached", str(e)) from None
     listed: dict[str, list[str]] = {}

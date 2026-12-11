@@ -7,10 +7,12 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.db.PhoneSchema
 import io.github.danielhp95.caracole.core.health.Health
+import io.github.danielhp95.caracole.core.index.Sites
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.library.internal.SongKv
 import io.github.danielhp95.caracole.core.sync.Take
 import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.TestDb
@@ -619,7 +621,11 @@ class BackupsTest {
                            // The chord models': what was installed beside the files no backup holds, GitHub's time.
                            "models:installed", "models:not-before",
                            // What the whole exports it merged read, which the index tables hold: a sync asks by it.
-                           "index:merged")) {
+                           "index:merged",
+                           // iReal Pro's forum's index: its sitemaps, how far it got, its keys, its forums' reads.
+                           "ireal:sitemaps", "ireal:index:complete_at", "ireal:charts:keys", "ireal:forums",
+                           // The debug bench's yt-dlp runs, which the day's budget counts with the product's.
+                           "ytbench:runs")) {
             assertTrue(OwnRecords.isOwn(key), key)
         }
         for (key in listOf("songs:key_version", "wanted:first_seen:x", "render:1:phone", "render:files:1",
@@ -628,12 +634,36 @@ class BackupsTest {
             assertFalse(OwnRecords.isOwn(key), key)
         }
         for (key in listOf("megalobiz:checked:1", "azlyrics:checked:2", "gtptabs:checked:3", "harptabs:checked:4",
-                           "harptabs:checked:4:pick", "gametabs:checked:5", "ug:artist_page_checked:6")) {
+                           "harptabs:checked:4:pick", "gametabs:checked:5", "ug:artist_page_checked:6",
+                           "ireal:checked:7", "ireal:checked:7:pick", "youtube-unheard:8")) {
             assertTrue(OwnRecords.isSongsOwn(key), key)
         }
         for (key in listOf("megalobiz:checked:", "lyrics:failed:1", "ug:blocked:1", "render:1", "megalobiz:checked:x")) {
             assertFalse(OwnRecords.isSongsOwn(key), key)
         }
+    }
+
+    @Test fun everyIndexsProgressRecordAndEverySongsRecordHasADecision() {
+        // Each site's index progress (index_transfer.SITES' kv): the index tables are no backup's, so their records
+        // are this side's own. A new site's records fail here until OwnRecords keeps them.
+        for (site in Sites.ALL) for (key in site.kv) assertTrue(OwnRecords.isOwn(key), "${site.name}: $key")
+        // Each per-song record (songs._PER_SONG_KV) is either one that gates a request, kept as it is now, or the
+        // library's, which comes back from the backup: a new one fails here until it is put in one or the other.
+        val library = setOf(
+            "render:", "render:files:", "render:export:", "render:progressions:",  // the pages written
+            "lyrics:failed:",  // the song's lyrics' state (pending, never missing), which its lyrics files go with
+            "autochords:failed:", "transcript:", "transcribe:none:", "transcribe:unreadable:", "transcribe:failed:",
+            "ug:blocked:",  // what the fetch left out for overrides' [block]
+            "youtube:",  // the video picked or pasted and its audio, beside its search's misses: one record
+            "youtube-wanted:",  // a lookup's note that queues the song for the automatic pass
+            "sheet_versions:same:", "sheet_versions:yours:", "sheet_versions:unkeepable:",  // a sync carries them
+            "lyrics-search:",  // a search's rows, to pick from
+            "audio:name:",
+        )
+        for (prefix in SongKv.PER_SONG) {
+            assertTrue((prefix in OwnRecords.SONGS) != (prefix in library), "no decision, or two, for $prefix")
+        }
+        for (prefix in OwnRecords.SONGS) assertTrue(prefix in SongKv.PER_SONG, "$prefix is no per-song record")
     }
 
     private companion object {

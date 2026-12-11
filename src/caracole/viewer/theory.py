@@ -13,6 +13,7 @@ handed out is a copy of the one kept.
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 from dataclasses import dataclass
 
@@ -568,9 +569,12 @@ def _capo_hints(key: Key, limit: int, capo: int) -> tuple[tuple[int, Key], ...]:
     if _open(key):
         return ()
     sounds = sounding(key, capo).tonic
-    hints = [(fret, Key((sounds - fret) % 12, key.mode))
-             for fret in range(capo + MAX_CAPO + 1) if fret != capo]
-    return tuple((fret, shapes) for fret, shapes in hints if _open(shapes))[:limit]
+    # From fret 0 up, stopping at the last one wanted: a sheet's capo has no upper bound (UG's data, a synced device's).
+    hints = ((fret, Key((sounds - fret) % 12, key.mode)) for fret in range(capo + MAX_CAPO + 1) if fret != capo)
+    found = ((fret, shapes) for fret, shapes in hints if _open(shapes))
+    if limit < 0:  # a slice's: all but the last -limit, which needs every one
+        return tuple(found)[:limit]
+    return tuple(itertools.islice(found, limit))
 
 
 def sounding(shapes: Key, capo: int) -> Key:

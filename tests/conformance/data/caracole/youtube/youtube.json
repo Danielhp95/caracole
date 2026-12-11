@@ -222,6 +222,10 @@
   "network": {
    "pattern": "\\[Errno|Temporary failure|timed out|Connection (?:reset|refused|aborted)|Network is unreachable|Remote end closed|HTTP Error 5\\d\\d|Tunnel connection failed: 5\\d\\d",
    "ignorecase": true
+  },
+  "search_target": {
+   "pattern": "^ytsearch[0-9]*:",
+   "ignorecase": false
   }
  },
  "classes": [
@@ -235,6 +239,22 @@
   "ok_exit": 0,
   "ok_class": "ok",
   "order": "the gate's log first (its step, the runner's), then the exit status (ok_exit is ok_class whatever stderr says), then the steps over stderr",
+  "echo": "first, yt-dlp's echoes of the run's target taken out of stderr (none when the query, the target less search_target, is empty): its lines by str.splitlines, a line dropped whose str.strip() is an echo_lines prefix followed by the target or the query (its of), the query between two echo_quote taken out of each line left (str.replace), the lines joined by a newline; the query anywhere else is left, so that no word of yt-dlp's own goes with it; the runner reads status, blocked and unavailable over that stderr too",
+  "echo_quote": "\"",
+  "echo_lines": [
+   {
+    "prefix": "[youtube:search] Extracting URL: ",
+    "of": "target"
+   },
+   {
+    "prefix": "[download] Downloading playlist: ",
+    "of": "query"
+   },
+   {
+    "prefix": "[download] Finished downloading playlist: ",
+    "of": "query"
+   }
+  ],
   "lines": "str.splitlines, each str.strip()ped; empty lines and those beginning skip_prefix dropped",
   "skip_prefix": "[debug]",
   "error_prefix": "ERROR:",

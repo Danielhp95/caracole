@@ -221,7 +221,9 @@ class AudioRunner(
          * sheet kept all the same). The audio job's and a lyrics pick's (LyricsPickJob) alike, every time [stamp],
          * the job's own (its start's, as `autochords_pending(now=…)` is given the job's). Its [maker] the phone with the
          * file the owner gave; a YouTube sheet's (StagedSheet's keep) its own, with the sheet's credit line ([source])
-         * and the video ([video]) and the version's address ([url]).
+         * and the video ([video]) and the version's address ([url]). [asked] (a job asked for now, never an automatic
+         * one: autochords_pending's `beside`), or a sheet it makes again that was (Versions.askedFor), marks it the
+         * owner's: a complete human sheet never retires it.
          */
         internal fun keepAutoSheet(parts: PhoneParts, store: AudioStore, chords: ChordModels,
                                    names: () -> Map<String, String>, db: Db, s: SongRow, heard: Heard,
@@ -253,11 +255,12 @@ class AudioRunner(
                           AutoSheet.youtubeCredit(video.title, video.channel, video.id), Records.videoJson(video))
 
         internal fun keepAutoSheet(parts: PhoneParts, db: Db, s: SongRow, heard: Heard, stamp: String, maker: Maker,
-                                   url: String, source: String? = null,
-                                   video: JsonObject? = null): Pair<Pair<String, String>, String?> {
+                                   url: String, source: String? = null, video: JsonObject? = null,
+                                   asked: Boolean = false): Pair<Pair<String, String>, String?> {
             val lyrics = lyricsFromJson(s.lyricsJson)
             val made = SheetHalf.make(s, lyrics, heard, source = source)
-            val raw = SheetHalf.raw(s, lyrics, made, video = video, maker = maker)
+            val raw = SheetHalf.raw(s, lyrics, made, video = video, maker = maker,
+                                    asked = asked || Versions.askedFor(Versions.autoVersionOf(db, s.id)))
             db.savepoint("audio_sheet") {
                 val current = autoVersionOf(db, s.id)
                 val versionId = Versions.upsert(db, PROVIDER, current ?: s.id.toString(), s.id, "sheet", "auto", 0.0, 0,

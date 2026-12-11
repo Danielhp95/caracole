@@ -138,7 +138,7 @@ from caracole.music import read_audio
 from caracole.overrides import Overrides, load_overrides
 from caracole.songs import AUTO_SHEET, HUMAN_SHEET, Song, get_song, list_songs, refresh_status, update_song
 from caracole.stamps import parse as parse_stamp
-from caracole.versions import AUTO, auto_version_of, auto_versions_beside, get_version, upsert_version
+from caracole.versions import AUTO, asked_for, auto_version_of, auto_versions_beside, get_version, upsert_version
 from caracole.youtube import Video
 from caracole.youtube_fetch import transcribe_problem, youtube_audio
 
@@ -337,7 +337,7 @@ def autochords_pending(
         worked += 1
         due = max(due, worked)
         log.info("Working out the chords of %s%s…", song.display, f" ({worked} of {due})" if due > 1 else "")
-        _generate(conn, cfg, song, loaded, stamp, stats, told)
+        _generate(conn, cfg, song, loaded, stamp, stats, told, asked=beside)
     _record_run(conn, stats, stamp, only)
     return stats
 
@@ -634,10 +634,10 @@ class _Models:
 
 
 def _generate(conn: sqlite3.Connection, cfg: Config, song: Song, models: tuple[Recognizer, BeatsFn], stamp: str,
-              stats: AutoStats, told: Callable[[str], None]) -> None:
+              stats: AutoStats, told: Callable[[str], None], *, asked: bool = False) -> None:
     """The song's auto sheet, made from its audio and kept in the library, counted in ``stats``: generated, or
     failed, by its file (``_unreadable``: tried again once the file changes) or by caracole (``_error``: the song
-    stays due, and the run fails); ``told`` each step as it starts."""
+    stays due, and the run fails); ``told`` each step as it starts; ``asked``, the owner asked for it (``_keep``)."""
     video = youtube_audio(conn, song)  # audio youtube_fetch.py took, rather than a purchase
     try:
         heard = _hear(song, *models, told)
@@ -661,7 +661,7 @@ def _generate(conn: sqlite3.Connection, cfg: Config, song: Song, models: tuple[R
     try:
         _keep(conn, cfg, song, made.text, made.used, made.key, stamp, video=video, shift=made.shift,
               transcript=made.transcript, silent=made.silent, said=made.said, heard=made.heard, maker=maker,
-              tempo=made.tempo)
+              tempo=made.tempo, asked=asked)
     except Exception as e:  # noqa: BLE001 - the library's problem, not the purchase's
         _error(stats, song, e)
         return
@@ -1022,18 +1022,22 @@ def _keep(
     heard: Heard | None = None,
     maker: Maker | None = None,
     tempo: int | None = None,
+    asked: bool = False,
 ) -> None:
     """Keep one song's auto sheet, under a version of provider ``auto`` whose ``raw`` is sheet.py's ``raw_of`` (what
     was ``heard`` and its ``maker`` with it); the song becomes found. Audio from YouTube (``video``) gives the version
-    the video's address, so info.json names it.
+    the video's address, so info.json names it. ``asked`` (a sheet from a video or a file the owner chose,
+    ``autochords_pending``'s ``beside``), or a sheet it makes again that was (``versions.asked_for``), marks it the
+    owner's: a complete human sheet never retires it.
 
     A song keeps one auto version, whoever made it: the sheet goes into the one it has (versions.py
     ``auto_version_of``: one another caracole made keeps that caracole's tab id), else one of tab id its song id; a
     second one a song held from before (a sheet made here beside one taken at a sync) that no kept file names is let
     go of, logged, so that its unit lists the one."""
     audio = Path(song.audio_path or "")
-    raw = raw_of(song, Made(text, used, key, shift, transcript, silent, said, heard, tempo=tempo), video=video, maker=maker)
     current = auto_version_of(conn, song.id)
+    raw = raw_of(song, Made(text, used, key, shift, transcript, silent, said, heard, tempo=tempo), video=video, maker=maker,
+                 asked=asked or asked_for(current))
     version_id = upsert_version(
         conn,
         provider=PROVIDER,

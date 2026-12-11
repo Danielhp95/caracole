@@ -256,6 +256,39 @@ def test_the_peer_is_asked_once_and_what_it_answers_otherwise_is_said():
         read("http://phone:8737", httpx.MockTransport(refused))
 
 
+@pytest.mark.parametrize("typed", ["192.168.1.20\t:8737", "\U0001f4f1.local:8737", "x" * 64 + ".local:8737"])
+def test_an_address_httpx_cant_ask_is_refused_in_words_never_a_bug(typed):
+    # A tab pasted inside it, a name IDNA refuses (httpx.InvalidURL, no httpx.HTTPError), a label over 63 characters
+    # (the UnicodeError socket.getaddrinfo raises encoding it): peer_address lets each through, the request refuses.
+    def lookup(request):  # the name looked up, as httpx's real transport does through socket.getaddrinfo
+        request.url.host.encode("idna")
+        return httpx.Response(500)
+
+    address = sync.peer_address(typed)
+    with pytest.raises(sync.NotAnAddress, match="isn't an address we can ask"):
+        read(address, httpx.MockTransport(lookup))
+    with sync.Peer(address, transport=httpx.MockTransport(lookup)) as peer, \
+            pytest.raises(sync.NotAnAddress, match="isn't an address we can ask"):
+        peer.ask_to_pull("http://desk:8737", [("song/a", None, None)], "tok")
+
+
+def test_a_unit_id_httpx_cant_send_is_said_as_the_units_never_the_addresss():
+    # A unit id holding a lone surrogate (what the other side's state named) can't go into the URL: a PeerError of
+    # its own naming what couldn't be asked, never a traceback and never "isn't an address we can ask".
+    asked = []
+
+    def answer(request):
+        asked.append(request.url)
+        return httpx.Response(404)
+
+    with sync.Peer("http://phone:8737", transport=httpx.MockTransport(answer)) as peer:
+        with pytest.raises(sync.PeerError, match="Couldn't ask http://phone:8737 for /api/peer/unit") as e:
+            peer.unit("song/\ud800x")
+        assert not isinstance(e.value, sync.NotAnAddress) and "address" not in str(e.value)
+        assert peer.unit("song/a") is None  # the address itself asks well
+    assert len(asked) == 1
+
+
 def test_a_peer_whose_songs_are_keyed_by_other_rules_is_refused_as_its_state_is_read_and_one_saying_none_is_not():
     from caracole import normalize
 

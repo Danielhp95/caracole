@@ -302,17 +302,19 @@ def _unless_held(folder: Path) -> Iterator[bool]:
 
 
 @contextmanager
-def held(folder: Path, *, wait: bool = True) -> Iterator[None]:
+def held(folder: Path, *, wait: bool = True, reading: bool = False) -> Iterator[None]:
     """The import in ``folder`` held for ``caracole peer import`` (or a comparison of it), so that no ``sweep`` deletes
     it meanwhile; StagingError when it is gone (left over an hour, or let go), and, with ``wait`` False, when another
-    holds it (409) rather than waiting for it."""
+    holds it (409) rather than waiting for it. ``reading`` (caracole serve's comparisons and a unit's documents) holds
+    it shared: two reads at once never refuse each other, and an import still refuses or waits for them."""
     try:
         fd = os.open(folder / OPENED, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError:
         raise StagingError(GONE, 404) from None
     try:
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+            kind = fcntl.LOCK_SH if reading else fcntl.LOCK_EX
+            fcntl.flock(fd, kind if wait else kind | fcntl.LOCK_NB)
         except BlockingIOError:
             raise StagingError(TAKING, 409) from None
         if not (folder / OPENED).exists():  # a sweep deleted it as the import came

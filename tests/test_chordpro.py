@@ -302,6 +302,44 @@ def test_repeat_marks_kept_as_annotations():
     assert body("[ch]Bm[/ch]-[ch]G[/ch](4)") == ["[Bm] [G] [*(4)]"]
 
 
+@pytest.mark.parametrize(
+    ("line", "chords"),
+    [
+        ("| [ch]C[/ch] | % | [ch]G[/ch] | % |", "[*|] [C] [*|] [*%] [*|] [G] [*|] [*%] [*|]"),  # the bar repeated
+        ("[ch]C[/ch] [ch]G[/ch] x 2", "[C] [G] [*x 2]"),
+        ("[ch]C[/ch] [ch]G[/ch] 2 x", "[C] [G] [*2 x]"),
+        ("[ch]C[/ch] [ch]G[/ch] (2 times)", "[C] [G] [*(2 times)]"),
+        ("[ch]C[/ch] [ch]G[/ch] 3 times", "[C] [G] [*3 times]"),
+        ("[ch]C[/ch] [ch]G[/ch] (2 veces)", "[C] [G] [*(2 veces)]"),
+        ("[ch]C[/ch] [ch]G[/ch] (twice)", "[C] [G] [*(twice)]"),
+        ("[ch]C[/ch] → [ch]G[/ch]", "[C] [G]"),
+        ("[ch]C[/ch] -> [ch]G[/ch] > [ch]Am[/ch]", "[C] [G] [Am]"),
+        ("[ch]C[/ch] [ch]G[/ch] …", "[C] [G]"),
+        ("[ch]C[/ch]​[ch]G[/ch]", "[C] [G]"),  # a zero-width space
+        ("﻿[ch]C[/ch]  [ch]G[/ch]", "[C] [G]"),  # a byte-order mark
+    ],
+)
+def test_a_chord_line_with_a_repeat_sign_arrow_ellipsis_or_invisible_character_keeps_its_chords(line, chords):
+    # Marks no lyric holds beside chords alone: the repeat sign and counts are kept as marks, the arrows, the ellipsis
+    # and the invisible characters left out; the chords stay chords, which transpose with the rest.
+    assert is_chord_line(line)
+    assert body(line) == [chords]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x 2", "2 times", "% of the time", "→ there", "Am I", "A", "Go", "Bad", "Dad",
+        "[ch]G[/ch] Am I → there",  # words beside the marks: a lyric with a chord in it
+        "[ch]G[/ch] go 2 times …",
+        "[ch]C[/ch] (hold) [ch]G[/ch]",  # a word in brackets: maybe the song's
+        "[ch]C[/ch] 100% [ch]G[/ch]",
+    ],
+)
+def test_a_lyric_with_a_repeat_count_an_arrow_or_a_percent_is_no_chord_line(line):
+    assert not is_chord_line(line)
+
+
 def test_repeat_mark_merged_at_its_column():
     assert (
         merge_chord_line("[ch]G[/ch]        (x2)", "Once more again") == "[G]Once more[*(x2)] again"
@@ -421,6 +459,33 @@ def test_section_header_with_repeat_mark():
 
 def test_section_header_followed_by_chords_on_its_line():
     assert body("[Intro] [ch]G[/ch] [ch]D[/ch]\nWords") == ["{comment: Intro}", "[G] [D]", "Words"]
+
+
+@pytest.mark.parametrize(
+    "header,comment",
+    [
+        ("[Chorus] (everybody)", "Chorus (everybody)"),
+        ("[Chorus] (all together, loud)", "Chorus (all together, loud)"),
+        ("[Coro] 2 veces", "Coro 2 veces"),
+        ("[Chorus] 2 times", "Chorus 2 times"),
+        ("[Verse 2] (twice)", "Verse 2 (twice)"),
+    ],
+)
+def test_a_known_section_header_with_a_note_after_it_is_still_its_header(header, comment):
+    # A section's label a musician reads as one ("Chorus", "Coro", "Verse 2"), then a note in brackets or how many
+    # times: the section starts there, the note kept in its heading.
+    assert body(f"[ch]C[/ch]     [ch]G[/ch]\nWords here\n{header}\n[ch]F[/ch]\nMore") == [
+        "[C]Words [G]here", f"{{comment: {comment}}}", "[F]More"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["[Chorus] - loud", "[Verse] Hello darkness my old friend", "[ODYSSEUS] (to the crew)", "[x2] (again)",
+     "[Chorus] (everybody) sings along"],
+)
+def test_a_header_followed_by_words_or_an_unknown_label_with_a_note_stays_a_lyric(line):
+    # Words after a label may be the song's own, and a label of no kind may name a singer: as written, a lyric.
+    assert body(line) == [line.replace("[", "(").replace("]", ")")]
 
 
 def test_bracketed_note_before_lyrics_stays_a_lyric_line():

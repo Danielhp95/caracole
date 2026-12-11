@@ -221,14 +221,14 @@ class World:
         self.kv("phone:settings", json.dumps(settings_document(self.cfg)))
 
     def keep(self, song, *, provider: str, tab_id: str, name: str = "sheet.txt", data: bytes = b"a sheet\n",
-             kind: str = "chords") -> None:
+             kind: str = "chords", raw: dict | None = None) -> None:
         """A sheet the song keeps already."""
         from caracole.library import keep_file
         from caracole.versions import SHEET_KINDS, set_picks, upsert_version
 
         version = upsert_version(self.conn, provider=provider, tab_id=tab_id, song_id=song.id, slot="sheet",
                                  kind=kind, rating=0.0, votes=0, version=1, label=None, url=f"https://x/{tab_id}",
-                                 raw={}, now=ADDED)
+                                 raw=raw or {}, now=ADDED)
         keep_file(self.conn, self.library, song=song, version_id=version, name=name, data=data, rank=1)
         set_picks(self.conn, song.id, SHEET_KINDS, [version])
         self.conn.execute("UPDATE files SET created_at = ?", (ADDED,))
@@ -517,6 +517,15 @@ def scenarios(tmp: Path) -> list[dict[str, Any]]:  # noqa: PLR0915 (one case aft
                    (Lyrics(plain="Count Basie Medium Swing", synced=None, instrumental=False, duration=None,
                            lrclib_id=None).to_json(), song.id))
     made.append(w.run(PASS, "a chart that covers the song's lyrics (its by-line, here) retires the auto sheet", song, {
+        BASIE: ok(page(BASIE, "Groove Merchant", [(7, [chart("Groove Merchant", "Basie Count")])]))}))
+    w.close()
+    w = world(index=(BASIE,))
+    song = w.song("Count Basie", "Groove Merchant")
+    w.keep(song, provider="auto", tab_id="auto", name="sheet (auto).txt", kind="auto", raw={"asked": True})
+    w.conn.execute("UPDATE songs SET lyrics_status = 'found', lyrics_json = ? WHERE id = ?",
+                   (Lyrics(plain="Count Basie Medium Swing", synced=None, instrumental=False, duration=None,
+                           lrclib_id=None).to_json(), song.id))
+    made.append(w.run(PASS, "a chart that covers the song's lyrics leaves an auto sheet the owner asked for", song, {
         BASIE: ok(page(BASIE, "Groove Merchant", [(7, [chart("Groove Merchant", "Basie Count")])]))}))
     w.close()
 

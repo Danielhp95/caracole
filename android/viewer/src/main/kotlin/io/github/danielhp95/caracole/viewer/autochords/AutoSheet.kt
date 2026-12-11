@@ -319,7 +319,8 @@ object AutoSheet {
             for (j in 1 until marks.size) {
                 val a = marks[j - 1]
                 val b = marks[j]
-                val missing = PyFormat.roundHalfEven((b - a).toDouble() / perBar).toInt() - 1
+                // a mark exactly half a bar on is kept, and round() takes 0.5 to 0: a bar, never -1 missing
+                val missing = maxOf(0, PyFormat.roundHalfEven((b - a).toDouble() / perBar).toInt() - 1)
                 for (q in 0 until missing + 1) {
                     starts += a + PyFormat.roundHalfEven((q * (b - a)).toDouble() / (missing + 1)).toInt()
                 }

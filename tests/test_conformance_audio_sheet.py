@@ -40,7 +40,8 @@ River Road, the fake lyrics sites by address), each with:
 
 Every path under the world's state folder is written ``{state}``, which the replay reads as its own.
 
-The cases: a song new to the library, its timed lyrics found and the chords over them; one the library has, its line
+The cases: a song new to the library, its timed lyrics found and the chords over them; one new from a file not of
+whole seconds, its length as its wanted.txt line holds it (whole seconds); one the library has, its line
 of no length (LRCLIB asked with the file's), plain lyrics; no lyrics anywhere (chords only); an instrumental; an
 LRCLIB erring, the song's lyrics left pending (the words not heard here, as for none found); an ignored song and one
 with a human sheet, refused; the same job again once done (its file's audio already, the sheet
@@ -196,14 +197,14 @@ class Patched:
             p.stop()
 
 
-def staged(w: World, fmt: str = "M4A", name: str = "river road.m4a", **tags: str) -> str:
-    """An upload staged as caracole serve stages one, its file's time [MTIME]; its id."""
+def staged(w: World, fmt: str = "M4A", name: str = "river road.m4a", length: float = LENGTH, **tags: str) -> str:
+    """An upload staged as caracole serve stages one, ``length`` seconds long, its file's time [MTIME]; its id."""
     from caracole import audio_store
     from helpers.audio_files import write
 
-    data = audio(fmt, LENGTH)
+    data = audio(fmt, length)
     if tags:
-        data = write(w.dir / "tagged" / name, fmt, LENGTH, **tags).read_bytes()
+        data = write(w.dir / "tagged" / name, fmt, length, **tags).read_bytes()
     with Patched(frozen_store()):
         up = audio_store.stage(w.cfg, data, name, named=set())
     os.utime(up.path, (MTIME, MTIME))
@@ -366,6 +367,13 @@ def new_song(tmp: Path) -> dict[str, Any]:
                   "the chords over them", up, lake_sites())
 
 
+def new_song_of_a_fraction(tmp: Path) -> dict[str, Any]:
+    w = world(tmp, "fraction")
+    up = staged(w, length=LENGTH + 0.4)
+    return job(w, "a song new to the library from a file not of whole seconds: its length as its wanted.txt line "
+                  "holds it, whole seconds", up, lake_sites())
+
+
 def known_song(tmp: Path) -> dict[str, Any]:
     w = world(tmp, "known")
     w.song(duration_ms=None)
@@ -509,7 +517,7 @@ def phone_made_relaid(tmp: Path) -> dict[str, Any]:
 
 
 def records(tmp: Path) -> list[dict[str, Any]]:
-    return [new_song(tmp), known_song(tmp), no_lyrics(tmp), instrumental(tmp), lyrics_pending(tmp), ignored(tmp),
+    return [new_song(tmp), new_song_of_a_fraction(tmp), known_song(tmp), no_lyrics(tmp), instrumental(tmp), lyrics_pending(tmp), ignored(tmp),
             human_sheet(tmp),
             again_done(tmp), again_moved(tmp), models_fail(tmp, "audio"), models_fail(tmp, "setup"),
             phone_made_relaid(tmp)]

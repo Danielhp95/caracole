@@ -17,7 +17,8 @@ proper sheet later, caracole uses that one.
 
 A video you choose or a file you give makes a sheet for any song that isn't ignored, even one with a sheet from a
 site: its auto chords are then made beside it (`sheet (auto).html`, the card's **Make auto chords**, then its Auto
-chords row), and the site's sheet stays the song's sheet, in its songbooks and exports. The nightly run never does
+chords row), and the site's sheet stays the song's sheet, in its songbooks and exports. Auto chords you asked for so
+stay when a complete sheet comes later; those caracole made by itself only stand in for one, and go. The nightly run never does
 that by itself: it takes audio from YouTube and makes chords only for songs with no sheet. A video for a song with
 audio of its own (a purchase, or a file you gave) is still refused: auto-chords uses that audio.
 

@@ -165,7 +165,7 @@ its `library`, `music`, `state` and `cache` folders. One you set yourself still 
 | `state_dir` | `$STATE_DIRECTORY` when systemd sets it, else `$XDG_STATE_HOME/caracole`, else `~/.local/state/caracole` |
 | `cache_dir` | `$CACHE_DIRECTORY`, else `$XDG_CACHE_HOME/caracole`, else `~/.cache/caracole` |
 
-The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` of `caracole serve`,
+The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` and `serve.lock` of `caracole serve`,
 in `backups/` the last three copies of the database (see
 [Keeping the database](#keeping-the-database)), and in `audio/` the audio files you give caracole
 (see [caracole audio](#caracole-audio)), which can't be fetched again. Back it up, but don't sync it.
@@ -1314,11 +1314,19 @@ number, so no file is written over. The formats of one score share a number.
 
 A file the library already has is removed from the inbox. One the library had and lost is put back
 in its place. A file caracole can't place stays in the inbox, and so does one whose place in the
-song's folder now holds another file.
+song's folder now holds another file. An empty file (a download that failed, or one not finished)
+stays too, and is filed once it holds the file.
 
 A symbolic link is never read, and stays too:
 `Inbox: 0 filed, 0 duplicates, 0 left, 1 symbolic link refused`. If `_inbox` is a link itself,
 nothing in the folder it points at is read, filed or deleted.
+
+A file caracole can't read (its permissions) stays, is named with why, and the rest of the inbox is
+still filed: `Inbox: 1 filed, 0 duplicates, 0 left, 1 unreadable`, then
+`  A download.gp5: can't read it: Permission denied`. A file filed (or a duplicate) that caracole
+can't take out of the inbox, when it can't write to `_inbox`, stays too, counted apart:
+`…, 1 not taken out of _inbox`. The nightly run says either under "Music and inbox", and the to-do
+page lists each with what to do.
 
 ### caracole render
 
@@ -3524,7 +3532,9 @@ The tab keeps the last 100 requests of the last 30 days, across restarts. caraco
 them to `requests.jsonl` in the state folder, one JSON object per line, keeping each command's
 last 200 lines of output at 1,000 characters each. It rewrites the file whole when it grows past
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
-delete it to forget them all.
+delete it to forget them all. Being that file's one writer, a caracole serve holds `serve.lock` in
+the state folder while it runs: a second one on the same state folder (another port, the same
+config) refuses to start, "another caracole serve runs on this state folder", until the first stops.
 
 The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
 review"; each opens the Library with that Status. It goes when both are zero.
@@ -3723,13 +3733,16 @@ the file as a download.
 A text guitar tab caracole keeps, Ultimate Guitar's `tab.txt` or gametabs.net's `gametab-N.txt`,
 opens on the same page, named "Guitar tab" or "Game music tab N". The page reads the tab's staff
 lines into notes in the browser and alphaTab plays them on one guitar track, with the same bar at
-the foot. A tab that gives a rhythm line (the letters W H Q E S T over the staff, as gametabs.net
-writes them) plays as it says. Elsewhere the rhythm is guessed from the spacing: the gaps between
+the foot. A tab that gives a rhythm line (the letters W H Q E S T over the staff, about one a note, as
+gametabs.net writes them) plays as it says; a chord's name or a mark or two over a riff (an "E",
+a "T" over tapped notes) is no rhythm line. Elsewhere the rhythm is guessed from the spacing: the gaps between
 notes, scaled to fill a bar of the tab's time signature (the one its header states, "Time
-signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths. An ⓘ after
+signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths, and an empty bar between two bars of
+notes is a bar's rest. An ⓘ after
 the file's name says which ("Rhythm guessed from the spacing: this tab gives no rhythm.", or
 "… where this tab gives no rhythm." when some parts give one; hover or tap it). Under the score,
-**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
+**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes); a note held
+from further back than the player looks (three bars before its own) plays as a rest, shorter than written. A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
 are counted under the header ("2 parts of the tab are left out: they are below, as written."), the text
 open. **Text**, in the bar's More, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
@@ -4258,7 +4271,7 @@ Library/                    library_dir: ~/Tabs by default, /var/lib/caracole/li
       sheet (auto).txt      made from audio you bought, or caracole took from YouTube, when
       sheet (auto).cho      no human sheet exists; it stays, with its ChordPro, PDF and
       sheet (auto).pdf      viewer, beside a partial human sheet, until a complete one
-      sheet (auto).html     replaces it
+      sheet (auto).html     replaces it; one you asked for from a video or a file stays
       info.json             where everything came from, and the song's key
 Music/                      music_dir: the tracks you bought (caracole only reads it)
 ```

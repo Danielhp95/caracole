@@ -8,13 +8,16 @@ pieces: a long score costs no more than its header, and what follows is never pa
 
 A file in the inbox is anyone's. expat never fetches an external entity, and stops an
 entity that expands without bound (its amplification limit); a header that doesn't come
-within ``MAX_HEADER`` bytes, a zip that isn't one, or XML that won't parse is no header.
+within ``MAX_HEADER`` bytes, a zip that isn't one (or whose compressed bytes are damaged), or
+XML that won't parse is no header.
 """
 
 from __future__ import annotations
 
 import io
+import lzma
 import zipfile
+import zlib
 from typing import IO, NamedTuple
 from xml.etree import ElementTree as ET
 
@@ -22,8 +25,9 @@ MAX_HEADER = 1 << 20  # bytes read, at most, before the part list
 _CHUNK = 4096
 _MAX_CONTAINER = 1 << 16
 _STOP = frozenset({"part-list", "part"})  # where the header ends
+# zlib.error and lzma.LZMAError: a zip's compressed bytes damaged (bzip2's is an OSError).
 _ERRORS = (ET.ParseError, zipfile.BadZipFile, zipfile.LargeZipFile, KeyError, OSError, EOFError, ValueError,
-           NotImplementedError, RuntimeError, UnicodeError)
+           NotImplementedError, RuntimeError, UnicodeError, zlib.error, lzma.LZMAError)
 
 
 class Header(NamedTuple):

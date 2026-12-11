@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS, file_inbox, parse_download_name
@@ -5,6 +7,8 @@ from caracole.library import keep_file, kept_files, song_dir
 from caracole.versions import upsert_version
 
 from conftest import add_song
+
+needs_permissions = pytest.mark.skipif(os.geteuid() == 0, reason="root reads files it has no permission for")
 
 
 @pytest.mark.parametrize("name,parsed", [
@@ -239,6 +243,77 @@ def test_unmatched_stays(conn, cfg):
     assert sorted(stats.unmatched) == sorted([a, b]) and a.exists() and b.exists()
 
 
+def test_an_empty_file_is_no_download_and_waits(conn, cfg):
+    # A download that failed, or the empty file a browser leaves under the name while it downloads: filed, it would be
+    # the song's Guitar Pro file (and gtptabs.com never asked for one), and the real one guitar-2.
+    s = add_song(conn)
+    empty = drop(cfg, "Soda Stereo - De Musica Ligera.gpx", b"")
+    score = drop(cfg, "Soda Stereo - De Musica Ligera.pdf", b"")
+    stats = file_inbox(conn, cfg.library_dir)
+    assert stats.unmatched == [empty, score] and stats.filed == [] and empty.exists() and score.exists()
+    assert kept_files(conn, s.id) == []
+    empty.write_bytes(b"GP-DATA")  # the download done
+    assert file_inbox(conn, cfg.library_dir).filed == [song_dir(cfg.library_dir, s) / "guitar-1.gpx"]
+
+
+def test_the_todo_page_says_an_empty_file_in_the_inbox_waits_for_its_bytes(conn, cfg):
+    from datetime import UTC, datetime
+
+    from caracole.overrides import Overrides
+    from caracole.todo import build_todo
+
+    add_song(conn)
+    drop(cfg, "Soda Stereo - De Musica Ligera.gp5", b"")
+    todo = build_todo(conn, cfg, Overrides(), datetime(2026, 12, 11, tzinfo=UTC))
+    assert "`Soda Stereo - De Musica Ligera.gp5`: empty" in todo
+
+
+@needs_permissions
+def test_the_todo_page_says_only_what_caracole_files_waits_for_its_bytes_or_its_permissions(conn, cfg):
+    # An empty notes.txt or a browser's empty placeholder of a .zip is never filed, whatever it holds later: the page
+    # says so of it, as of any file of an extension caracole files nothing of.
+    from datetime import UTC, datetime
+
+    from caracole.overrides import Overrides
+    from caracole.todo import build_todo
+
+    add_song(conn)
+    drop(cfg, "notes.txt", b"")
+    locked = drop(cfg, "archive.zip", b"PK")
+    locked.chmod(0)
+    try:
+        todo = build_todo(conn, cfg, Overrides(), datetime(2026, 12, 11, tzinfo=UTC))
+    finally:
+        locked.chmod(0o644)
+    assert "`notes.txt`: not a Guitar Pro, Power Tab or score file" in todo and "`notes.txt`: empty" not in todo
+    assert "`archive.zip`: not a Guitar Pro, Power Tab or score file" in todo
+
+
+@needs_permissions
+def test_scan_counts_a_file_it_filed_but_cant_take_out_of_the_inbox_apart_and_the_todo_page_says_so(conn, cfg,
+                                                                                                    tmp_path):
+    from typer.testing import CliRunner
+
+    from caracole.cli import build_app
+
+    add_song(conn)
+    gp = drop(cfg, "Soda Stereo - De Musica Ligera.gp5")
+    other = drop(cfg, "Somebody Else - Unknown Song.gp5", b"GP-OTHER")  # not filed: renaming it is the advice
+    config = tmp_path / "caracole.toml"
+    dirs = ("library_dir", "music_dir", "state_dir", "cache_dir")
+    config.write_text("".join(f'{d} = "{getattr(cfg, d)}"\n' for d in dirs), encoding="utf-8")
+    gp.parent.chmod(0o555)
+    try:
+        result = CliRunner().invoke(build_app(), ["--config", str(config), "scan"])
+    finally:
+        gp.parent.chmod(0o755)
+    assert result.exit_code == 0, result.output
+    assert "Inbox: 1 filed, 0 duplicates, 1 left, 1 not taken out of _inbox\n" in result.output
+    todo = (cfg.library_dir / "_todo.md").read_text(encoding="utf-8")
+    assert "`Soda Stereo - De Musica Ligera.gp5`: filed; caracole can't take it out of _inbox" in todo
+    assert f"`{other.name}`: a Guitar Pro file? Rename it" in todo
+
+
 def test_a_symlink_in_the_inbox_is_refused_and_left_alone(conn, cfg, tmp_path):
     # Anyone who can write to the library could point a link at a private file of caracole's (an HTTP cache
     # entry, say), under a name the to-do page would list (its inbox section).
@@ -337,6 +412,77 @@ def test_scan_says_it_refused_a_linked_inbox(conn, cfg, tmp_path):
     assert new.exists() and kept.exists()
     todo = (cfg.library_dir / "_todo.md").read_text(encoding="utf-8")
     assert "`_inbox` is a symbolic link" in todo and "Soda Stereo - De Musica Ligera (ver 2)" not in todo
+
+
+@needs_permissions
+def test_a_file_caracole_cant_read_is_said_and_left_and_the_rest_is_filed(conn, cfg):
+    # A synced device, or another user, can leave a download caracole's user can't read: it is said (with why) and
+    # passed over, and every file after it is still filed, never the whole scan stopped for it.
+    s = add_song(conn)
+    locked = drop(cfg, "A download.gp5")
+    locked.chmod(0)
+    drop(cfg, "Soda Stereo - De Musica Ligera.gp5")
+    try:
+        stats = file_inbox(conn, cfg.library_dir)
+    finally:
+        locked.chmod(0o644)
+    assert stats.filed == [song_dir(cfg.library_dir, s) / "guitar-1.gp5"]
+    assert stats.unreadable == [(locked, "can't read it: Permission denied")] and stats.stuck == []
+    assert locked.exists() and stats.unmatched == []
+
+
+@needs_permissions
+def test_a_file_filed_that_cant_be_taken_out_of_the_inbox_is_said_and_the_rest_is_filed(conn, cfg):
+    s = add_song(conn)
+    gp = drop(cfg, "Soda Stereo - De Musica Ligera.gp5")
+    pdf = drop(cfg, "Soda Stereo - De Musica Ligera.pdf", b"%PDF")
+    gp.parent.chmod(0o555)
+    try:
+        stats = file_inbox(conn, cfg.library_dir)
+    finally:
+        gp.parent.chmod(0o755)
+    folder = song_dir(cfg.library_dir, s)
+    assert stats.filed == [folder / "guitar-1.gp5", folder / "score-1.pdf"]
+    why = "filed, but caracole can't take it out of _inbox: Permission denied"
+    assert stats.stuck == [(gp, why), (pdf, why)] and stats.unreadable == []
+    assert gp.exists() and pdf.exists()
+    assert sorted(file_inbox(conn, cfg.library_dir).duplicates) == sorted([gp, pdf])  # the next night's
+
+
+def test_a_compressed_score_whose_data_is_damaged_is_filed_by_its_name(conn, cfg):
+    from helpers.scores import musicxml, mxl
+
+    s = add_song(conn, "Oasis", "Wonderwall")
+    data = bytearray(mxl(musicxml("Wonderwall", "Oasis"), container=False))
+    data[44] ^= 0xFF  # inside the deflate stream: zlib's error, not the zip's
+    drop(cfg, "Oasis - Wonderwall.mxl", bytes(data))
+    drop(cfg, "Oasis - Wonderwall.gp5")
+    stats = file_inbox(conn, cfg.library_dir)
+    assert [p.name for p in stats.filed] == ["guitar-1.gp5", "score-1.mxl"] and stats.unreadable == []
+    assert [f.name for f in kept_files(conn, s.id)] == ["guitar-1.gp5", "score-1.mxl"]
+
+
+@needs_permissions
+def test_scan_says_which_inbox_file_it_couldnt_read_and_files_the_rest(conn, cfg, tmp_path):
+    from typer.testing import CliRunner
+
+    from caracole.cli import build_app
+
+    add_song(conn)
+    locked = drop(cfg, "A download.gp5")
+    locked.chmod(0)
+    drop(cfg, "Soda Stereo - De Musica Ligera.gp5")
+    config = tmp_path / "caracole.toml"
+    dirs = ("library_dir", "music_dir", "state_dir", "cache_dir")
+    config.write_text("".join(f'{d} = "{getattr(cfg, d)}"\n' for d in dirs), encoding="utf-8")
+    try:
+        result = CliRunner().invoke(build_app(), ["--config", str(config), "scan"])
+    finally:
+        locked.chmod(0o644)
+    assert result.exit_code == 0, result.output
+    assert "Inbox: 1 filed, 0 duplicates, 0 left, 1 unreadable" in result.output
+    todo = (cfg.library_dir / "_todo.md").read_text(encoding="utf-8")
+    assert "`A download.gp5`: caracole can't read it" in todo
 
 
 def test_no_inbox_is_fine(conn, cfg):

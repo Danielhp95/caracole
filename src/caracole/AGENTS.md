@@ -41,6 +41,10 @@ sitemaps list by bare ids alone, and the fetch their page.
 - lyrics.py: LRCLIB.
   - `Lyrics.provider` and `.url`: who answered and the page to link back to.
   - `fits` and `another_version`: the matching rules another site's picker keeps.
+    An artist fits by its key's ratio (85), by a whole name (`_artist_names`: the keys and `name_forms` of the
+    name and of each artist it lists, features or names before its band, "Prince and the Revolution", a leading
+    Spanish article dropped), or by a key of two words or more running inside the other's (`_words_inside`), never by
+    one name inside another letter by letter, nor a one-word name inside a longer one ("Heart and Soul Orchestra").
   - kv `lyrics:failed:`: the songs LRCLIB failed on.
   - `[lyrics]` (`Overrides.lyrics`, each pass's `picks=`, AZLyrics' `lyrics=`), the three sites alike: `asked_as`, the
     name asked under (its `as`, cleaned: NFC, control characters out, `ASKED_MOST` characters, with no album; one that
@@ -128,7 +132,8 @@ sitemaps list by bare ids alone, and the fetch their page.
 - megalobiz.py: Megalobiz's public API: its search and a record read, `pick_result`; `MegalobizParseError`.
 - megalobiz_fetch.py: the step.
   - The songs LRCLIB left, missing, failed on or plain only: `songs_to_ask`.
-  - A miss: kv `megalobiz:checked:`, asked again after 30 days.
+  - A miss: kv `megalobiz:checked:`, asked again after 30 days; a record of stamps with no words is one (`fetch_record`):
+    it never replaces the song's lyrics.
   - An error puts a song LRCLIB missed back to pending, and so does a lookup that skips it for its cooldown, unless
     AZLyrics then finds the lyrics (get.py `lyrics`, LookupRun.kt `lyrics`).
   - The link back its fair use asks: info.json's `lyrics_from` and the card's Lyrics tile, `library.lyrics_from`.
@@ -357,7 +362,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   m4a by its format alone, QuickJS, the gate as `--proxy`; no run of a target but a video's plain address, a value
   holding a NUL, an empty search or download folder) and `classify` (`CLASSIFY_STEPS`: `_OUTDATED`,
   `PHONE_PASS_OVER` on the ERROR line, out of date after a broken solver's warning, `_DEGRADED`), the corpus's
-  youtube/youtube.json (tests/test_conformance_youtube.py). `choose` reads a song's artist forms in `name_forms`'
+  youtube/youtube.json. Both sides read the block, unavailable and status patterns with yt-dlp's echoes of the
+  query (the target less `SEARCH_TARGET`) taken out of stderr (`unechoed`): where it is quoted (`ECHO_QUOTE`, its
+  ERROR lines' `query "<query>"`) or makes a whole line with a prefix of yt-dlp's (`ECHO_LINES`, -v's), never
+  elsewhere, so a "Captcha" in a song's name is no block and a query "bot" never hides a bot check; a bare echo
+  elsewhere would be a false block, never a block hidden (tests/test_conformance_youtube.py). `choose` reads a song's artist forms in `name_forms`'
   order, the whole name first (`_Names.artist_slugs`, a tuple, never a set), so `choose` is the same under any hash
   seed (a featuring artist's video was accepted or dropped by a set's order); a duration no float holds (an int
   past one, in a search's, a video's or a download's answer) is an answer error in the words of an answer that isn't
@@ -496,8 +505,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     no page takes this design, one with pages design 1); while it is older than `PAGES_VERSION` (`pending`), a page
     still as written whose inputs are unchanged (`_held`, kv `render:<id>:pages`: the SHA-256 of what each viewer and
     harmonica page was built from; a page with none noted is kept and noted) is kept as it is; `caracole render
-    --redraw` takes this design (`accept`), `--not-now` notes it declined (test_render_design.py). Songbooks follow
-    their build as before.
+    --redraw` takes this design (`accept`), `--not-now` notes it declined (test_render_design.py). A songbook's
+    songbook.html is held so too (songbook.py `_make_files`' `hold`, its record's `held`: its inputs but the assets;
+    the phone's SongbookPagesImpl alike); its PDF and .cho, chordpro's, follow their inputs as before.
   - **First steps**: `render_all` puts lyrics on a chart made before `heard` was kept (sheet_lyrics.py
     `lyrics_onto_sheets`), then lays a sheet that keeps it out again over other words (`relay_onto_sheets`, its
     `between`), both counted in `RenderStats.given`, then renders as ever, those songs' PDFs and pages with the rest.

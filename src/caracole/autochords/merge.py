@@ -436,7 +436,8 @@ def _bar_starts(
                 marks.append(m)
         starts = list(range(marks[0] - per_bar, -1, -per_bar))[::-1]
         for a, b in itertools.pairwise(marks):
-            missing = round((b - a) / per_bar) - 1
+            # A mark exactly half a bar on is kept above, and round() takes 0.5 to 0: a bar, never -1 missing.
+            missing = max(0, round((b - a) / per_bar) - 1)
             starts += [a + round(k * (b - a) / (missing + 1)) for k in range(missing + 1)]
         starts += list(range(marks[-1], len(grid), per_bar))
     else:

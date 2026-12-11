@@ -41,7 +41,10 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   asks for the auto sheet beside it: a sheet from a YouTube video or an audio file the owner chose (staged.py
   `BESIDE`, youtube_sheet.py's `_Sheet`; the owner's choice of 2026-12-04), never a pass over the library, a
   transcription's or a pick's chords; such an auto sheet is never re-laid by `relay_onto_sheets` (no human sheet),
-  as a purchase's beside one never was.
+  as a purchase's beside one never was. Its raw says the owner asked for it (`"asked": true`, versions.py `ASKED`,
+  `raw_of`'s `asked`, kept by a re-lay, `RELAY_KEEPS`, and by `_keep` making it again): a complete human sheet,
+  which retires an auto sheet that only stood in for one (ug/fetch.py, lacuerda_fetch.py and ireal_fetch.py), leaves
+  it (`versions.asked_for`). One made before 2026-12-11 has no such word, and goes as a stand-in does.
 - btc.py (with the vendored btc_model.py and LICENSE-BTC) and beats.py need torch, librosa and beat_this; run.py runs
   them over the library (`autochords_pending`), logging each song it works on and its place among those due
   ("Working out the chords of A - T (3 of 12)…", `_count_due`), and telling `on_step` each step (`STEPS`: the models

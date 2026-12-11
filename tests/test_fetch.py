@@ -2534,12 +2534,12 @@ def test_an_error_on_the_chords_list_is_no_miss(conn, tmp_path):
 # --- sheets from elsewhere: auto-chords, LaCuerda, and blocks ----------------------------------------
 
 
-def keep_other_sheet(conn, tmp_path, song, *, provider, kind, name, coverage=None, tab_id=None):
+def keep_other_sheet(conn, tmp_path, song, *, provider, kind, name, coverage=None, tab_id=None, raw=None):
     """A sheet another step kept: auto-chords' 'sheet (auto).txt', or LaCuerda's sheet.txt."""
     vid = upsert_version(conn, provider=provider, tab_id=tab_id or f"{provider}-1", song_id=song.id, slot="sheet",
                          kind=kind,
                          rating=0, votes=0, version=1, label=None, url=f"https://example.invalid/{provider}",
-                         raw={}, now="2026-10-01T00:00:00Z")
+                         raw=raw or {}, now="2026-10-01T00:00:00Z")
     set_coverage(conn, vid, coverage)
     keep_file(conn, tmp_path / "lib", song=song, version_id=vid, name=name, data=f"{provider} sheet".encode(), rank=1)
     set_picks(conn, song.id, (kind,), [vid])
@@ -2567,6 +2567,38 @@ def test_auto_sheet_dropped_when_a_complete_human_sheet_arrives(conn, tmp_path, 
     assert pick_ids(conn, song, "chords", "acordes", "auto") == [101]
     info = json.loads(read(tmp_path, song, "info.json"))
     assert ("sheet (auto).txt" in {f["name"] for f in info["files"]}) is not dropped
+
+
+def test_an_auto_sheet_the_owner_asked_for_stays_when_a_complete_human_sheet_arrives(conn, tmp_path):
+    # A sheet from a video or a file the owner chose (raw "asked"): never retired by a human sheet (2026-12-04).
+    song = accepted(conn)
+    keep_other_sheet(conn, tmp_path, song, provider="auto", kind="auto", name="sheet (auto).txt", raw={"asked": True})
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"))
+    ug = FakeUG()
+    ug.tab(v(101), content=sheet("sheet 101", LINES))
+
+    process_song(context(conn, ug.client(tmp_path / "cache"), tmp_path), song)
+
+    assert names(conn, song) == {"sheet.txt", "sheet.json", "sheet (auto).txt"}
+    assert (song_dir(tmp_path / "lib", song) / "sheet (auto).txt").exists()
+    assert pick_ids(conn, song, "chords", "acordes", "auto") == [101]  # the human sheet stays the song's sheet
+
+
+def test_an_auto_sheet_made_beside_a_complete_human_sheet_survives_the_songs_next_fetch(conn, tmp_path):
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"))
+    ug = FakeUG()
+    ug.tab(v(101), content=sheet("sheet 101", LINES))
+    process_song(context(conn, ug.client(tmp_path / "cache"), tmp_path), song)
+    assert "sheet.txt" in names(conn, song)  # a complete human sheet
+    # The owner's Make auto chords beside it, as youtube_sheet.py and audio_sheet.py keep one.
+    keep_other_sheet(conn, tmp_path, song, provider="auto", kind="auto", name="sheet (auto).txt", raw={"asked": True})
+
+    update_song(conn, song.id, ug_dirty=True)  # the index listed a new version, its lyrics changed, a lookup
+    process_song(context(conn, ug.client(tmp_path / "cache"), tmp_path), get_song(conn, song.id))
+
+    assert "sheet (auto).txt" in names(conn, song)
+    assert (song_dir(tmp_path / "lib", song) / "sheet (auto).txt").exists()
 
 
 def test_a_kept_sheet_found_complete_later_retires_the_auto_sheet(conn, tmp_path):
@@ -3115,10 +3147,12 @@ def test_rescore_never_scores_one_versions_text_for_another(conn, tmp_path):
     assert get_version(conn, vid).coverage is None
 
 
-@pytest.mark.parametrize("lines,retired", [(LINES, True), (LINES[:3], False)])
-def test_a_sheet_rescored_complete_retires_the_auto_sheet(conn, tmp_path, lines, retired):
+@pytest.mark.parametrize("lines,raw,retired", [(LINES, {}, True), (LINES[:3], {}, False),
+                                              (LINES, {"asked": True}, False)])
+def test_a_sheet_rescored_complete_retires_the_auto_sheet_but_one_the_owner_asked_for(conn, tmp_path, lines, raw,
+                                                                                      retired):
     song = accepted(conn)
-    keep_other_sheet(conn, tmp_path, song, provider="auto", kind="auto", name="sheet (auto).txt")
+    keep_other_sheet(conn, tmp_path, song, provider="auto", kind="auto", name="sheet (auto).txt", raw=raw)
     keep_sheet(conn, tmp_path, song, sheet("lacuerda sheet", lines))
 
     assert rescore(conn, tmp_path) == 1

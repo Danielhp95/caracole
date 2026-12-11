@@ -292,8 +292,9 @@ class YtDlp(
         }
         val stderr = ran.stderr
         val reason = redacted(reason(stderr), opened)
-        val status = PyRe.search(DATA.pattern("status"), stderr)?.groupValues?.get(1)?.toInt()
-        when (Classify.of(stderr)) {
+        // yt-dlp's own words: the query it writes back is the song's, never a block (Classify.unechoed)
+        val status = PyRe.search(DATA.pattern("status"), Classify.unechoed(stderr, target))?.groupValues?.get(1)?.toInt()
+        when (Classify.of(stderr, target)) {
             BLOCKED -> {
                 val e = ProviderBlocked(PROVIDER, target, status?.takeIf { it in blockStatuses }, reason)
                 blocked = e
