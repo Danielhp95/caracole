@@ -2388,7 +2388,7 @@ in view as the settings scroll.
 | Section | Setting | What it does |
 |---|---|---|
 | Text | **Size** and **theme** | A− and A+ step the text size from 13 to 30 px; the theme is Auto (your system's), Light or Dark, for every page. |
-| Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
+| Key | **Capo** | From none to the 11th fret, or to the sheet's own (a capo a sheet names past the 24th fret is read as none). The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
 | Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
 | Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
 | Show | **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off; its tooltip names them (home, away, pull). |

@@ -143,7 +143,7 @@ COLUMNS = 40
 EDGE_TEXTS = (
     "", " ", "\t", " ", "　", "a b", "a\x0bb\x0cc", "a\x1cb\x1dc\x1ed\x85e", "line\r\nnext\rlast",
     "{ Title :  Spaced Out  }", "{TITLE: Upper}", "{c:}", "{comment:auto-generated, unverified}", "{key}",
-    "{ capo : 03 }", "{capo: -1}", "{capo: 99}", "{define: Am base-fret 1 frets x 0 2 2 1 0}", "{chord:}",
+    "{ capo : 03 }", "{capo: -1}", "{capo: 99}", "{capo: 24}", "{capo: 25}", "{capo: 3000000000}", "{define: Am base-fret 1 frets x 0 2 2 1 0}", "{chord:}",
     "{start_of_tab: Riff}", "{sot}", "{eot}", "{eoc}", "{soc: Coro final}", "{x_custom: value}", "{bad directive}",
     "# comment", " # not a comment", "[Am]", "[*x2]", "[*]", "[]", "[ ]", "[Am] [*x02210]", "[Am]  x02210",
     "Am  x02210", "Dsus4   (xx0233)", "Em7 022033  G 320033", "Cadd9 (x32033) in the chorus", "[C]a [*N.C.]b",
@@ -184,7 +184,8 @@ KEY_SHEETS = (
 METAS = ({"capo": 2}, {"capo": "2"}, {"capo": "2.0"}, {"capo": 2.0}, {"capo": 2.5}, {"capo": True}, {"capo": 0},
          {"capo": -1}, {"capo": "x"}, {"capo": None}, {"capo": " 3 "}, {"capo": "1e1"}, {"capo": "inf"},
          {"capo": "nan"}, {"capo": [2]}, {"capo": "３"}, {"capo": "٣"}, {"capo": "1_0"}, {}, None, [1],
-         "capo", {"capo": "+4"}, {"capo": 12})
+         "capo", {"capo": "+4"}, {"capo": 12}, {"capo": 24}, {"capo": 25},
+         {"capo": "40"}, {"capo": 3000000000})
 
 
 # --- the data ------------------------------------------------------------------------------------------------------
@@ -233,6 +234,7 @@ def constants() -> dict:
             "AUTO_MARKER": AUTO_MARKER,
             "TEMPO_MIN": TEMPO_MIN,
             "TEMPO_MAX": TEMPO_MAX,
+            "CAPO_FRETS": sheet.CAPO_FRETS,
         },
         "page": {"_SOURCES": dict(page._SOURCES), "_OF_THE_SHAPES": sorted(page._OF_THE_SHAPES)},
         "chordpro": {

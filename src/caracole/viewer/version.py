@@ -160,6 +160,9 @@ _INDEX = re.compile(r"0|[1-9][0-9]*")
 # A number as JavaScript's Number() reads one written in decimals; anything else is NaN.
 _NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
+# The highest chord index, shape number, swap's root or bass an address holds: an Int's, as the phone's (Versions.kt)
+# and viewer.js keep it; a part past it is dropped.
+_INDEX_MAX = 2**31 - 1
 # What application/x-www-form-urlencoded (URLSearchParams) writes as it is.
 _FORM_SAFE = frozenset(b"*-._0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
@@ -210,6 +213,8 @@ def _swaps(text: str) -> dict[str, dict[int, Swap]]:
         if mode not in MODES or not _INDEX.fullmatch(i) or not root or not _DIGITS.fullmatch(root) \
                 or not _DIGITS.fullmatch(bass):
             continue
+        if int(i) > _INDEX_MAX or int(root) > _INDEX_MAX or (bass and int(bass) > _INDEX_MAX):
+            continue
         if _BAD_ESCAPE.search(suffix):
             continue  # decodeURIComponent throws
         try:
@@ -224,7 +229,7 @@ def _positions(text: str) -> dict[int, int]:
     out: dict[int, int] = {}
     for part in text.split(","):
         i, n = (part.split(".") + ["", ""])[:2]
-        if _INDEX.fullmatch(i) and n and _DIGITS.fullmatch(n) and int(n) > 0:
+        if _INDEX.fullmatch(i) and n and _DIGITS.fullmatch(n) and 0 < int(n) <= _INDEX_MAX and int(i) <= _INDEX_MAX:
             out[int(i)] = int(n)
     return out
 
