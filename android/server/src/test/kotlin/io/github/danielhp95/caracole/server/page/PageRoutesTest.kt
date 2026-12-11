@@ -30,11 +30,18 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import io.github.danielhp95.caracole.server.testing.header
 
 /** GET /, /index.html and /favicon.ico through the phone's App (TestApp), as caracole serve answers them: their
- * status and every header (vectors/web/library_page.json's `routes`), a HEAD as its GET, and nothing without the
+ * status and every header (vectors/web/library_page.json's `routes`: the library page's ETag, `ETAG` there, the
+ * SHA-256 of the body answered), a 304 for the page asked again unchanged, a HEAD as its GET, and nothing without the
  * launch's cookie. */
 class PageRoutesTest {
+    private companion object {
+        /** The library page's ETag as the vector writes it (test_conformance_library_page.py's ETAG). */
+        const val ETAG = "<the body's SHA-256, its first 32 hex digits, quoted>"
+    }
+
     @get:Rule val tmp = TemporaryFolder()
 
     private val vector = Corpus.json("web/library_page.json")
@@ -56,6 +63,15 @@ class PageRoutesTest {
 
     private fun headers(response: Response) = response.headers.map { listOf(it.first, it.second) }
 
+    /** The vector's headers of [response]: its ETag written as the vector writes it (`ETAG`), once it is the SHA-256
+     * of the very body answered. */
+    private fun written(response: Response, tag: String = etag(response.bytes)) = response.headers.map { (name, value) ->
+        if (name == "ETag") listOf(name, ETAG.also { assertEquals(tag, value) }) else listOf(name, value)
+    }
+
+    private fun etag(bytes: ByteArray) = "\"" + java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it) }.substring(0, 32) + "\""
+
     private fun pythons(path: String): List<List<String>> =
         served.getValue(path).jsonObject.getValue("headers").jsonArray.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
 
@@ -73,7 +89,7 @@ class PageRoutesTest {
         for (path in listOf("/", "/index.html")) {
             val response = test.get(path)
             assertEquals(served.getValue(path).jsonObject.getValue("status").jsonPrimitive.int, response.status)
-            assertEquals(pythons(path), headers(response), path)
+            assertEquals(pythons(path), written(response), path)
             val html = response.text
             val data = MirrorPageData.dataBlock(html.toByteArray())!!
             assertEquals(listOf(calorro, -1L), data.getValue("songs").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.long })
@@ -83,6 +99,97 @@ class PageRoutesTest {
             // The page is the page of the data it carries, for these controls: nothing of the route's own in it.
             assertEquals(page.served(data, ServerControls(TestApp.CSRF, sync = true), ""), html)
         }
+    }
+
+    @Test
+    fun theLibraryPageAloneMayBeKept() {
+        val test = app()
+        for (path in listOf("/", "/index.html")) {
+            val response = test.get(path)
+            assertEquals(200, response.status, path)
+            assertEquals(listOf("private, no-cache"), response.headers.filter { it.first == "Cache-Control" }.map { it.second })
+            assertEquals(etag(response.bytes), response.header("ETag"), path)
+            assertTrue(Regex("\"[0-9a-f]{32}\"").matches(response.header("ETag")!!))
+        }
+        // Every other answer keeps no-store, with no ETag, and a validator makes none of them a 304.
+        for (path in listOf("/favicon.ico", "/nowhere", "/Estopa/Tu Calorro/sheet.html")) {
+            val response = test.get(path)
+            assertEquals("no-store", response.header("Cache-Control"), path)
+            assertEquals(null, response.header("ETag"), path)
+            assertTrue(test.get(path, "if-none-match" to "*").status != 304, path)
+        }
+    }
+
+    @Test
+    fun aMatchingIfNoneMatchIs304() {
+        val test = app()
+        val page = test.get("/")
+        val tag = page.header("ETag")!!
+        for (asked in listOf(tag, "W/$tag", "\"0\", $tag", "*")) {
+            for (method in listOf("GET", "HEAD")) {
+                val again = test.handle(test.request(method, "/", mapOf("sec-fetch-site" to "same-origin", "if-none-match" to asked)))
+                assertEquals(304, again.status, "$asked $method")
+                assertEquals(0, again.bytes.size)
+                assertEquals(pythons("/ 304"), written(again, tag), "$asked $method: caracole serve's 304")
+            }
+        }
+        assertEquals(304, served.getValue("/ 304").jsonObject.getValue("status").jsonPrimitive.int)
+        for (asked in listOf("\"0\"", tag.removeSurrounding("\""), "\"$tag\"", "")) {
+            assertContentEquals(page.bytes, test.get("/", "if-none-match" to asked).bytes, asked)
+        }
+    }
+
+    @Test
+    fun `the ETag is of the bytes sent, the phone's words in them`() {
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) }))
+        }, words = { _ -> io.github.danielhp95.caracole.server.http.Words { body, _ -> body.replace("caracole", "CARACOLE") } })
+            .also { opened.add(it) }
+        val response = test.get("/")
+        assertTrue("CARACOLE" in response.text)
+        assertEquals(etag(response.bytes), response.header("ETag"))
+        assertEquals(304, test.get("/", "if-none-match" to response.header("ETag")).status)
+    }
+
+    @Test
+    fun `the page and jobs json say one token until something changes`() {
+        KeyMemo.clear()
+        Started().use { phone ->
+            fun token(page: kotlinx.serialization.json.JsonObject) = page.getValue("server").jsonObject.getValue("page").jsonPrimitive.content
+            fun now(): String {
+                val answer = phone.phone.app.handle(TestApp.request("GET", "/jobs.json?page=1", mapOf(
+                    "sec-fetch-site" to "same-origin", "accept" to "application/json", TestApp.TOKEN_HEADER to "tok"),
+                    ByteArray(0), "s".repeat(64)))
+                assertEquals(200, answer.status, answer.text)
+                val json = kotlinx.serialization.json.Json.parseToJsonElement(answer.text).jsonObject
+                assertEquals(listOf("active", "jobs", "page"), json.keys.toList())
+                return json.getValue("page").jsonPrimitive.content
+            }
+            val first = token(phone.get())
+            assertTrue(Regex("[0-9a-f]{16}").matches(first))
+            assertEquals(first, now())
+            assertEquals(first, token(phone.get()))
+            // A request queued: both move, and agree again.
+            val release = java.util.concurrent.CountDownLatch(1)
+            val job = phone.phone.queue.submit(io.github.danielhp95.caracole.server.jobs.JobSpec(
+                title = "Hold", key = "hold", kind = "hold", stages = emptyList(), songId = phone.song,
+                run = { release.await() })).first
+            val queued = now()
+            assertTrue(queued != first)
+            assertEquals(queued, token(phone.get()))
+            release.countDown()
+            kotlinx.coroutines.runBlocking { phone.phone.queue.await(job.id) }
+            val ended = now()
+            assertTrue(ended != queued)
+            assertEquals(ended, token(phone.get()))
+            // A database write: both move.
+            phone.database.writeBlocking { db -> LibraryStore(phone.library).add(db, "Muse", "Hysteria", now = "2026-11-04T00:00:00Z") }
+            val written = now()
+            assertTrue(written !in listOf(first, queued, ended))
+            assertEquals(written, token(phone.get()))
+        }
+        KeyMemo.clear()
     }
 
     @Test

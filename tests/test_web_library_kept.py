@@ -110,7 +110,7 @@ def test_a_kept_page_is_byte_for_byte_the_page_built_afresh(app, conn, cfg, libr
     assert second.body == first.body
     generated = datetime.fromisoformat(data_of(first)["generated"].replace("Z", "+00:00"))
     controls = WebControls("tok", guitar=available(cfg.alphatab_dir), badge=app.library_name.badge, sync="tab",
-                           lyrics_search=True)
+                           lyrics_search=True, page=data_of(first)["server"]["page"])
     afresh = build_library_page(conn, cfg, load_overrides(cfg.overrides_file), generated, controls=controls)
     assert second.body.decode("utf-8") == afresh
 

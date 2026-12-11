@@ -455,6 +455,9 @@ class WebControls:
     ``behind``: the phone's alone, while its version and the computer's differ (core.sync.Behind): ``said``, the
     sentence the Sync sheet says at its top, and ``named``, the Sync button's dot for a screen reader; caracole
     serve's page says nothing of the phone.
+    ``page``: the served page's token (web/library_kept.py ``page_token``: its data's fingerprint and the queue's
+    change count as it was served), its ``server.page``, which the page compares with ``/jobs.json?page=1``'s once
+    shown again from the browser's cache; None (the conformance cases', a test's) writes none.
     """
 
     csrf: str
@@ -471,6 +474,7 @@ class WebControls:
     lyrics_search: bool = False
     start: Mapping[str, Any] | None = None
     behind: Mapping[str, str] | None = None
+    page: str | None = None
 
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
@@ -559,6 +563,8 @@ def server_member(conn: sqlite3.Connection, cfg: Config, overrides: Overrides,
         "audio": audio_member(cfg),
         # A song's lyrics looked up under another name (web/lyrics_routes.py), served alone.
         "lyricsSearch": controls.lyrics_search}
+    if controls.page is not None:  # the page's token (web/library_kept.py page_token), right after lyricsSearch
+        server["page"] = controls.page
     if controls.timers is not None:
         server["timers"] = dict(controls.timers)
     if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)

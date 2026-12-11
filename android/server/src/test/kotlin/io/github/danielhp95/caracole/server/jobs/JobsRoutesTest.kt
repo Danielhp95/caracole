@@ -65,6 +65,20 @@ class JobsRoutesTest {
         context.stage("add", "done")
     }
 
+    @Test fun pageOneSaysTheTokenOfNow() = runTest {
+        var token = "0123456789abcdef"
+        val queue = JobQueue(backgroundScope)
+        TestApp(tmp.newFolder(), { database -> listOf(JobsRoutes(queue, Cards, database, pageToken = { token })) }).use { test ->
+            assertEquals("""{"active":0,"jobs":[],"page":"0123456789abcdef"}""", test.script("/jobs.json?page=1").text)
+            token = "fedcba9876543210"  // read for each answer: the token of now
+            assertEquals("""{"active":0,"jobs":[],"page":"fedcba9876543210"}""", test.script("/jobs.json?page=1").text)
+            assertEquals("""{"active":0,"jobs":[]}""", test.script("/jobs.json").text)
+            assertEquals("""{"active":0,"jobs":[]}""", test.script("/jobs.json?page=0").text)
+        }
+        val (plain, _) = app()  // a JobsRoutes with no token says none
+        plain.use { assertEquals("""{"active":0,"jobs":[]}""", plain.script("/jobs.json?page=1").text) }
+    }
+
     @Test fun jobsJsonIsThePagesScriptsAloneAndSaysToReloadToAnythingElse() = runTest {
         val (test, _) = app()
         test.use {

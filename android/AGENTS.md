@@ -1323,6 +1323,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     nothing and calls no `afterBuild`. `Phone.forgetPages()` drops the kept data and reads the key memo again from its
     file, as a new process starts (the acceptance's measure of a first page). `JobQueue.changes` counts every save,
     for the page's token.
+  - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
+    private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
+    back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of
+    the bytes sent, after the phone's words (`App.keptByBrowser`: `PhoneWords.Speaker` reads facts at the clock's time,
+    so the words are hashed with the page), and answers a GET or HEAD whose `If-None-Match` names it 304 with those two
+    headers alone (vectors/web/library_page.json's `routes`, `/ 304`). The page says its token, `server.page`
+    (`KeptPage.token` of the fingerprint it was served under and `JobQueue.changes`, read before `controls()`), and
+    `/jobs.json?page=1` says the token of now (JobsRoutes' `pageToken`, `PageRoutes.token`).
   - The page's Sites tab is the phone's own, with a mirror or none (server/page's `SitesTab`, sites.py's `sites_data`
     ported: vectors/web/sites_tab.jsonl, `SitesReplay`, run with `Side.COMPUTER`, sites.py's words; each site's words
     that are no record's from data/caracole/page/sites.json): each catalogue as the phone's tables hold it, its kept

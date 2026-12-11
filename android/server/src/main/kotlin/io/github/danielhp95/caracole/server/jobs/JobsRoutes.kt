@@ -27,7 +27,9 @@ import java.time.Instant
  * jobs_routes.py on the phone: the requests, as the library page's script follows them.
  *
  *     GET  /jobs.json      the requests, a view each (JobViews), for the page's script alone (the token header:
- *                          App's script-only check); ?jobs=N,M: only those, each over with its song's card
+ *                          App's script-only check); ?jobs=N,M: only those, each over with its song's card;
+ *                          ?page=1: and `page`, the library page's token as it is now ([pageToken]: PageRoutes.token),
+ *                          which a library page shown from the browser's cache compares with its `server.page`
  *     GET  /api/jobs/N     one request as data (Job.asJson; a site's index read with its line, which says what the
  *                          site answered), or 404
  *     POST /jobs/cancel    a request that hasn't started (`job`), taken out of the queue: never one that runs, nor
@@ -44,11 +46,15 @@ import java.time.Instant
  * draws it now ([cards]), with `fetchable` (false for a song a review must come first for), while the song is there.
  */
 class JobsRoutes(val queue: JobQueue, val cards: SongCards, val database: Database,
-                 val clock: () -> Instant = { Instant.now() }, val songbooks: ((Db) -> JsonObject?)? = null) :
+                 val clock: () -> Instant = { Instant.now() }, val songbooks: ((Db) -> JsonObject?)? = null,
+                 val pageToken: (() -> String?)? = null) :
     RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/jobs.json", "the requests, for the page's script", scriptOnly = true,
-              get = GetAnswer { request -> jobsJson(PyUrl.query(request.target)["jobs"]) }),
+              get = GetAnswer { request ->
+                  val asked = PyUrl.query(request.target)
+                  jobsJson(asked["jobs"], page = asked["page"] == "1")
+              }),
         Route("GET", "/api/jobs/", "one request as data", under = true, get = GetAnswer { request ->
             apiJob(PyUrl.unquote(PyUrl.urlsplit(request.target).path).removePrefix("/api/jobs/"))
         }),
@@ -61,8 +67,10 @@ class JobsRoutes(val queue: JobQueue, val cards: SongCards, val database: Databa
     private val ended = SongFacts.ended(queue)
 
     /** The requests for the page's script: every one, or those [asked] names, each over with its song's card. */
-    private fun jobsJson(asked: String?): Response {
+    private fun jobsJson(asked: String?, page: Boolean = false): Response {
         val ids = jobIds(asked)
+        // The library page's token of now, taken before the requests are read, as the page takes its own
+        val token = if (page) pageToken?.invoke() else null
         val jobs = queue.snapshot()
         val only = if (ids == null) jobs else jobs.filter { it.id in ids }
         val now = clock()  // one time an answer, for every job's steps
@@ -82,10 +90,10 @@ class JobsRoutes(val queue: JobQueue, val cards: SongCards, val database: Databa
                               behind = JobViews.behind(job, jobs))
             }
         }
-        return json(200, JsonObject(linkedMapOf(
+        return json(200, JsonObject(linkedMapOf<String, JsonElement>(
             "active" to JsonPrimitive(jobs.count { it.active }),
             "jobs" to JsonArray(shown),
-        )))
+        ).apply { token?.let { put("page", JsonPrimitive(it)) } }))
     }
 
     /** The job's song and what the library knows of it now (SongFacts.songOf), kept once the job is over. */

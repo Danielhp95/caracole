@@ -10,6 +10,17 @@
     POST /fetch           look a song of the library up now, unless it needs review first
     GET  /favicon.ico     the pages' icon (page_icon.py), for a browser that asks for it by this name
 
+The library page alone may be kept by the browser: it is sent ``Cache-Control: private, no-cache`` (``LIBRARY_CACHE``)
+with a strong ``ETag``, the first 32 hex digits of its bytes' SHA-256, and a GET or HEAD whose ``If-None-Match`` names
+it is answered 304 with those two headers and no body (``kept_by_browser``); every other answer keeps app.py's
+``no-store``. ``no-store`` kept a browser's back/forward cache from restoring the page after a sheet (Chromium's
+``response-cache-control-no-store``); ``no-cache`` lets it, and lets a Back the cache let go show the page from the
+HTTP cache, or ask it again with its ETag. Its bytes hold everything of the request (the form token, the requests of
+now, the token below), so a 304 is only ever answered for the very bytes the browser holds: a server restarted
+since (another form token) answers the page whole. The page says its token, ``server.page``
+(library_kept.page_token), which ``/jobs.json?page=1`` says as it is now (jobs_routes.py): a page shown from a cache
+with no request can tell it is behind.
+
 A request is written to wanted.txt at once, with ``wanted.append_wanted``, the
 function ``caracole add`` writes it with, and before the database: the line is
 there even when the queue is full or the server stops (``wanted_line``, which
@@ -41,6 +52,7 @@ if TYPE_CHECKING:
 
 LIMITS = {"artist": 200, "title": 300, "album": 300, "duration": 12}  # characters
 TEXT_LIMIT = 500  # a request's one text, ``q``, in characters
+LIBRARY_CACHE = "private, no-cache"  # the library page's Cache-Control: kept, and asked again before it is shown
 PICK_LIMITS = {"ug": 300, "tab": 600, "lacuerda": 600, "harptabs": 600, "gametabs": 600, "ireal": 600}
 
 
@@ -61,9 +73,12 @@ def library(app: WebApp, asked: Request) -> Response:
     from caracole.library_page import WebControls, build_library_page
     from caracole.page_log import PageBuild
     from caracole.web.alphatab import available
-    from caracole.web.library_kept import fingerprint
+    from caracole.web.library_kept import fingerprint, page_token
 
     built = PageBuild(app.cfg, "served", asked.headers.get("host") or "no host")
+    # The queue's changes before its requests are read: a change after it is on this page or not, and the page's token
+    # says the older count, never a newer one than the requests it shows.
+    changes = app.queue.changes
     # The fingerprint first, before anything the kept data is built from is read (overrides.toml, each song's review
     # state for ``held``, the build itself): a write after it is in this page or not, and builds the next one again.
     seen = fingerprint(app.cfg, app.queue.ended)
@@ -85,7 +100,8 @@ def library(app: WebApp, asked: Request) -> Response:
                 j for j in jobs if j.active and not j.song_key.startswith(INDEX_READS)]))
             controls = WebControls(app.csrf, busy, app.queue.active_count(), held, removing=removing, jobs=active,
                                    timers=app.timers, guitar=available(app.cfg.alphatab_dir),
-                                   badge=app.library_name.badge, sync="tab", lyrics_search=True)
+                                   badge=app.library_name.badge, sync="tab", lyrics_search=True,
+                                   page=page_token(seen, changes))
             html = build_library_page(conn, app.cfg, overrides, datetime.now(UTC).replace(microsecond=0),
                                       controls=controls, note=built.note,
                                       keep=lambda build: app.library.kept(seen, build, built))
@@ -95,7 +111,29 @@ def library(app: WebApp, asked: Request) -> Response:
         raise
     built.done()
     # The page's own CSP is in its meta tag; a header CSP would apply on top of it.
-    return html_response(200, html, csp=FRAMES)
+    return kept_by_browser(asked, html_response(200, html, csp=FRAMES))
+
+
+def kept_by_browser(asked: Request, page: Response) -> Response:
+    """The library page ``page`` sent as the browser may keep it (``LIBRARY_CACHE``, its ``ETag``), or, to a request
+    whose ``If-None-Match`` names that ETag, a 304 with those two headers and no body (the App adds every answer's
+    others)."""
+    import hashlib
+
+    tag = f'"{hashlib.sha256(page.body).hexdigest()[:32]}"'
+    if matches(asked.headers.get("if-none-match"), tag):
+        return Response(304, b"", [("Cache-Control", LIBRARY_CACHE), ("ETag", tag)])
+    page.headers.extend((("Cache-Control", LIBRARY_CACHE), ("ETag", tag)))
+    return page
+
+
+def matches(if_none_match: str | None, tag: str) -> bool:
+    """Whether an ``If-None-Match`` names ``tag``: ``*``, or one of its comma-separated tags, weak or strong (a GET's
+    comparison is the weak one, RFC 9110 13.1.2)."""
+    if not if_none_match:
+        return False
+    named = [one.strip() for one in if_none_match.split(",")]
+    return "*" in named or tag in (one.removeprefix("W/") for one in named)
 
 
 def icon() -> Response:

@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.page
 
+import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.web.Inline
 import kotlinx.serialization.json.JsonObject
 import java.util.concurrent.locks.ReentrantLock
@@ -57,6 +58,12 @@ class KeptPage(val clock: () -> Long = System::currentTimeMillis) {
     companion object {
         /** The kept data is used this long at most, whatever its fingerprint says: five minutes. */
         const val KEPT_MILLIS = 300_000L
+
+        /** The library page's token (its `server.page`, and `/jobs.json?page=1`'s `page`; library_kept.page_token): the
+         * first 16 hex digits of the SHA-256 of the text of [fingerprint] and [changes] (the queue's: JobQueue.changes),
+         * equal while neither moved. It says nothing of the library, only whether it moved. */
+        fun token(fingerprint: List<Any?>, changes: Long): String =
+            Canonical.sha256Hex((fingerprint to changes).toString().toByteArray()).substring(0, 16)
 
         /** The page's data as JSON (LibraryPage.served takes it so): the kept members, with [server] in its place. */
         fun payload(kept: Kept, server: JsonObject): String = Inline.jsonMembers(kept.members.map { (name, text) ->

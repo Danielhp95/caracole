@@ -30,6 +30,11 @@ written over by hand), and a purchase's audio file added or deleted in Music/ (`
 holds and is deleted as the last one closes, as caracole serve's own requests do: an empty one holds no write and
 counts as none, so the server's own reads move nothing.
 
+The page says a token of the fingerprint it was served under and the queue's change count (``page_token``, its
+``server.page``), as ``/jobs.json?page=1`` says the token of now (jobs_routes.py): a page the browser shows again from
+its HTTP cache with no request (a Back once its back/forward cache let it go: the page is sent ``private, no-cache``,
+library_routes.py) can tell it is behind, and be asked again.
+
 One build at a time (``KeptLibrary``): a request that comes while another builds waits for it, and takes its page
 when its fingerprint is the same. Nothing is written: the page is in memory, and gone with the process. The standard
 library alone.
@@ -37,6 +42,7 @@ library alone.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import threading
 import time
@@ -73,6 +79,13 @@ def fingerprint(cfg: Config, ended: int) -> tuple:
         ("icons", _identity(cfg.cache_dir / ICONS)),
         ("ended", ended),
     )
+
+
+def page_token(fingerprint: tuple, changes: int) -> str:
+    """The library page's token (its ``server.page``, and ``/jobs.json?page=1``'s ``page``): the first 16 hex digits
+    of the SHA-256 of ``repr((fingerprint, changes))``, ``changes`` the queue's (``JobQueue.changes``: a request queued,
+    started, ended or cancelled). Equal while neither moved; it says nothing of the library, only whether it moved."""
+    return hashlib.sha256(repr((fingerprint, changes)).encode("utf-8")).hexdigest()[:16]
 
 
 def _identity(path: Path) -> tuple[int, int, int] | None:

@@ -28,6 +28,19 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - One build at a time (`KeptLibrary`): a request that comes during one waits and takes it; a build that fails keeps
     nothing. Its log line, from the kept build's, ends "(kept)" (page_log.py `PageBuild.reused`).
   - serve writes nothing for it: in memory, gone with the process (tests/test_web_library_kept.py).
+  - Its headers, the page's alone (tests/test_web_library_headers.py): `Cache-Control: private, no-cache`
+    (`LIBRARY_CACHE`) in place of app.py's `no-store`, and a strong `ETag`, the first 32 hex digits of the body's
+    SHA-256; a GET or HEAD whose `If-None-Match` names it (or `*`, weak or strong) is a 304 with those two headers and
+    no body (`kept_by_browser`), sent with no Content-Length (server.py). Why: `no-store` kept Chromium's back/forward
+    cache from restoring the page after a sheet (`response-cache-control-no-store`; the app's WebView restored it 12
+    times of 12 under `no-cache`, never under `no-store`), and now a Back the cache let go shows it from the HTTP cache,
+    or asks again with its ETag and gets a 304. Everything of the request (the form token, `busy`, `jobs`, `active`,
+    the token below) is in the page's bytes, so in its ETag: a 304 only for the very bytes held, and a server
+    restarted since (another form token) answers the page whole. Every other answer keeps `no-store`.
+  - Its token, `server.page` (`library_kept.page_token`: SHA-256 of the fingerprint it was served under and
+    `JobQueue.changes`, read before the requests, its first 16 hex digits), and `/jobs.json?page=1`'s `page`, the
+    token of now (jobs_routes.py): a page shown from the HTTP cache with no request can tell it is behind and load
+    again.
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
     title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an

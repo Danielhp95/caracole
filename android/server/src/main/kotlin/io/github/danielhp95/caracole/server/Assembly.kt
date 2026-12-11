@@ -375,13 +375,14 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     private val pages = PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
                                    libraryName = { config().libraryName.orEmpty() },
                                    fingerprint = { pageFingerprint() }, held = ::held,
-                                   afterBuild = { KeyMemo.save(keyMemo, deps.version) })
+                                   afterBuild = { KeyMemo.save(keyMemo, deps.version) }, changes = { queue.changes })
 
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
         pages,
         search,
-        JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) }),
+        JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) },
+                   pageToken = { pages.token() }),
         requests,
         // The Journal's debugging files: nothing secret in them, the computer's address as the phone keeps it put out
         JournalExportRoutes(queue, deps.database, ::config, requests::journal, SyncEngine.CARACOLE, deps.version,
@@ -602,6 +603,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     private class Same(val of: Any?) {
         override fun equals(other: Any?): Boolean = other is Same && other.of === of
         override fun hashCode(): Int = System.identityHashCode(of)
+        override fun toString(): String = "Same@${System.identityHashCode(of)}"  // in the page's token (KeptPage.token)
     }
 
     /** Each folder in [dir] and each folder in those, by its path under [dir] with its identity, no link followed. */

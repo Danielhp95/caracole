@@ -28,14 +28,15 @@ import kotlinx.serialization.json.longOrNull
  * [redraw]: the sheets' design question (PagesDesign.question: `server.redraw`, library.js asks Redraw or Not now at
  * the page's foot, PagesRoutes answers), none where null. [behind]: the phone's version and the computer's differ
  * (core.sync.Behind): `server.behind`, its sentence (`said`, the Sync sheet's top) and the Sync button's dot's name
- * (`named`), none where null. */
+ * (`named`), none where null. [page]: the page's token (KeptPage.token: `server.page`, written right after
+ * `lyricsSearch`), which PageRoutes sets for the page it serves; none where null. */
 data class ServerControls(
     val csrf: String, val busy: Set<Long> = emptySet(), val active: Int = 0, val held: Set<Long> = emptySet(),
     val removing: Set<Long> = emptySet(), val jobs: List<JsonObject> = emptyList(),
     val timers: Map<String, Int>? = null, val badge: String? = MessagePage.PHONE_BADGE, val sync: Boolean = false,
     val guitar: Boolean = false, val inApp: Boolean = false, val youtube: String? = LibraryPage.YOUTUBE_PROBLEM,
     val youtubeOff: Boolean = true, val audio: String? = LibraryPage.AUDIO_PROBLEM, val start: JsonObject? = null,
-    val redraw: PagesDesign.Question? = null, val behind: Behind? = null,
+    val redraw: PagesDesign.Question? = null, val behind: Behind? = null, val page: String? = null,
 )
 
 /**
@@ -129,6 +130,7 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                                                "hears" to JsonPrimitive(false))))
             put("audio", audioMember(controls.audio))
             put("lyricsSearch", JsonPrimitive(true))  // lyrics looked up under another name (LyricsRoutes)
+            controls.page?.let { put("page", JsonPrimitive(it)) }  // the page's token (KeptPage.token, PageRoutes)
             controls.timers?.let { timers -> put("timers", JsonObject(timers.mapValues { JsonPrimitive(it.value) })) }
             controls.start?.let { put("start", it) }  // the Getting started card's steps (StartCard), the phone's
             controls.redraw?.let {  // Redraw your N sheets? (library_page.py's member, PagesRoutes)
