@@ -52,7 +52,9 @@ How the tests are laid out, browser tests, and the programs and models they need
 - It opens pages through:
   - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium
     per process and a fresh context per page) or `Browser` (a page on real time, to type, press keys, click and touch,
-    in a browser context of its own of another Chromium the process's Browsers share, `_Driven`);
+    in a browser context of its own of another Chromium the process's Browsers share, `_Driven`); each Chromium
+    is the zone's it started in (TZ, read once), so a module run in UTC (conftest.py `_in_utc`) gets one of its own
+    (tests/test_helpers_browser_zone.py);
   - or helpers/chromium.py, for a page whose policy refuses a test's script.
 - None of them resolves a host name (`helpers.browser.NO_LOOKUPS`), and the other browser helpers in tests/helpers/
   build on them.

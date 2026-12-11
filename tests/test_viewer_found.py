@@ -12,17 +12,13 @@ import json
 import re
 from contextlib import contextmanager
 
+import pytest
 from helpers.browser import in_chromium
 from helpers.version_pages import EVERY_KIND, WONDERWALL, with_versions
-from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, SHOW, viewer
+from helpers.viewer_pages import AXIS, HARMONY_TAB, LEAVE_HARMONY, SHOW, found_sections, members, pill, tags, viewer
 
 from caracole.viewer import build_viewer
 
-# Task 2's sheet: Verse, Chorus 1 and Chorus 3 play the axis loop, Chorus 2 I–IV; its parts "Verse", "Chorus 1",
-# "Chorus 2", "Chorus 3".
-AXIS = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
-        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n"
-        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n")
 PHONE = {"width": 390, "height": 844, "mobile": True}
 DESKTOP = {"width": 1280, "height": 800, "mobile": False}
 
@@ -45,15 +41,6 @@ def open_at(tmp_path, cho: str, fragment: str, *, html: str | None = None, **siz
         yield b
 
 
-def found_sections(b) -> list[int]:
-    return b.js("[...document.querySelectorAll('#sheet > section.sec')].flatMap((s, n) => "
-                "s.classList.contains('found') ? [n] : [])")
-
-
-def tags(b) -> list[str]:
-    return b.js("[...document.querySelectorAll('#sheet > section.sec > h2.lbl > .found-tag')].map((t) => t.textContent)")
-
-
 def heading_at_top(b) -> str | None:
     """The heading of the first section whose heading is in sight, as written, where it is within the window's top
     80 px; else None."""
@@ -63,23 +50,12 @@ def heading_at_top(b) -> str | None:
         ? h.firstChild.textContent : null; })()""")
 
 
-def pill(b) -> str | None:
-    """The pill's words, or None while it isn't shown."""
-    return b.js("""(() => { const p = document.getElementById('found-pill');
-      return p && p.checkVisibility() ? p.querySelector('.found-words').textContent : null; })()""")
-
-
 def pill_step(b) -> int:
     return int(re.search(r"part (\d+) of", pill(b)).group(1))
 
 
 def address(b) -> str:
     return b.js("location.hash.slice(1)")
-
-
-def members(b) -> dict:
-    return b.js("Object.fromEntries([...new URLSearchParams(location.hash.slice(1))]"
-                ".filter(([k]) => ['parts', 'part', 'lens'].includes(k)))")
 
 
 def buttons(b) -> dict:
@@ -173,6 +149,27 @@ def test_a_reload_keeps_the_marks_and_another_versions_link_carries_none(tmp_pat
         assert "parts" not in command and "lens" not in command, command
 
 
+# AXIS in Chinese words (Simplified), so the settings offer Traditional: a script to change to.
+WORDS = dict(zip("abcd", "头发后来"))
+CHINESE = re.sub(r"\](\w)", lambda m: "]" + WORDS[m[1]], AXIS)
+
+
+@in_chromium
+def test_the_marks_survive_a_transpose_and_a_change_of_script(tmp_path):
+    with open_at(tmp_path, CHINESE, "#parts=0,1,3&part=1&lens=Axis") as b:
+        b.click("#t-up")  # the sheet drawn again a semitone up
+        assert b.wait("location.hash.includes('t=1')")
+        transposed = [found_sections(b), tags(b), pill(b), members(b)]
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden")
+        b.click("#hanzi-t")  # its words drawn again in Traditional characters
+        assert b.wait("document.getElementById('sheet').textContent.includes('頭')")
+        b.click("#panel [data-close]")
+        traditional = [found_sections(b), tags(b), pill(b), members(b)]
+    marked = [[0, 1, 3], ["Axis"] * 3, "Axis · part 2 of 3", {"parts": "0,1,3", "part": "1", "lens": "Axis"}]
+    assert transposed == marked and traditional == marked, (transposed, traditional)
+
+
 @in_chromium
 def test_one_part_has_no_arrows_and_the_pill_hides_while_harmony_shows(tmp_path):
     with open_at(tmp_path, AXIS, "#parts=2&lens=I%E2%80%93IV") as b:
@@ -208,6 +205,20 @@ def test_on_a_wide_screen_the_pill_is_over_the_sheets_column_at_the_windows_foot
           return {left: p.left, right: p.right, bottom: p.bottom, cl: c.left, cr: c.right, h: innerHeight}; })()""")
         assert box["left"] >= box["cl"] - 1 and box["right"] <= box["cr"] + 1, box
         assert box["h"] - 40 <= box["bottom"] <= box["h"], box
+
+
+@pytest.mark.parametrize("width", [1200, 1205, 1210])
+@in_chromium
+def test_from_1200_px_with_the_rail_beside_the_pill_sits_in_the_songs_column_and_its_last_line_clear(tmp_path, width):
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=3&lens=Axis", width=width, height=800, mobile=False) as b:
+        b.js("window.scrollTo(0, 1e7)")
+        box = b.js("""(() => { const p = document.getElementById('found-pill').getBoundingClientRect(),
+          c = document.querySelector('.page').getBoundingClientRect();
+          return {left: p.left, right: p.right, bottom: p.bottom, cl: c.left, cr: c.right, h: innerHeight}; })()""")
+        seen = b.js(ROOM)
+    assert box["left"] >= box["cl"] - 1 and box["right"] <= box["cr"] + 1, box  # within the song's column
+    assert box["h"] - 40 <= box["bottom"] <= box["h"], box  # at the window's foot
+    assert seen["lastBottom"] <= seen["pillTop"], seen  # the song's last line clear of it
 
 
 @in_chromium

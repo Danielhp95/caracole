@@ -384,7 +384,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .prog-x { margin-left: .45em; color: var(--muted); font-weight: 600; }
 .prog-var { white-space: nowrap; }
 .prog-about { color: var(--muted); font-size: .82em; }
-.prog-about:empty, .prog-what:empty { display: none; }
+.prog-about:empty { display: none; }
 .pc-name { color: var(--text); font-weight: 600; }
 /* A part chip (the mockups' .part.sm): the sheet's own section heading's small capitals in the accent, on a soft
    wash with an edge, 32 px drawn (::before) in a finger's 44 px; lit, while its part is in the found set, filled in

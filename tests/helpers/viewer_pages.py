@@ -294,3 +294,35 @@ def spot(b: Browser, selector: str) -> list[float]:
       return el ? at(el.getBoundingClientRect()) : null; }})()""")
     assert box, f"nothing in view is {selector}"
     return box
+
+
+# --- a sheet's parts marked (test_viewer_found.py, test_viewer_harmony_tab.py) ---------------------------------------
+
+# Verse, Chorus 1 and Chorus 3 play the axis loop, Chorus 2 I–IV; its parts "Verse", "Chorus 1", "Chorus 2",
+# "Chorus 3".
+AXIS = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n")
+
+
+def found_sections(b: Browser) -> list[int]:
+    """The sections marked (``section.sec.found``), by their place in the sheet."""
+    return b.js("[...document.querySelectorAll('#sheet > section.sec')].flatMap((s, n) => "
+                "s.classList.contains('found') ? [n] : [])")
+
+
+def tags(b: Browser) -> list[str]:
+    """The words of each marked section's heading's tag."""
+    return b.js("[...document.querySelectorAll('#sheet > section.sec > h2.lbl > .found-tag')].map((t) => t.textContent)")
+
+
+def pill(b: Browser) -> str | None:
+    """The parts pill's words, or None while it isn't shown."""
+    return b.js("""(() => { const p = document.getElementById('found-pill');
+      return p && p.checkVisibility() ? p.querySelector('.found-words').textContent : null; })()""")
+
+
+def members(b: Browser) -> dict:
+    """The address's ``parts``, ``part`` and ``lens``, those it holds."""
+    return b.js("Object.fromEntries([...new URLSearchParams(location.hash.slice(1))]"
+                ".filter(([k]) => ['parts', 'part', 'lens'].includes(k)))")

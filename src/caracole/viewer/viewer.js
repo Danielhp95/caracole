@@ -3148,8 +3148,10 @@
       }
       const what = [first[3], containsWords(first), first[4] && ENDINGS[first[4]] ? "ends on " + ENDINGS[first[4]] : ""]
         .filter(Boolean).join(" · ");
-      if (what && about.firstChild) about.appendChild(document.createTextNode(" · "));
-      make(about, "span", "prog-what", what);
+      if (what) {  // none: nothing in the line, which then takes no room (.prog-about:empty)
+        if (about.firstChild) about.appendChild(document.createTextNode(" · "));
+        make(about, "span", "prog-what", what);
+      }
       const play = make(li, "button", "round prog-play");
       play.type = "button";
       play.dataset.f = "prog-play:" + g;

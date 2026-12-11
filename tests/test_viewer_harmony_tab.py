@@ -21,7 +21,8 @@ import pytest
 from helpers.browser import in_chromium
 from helpers.kazoo import kazoo
 from helpers.targets import small_targets
-from helpers.viewer_pages import LEAVE_HARMONY, harmony_tab, show, viewer, written
+from helpers.viewer_pages import (AXIS, LEAVE_HARMONY, found_sections, harmony_tab, members, pill, show, tags, viewer,
+                                  written)
 
 from caracole.viewer import build_viewer
 
@@ -471,9 +472,8 @@ def test_play_starts_at_the_tempo_the_sheet_states_and_says_it_is_the_songs(tmp_
 
 # --- a row a progression, its parts as chips (the spec's 4B) ---------------------------------------------------------
 
-# Task 2's sheet (test_viewer_found.py): Verse plays the axis loop from vi, Chorus 1 and Chorus 3 from I, Chorus 2
-# I–IV; its parts "Verse", "Chorus 1", "Chorus 2", "Chorus 3".
-from test_viewer_found import AXIS, found_sections, members, pill, tags  # noqa: E402
+# AXIS (helpers/viewer_pages.py): Verse plays the axis loop from vi, Chorus 1 and Chorus 3 from I, Chorus 2 I–IV;
+# its parts "Verse", "Chorus 1", "Chorus 2", "Chorus 3".
 
 # Chorus 3 plays the loop once, Chorus 1 twice: one row, which says no times.
 ONCE = AXIS[:AXIS.rindex("[C]a [G]b [Am]c [F]d\n")]
@@ -571,9 +571,21 @@ def test_an_address_set_lights_its_chips_in_whichever_rows_hold_them(tmp_path):
         looks = b.js("""(() => { const s = (t) => getComputedStyle([...document.querySelectorAll('#harmony .part')]
           .find((c) => c.textContent === t), '::before');
           return ['Verse', 'Chorus 1', 'Chorus 2'].map((t) => [s(t).backgroundColor, s(t).outlineStyle]); })()""")
-        accent = b.js("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()")
+        # The accent as a colour is computed: a box filled with it, read and taken away.
+        accent = b.js("""(() => { const d = document.createElement('div'); d.style.background = 'var(--accent)';
+          document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()""")
     verse, current, plain = looks
-    assert verse[0] == current[0] != plain[0] and verse[1] == "none" and current[1] != "none", (looks, accent)
+    assert verse[0] == current[0] == accent != plain[0], (looks, accent)
+    assert verse[1] == "none" and current[1] != "none", looks
+
+
+@in_chromium
+def test_a_row_with_nothing_to_say_has_no_muted_line_to_take_room(tmp_path):
+    with harmony_open(tmp_path, AXIS) as b:
+        about = b.js("""[...document.querySelectorAll('#harmony .prog-about')].map((a) => [a.textContent,
+          a.childElementCount, a.checkVisibility()])""")
+    # I–IV has no colour, no name, nothing within it and no ending to say: its line is empty, and not drawn.
+    assert [a[2] for a in about] == [True, True, False] and about[2] == ["", 0, False], about
 
 
 @in_chromium
