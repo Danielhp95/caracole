@@ -239,7 +239,22 @@
   "ok_exit": 0,
   "ok_class": "ok",
   "order": "the gate's log first (its step, the runner's), then the exit status (ok_exit is ok_class whatever stderr says), then the steps over stderr",
-  "echo": "first, the run's target less search_target (a search's query) taken out of stderr wherever it is written (str.replace, none when empty): yt-dlp writes the query back, a song's words, never its own; the runner reads status, blocked and unavailable over that stderr too",
+  "echo": "first, yt-dlp's echoes of the run's target taken out of stderr (none when the query, the target less search_target, is empty): its lines by str.splitlines, a line dropped whose str.strip() is an echo_lines prefix followed by the target or the query (its of), the query between two echo_quote taken out of each line left (str.replace), the lines joined by a newline; the query anywhere else is left, so that no word of yt-dlp's own goes with it; the runner reads status, blocked and unavailable over that stderr too",
+  "echo_quote": "\"",
+  "echo_lines": [
+   {
+    "prefix": "[youtube:search] Extracting URL: ",
+    "of": "target"
+   },
+   {
+    "prefix": "[download] Downloading playlist: ",
+    "of": "query"
+   },
+   {
+    "prefix": "[download] Finished downloading playlist: ",
+    "of": "query"
+   }
+  ],
   "lines": "str.splitlines, each str.strip()ped; empty lines and those beginning skip_prefix dropped",
   "skip_prefix": "[debug]",
   "error_prefix": "ERROR:",

@@ -489,7 +489,9 @@ def test_a_failed_search_whose_query_holds_a_blocks_words_is_an_error_never_a_bl
     # a video gone, on both sides (the phone's classify given the run's target).
     from caracole.youtube import SEARCH_PREFIX, classify
 
-    stderr = (f'ERROR: [youtube:search] query "{query}" page 1: Unable to download API page: [Errno -3] Temporary '
+    stderr = (f"[youtube:search] Extracting URL: {SEARCH_PREFIX.format(n=8)}{query}\n"  # -v's lines: the phone's bench
+              f"[download] Downloading playlist: {query}\n"
+              f'ERROR: [youtube:search] query "{query}" page 1: Unable to download API page: [Errno -3] Temporary '
               "failure in name resolution (caused by TransportError)")
     fake.search(query, stderr=stderr, exit=1)
     events = []
@@ -500,6 +502,33 @@ def test_a_failed_search_whose_query_holds_a_blocks_words_is_an_error_never_a_bl
     assert classify(stderr, SEARCH_PREFIX.format(n=8) + query) == "error"
     assert classify(f"{stderr}\nERROR: HTTP Error 429: Too Many Requests", SEARCH_PREFIX.format(n=8) + query) == \
         "blocked"  # yt-dlp's own words still are one
+
+
+BOT_CHECK = ("Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. "
+             "See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass "
+             "cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips "
+             "on effectively exporting YouTube cookies")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("query", ["bot", "a", "not a", "429", "Sign in", "HTTP Error", "Too Many Requests"])
+@pytest.mark.parametrize("said", ["bot-check", "429"])
+def test_a_query_of_a_blocks_words_never_hides_yt_dlps_own_block(fake, tmp_path, query, said):
+    # Only the query's echoes go (quoted, or a whole line of yt-dlp's prefix and it): never a word of yt-dlp's own,
+    # so a bot check or a 429 is a block whatever the query was, on both sides.
+    from caracole.youtube import SEARCH_PREFIX, classify
+
+    error = BOT_CHECK if said == "bot-check" else "Unable to download API page: HTTP Error 429: Too Many Requests"
+    stderr = (f"[youtube:search] Extracting URL: {SEARCH_PREFIX.format(n=8)}{query}\n"
+              f"[download] Downloading playlist: {query}\n"
+              f'ERROR: [youtube:search] query "{query}" page 1: {error}')
+    fake.search(query, stderr=stderr, exit=1)
+    events = []
+    with pytest.raises(ProviderBlocked) as e:
+        runner(fake, tmp_path, events=events).search(query)
+    assert e.value.status == (429 if said == "429" else None)
+    assert [ev.decision for ev in events] == ["blocked"]
+    assert classify(stderr, SEARCH_PREFIX.format(n=8) + query) == "blocked"
 
 
 def gone(pid: int) -> bool:

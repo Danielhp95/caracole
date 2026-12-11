@@ -505,9 +505,19 @@ _UNAVAILABLE = re.compile(
     re.IGNORECASE,
 )
 _STATUS = re.compile(r"HTTP Error (\d{3})")
-# A search's target's prefix (SEARCH_PREFIX, any count): yt-dlp writes the query back in its lines (its ERROR line's
-# `query "<query>"`), so the patterns above are read with the run's target, less it, taken out (``unechoed``).
+# A search's target's prefix (SEARCH_PREFIX, any count): yt-dlp writes the query back in its lines, so the patterns
+# above are read with its echoes taken out (``unechoed``), and those alone, never a word of yt-dlp's own: its ERROR and
+# WARNING lines' `query "<query>"` (extractor/youtube/_tab.py's display id), the query between ECHO_QUOTE; and, under
+# -v (the phone's bench), whole lines that are an ECHO_LINES prefix and then the run's target or query, nothing else.
+# No pattern holds a quote, so none can begin or end inside a quoted echo; a line is dropped only when it holds no
+# word but the prefix's and the query's. Any other place the query stands bare is left: a false block at worst.
 SEARCH_TARGET = re.compile(r"^ytsearch[0-9]*:")
+ECHO_QUOTE = '"'
+ECHO_LINES = (  # (prefix, "target" or "query"): YoutubeDL.to_screen's lines, on stderr under --quiet and -v alone
+    ("[youtube:search] Extracting URL: ", "target"),
+    ("[download] Downloading playlist: ", "query"),
+    ("[download] Finished downloading playlist: ", "query"),
+)
 REASON_CHARS = 300
 REASON_CUT = "…"  # what ends a reason cut to REASON_CHARS
 # The phone's alone, read on a failed run's ERROR line (classify): yt-dlp can't read YouTube's page (its extractor is
@@ -625,11 +635,18 @@ def _reason(stderr: str) -> str:
 
 
 def unechoed(stderr: str, target: str | None) -> str:
-    """``stderr`` with each place yt-dlp wrote back the run's ``target`` taken out: the target less a search's prefix
-    (``SEARCH_TARGET``), a search's query, which a song's or a typed search's words make, never yt-dlp's (a "Captcha"
-    or a "Try Again Later" in a title is no block, a "Copyright" no video gone). None, or an empty query: as it is."""
-    echo = SEARCH_TARGET.sub("", target) if target is not None else ""
-    return stderr.replace(echo, "") if echo else stderr
+    """``stderr`` with yt-dlp's echoes of the run's ``target`` taken out (``ECHO_QUOTE``, ``ECHO_LINES``): the query,
+    the target less a search's prefix (``SEARCH_TARGET``), is a song's or a typed search's words, never yt-dlp's (a
+    "Captcha" or a "Try Again Later" in a title is no block, a "Copyright" no video gone), and only where it is quoted
+    or makes a whole line with a prefix of yt-dlp's, so that no word of yt-dlp's own goes with it (a query "bot" leaves
+    "not a bot" whole). Its lines by str.splitlines, joined by a newline. None, or an empty query: as it is."""
+    query = SEARCH_TARGET.sub("", target) if target is not None else ""
+    if not query:
+        return stderr
+    given = {"target": target, "query": query}
+    whole = {prefix + given[of] for prefix, of in ECHO_LINES}
+    quoted = ECHO_QUOTE + query + ECHO_QUOTE
+    return "\n".join(line.replace(quoted, "") for line in stderr.splitlines() if line.strip() not in whole)
 
 
 def classify(stderr: str, target: str | None = None) -> str:

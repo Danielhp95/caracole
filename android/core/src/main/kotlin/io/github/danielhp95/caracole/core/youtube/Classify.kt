@@ -56,12 +56,22 @@ object Classify {
         if (exit == OK_EXIT) OK else of(stderr, target)
 
     /**
-     * youtube.unechoed: [stderr] with each place yt-dlp wrote back the run's [target] taken out, the target less the
-     * data's `search_target` (a search's query: a song's words, never yt-dlp's); none, or an empty query: as it is.
+     * youtube.unechoed: [stderr] with yt-dlp's echoes of the run's [target] taken out (the data's `echo`): the query,
+     * the target less `search_target`, is a song's words, never yt-dlp's, and goes only where it stands between two
+     * `echo_quote` or makes a whole line (Python-stripped) with an `echo_lines` prefix, so that no word of yt-dlp's
+     * own goes with it; the lines by str.splitlines, joined by a newline. None, or an empty query: as it is.
      */
     fun unechoed(stderr: String, target: String?): String {
-        val echo = target?.let { PyRe.sub(YouTubeData.read().pattern("search_target"), it) { "" } }.orEmpty()
-        return if (echo.isEmpty()) stderr else stderr.replace(echo, "")
+        val query = target?.let { PyRe.sub(YouTubeData.read().pattern("search_target"), it) { "" } }.orEmpty()
+        if (target == null || query.isEmpty()) return stderr
+        val whole = echoLines.map { (prefix, of) -> prefix + if (of == "target") target else query }.toSet()
+        val quoted = text("echo_quote").let { it + query + it }
+        return PyStr.splitlines(stderr).filter { Py.strip(it) !in whole }.joinToString("\n") { it.replace(quoted, "") }
+    }
+
+    private val echoLines: List<Pair<String, String>> by lazy {
+        rules.getValue("echo_lines").jsonArray.map { it.jsonObject }
+            .map { it.getValue("prefix").jsonPrimitive.content to it.getValue("of").jsonPrimitive.content }
     }
 
     /** classify(stderr, target), of a run that exited otherwise than [OK_EXIT]. */

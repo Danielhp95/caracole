@@ -337,9 +337,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   m4a by its format alone, QuickJS, the gate as `--proxy`; no run of a target but a video's plain address, a value
   holding a NUL, an empty search or download folder) and `classify` (`CLASSIFY_STEPS`: `_OUTDATED`,
   `PHONE_PASS_OVER` on the ERROR line, out of date after a broken solver's warning, `_DEGRADED`), the corpus's
-  youtube/youtube.json. Both sides read the block, unavailable and status patterns with the run's target, less a
-  search's prefix, taken out of stderr (`unechoed`, `SEARCH_TARGET`): yt-dlp writes a search's query back, and a
-  "Captcha" in a song's name is no block (tests/test_conformance_youtube.py). `choose` reads a song's artist forms in `name_forms`'
+  youtube/youtube.json. Both sides read the block, unavailable and status patterns with yt-dlp's echoes of the
+  query (the target less `SEARCH_TARGET`) taken out of stderr (`unechoed`): where it is quoted (`ECHO_QUOTE`, its
+  ERROR lines' `query "<query>"`) or makes a whole line with a prefix of yt-dlp's (`ECHO_LINES`, -v's), never
+  elsewhere, so a "Captcha" in a song's name is no block and a query "bot" never hides a bot check; a bare echo
+  elsewhere would be a false block, never a block hidden (tests/test_conformance_youtube.py). `choose` reads a song's artist forms in `name_forms`'
   order, the whole name first (`_Names.artist_slugs`, a tuple, never a set), so `choose` is the same under any hash
   seed (a featuring artist's video was accepted or dropped by a set's order); a duration no float holds (an int
   past one, in a search's, a video's or a download's answer) is an answer error in the words of an answer that isn't
