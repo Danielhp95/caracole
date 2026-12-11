@@ -2,7 +2,8 @@
 
     GET  /, /index.html   the library page, with its forms (library_page, WebControls), its Sync tab, the last,
                           and the sync's sheet (sync_routes.py, sync_file_routes.py), and its line in the log
-                          (page_log.py)
+                          (page_log.py); its data kept between requests until anything it reads changes
+                          (library_kept.py)
     POST /request         a song for wanted.txt, its ``artist`` and ``title`` (or one text, ``q``, read as
                           song_names.py reads it); with ``fetch``, looked up now too; with ``youtube``, its sheet
                           made from that YouTube video instead (youtube_routes.py)
@@ -53,17 +54,20 @@ ROUTES = (
 
 
 def library(app: WebApp, asked: Request) -> Response:
-    """The library page, built for this request, and its line in the log (page_log.py: what it holds, the database
-    it read, how long it took and the host it was asked of; a warning for a page with no songs, or a database that
-    can't be read, which is refused as ever)."""
+    """The library page, its data kept since an earlier request while nothing it reads has changed (library_kept.py)
+    and its ``server`` member, the requests of now, this request's; and its line in the log (page_log.py: what it
+    holds, the database it read, how long it took and the host it was asked of, "(kept)" when it was; a warning for a
+    page with no songs, or a database that can't be read, which is refused as ever)."""
     from caracole.library_page import WebControls, build_library_page
     from caracole.page_log import PageBuild
     from caracole.web.alphatab import available
+    from caracole.web.library_kept import fingerprint
 
     built = PageBuild(app.cfg, "served", asked.headers.get("host") or "no host")
     overrides = app.overrides(" Fix it, then reload this page.")
     from caracole.songs import list_songs
 
+    ended = app.queue.ended  # read before the queue's jobs: one that ends after it builds the next page again
     jobs = app.queue.snapshot()
     try:
         with app.db() as conn:
@@ -80,8 +84,11 @@ def library(app: WebApp, asked: Request) -> Response:
             controls = WebControls(app.csrf, busy, app.queue.active_count(), held, removing=removing, jobs=active,
                                    timers=app.timers, guitar=available(app.cfg.alphatab_dir),
                                    badge=app.library_name.badge, sync="tab", lyrics_search=True)
+            # The fingerprint before the build: a write during it is read by it, and builds the next page again.
+            seen = fingerprint(app.cfg, ended)
             html = build_library_page(conn, app.cfg, overrides, datetime.now(UTC).replace(microsecond=0),
-                                      controls=controls, note=built.note)
+                                      controls=controls, note=built.note,
+                                      keep=lambda build: app.library.kept(seen, build, built))
     except Refused as e:
         if isinstance(e.__cause__, (sqlite3.Error, OSError)):  # app.db(): the database can't be opened or read
             built.failed(e.__cause__)

@@ -1094,6 +1094,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - The library page's line in the log, one a build (`PageBuild`: caracole serve's at `/`, library_routes.py, with the
   host; `todo.write_pages`'s `index.html`): its songs found, wanted, ignored and in review, its songbooks, the
   database's path, size and time, how long it took.
+- A page caracole serve served from the data it kept (web/library_kept.py): the kept build's songs and songbooks, this
+  request's time, ending "(kept)" (`PageBuild.reused`).
 - A page with no songs, or a database that can't be opened or read: a warning that says what tells why, the page
   answered as ever:
   - the database before and after the build opened it, its owner, WAL, schema version and `songs` rows read straight

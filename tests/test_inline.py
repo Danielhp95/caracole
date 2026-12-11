@@ -57,3 +57,13 @@ def test_a_block_is_compact_and_keeps_its_text_as_written():
 def test_the_blocks_name_is_an_attribute_and_nothing_more():
     block = json_block('x" onload="alert(1)', {})
     assert re.fullmatch(r'<script type="application/json" id="[^"]*">\{\}</script>\n', block)
+
+
+def test_an_objects_members_written_one_by_one_are_the_object_written_whole():
+    from caracole.inline import json_members, json_text
+
+    data = {"songs": [{"title": "</script><!--", "n": 1}], "é": "斑马", "none": None}
+    assert json_members([(name, json_text(value)) for name, value in data.items()]) == json_text(data)
+    assert "<" not in json_text(data) and json.loads(json_text(data)) == data
+    assert json_block("songs", data) == f'<script type="application/json" id="songs">{json_text(data)}</script>\n'
+    assert json_members([]) == "{}"

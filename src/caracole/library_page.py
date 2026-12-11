@@ -336,7 +336,7 @@ from caracole.db import kv_get_json, kv_set_json
 from caracole.download_names import download_name
 from caracole.icons import kept_sources, page_icons, source_of
 from caracole.inbox import SCORE_EXTENSIONS, guitar_files, harmonica_page
-from caracole.inline import json_block, sha256_source
+from caracole.inline import json_block, json_text_block, sha256_source
 from caracole.keys import SongKey, key_name, song_key
 from caracole.library import lyrics_from, song_dir, write_atomic
 from caracole.library_assets import BASE_STYLE, PICKER_STYLE, ROWS_SCRIPT, ROWS_STYLE  # noqa: F401
@@ -370,6 +370,7 @@ from caracole.youtube_fetch import (
 
 if TYPE_CHECKING:
     from caracole.sheet_versions import SheetVersion
+    from caracole.web.library_kept import Kept
 
 # Importable from here too: the style and script caracole serve's own pages share with this one (BASE_STYLE,
 # PICKER_STYLE, ROWS_STYLE, ROWS_SCRIPT: library_assets/), and the Songbooks tab's data (songbook_section.py).
@@ -474,14 +475,47 @@ class WebControls:
 
 def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *,
                        controls: WebControls | None = None, youtube: dict[int, SongState] | None = None,
-                       note: Callable[[Mapping[str, Any]], None] | None = None) -> str:
+                       note: Callable[[Mapping[str, Any]], None] | None = None,
+                       keep: Callable[[Callable[[], dict[str, Any]]], Kept] | None = None) -> str:
     """The whole page: every song, its files, and the links to find what's missing.
 
     With ``controls``, the page ``caracole serve`` serves: the same, with its forms. ``youtube``: as
     ``song_cards`` takes it. ``note`` is given the page's data once whole, for its line in the log
     (page_log.py ``PageBuild.note``). ``caracole``, beside ``generated``, is the version of the caracole that wrote
     it, which the page's foot names ("Updated by caracole 0.9.9 · 4 Dec, 10:43.").
+
+    Its two halves, for caracole serve, which keeps the first between requests (web/library_kept.py): ``page_data``,
+    everything but ``server``, and ``server_member``, the requests of now, put in with ``with_server``. ``keep``, with
+    ``controls``, is serve's (``KeptLibrary.kept`` under the fingerprint of now): given the function that builds
+    ``page_data`` (``note`` given that data), it answers the data kept or built, and the page is written around it,
+    the ``server`` member of now put in (``library_kept.payload``).
     """
+    if keep is not None and controls is not None:
+        from caracole.web.library_kept import payload
+
+        kept = keep(lambda: page_data(conn, cfg, overrides, now, served=True, held=controls.held, youtube=youtube,
+                                      note=note))
+        server = server_member(conn, cfg, overrides, controls)
+        return assemble_page(payload(kept, server), controls, problem=server["youtube"]["why"],
+                             library_name=cfg.library_name, hears=hears(cfg, server))
+    data = page_data(conn, cfg, overrides, now, served=controls is not None,
+                     held=controls.held if controls is not None else frozenset(), youtube=youtube)
+    server = server_member(conn, cfg, overrides, controls) if controls is not None else None
+    if server is not None:
+        data = with_server(data, server)
+    if note is not None:
+        note(data)
+    return assemble_page(data, controls, problem=server["youtube"]["why"] if server is not None else None,
+                         library_name=cfg.library_name, hears=hears(cfg, server))
+
+
+def page_data(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now: datetime, *, served: bool,
+              held: frozenset[int] = frozenset(), youtube: dict[int, SongState] | None = None,
+              note: Callable[[Mapping[str, Any]], None] | None = None) -> dict[str, Any]:
+    """The page's data but its ``server`` member, in the page's order: what the library holds as of ``now``, read
+    from the database, overrides.toml, songbooks.toml, the songs' and songbooks' folders and the icons kept. With
+    ``served`` (caracole serve's page), each song's ``fetchable``: not one of ``held``, whose fetch waits for a review.
+    ``note``: as ``build_library_page`` takes it, given this data."""
     from caracole import __version__
 
     songs = song_cards(conn, cfg, overrides, now, youtube=youtube)
@@ -495,44 +529,66 @@ def build_library_page(conn: sqlite3.Connection, cfg: Config, overrides: Overrid
         "colours": colours_table(),  # the colours offered as chips (colours.CHIPS), each one's name and "heard as"
         "noChip": colours_not_chips(),  # every other colour's name and why it is none: #colour= typed by hand says it
     }
-    problem = route_reason(cfg) if controls is not None else None
-    if controls is not None:
-        data["server"] = {"csrf": controls.csrf, "busy": sorted(controls.busy), "active": controls.active,
-                          "removing": sorted(controls.removing), "jobs": list(controls.jobs),
-                          "guitar": controls.guitar,
-                          # A sheet from a YouTube video (web/youtube_routes.py): whether this caracole makes one,
-                          # why not, and whether you turned YouTube off, when the cards say nothing of it.
-                          "youtube": {"ok": problem is None, "why": problem,
-                                      "off": not cfg.provider("youtube").enabled},
-                          # Lyrics transcribed from a song's audio (web/transcribe_routes.py), served alone: the
-                          # cards' own data stays the phone's too.
-                          "transcribe": transcribe_member(conn, cfg, overrides),
-                          # A sheet from an audio file of yours (web/audio_routes.py): the bar's "+", served alone.
-                          "audio": audio_member(cfg),
-                          # A song's lyrics looked up under another name (web/lyrics_routes.py), served alone.
-                          "lyricsSearch": controls.lyrics_search}
-        if controls.timers is not None:
-            data["server"]["timers"] = dict(controls.timers)
-        if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)
-            data["server"]["start"] = dict(controls.start)
-        elif controls.sync == "tab":  # caracole serve's Getting started
-            data["server"]["start"] = start_member(conn)
-        if (question := pages_design.question(conn)) is not None:  # Redraw your N sheets? (web/pages_routes.py)
-            data["server"]["redraw"] = question
-        if controls.behind is not None:  # the phone's: one side behind (core.sync.Behind), its sentence and dot's name
-            data["server"]["behind"] = dict(controls.behind)
+    if served:
         for song in songs:
-            song["fetchable"] = song["id"] not in controls.held
+            song["fetchable"] = song["id"] not in held
     data["songbooks"] = songbooks_data(conn, cfg, overrides)  # the Songbooks tab's (songbooks.js draws it)
     data["sites"] = sites_data(conn, cfg, songs, now)  # the Sites tab's (sites.js draws it)
     if note is not None:
         note(data)
-    # The request form's line says a video's lyrics are heard from it only where a sheet from a video hears them:
-    # this caracole transcribes and [autochords] transcribe is on (youtube_sheet.py `_why_not_heard`'s TURNED_OFF);
-    # server.transcribe.ok stays whether it can, as the card's Transcribe the lyrics is offered with the setting off.
-    hears = (controls is not None and cfg.autochords.transcribe
-             and (data["server"].get("transcribe") or {}).get("ok") is True)
-    return assemble_page(data, controls, problem=problem, library_name=cfg.library_name, hears=hears)
+    return data
+
+
+def server_member(conn: sqlite3.Connection, cfg: Config, overrides: Overrides,
+                  controls: WebControls) -> dict[str, Any]:
+    """The served page's ``server`` member: its form token and the requests of now (``controls``), and what this
+    caracole can do, each read now."""
+    problem = route_reason(cfg)
+    server: dict[str, Any] = {
+        "csrf": controls.csrf, "busy": sorted(controls.busy), "active": controls.active,
+        "removing": sorted(controls.removing), "jobs": list(controls.jobs),
+        "guitar": controls.guitar,
+        # A sheet from a YouTube video (web/youtube_routes.py): whether this caracole makes one,
+        # why not, and whether you turned YouTube off, when the cards say nothing of it.
+        "youtube": {"ok": problem is None, "why": problem,
+                    "off": not cfg.provider("youtube").enabled},
+        # Lyrics transcribed from a song's audio (web/transcribe_routes.py), served alone: the
+        # cards' own data stays the phone's too.
+        "transcribe": transcribe_member(conn, cfg, overrides),
+        # A sheet from an audio file of yours (web/audio_routes.py): the bar's "+", served alone.
+        "audio": audio_member(cfg),
+        # A song's lyrics looked up under another name (web/lyrics_routes.py), served alone.
+        "lyricsSearch": controls.lyrics_search}
+    if controls.timers is not None:
+        server["timers"] = dict(controls.timers)
+    if controls.start is not None:  # the phone's Getting started, as its server writes it (StartCard.kt)
+        server["start"] = dict(controls.start)
+    elif controls.sync == "tab":  # caracole serve's Getting started
+        server["start"] = start_member(conn)
+    if (question := pages_design.question(conn)) is not None:  # Redraw your N sheets? (web/pages_routes.py)
+        server["redraw"] = question
+    if controls.behind is not None:  # the phone's: one side behind (core.sync.Behind), its sentence and dot's name
+        server["behind"] = dict(controls.behind)
+    return server
+
+
+def with_server(data: Mapping[str, Any], server: Mapping[str, Any]) -> dict[str, Any]:
+    """``data`` with its ``server`` member put where the page has it, before ``songbooks``."""
+    out: dict[str, Any] = {}
+    for name, value in data.items():
+        if name == "songbooks":
+            out["server"] = server
+        out[name] = value
+    return out
+
+
+def hears(cfg: Config, server: Mapping[str, Any] | None) -> bool:
+    """Whether the served page's request form says a video's lyrics are heard from it: only where a sheet from a
+    video hears them, this caracole transcribes and ``[autochords] transcribe`` is on (youtube_sheet.py
+    ``_why_not_heard``'s TURNED_OFF); ``server.transcribe.ok`` stays whether it can, as the card's Transcribe the
+    lyrics is offered with the setting off. Never on the file (no ``server``)."""
+    return (server is not None and cfg.autochords.transcribe
+            and (server.get("transcribe") or {}).get("ok") is True)
 
 
 def transcribe_member(conn: sqlite3.Connection, cfg: Config, overrides: Overrides) -> dict[str, Any]:
@@ -584,11 +640,12 @@ def audio_member(cfg: Config) -> dict[str, Any]:
     return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG}
 
 
-def assemble_page(data: Mapping[str, Any], controls: WebControls | None, *, problem: str | None,
+def assemble_page(data: Mapping[str, Any] | str, controls: WebControls | None, *, problem: str | None,
                   library_name: str | None, hears: bool = False) -> str:
     """The page around its ``data``: the templates of library_assets/ filled in, the stylesheets and scripts inlined,
-    the data as its JSON block. A pure function of its arguments and the assets, which the phone's server builds the
-    same way (android/server's ``LibraryPage``, from the same files).
+    the data as its JSON block (a ``str`` is that JSON already written, by ``inline.json_text`` or
+    ``inline.json_members``: caracole serve's kept page, web/library_kept.py). A pure function of its arguments and the
+    assets, which the phone's server builds the same way (android/server's ``LibraryPage``, from the same files).
 
     ``controls``, as ``build_library_page`` takes them (None: the file on disk); ``problem``, why this caracole makes
     no sheet from a YouTube video (``youtube_fetch.route_problem``), for the request form, and ``hears``, whether a
@@ -613,7 +670,7 @@ def assemble_page(data: Mapping[str, Any], controls: WebControls | None, *, prob
         .replace("__SYNC__", _sync_panel(controls))
         .replace("__REQUESTS__", _requests_panel(controls)).replace("__REQUEST__", _request_form(controls, problem, hears))
         .replace("__REQUESTED__", _requested(controls))
-        + json_block("songs", data)
+        + (json_text_block("songs", data) if isinstance(data, str) else json_block("songs", data))
         + f"<script>{_PAGE_SCRIPT}</script>\n</body>\n</html>\n"
     )
 

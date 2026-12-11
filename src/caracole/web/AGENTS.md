@@ -8,6 +8,24 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 ### Routes by area
 
+- **library_routes.py** is the library page, `GET /` and `/index.html` (library_page.py), its data kept between
+  requests (library_kept.py, the page-transitions spec's D2):
+  - What is kept: the page's data but its `server` member (`library_page.page_data`: the cards, `fetchable` among
+    them, the songbooks, the sites), as JSON text member by member (`Kept`, `inline.json_text`); each request writes
+    its page around it with its own `server` member (`server_member`: the form token, `busy`, `active`, `removing`,
+    `jobs` and the rest, read now) put in before `songbooks` (`payload`, `inline.json_members`): byte for byte the page
+    `build_library_page` gives as of the kept data's `generated`, the requests of now, never an older request's. The
+    route still calls `build_library_page`, with `keep` (`KeptLibrary.kept` under the fingerprint of now), so a test
+    that wraps it wraps the served page.
+  - Built again when its `fingerprint`, taken before the build, moved: caracole.sqlite's and its `-wal`'s inode, size
+    and mtime (an empty `-wal` counts as none: serve's own connections make it anew), overrides.toml's and
+    songbooks.toml's, each song folder's (`library/<artist>/<title>`) and each `_songbooks/<folder>`'s inode and mtime,
+    the icons folder's identity, and `JobQueue.ended`, the queue's requests ended (a request queued or started moves
+    nothing; `JobQueue.changes` counts every change saved); and used `KEPT_SECONDS` (300 s) at most whatever it says,
+    for what depends on the time and an edit in place no folder's mtime shows.
+  - One build at a time (`KeptLibrary`): a request that comes during one waits and takes it; a build that fails keeps
+    nothing. Its log line, from the kept build's, ends "(kept)" (page_log.py `PageBuild.reused`).
+  - serve writes nothing for it: in memory, gone with the process (tests/test_web_library_kept.py).
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
     title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
