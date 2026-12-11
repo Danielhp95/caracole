@@ -665,6 +665,16 @@ def test_an_empty_string_written_as_dashes_alone_inside_a_block_is_its_string(pa
     assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i != k)]
 
 
+@pytest.mark.parametrize("rows", [NAMED, BARRED], ids=["named", "barred"])
+@pytest.mark.parametrize("ks", [(0, 1), (4, 5)], ids=["top", "bottom"])
+def test_two_empty_strings_written_as_dashes_alone_at_a_blocks_edge_are_its_strings(page, rows, ks):
+    # A rule is one line: two bare lines at an edge are the block's own strings, its notes where 1.0.4 put them.
+    text = "".join(("-" * len(row.split("|", 1)[1]) if i in ks else row) + "\n" for i, row in enumerate(rows))
+    out, s = read(page, text, text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == STANDARD, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i not in ks)]
+
+
 UKE = ["A|--0--2--|", "E|--1-----|", "C|--2-----|", "G|--0-----|"]
 
 
