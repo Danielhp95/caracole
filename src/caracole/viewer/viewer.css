@@ -14,8 +14,10 @@
   --orig-edge: #8a8378;  /* the song's own mode, among the modes */
   --orig-bg: #f1eee8;
   --accent: #b4441e;
+  --accent-hover: #9a3915;  /* a filled primary button pressed */
   --accent-soft: #efd9cf;
   --on-accent: #ffffff;
+  --press: 16%;  /* a pressed link's tint: how much of --accent lies over it */
   --focus: #1f6feb;
   --mark: #fde8cd;
   --sung: #fdf1e4;  /* the line being sung, behind its words and chords (4.5:1 for both) */
@@ -52,8 +54,10 @@
     --orig-edge: #8f8a82;
     --orig-bg: #2f2d2a;
     --accent: #f0895c;
+    --accent-hover: #f5a47f;
     --accent-soft: #4a2a1c;
     --on-accent: #1b0e07;
+    --press: 24%;
     --focus: #6ea8fe;
     --mark: #4d3416;
     --sung: #2f2418;
@@ -92,8 +96,10 @@
     --orig-edge: #8f8a82;
     --orig-bg: #2f2d2a;
     --accent: #f0895c;
+    --accent-hover: #f5a47f;
     --accent-soft: #4a2a1c;
     --on-accent: #1b0e07;
+    --press: 24%;
     --focus: #6ea8fe;
     --mark: #4d3416;
     --sung: #2f2418;
@@ -133,9 +139,16 @@ body {
 a { color: inherit; }
 /* A link that loads another page, tinted the moment it is pressed and, by its click (the page's script: class pressed,
    taken off as a page is shown again and 3 s on), until that page shows: the press heard at once, while the next page
-   is on its way. [href] in both, so that a pressed tile's tint outranks its hover (card.css .play:hover). The tap
-   highlight stays transparent (html, above). */
-a[href]:active, a[href].pressed { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+   is on its way. The tint, the accent at --press (16 % light, 24 % dark: plainly seen on a tile in either), is laid
+   over the link's own background, never in its place; [href] so that it outranks a hover (card.css .play:hover). A
+   filled primary button, all accent already, takes its hover's shade instead, its label as readable as ever (a line's
+   action, rows.css, is a primary drawn as text: it takes the tint). The tap highlight stays transparent (html,
+   above). */
+a[href]:active, a[href].pressed {
+  --press-tint: color-mix(in srgb, var(--accent) var(--press), transparent);
+  background-image: linear-gradient(var(--press-tint), var(--press-tint)); }
+a.btn.primary[href]:not(.line-action a):is(:active, .pressed) {
+  background-color: var(--accent-hover); border-color: var(--accent-hover); background-image: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Room for the bar (--foot: its height and the screen's safe area) and a little more, and the pill's while it shows
    (below 1200 px: from 1200 px it sits under the toolbar, and the page keeps no room for it at its foot, so a song laid
@@ -158,6 +171,7 @@ a[href]:active, a[href].pressed { background-color: color-mix(in srgb, var(--acc
 .back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
   margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none;
   -webkit-tap-highlight-color: transparent; }
+.back:is(:active, .pressed) { border-radius: var(--radius-m, 8px); }  /* its tint a tile's shape, not a square */
 .head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .artist { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 /* The artist's name, a link to the library page on their songs (page.py artist_line): the line as it was, underlined

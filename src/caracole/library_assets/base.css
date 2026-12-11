@@ -31,6 +31,7 @@
   --accent: #b4441e;
   --accent-hover: #9a3915;
   --on-accent: #ffffff;
+  --press: 16%;  /* a pressed link's tint: how much of --accent lies over it (below) */
   /* A second accent, an artist's name over their songs: umber, a warm brown of the rust's family, which sits on the
      paper as the buttons do. Contrast 7.0:1 on --raised, 8.0:1 on --surface; in the dark, 7.9:1 and 9.1:1. */
   --artist: #7a4219;
@@ -63,6 +64,7 @@
     --accent: #f0895c;
     --accent-hover: #f5a47f;
     --on-accent: #1b0e07;
+    --press: 24%;
     --artist: #e3b48a;
     --focus: #6ea8fe;
     --shadow: none;
@@ -93,9 +95,16 @@ body {
 a { color: inherit; }
 /* A link that loads another page, tinted the moment it is pressed and, by its click (the page's script: class pressed,
    taken off as a page is shown again and 3 s on), until that page shows: the press heard at once, while the next page
-   is on its way. [href] in both, so that a pressed tile's tint outranks its hover (card.css .play:hover). The tap
-   highlight stays transparent (html, above). */
-a[href]:active, a[href].pressed { background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+   is on its way. The tint, the accent at --press (16 % light, 24 % dark: plainly seen on a tile in either), is laid
+   over the link's own background, never in its place; [href] so that it outranks a hover (card.css .play:hover). A
+   filled primary button, all accent already, takes its hover's shade instead, its label as readable as ever (a line's
+   action, rows.css, is a primary drawn as text: it takes the tint). The tap highlight stays transparent (html,
+   above). */
+a[href]:active, a[href].pressed {
+  --press-tint: color-mix(in srgb, var(--accent) var(--press), transparent);
+  background-image: linear-gradient(var(--press-tint), var(--press-tint)); }
+a.btn.primary[href]:not(.line-action a):is(:active, .pressed) {
+  background-color: var(--accent-hover); border-color: var(--accent-hover); background-image: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 1px 5px; border-radius: var(--radius-s);
   background: var(--raised); overflow-wrap: anywhere; }

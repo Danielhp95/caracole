@@ -25,8 +25,11 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - A card has no ⋯ menu since the owner's card pass of 2026-12-01 (docs/superpowers/specs/2026-12-01-card-pass.md),
     and with it went card.js's `caracoleMenus` and its history entries.
 - **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): base.css
-  `a[href]:active, a[href].pressed`, the accent at 12 % over what is under it (`[href]` so that a tile's tint outranks
-  card.css's `.play:hover`; a lit tile, all accent, keeps its own); library.js's document `click` listener sets class
+  `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, so that a pressed tile stands 40
+  or more apart in RGB from the others in either theme) laid over the link's own background as a `background-image`,
+  never in its place (`[href]` so that a tile's tint outranks card.css's `.play:hover`; a lit tile, all accent, keeps
+  its own); a filled `a.btn.primary` takes `--accent-hover` instead, its label readable (4.5:1 at least), but a line's
+  action (rows.css `.line-action`, a primary drawn as text), which takes the tint; library.js's document `click` listener sets class
   `pressed` on a link, a plain click nothing prevented, whose address is another than the page's beyond its fragment
   (http, https or file), with no `download` and no `target`; every `pressed` comes off at `pageshow` (the page the
   browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app answers natively, `/app/`,

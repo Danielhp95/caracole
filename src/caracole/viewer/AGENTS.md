@@ -322,7 +322,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     (`Referrer-Policy: same-origin`). The harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries
     the reader's choices in its address.
 - **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): viewer.css
-  `a[href]:active, a[href].pressed`, the accent at 12 % over what is under it (`[href]` so that it outranks a hover);
+  `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, a token in each palette's copy)
+  laid over the link's own background as a `background-image` (`[href]` so that it outranks a hover); a filled
+  `a.btn.primary` (kinds.js's "Make this the one") takes `--accent-hover` instead, its label readable; the ‹ takes the
+  tiles' radius while pressed (`.back:is(:active, .pressed)`, guitar.css's `.gp-back` the same);
   layers.js's document `click` listener (before the ‹'s) sets class `pressed` on a link, a plain click nothing
   prevented, whose address is another than the page's beyond its fragment (http, https or file), with no `download`
   and no `target`, and `pressLink` on the ‹ its own listener takes back in the history; every `pressed` comes off at

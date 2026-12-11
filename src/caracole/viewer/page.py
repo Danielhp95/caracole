@@ -212,7 +212,8 @@ PAGES_VERSION = 11  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # chart rows lit as they play, the bar playing marked and its own bar filling (2026-12-07); 9: the Harmony tab's
 # sections each say their harmonic colours and what each is often heard as, a chip's with its songs (2026-12-09); 10:
 # a sheet opened at a progression's parts marks them and steps between them; the Harmony tab a row a progression, its
-# parts as chips (2026-12-10); 11: a sheet's ‹ goes back to the library behind it (2026-12-11)
+# parts as chips (2026-12-10); 11: a sheet's ‹ goes back to the library behind it, and a link pressed is tinted until
+# its page shows (2026-12-11)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 

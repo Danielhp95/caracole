@@ -74,6 +74,10 @@ frozen with nothing to say a press was heard. About 90 % of that is the phone's 
   - Pages, both sides: a link that loads another document is tinted the moment it is pressed (`:active`) and stays
     tinted until the page goes (a class `pressed`, set on its click, taken off on `pageshow` and after 3 s, for a
     link the app answers natively).
+    *Changed in fix round 1 of Task P2:* the tint is laid over the link's own background (a `background-image`), at
+    `--press`, 16 % of the accent in the light theme and 24 % in the dark (12 % was a floor: on a dark tile it hardly
+    showed), so that a pressed tile stands 40 or more apart in RGB from the others in either theme; a filled primary
+    button takes its hover's shade (`--accent-hover`) instead, its label readable; the ‹ takes the tiles' radius.
   - App: a 3 dp bar in the accent colour (`@color/accent`) at the top of the page area, an indeterminate sliding
     segment (OpeningScreen's shine), static with animations off, `importantForAccessibility="no"`. It starts at a
     link's `shouldOverrideUrlLoading` that loads a page, at Back when the entry behind is another document, at

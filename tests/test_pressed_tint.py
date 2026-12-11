@@ -1,11 +1,14 @@
 """A pressed link is tinted until its page shows (the page-transitions spec's D1), in Chromium, through caracole serve:
 on the library page, a sheet and the Guitar Pro page, a link that loads another document is tinted the moment it is
-pressed (``a[href]:active``, base.css and viewer.css: the accent at 12 % over what is under it) and keeps the tint
+pressed (``a[href]:active``, base.css and viewer.css: the accent at ``--press``, 16 % light and 24 % dark, laid over
+the link's own background) and keeps the tint
 while the next page is on its way (class ``pressed``, set by the page's script on its click: library.js, layers.js,
 guitar.js), taken off as a page is shown again (``pageshow``, the browser's back/forward cache) and 3 s after it was
 set (a link the app answers natively, which leaves the page where it is). A link to the page's own address (a
-fragment), a download or one that opens elsewhere is never pressed. The tap highlight stays transparent (the owner's ask
-of 2026-11-23), and serve's own pages, which carry no script, have the ``:active`` tint alone.
+fragment), a download or one that opens elsewhere is never pressed. A pressed tile stands out from the others in either
+theme, and a filled primary button pressed keeps its label readable (its hover's shade, not the tint over its accent).
+The tap highlight stays transparent (the owner's ask of 2026-11-23), and serve's own pages, which carry no script, have
+the ``:active`` tint alone.
 
 A page on its way is held back by its server (``serving``'s ``slow``), as a phone's server builds the library page,
 so that what the page shows meanwhile can be asked."""
@@ -38,16 +41,19 @@ pytestmark = CHROMIUM_MARKS
 SHEET = "Lantern/Pine%20Needles/sheet.html"
 HELD = 2.0  # seconds a page held back is on its way
 NO_CACHE = "--disable-back-forward-cache"
-# The tint the rule gives, measured in the page itself: a probe of the accent the element sees, mixed as the rule mixes
-# it, so that the comparison is of computed colours, whatever the browser writes them as.
+# The tint the rule gives, measured in the page itself: a probe of the accent and the strength (--press) the element
+# sees, laid as the rule lays it, so that the comparison is of computed values, whatever the browser writes them as.
 TINT_OF = """((el) => {
   const probe = el.parentNode.appendChild(document.createElement('span'));
-  const accent = getComputedStyle(el).getPropertyValue('--accent').trim();
-  probe.style.backgroundColor = `color-mix(in srgb, ${accent} 12%, transparent)`;
-  const tint = getComputedStyle(probe).backgroundColor;
+  const style = getComputedStyle(el);
+  const tint = `color-mix(in srgb, ${style.getPropertyValue('--accent').trim()} ${style.getPropertyValue('--press').trim()}, transparent)`;
+  probe.style.backgroundImage = `linear-gradient(${tint}, ${tint})`;
+  const laid = getComputedStyle(probe).backgroundImage;
   probe.remove();
-  return tint;
+  return laid;
 })"""
+APART = 40  # how far apart, in RGB, a pressed tile's colour on screen is from an unpressed one's, in either theme
+READABLE = 4.5  # WCAG's contrast for a label
 # Every click the page didn't prevent itself, prevented after it (a window listener, the last to hear it): the page
 # stays, as it does under a link the app answers natively.
 STAY = "addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a')) e.preventDefault(); });"
@@ -89,7 +95,8 @@ def browser(tmp_path, *args: str) -> Browser:
 
 
 def background(page: Browser, selector: str) -> str:
-    return page.js(f"getComputedStyle(document.querySelector({json.dumps(selector)})).backgroundColor")
+    """What the element's background lays over its colour: the tint, when it has one."""
+    return page.js(f"getComputedStyle(document.querySelector({json.dumps(selector)})).backgroundImage")
 
 
 def tint(page: Browser, selector: str) -> str:
@@ -97,7 +104,7 @@ def tint(page: Browser, selector: str) -> str:
 
 
 def active_background(page: Browser, selector: str) -> str:
-    """The element's background while it is held down (``:active`` forced on it by the DevTools protocol), once a
+    """The element's background image while it is held down (``:active`` forced on it by the DevTools protocol), once a
     transition the page gives it is over."""
     page.send("DOM.enable")
     page.send("CSS.enable")
@@ -128,11 +135,13 @@ def shown(page: Browser, selector: str, spot: dict | None = None) -> tuple[int, 
 
 
 def looks(page: Browser, selector: str) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
-    """The element's colour on screen pressed (the class set by hand, the mouse away) and as it is, once it is
-    scrolled into the middle of the window."""
+    """The element's colour on screen pressed (the class set by hand) and as it is, the mouse over it as a click leaves
+    it (a tile's hover under the tint), once it is scrolled into the middle of the window."""
     page.js(f"document.querySelector({json.dumps(selector)}).scrollIntoView({{ block: 'center' }})")
     page.scroll_settled()
-    page.send("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+    x, y = page.js(f"""(() => {{ const r = document.querySelector({json.dumps(selector)}).getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2]; }})()""")
+    page.send("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
     page.js(f"document.querySelector({json.dumps(selector)}).classList.add('pressed')")
     time.sleep(0.3)
     as_pressed = shown(page, selector)
@@ -209,7 +218,7 @@ def test_the_tint_stays_while_the_next_page_is_on_its_way(conn, cfg, serving, tm
         time.sleep(HELD / 2)
         assert page.send("Page.getNavigationHistory")["entries"][-1]["url"].rstrip("#") == site
         on_its_way = shown(page, go, spot)
-        assert near(on_its_way, as_pressed), (on_its_way, as_pressed, as_left)  # the mouse over it too
+        assert near(on_its_way, as_pressed), (on_its_way, as_pressed, as_left)  # the mouse over it, as in looks
         assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
         as_pressed, as_left = looks(page, "a.back")
         spot = box(page, "a.back")
@@ -283,3 +292,68 @@ def test_serves_own_pages_tint_on_active(conn, cfg, serving, tmp_path):
         go = "a.btn[href='/']"
         assert active_background(page, go) == tint(page, go)
         assert background(page, go) != tint(page, go)
+
+
+def in_theme(page: Browser, theme: str) -> None:
+    page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": theme}])
+
+
+def apart(one: tuple[int, ...], other: tuple[int, ...]) -> float:
+    return sum((p - q) ** 2 for p, q in zip(one, other, strict=True)) ** 0.5
+
+
+def contrast(one: tuple[int, ...], other: tuple[int, ...]) -> float:
+    """WCAG's contrast ratio of two sRGB colours."""
+    def luminance(rgb):
+        lin = [(c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    light, dark = sorted((luminance(one), luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_a_pressed_tile_stands_out_from_the_others(conn, cfg, serving, tmp_path, theme):
+    library(conn, cfg)
+    site = serving(cfg)
+    with browser(tmp_path) as page:
+        in_theme(page, theme)
+        opened_library(page, site)
+        page.js("""(() => { const tiles = [...document.querySelectorAll('#list article a.play[href]')].slice(0, 2);
+          tiles[0].id = 'tile-pressed'; tiles[1].id = 'tile-other'; tiles[0].scrollIntoView({ block: 'center' }); })()""")
+        page.scroll_settled()
+        page.send("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+        page.js("document.getElementById('tile-pressed').classList.add('pressed')")
+        time.sleep(0.3)
+        one, other = shown(page, "#tile-pressed"), shown(page, "#tile-other")
+        assert apart(one, other) >= APART, (theme, one, other, apart(one, other))
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("where", ["library", "sheet"])
+def test_a_pressed_primary_button_keeps_its_label_readable(conn, cfg, serving, tmp_path, where, theme):
+    library(conn, cfg)
+    site = serving(cfg)
+    with browser(tmp_path) as page:
+        in_theme(page, theme)
+        if where == "library":
+            opened_library(page, site)
+        else:
+            page.open(site + SHEET)
+        page.js("""(() => {
+          const a = document.body.insertBefore(document.createElement('a'), document.body.firstChild);
+          a.className = 'btn primary';
+          a.id = 'test-primary';
+          a.href = 'elsewhere.html';
+          a.textContent = 'Open the sheet';
+          a.style.cssText = 'position: relative; z-index: 99999; margin: 8px';
+          scrollTo(0, 0);
+        })()""")
+        page.send("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+        page.js("document.getElementById('test-primary').classList.add('pressed')")
+        time.sleep(0.3)
+        label = tuple(int(n) for n in page.js(
+            "getComputedStyle(document.getElementById('test-primary')).color.match(/\\d+/g).slice(0, 3)"))
+        spot = page.js("""(() => { const r = document.getElementById('test-primary').getBoundingClientRect();
+          return { x: r.left + scrollX + 6, y: r.top + scrollY + r.height / 2, width: 1, height: 1, scale: 1 }; })()""")
+        under = shown(page, "#test-primary", spot)
+        assert contrast(label, under) >= READABLE, (where, theme, label, under, contrast(label, under))
