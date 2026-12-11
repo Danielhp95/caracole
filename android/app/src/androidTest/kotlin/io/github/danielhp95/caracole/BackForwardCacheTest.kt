@@ -419,6 +419,98 @@ class BackForwardCacheTest {
         Log.i(TAG, "RESULT $found")
     }
 
+    /**
+     * The device pass's ‹ check: a sheet and the Guitar Pro page (of a file the phone holds), each opened from the
+     * library by its tile, then their ‹ (clicked by script, so the page's own handler runs and never the
+     * system's edge gesture): the library restored alive at its place, as Back brings it. Then a songbook opened from
+     * the library and a sheet opened from a share's page (the page an intent opens, `showPage`): their ‹ follows its
+     * link (WebView's Chromium sends a songbook's back no referrer it can trust; a page opened with no library behind
+     * it has nowhere to go back to), a library page loaded, never a dead end. Last, a harmonica tab of a song with a
+     * sheet: its ‹ goes to that sheet (recorded).
+     */
+    @Test
+    fun theArrowOfEachPageBringsTheLibraryBackOrFollowsItsLink() {
+        val path = guitarFile()
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            val arrow = { selector: String -> { ->
+                assertEquals("a ‹ ($selector) on the page", true,
+                             evaluate(main, "(() => { const a = document.querySelector('$selector'); if (!a) return false; a.click(); return true; })()"))
+                instrumentation.waitForIdleSync()
+            } }
+            val before0 = leave(main, LAST_SHEET, "‹ sheet")
+            assertAlive(main, watch, "‹ sheet", before0, arrow("a.back"))
+            evaluate(main, """(() => { const a = [...document.querySelectorAll('a.play[data-kind="guitar"]')]
+                .find((e) => new URL(e.href).searchParams.get('file') === ${JSONObject.quote(path)});
+                if (a) a.id = '$GUITAR_TILE'; return !!a; })()""")
+            val before = leave(main, "a.play[data-kind=\"guitar\"]#$GUITAR_TILE", "‹ guitar")
+            assertAlive(main, watch, "‹ guitar", before, arrow("a.gp-back"))
+
+            // A songbook's page, opened from the library: its ‹ follows its link to the library.
+            val book = evaluate(main, "(() => { const a = [...document.querySelectorAll('a[href]')].find((e) => /songbook\\.html(?:[?#]|$)/.test(e.getAttribute('href'))); return a ? a.href : null; })()")
+            record("‹ songbook: page", book ?: JSONObject.NULL)
+            if (book is String) {
+                evaluate(main, "location.assign(${JSONObject.quote(book)}); true")
+                waitUntil("the songbook", 30_000) { url(main).contains("songbook") && evaluate(main, "document.readyState") == "complete" }
+                arrow("a.back")()
+                waitUntil("the library from the songbook's ‹", 30_000) {
+                    LibraryAt.isLibrary(url(main), Pages.origin()) && evaluate(main, "document.readyState") == "complete"
+                }
+                record("‹ songbook: library", JSONObject().put("history", history(main)).put("state", state(main)))
+            }
+
+            // A sheet opened from a share's page (the page an intent opens, `showPage`): the library is not the page
+            // behind it, so its ‹ follows its link.
+            val sheet = evaluate(main, "document.querySelector('a.play[data-kind=\"sheet\"]').href") as String
+            var launched: Intent? = null
+            main.onActivity { launched = it.intent }
+            context.startActivity(Intent(context, MainActivity::class.java)
+                .putExtra("io.github.danielhp95.caracole.PAGE", "/share?text=" + Uri.encode("Greensleeves Traditional"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("the share page", 60_000) {
+                url(main).contains("/share") && evaluate(main, "document.readyState") == "complete" && load(main).first
+            }
+            Thread.sleep(2_000)  // the share page settled (its own asks over)
+            Pages.tapLink(main, sheet)  // a link of the share page's, tapped
+            try {
+                waitUntil("the sheet opened from the share page", 60_000) {
+                    url(main).substringBefore('#').endsWith("/sheet.html") && evaluate(main, "document.readyState") == "complete"
+                }
+            } catch (e: AssertionError) {
+                throw AssertionError("the share page's link to the sheet led to ${url(main)}: ${history(main)}", e)
+            }
+            val at = history(main)
+            arrow("a.back")()
+            try {
+                waitUntil("the library from the share's sheet's ‹", 30_000) {
+                    LibraryAt.isLibrary(url(main), Pages.origin()) && evaluate(main, "document.readyState") == "complete"
+                }
+            } catch (e: AssertionError) {
+                throw AssertionError("the share's sheet's ‹ led to ${url(main)}: ${history(main)}", e)
+            }
+            val after = history(main)
+            record("‹ share's sheet", JSONObject().put("at the sheet", at).put("after ‹", after).put("state", state(main)))
+            assertTrue("the ‹ followed its link (a new entry), never went back: $at then $after",
+                       after.getInt("index") > at.getInt("index"))
+            // Last: a harmonica tab of a song with a sheet, whose ‹ is a link to that sheet (layers.js: a.back[data-sheet],
+            // carrying the reader's choices), never the library; one of a song with none goes back as a sheet's does.
+            waitUntil("the library's lines") { evaluate(main, "!!document.querySelector('a.play[data-kind=\"harmonica\"]')") == true }
+            leave(main, HARMONICA, "‹ harmonica")
+            val toSheet = evaluate(main, "(() => { const a = document.querySelector('a.back'); return a ? JSON.stringify({sheet: a.hasAttribute('data-sheet'), href: a.getAttribute('href')}) : null; })()") as String?
+            record("‹ harmonica: its ‹", toSheet ?: JSONObject.NULL)
+            if (toSheet != null && JSONObject(toSheet).getBoolean("sheet")) {
+                arrow("a.back")()
+                waitUntil("the harmonica tab's sheet", 30_000) {
+                    url(main).substringBefore('#').endsWith("/sheet.html") && evaluate(main, "document.readyState") == "complete"
+                }
+                record("‹ harmonica: to", JSONObject().put("url", url(main)).put("history", history(main)))
+            }
+            main.onActivity { it.intent = launched }
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
     /** The WebView's history now: each entry's address, and the current index. */
     private fun history(main: ActivityScenario<MainActivity>): JSONObject {
         val out = JSONObject()
@@ -609,10 +701,11 @@ class BackForwardCacheTest {
     }
 
     /** Back from the page shown to the library left at [before]: restored, its place kept, no request, the bar done. */
-    private fun assertAlive(main: ActivityScenario<MainActivity>, watch: Watch, what: String, before: JSONObject) {
+    private fun assertAlive(main: ActivityScenario<MainActivity>, watch: Watch, what: String, before: JSONObject,
+                            leaveBy: () -> Unit = ::back) {
         watch.clear()
         val key = SystemClock.uptimeMillis()
-        back()
+        leaveBy()
         val after = backAtLibrary(main)
         val seen = SystemClock.uptimeMillis() - key
         Thread.sleep(SETTLE_MS)
@@ -632,7 +725,7 @@ class BackForwardCacheTest {
         // The first frame painted after the restore is at the reader's place (within a row), never at the top; and
         // one ask of /jobs.json and of /requests.json for the showing, whichever of visibilitychange and pageshow
         // came first.
-        val show = after.getJSONArray("shows").getJSONObject(0)
+        val show = settled.getJSONArray("shows").getJSONObject(0)  // its frames' marks written by now
         val row = before.optJSONObject("mid")?.optInt("h", 0)?.takeIf { it > 0 } ?: 80
         val jobs = watch.asked("jobs.json")
         val requests = watch.asked("requests.json")
