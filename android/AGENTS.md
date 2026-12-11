@@ -98,8 +98,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     last commit: `mainRequested`; of the same `onPageStarted`: `pageStarts`), so `pageReady` is true again and a
     `PageMessage` offered during the restore is said.
   - The reader's place (`Places`): where a link, Back, the share's Cancel or a page the app opens (`showPage`,
-    `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll and width by
-    history index (a new entry drops the places past it, as the WebView drops that forward history); a place waits for
+    `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll and width, the
+    text size and the page's scrollable height by history index (a text size changed since, a pinch on the page above
+    it, scales the place by the ratio of the scrollable heights once the page's has settled: `Places.Spot.at`; a new entry drops the places past it, as the WebView drops that forward history); a place waits for
     the page left there (another address committed at its index drops it, as does a view of another width: the screen
     turned or resized, the page reflowed, and the WebView's own restoration stands; and a page opened anew there,
     `Places.committed`: one rule, `Places.commitOf`, says at the commit what it is: no main-frame request for it,

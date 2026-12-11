@@ -719,7 +719,7 @@ class MainActivity : Activity() {
             val asked = mainRequested.getAndSet(null) == url?.substringBefore('#')
             val history = view.copyBackForwardList()
             val index = history.currentIndex
-            val y = places.waiting(index, history.currentItem?.url, view.width)
+            val y = places.waiting(index, history.currentItem?.url, view.width, view.settings.textZoom)
             val commit = Places.commitOf(asked, sameEntry = index == shownIndex)
             committedAs = commit.name
             shownIndex = index
@@ -769,8 +769,9 @@ class MainActivity : Activity() {
             val history = view.copyBackForwardList()
             val item = history.currentItem
             if (url != null && history.currentIndex == shownIndex && item?.url == url &&
-                places.waiting(shownIndex, url, web.width) == null) {
-                places.leaving(shownIndex, url, web.scrollY, web.width, opensNew = false)
+                places.waiting(shownIndex, url, web.width, web.settings.textZoom) == null) {
+                places.leaving(shownIndex, url, web.scrollY, web.width, opensNew = false,
+                               zoom = web.settings.textZoom, most = scrollable())
             }
             pageReady = false
             // The load's page began; a load no start saw begin (a script's history.back(), a form's POST): the bar
@@ -850,17 +851,24 @@ class MainActivity : Activity() {
     private fun leaving(opensNew: Boolean) {
         val history = web.copyBackForwardList()
         val item = history.currentItem ?: return
-        places.leaving(history.currentIndex, item.url, web.scrollY, web.width, opensNew)
+        places.leaving(history.currentIndex, item.url, web.scrollY, web.width, opensNew,
+                       zoom = web.settings.textZoom, most = scrollable())
+    }
+
+    /** How far the page shown scrolls, in the view's pixels: its height in them less the view's. */
+    private fun scrollable(): Int {
+        @Suppress("DEPRECATION") // the page's CSS px to the view's: no other way to read its height in them
+        return (web.contentHeight * web.scale).toInt() - web.height
     }
 
     /**
-     * The page just committed at history [index] put at [y], the WebView's scroll it was left at, once it is tall
-     * enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
+     * The page just committed at history [index] put at [spot], the WebView's scroll it was left at (scaled when the
+     * text size changed since: [Places.Spot.at]), once it is tall enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
      * while the page is where it was at the commit: any scroll of it (the reader's, a key's that scrolls, the page's
      * own) or a touch ([stopPlacing]) ends it, never fought, and uses its place up; the next page's start ends it too,
      * its place still waiting for a reload of the same page.
      */
-    private fun place(y: Int, index: Int) {
+    private fun place(spot: Places.Spot, index: Int) {
         stopPlacing()
         placeEnded = null
         val from = web.scrollY
@@ -871,12 +879,14 @@ class MainActivity : Activity() {
         }
         val until = SystemClock.uptimeMillis() + PLACE_MOST_MS
         val step = object : Runnable {
+            var before = -1
             override fun run() {
                 if (placing !== this) return
                 if (web.scrollY != from) return stopPlacing("moved")
-                @Suppress("DEPRECATION") // the page's CSS px to the view's: no other way to read its height in them
-                val most = (web.contentHeight * web.scale).toInt() - web.height
-                if (most >= y) {
+                val most = scrollable()
+                val y = spot.at(most, before)
+                before = most
+                if (y != null) {
                     web.scrollTo(web.scrollX, y)
                     return stopPlacing("placed")
                 }

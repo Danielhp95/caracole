@@ -169,8 +169,9 @@ class BackForwardCacheTest {
 
     /**
      * A library the cache let go (a pinch on the sheet changed the text size: a settings change, which evicts) comes
-     * back by Back whole, every line of it, and at the reader's place (the WebView puts no place back on an entry its
-     * cache held: MainActivity does, once the page is tall enough); then a reload, which the phone answers 304 with
+     * back by Back whole, every line of it, and at the reader's place: the same song at the screen's middle, within two
+     * rows (the WebView puts no place back on an entry its cache held: MainActivity does, scaled by the page's heights
+     * as the text size changed every line's, once the page's height has settled); then a reload, which the phone answers 304 with
      * `Content-Length: 0`, draws it whole, and a second one too (the length never taken into the page the WebView
      * keeps).
      */
@@ -192,7 +193,9 @@ class BackForwardCacheTest {
                 val back = backAtLibrary(main)
                 assertFalse("evicted by the text size: $back", back.getBoolean("kept"))
                 assertEquals("Back drew the library whole", lines, lines(main))
-                val settled = placeKept(main, "not restored", before)
+                // The text size changed: every line is another height, so the place is the song at the screen's
+                // middle (within two rows), never the pixel.
+                val settled = songKept(main, "not restored", before)
                 assertEquals("put back as a history step's load", "loaded", placedFor(main))
                 record("not restored: back", back.put("requests", JSONArray(watch.requests())).put("settled", settled))
                 for (n in 1..2) {
@@ -467,6 +470,30 @@ class BackForwardCacheTest {
         return settled
     }
 
+    /** The library's place [before] reached and kept, as the song at the screen's middle: the same line, or one within
+     * [ROWS] rows of it, and still so [SETTLE_MS] after. */
+    private fun songKept(main: ActivityScenario<MainActivity>, what: String, before: JSONObject): JSONObject {
+        val was = before.getJSONObject("mid")
+        fun near(): Boolean {
+            val now = middle(main) ?: return false
+            return Math.abs(now.getInt("index") - was.getInt("index")) <= ROWS
+        }
+        try {
+            waitUntil("$what: the reader's song at the middle", 6_000) { near() }
+        } catch (e: AssertionError) {
+            throw AssertionError("$what: the song ${was} never at the middle: ${middle(main)} ${state(main)} ${placed(main)}", e)
+        }
+        Thread.sleep(SETTLE_MS)
+        val settled = state(main).put("mid", middle(main) ?: JSONObject.NULL)
+        record("$what: song at the middle", JSONObject().put("before", was).put("after", settled.get("mid")))
+        assertTrue("$what: the reader's song at the middle, ${SETTLE_MS / 1000} s on: $was against $settled", near())
+        return settled
+    }
+
+    /** The song line at the screen's middle now: its id, its index among the page's lines and its height. */
+    private fun middle(main: ActivityScenario<MainActivity>): JSONObject? =
+        (evaluate(main, "JSON.stringify(($MID_JS)())") as String?)?.let { if (it == "null") null else JSONObject(it) }
+
     /**
      * The library, a tile ([selector]) pressed to the [what] page, then Back: the library restored, alive, at its
      * place, with no request, the bar ended and hidden.
@@ -550,7 +577,7 @@ class BackForwardCacheTest {
         waitUntil("the $what tile in view") { (evaluate(main, "scrollY") as Number).toDouble() > 0 && scrollOf(main) > 0 }
         evaluate(main, WATCH_JS)
         // Its place as it is left (the press scrolls its tile to the middle, where it is already).
-        val before = JSONObject(evaluate(main, "JSON.stringify({scrollY: scrollY, href: location.href})") as String)
+        val before = JSONObject(evaluate(main, "JSON.stringify({scrollY: scrollY, href: location.href, mid: ($MID_JS)()})") as String)
         Pages.press(main, selector)
         waitUntil("the $what page", 60_000) {
             val now = url(main).substringBefore('#')
@@ -740,6 +767,20 @@ class BackForwardCacheTest {
         const val HARMONICA = "a.play[data-kind=\"harmonica\"]#$HARMONICA_ID"
         /** How long after the library came back its place is read again. */
         const val SETTLE_MS = 3_000L
+        /** How many rows from the reader's song the song at the middle may be after a text size change. */
+        const val ROWS = 2
+
+        /** The song line at the screen's middle: its id, its index among the page's lines, its height (px). */
+        val MID_JS = """() => {
+            const x = Math.round(innerWidth / 2), y0 = Math.round(innerHeight / 2);
+            for (const dy of [0, 10, -10, 20, -20, 30, -30, 45, -45, 60, -60]) {
+              const e = document.elementFromPoint(x, y0 + dy);
+              const l = e && e.closest ? e.closest('[data-id]') : null;
+              if (l) return {id: l.dataset.id, index: [...document.querySelectorAll('[data-id]')].indexOf(l),
+                             h: Math.round(l.getBoundingClientRect().height)};
+            }
+            return null; }"""
+
 
         /** The page's token, which a page loaded again has not, and its `pageshow`s: its scroll then (`y`), and at the
          * first animation frame after it (`frame`: the place, or the top the WebView restored it at, drawn). */

@@ -331,7 +331,7 @@ Settings or a file in another app. Screen readers don't announce it.
 Back from a sheet, a harmonica tab or the Guitar Pro page shows the library at once, where you left it: the app
 keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
 nothing is asked of the server and nothing is drawn again. Changing the text size with a pinch on the sheet lets
-the kept page go, and Back then draws the library again, still at your place.
+the kept page go, and Back then draws the library again, at the same song, give or take a row or two.
 
 ## Search with the computer off
 
