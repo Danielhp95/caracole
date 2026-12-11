@@ -23,8 +23,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     songbooks.toml's, each song folder's (`library/<artist>/<title>`) and each `_songbooks/<folder>`'s inode and mtime,
     the icons folder's identity, and `JobQueue.ended`, the queue's requests ended (a request queued or started moves
     nothing; `JobQueue.changes` counts every change saved); and used `KEPT_SECONDS` (300 s) at most whatever it says,
-    for what depends on the time, an edit in place no folder's mtime shows, and a purchase's audio file added to or
-    deleted from Music/ by hand (a card's `audio.here`).
+    for what depends on the time, an edit in place no folder's mtime shows, a purchase's audio file added to or
+    deleted from Music/ by hand (a card's `audio.here`), and yt-dlp or the model files installed or gone
+    (`youtube_fetch.route_problem`, the cards' YouTube offers).
   - One build at a time (`KeptLibrary`): a request that comes during one waits and takes it; a build that fails keeps
     nothing. Its log line, from the kept build's, ends "(kept)" (page_log.py `PageBuild.reused`).
   - serve writes nothing for it: in memory, gone with the process (tests/test_web_library_kept.py).

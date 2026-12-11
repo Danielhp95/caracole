@@ -25,12 +25,13 @@ the sheets the library keeps, most trusted first:
 ``library.write_info`` writes it into the song's info.json as ``key`` and
 ``key_source``, and ``index.html`` embeds the same two fields.
 
-A sheet's key is kept in memory (``_memo``, ``MEMO_SIZE`` of them, the oldest dropped first), so that a library page
-reads and estimates each sheet once, not on every build: a human sheet's under its version, the version of the
-sheet.json kept with it, its ``tonality_name`` and sheet.json's identity (``_identity``: its inode, size and
-modification time, the file never followed through a link), an auto sheet's under its version and its text file's
-identity. A sheet written again, by caracole or a synced device, is a new file (``library.write_atomic``) or one of
-another size or time, so it is read again; the answer is what a fresh reading gives (``forget_memo`` drops them all).
+A sheet's key is kept in memory (``_memo``, ``MEMO_SIZE`` of them, the oldest kept dropped first: a key asked for
+again keeps its place), so that a library page reads and estimates each sheet once, not on every build: a human
+sheet's under its version, the version of the sheet.json kept with it, its ``tonality_name`` and sheet.json's identity
+(``_identity``: its inode, size and modification time, the file never followed through a link), an auto sheet's under
+its version and its text file's identity. A sheet written again, by caracole or a synced device, is a new file
+(``library.write_atomic``) or one of another size or time, so it is read again; the answer is what a fresh reading
+gives (``forget_memo`` drops them all).
 A key read from a file that had no identity, missing as it was asked, or that couldn't be read whole (an I/O error)
 is never kept, for it is no function of its name.
 
@@ -365,10 +366,11 @@ def _identity(path: Path) -> tuple[int, int, int] | None:
 
 def _memo(name: tuple, read: Callable[[], tuple[SongKey | None, bool]]) -> SongKey | None:
     """The key kept under ``name``, everything the key is read from, else ``read``'s, kept (None too) where ``read``
-    says it may be: at most ``MEMO_SIZE``, the oldest dropped first. ``read`` says no for a key read from a file that
-    had no identity when it was asked (``_identity`` None: missing at that moment) or couldn't be read whole (an I/O
-    error, a file unreadable): that answer is no function of its name, so it is given and kept nowhere, and the next
-    asking reads again. Two threads may read one at once; both answers are the same."""
+    says it may be: at most ``MEMO_SIZE``, the oldest kept dropped first (a key found here keeps its place, as first
+    kept). ``read`` says no for a key read from a file that had no identity when it was asked (``_identity`` None:
+    missing at that moment) or couldn't be read whole (an I/O error, a file unreadable): that answer is no function of
+    its name, so it is given and kept nowhere, and the next asking reads again. Two threads may read one at once; both
+    answers are the same."""
     with _memo_lock:
         if name in _memo_kept:
             return _memo_kept[name]
