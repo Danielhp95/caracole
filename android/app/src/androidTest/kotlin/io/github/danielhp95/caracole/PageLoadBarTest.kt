@@ -201,6 +201,9 @@ class PageLoadBarTest {
             }
             val load = load(main)
             record("redirect: press", load.from(up).put("redirect", held.redirectAt - up))
+            // Taken over: the hop the WebView would otherwise load or download (its onPageFinished or the download's
+            // listener would end the bar too) is the app's, handed to another app.
+            assertEquals("the redirect hop taken over by the screen", true, held.redirectTaken)
             assertTrue("the press started the load: ${load.from(up)}", load.started in up..up + 150)
             assertTrue("ended ${load.ended - held.redirectAt} ms after the redirect hop, within a second",
                        load.ended - held.redirectAt <= 1_000)
@@ -380,6 +383,8 @@ class PageLoadBarTest {
         val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         /** When (SystemClock.uptimeMillis) the last main-frame redirect hop came to `shouldOverrideUrlLoading`. */
         @Volatile var redirectAt = -1L
+        /** Whether the screen took that hop over (its `shouldOverrideUrlLoading` answered true), null before one. */
+        @Volatile var redirectTaken: Boolean? = null
 
         /** [address] answered 204 No Content, from now on. */
         fun noContent(address: String) {
@@ -414,7 +419,10 @@ class PageLoadBarTest {
             val taken = inner.shouldOverrideUrlLoading(view, request)
             if (request.isForMainFrame) {
                 calls += "override ${request.url} redirect=${request.isRedirect} taken=$taken"
-                if (request.isRedirect) redirectAt = SystemClock.uptimeMillis()
+                if (request.isRedirect) {
+                    redirectTaken = taken
+                    redirectAt = SystemClock.uptimeMillis()
+                }
             }
             return taken
         }
