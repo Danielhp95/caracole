@@ -198,6 +198,30 @@ def test_plain_lyrics_megalobiz_has_no_timing_for_are_kept(conn, tmp_path):
     assert stored.lyrics_status == "found" and lyrics_from_json(stored.lyrics_json) == PLAIN
 
 
+def test_a_record_of_stamps_and_no_words_is_a_miss_and_plain_lyrics_are_kept(conn, tmp_path):
+    empty = record()
+    empty["lrc"] = "[ar:Eagles]\n[ti:Hotel California]\n[00:00.00]\n[00:20.00]\n[06:31.00]\n"
+    empty.pop("lines", None)
+    site = FakeMegalobiz([empty])
+    song = eagles(conn, status="found", lyrics=PLAIN)
+    folder(tmp_path).mkdir(parents=True)
+    (folder(tmp_path) / "lyrics.txt").write_text(PLAIN.plain + "\n", encoding="utf-8")
+    assert run(site, conn, tmp_path) == MegalobizStats(tried=1, missing=1)
+    stored = get_song(conn, song.id)
+    assert stored.lyrics_status == "found" and lyrics_from_json(stored.lyrics_json) == PLAIN
+    assert sorted(p.name for p in folder(tmp_path).iterdir()) == ["lyrics.txt"]
+    assert kv_get(conn, f"{CHECKED}{song.id}") == STAMP
+
+
+def test_a_record_of_stamps_and_no_words_leaves_a_song_with_no_lyrics_missing(conn, tmp_path):
+    empty = record()
+    empty["lrc"] = "[00:00.00]\n[00:20.00]\n"
+    empty.pop("lines", None)
+    song = eagles(conn)
+    assert run(FakeMegalobiz([empty]), conn, tmp_path) == MegalobizStats(tried=1, missing=1)
+    assert get_song(conn, song.id).lyrics_status == "missing"
+
+
 def test_a_song_lrclib_failed_on_and_megalobiz_lacks_stays_pending(conn, tmp_path):
     # LRCLIB's error is never a miss: the song waits for LRCLIB's answer.
     site = FakeMegalobiz()

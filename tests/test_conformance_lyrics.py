@@ -1007,6 +1007,10 @@ def megalobiz_scenarios(tmp: Path) -> list[dict[str, Any]]:
          lambda w: w.song(*eagles, lyrics_status="found", lyrics_json=plain_lrclib(391.0), lyrics_at=LATELY),
          lambda w, sid: {search: hit[search], megalobiz_lrc(24519): ok(text(json.dumps(
              lrc_record(lrc="[ar:Eagles]", lines=[]))))})
+    case("a record of stamps and no words: a miss, plain lyrics kept",
+         lambda w: w.song(*eagles, lyrics_status="found", lyrics_json=plain_lrclib(391.0), lyrics_at=LATELY),
+         lambda w, sid: {search: hit[search], megalobiz_lrc(24519): ok(text(json.dumps(
+             lrc_record(lrc="[ar:Eagles]\n[00:00.00]\n[00:20.00]\n[06:31.00]", lines=[]))))})
     case("a miss within 30 days: nothing asked",
          lambda w: (sid := missed(w), w.kv(f"{CHECKED}{sid}", LATELY))[0], lambda w, sid: {})
     case("a miss after 30 days, asked again past the cache",

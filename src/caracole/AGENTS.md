@@ -126,7 +126,8 @@ sitemaps list by bare ids alone, and the fetch their page.
 - megalobiz.py: Megalobiz's public API: its search and a record read, `pick_result`; `MegalobizParseError`.
 - megalobiz_fetch.py: the step.
   - The songs LRCLIB left, missing, failed on or plain only: `songs_to_ask`.
-  - A miss: kv `megalobiz:checked:`, asked again after 30 days.
+  - A miss: kv `megalobiz:checked:`, asked again after 30 days; a record of stamps with no words is one (`fetch_record`):
+    it never replaces the song's lyrics.
   - An error puts a song LRCLIB missed back to pending, and so does a lookup that skips it for its cooldown, unless
     AZLyrics then finds the lyrics (get.py `lyrics`, LookupRun.kt `lyrics`).
   - The link back its fair use asks: info.json's `lyrics_from` and the card's Lyrics tile, `library.lyrics_from`.
