@@ -607,6 +607,21 @@ def test_evenly_spaced_notes_with_padding_at_each_end_are_even_notes(page, bar):
     assert out["spaced"] == 1
 
 
+def test_a_bar_whose_last_note_is_written_long_keeps_its_length(page):
+    # Dotted quarter, eighth, eighth, dotted quarter, the last note's length written out: no even notes.
+    out, s = read(page, block("|".join(["-5-----------3---9---6----------"] * 4)), text=True)
+    assert s["bars"] == ["5.1:4d 3.1:8 9.1:8 6.1:4d"] * 4 and all(s["fits"]), out["tex"]
+
+
+def test_a_bar_that_starts_on_a_rest_keeps_it_among_bars_a_column_short(page):
+    # Two columns a sixteenth, each bar a column short of its 33 (as typed by hand): quarters, and a half rest then
+    # four eighths, its padding at the end no longer than its gaps.
+    quarters, rest = "-0-------2-------3-------5------", "-----------------0---2---3---5--"
+    out, s = read(page, block("|".join([quarters, rest, quarters, quarters])), text=True)
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4", "r:2 0.1:8 2.1:8 3.1:8 5.1:8"] + ["0.1:4 2.1:4 3.1:4 5.1:4"] * 2
+    assert all(s["fits"]), out["tex"]
+
+
 @pytest.mark.parametrize("bar", ["--0---2---3---5--", "--0-2-3-5--"])
 def test_one_bar_of_evenly_spaced_notes_with_padding_at_each_end_is_even_notes(page, bar):
     _, s = read(page, block(bar), text=True)
