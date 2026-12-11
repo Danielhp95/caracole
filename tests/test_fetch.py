@@ -3418,6 +3418,42 @@ def test_a_song_a_lookup_fetched_in_the_middle_of_its_fetch_is_fetched_again_nex
     assert get_song(conn, song.id).ug_dirty is True
 
 
+def test_a_song_asked_for_now_gets_its_tab_slot_after_a_handoff_though_it_was_clean(conn, tmp_path):
+    # `caracole fetch --song` of a song fetched before, nothing about it changed: the run lets a lookup go first in a
+    # pause of its sheet pass. The song was asked for, so its tab pass still runs, though nothing made it due.
+    ug = FakeUG()
+    song = accepted(conn)
+    update_song(conn, song.id, ug_dirty=False, ug_checked_at="2026-10-01T00:00:00Z")
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"),
+          (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug.tab(v(101), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs"), content=riff("tab 401"))
+    client = HandingOver(ug.client(tmp_path / "cache"), slugged(101), lambda: None)
+    said = []
+
+    stats = fetch_songs(context(conn, client, tmp_path), [get_song(conn, song.id)], asked=True,
+                        on_song=lambda s, o: said.append((o.sheet, o.tab)))
+
+    assert client.handoffs == 1 and (stats.songs_done, stats.budget_exhausted) == (1, False)
+    assert said == [(101, 401)] and "tab 401" in read(tmp_path, song, "tab.txt")
+
+
+def test_a_clean_song_of_the_nightly_run_a_handoff_left_nothing_to_do_is_passed_over(conn, tmp_path):
+    # Not asked for: once a lookup went first, a song nothing makes due is left (a lookup fetched it meanwhile).
+    ug = FakeUG()
+    song = accepted(conn)
+    update_song(conn, song.id, ug_dirty=False, ug_checked_at="2026-10-01T00:00:00Z")
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"),
+          (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug.tab(v(101), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs"), content=riff("tab 401"))
+    client = HandingOver(ug.client(tmp_path / "cache"), slugged(101), lambda: None)
+
+    stats = fetch_songs(context(conn, client, tmp_path), [get_song(conn, song.id)])
+
+    assert slugged(401, "tabs") not in ug.requests and stats.songs_done == 0
+
+
 # --- UG's Ukulele Chords: the sheet of a song with no chords --------------------------------------------------
 
 

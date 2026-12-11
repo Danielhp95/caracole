@@ -170,6 +170,8 @@ sitemaps list by bare ids alone, and the fetch their page.
     tabs list in the pass that fills the tab slot alone. One the index does hold reads the list of a kind its rows
     count and none of its index tabs is: the tabs list in that pass; the ukulele list beside the chords list when
     neither gives chords.
+  - `fetch_songs`' songs are read again after a handoff, and one nothing makes due left out; `asked` (`caracole
+    fetch --song`) fetches its song whatever a handoff left due.
   - Nothing asked is no check: with no address and no tab page to read, nothing is sent, kv
     `ug:artist_page_checked:` and `ug_checked_at` stay as they were and the song stays dirty
     (`SongFetchOutcome.artist_page` `PAGE_UNKNOWN`; get.py's `UG_PAGE_UNKNOWN`); tab pages read that named none are a

@@ -1955,10 +1955,13 @@ class _Handoffs:
     turn and skipped when nothing is left to do for it. A song the lookup
     fetched while this run was in the middle of it goes back to be fetched
     next run, since what this run kept was decided on what it had read before.
+    A song ``asked`` for now (``caracole fetch --song``) is fetched whatever a
+    handoff left due: still read again, and passed over only when it is gone.
     """
 
-    def __init__(self, ctx: FetchContext):
+    def __init__(self, ctx: FetchContext, *, asked: bool = False):
         self.ctx = ctx
+        self.asked = asked
         self.seen = self.count()
         self.since = False  # whether the lock was handed over during this run
 
@@ -1981,6 +1984,8 @@ class _Handoffs:
             fresh = get_song(self.ctx.conn, song.id)
         except KeyError:  # merged into another song meanwhile
             return None
+        if self.asked and not _ignored(fresh, self.ctx.overrides):
+            return fresh
         ctx = self.ctx
         due = fetch_due(ctx.conn, fresh, ctx.overrides, ctx.now, artist_page_max_age=ctx.artist_page_max_age)
         return fresh if due else None
@@ -1996,6 +2001,7 @@ def fetch_songs(
     songs: Iterable[Song],
     *,
     on_song: Callable[[Song, SongFetchOutcome], None] | None = None,
+    asked: bool = False,
 ) -> FetchStats:
     """Fetch songs in order until the budget is spent; ``on_song`` hears about each song done.
 
@@ -2011,10 +2017,12 @@ def fetch_songs(
     one (``shared``): nothing is written over it.
 
     Once the client hands caracole's lock to a lookup in one of its pauses,
-    each song is read again before its turn (``_Handoffs``).
+    each song is read again before its turn (``_Handoffs``); ``asked``: the
+    songs were asked for now (``caracole fetch --song``), so a handoff never
+    leaves one out of a pass because nothing made it due.
     """
     stats = FetchStats()
-    handed = _Handoffs(ctx)
+    handed = _Handoffs(ctx, asked=asked)
     settled: list[tuple[Song, int]] = []  # with the requests its sheet pass cost
     # Once the budget is spent each song still runs until its first uncached request, so
     # songs whose pages are cached are settled (and finished) for free.
