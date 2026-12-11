@@ -494,7 +494,12 @@
   const LATE = 1.75;  // sixteenths a bar's first note stands past the tab's usual start before a rest comes first
   const MISFIT = 0.3;  // the mean distance, in sixteenths, past which a bar's spacing fits no grid
   const THIRTY_SECOND = 0.3;  // what a note on a 32nd between two sixteenths costs, in sixteenths
-  const EVEN_BETTER = 0.1;  // how much better, in sixteenths, a room read to its last note and a gap must fit
+  // How much better, in sixteenths, a padded room read to its last note and a gap must fit than its own reading: a
+  // near tie keeps the bar's own spacing. Measured on random bars of known rhythm (1,600 a style): with no margin a
+  // bar typed to its full length is read evenly by a near tie (1 lost of those typed exactly, 7 of those jittered as
+  // Ultimate Guitar's writers do); at 0.2, half the hand-padded bars it mends are lost (341 to 150). A room whose own
+  // reading is within it already can't be beaten by it, so it is never fitted a second time.
+  const EVEN_BETTER = 0.1;
   const median = (values) => {
     const sorted = values.slice().sort((a, b) => a - b);
     const mid = sorted.length >> 1;
