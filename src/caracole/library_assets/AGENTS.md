@@ -315,8 +315,9 @@ It is rows.js's, shared by both pages:
   or running, `server.removing`, never the five seconds with Undo), a form to `POST /review`, its
   candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
   asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
-  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
-  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
+  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note
+  (served, no command named: the phone, which serves the same card, has none; free, "Drop the review below if nothing
+  fits."), and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
   (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
   - An answer done (its job's card no longer `SHOWS.review`): its tag goes, and under the Status Needs review its line
     leaves the list at once (the owner's decision of 2026-12-10, "when needs review something is chosen, that the

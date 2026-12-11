@@ -2323,8 +2323,13 @@
         note.appendChild(document.createTextNode("."));
         return note;
       }
-      note.appendChild(document.createTextNode(", or run caracole review."));
-      if (!reviewFree(s)) return note;
+      // Served, what the page offers (its Drop the review, below, once the song is free), never a command: the phone,
+      // which serves this same card, has none (`caracole review` is in docs/usage.md).
+      if (!reviewFree(s)) {
+        note.appendChild(document.createTextNode("."));
+        return note;
+      }
+      note.appendChild(document.createTextNode(". Drop the review below if nothing fits."));
       const box = el("div", "review-none");
       box.appendChild(note);
       const form = songForm("drop-review", "/review", s);

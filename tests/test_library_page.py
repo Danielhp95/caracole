@@ -2371,11 +2371,14 @@ def test_the_served_picker_offers_drop_the_review_and_a_review_with_no_candidate
     # Its name is the song's, and its hint a line a phone shows too, beside it.
     assert re.search(r'<button[^>]*aria-label="Drop the review of Nothing Close by Someone"[^>]*>Drop the review<', drop)
     assert re.search(r'<p class="hint">No match. Stop asking.</p>', drop)
+    # It says what the page offers, and names no command: the phone, which serves the same card, has none.
+    assert "caracole review" not in bare_card and "Drop the review below" in bare_card
     # While the song's removal counts down, no button.
     controls = WebControls(csrf="tok", removing=frozenset({bare.id}), held=frozenset({s.id, bare.id}))
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
     going = cards.card_of(dump_opened(write_library_page(cfg.library_dir, html), tmp_path), "Nothing Close")
     assert "drop-review" not in going and "Unsure of this match" in going
+    assert "caracole review" not in going and "below" not in going
     # The same library opened as a file names the command, and sends nothing.
     on_file = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
     bare_file = cards.card_of(on_file, "Nothing Close")
