@@ -76,13 +76,15 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     WebView, under the opening screen, `importantForAccessibility="no"`; `LoadBar`: a sliding segment as OpeningScreen's
     shine, still with animations off). `PageLoad` says when: started at `shouldOverrideUrlLoading` where `follow` loads
     the page and isn't a fragment navigation (`PageLoad.fragmentNavigation`: to an address with a fragment, the shown
-    page's; `/` from `/#q=…` loads again, as the HTML standard has it), at Back where
-    `copyBackForwardList()`'s entry behind is another document (never over a layer, a search or a tab: one document),
-    (`PageLoad.sameDocument`), at `showLibrary`, `showSheet` (unless a fragment navigation), `showPage` and
-    `leaveShare`, and at a main-frame
-    `onPageStarted` no start saw begin (a script's `history.back()`, a form's POST); shown `DELAY_MS` (100) after its
-    start, faded in over `FADE_MS` (100); ended at `onPageCommitVisible`, `onPageFinished` (a restore may send no
-    commit), a main-frame error, the renderer gone, a download, or `LIMIT_MS` (30 s). `/app/` links, files, prints and
+    page's; `/` from `/#q=…` loads again, as the HTML standard has it), at Back where `copyBackForwardList()`'s entry
+    behind is another document (`PageLoad.sameDocument`: never over a layer, a search or a tab, one document), at
+    `showLibrary`, `showSheet` (unless a fragment navigation), `showPage` and `leaveShare`, each toward its address, and
+    at a main-frame `onPageStarted` no start saw begin (a script's `history.back()`, a form's POST); shown `DELAY_MS`
+    (100) after its start, faded in over `FADE_MS` (100); ended at `onPageCommitVisible` or `onPageFinished` (a
+    restore may send no commit) once its page began (`PageLoad.began`, its `onPageStarted`: the page left, still
+    finishing, ends no load begun after it) or when it names the load's address (a navigation answered 204 or dropped:
+    the WebView's `onPageFinished` of it, no `onPageStarted`), at a main-frame error, the renderer gone, a download,
+    or `LIMIT_MS` (30 s). A press while the page shown is still on its way is a new load, the bar as it was. `/app/` links, files, prints and
     the web start none (`follow` answers them). PageLoadTest (JVM), PageLoadBarTest (a computer; a page held back by
     the test's own wrapper of the screen's WebViewClient: the bar drawn within 150 ms of a press or Back, none for Back
     over a layer or Settings; its held Back goes back to a sheet, sent `no-store`, never restored).

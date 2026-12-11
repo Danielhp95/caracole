@@ -6,6 +6,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PageLoadTest {
+    private companion object {
+        const val O = "http://127.0.0.1:8739"
+    }
+
     /** A [PageLoad] on a fake clock: what it posted runs as the clock passes its time, and what it did is listed. */
     private class Timed {
         var now = 0L
@@ -13,6 +17,9 @@ class PageLoadTest {
         private val posted = ArrayList<Pair<Long, () -> Unit>>()
         val load = PageLoad(clock = { now }, post = { delay, run -> posted += (now + delay) to run },
                             show = { done += "show at $now" }, hide = { done += "hide at $now" })
+
+        /** Its load runs: started, not yet ended. */
+        val running get() = load.startedAt >= 0 && load.endedAt < 0
 
         fun time(ms: Long) {
             val until = now + ms
@@ -29,16 +36,16 @@ class PageLoadTest {
     @Test
     fun showsAfterTheDelayAndHidesAtTheEnd() {
         val t = Timed()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(PageLoad.DELAY_MS - 1)
         assertEquals(emptyList(), t.done)
         t.time(1)
         assertEquals(listOf("show at ${PageLoad.DELAY_MS}"), t.done)
-        assertTrue(t.load.running)
+        assertTrue(t.running)
         t.time(400)
         t.load.end()
         assertEquals(listOf("show at 100", "hide at 500"), t.done)
-        assertFalse(t.load.running)
+        assertFalse(t.running)
         t.time(PageLoad.LIMIT_MS)
         assertEquals(listOf("show at 100", "hide at 500"), t.done, "nothing more once it ended")
     }
@@ -46,7 +53,7 @@ class PageLoadTest {
     @Test
     fun aQuickLoadNeverShows() {
         val t = Timed()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(60)
         t.load.end()
         t.time(PageLoad.LIMIT_MS)
@@ -56,9 +63,9 @@ class PageLoadTest {
     @Test
     fun aSecondStartChangesNothing() {
         val t = Timed()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(80)
-        t.load.start()  // a Back's and then its onPageStarted, say: still the first one's 100 ms
+        t.load.start("$O/x")  // a Back's and then its onPageStarted, say: still the first one's 100 ms
         t.time(20)
         assertEquals(listOf("show at 100"), t.done)
         t.time(PageLoad.LIMIT_MS - 100)
@@ -68,12 +75,12 @@ class PageLoadTest {
     @Test
     fun stopsAtThirtySeconds() {
         val t = Timed()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(PageLoad.LIMIT_MS - 1)
         assertEquals(listOf("show at 100"), t.done)
         t.time(1)
         assertEquals(listOf("show at 100", "hide at ${PageLoad.LIMIT_MS}"), t.done)
-        assertFalse(t.load.running)
+        assertFalse(t.running)
         t.load.end()
         assertEquals(2, t.done.size, "an end after the stop hides nothing more")
     }
@@ -81,11 +88,11 @@ class PageLoadTest {
     @Test
     fun anEndedLoadsLateTimersTouchTheNextOne() {
         val t = Timed()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(50)
         t.load.end()
         t.time(30)
-        t.load.start()  // at 80: its own 100 ms, never the first one's
+        t.load.start("$O/x")  // at 80: its own 100 ms, never the first one's
         t.time(50)
         assertEquals(emptyList(), t.done)
         t.time(50)
@@ -97,26 +104,99 @@ class PageLoadTest {
     }
 
     @Test
-    fun startedStartsOnlyWhenNoneRuns() {
+    fun aPageThatBeganWithNoStartIsALoadOfItsOwn() {
         val t = Timed()
         // An onPageStarted no start saw begin (a script's history.back()): it starts one.
-        t.load.started()
+        t.load.began()
         t.time(PageLoad.DELAY_MS)
         assertEquals(listOf("show at 100"), t.done)
-        // The onPageStarted of a load already running changes nothing.
+        // The onPageStarted of a load already running changes nothing of its timing.
         t.load.end()
-        t.load.start()
+        t.load.start("$O/x")
         t.time(70)
-        t.load.started()
+        t.load.began()
         t.time(30)
         assertEquals(listOf("show at 100", "hide at 100", "show at 200"), t.done)
+    }
+
+    /** The page shown, painted already, sends its onPageFinished after a press began the next load: that end is the
+     * old page's, and the bar stays until the new page arrives. */
+    @Test
+    fun aLateFinishOfThePageLeftEndsNotTheNextLoad() {
+        val t = Timed()
+        t.load.start("$O/a/sheet.html")
+        t.time(20)
+        t.load.arrived("$O/#q=muse")  // the library's own late onPageFinished
+        assertTrue(t.running, "the library's end is not the sheet's")
+        t.time(PageLoad.DELAY_MS)
+        assertEquals(listOf("show at 100"), t.done)
+        t.load.began()  // the sheet's onPageStarted
+        t.load.arrived("$O/a/sheet.html")
+        assertFalse(t.running)
+        assertEquals(listOf("show at 100", "hide at 120"), t.done)
+    }
+
+    /** A press while the page shown is still on its way (it began, not yet painted): a new load, whose bar the old
+     * page's paint ends not. */
+    @Test
+    fun aPressWhileThePageShownIsOnItsWayIsANewLoad() {
+        val t = Timed()
+        t.load.start("$O/")
+        t.load.began()
+        t.time(150)
+        assertEquals(listOf("show at 100"), t.done)
+        t.load.start("$O/a/sheet.html")
+        t.load.arrived("$O/")  // the library painted after the press
+        assertTrue(t.running, "the library's paint is not the sheet's")
+        t.load.began()
+        t.time(50)
+        t.load.arrived("$O/a/sheet.html")
+        assertEquals(listOf("show at 100", "hide at 200"), t.done, "one bar throughout, hidden once the sheet arrived")
+        t.time(PageLoad.LIMIT_MS)
+        assertEquals(2, t.done.size)
+    }
+
+    @Test
+    fun aLoadBegunOverOneNotYetShownShowsAtTheFirstOnesTime() {
+        val t = Timed()
+        t.load.start("$O/")
+        t.load.began()
+        t.time(50)
+        t.load.start("$O/a/sheet.html")
+        t.time(49)
+        assertEquals(emptyList(), t.done)
+        t.time(1)
+        assertEquals(listOf("show at 100"), t.done, "one bar, 100 ms after the first start")
+        assertEquals(0, t.load.startedAt)
+    }
+
+    /** A navigation that brings no page (answered 204, or dropped) sends the WebView's onPageFinished of its address
+     * and no onPageStarted: that ends it. */
+    @Test
+    fun theEndOfANavigationThatNeverBeganIsItsOwn() {
+        val t = Timed()
+        t.load.start("$O/nothing")
+        t.time(150)
+        t.load.arrived("$O/nothing#x")
+        assertFalse(t.running)
+        assertEquals(listOf("show at 100", "hide at 150"), t.done)
+    }
+
+    /** A load whose page began ends at any page's arrival: a redirect's, an error page's. */
+    @Test
+    fun aLoadThatBeganEndsAtTheArrivalOfWhateverCame() {
+        val t = Timed()
+        t.load.start("$O/x")
+        t.load.began()
+        t.load.arrived("$O/y")
+        assertFalse(t.running)
     }
 
     @Test
     fun itSaysWhenItStartedAndShowed() {
         val t = Timed()
         t.time(1_000)
-        t.load.start()
+        t.load.start("$O/x")
         assertEquals(1_000, t.load.startedAt)
         assertEquals(-1, t.load.shownAt)
         assertEquals(-1, t.load.endedAt)
@@ -125,7 +205,7 @@ class PageLoadTest {
         t.time(250)
         t.load.end()
         assertEquals(1_350, t.load.endedAt)
-        t.load.start()
+        t.load.start("$O/x")
         assertEquals(-1, t.load.shownAt, "a new load, not yet shown")
         assertEquals(-1, t.load.endedAt, "nor ended")
     }

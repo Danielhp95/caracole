@@ -46,7 +46,8 @@ import java.util.concurrent.TimeUnit
  * finger's lift or the Back key, drawn on the real view (faded in, its segment sliding), and hide it once the page
  * painted. A sheet, quick, starts its load at the press, any bar within 150 ms of it, none needed before
  * [PageLoad.DELAY_MS]. Back over a layer of the sheet (its settings, one history entry of the same document) starts
- * none, and the page stays; the tab row's Settings (`/app/settings`, answered natively) starts none.
+ * none, and the page stays; the tab row's Settings (`/app/settings`, answered natively) starts none. A link answered
+ * 204 ends its load at once, the page staying.
  * What each measured is logged as `RESULT`. Without `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -132,6 +133,37 @@ class PageLoadBarTest {
             record("reload: press", load(main).from(up))
             load(main).hidden("a link to / from /#q=muse")
             assertEquals("another document", true, evaluate(main, "window.marker === undefined"))
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /**
+     * A link answered 204 brings no page and commits none (no `onPageStarted`): the load ends at what the WebView says
+     * of it (its `onPageFinished` of that address), at once, never at the 30 s stop, and the page shown stays.
+     */
+    @Test
+    fun aLinkAnswered204EndsItsLoadAtOnceAndThePageStays() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val held = Held.on(main)
+            library(main)
+            evaluate(main, "window.marker = 1")
+            val nothing = Pages.origin() + "/caracole-test-no-content"
+            held.noContent(nothing)
+            link(main, nothing)
+            held.calls.clear()
+            val up = Pages.press(main, "#$LINK")
+            waitUntil("the address asked") { held.asked }
+            waitUntil("the load ended", 5_000) { load(main).done }
+            val load = load(main)
+            record("204: press", load.from(up))
+            record("204: callbacks", held.calls.toList().toString())
+            instrumentation.sendStatus(0, android.os.Bundle().apply {
+                putString("stream", "PageLoadBarTest 204: ${load.from(up)} callbacks ${held.calls.toList()}\n")
+            })
+            assertTrue("the press started the load: ${load.from(up)}", load.started in up..up + 150)
+            assertTrue("ended ${load.ended - up} ms after the press, never at the 30 s stop", load.ended - up < 2_000)
+            assertEquals("the library still shown", Pages.address(""), url(main).substringBefore('#'))
+            assertEquals("the same document", 1, (evaluate(main, "window.marker") as Number).toInt())
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -295,8 +327,18 @@ class PageLoadBarTest {
     private class Held(private val inner: WebViewClient) : WebViewClient() {
         @Volatile private var address: String? = null
         @Volatile private var gate = CountDownLatch(0)
-        /** Whether the held address was asked for. */
+        /** An address answered 204, no page ([noContent]). */
+        @Volatile private var empty: String? = null
+        /** Whether the held, or the empty, address was asked for. */
         @Volatile var asked = false
+        /** The page callbacks, each with its address, in order. */
+        val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
+        /** [address] answered 204 No Content, from now on. */
+        fun noContent(address: String) {
+            asked = false
+            empty = address.substringBefore('#')
+        }
 
         fun hold(address: String) {
             gate = CountDownLatch(1)
@@ -309,6 +351,11 @@ class PageLoadBarTest {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame && request.url.toString().substringBefore('#') == empty) {
+                asked = true
+                return WebResourceResponse("text/html", "utf-8", 204, "No Content", emptyMap(),
+                                           java.io.ByteArrayInputStream(ByteArray(0)))
+            }
             if (request.isForMainFrame && request.url.toString().substringBefore('#') == address) {
                 asked = true
                 gate.await(HOLD_MOST_S, TimeUnit.SECONDS)
@@ -318,15 +365,28 @@ class PageLoadBarTest {
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
             inner.shouldOverrideUrlLoading(view, request)
-        override fun onPageCommitVisible(view: WebView, url: String?) = inner.onPageCommitVisible(view, url)
-        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = inner.onPageStarted(view, url, favicon)
-        override fun onPageFinished(view: WebView, url: String?) = inner.onPageFinished(view, url)
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            calls += "commitVisible $url"
+            inner.onPageCommitVisible(view, url)
+        }
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            calls += "started $url"
+            inner.onPageStarted(view, url, favicon)
+        }
+        override fun onPageFinished(view: WebView, url: String?) {
+            calls += "finished $url"
+            inner.onPageFinished(view, url)
+        }
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
             inner.doUpdateVisitedHistory(view, url, isReload)
-        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) =
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) calls += "error ${request.url} ${error.errorCode}"
             inner.onReceivedError(view, request, error)
-        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) =
+        }
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+            if (request.isForMainFrame) calls += "httpError ${request.url} ${response.statusCode}"
             inner.onReceivedHttpError(view, request, response)
+        }
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail) =
             inner.onRenderProcessGone(view, detail)
 

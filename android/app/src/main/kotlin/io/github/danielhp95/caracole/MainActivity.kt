@@ -402,7 +402,7 @@ class MainActivity : Activity() {
     private fun showPage(page: String) {
         val origin = origin ?: return
         leaving(opensNew = true)
-        pageLoad.start()
+        pageLoad.start(origin + page)
         web.loadUrl(origin + page)
         shown = true
     }
@@ -417,7 +417,7 @@ class MainActivity : Activity() {
         while (at >= 0 && SharedLink.isSharePage(history.getItemAtIndex(at)?.url, origin)) at--
         if (at >= 0 && at < history.currentIndex) {
             leaving(opensNew = false)
-            pageLoad.start()
+            pageLoad.start(history.getItemAtIndex(at)?.url)
             web.goBackOrForward(at - history.currentIndex)
         } else {
             showLibrary()
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
     private fun showLibrary() {
         val links = links ?: return
         leaving(opensNew = true)
-        pageLoad.start()
+        pageLoad.start(links.address(""))
         web.loadUrl(links.address(""))
         shown = true
     }
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
         // On the library page already, a change of its fragment alone: no page loads.
         if (!PageLoad.fragmentNavigation(address, web.url)) {
             leaving(opensNew = true)
-            pageLoad.start()
+            pageLoad.start(address)
         }
         web.loadUrl(address)
         shown = true
@@ -691,10 +691,11 @@ class MainActivity : Activity() {
             if (!request.isForMainFrame) return false
             val url = request.url.toString()
             if (follow(url, gesture = request.hasGesture())) return true
-            // A page the WebView loads: the bar, unless it is the page shown at another fragment.
+            // A page the WebView loads: the bar, unless a fragment navigation (to an address with a fragment, of the
+            // page shown), which loads no page.
             if (!PageLoad.fragmentNavigation(url, view.url)) {
                 leaving(opensNew = true)
-                pageLoad.start()
+                pageLoad.start(url)
             }
             return false
         }
@@ -706,7 +707,7 @@ class MainActivity : Activity() {
         // goes back to the reader's place ([places]): the WebView puts a restored one at its top as it commits it, and
         // puts none back on an entry its cache held.
         override fun onPageCommitVisible(view: WebView, url: String?) {
-            pageLoad.end()
+            pageLoad.arrived(url)
             loaded()
             val asked = mainRequested.getAndSet(null) == url?.substringBefore('#')
             val history = view.copyBackForwardList()
@@ -747,13 +748,15 @@ class MainActivity : Activity() {
                 places.leaving(shownIndex, url, web.scrollY, opensNew = false)
             }
             pageReady = false
-            // A load no start saw begin (a script's history.back(), a form's POST): the bar from here.
-            pageLoad.started()
+            // The load's page began; a load no start saw begin (a script's history.back(), a form's POST): the bar
+            // from here.
+            pageLoad.began()
         }
 
-        // A bfcache restore may send no onPageCommitVisible.
+        // A bfcache restore may send no onPageCommitVisible. A navigation that brings no page (answered 204, or
+        // dropped) sends this, of its address, and no onPageStarted (PageLoad.arrived).
         override fun onPageFinished(view: WebView, url: String?) {
-            pageLoad.end()
+            pageLoad.arrived(url)
             loaded()
             ready(view, url)
         }
@@ -812,7 +815,7 @@ class MainActivity : Activity() {
         val behind = if (history.currentIndex > 0) history.getItemAtIndex(history.currentIndex - 1)?.url else null
         if (behind != null && !PageLoad.sameDocument(behind, history.currentItem?.url)) {
             leaving(opensNew = false)
-            pageLoad.start()
+            pageLoad.start(behind)
         }
         web.goBack()
     }
