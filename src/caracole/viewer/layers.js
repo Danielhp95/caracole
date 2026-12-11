@@ -7,23 +7,34 @@
   // element of its own and loads nothing: the standard library alone.
   //
   // window.caracoleLayers:
-  //   history(back)    the history's side of a page's layers: { sync(count) }. sync(count) says how many layers are
-  //                    open now (a count that is no whole number above 0, none: never fewer entries than the page's
-  //                    own); at the end of the task (a microtask) the entries above the page's own are made that
+  //   history(back)    the history's side of a page's layers: { sync(count), leave(link) }. sync(count) says how many
+  //                    layers are open now (a count that is no whole number above 0, none: never fewer entries than the
+  //                    page's own); at the end of the task (a microtask) the entries above the page's own are made that
   //                    many: history.pushState({ caracoleLayer: n }, "") for each one more (n its depth, 1 for the
   //                    first), with no address (the document's own, which caracole serve's sandbox allows), and
-  //                    history.go(-k) for k fewer. A Back that takes k entries off calls back(k): the page closes its
-  //                    k top layers and calls sync again (then nothing to do). Forward onto a layer's entry, or the
-  //                    page loaded at one (a reload, Back from a page a layer's link opened), goes back to the entry
-  //                    of what is open. A go the page asked for (k layers closed, or the page loaded at a layer's
-  //                    entry) takes the page's address down with it to the entry it comes to (history.replaceState), so
-  //                    what the page wrote there while a layer was open (a key changed with the settings open) stays;
-  //                    after a Back the page writes its own (back(k)). A step down to an entry under a layer leaves the
-  //                    page scrolled where it is: history.scrollRestoration is "manual" from the first layer's entry on
-  //                    (the song scrolled under a layer stays where it is as the layer closes), "auto" again once the
-  //                    page is back at its own entry (a reload restores the place). A pushState or a go that throws (a
+  //                    history.go(-k) for k fewer. A Back that takes k entries off calls back(k): the page closes its k
+  //                    top layers and calls sync again (then nothing to do). Forward onto a layer's entry, or the page
+  //                    loaded at one (a reload, Back from a page a layer's link opened), goes back to the entry of what
+  //                    is open. A go the page asked for (k layers closed, or the page loaded at a layer's entry) takes
+  //                    the page's address down with it to the entry it comes to (history.replaceState), so what the
+  //                    page wrote there while a layer was open (a key changed with the settings open) stays; after a
+  //                    Back the page writes its own (back(k)). A step down to an entry under a layer leaves the page
+  //                    scrolled where it is: history.scrollRestoration is "manual" from the first layer's entry on (the
+  //                    song scrolled under a layer stays where it is as the layer closes), "auto" again once the page
+  //                    is back at its own entry (a reload restores the place). A pushState or a go that throws (a
   //                    browser's history refused on file:) turns it off for good: the layers still open and close, and
   //                    Back leaves the page.
+  //                    leave(link): the page's ‹ (a.back) pressed: when the page link names is behind(link), the
+  //                    history goes back to it past the page's own entry and every layer's above it
+  //                    (history.go(-(pushed + 1)), once a go of ours on its way has come: the entry it reached the one
+  //                    counted from), nothing more settled meanwhile, and it answers true: the page's click handler
+  //                    then prevents the link. False (the link followed) when it isn't behind or the history is off.
+  //                    The page restored from the browser's cache (pageshow persisted) is the page's again.
+  //   behind(link)     whether the page link names is the one behind this page in the history: history.length above
+  //                    1, and document.referrer the same page as link.href, origin and path, a folder's "index.html"
+  //                    its folder's ("/" and "/index.html" the same), its query and fragment left out (a referrer
+  //                    carries no fragment: the library left on a tab or a search is still the library). A page opened
+  //                    by its address, or from a file (which sends no referrer), has none.
   //
   //   doubleTap(root, skip, then)
   //                    then(event) on a double tap on root: two clicks within DOUBLE_MS (350) ms and DOUBLE_PX
@@ -82,11 +93,29 @@
 
   const depthOf = (s) => (s && Number.isInteger(s.caracoleLayer) && s.caracoleLayer > 0 ? s.caracoleLayer : 0);
 
+  // A page by its address, for behind: its origin and path, a folder's index.html its folder; null for none.
+  const pageOf = (address) => {
+    try {
+      const url = new URL(address);
+      const path = url.pathname.endsWith("/index.html") ? url.pathname.slice(0, -"index.html".length) : url.pathname;
+      return url.origin + path;
+    } catch (err) {
+      return null;  // no referrer ("") or no address
+    }
+  };
+  const behind = (link) => {
+    if (!(link instanceof HTMLAnchorElement) || history.length < 2) return false;
+    const from = pageOf(document.referrer);
+    return from !== null && from === pageOf(link.href);
+  };
+
   const layerHistory = (back) => {
     // pushed: the depth of the entry the tab is at, as the page last heard; wanted: the layers open; pending: a go
     // of ours on its way, until its popstate; queued: a settle due at the task's end; off: the history refused us;
-    // carry: the page's address as a go of ours left it, for the entry the go comes to.
+    // carry: the page's address as a go of ours left it, for the entry the go comes to; leaving: the ‹'s link, while
+    // the history takes the page back to it.
     let pushed = depthOf(history.state), wanted = 0, pending = false, queued = false, off = false, carry = null;
+    let leaving = null;
     const scrolls = (mode) => {
       try {
         history.scrollRestoration = mode;
@@ -96,7 +125,7 @@
     // down with it; a Forward's takes none, its entry's address older than the one it goes back to.
     const settle = (carrying = true) => {
       queued = false;
-      if (off || pending || wanted === pushed) return;
+      if (off || pending || leaving || wanted === pushed) return;
       try {
         if (wanted > pushed) {
           scrolls("manual");  // a step down to the entry under a layer leaves the page scrolled where it is
@@ -117,8 +146,25 @@
     const landed = () => {
       if (pushed === 0) setTimeout(() => { if (pushed === 0) scrolls("auto"); }, 0);
     };
+    // Back past the page's own entry to the page behind it; a go that throws follows the ‹'s link instead.
+    const goBehind = () => {
+      try {
+        history.go(-(pushed + 1));
+      } catch (err) {
+        const link = leaving;
+        leaving = null;
+        location.assign(link.href);
+      }
+    };
     addEventListener("popstate", (e) => {
       const depth = depthOf(e.state);
+      if (leaving) {  // our own go come while the ‹ waited for it: on from the entry it reached
+        pending = false;
+        carry = null;
+        pushed = depth;
+        goBehind();
+        return;
+      }
       let ours = false;
       if (pending) {  // our own go, arrived: the page's address with it
         pending = false;
@@ -141,11 +187,28 @@
       settle(ours);
       landed();
     });
+    // The page shown again from the browser's cache (the library's Forward, after a ‹): its own again, at the entry
+    // it is shown at.
+    addEventListener("pageshow", (e) => {
+      if (!e.persisted || !leaving) return;
+      leaving = null;
+      pending = false;
+      carry = null;
+      pushed = depthOf(history.state);
+      settle();
+    });
     settle();  // a page loaded at a layer's entry, with none open yet
     return Object.freeze({
       sync(count) {
         wanted = Number.isInteger(count) && count > 0 ? count : 0;  // never below the page's own entry
         if (!queued) { queued = true; queueMicrotask(settle); }
+      },
+      leave(link) {
+        if (leaving) return true;  // pressed again on the way
+        if (off || !behind(link)) return false;
+        leaving = link;
+        if (!pending) goBehind();  // else once our go has come (popstate)
+        return true;
       },
     });
   };
@@ -265,6 +328,6 @@
     return Object.freeze({ wide, place, edge, room });
   };
 
-  window.caracoleLayers = Object.freeze({ history: layerHistory, doubleTap, autoFull, placeUnder, toolbar, SHORT,
-    TOOLBAR, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
+  window.caracoleLayers = Object.freeze({ history: layerHistory, behind, doubleTap, autoFull, placeUnder, toolbar,
+    SHORT, TOOLBAR, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
 })();

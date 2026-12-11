@@ -300,7 +300,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - `history.scrollRestoration` is `manual` from a layer's entry on, so a step down leaves the song scrolled where it
     is, and `auto` again once the page is back at its own entry, for a reload;
   - a history that refuses entries (a `pushState` that throws) turns it off: the layers open and close as before,
-    and Back leaves the page (test_viewer_layers.py).
+    and Back leaves the page (test_viewer_layers.py);
+  - the ‹ to the library (`a.back` without `data-sheet`: the sheet, a kept version, a songbook, a harmonica tab with no
+    sheet) goes back in the history when the library is the page behind (pages 11; test_viewer_back.py), so the library
+    comes back as it was left, scrolled, on its tab, with its search: `caracoleLayers.behind(link)` (`history.length`
+    above 1, `document.referrer`'s origin and path the link's, a folder's `index.html` its folder, so `/` and
+    `/index.html` the same; the query and fragment left out, a referrer having none), and `history(back).leave(link)`,
+    called by viewer.js's and harptab.js's click handler (a plain click alone), which then prevents the link:
+    `history.go(-(pushed + 1))`, past every layer's entry, once a go of the page's own on its way has come (a layer a
+    press outside closed), nothing settled meanwhile; false where it isn't behind or the history is off, and the link
+    is followed (a page opened by its address, or from index.html's file, which sends no referrer). A served page in
+    its sandbox keeps its referrer (`Referrer-Policy: same-origin`, the request from the library's origin). The
+    harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries the reader's choices in its address.
 - **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
   harptab.js alike through layers.js's `toolbar(bar, head)` (`{ wide, place(), edge(), room(pill, docked) }`, neither
   script holding a copy):

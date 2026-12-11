@@ -518,7 +518,16 @@
   const layerHistory = window.caracoleLayers ? window.caracoleLayers.history((k) => {
     for (let i = 0; i < k && layers.length; i++) closeLayer(layers[layers.length - 1].name);
     save();
-  }) : { sync() {} };
+  }) : { sync() {}, leave: () => false };
+  // The ‹ to the library (a tab with no sheet): back in the history, past the layers open, when the library is the
+  // page behind; else the link (layers.js leave). The ‹ to the chord sheet stays a link: it carries the reader's
+  // choices in its address. A click with a modifier, or another button's, is the browser's.
+  for (const link of document.querySelectorAll("a.back:not([data-sheet])")) {
+    link.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (layerHistory.leave(link)) e.preventDefault();
+    });
+  }
   function openLayer(name, opener) {
     auto.end();  // a short screen's full screen of itself gives way to any layer
     const at = layers.findIndex((layer) => layer.name === name);

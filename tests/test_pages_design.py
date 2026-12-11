@@ -17,7 +17,7 @@ TAG = f'<meta name="caracole-pages" content="{page.PAGES_VERSION}">\n'
 
 
 def test_the_design_version_starts_at_two_every_page_before_it_being_one():
-    assert page.PAGES_VERSION == 10
+    assert page.PAGES_VERSION == 11
     assert page.pages_version(b"<!doctype html>\n<html><head><title>old</title></head></html>") == 1
 
 

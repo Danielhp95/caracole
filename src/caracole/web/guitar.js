@@ -117,6 +117,29 @@
   };
   smaller.addEventListener("click", () => step(-1));
   bigger.addEventListener("click", () => step(1));
+  // The ‹ to the song in the library: back in the history when the library is the page behind, so that it comes
+  // back as it was left (scrolled, on its tab, with its search); else the link. Behind, as layers.js's behind says
+  // it for the viewer's pages: history.length above 1, and document.referrer the link's page, origin and path ("/"
+  // and "/index.html" the same), its query and fragment left out. A click with a modifier is the browser's.
+  const backLink = document.querySelector("a.gp-back");
+  const pageOf = (address) => {
+    try {
+      const url = new URL(address);
+      const path = url.pathname;
+      return url.origin + (path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path);
+    } catch (err) {
+      return null;
+    }
+  };
+  if (backLink) {
+    backLink.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const from = document.referrer ? pageOf(document.referrer) : null;
+      if (history.length < 2 || from === null || from !== pageOf(backLink.href)) return;
+      e.preventDefault();
+      history.back();
+    });
+  }
   const sheetLink = document.querySelector("a.gp-sheet");
   const sheetHref = sheetLink ? sheetLink.getAttribute("href") : "";
   const themes = ["auto", "light", "dark"].map((name) => [name, $("theme-" + name)]);

@@ -2260,7 +2260,16 @@
   const layerHistory = window.caracoleLayers ? window.caracoleLayers.history((k) => {
     for (let i = 0; i < k && layers.length; i++) close(topLayer());
     save();
-  }) : { sync() {} };
+  }) : { sync() {}, leave: () => false };
+  // The ‹ to the library: back in the history, past the layers open, when the library is the page behind (it comes
+  // back as it was left: scrolled, on its tab, with its search); else the link (layers.js leave). A click with a
+  // modifier, or another button's, is the browser's.
+  for (const link of document.querySelectorAll("a.back:not([data-sheet])")) {
+    link.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (layerHistory.leave(link)) e.preventDefault();
+    });
+  }
   // On a phone the page leaves room under the song for the one docked at its foot, so the end of
   // the song comes up above it, and the pill rides above it (--dock: its height). The bar is out of
   // the way while the song moves by itself, unless one is docked on it: then nothing moves as the
