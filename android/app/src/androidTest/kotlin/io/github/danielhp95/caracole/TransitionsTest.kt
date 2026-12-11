@@ -34,12 +34,15 @@ import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import io.github.danielhp95.caracole.viewer.sheet.MusicKeys
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.runner.RunWith
 import java.io.File
 import java.nio.file.Files
@@ -90,18 +93,24 @@ class TransitionsTest {
     private val misses = mutableListOf<String>()
     private var syncSeconds = 0.0
 
+    @get:Rule
+    val testName = TestName()
+
     /** Whether a sheet's ‹ goes back in history here: its page's design is the pages lane's or later. */
     private var arrowGoesBack = false
 
     @Before
     fun setUp() {
         assumeTrue("needs -e server http://10.0.2.2:<port>", server != null)
+        // The sync-only method is the by-hand check's alone: in a device-test.sh run it would sync a second time.
+        assumeTrue("run by hand alone: -e byHand 1", testName.methodName != BY_HAND ||
+            InstrumentationRegistry.getArguments().getString("byHand") == "1")
         SyncDevice.mayNotify()
         Settings(context).server = server!!
         val phone = Caracole.phone(context)
         if (phone.parts.database.read { db -> Songs.list(db).size } == 0) {
             val start = SystemClock.uptimeMillis()
-            val agreed = runBlocking { Syncs.run(context, probe = false) }
+            val agreed = runBlocking { withTimeout(SYNC_MOST_MS) { Syncs.run(context, probe = false) } }
             syncSeconds = (SystemClock.uptimeMillis() - start) / 1000.0
             assertTrue("the sync with the computer: ${agreed?.text}", agreed?.ok == true)
             Caracole.started()?.search?.invalidate()
@@ -152,7 +161,8 @@ class TransitionsTest {
     }
 
     /**
-     * The copy synced in full and the phone's requests done, nothing else: run by hand with `am instrument` (which,
+     * The copy synced in full and the phone's requests done, nothing else: run by hand with `am instrument -e byHand 1`
+     * (skipped otherwise, so a device-test.sh run syncs once) (which,
      * unlike device-test.sh, clears no data after it), it leaves a synced phone for a check that needs the app's
      * process killed for real (`am kill` with a sheet open in the background), which no test in that process can make.
      */
@@ -207,6 +217,7 @@ class TransitionsTest {
         val token = "run-${case.name}-$n"
         evaluate(main, "window.__trToken = ${JSONObject.quote(token)}; true")
         val showsBefore = (evaluate(main, "window.__tr.shows.length") as Number).toInt()
+        val eventsBefore = (evaluate(main, "window.__tr.events.length") as Number).toInt()
         val before = snap(main)
         stamps.clear()
         val press = Pages.press(main, "#$TILE")
@@ -225,7 +236,7 @@ class TransitionsTest {
             left = SystemClock.uptimeMillis()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         } else {
-            left = Pages.press(main, if (case.kind == "guitar") "a.gp-back" else "a.back")
+            left = pressClearOfTheEdge(main, if (case.kind == "guitar") "a.gp-back" else "a.back")
         }
         waitUntil("the library again", 60_000) { isLibrary(url(main)) && evaluate(main, DRAWN_JS) == true }
         val restored = evaluate(main, "window.__trToken === ${JSONObject.quote(token)}") == true
@@ -263,6 +274,9 @@ class TransitionsTest {
             .put("lines", lineTrail(before, after))
             .put("top", topFrames(restored, show, tracked, before))
             .put("placed", placed(main))
+            // The page's own events, in the order it had them, from its leaving (a restored document) or its start.
+            .put("events", tracked.getJSONArray("events").let { all ->
+                JSONArray(((if (restored) eventsBefore else 0) until all.length()).map { all.getJSONObject(it).getString("e") }) })
             .put("view_scrolls", JSONArray(stamps.scrolls()))
     }
 
@@ -285,6 +299,7 @@ class TransitionsTest {
         out.put("open_bar", barSummary(good.map { it.getJSONObject("open").getJSONObject("bar") }))
         out.put("open_fcp_ms", median(good.mapNotNull { it.getJSONObject("open").optLongOrNull("fcp_ms") }))
         out.put("bar", barSummary(good.map { it.getJSONObject("bar") }))
+        out.put("events", JSONArray(good.map { it.getJSONArray("events").join(" > ").replace("\"", "") }.distinct()))
         out.put("y_kept", good.count { it.getBoolean("y_kept") })
         out.put("line_kept", good.count { it.getBoolean("line_kept") })
         out.put("places", JSONArray(good.map { run ->
@@ -356,6 +371,11 @@ class TransitionsTest {
                 }
             }
             val kept = List(RUNS) { reloaded(main) {} }
+            val csrf = evaluate(main, "JSON.parse(document.getElementById('songs').textContent).server.csrf") as? String
+            val jobs = List(RUNS) { fetched(path = "jobs.json?page=1", token = csrf) }
+            summary.put("jobs_page_token", JSONObject()
+                .put("first_byte_ms", median(jobs.mapNotNull { it.optLongOrNull("first_byte_ms") }))
+                .put("runs", JSONArray(jobs)))
             fun of(runs: List<JSONObject>) = JSONObject()
                 .put("server_ms", median(runs.mapNotNull { it.optLongOrNull("server_ms") }))
                 .put("fcp_ms", median(runs.mapNotNull { it.optLongOrNull("fcp_ms") }))
@@ -424,7 +444,14 @@ class TransitionsTest {
         var html = ""
         val served = median3 { html = routes.page.served(routes.page.withServer(built, controls), controls, name) }
         val controlsMs = median3 { routes.controls() }
+        // The same page asked over the phone's own server, as the WebView asks it: its first byte and its last.
+        phone.forgetPages()
+        val httpForgot = fetched()
+        val httpKept = List(3) { fetched() }.sortedBy { it.optLong("first_byte_ms") }[1]
+        val etag = httpKept.optString("etag")
+        val http304 = List(3) { fetched(etag) }.sortedBy { it.optLong("first_byte_ms") }[1]
         return JSONObject()
+            .put("http_after_forget", httpForgot).put("http_kept", httpKept).put("http_304", http304)
             .put("build_after_forget_ms", buildForgot).put("build_ms", build).put("build_no_memo_ms", buildNoMemo)
             .put("again_ms", again).put("fingerprint_ms", fingerprint)
             .put("keys_memo_ms", keysMemo).put("keys_no_memo_ms", keysNoMemo)
@@ -434,6 +461,27 @@ class TransitionsTest {
             .put("json_bytes", json.length).put("html_bytes", html.toByteArray().size)
             .put("keys_share", if (dataMs > 0) Math.round(keysMemo.toDouble() / dataMs * 1000) / 1000.0 else JSONObject.NULL)
             .put("keys_json_bytes", File(phone.parts.stateDir, Phone.KEY_MEMO).length())
+    }
+
+    /** GET / of the phone's own server ([etag]: asked again with it), timed in this process: to its first byte, and
+     * to its last, with its status and length. */
+    private fun fetched(etag: String? = null, path: String = "", token: String? = null): JSONObject {
+        val start = System.nanoTime()
+        val connection = java.net.URL(Pages.origin() + "/" + path).openConnection() as java.net.HttpURLConnection
+        return try {
+            if (!etag.isNullOrEmpty()) connection.setRequestProperty("If-None-Match", etag)
+            if (token != null) connection.setRequestProperty("X-Caracole-Form-Token", token)
+            val status = connection.responseCode
+            val first = (System.nanoTime() - start) / 1_000_000
+            val bytes = (if (status < 400) connection.inputStream else connection.errorStream)?.use { it.readBytes().size } ?: 0
+            JSONObject().put("status", status).put("first_byte_ms", first)
+                .put("last_byte_ms", (System.nanoTime() - start) / 1_000_000).put("bytes", bytes)
+                .put("etag", connection.getHeaderField("ETag") ?: JSONObject.NULL)
+        } catch (e: java.io.IOException) {
+            JSONObject().put("error", e.toString())
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /**
@@ -513,6 +561,36 @@ class TransitionsTest {
         return href as String
     }
 
+    /**
+     * [selector] pressed as [Pages.press] presses, but three quarters of the way into its box: the ‹ sits at the
+     * screen's left edge, where a press a quarter in is taken by the system's Back gesture (seen on the 2,000-song
+     * run: "edge-swipe is stealing input gesture", and a Back in the link's place). The lift's uptime.
+     */
+    private fun pressClearOfTheEdge(main: ActivityScenario<MainActivity>, selector: String): Long {
+        val q = JSONObject.quote(selector)
+        val box = JSONObject(evaluate(main, """(() => { const e = document.querySelector($q); if (!e) return JSON.stringify({});
+            const r = e.getBoundingClientRect(); const x = r.left + r.width * 0.75, y = r.top + r.height * 0.5;
+            const at = document.elementFromPoint(x, y); return JSON.stringify({x: x, y: y, w: innerWidth, hit: !!at && e.contains(at)}); })()""") as String)
+        check(box.has("x") && box.getBoolean("hit")) { "no $selector to press: $box" }
+        val origin = IntArray(2)
+        var width = 0
+        main.onActivity { val web = it.findViewById<WebView>(R.id.web); web.getLocationOnScreen(origin); width = web.width }
+        val ratio = width / box.getDouble("w").toFloat()
+        val x = origin[0] + box.getDouble("x").toFloat() * ratio
+        val y = origin[1] + box.getDouble("y").toFloat() * ratio
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, at: Long) {
+            val event = android.view.MotionEvent.obtain(down, at, action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }
+            check(instrumentation.uiAutomation.injectInputEvent(event, true)) { "the press wasn't taken" }
+            event.recycle()
+        }
+        send(android.view.MotionEvent.ACTION_DOWN, down)
+        Thread.sleep(50)
+        val up = SystemClock.uptimeMillis()
+        send(android.view.MotionEvent.ACTION_UP, up)
+        return up
+    }
+
     /** The library page as it is now: its place, height and the song line at the screen's middle ([TRACK_JS]'s). */
     private fun snap(main: ActivityScenario<MainActivity>): JSONObject = JSONObject(evaluate(main, "JSON.stringify(window.__tr.snap())") as String)
 
@@ -550,7 +628,7 @@ class TransitionsTest {
 
     /** The library page loaded, its list drawn, the opening screen gone and the window focused, the bar hidden. */
     private fun library(main: ActivityScenario<MainActivity>) {
-        waitUntil("the library page", 180_000) { isLibrary(url(main)) && evaluate(main, DRAWN_JS) == true }
+        waitUntil("the library page", 120_000) { isLibrary(url(main)) && evaluate(main, DRAWN_JS) == true }
         waitUntil("the opening screen gone, the window focused", 60_000) {
             var ready = false
             main.onActivity {
@@ -630,7 +708,7 @@ class TransitionsTest {
     /** The phone's queue with nothing waiting or running (the sync's pages made), for 5 s on end. */
     private fun idle(phone: Phone) {
         var quietSince = -1L
-        waitUntil("the phone's requests done", 40 * 60_000L) {
+        waitUntil("the phone's requests done", IDLE_MOST_MS) {
             val busy = phone.queue.snapshot().any { it.state == "queued" || it.state == "running" }
             val now = SystemClock.uptimeMillis()
             if (busy) quietSince = -1L else if (quietSince < 0) quietSince = now
@@ -724,6 +802,11 @@ class TransitionsTest {
         /** Each move's runs, and so each median's. */
         const val RUNS = 5
         const val NO_MEMO_RUNS = 3
+        /** The method run by hand alone (`-e byHand 1`). */
+        const val BY_HAND = "aCopySyncedForAProcessDeathByHand"
+        /** The sync and the phone's pages after it, each given at most this long, so a stuck one fails the run. */
+        const val SYNC_MOST_MS = 20 * 60_000L
+        const val IDLE_MOST_MS = 15 * 60_000L
         /** The places of the five runs of the sheet's Back: near the list's top, in its middle, near its end. */
         val PLACES = listOf("top", "middle", "end", "middle", "top")
         /** The pages' design (PAGES_VERSION) from which a sheet's ‹ goes back in history where the library is behind it
@@ -771,7 +854,7 @@ class TransitionsTest {
         val TRACK_JS = """(() => {
             const p = location.pathname;
             if (window.__tr || (p !== '/' && p !== '/index.html')) return true;
-            const T = window.__tr = {shows: [], frames: []};
+            const T = window.__tr = {shows: [], frames: [], events: []};
             const epoch = () => Math.round(performance.timeOrigin + performance.now());
             const mid = () => {
               if (!document.body) return null;
@@ -796,7 +879,11 @@ class TransitionsTest {
               requestAnimationFrame(f);
             };
             frames(T.frames, 4000);
+            const event = (what) => { if (T.events.length < 200) T.events.push({e: what, t: epoch(), v: document.visibilityState}); };
+            document.addEventListener('visibilitychange', () => event('visibilitychange'));
+            addEventListener('pagehide', (e) => event(e.persisted ? 'pagehide persisted' : 'pagehide'));
             addEventListener('pageshow', (e) => {
+              event(e.persisted ? 'pageshow persisted' : 'pageshow');
               const show = {persisted: e.persisted, at: T.snap(), later: {}, frames: []};
               T.shows.push(show);
               if (e.persisted) frames(show.frames, 1000);

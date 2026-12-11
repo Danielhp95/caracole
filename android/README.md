@@ -737,6 +737,18 @@ of a shared machine). If the emulator is about ten times slower than the JVM, as
 library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
 the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
 
+**Moving between pages on the device** (`TransitionsTest`, the page-transitions acceptance). The emulator's numbers
+for the library page above are inferred from the JVM's, not measured on the device: the probe that measures them
+there is written, but its 2,000-song run has not been completed yet. Run it with `python -m tests.helpers.big_library
+build DIR`, then `android/scripts/device-test.sh TransitionsTest=DIR` (the sync of 2,000 songs and the phone's pages
+after it take tens of minutes; the moves after them about 15). It syncs the phone with that computer in full, makes
+each move five times by a real press or Back (a sheet, a harmonica tab and the Guitar Pro page, left by Back and by
+‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
+library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
+page after `Phone.forgetPages()`, the build's parts timed in the app's process, a reload's 304, and the memory with
+the library kept alive under a sheet and not. Then it asserts the spec's targets. Its ‹ cases are asserted only once
+the sheet's page is of the pages' design 11 or later (‹ going back in history).
+
 ## Pages built on the phone
 
 The phone makes a song's pages itself, as the computer's render does them but with no PDF, whenever the computer's
