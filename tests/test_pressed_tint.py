@@ -210,6 +210,10 @@ def test_the_tint_stays_while_the_next_page_is_on_its_way(conn, cfg, serving, tm
     library(conn, cfg)
     site = serving(cfg, {"paths": ("/", "/index.html", "/" + SHEET), "seconds": HELD})
     with browser(tmp_path, NO_CACHE) as page:  # every page asked of its server, the library behind a sheet too
+        # Its HTTP cache off too: the library is sent private, no-cache, and a Back would draw it from that cache at once
+        # (the page-transitions spec's D2), never on its way; asked afresh, it is held back as a phone's server builds it.
+        page.send("Network.enable")
+        page.send("Network.setCacheDisabled", cacheDisabled=True)
         opened_library(page, site)  # held back too
         go = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
         as_pressed, as_left = looks(page, go)
