@@ -952,7 +952,8 @@ picks one).
   (`test_lyrics_pending.py::test_a_cached_answer_that_isnt_json_is_asked_for_once_more`).
 - LRCLIB's 503 is its ServerOverloaded, busy, never a miss:
   - `PoliteClient` asks once more after its `Retry-After` (seconds or a date, 30 s at most, within the budget and the
-    pace; a host of `http.RETRY_AFTER_503` alone);
+    pace; a host of `http.RETRY_AFTER_503` alone), waited out whole when bulk work let a lookup go first in it
+    (`_wait_out`, `test_commands_common.py::test_lrclibs_retry_after_is_waited_out_whole_though_a_lookup_went_first_in_it`);
   - and a second 503, or one without it, is an error
     (`test_lyrics_pending.py::test_a_503_from_get_is_an_error_and_the_song_waits_never_missing`).
 - A song's lyrics are missing only once every site asked answered a miss:

@@ -695,13 +695,15 @@ def _take_back_last(cfg: Config, fd: int) -> None:
 
 
 def _patient_sleep(cfg: Config, conn: sqlite3.Connection | None, seconds: float,
-                   again: Callable[[], float], nap: Callable[[float], None]) -> None:
+                   again: Callable[[], float] | None, nap: Callable[[float], None]) -> None:
     """Sleep ``seconds`` holding caracole's lock, in slices, handing it to a lookup that waits meanwhile;
-    after a handoff, the pause starts again, ``again()`` seconds long."""
+    after a handoff, the pause starts again, ``again()`` seconds long. With no ``again``, a wait a site named (a
+    Retry-After), the wait goes on whole: what was left of it, less the time the handoff took."""
     left = seconds
     while left > 0:
+        began = time.monotonic()
         if hand_over(cfg, conn):
-            left = again()
+            left = left - (time.monotonic() - began) if again is None else again()
             continue
         chunk = min(left, HANDOFF_SLICE)
         nap(chunk)
@@ -803,7 +805,8 @@ def _locked_client() -> type[PoliteClient]:
         """A PoliteClient holding caracole's lock until it is closed.
 
         Bulk work's (``yields``) spends each pause handing the lock to a lookup that
-        waits (``hand_over``); after one, its pause starts again, whole. Once a lookup
+        waits (``hand_over``); after one, its pause starts again, whole, and a wait the site
+        named (LRCLIB's Retry-After, ``_wait_out``) goes on to its end. Once a lookup
         has had the lock, in this client's pause or another's of the process, it sends
         nothing more to a site that blocked the lookup, and waits the whole pause after
         the lookup's last request to its site, not only after its own (``_after_a_lookup``).
@@ -848,6 +851,13 @@ def _locked_client() -> type[PoliteClient]:
                 return self._rng.uniform(*self.policy.delay)
 
             _patient_sleep(self._cfg, self._conn, seconds, again, self._sleep)
+
+        def _wait_out(self, seconds: float) -> None:
+            if not self._yields:
+                super()._wait_out(seconds)
+                return
+            assert self._cfg is not None
+            _patient_sleep(self._cfg, self._conn, seconds, None, self._sleep)  # whole, whoever goes first in it
 
         def _pause(self, url: str) -> None:
             if self._lane and self.requests_made > 0:  # never before its first request

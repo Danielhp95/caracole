@@ -658,6 +658,30 @@ def test_after_a_lookup_bulk_work_keeps_the_long_pause_after_the_lookups_request
     assert low - 0.5 <= sum(pauses) <= high
 
 
+def test_lrclibs_retry_after_is_waited_out_whole_though_a_lookup_went_first_in_it(cfg, conn, pauses, monkeypatch):
+    # LRCLIB answers the nightly run 503, Retry-After: 20. The run waits it out handing the lock over, and a lookup
+    # goes first meanwhile: the retry still goes out no sooner than LRCLIB said, never a plain pause after the lookup.
+    import httpx
+
+    asked: list[float] = []
+
+    def answer(request):
+        asked.append(sum(pauses))
+        if len(asked) == 1:
+            return httpx.Response(503, headers={"Retry-After": "20"})
+        return httpx.Response(200, json=[])
+
+    monkeypatch.setattr(_common, "transport_for", lambda provider: httpx.MockTransport(answer))
+    client = make_client(cfg, conn, "lrclib", "2026-10-19T03:30:00Z")
+    try:
+        turns = a_lookup_in_a_pause(conn, monkeypatch, asked="lrclib")
+        assert client.get("https://lrclib.net/api/search?q=x", cache=False).status == 200
+    finally:
+        client.close()
+    assert turns and len(asked) == 2
+    assert 20 <= asked[1] - asked[0] <= 21 + cfg.provider("lrclib").delay[1]
+
+
 def test_a_waiting_lookup_says_whom_it_waits_for_and_is_announced(cfg, capsys):
     import time
 
