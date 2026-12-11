@@ -19,7 +19,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     that wraps it wraps the served page.
   - Built again when its `fingerprint`, taken first in the route (before overrides.toml and the songs' review state
     are read), moved: caracole.sqlite's and its `-wal`'s inode, size
-    and mtime (an empty `-wal` counts as none: serve's own connections make it anew), overrides.toml's and
+    and mtime (an empty `-wal` counts as none: serve's own connections make it anew; but when another caracole's
+    close leaves its `-wal` full while one of serve's connections is open, serve's later close checkpoints it into
+    caracole.sqlite and deletes it, a second move with nothing new: one more build), overrides.toml's and
     songbooks.toml's, each song folder's (`library/<artist>/<title>`) and each `_songbooks/<folder>`'s inode and mtime,
     the icons folder's identity, and `JobQueue.ended`, the queue's requests ended (a request queued or started moves
     nothing; `JobQueue.changes` counts every change saved); and used `KEPT_SECONDS` (300 s) at most whatever it says,

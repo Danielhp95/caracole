@@ -33,7 +33,11 @@ written over by hand), a purchase's audio file added or deleted in Music/ (``aud
 whether this caracole can make a sheet from a YouTube video (``route_problem``: yt-dlp, the auto-chords packages or
 the model files installed or gone). SQLite's ``-wal`` is made anew, empty, by each connection that opens a database
 no other holds and is deleted as the last one closes, as caracole serve's own requests do: an empty one holds no
-write and counts as none, so the server's own reads move nothing.
+write and counts as none, so the server's own reads move nothing, but in one case: when another caracole (a queued
+command, the nightly run) closes its connection while one of serve's is still open, its ``-wal`` stays with its
+frames, and serve's close, then the last, checkpoints them into caracole.sqlite (its mtime, maybe its size) and
+deletes the ``-wal``. The fingerprint then moves a second time with nothing new: one more build, and a page served
+between the two moves reloads once more at its next showing. Rare (the two closes must overlap) and bounded.
 
 The page says a token of the fingerprint it was served under and the queue's change count (``page_token``, its
 ``server.page``), as ``/jobs.json?page=1`` says the token of now (jobs_routes.py): a page the browser shows again from
