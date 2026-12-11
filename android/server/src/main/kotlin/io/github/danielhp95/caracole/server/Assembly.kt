@@ -585,6 +585,9 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      *   folder, a songbook's pages made.
      *
      * A file edited in place in a folder whose time doesn't move is missed for KeptPage.KEPT_MILLIS at most.
+     *
+     * Each element must print its value (`toString`): the page's token is the hash of the list's text
+     * (KeptPage.token). `Same` prints its object's identity.
      */
     private fun pageFingerprint(): List<Any?> {
         val ended = queue.ended  // first: a job that ends after it builds the next page again

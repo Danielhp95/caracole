@@ -170,11 +170,13 @@ class PageRoutesTest {
             assertTrue(Regex("[0-9a-f]{16}").matches(first))
             assertEquals(first, now())
             assertEquals(first, token(phone.get()))
-            // A request queued: both move, and agree again.
+            // A request queued (and started: each moves the queue's changes): both move, and agree again.
+            val running = java.util.concurrent.CountDownLatch(1)
             val release = java.util.concurrent.CountDownLatch(1)
             val job = phone.phone.queue.submit(io.github.danielhp95.caracole.server.jobs.JobSpec(
                 title = "Hold", key = "hold", kind = "hold", stages = emptyList(), songId = phone.song,
-                run = { release.await() })).first
+                run = { running.countDown(); release.await() })).first
+            assertTrue(running.await(10, java.util.concurrent.TimeUnit.SECONDS))
             val queued = now()
             assertTrue(queued != first)
             assertEquals(queued, token(phone.get()))

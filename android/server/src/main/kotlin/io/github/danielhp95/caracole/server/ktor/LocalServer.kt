@@ -243,8 +243,7 @@ class LocalServer(val app: App) : AutoCloseable {
             return object : OutgoingContent.NoContent() {
                 override val status = status
                 override val contentType = contentType
-                // a 304's length would have to be its page's (RFC 9110 8.6): none is said, as server.py says none
-                override val contentLength = if (response.status == 304) null else length
+                override val contentLength = length
             }
         }
         return when (body) {

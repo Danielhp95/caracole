@@ -40,7 +40,20 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - Its token, `server.page` (`library_kept.page_token`: SHA-256 of the fingerprint it was served under and
     `JobQueue.changes`, read before the requests, its first 16 hex digits), and `/jobs.json?page=1`'s `page`, the
     token of now (jobs_routes.py): a page shown from the HTTP cache with no request can tell it is behind and load
-    again.
+    again. For lane P (library.js), what the token is: a mark of what the page's data is read from (the fingerprint) and of the queue's changes (a
+    request queued, started, ended or cancelled), nothing more. It does **not** move when the kept page is built
+    again after its 300 s with the fingerprint unchanged, nor when what lies outside the fingerprint changes (`guitar`,
+    `youtube`, `audio`, the badge, the time-dependent buy list and Sites tab): a page whose token is current may still
+    differ in those. The route: `GET /jobs.json?page=1`, the page's script's alone (the form token in
+    `X-Caracole-Form-Token`, as every `/jobs.json`), answers `{"active": N, "jobs": [...], "page": "<16 hex>"}`, e.g.
+    `{"active":0,"jobs":[],"page":"3f9c1a0b7d2e4c58"}` (without `page=1`, no `page`). Each one takes the fingerprint
+    afresh, an `lstat` of every song folder: a page asks it once as it is shown again, never in its poll.
+  - The accepted risk: under `private, no-cache` the page, its form token in it, may sit in the browser's private HTTP
+    cache (on disk), where `no-store` kept it out. Accepted because the token lives only as long as the process; shared
+    caches keep nothing (`private`) and CORP, COOP, frame-ancestors and X-Frame-Options are unchanged, so another
+    origin can't read the page, and a no-cors fetch can't send `If-None-Match` (no 304/200 oracle); any LAN client
+    could always GET the page and its token with no sign-in, so the one new reader is someone who can already read the
+    browser's profile; and the page holds no peer or Sync secret (`server_member` has none).
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
     title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an

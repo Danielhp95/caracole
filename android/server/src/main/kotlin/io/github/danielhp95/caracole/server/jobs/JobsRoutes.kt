@@ -46,8 +46,8 @@ import java.time.Instant
  * draws it now ([cards]), with `fetchable` (false for a song a review must come first for), while the song is there.
  */
 class JobsRoutes(val queue: JobQueue, val cards: SongCards, val database: Database,
-                 val clock: () -> Instant = { Instant.now() }, val songbooks: ((Db) -> JsonObject?)? = null,
-                 val pageToken: (() -> String?)? = null) :
+                 val pageToken: (() -> String?)? = null,
+                 val clock: () -> Instant = { Instant.now() }, val songbooks: ((Db) -> JsonObject?)? = null) :
     RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/jobs.json", "the requests, for the page's script", scriptOnly = true,

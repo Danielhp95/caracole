@@ -1330,7 +1330,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     so the words are hashed with the page), and answers a GET or HEAD whose `If-None-Match` names it 304 with those two
     headers alone (vectors/web/library_page.json's `routes`, `/ 304`). The page says its token, `server.page`
     (`KeptPage.token` of the fingerprint it was served under and `JobQueue.changes`, read before `controls()`), and
-    `/jobs.json?page=1` says the token of now (JobsRoutes' `pageToken`, `PageRoutes.token`).
+    `/jobs.json?page=1` says the token of now (JobsRoutes' `pageToken`, `PageRoutes.token`). The token means what
+    caracole serve's does (web/AGENTS.md): it moves with the Phone's fingerprint and `JobQueue.changes` alone, never
+    as the kept page is built again after `KEPT_MILLIS` nor as `guitar`, `youtube`, `audio`, `behind`, the words or
+    the badge change; `GET /jobs.json?page=1` answers `{"active":N,"jobs":[…],"page":"<16 hex>"}` and walks every
+    folder two deep in the library, so a page asks it once as it is shown again, never in its poll. Its text is the
+    fingerprint's `toString`: each element of `pageFingerprint` must print its value (`Same` prints its identity).
+    A 304 from the phone carries `Content-Length: 0`: Ktor 3.3.3 writes it on any answer of no content
+    (`BaseApplicationResponse.commitHeaders`), where caracole serve sends none; Chromium takes no length from a 304
+    into the page it keeps (LocalServerTest pins it). The vector's `/ 304` record is App's (and WebApp's) headers,
+    before either server adds its length.
+    The accepted risk is caracole serve's (web/AGENTS.md): the page, its form token in it, may sit in the WebView's
+    HTTP cache, in the app's private data.
   - The page's Sites tab is the phone's own, with a mirror or none (server/page's `SitesTab`, sites.py's `sites_data`
     ported: vectors/web/sites_tab.jsonl, `SitesReplay`, run with `Side.COMPUTER`, sites.py's words; each site's words
     that are no record's from data/caracole/page/sites.json): each catalogue as the phone's tables hold it, its kept
