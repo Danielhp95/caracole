@@ -2323,8 +2323,13 @@
         note.appendChild(document.createTextNode("."));
         return note;
       }
-      note.appendChild(document.createTextNode(", or run caracole review."));
-      if (!reviewFree(s)) return note;
+      // Served, what the page offers (its Drop the review, below, once the song is free), never a command: the phone,
+      // which serves this same card, has none (`caracole review` is in docs/usage.md).
+      if (!reviewFree(s)) {
+        note.appendChild(document.createTextNode("."));
+        return note;
+      }
+      note.appendChild(document.createTextNode(". Drop the review below if nothing fits."));
       const box = el("div", "review-none");
       box.appendChild(note);
       const form = songForm("drop-review", "/review", s);
@@ -3942,8 +3947,9 @@
   // band group of BIG_GROUP lines or fewer is one, a larger one's lines are in runs of RUN (``div.run``), each one;
   // folded artists in a row, and a flat list's lines, in runs of RUN too, the last of them RUN_MIN or more (a shorter
   // one goes with the run before it, which then holds up to RUN + RUN_MIN - 1), and a row shorter than RUN_MIN in
-  // none. Each says what it holds, ``--bands``, ``--lines`` (under a band) and ``--folds`` (folded artists, or a flat
-  // list's lines, drawn as theirs), which library.css's heights make its estimate of until it has been laid out once.
+  // none. Each says what it holds, ``--bands``, ``--lines`` (under a band), ``--folds`` (folded artists, or a flat
+  // list's lines, drawn as theirs) and ``--parts`` or ``--fold-parts`` (those of its lines with a row of parts:
+  // partsRows), which library.css's heights make its estimate of until it has been laid out once.
   const RUN = 40;
   const RUN_MIN = 8;
   const BIG_GROUP = 50;
@@ -3951,6 +3957,18 @@
     node.classList.add("cv");
     for (const [name, n] of Object.entries(holds)) node.style.setProperty("--" + name, String(n));
     return node;
+  };
+  // How many of ``nodes`` (lines, or folded artists' groups) are lines with a row of their parts under a progression's
+  // or a colour's filter (lensLine's ``lens-line``), which library.css's ``--parts-h`` adds to an estimate: read from
+  // the class lensLine set as the line was drawn, never measured.
+  const partsRows = (nodes) => {
+    if (!state.prog && !state.colour) return 0;
+    let n = 0;
+    for (const node of nodes) {
+      if (node.classList.contains("line")) n += node.classList.contains("lens-line") ? 1 : 0;
+      else n += node.querySelectorAll(".line.lens-line").length;
+    }
+    return n;
   };
   // ``nodes`` (a row of them, in order) cut into runs, each holding ``kind``; too few, as they are.
   const runsOf = (nodes, kind) => {
@@ -3960,7 +3978,8 @@
     if (sizes.length > 1 && sizes[sizes.length - 1] < RUN_MIN) sizes[sizes.length - 2] += sizes.pop();
     let at = 0;
     return sizes.map((size) => {
-      const run = unlaid(el("div", "run"), { [kind]: size });
+      const run = unlaid(el("div", "run"), { [kind]: size,
+        [kind === "folds" ? "fold-parts" : "parts"]: partsRows(nodes.slice(at, at + size)) });
       run.append(...nodes.slice(at, at + size));
       at += size;
       return run;
@@ -4080,7 +4099,8 @@
         }
         foldsEnd();
         if (items.length <= BIG_GROUP) {
-          unlaid(group, { bands: more ? 2 : 1, lines: items.length });  // More by…'s tail about a band's height
+          unlaid(group, { bands: more ? 2 : 1, lines: items.length,  // More by…'s tail about a band's height
+            parts: partsRows(Array.from(group.querySelectorAll(":scope > .lines > .line"))) });
         } else {  // its band always laid out, its lines in runs
           const box = group.querySelector(":scope > .lines");
           box.replaceChildren(...runsOf(Array.from(box.children), "lines"));
@@ -6316,12 +6336,39 @@
     if (view.kind === "songbook") return;
     const data = view.card && typeof view.card === "object" ? view.card : null;
     if (!data) return;
+    const answered = reviewAnswered(data);
     songAgain(data);
     const spot = spots.get(Number(view.id));  // a result's row, or a line under the bar: the song's line, now
     if (spot) spots.set(Number(view.id), refill(spot, lineFor(data)));
     summarize();
-    tallyChips();  // the list itself stays as it is: a line the filter now hides goes at the next search
+    tallyChips();  // the list stays as it is, a line the filter now hides there until the next search, but one:
+    if (answered) leavesReview(Number(data.id));
   };
+  // A song the Status "Needs review" shows whose review is answered now (a pick, None of these, Drop the review):
+  // its line leaves the list at once, the owner's decision of 2026-12-10 ("when needs review something is chosen,
+  // that the needs review mark disappears immediately"), so that the list and its counts agree. Under any other
+  // Status its line stays where it is, its Needs review gone.
+  const reviewAnswered = (data) => {
+    const i = byIndex.get(Number(data.id));
+    return i !== undefined && state.show === "review" && SHOWS.review(songs[i]) && !SHOWS.review(data);
+  };
+  // Its line leaves as a removed song's does (leaveNow: the list drawn again, the lines above it where they were, the
+  // focus on it to the next line, else the one before, else the list's empty words), its card closed first (from
+  // 1200 px the pane let go), once no pointer is down (whenFree). The sites' results in the list's place: it is
+  // drawn again without it as they go.
+  const leavesReview = (id) => whenFree(() => {
+    const i = byIndex.get(id);
+    const node = i === undefined ? null : lines.get(i);
+    if (!node || !node.isConnected || !list.contains(node) || state.show !== "review" || SHOWS.review(songs[i])
+        || document.body.classList.contains("searching-all")) return;
+    const focused = partsOf(node).some((part) => part.contains(document.activeElement));
+    closeForGood(node);
+    leaveNow(node, focused, () => {
+      const empty = list.querySelector(".empty");
+      if (empty) focusOn(empty);
+      else focusList();
+    });
+  });
   // A song's card data as it is now (a job's view's, or the lyrics panel's after a search): kept, its line drawn
   // again where it is (refill: an open card made again, the focus on its same control).
   const songAgain = (data) => {
@@ -6505,31 +6552,35 @@
   const leaveSoon = (node) => {
     setTimeout(() => whenFree(() => {
       if (!node.isConnected || !node.classList.contains("gone")) return;
-      const listed = linesBeside(node);
-      const at = listed.indexOf(node);
-      const next = listed[at + 1] || listed[at - 1] || null;
-      const focused = node.contains(document.activeElement);
-      const had = focused ? null : document.activeElement;
-      const spot = Boolean(node.closest("#requested"));
-      steady(node, () => {
-        if (spot) {
-          const box = node.closest("#requested");
-          node.remove();
-          if (box && !box.querySelector("article")) box.hidden = true;
-        } else {
-          node.remove();
-          render();  // the list as a fresh page would draw it: the removed song isn't
-        }
-      });
-      if (focused) {
-        if (next && next.isConnected) focusLine(next);
-        else input.focus({ preventScroll: true });
-      } else if (had && had !== document.activeElement && had.isConnected) {
-        had.focus({ preventScroll: true });  // render took it from where it was
-      }
-      placePlaysSoon();
-      keepSelected();
+      leaveNow(node, node.contains(document.activeElement), () => input.focus({ preventScroll: true }));
     }), GONE_AFTER);
+  };
+  // ``node`` out of its list now, the list drawn again (a spot of "Just requested" just goes); ``focused``: the focus
+  // was on it, and goes to the next line, else the one before, else where ``alone`` puts it.
+  const leaveNow = (node, focused, alone) => {
+    const listed = linesBeside(node);
+    const at = listed.indexOf(node);
+    const next = listed[at + 1] || listed[at - 1] || null;
+    const had = focused ? null : document.activeElement;
+    const spot = Boolean(node.closest("#requested"));
+    steady(node, () => {
+      if (spot) {
+        const box = node.closest("#requested");
+        node.remove();
+        if (box && !box.querySelector("article")) box.hidden = true;
+      } else {
+        node.remove();
+        render();  // the list as a fresh page would draw it: the removed song isn't
+      }
+    });
+    if (focused) {
+      if (next && next.isConnected) focusLine(next);
+      else alone();
+    } else if (had && had !== document.activeElement && had.isConnected) {
+      had.focus({ preventScroll: true });  // render took it from where it was
+    }
+    placePlaysSoon();
+    keepSelected();
   };
   // A song new to the page since it loaded (``arrived``: its line under the bar, or a result's row), removed: drawn
   // as gone where it shows, as a song the page was loaded with is, and counted no more.

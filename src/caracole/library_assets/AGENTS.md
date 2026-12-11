@@ -245,7 +245,9 @@ It is rows.js's, shared by both pages:
     - a band's line from 720 px, its title's column keeping 64 of the text's pixels: its buttons beside its title where
       they fit on one row, else `plays-under` (where they wrap in their column, and from 1200 px also where its title
       is cut), never one a row beside the title (test_library_card_place.py, test_library_bands.py,
-      test_library_text_size.py).
+      test_library_text_size.py);
+    - either kind's line under a progression's or a colour's filter (`lens-line`) has its parts (`.line-parts`) on a
+      row of their own between its title's row and its buttons', `parts` in each template (test_library_page.py).
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
@@ -313,9 +315,18 @@ It is rows.js's, shared by both pages:
   or running, `server.removing`, never the five seconds with Undo), a form to `POST /review`, its
   candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
   asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
-  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
-  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
+  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note
+  (served, no command named: the phone, which serves the same card, has none; free, "Drop the review below if nothing
+  fits."), and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
   (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
+  - An answer done (its job's card no longer `SHOWS.review`): its tag goes, and under the Status Needs review its line
+    leaves the list at once. Any job that ends with the song's card no longer in review does this, not only a pick,
+    None of these or Drop the review (library.js's comment at `reviewAnswered` names those three alone) (the owner's decision of 2026-12-10, "when needs review something is chosen, that the
+    needs review mark disappears immediately"; library.js `reviewAnswered`, `leavesReview`), as a removed song's
+    leaves (`leaveNow`: `whenFree`, its card closed first, from 1200 px the pane let go, the list drawn again by
+    `render`, the lines above it where they were, the focus on it to the next line, else the one before, else the
+    empty list's words); under any other Status the line stays, a line a filter now hides there until the next search
+    (test_library_review_leaves.py).
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
@@ -626,7 +637,11 @@ It is rows.js's, shared by both pages:
   - A `.cv` is `content-visibility: auto`, its `contain-intrinsic-size` `auto` and what it holds (`--bands`, `--lines`,
     `--folds`, by `style.setProperty`: the page's policy allows no `style` attribute in markup) times library.css's
     heights (`--band-h`, `--line-h`, `--fold-h`, by width and pointer, the means over tests/helpers/big_library.py's
-    songs), each within a quarter of what it lays out to; once laid out, as tall as it was; a flow root, so that an
+    songs), each within a quarter of what it lays out to; under a progression's or a colour's filter also `--parts`
+    and `--fold-parts`, its lines with a row of parts (`partsRows`, read from `lens-line`, never measured), times
+    `--parts-h` and `--fold-parts-h`, so that the A-Z strip's first jump on a page just opened lands under a filter as
+    without one (test_library_long.py: the page's estimate within 8 % of its laid-out height); once laid out, as tall
+    as it was; a flow root, so that an
     open card's margins never move it as its containment comes and goes (test_web_page.py's Remove: no shift).
   - Its containment clips what is painted outside it `overflow-clip-margin: 6px` out, room for a focused line's ring
     (base.css's, 2 to 5 px outside the line, as wide as its run: test_library_long.py reads its four sides' pixels).

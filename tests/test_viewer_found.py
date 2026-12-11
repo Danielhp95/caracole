@@ -132,31 +132,130 @@ def test_words_cut_at_forty_code_points_never_halving_a_character(tmp_path):
         assert tags(b) == ["🎸" * 40]
 
 
+# Every scroll of a document, from its first script on: the furthest down it went (window.furthest), and how many times
+# its script brought an element into view (window.jumps), which a browser's restoring may undo before a scroll fires.
+FURTHEST = """window.furthest = 0;
+window.jumps = 0;
+addEventListener("scroll", () => { window.furthest = Math.max(window.furthest, scrollY); }, true);
+const into = Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView = function (...args) { window.jumps += 1; return into.apply(this, args); };"""
+# Part 3's heading (Chorus 3) at the window's top.
+AT_PART_3 = ("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+             ".getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
+# A place the reader scrolled to that is no part's: between Chorus 1 and Chorus 3.
+READ_ON = "window.scrollTo(0, Math.round(document.querySelectorAll('#sheet > section.sec')[2].offsetTop))"
+
+
+def at_part_3(tmp_path, html=None, **size):
+    """The sheet opened at Axis's three parts and stepped to the third, as a reader reaches it."""
+    cm = open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis&fs=20", html=html, **size)
+    b = cm.__enter__()
+    assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top: a first opening jumps
+    b.click("#found-next")
+    assert pill(b) == "Axis · part 3 of 3"
+    return cm, b
+
+
+def come_back(b, how: str, elsewhere=None) -> None:
+    """The page loaded again by ``how``: "reload", or "back" (from another page its link opened)."""
+    if how == "reload":
+        b.js("window.before = true; location.reload()")
+    else:
+        b.js(f"window.before = true; location.href = {json.dumps(elsewhere.as_uri())}")
+        assert b.wait("location.href.endsWith('elsewhere.html')")
+        b.js("history.back()")
+    assert b.wait("!window.before && document.documentElement.dataset.ready === '1'"
+                  " && document.getElementById('found-pill') !== null")
+    b.js("new Promise((done) => setTimeout(done, 400))")  # the load settled, and anything it would do done
+
+
+def elsewhere_page(tmp_path):
+    page = tmp_path / "elsewhere.html"
+    page.write_text("<!doctype html><title>Elsewhere</title><p>A Guitar Pro page</p>", encoding="utf-8")
+    return page
+
+
 @in_chromium
-def test_a_reload_keeps_the_marks_and_the_part_but_not_the_jump_and_another_versions_link_carries_none(tmp_path):
-    # A reload (as Back into the sheet would) keeps the marks and the part the reader was at, and leaves the page where
-    # the reader had it: only a first opening goes to the part.
+@pytest.mark.parametrize("how", ["reload", "back"])
+def test_come_back_to_where_the_browser_restores_the_place_the_page_stays_there(tmp_path, how):
+    # A reload, or Back into the sheet, keeps the marks and the part the reader was at, and leaves the page where the
+    # browser put the reader back: only a first opening, or a page nothing restored, goes to the part.
     html = with_versions(build_viewer(AXIS), WONDERWALL, "sheet.html", EVERY_KIND)
-    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis&fs=20", html=html) as b:
-        assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top
-        b.click("#found-next")
-        assert pill(b) == "Axis · part 3 of 3"
-        b.js("window.scrollTo(0, 0)")  # read on, back at the song's top
-        assert b.wait("scrollY === 0")
-        # The browser restores no scroll by itself (as from the first layer's entry on, layers.js; and a WebView that
-        # keeps no page in its cache): what is seen is the page's own doing.
-        b.js("history.scrollRestoration = 'manual'")
-        b.js("location.reload()")
-        assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
+    cm, b = at_part_3(tmp_path, html=html)
+    try:
+        b.js(READ_ON)  # read on, past Chorus 1, before Chorus 3
+        assert b.wait("scrollY > 0")
+        y = b.js("scrollY")
+        assert b.js("history.scrollRestoration") == "auto"  # the browser puts the reader back
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=FURTHEST)
+        come_back(b, how, elsewhere_page(tmp_path))
         assert found_sections(b) == [0, 1, 3] and pill(b) == "Axis · part 3 of 3"
         assert members(b) == {"parts": "0,1,3", "part": "3", "lens": "Axis"}
-        b.js("new Promise((done) => setTimeout(done, 300))")
-        assert b.js("scrollY") == 0  # not gone to Chorus 3 again
+        assert b.js("[Math.abs(scrollY - %d) <= 1, window.jumps]" % y) == [True, 0], b.js("scrollY")
         links = b.js("[...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))")
         assert any("#fs=20" in h for h in links), links  # links that carry the text size, and none of these
         assert not [h for h in links if re.search(r"[#&?](parts|part|lens)=", h)], links
         command = b.js("document.getElementById('export-cmd').textContent")
         assert "parts" not in command and "lens" not in command, command
+    finally:
+        cm.__exit__(None, None, None)
+
+
+@in_chromium
+@pytest.mark.parametrize("how", ["reload", "back"])
+def test_come_back_to_where_nothing_restores_the_place_the_page_goes_to_the_part(tmp_path, how):
+    # Nothing restores the scroll (Firefox's reload of a page served with a sandbox and COOP; a layer's entry, layers.js;
+    # "manual" stands in for both): the page goes to the part the pill names, rather than leaving "part 3 of 3" over
+    # the song's top.
+    cm, b = at_part_3(tmp_path)
+    try:
+        b.js(READ_ON)
+        b.js("history.scrollRestoration = 'manual'")
+        come_back(b, how, elsewhere_page(tmp_path))
+        assert pill(b) == "Axis · part 3 of 3"
+        assert b.wait(AT_PART_3), b.js("scrollY")
+    finally:
+        cm.__exit__(None, None, None)
+
+
+@in_chromium
+def test_a_reload_at_the_songs_top_goes_to_the_part_but_never_after_the_readers_own_hand(tmp_path):
+    # At the song's top after a reload nothing tells a restored top from none: the page goes to the part. A key, a
+    # touch, a press or a wheel before the load settles is the reader's, and the page then stays where it is.
+    cm, b = at_part_3(tmp_path)
+    try:
+        b.js("window.scrollTo(0, 0)")
+        assert b.wait("scrollY === 0")
+        come_back(b, "reload")
+        assert b.wait(AT_PART_3), b.js("scrollY")
+        b.js("window.scrollTo(0, 0)")
+        assert b.wait("scrollY === 0")
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=FURTHEST + """
+document.addEventListener("DOMContentLoaded", () => dispatchEvent(new KeyboardEvent("keydown", { key: "j" })));""")
+        come_back(b, "reload")
+        assert b.js("[scrollY, window.jumps]") == [0, 0]
+    finally:
+        cm.__exit__(None, None, None)
+
+
+@in_chromium
+def test_back_from_a_page_a_layers_link_opened_goes_to_the_part_as_nothing_restores_the_place(tmp_path):
+    # The settings open (a layer: history.scrollRestoration "manual" from its entry on, layers.js), the reader follows
+    # one of their links (a Guitar Pro page), then Back: a WebView that keeps no page in its cache loads the sheet
+    # again at the layer's entry, where the browser restores no scroll. The page goes to the part the reader was at.
+    elsewhere = elsewhere_page(tmp_path)
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        b.click("#found-next")
+        assert pill(b) == "Axis · part 3 of 3"
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden && history.scrollRestoration === 'manual'")
+        b.js(f"window.before = true; location.href = {json.dumps(elsewhere.as_uri())}")
+        assert b.wait("location.href.endsWith('elsewhere.html')")
+        b.js("history.back()")
+        assert b.wait("!window.before && document.documentElement.dataset.ready === '1'"
+                      " && document.getElementById('found-pill') !== null")
+        assert pill(b) == "Axis · part 3 of 3"
+        assert b.wait(AT_PART_3), b.js("scrollY")
 
 
 # AXIS in Chinese words (Simplified), so the settings offer Traditional: a script to change to.
@@ -367,3 +466,31 @@ def test_under_1200_px_a_chip_in_the_docked_pane_then_another_pane_puts_the_pill
         b.js("window.scrollTo(0, 1e7)")
         room = b.js(ROOM)
         assert room["lastBottom"] <= room["pillTop"], room
+
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["phone", "desktop"])
+def test_a_keyboard_meets_the_parts_pill_before_the_song(tmp_path, size):
+    # The pill is fixed on the screen, so its place in the document moves nothing there: it comes right before the song
+    # (after the toolbar where the bar is one, from 1200 px), so a keyboard reader meets ‹ before the sheet's own
+    # stops, not after the whole sheet, the settings and the credit's links.
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis", **(PHONE if size == "phone" else DESKTOP)) as b:
+        order = b.js("""(() => { const p = document.getElementById('found-pill'), s = document.getElementById('sheet'),
+          bar = document.getElementById('bar');
+          return { beforeSheet: Boolean(p.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING),
+                   afterBar: Boolean(bar.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }; })()""")
+        assert order["beforeSheet"], order
+        if size == "desktop":
+            assert order["afterBar"], order  # the toolbar first, then the pill, then the song
+        b.js("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
+        stops = []
+        for _ in range(80):
+            b.press("Tab")
+            at = b.js("(() => { const a = document.activeElement; return a.id || a.tagName + '.' + a.className; })()")
+            stops.append(at)
+            if at == "found-before" or b.js("document.getElementById('sheet').contains(document.activeElement)"):
+                break
+        assert stops[-1] == "found-before", stops
+        assert b.js("document.getElementById('found-pill').querySelector('.found-words').getAttribute('aria-live')") \
+            == "polite"

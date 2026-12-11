@@ -2568,8 +2568,9 @@ Harmony, tints each part that plays it and tags its heading with what was found 
 characters). It opens with the part asked for at the top. A pill over the bar says `Axis · part 2 of 3`:
 ‹ and › go to the part before and after, and × clears the marks and takes `parts`, `part` and `lens` off
 the address. A reload, or Back or Forward into the sheet, keeps them and the part you were at, but leaves
-the page where you had it; another version's link, a songbook and an export don't keep them. A place that
-is no part of the sheet is dropped, and with none left the sheet opens as before. The pill hides while
+the page where you had it; where the browser doesn't put you back (Firefox on a reload, or Back from a
+link of the settings in the app), it goes to that part. Another version's link, a songbook and an
+export don't keep them. A place that is no part of the sheet is dropped, and with none left the sheet opens as before. The pill hides while
 the Harmony tab shows and, below 1200 px, while the scroll's pill shows, paused or not.
 Under `caracole serve`, a sheet opened from the library page starts without the choices that are
 yours, because the library's links don't carry them.
@@ -3397,11 +3398,15 @@ of these. It runs `caracole review --song "ARTIST - TITLE" --pick ARTIST/SONG`, 
 match, and the song is never in review again. A song in review with no candidates has a Drop the
 review button on its card.
 
+Once the answer is done, the song's Needs review goes. With the Status set to Needs review, its line
+leaves the list at once and the counts follow; under any other Status the line stays.
+
 With Fetch ticked, a pick then runs `caracole fetch --song` and `caracole render --song` for that
 song. None of these and Drop the review fetch nothing. If the matcher finds other candidates, the
 song is back in review with those. The candidates must still be the ones the page showed. If the
-nightly run matched the song again meanwhile, reload the page. A review without candidates keeps
-its Review button, and `caracole review` offers it a drop, a pin or an ignore.
+nightly run matched the song again meanwhile, reload the page. A review without candidates has no
+picker: a wanted one's line shows **Review first**, which can't be pressed, in place of Fetch; its
+card's Drop the review answers it, and `caracole review` offers it a drop, a pin or an ignore.
 
 #### Look in index
 

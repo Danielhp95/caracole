@@ -2181,6 +2181,33 @@ def test_a_bands_line_whose_buttons_go_under_its_title_has_its_parts_between_the
 
 
 @in_chromium
+@pytest.mark.parametrize("layout", ["folded", "flat"])
+def test_beside_the_pane_a_folded_or_flat_line_whose_buttons_go_under_its_title_has_its_parts_between_the_two(
+        conn, cfg, tmp_path, layout):
+    # From 1200 px, beside the card's pane, a folded artist's or a flat list's line whose play buttons don't fit beside
+    # its title puts them on a row under it (.plays-under; here its six buttons, the text pinched to 200 %): its parts
+    # under its title still, then the buttons' row, never the parts under the buttons.
+    from test_library_card_place import OTHER_KINDS
+
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    parts_library(conn, cfg, apart=PART_SHEETS if layout == "folded" else ())
+    title = "A Title Long Enough That Its Six Buttons Wrap Beside It Beside The Card's Pane"
+    song = add_song(conn, "Lone Band" if layout == "folded" else "Part Band", title)
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords"))
+    put(cfg, song, "sheet.html", *OTHER_KINDS)
+    fragment = "#colour=axis" + ("&sort=title" if layout == "flat" else "")
+    seen = {line["name"]: line for line in parts_grid(cfg, tmp_path, page(conn, cfg), fragment, "1400,900",
+                                                      line_height="32px")}
+    line = seen[title]
+    assert line["kind"] == layout and line["under"], line  # the case this is about
+    assert line["columns"] == line["named"], line
+    assert line["h3"]["bottom"] <= line["parts"]["top"] and line["parts"]["bottom"] <= line["plays"]["top"], line
+    assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line
+
+
+@in_chromium
 def test_on_a_phone_a_folded_lens_line_is_no_taller_than_a_bands(conn, cfg, tmp_path):
     # Axis Song by an artist of its own (folded: its artist, its title, then its parts), the rest in the band (its
     # title, its parts, and No Tile's wanted badge on a meta row). A band's line grows by its parts' row (62 to 80 px);
@@ -2344,11 +2371,14 @@ def test_the_served_picker_offers_drop_the_review_and_a_review_with_no_candidate
     # Its name is the song's, and its hint a line a phone shows too, beside it.
     assert re.search(r'<button[^>]*aria-label="Drop the review of Nothing Close by Someone"[^>]*>Drop the review<', drop)
     assert re.search(r'<p class="hint">No match. Stop asking.</p>', drop)
+    # It says what the page offers, and names no command: the phone, which serves the same card, has none.
+    assert "caracole review" not in bare_card and "Drop the review below" in bare_card
     # While the song's removal counts down, no button.
     controls = WebControls(csrf="tok", removing=frozenset({bare.id}), held=frozenset({s.id, bare.id}))
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
     going = cards.card_of(dump_opened(write_library_page(cfg.library_dir, html), tmp_path), "Nothing Close")
     assert "drop-review" not in going and "Unsure of this match" in going
+    assert "caracole review" not in going and "below" not in going
     # The same library opened as a file names the command, and sends nothing.
     on_file = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
     bare_file = cards.card_of(on_file, "Nothing Close")
