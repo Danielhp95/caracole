@@ -530,6 +530,8 @@ def test_pick_accepts_a_duets_artist_and_a_band_named_in_the_songs_artist():
 @pytest.mark.parametrize(("artist", "other"), [
     ("X", "Max Richter"), ("Yes", "Eyes Set to Kill"), ("Heart", "Heartless Bastards"),
     ("Yes", "Yesterday's Children"), ("Air", "Air Supply"), ("Low", "Lowell Fulson"), ("Can", "Canned Heat"),
+    ("Heart", "Heart and Soul Orchestra"), ("X", "Lil Nas X"), ("X", "X Japan"), ("X", "Charli XCX"),
+    ("Heart", "Heartbreakers and the Band"),
 ])
 def test_another_artist_whose_name_holds_the_songs_letter_by_letter_is_no_match(artist, other):
     assert fits(artist=artist, title="Changes", duration_s=200.0, got_artist=other, got_title="Changes",
@@ -543,6 +545,12 @@ def test_another_artist_whose_name_holds_the_songs_letter_by_letter_is_no_match(
     ("Beyoncé", "Beyoncé feat. Jay-Z"), ("Jay-Z", "Beyoncé feat. Jay-Z"), ("Jay-Z", "Beyoncé (feat. Jay-Z)"),
     ("Song Dongye (宋冬野)", "宋冬野"), ("Song Dongye (宋冬野)", "Song Dongye"), ("宋冬野", "马頔 & 宋冬野"),
     ("The Beatles", "Beatles"), ("Bob Marley & The Wailers", "Bob Marley"),
+    ("Tom Petty", "Tom Petty and the Heartbreakers"), ("Bruce Springsteen", "Bruce Springsteen and the E Street Band"),
+    ("Ella Fitzgerald", "Ella Fitzgerald and Louis Armstrong"), ("Juan Luis Guerra", "Juan Luis Guerra y 4.40"),
+    ("Daddy Yankee", "Daddy Yankee ft Snow"), ("Daddy Yankee", "Daddy Yankee feat Snow"),
+    ("Prince", "Prince and the Revolution"), ("Santana", "Santana feat. Rob Thomas"),
+    ("Bizarrap", "Shakira X Bizarrap"), ("Jay-Z", "Beyoncé Feat. Jay-Z"), ("Lil Nas X", "Lil Nas X"),
+    ("The xx", "xx"), ("Imaginarios", "Los Imaginarios"), ("Kiko", "Kiko y los Rumberos"),
 ])
 def test_an_artist_matches_a_whole_name_of_the_records_either_way(artist, other):
     assert fits(artist=artist, title="Changes", duration_s=200.0, got_artist=other, got_title="Changes",

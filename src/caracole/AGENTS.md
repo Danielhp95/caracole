@@ -39,8 +39,10 @@ sitemaps list by bare ids alone, and the fetch their page.
 - lyrics.py: LRCLIB.
   - `Lyrics.provider` and `.url`: who answered and the page to link back to.
   - `fits` and `another_version`: the matching rules another site's picker keeps.
-    An artist fits by its key's ratio (85) or by a whole name (`_artist_names`: the keys and `name_forms` of the
-    name and of each artist it lists or features), never by one name inside another letter by letter.
+    An artist fits by its key's ratio (85), by a whole name (`_artist_names`: the keys and `name_forms` of the
+    name and of each artist it lists, features or names before its band, "Prince and the Revolution", a leading
+    Spanish article dropped), or by a key of two words or more running inside the other's (`_words_inside`), never by
+    one name inside another letter by letter, nor a one-word name inside a longer one ("Heart and Soul Orchestra").
   - kv `lyrics:failed:`: the songs LRCLIB failed on.
   - `[lyrics]` (`Overrides.lyrics`, each pass's `picks=`, AZLyrics' `lyrics=`), the three sites alike: `asked_as`, the
     name asked under (its `as`, cleaned: NFC, control characters out, `ASKED_MOST` characters, with no album; one that
