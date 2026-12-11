@@ -24,8 +24,9 @@ writers do. Four bars a line, lines of six (or seven, eight) strings named by th
 converted with textab.js (helpers/textab.py ``convert``) and what alphaTab makes of its alphaTex compared with the
 score: a note's length is the time from its onset to the next onset in its bar, or to the bar's end (a text tab says
 nothing of a rest after a note); ``notes`` is the share of onsets whose length is right, ``bars`` of the score's bars
-with notes that come out as one bar of the right length holding exactly their onsets, ``onset`` the mean distance, in
-sixteenths, of each onset from where it should be counted from its bar's first onset. Onsets are matched in order by
+with notes that come out as one bar of the right length holding exactly their onsets, the first where it should be (a
+bar entering after a rest keeps it), ``onset`` the mean distance, in sixteenths, of each onset from where it should be
+counted from its bar's start. Onsets are matched in order by
 their frets (``difflib``); one unmatched counts wrong. ``measure`` gives them as a dict, by source and track and style
 and in all (``total``, each style over every source); the command prints a short table and writes the JSON to
 ``--out``. It reads the sources and writes nothing but ``--out``: run it on the owner's library by hand, never commit
@@ -233,13 +234,12 @@ def score(truth: list[dict], read: list[dict]) -> dict:
         js = [match.get(i) for i in idx]
         if None not in js and len({got[j]["bar"] for j in js}) == 1:
             out_bar = got[js[0]]["bar"]
-            if got_by_bar[out_bar] == js and read[out_bar]["length"] == truth[n]["length"]:
+            if (got_by_bar[out_bar] == js and read[out_bar]["length"] == truth[n]["length"]
+                    and got[js[0]]["start"] == want[idx[0]]["start"]):
                 bars_right += 1
-        pairs = [(i, j) for i, j in zip(idx, js) if j is not None]
-        if pairs:
-            i0, j0 = pairs[0]
-            for i, j in pairs:
-                errors.append(abs((got[j]["start"] - got[j0]["start"]) - (want[i]["start"] - want[i0]["start"])))
+        for i, j in zip(idx, js):
+            if j is not None:  # from the bar's start: a rest the bar begins with, dropped, moves every onset
+                errors.append(abs(got[j]["start"] - want[i]["start"]))
     return {
         "onsets": len(want), "read": len(got), "matched": len(match), "notes_right": right,
         "bars": len(by_bar), "bars_right": bars_right,

@@ -26,4 +26,5 @@ test_web_textab_measure.py: each written as ASCII tab in several spacings, conve
 | `measure-riff.alphatex` | 4/4, eight bars: eighths, sixteenths, a dotted eighth, quarters and halves, chords, muted notes, rests inside a bar, a whole-note chord |
 | `measure-ballad.alphatex` | 4/4, eight bars of an arpeggio: eighths, a dotted quarter, sixteenths, a dotted eighth, chords held a half, rests at a bar's end |
 | `measure-waltz.alphatex` | 3/4 (its tab says "Time signature: 3/4"), six bars: quarters, chords, eighths, a dotted half |
+| `measure-entries.alphatex` | 4/4, eight bars: riffs entering after a rest (a quarter, an eighth, a half) beside bars of even quarters, a chord held from beat 2 |
 | `measure-triplets.alphatex` | 4/4 in drop D, four bars: triplet eighths beside quarters, straight eighths and sixteenths, power chords |

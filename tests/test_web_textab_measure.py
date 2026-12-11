@@ -2,11 +2,14 @@
 made-up scores of tests/fixtures/textab (``measure-*.alphatex``), each written as ASCII tab in every spacing style
 the tool has: a floor under each of its numbers, so that a change to the reading that loses ground fails here.
 
-The floors sit a little under what the reading measured on 2026-12-10 (exact 100 % of notes and bars; Ultimate
-Guitar's padded and jittered spacing 96 % and 100 %; compact, where the spacing says nothing, 36 % and 73 %; no
-inner bar lines 81 % and 85 %), well over what the even eighths before it read (48 % of notes and 23 % of bars
-whatever the spacing). Hand-typed padding at a bar's end (``padded``, added on 2026-12-10 for a regression: 43 %
-of notes, its evenly spaced bars read with 32nd ties) 58 % and 100 %: a bar's last note's length is unwritten there."""
+The floors sit a little under what the reading measured on 2026-12-10, once the measure counted each onset from its
+bar's start and a bar right only with its first onset in place (so a rest a bar enters after, dropped, counts), with
+measure-entries' riffs entering after rests: exact 100 % of notes and bars; Ultimate Guitar's padded and jittered
+spacing 95 % and 94 %; compact, where the spacing says nothing, 41 % and 65 %; no inner bar lines 68 % and 65 %;
+hand-typed padding at a bar's end (``padded``, its last note's length unwritten) 61 % and 88 %. The even reading of
+padded bars as first written, which dropped such rests, measured 88 % and 88 % ug, 57 % padded: under these floors.
+The base before it read padded bars at 42 %.
+"""
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
@@ -16,8 +19,8 @@ from helpers.textab_measure import STYLES, measure, write_tab
 pytestmark = CHROMIUM_MARKS
 
 # style: (share of notes of the right length, share of bars of the right length, mean onset error in sixteenths)
-FLOORS = {"exact": (0.95, 0.95, 0.1), "ug": (0.9, 0.95, 0.1), "compact": (0.3, 0.65, 1.6), "nobars": (0.75, 0.8, 1.0),
-          "padded": (0.55, 0.95, 0.9)}
+FLOORS = {"exact": (0.95, 0.95, 0.1), "ug": (0.92, 0.92, 0.1), "compact": (0.35, 0.6, 1.7), "nobars": (0.6, 0.6, 1.5),
+          "padded": (0.58, 0.85, 0.9)}
 
 
 @pytest.fixture
@@ -32,7 +35,7 @@ def page(tmp_path):
 
 def test_the_rhythm_read_from_spacing_keeps_its_floor(page):
     sources = sorted(FIXTURES.glob("measure-*.alphatex"))
-    assert len(sources) == 4
+    assert len(sources) == 5
     report = measure(page, sources)
     assert set(report["total"]) == set(STYLES) == set(FLOORS)
     for style, (notes, bars, onset) in FLOORS.items():
