@@ -43,13 +43,16 @@ REPO = HERE.parent.parent
 COMPUTER, SITES = "computer", "sites"
 SITES_SCENARIO = "lookups"
 
-# Each class: what it needs, and its test time (`am instrument`'s Time:) in seconds at caracole 1.0.0 (2026-12-04,
-# .superpowers/sdd/release-1.0.0/device-*.log), None where it wasn't measured.
+# Each class: what it needs, and its test time (`am instrument`'s Time:) in seconds as last measured (most at caracole
+# 1.0.0, 2026-12-04, .superpowers/sdd/release-1.0.0/device-*.log; BackForwardCacheTest and PageLoadBarTest on
+# 2026-12-11, as the page transitions came), None where it wasn't measured.
 SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "SyncSheetTest": ((COMPUTER,), 226),
+    "BackForwardCacheTest": ((COMPUTER,), 204),
     "PhoneEndToEndTest": ((COMPUTER,), 197),
     "PullToSyncDeviceTest": ((COMPUTER,), 195),
     "ExportImportTest": ((COMPUTER,), 189),
+    "PageLoadBarTest": ((COMPUTER,), 123),
     "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
     "EndToEndTest": ((COMPUTER,), 109),
@@ -96,6 +99,10 @@ LEFT_OUT: dict[str, str] = {
                           "device-test.sh --models --sites chords ChordsEndToEndTest",
     "YouTubeEndToEndTest": "the ml shell's build, the models and the chords' sites: "
                            "device-test.sh --models --sites chords YouTubeEndToEndTest",
+    "TransitionsTest": "the page-transitions acceptance: a 420-song computer synced first (a few minutes, up to 25 on a "
+                       "busy machine), then "
+                       "five timed runs of each move: device-test.sh TransitionsTest=DIR, DIR from python -m "
+                       "tests.helpers.big_library build DIR",
 }
 
 

@@ -161,6 +161,37 @@ internal object Pages {
      * screen's edge would be under the system's Back gesture there.
      */
     fun tapElement(scenario: ActivityScenario<MainActivity>, selector: String) {
+        val (x, y) = pointOf(scenario, selector)
+        val down = SystemClock.uptimeMillis()
+        for ((action, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
+            val event = MotionEvent.obtain(down, at, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            check(instrumentation.uiAutomation.injectInputEvent(event, true)) { "the tap wasn't taken" }
+            event.recycle()
+        }
+        instrumentation.waitForIdleSync()
+    }
+
+    /**
+     * [selector] pressed as [tapElement] taps it, the finger held [holdMs] before it lifts, each touch sent at its own
+     * time: the uptime (SystemClock.uptimeMillis) at which the lift was taken, what a press's answer is timed from.
+     */
+    fun press(scenario: ActivityScenario<MainActivity>, selector: String, holdMs: Long = 50): Long {
+        val (x, y) = pointOf(scenario, selector)
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, at: Long) {
+            val event = MotionEvent.obtain(down, at, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            check(instrumentation.uiAutomation.injectInputEvent(event, true)) { "the press wasn't taken" }
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, down)
+        Thread.sleep(holdMs)
+        val up = SystemClock.uptimeMillis()
+        send(MotionEvent.ACTION_UP, up)
+        return up
+    }
+
+    /** [selector]'s point on the screen, as [tapElement] reads it, its box scrolled to the middle of the screen. */
+    private fun pointOf(scenario: ActivityScenario<MainActivity>, selector: String): Pair<Float, Float> {
         val q = JSONObject.quote(selector)
         evaluate(scenario, "(() => { const e = document.querySelector($q); if (e) e.scrollIntoView({block: 'center'}); return true; })()")
         Thread.sleep(300)  // the scroll settled before the box is read
@@ -181,13 +212,7 @@ internal object Pages {
         val x = origin[0] + box.getDouble("x").toFloat() * ratio
         val y = origin[1] + box.getDouble("y").toFloat() * ratio
         Log.i(TAG, "tapElement $selector at ($x, $y), $ratio device px a CSS px")
-        val down = SystemClock.uptimeMillis()
-        for ((action, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
-            val event = MotionEvent.obtain(down, at, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
-            check(instrumentation.uiAutomation.injectInputEvent(event, true)) { "the tap wasn't taken" }
-            event.recycle()
-        }
-        instrumentation.waitForIdleSync()
+        return x to y
     }
 
     /** With `-e shots <ms>` ([hold] > 0), says the screen is ready for the host's screenshot, and holds it. */

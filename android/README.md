@@ -320,6 +320,19 @@ The sheet viewer keeps each chord over its syllable at any text size. Pages writ
 chords over the lyrics when the text is much larger. Once caracole is upgraded, its next render writes the pages
 again, and the next sync brings them to the phone.
 
+## Moving between pages
+
+A press that opens another page, or Back to one, shows a thin bar in caracole's copper at the top of the screen
+until the new page appears. It shows only for a page that takes longer than a tenth of a second, so a quick sheet
+rarely flashes it, and fades in. With Android's "Remove animations" on, it stands still. Back that only closes
+something open on the page (a sheet's settings, a chord's card, a search) shows none, nor does a tap that opens
+Settings or a file in another app. Screen readers don't announce it.
+
+Back from a sheet, a harmonica tab or the Guitar Pro page shows the library at once, where you left it: the app
+keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
+nothing is asked of the server and nothing is drawn again. Changing the text size with a pinch on the sheet lets
+the kept page go, and Back then draws the library again, still at your place.
+
 ## Search with the computer off
 
 The app runs caracole's own rules (android/core and android/server) on the phone. Its server listens on
@@ -684,7 +697,7 @@ page-transitions plan's gate: 40 % or more). The rest of the data is mostly the 
 over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
 alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
 two numbers, not a measure of the same build on both; lane A's acceptance probe is to measure it on the emulator. To run it, build the library with `python -m
-tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
+tests.helpers.big_library build DIR --songs 2000` (the table's 2,000 songs; 420 without `--songs`), serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
 127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
 -Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
 {json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
@@ -723,6 +736,25 @@ a twentieth of a build. A build, the first after a start or after a change, cost
 of a shared machine). If the emulator is about ten times slower than the JVM, as inferred above, a return to the
 library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
 the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
+
+**Moving between pages on the device** (`TransitionsTest`, the page-transitions acceptance). The emulator's numbers
+for the library page above are inferred from the JVM's, not measured on the device: the probe that measures them
+there is written, but its 2,000-song run was never completed (the sync alone ran at 0.3 songs a second). Run it with
+`python -m tests.helpers.big_library build DIR` (420 songs), then `android/scripts/device-test.sh TransitionsTest=DIR`
+(the sync of 420 songs and the phone's pages after it take a few minutes, up to 25 on a busy machine; the moves after
+them about 15). It syncs the phone with that computer in full, makes
+each move five times by a real press or Back (a sheet, a harmonica tab and the Guitar Pro page, left by Back and by
+‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
+library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
+page after `Phone.forgetPages()`, the build's parts timed in the app's process, a reload's 304, and the memory with
+the library kept alive under a sheet and not, with the library's song count. Then it asserts the targets that hold at
+any size: the library restored by the back/forward cache and shown in under 0.5 s, the reader's place kept, the bar
+within 150 ms (the one request a showing asks, none restored, is BackForwardCacheTest's to assert). The spec's targets that grow with the library, a
+library not restored shown in under 2.5 s and the first page's server time of at most 5,823 ms, are stated for
+2,000 songs: they are asserted only on a library of 2,000 songs or more (`--songs 2000`). On a smaller one, the 420
+songs by default, they are measured and printed with the song count, and a pass is no word on them. Its ‹ cases (the
+sheet's, and the Guitar Pro page's opened from the library) are asserted only once the pages are of the pages' design
+11 or later (‹ going back in history).
 
 ## Pages built on the phone
 

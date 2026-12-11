@@ -294,6 +294,8 @@ dependencies {
     implementation(project(":mirror"))
     implementation(project(":server"))
     implementation("androidx.core:core-ktx:1.17.0")
+    // The back/forward cache: Back to a library kept alive (MainActivity).
+    implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     // A pull down at the library page's top syncs (PullToSync).
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")

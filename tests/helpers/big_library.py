@@ -1,21 +1,22 @@
-"""A library of 2,000 songs, built with no request, and how index.html's list does with it on a phone (stage 1e of the
-library page's redesign: docs/superpowers/specs/2026-11-17-library-page-redesign-design.md, "Measurements before
-building")::
+"""A library of many songs (420 by default), built with no request, and how index.html's list does with it on a phone.
+
+Stage 1e of the library page's redesign (docs/superpowers/specs/2026-11-17-library-page-redesign-design.md,
+"Measurements before building", whose table was measured on 2,000 songs: ``--songs 2000``)::
 
     from helpers.big_library import build, measure
 
     page = build(tmp_path / "big")   # DIR/computer/ (as e2e_library.py's), and its index.html, returned
     numbers = measure(page)          # the page in a phone-sized Chromium, the CPU slowed 4x: a dict of numbers
 
-``build(folder, songs=2000, seed=7)`` makes the library as e2e_library.py makes its computer, with caracole's own
+``build(folder, songs=420, seed=7)`` makes the library as e2e_library.py makes its computer, with caracole's own
 functions, no request, no chordpro and no clock (every time is ``NOW``): wanted.txt synced, each song found, with a
 UG sheet kept as the fetch keeps one (``sheet.txt``, ``sheet.json``), ``sheet.html`` and ``sheet.pdf`` as stand-ins,
 a key, every fifth song a Guitar Pro file and every ninth a harmonica tab, info.json, and the page written
 (``todo.write_pages``); and ``folder/scenario.json`` written as ``{}``, so that ``python -m tests.helpers.e2e_library
 serve folder PORT`` serves it as a library built before, the computer a phone's bench syncs with (android/e2e's
-PageBuildBench). The artists: 55 % of them have one song, the others 2 to 15, one has 150 (``songs * 3 / 40``,
-30 at least); 5 % of the titles and artists are Chinese; every 400th title is 120 characters long. The same ``seed``
-gives the same bytes.
+PageBuildBench). The artists: 55 % of them have one song, the others 2 to 15, one has ``songs * 3 / 40`` (31 of
+420, 150 of 2,000; 30 at least); 5 % of the titles and artists are Chinese; every 400th title is 120 characters
+long. The same ``seed`` gives the same bytes.
 
 ``measure(page, ...)`` opens ``page`` in ``Browser`` (390 x 844, touch, ``cpu`` times slower: Chromium's
 ``Emulation.setCPUThrottlingRate``) and answers:
@@ -134,7 +135,7 @@ def _suite_on_the_path() -> None:
             sys.path.insert(0, path)
 
 
-def build(folder: Path, songs: int = 2000, *, seed: int = 7) -> Path:
+def build(folder: Path, songs: int = 420, *, seed: int = 7) -> Path:
     """Build ``songs`` songs in a library under ``folder`` (which must not exist yet: the computer is
     ``folder/computer/``, as e2e_library.py's) and return the path of its written index.html."""
     _suite_on_the_path()
@@ -295,13 +296,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tests.helpers.big_library", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     one = sub.add_parser("measure", help="build the library and print how its page does on a phone, as JSON")
-    one.add_argument("--songs", type=int, default=2000)
+    one.add_argument("--songs", type=int, default=420, help="the library's songs (420)")
     one.add_argument("--src", type=Path, help="build the page with this checkout's src/")
     one.add_argument("--runs", type=int, default=3, help="loads of the page; each number is their median")
     one.add_argument("--out", type=Path, help="also write the JSON here")
     built = sub.add_parser("build", help="build the library in FOLDER and print its index.html's path")
     built.add_argument("folder", type=Path)
-    built.add_argument("--songs", type=int, default=2000)
+    built.add_argument("--songs", type=int, default=420, help="the library's songs (420)")
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build(args.folder, args.songs))

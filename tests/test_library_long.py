@@ -629,12 +629,14 @@ def test_no_action_reads_the_layout_of_more_lines_with_more_songs(tmp_path_facto
     from helpers.big_library import build
 
     counts = {}
-    for songs in (200, 2000):
+    # 700: as few songs as still give the big artist more than a band's 50 lines
+    # (library.js BIG_GROUP; big_library's songs * 3 / 40 is 52), which 200 doesn't
+    for songs in (200, 700):
         url = build(tmp_path_factory.mktemp(f"reads{songs}") / "lib", songs).resolve().as_uri()
         counts[songs] = _reads_per_action(tmp_path_factory.mktemp(f"chrome{songs}"), url)
     print(counts)
     for action, few in counts[200].items():
-        many = counts[2000][action]
+        many = counts[700][action]
         assert few <= 12 and many <= 12, (action, counts)
         assert abs(many - few) <= 2, (action, counts)
 

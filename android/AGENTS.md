@@ -72,11 +72,85 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     amber icon and a DEBUG mark (src/debug/res), its own data and port, its tests
     `io.github.danielhp95.caracole.debug.test`; the classes stay in `io.github.danielhp95.caracole` (the namespace).
     `android/scripts/phone-install.sh` builds a checkout's and installs it on a real phone (tests/test_phone_install.py).
+  - A page on its way: a 3 dp bar in `@color/accent` at the top of the page area (activity_main's `page_load`, over the
+    WebView, under the opening screen, `importantForAccessibility="no"`; `LoadBar`: a sliding segment as OpeningScreen's
+    shine, still with animations off). `PageLoad` says when: started at `shouldOverrideUrlLoading` where `follow` loads
+    the page and isn't a fragment navigation (`PageLoad.fragmentNavigation`: to an address with a fragment, the shown
+    page's; `/` from `/#q=…` loads again, as the HTML standard has it), at Back where `copyBackForwardList()`'s entry
+    behind is another document (`PageLoad.sameDocument`: never over a layer, a search or a tab, one document), at
+    `showLibrary`, `showSheet` (unless a fragment navigation), `showPage` and `leaveShare`, each toward its address, and
+    at a main-frame `onPageStarted` no start saw begin (a script's `history.back()`, a form's POST); shown `DELAY_MS`
+    (100) after its start, faded in over `FADE_MS` (100); ended at `onPageCommitVisible` or `onPageFinished` (a
+    restore may send no commit) once its page began (`PageLoad.began`, its `onPageStarted`: the page left, still
+    finishing, ends no load begun after it) or when it names the load's address (a navigation answered 204 or dropped:
+    the WebView's `onPageFinished` of it, no `onPageStarted`), at a main-frame error, the renderer gone, a download,
+    or `LIMIT_MS` (30 s). A press while the page shown is still on its way is a new load, the bar as it was. `/app/` links, files, prints and
+    the web start none (`follow` answers them). PageLoadTest (JVM), PageLoadBarTest (a computer; a page held back by
+    the test's own wrapper of the screen's WebViewClient: the bar drawn within 150 ms of a press or Back, none for Back
+    over a layer or Settings; its held Back goes back to a sheet, sent `no-store`, never restored).
+  - The WebView's back/forward cache (androidx.webkit 1.18.0, `WebSettingsCompat.setBackForwardCacheEnabled` behind
+    `WebViewFeature.BACK_FORWARD_CACHE`; none of its experimental `BackForwardCacheSettings`): the library page, sent
+    `private, no-cache` (`no-store` is never kept), stays alive under the page a press opened, and Back restores it
+    with no request, at the reader's place. A restore sends `onPageStarted`, `doUpdateVisitedHistory` and
+    `onPageCommitVisible`, never `onPageFinished`: the client's `ready` (the status bar's colours, the focus, the
+    message kept for the library page, else a newer catalogues' note) runs at `onPageFinished`, and at
+    `onPageCommitVisible` for a restored page (complete already, and no main-frame request for its address since the
+    last commit: `mainRequested`; of the same `onPageStarted`: `pageStarts`), so `pageReady` is true again and a
+    `PageMessage` offered during the restore is said.
+  - The reader's place (`Places`): where a link, Back, the share's Cancel or a page the app opens (`showPage`,
+    `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll and width by
+    history index (a new entry drops the places past it, as the WebView drops that forward history); a place waits for
+    the page left there (another address committed at its index drops it, as does a view of another width: the screen
+    turned or resized, the page reflowed, and the WebView's own restoration stands; and a page opened anew there,
+    `Places.committed`: one rule, `Places.commitOf`, says at the commit what it is: no main-frame request for it,
+    restored; asked for at another history entry than the last page committed, a step (placed by its navigation's
+    type, `back_forward`; a restored page whose own reload asked for it before its commit was heard reads `navigate`,
+    and keeps its place for that reload); asked for at the same entry, a reload, placed, or a page opened anew over
+    the one shown, whose place is used up. Which of the request and the `onPageStarted` came first tells nothing: the
+    emulator heard a restored page's reload's request before the restore's start, threads apart) and is used up once put back, or once the
+    reader or the WebView moved the page first. `place` puts it back where that page was restored, is a
+    `back_forward` load, or is a `reload` of it begun before it was put back (a reload of the page shown notes its
+    place at its start, unless one still waits: a reload from its top is left at its top): WebView 133 puts a restored page at its top as it commits it
+    (`AwContents.scrollContainerViewTo` from its own message, just before `onPageCommitVisible`, after the page's
+    `pageshow` saw its place), and puts no place back at all on an entry its cache held and let go (a pinch, its
+    timeout, memory; with the cache off the same Back kept the place). `place` waits, every 50 ms for 5 s at most,
+    until the page is tall enough, and acts only while the page is where the commit left it: a touch or any scroll
+    of the page (the reader's, a key's that scrolls, the page's own) ends it, never fought; the next load's start
+    ends it with its place still waiting. A restored page is placed at its commit, with no round trip to the page
+    first (a frame drawn at the top would mark the list's `content-visibility` runs at the place as skipped, painted
+    blank after the scroll), and confirmed at `SHOWN`'s answer: put back again only if it is at the top by then. The places are not
+    saved: after a recreation with its saved state (`restoreState`), Back's library is put at its place by the WebView
+    itself from that state, with the cache on as off (measured, BackForwardCacheTest), and the app, holding none,
+    does nothing; `backCallback` runs once the history is restored, so a Back at once goes back in it.
+  - A setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
+    none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs,
+    its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
+    sheet, a harmonica tab and the Guitar Pro page of a file the phone holds (one only the computer's pages list is
+    a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings,
+    the background, a share's page and two quick Backs; a library a pinch evicted drawn whole from the HTTP cache at
+    its place, and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
+    again after Back at its top, its own place held; the library at its place after a recreation, and when it
+    reloads itself as it is shown again, before or after its place is back (a reader's reload from its top left
+    there). PlacesTest (JVM).
+  - TransitionsTest, the page-transitions acceptance (left out of the device set: `device-test.sh TransitionsTest=DIR`,
+    DIR a `big_library build`, 420 songs; the copy synced in full, then the phone's queue idle): each move five times by a real
+    press or Back, the cache on and off by its setting, the library's place read by a document-start script of the
+    test's (`WebViewCompat.addDocumentStartJavaScript`: `scrollY`, the height, the song line at the screen's middle,
+    at `pageshow` and 100 ms, 500 ms and 2 s on, and the first frames); the first page after `Phone.forgetPages()`;
+    the build's parts timed in the app's process through PageBuildBench's calls; the memory of the app and its
+    renderer. One line, `TransitionsTest: {json}` with the song count, then the targets asserted: at any size the
+    library restored and shown in 0.5 s, the reader's place, the bar's 150 ms (a showing's one request is
+    BackForwardCacheTest's); the spec's
+    size-dependent ones (a library not restored shown in 2.5 s, the first page's 5,823 ms, both stated for 2,000
+    songs) only from `SPEC_SONGS` (2,000), measured and reported alone on a smaller library. Its ‹ cases (the sheet's,
+    and the Guitar Pro page's opened from the library) are asserted only once the pages are of `ARROW_GOES_BACK_FROM`
+    (11, the pages lane's ‹ by history) or later.
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by
   tests/test_android_e2e.py, below), and `PageBuildBench`, a `*Bench` of `gradle :e2e:bench`: the phone's library page
-  build timed part by part against big_library's 2,000-song computer (`python -m tests.helpers.big_library build DIR`,
+  build timed part by part against a big_library computer (`python -m tests.helpers.big_library build DIR`: 420 songs;
+  the README's numbers are of `--songs 2000`,
   whose `DIR/scenario.json` lets `python -m tests.helpers.e2e_library serve DIR PORT` serve it; skipped without
   `-Pcaracole.e2e.server` and `-Pcaracole.e2e.dir`; android/README.md's Performance notes, the root AGENTS.md).
 - `:ml` (Android library, the chords-on-the-phone design): BTC and beat_this on ONNX Runtime 1.27.1 built from its

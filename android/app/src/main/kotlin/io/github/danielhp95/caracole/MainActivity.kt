@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -20,6 +21,7 @@ import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -32,6 +34,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
@@ -51,6 +55,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /**
@@ -71,6 +76,10 @@ import kotlin.coroutines.resume
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var opening: OpeningScreen
+    /** A page on its way, from the press or Back that asked for it until it paints: the bar at the top ([PageLoad],
+     * [LoadBar]). */
+    private lateinit var bar: LoadBar
+    private lateinit var pageLoad: PageLoad
     /** The site catalogues' download the page's Getting started card asked for ([catalogues]), while it is followed. */
     private var cataloguesFlow: CataloguesFlow? = null
     /** Where links go, once the server has started (the WebView's client reads it on its own threads). */
@@ -110,6 +119,36 @@ class MainActivity : Activity() {
     /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
     private var pageReady = false
     private var pendingMessage: PageMessage? = null
+    /** Which main-frame load the WebView's callbacks are of: one more at each `onPageStarted`, a restore's too. */
+    private var pageStarts = 0
+    /** Where the reader was on each page the screen left for another document ([leaving]), put back at a history
+     * step's commit ([Client.onPageCommitVisible], [place]). */
+    private val places = Places()
+    /** The address of the last main-frame request the WebView made (its fragment off), until a page commits: a page
+     * committed with none asked for it is one the back/forward cache restored (set on the WebView's threads). */
+    private val mainRequested = AtomicReference<String?>(null)
+    /** The put-back under way ([place]), until the page is at its place or it gives up, and its history index. */
+    private var placing: Runnable? = null
+    private var placingAt = -1
+    /** The history index of the last page committed: a start there at its own address is its reload. */
+    private var shownIndex = -1
+    /** Whether the last page committed was put back at a place, and how it came: "restored", "loaded" (a history
+     * step's load), "reloaded", null for none (a device test's). */
+    internal var placedFor: String? = null
+        private set
+    /** What the last commit was ([Places.Commit]'s name; a device test's). */
+    internal var committedAs: String? = null
+        private set
+    /** For a restored page placed at its commit, what SHOWN's answer found: "held" (the place stood), "again" (put
+     * back once more, the WebView's reset to the top having come after it), null for none (a device test's). */
+    internal var placeConfirmed: String? = null
+        private set
+    /** How the last put-back ended ([place]): "placed", "moved", "given up", "touched", "stopped" (the next page),
+     * "placed already" (a device test's). */
+    internal var placeEnded: String? = null
+        private set
+    /** The reader's places held, by history index (a device test's). */
+    internal val placesHeld: Map<Int, Int> get() = places.held
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,6 +160,9 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         web = findViewById(R.id.web)
         opening = OpeningScreen(findViewById(R.id.loading))
+        bar = LoadBar(findViewById(R.id.page_load))
+        pageLoad = PageLoad(SystemClock::uptimeMillis, post = { delay, run -> web.postDelayed(run, delay) },
+                            show = bar::show, hide = bar::hide)
         settings = Settings(this)
         alphaTab = AlphaTabAssets(this)
         chooser = FileChooser(this)
@@ -144,6 +186,11 @@ class MainActivity : Activity() {
             displayZoomControls = false
             textZoom = TextZoom.applied(ownTextZoom, settings.textZoom)
         }
+        // The back/forward cache: the library page, sent `private, no-cache` (never `no-store`), kept alive under the
+        // page a press opened, so Back shows it at once, at the reader's place, with no request (a restore: [Client]).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
+            WebSettingsCompat.setBackForwardCacheEnabled(web.settings, true)
+        }
         label = sizeLabel()
         pinch = TextPinch(settings.textZoom, frame = { web.postOnAnimation(it) }, apply = { size ->
             sizeText(size)
@@ -160,6 +207,7 @@ class MainActivity : Activity() {
         // export), or a file the WebView can't show, comes here, not as a navigation: an export to the share sheet
         // ([Exports]), anything else where [follow] sends it.
         web.setDownloadListener { url, _, disposition, _, _ ->
+            pageLoad.end()  // a navigation that came to a download brings no page
             if (Exports.isExport(url, origin)) shareExport(url, disposition) else follow(url, download = true)
         }
 
@@ -218,6 +266,7 @@ class MainActivity : Activity() {
         } else if (saved != null && SavedScreen.restores(saved.getString(SavedScreen.ORIGIN), origin) &&
             web.restoreState(saved) != null) {
             shown = true
+            backCallback()  // its history back at once: Back goes back in it, never out of the app
         } else {
             showLibrary()
         }
@@ -338,8 +387,10 @@ class MainActivity : Activity() {
         // In the opening too (Back, a recreation): its shine stops with the screen, and the start, which goes on in
         // the process, shows nothing on it.
         opening.stop()
+        pageLoad.end()
         cataloguesFlow?.close()
         screen.cancel()
+        stopPlacing()
         web.destroy()
         super.onDestroy()
     }
@@ -347,9 +398,18 @@ class MainActivity : Activity() {
     /** Whether the opening screen's shine runs (a device test's). */
     internal val openingShines: Boolean get() = opening.shining
 
+    /** The page-load bar, for a device test: whether it shows, and when (SystemClock.uptimeMillis) its last load
+     * started, was shown and ended, -1 for not yet. */
+    internal val loadBarShowing: Boolean get() = bar.showing
+    internal val loadStartedAt: Long get() = pageLoad.startedAt
+    internal val loadShownAt: Long get() = pageLoad.shownAt
+    internal val loadEndedAt: Long get() = pageLoad.endedAt
+
     /** A page of the phone's server by its path and query ("/share?text=…", already encoded), once it has started. */
     private fun showPage(page: String) {
         val origin = origin ?: return
+        leaving(opensNew = true)
+        pageLoad.start(origin + page)
         web.loadUrl(origin + page)
         shown = true
     }
@@ -362,13 +422,21 @@ class MainActivity : Activity() {
         val history = web.copyBackForwardList()
         var at = history.currentIndex
         while (at >= 0 && SharedLink.isSharePage(history.getItemAtIndex(at)?.url, origin)) at--
-        if (at >= 0 && at < history.currentIndex) web.goBackOrForward(at - history.currentIndex) else showLibrary()
+        if (at >= 0 && at < history.currentIndex) {
+            leaving(opensNew = false)
+            pageLoad.start(history.getItemAtIndex(at)?.url)
+            web.goBackOrForward(at - history.currentIndex)
+        } else {
+            showLibrary()
+        }
         moveTaskToBack(true)
     }
 
     /** Opens the library page, the server's own, once it has started. */
     private fun showLibrary() {
         val links = links ?: return
+        leaving(opensNew = true)
+        pageLoad.start(links.address(""))
         web.loadUrl(links.address(""))
         shown = true
     }
@@ -382,7 +450,13 @@ class MainActivity : Activity() {
     private fun showSheet(name: String) {
         val links = links ?: return
         askToNotify()
-        web.loadUrl(LibraryAt.address(links.address(""), name))
+        val address = LibraryAt.address(links.address(""), name)
+        // On the library page already, a change of its fragment alone: no page loads.
+        if (!PageLoad.fragmentNavigation(address, web.url)) {
+            leaving(opensNew = true)
+            pageLoad.start(address)
+        }
+        web.loadUrl(address)
         shown = true
     }
 
@@ -540,7 +614,8 @@ class MainActivity : Activity() {
 
     /**
      * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
-     * page; while the page loads, kept and said once it has finished ([Client.onPageFinished]).
+     * page; while the page loads, kept and said once it is whole ([Client.ready]: it finished loading, or it was
+     * restored whole).
      */
     private fun sayOnPage(message: PageMessage): Boolean {
         if (!LibraryAt.isLibrary(web.url, origin)) return false
@@ -576,7 +651,12 @@ class MainActivity : Activity() {
     }
 
     private inner class Client : WebViewClient() {
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame) mainRequested.set(request.url.toString().substringBefore('#'))
+            return answer(request)
+        }
+
+        private fun answer(request: WebResourceRequest): WebResourceResponse? =
             // alphaTab's bundle first, from the APK ([AlphaTabAssets]); an export, read here once ([exportAnswer]).
             // Then the phone's server, at its exact origin, is all the WebView loads: anything else (another port of
             // 127.0.0.1 among them, which the launch's cookie would reach, cookies ignoring the port) is a 404 here
@@ -614,23 +694,110 @@ class MainActivity : Activity() {
             }
         }
 
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-            if (request.isForMainFrame) follow(request.url.toString(), gesture = request.hasGesture()) else false
-
-        // A keyboard's keys (a page turner pedal's too) go to the focused view, and a WebView that has loaded a page is
-        // not the focused one until it asks, so the first press would go nowhere: the page scrolls by them as a
-        // browser's does (the pages take no key). Asked upward, the page's own focus stays where it was: asked as
-        // FOCUS_DOWN, the WebView focuses the first link (the sheet's ‹), and Space on a focused link is its own press.
-        // The first page drawn: the logo the app opened with goes.
-        override fun onPageCommitVisible(view: WebView, url: String?) = loaded()
-
-        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
-            pageReady = false
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val url = request.url.toString()
+            if (follow(url, gesture = request.hasGesture())) return true
+            // A page the WebView loads: the bar, unless a fragment navigation (to an address with a fragment, of the
+            // page shown), which loads no page.
+            if (!PageLoad.fragmentNavigation(url, view.url)) {
+                leaving(opensNew = true)
+                pageLoad.start(url)
+            }
+            return false
         }
 
-        override fun onPageFinished(view: WebView, url: String?) {
+        // The first page drawn: the logo the app opened with goes.
+        // A page the back/forward cache restored (the library under a sheet) sends onPageStarted and this, no
+        // onPageFinished and no request: its document, whole already, is ready here. A page loaded is ready at its
+        // onPageFinished. A page a history step brought back, restored or loaded afresh (an entry the cache let go),
+        // goes back to the reader's place ([places]): the WebView puts a restored one at its top as it commits it, and
+        // puts none back on an entry its cache held.
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            pageLoad.arrived(url)
             loaded()
+            val asked = mainRequested.getAndSet(null) == url?.substringBefore('#')
+            val history = view.copyBackForwardList()
+            val index = history.currentIndex
+            val y = places.waiting(index, history.currentItem?.url, view.width)
+            val commit = Places.commitOf(asked, sameEntry = index == shownIndex)
+            committedAs = commit.name
+            shownIndex = index
+            val start = pageStarts
+            placedFor = null
+            placeConfirmed = null
+            // A restored page is placed here, at its commit, with no round trip to the page first: a frame drawn at the
+            // top the WebView put it at would mark the list's runs at the place as skipped (content-visibility), and
+            // they would paint blank a frame or two after the scroll.
+            val early = y != null && commit == Places.Commit.RESTORED
+            if (early) {
+                placedFor = places.committed(index, commit, null)
+                place(y!!, index)
+            }
+            view.evaluateJavascript(SHOWN) { answer ->
+                // A load begun since (the page's own reload): the place, still waiting, goes to it.
+                if (start != pageStarts) return@evaluateJavascript
+                if (commit == Places.Commit.RESTORED && answer.contains("complete") && !pageReady) ready(view, url)
+                if (y == null) return@evaluateJavascript
+                if (early) {
+                    // Confirmed: put back again only if the WebView's own move to the top came after the put-back
+                    // (in a pageshow, a restored page still reads its old place: the reset comes later), never if the
+                    // reader or the page moved it since.
+                    if (placing == null && web.scrollY == 0 && placeEnded in PLACED) {
+                        placeConfirmed = "again"
+                        place(y, index)
+                    } else {
+                        placeConfirmed = "held"
+                    }
+                    return@evaluateJavascript
+                }
+                val type = answer.trim('"').substringAfter(' ', "")  // SHOWN's: "complete back_forward"
+                // A page opened anew over the one shown is never placed, and uses its place up (a new entry dropped the
+                // places past the page left already); a restored page reloading itself keeps it for that reload
+                // (Places.committed).
+                val how = places.committed(index, commit, type) ?: return@evaluateJavascript
+                placedFor = how
+                place(y, index)
+            }
+        }
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            pageStarts++
+            stopPlacing()
+            // The page shown reloaded (a reader's, or its own script's): the place it is at, unless one still waits
+            // to be put back on it.
+            val history = view.copyBackForwardList()
+            val item = history.currentItem
+            if (url != null && history.currentIndex == shownIndex && item?.url == url &&
+                places.waiting(shownIndex, url, web.width) == null) {
+                places.leaving(shownIndex, url, web.scrollY, web.width, opensNew = false)
+            }
+            pageReady = false
+            // The load's page began; a load no start saw begin (a script's history.back(), a form's POST): the bar
+            // from here.
+            pageLoad.began()
+        }
+
+        // A bfcache restore may send no onPageCommitVisible. A navigation that brings no page (answered 204, or
+        // dropped) sends this, of its address, and no onPageStarted (PageLoad.arrived).
+        override fun onPageFinished(view: WebView, url: String?) {
+            pageLoad.arrived(url)
+            loaded()
+            ready(view, url)
+        }
+
+        /**
+         * The page shown is whole (loaded, or restored): the status bar's colours from it, the WebView focused for a
+         * keyboard's keys, and the message kept for the library page said, else a newer catalogues' note. Run again
+         * for one page, it says nothing twice (the message is let go once said; [sayNewerCatalogues] keeps its own).
+         */
+        fun ready(view: WebView, url: String?) {
             pageTop()
+            // A keyboard's keys (a page turner pedal's too) go to the focused view, and a WebView that has loaded a
+            // page is not the focused one until it asks, so the first press would go nowhere: the page scrolls by them
+            // as a browser's does (the pages take no key). Asked upward, the page's own focus stays where it was: asked
+            // as FOCUS_DOWN, the WebView focuses the first link (the sheet's ‹), and Space on a focused link is its own
+            // press.
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
             pageReady = true
             val pending = pendingMessage
@@ -641,10 +808,19 @@ class MainActivity : Activity() {
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = backCallback()
 
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) pageLoad.end()
+        }
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+            if (request.isForMainFrame) pageLoad.end()
+        }
+
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             // The page's renderer died (killed for memory, say): start the screen again rather than crash, on the
             // page it showed (SavedScreen.GONE_AT), its WebView's history gone with it.
             goneAt = view.url
+            pageLoad.end()
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
             recreate()
@@ -655,7 +831,73 @@ class MainActivity : Activity() {
     // Back goes back in the WebView, then leaves. From Android 13 a callback, registered while there is
     // somewhere to go back to (Android 16 sends a targetSdk 36 app no onBackPressed).
     private var backRegistered = false
-    private val onBack: Any? = if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { web.goBack() } else null
+    private val onBack: Any? = if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { goBack() } else null
+
+    /** Back in the WebView: the bar, when the entry behind is another document (a layer, a search, a tab is the same
+     * one, which no page loads for). */
+    private fun goBack() {
+        val history = web.copyBackForwardList()
+        val behind = if (history.currentIndex > 0) history.getItemAtIndex(history.currentIndex - 1)?.url else null
+        if (behind != null && !PageLoad.sameDocument(behind, history.currentItem?.url)) {
+            leaving(opensNew = false)
+            pageLoad.start(behind)
+        }
+        web.goBack()
+    }
+
+    /** The page shown, left for another document: where the reader was on it ([places]); [opensNew], for a new
+     * entry after it. */
+    private fun leaving(opensNew: Boolean) {
+        val history = web.copyBackForwardList()
+        val item = history.currentItem ?: return
+        places.leaving(history.currentIndex, item.url, web.scrollY, web.width, opensNew)
+    }
+
+    /**
+     * The page just committed at history [index] put at [y], the WebView's scroll it was left at, once it is tall
+     * enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
+     * while the page is where it was at the commit: any scroll of it (the reader's, a key's that scrolls, the page's
+     * own) or a touch ([stopPlacing]) ends it, never fought, and uses its place up; the next page's start ends it too,
+     * its place still waiting for a reload of the same page.
+     */
+    private fun place(y: Int, index: Int) {
+        stopPlacing()
+        placeEnded = null
+        val from = web.scrollY
+        if (from != 0) {  // placed already (the WebView, or the reader)
+            placeEnded = "placed already"
+            places.used(index)
+            return
+        }
+        val until = SystemClock.uptimeMillis() + PLACE_MOST_MS
+        val step = object : Runnable {
+            override fun run() {
+                if (placing !== this) return
+                if (web.scrollY != from) return stopPlacing("moved")
+                @Suppress("DEPRECATION") // the page's CSS px to the view's: no other way to read its height in them
+                val most = (web.contentHeight * web.scale).toInt() - web.height
+                if (most >= y) {
+                    web.scrollTo(web.scrollX, y)
+                    return stopPlacing("placed")
+                }
+                if (SystemClock.uptimeMillis() >= until) return stopPlacing("given up")
+                web.postDelayed(this, PLACE_STEP_MS)
+            }
+        }
+        placing = step
+        placingAt = index
+        step.run()
+    }
+
+    /** The put-back ended: its place used up, but by a "stopped" (the next page's start, a reload's among them, which
+     * finds it still waiting). */
+    private fun stopPlacing(why: String = "stopped") {
+        val was = placing ?: return
+        web.removeCallbacks(was)
+        placing = null
+        placeEnded = why
+        if (why != "stopped") places.used(placingAt)
+    }
 
     private fun backCallback() {
         if (Build.VERSION.SDK_INT < 33) return
@@ -672,7 +914,7 @@ class MainActivity : Activity() {
     @Deprecated("Android 13 and later use backCallback")
     override fun onBackPressed() {
         when {
-            web.canGoBack() -> web.goBack()
+            web.canGoBack() -> goBack()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
     }
@@ -708,7 +950,7 @@ class MainActivity : Activity() {
         detector.isStylusScaleEnabled = false
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> pullDown(event)
+                MotionEvent.ACTION_DOWN -> { stopPlacing("touched"); pullDown(event) }
                 MotionEvent.ACTION_UP -> { pullUp(); pageTop() }  // a tap may have changed the page's theme
                 MotionEvent.ACTION_CANCEL -> pullUp()
             }
@@ -796,6 +1038,15 @@ class MainActivity : Activity() {
         private const val APP = "caracole-app"
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
+        /** The page shown's state and how it came (a restored one is complete at its onPageCommitVisible; a history
+         * step's load is `back_forward`). */
+        private const val SHOWN =
+            "document.readyState + ' ' + ((performance.getEntriesByType('navigation')[0] || {}).type || '')"
+        /** How often, and how long at most, a page brought back is tried at its place ([place]). */
+        private const val PLACE_STEP_MS = 50L
+        /** How a put-back ended with the page at its place. */
+        private val PLACED = setOf("placed", "placed already")
+        private const val PLACE_MOST_MS = 5_000L
         private const val FADE_MS = 250L
         /** How long after its end an unattended sync's outcome is still said on the page ([show]). */
         private const val SAY_ENDED_MS = 5_000L

@@ -194,8 +194,8 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 ```
 
 - `python -m tests.helpers.big_library measure [--songs N] [--src PATH] [--runs N] [--out FILE]` (in `nix develop`, from
-  the repository's root): a library of 2,000 songs built with no request (tests/helpers/big_library.py) and index.html's
-  numbers on a phone (390 x 844, touch, CPU 4x slower) as JSON: the page drawn, the scroll's frames, a card opened, a
+  the repository's root): a library of 420 songs (`--songs`: 2,000 for the spec's table) built with no request
+  (tests/helpers/big_library.py) and index.html's numbers on a phone (390 x 844, touch, CPU 4x slower) as JSON: the page drawn, the scroll's frames, a card opened, a
   letter typed; `--src` builds the page with another checkout's `src/`; `build DIR [--songs N]` builds the library
   alone and prints its index.html's path, to open as a file. The spec's "Measurements before building" holds the table
   the long-lists stage is judged by. `build` writes `DIR/scenario.json` (`{}`) too, so that `python -m
