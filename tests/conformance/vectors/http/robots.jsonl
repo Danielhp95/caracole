@@ -1,4 +1,4 @@
-{"corpus":"http/robots","header":true,"made_by":"tests/test_conformance_http.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"http/robots","header":true,"made_by":"tests/test_conformance_http.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["https://gtptabs.com/storage/archive/blur.zip"],"fn":"robots_disallows","out":"/storage/"}
 {"args":["https://gtptabs.com/tabs/upload.html?artistId=1593"],"fn":"robots_disallows","out":"/tabs/upload.html"}
 {"args":["https://gtptabs.com/ru/tabs/2/blur/country-house.html"],"fn":"robots_disallows","out":"/ru/"}

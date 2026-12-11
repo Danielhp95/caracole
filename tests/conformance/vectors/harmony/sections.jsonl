@@ -1,4 +1,4 @@
-{"corpus":"harmony/sections","header":true,"made_by":"tests/test_conformance_harmony_read.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"harmony/sections","header":true,"made_by":"tests/test_conformance_harmony_read.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["Intro"],"fn":"test_conformance_harmony_read.section_of","out":["intro",null]}
 {"args":["Verse 1"],"fn":"test_conformance_harmony_read.section_of","out":["verse",1]}
 {"args":["Chorus"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}

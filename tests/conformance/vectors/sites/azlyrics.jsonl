@@ -1,4 +1,4 @@
-{"corpus":"sites/azlyrics","header":true,"made_by":"tests/test_conformance_lyrics.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sites/azlyrics","header":true,"made_by":"tests/test_conformance_lyrics.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["Pomme"],"fn":"caracole.azlyrics.artist_url","out":"https://www.azlyrics.com/p/pomme.html"}
 {"args":["The Beatles"],"fn":"caracole.azlyrics.artist_url","out":"https://www.azlyrics.com/b/beatles.html"}
 {"args":["the  Strokes"],"fn":"caracole.azlyrics.artist_url","out":"https://www.azlyrics.com/s/strokes.html"}

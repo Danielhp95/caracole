@@ -99,6 +99,20 @@ SETTLED = """(async () => {
   return last;
 })()""" % SETTLE_FRAMES
 
+# Browser.scroll_settled's watch: the page's scroll at each frame's end until it stayed put STILL_FRAMES frames in a row
+# (a smooth scroll moves it every frame it runs), or SETTLE_FRAMES * 10 went by; whether it settled.
+STILL_FRAMES = 5
+SCROLL_SETTLED = """(async () => {
+  const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+  let y = scrollY, still = 0;
+  for (let n = 0; n < %d; n++) {
+    await frame();
+    if (scrollY === y) still += 1; else { y = scrollY; still = 0; }
+    if (still >= %d) return true;
+  }
+  return false;
+})()""" % (SETTLE_FRAMES * 10, STILL_FRAMES)
+
 
 # What @in_chromium gives a test; a module whose every test opens pages has it as its pytestmark. A page on real time
 # on a loaded machine (several suites at once) now and then misses a wait it passes alone, so such a test runs again,
@@ -514,6 +528,21 @@ class Browser:
         fresh = "window.caracoleLeft === undefined && " if went.get("loaderId") else ""
         if not self.wait(fresh + "document.readyState === 'complete' && location.href !== 'about:blank'"):
             raise BrowserError(f"{url} didn't load")
+
+    def leave(self, script: str) -> None:
+        """The page's own script ``script`` (``location.reload()``, ``history.back()``, an address set) run once
+        this evaluation has answered, so no evaluation is under way as its navigation takes the document away; then
+        the document it loads, once loaded: one of its own, not the one before it."""
+        self.js(f"window.caracoleLeft = true; setTimeout(() => {{ {script}; }}, 0)")
+        if not self.wait("window.caracoleLeft === undefined && document.readyState === 'complete'"):
+            raise BrowserError(f"{script} loaded no page")
+
+    def scroll_settled(self) -> None:
+        """Once the page's scroll stays put (``SCROLL_SETTLED``): a smooth scroll the page began is over, so a
+        scroll a test makes next isn't undone by what is left of it (Chromium goes on applying a smooth scroll's
+        steps after a ``scrollTo`` issued in its middle)."""
+        if not self.js(SCROLL_SETTLED):
+            raise BrowserError("the page's scroll never settled")
 
     def wait(self, expression: str, timeout: float = 10.0) -> bool:
         """Whether the expression became true within ``timeout`` seconds. While the page loads (its document
