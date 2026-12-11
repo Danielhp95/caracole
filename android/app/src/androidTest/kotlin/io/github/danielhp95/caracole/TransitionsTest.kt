@@ -1,6 +1,8 @@
 package io.github.danielhp95.caracole
 
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -119,7 +121,7 @@ class TransitionsTest {
         val phone = Caracole.phone(context)
         if (phone.parts.database.read { db -> Songs.list(db).size } == 0) {
             val start = SystemClock.uptimeMillis()
-            val agreed = runBlocking { withTimeout(SYNC_MOST_MS) { Syncs.run(context, probe = false) } }
+            val agreed = withoutWifi { runBlocking { withTimeout(SYNC_MOST_MS) { Syncs.run(context, probe = false) } } }
             syncSeconds = (SystemClock.uptimeMillis() - start) / 1000.0
             assertTrue("the sync with the computer: ${agreed?.text}", agreed?.ok == true)
             Caracole.started()?.search?.invalidate()
@@ -730,6 +732,28 @@ class TransitionsTest {
         var placed = ""
         main.onActivity { placed = "${it.placedFor} ${it.placeEnded}" }
         return placed
+    }
+
+    /**
+     * [block] with the emulator's Wi-Fi off, its traffic to the computer on the emulated cellular link, and Wi-Fi on
+     * again after it. The emulator's Wi-Fi (netsim) costs each new connection to 10.0.2.2 about a second once it has
+     * validated a second time, some 20 s after boot (2026-12-11, emulator 37.2.4: about 1,000 ms a request from
+     * `nc` in the emulator's shell against 10 ms with Wi-Fi off), and the sync opens one for each unit and each kept
+     * file: 420 songs then passed the 20-minute bound. A real phone's Wi-Fi has no such cost.
+     */
+    private fun <T> withoutWifi(block: () -> T): T {
+        shell("svc wifi disable")
+        try {
+            val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            waitUntil("a network other than Wi-Fi", 60_000) {
+                val now = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+                now != null && !now.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    now.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+            return block()
+        } finally {
+            shell("svc wifi enable")
+        }
     }
 
     /** The phone's queue with nothing waiting or running (the sync's pages made), for 5 s on end. */
