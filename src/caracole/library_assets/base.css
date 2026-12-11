@@ -160,7 +160,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 .btn:disabled { color: var(--muted); border-style: dashed; cursor: default; }
 .btn.primary { min-height: 44px; background: var(--accent); border-color: var(--accent); color: var(--on-accent);
   font-weight: 650; }
-.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.primary:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.small { min-height: 36px; padding: 0 11px; font-size: .85rem; }
 .badge { padding: 2px 9px; border-radius: var(--radius-pill); font-size: .75rem; font-weight: 650; white-space: nowrap; }
 .badge.found, .badge.done { color: var(--found); background: var(--found-bg); }

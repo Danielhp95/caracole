@@ -370,3 +370,120 @@ def test_a_pressed_primary_button_keeps_its_label_readable(conn, cfg, serving, t
           return { x: r.left + scrollX + 6, y: r.top + scrollY + r.height / 2, width: 1, height: 1, scale: 1 }; })()""")
         under = shown(page, "#test-primary", spot)
         assert contrast(label, under) >= READABLE, (where, theme, label, under, contrast(label, under))
+
+
+def test_a_pressed_lines_action_keeps_the_tint_hovered(conn, cfg, serving, tmp_path):
+    """A line's action (rows.css ``.line-action``, a primary drawn as text) takes the tint while pressed, the pointer over
+    it or not: its hover gives it a colour, never its background whole."""
+    library(conn, cfg)
+    site = serving(cfg)
+    with browser(tmp_path) as page:
+        opened_library(page, site)
+        page.js("""(() => {
+          const act = document.body.insertBefore(document.createElement('div'), document.body.firstChild);
+          act.className = 'line-action';
+          act.style.cssText = 'position: relative; z-index: 99999; margin: 8px';
+          const a = act.appendChild(document.createElement('a'));
+          a.className = 'btn small primary';
+          a.id = 'test-action';
+          a.href = 'elsewhere.html';
+          a.textContent = 'Get it';
+          scrollTo(0, 0);
+        })()""")
+        go = "#test-action"
+        x, y = page.js("""(() => { const r = document.getElementById('test-action').getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2]; })()""")
+        page.send("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+        assert page.wait("document.getElementById('test-action').matches(':hover')")
+        hovered = page.js("getComputedStyle(document.getElementById('test-action')).backgroundColor")
+        page.js("document.getElementById('test-action').classList.add('pressed')")
+        assert background(page, go) == tint(page, go)  # the tint, over the hover's colour
+        assert page.js("getComputedStyle(document.getElementById('test-action')).backgroundColor") == hovered
+
+
+# Each click or middle click a link hears, as the last listener hears it (whether the page prevented it), then
+# prevented so that the page stays (a new tab, a new window or a navigation would take it away).
+HEARD = """window.heard = [];
+for (const kind of ['click', 'auxclick']) addEventListener(kind, (e) => {
+  const a = e.target.closest && e.target.closest('a');
+  if (!a) return;
+  window.heard.push([kind, a.id, e.defaultPrevented]);
+  e.preventDefault();
+});"""
+
+
+def press(page: Browser, selector: str, *, button: str = "left", modifiers: int = 0) -> None:
+    """A real press of the mouse's ``button`` on the element, with ``modifiers`` held (DevTools' bits: Alt 1, Ctrl 2,
+    Meta 4, Shift 8)."""
+    x, y = page.js(f"""(() => {{ const r = document.querySelector({json.dumps(selector)}).getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2]; }})()""")
+    for kind in ("mousePressed", "mouseReleased"):
+        page.send("Input.dispatchMouseEvent", type=kind, x=x, y=y, button=button, clickCount=1, modifiers=modifiers,
+                  buttons=0 if kind == "mouseReleased" else {"left": 1, "middle": 4}[button])
+
+
+@pytest.mark.parametrize("where", ["library", "sheet"])
+def test_a_modified_click_or_a_link_that_opens_elsewhere_is_the_browsers(conn, cfg, serving, tmp_path, where):
+    """A click with Ctrl, Meta or Shift, a middle click (a new tab, a new window) and a link with a target other than
+    _self take no tint, and nothing of the page prevents them; a link whose target is _self opens here, and takes it."""
+    library(conn, cfg)
+    site = serving(cfg)
+    with browser(tmp_path) as page:
+        page.open(site + ("" if where == "library" else SHEET))
+        assert page.wait("document.readyState === 'complete' && !!document.querySelector('a[href]')")
+        page.js(HEARD)
+        page.js("""(() => {
+          [['plain', ''], ['blank', '_blank'], ['named', 'elsewhere'], ['self', '_self']].forEach(([id, target]) => {
+            const a = document.body.insertBefore(document.createElement('a'), document.body.firstChild);
+            a.href = 'other.html';
+            a.textContent = 'link ' + id;
+            a.id = 'test-' + id;
+            a.style.cssText = 'display:block; position:relative; z-index:99999; padding:8px; background:#fff';
+            if (target) a.target = target;
+          });
+          scrollTo(0, 0);
+        })()""")
+        cases = [("#test-plain", "left", 2, "click"), ("#test-plain", "left", 4, "click"),
+                 ("#test-plain", "left", 8, "click"), ("#test-plain", "middle", 0, "auxclick"),
+                 ("#test-blank", "left", 0, "click"), ("#test-named", "left", 0, "click")]
+        for selector, button, modifiers, kind in cases:
+            page.js("window.heard = []")
+            press(page, selector, button=button, modifiers=modifiers)
+            assert page.wait("window.heard.length > 0"), (where, selector, button, modifiers)
+            assert page.js("window.heard") == [[kind, selector[1:], False]], (where, selector, button, modifiers)
+            assert not page.js("!!document.querySelector('a.pressed')"), (where, selector, button, modifiers)
+        page.js("window.heard = []")
+        press(page, "#test-self")
+        assert page.wait("window.heard.length > 0")
+        assert page.js("window.heard") == [["click", "test-self", False]]
+        assert pressed(page, "#test-self")
+
+
+def test_the_guitar_pro_pages_back_in_the_history_keeps_the_tint_on_its_way(conn, cfg, serving, tmp_path):
+    """The Guitar Pro page opened from the library: its ‹ goes back in the history (guitar.js, which prevents its link),
+    tinted until the library, held back by its server, shows."""
+    cfg = replace(cfg, alphatab_dir=alphatab_dir())  # skips without alphaTab
+    library(conn, cfg)
+    guitar = add_song(conn, *GUITAR_SONG)
+    keep_guitar(conn, cfg, guitar, SYNTHETIC.read_bytes())
+    update_song(conn, guitar.id, status="found")
+    conn.commit()
+    slow = {"paths": ("/", "/index.html"), "seconds": 0}
+    site = serving(cfg, slow)
+    with browser(tmp_path, NO_CACHE) as page:
+        page.send("Network.enable")
+        page.send("Network.setCacheDisabled", cacheDisabled=True)  # the library asked afresh, so held on its way
+        opened_library(page, site)
+        page.click(link_of(page, GUITAR_SONG[1], "h.includes('guitar?')"))
+        assert page.wait("location.pathname === '/guitar' && document.readyState === 'complete'")
+        as_pressed, as_left = looks(page, "a.gp-back")
+        spot = box(page, "a.gp-back")
+        slow["seconds"] = HELD
+        page.click("a.gp-back")
+        time.sleep(HELD / 2)
+        assert page.send("Page.getNavigationHistory")["entries"][-1]["url"].startswith(site + "guitar?")
+        on_its_way = shown(page, "a.gp-back", spot)
+        assert near(on_its_way, as_pressed), (on_its_way, as_pressed, as_left)
+        assert page.wait(LIBRARY_AGAIN, timeout=15)
+        assert page.js(NAVIGATION) == "back_forward"  # back in the history, not the link
+        assert page.send("Page.getNavigationHistory")["currentIndex"] == 1
