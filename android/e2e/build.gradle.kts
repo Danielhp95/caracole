@@ -40,3 +40,8 @@ tasks.test {
         showStandardStreams = true
     }
 }
+// PageBuildBench (a *Bench: the root's gated `bench` task alone runs it) against a computer the same properties name.
+tasks.named<Test>("bench") {
+    e2e.forEach { (name, value) -> systemProperty(name, value) }
+    testLogging { showStandardStreams = true }
+}

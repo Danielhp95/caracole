@@ -75,7 +75,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by
-  tests/test_android_e2e.py, below).
+  tests/test_android_e2e.py, below), and `PageBuildBench`, a `*Bench` of `gradle :e2e:bench`: the phone's library page
+  build timed part by part against big_library's 2,000-song computer (`python -m tests.helpers.big_library build DIR`,
+  whose `DIR/scenario.json` lets `python -m tests.helpers.e2e_library serve DIR PORT` serve it; skipped without
+  `-Pcaracole.e2e.server` and `-Pcaracole.e2e.dir`; android/README.md's Performance notes, the root AGENTS.md).
 - `:ml` (Android library, the chords-on-the-phone design): BTC and beat_this on ONNX Runtime 1.27.1 built from its
   source (`OrtModels`: `chords`, `beats`, a chunk at a time, `padding` the graph's mean, `RUNTIME` "onnxruntime
   1.27.1"; Gate R, the owner's "Build 1.27.1" of 2026-11-27), an `implementation` of the app, both builds (stage S,
@@ -1306,6 +1309,47 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     saying what no sync carries (exports, a PDF's move, the sites' misses, a purchase) as the computer's card does
     for a song the computer listed a file of at the digest the phone holds. MirrorPageData's own cards (M2–M3's: a
     layer's card read as untrusted, `fromFile`, else the minimal card) are for a page with no library to make them of.
+    Each card's key comes through viewer.sheet's `KeyMemo`; PageRoutes' `afterBuild`, after each page built (a refused
+    one calls nothing), is the Phone's `KeyMemo.save` to `stateDir/cache/page/keys.json` (`Phone.KEY_MEMO`), which the
+    next start's Phone loads, so the first page after a start estimates no sheet it estimated before.
+  - The page's data but its `server` member is kept between requests (server/page's `KeptPage`, web/library_kept.py's
+    twin: member by member as JSON text, `Inline.jsonText` and `jsonMembers`, the request's own `server` member put
+    in where `LibraryPage.withServer` puts it, byte for byte the page built afresh; each song's `fetchable` kept with
+    it, read through the Phone's `held` in the build's read, given with the fingerprint as one argument,
+    `PageRoutes.Keeping`, and no longer in `controls()`), built again once the Phone's fingerprint moves
+    (`Phone.pageFingerprint`, taken before the build, no database read): `Database.writeCount` (one more as each write
+    block ends, committed or not: every job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass, the
+    overrides and the settings), caracole.sqlite's and its `-wal`'s identity, `JobQueue.ended` (a request that ran
+    ended, never one queued or started: the page's `busy` and `jobs` are each request's), the mirror's list as read
+    and its file's identity, its layers' (a sync's or an import's pages), and every folder two deep in the library
+    (each song's, each `_songbooks/<folder>`); after `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. Missed
+    for those five minutes at most, as caracole serve's are: a file edited in place in a folder whose time doesn't
+    move, and a song's own audio file appearing or going (a card's `audio.here`, Cards' `file.isFile` of the song's
+    `audioPath`), which no signal sees. One build at a time: a page asked during a build waits for it and takes its
+    data. A page answered from the kept data builds nothing and calls no `afterBuild`, whose error is logged
+    (`caracole.page`, a warning) and never fails the page built. `Phone.forgetPages()` drops every cache in memory a
+    new process's first page would not have (the kept data, MirrorPageData's pages parsed and SitesTab's counts:
+    `PhonePageData.forget`) and reads the key memo again from its file (the spec's call 9: the acceptance's measure of
+    a first page). `JobQueue.changes` counts every save, for the page's token.
+  - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
+    private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
+    back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of
+    the bytes sent, after the phone's words (`App.keptByBrowser`: `PhoneWords.Speaker` reads facts at the clock's time,
+    so the words are hashed with the page), and answers a GET or HEAD whose `If-None-Match` names it 304 with those two
+    headers alone (vectors/web/library_page.json's `routes`, `/ 304`). The page says its token, `server.page`
+    (`KeptPage.token` of the fingerprint it was served under and `JobQueue.changes`, read before `controls()`), and
+    `/jobs.json?page=1` says the token of now (JobsRoutes' `pageToken`, `PageRoutes.token`). The token means what
+    caracole serve's does (web/AGENTS.md): it moves with the Phone's fingerprint and `JobQueue.changes` alone, never
+    as the kept page is built again after `KEPT_MILLIS` nor as `guitar`, `youtube`, `audio`, `behind`, the words or
+    the badge change; `GET /jobs.json?page=1` answers `{"active":N,"jobs":[…],"page":"<16 hex>"}` and walks every
+    folder two deep in the library, so a page asks it once as it is shown again, never in its poll. Its text is the
+    fingerprint's `toString`: each element of `pageFingerprint` must print its value (`Same` prints its identity).
+    A 304 from the phone carries `Content-Length: 0`: Ktor 3.3.3 writes it on any answer of no content
+    (`BaseApplicationResponse.commitHeaders`), where caracole serve sends none; Chromium takes no length from a 304
+    into the page it keeps (LocalServerTest pins it). The vector's `/ 304` record is App's (and WebApp's) headers,
+    before either server adds its length.
+    The accepted risk is caracole serve's (web/AGENTS.md): the page, its form token in it, may sit in the WebView's
+    HTTP cache, in the app's private data.
   - The page's Sites tab is the phone's own, with a mirror or none (server/page's `SitesTab`, sites.py's `sites_data`
     ported: vectors/web/sites_tab.jsonl, `SitesReplay`, run with `Side.COMPUTER`, sites.py's words; each site's words
     that are no record's from data/caracole/page/sites.json): each catalogue as the phone's tables hold it, its kept
@@ -1362,7 +1406,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   and `shapesOf`), `ChordPro` (chordpro.py, with render.py's `chordProText`, `asLatin` and `needsFontFile` and
   ug/page.py's `decodeTwice`) and `MusicKeys` (keys.py: `sheetKey`, `sheetKeys`, `songKey` and `letterAlone` over the
   phone's `files` and `versions` as core.library reads them, `Kept.keptFiles` and `Versions.get`, each file read only
-  as a regular file, never through a link; `SongKey`).
+  as a regular file, never through a link; `SongKey`). A sheet's key is kept by what it is read from (`KeyMemo`,
+  keys.py's `_memo`: `KeyMemo.SIZE` 8,192, the oldest dropped first; a human sheet's by its version, sheet.json's
+  version, the tab's `tonality_name` and sheet.json's `identity`, its `fileKey()`, size and mtime in ns with no link
+  followed; an auto sheet's by its version and its text file's identity), the same answer as a fresh reading
+  (KeyMemoTest), and kept across the app's starts: `load` as the Phone is made and `save` after a library page build
+  that added to it, `stateDir/cache/page/keys.json` under the app's version (`PhoneDeps.version`, a debug build's
+  commit in it), written through Kept.writeAtomic; a file of another version, cut short or of another shape loads
+  as nothing, whole.
   - Their constants and patterns exported from the modules by tests/test_conformance_viewer_sheet.py into
     data/caracole/viewer/sheet.json, a member a module, never retyped; Python's lines, whitespace and lengths
     throughout (str.splitlines, str.isspace, code points, a chord's column a display column), never Kotlin's trim or

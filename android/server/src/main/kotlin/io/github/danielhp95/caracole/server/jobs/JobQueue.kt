@@ -355,7 +355,8 @@ class JobNotRepeatable(val id: Int) : Exception("request $id can't be run again:
  *   `_stopping`); the worker stops. A progress event of a command that writes none (JobCommands.reports) is a line of
  *   its output, as caracole serve keeps such a line.
  * - [history]: the jobs it remembers read back as the queue starts (history.py: those that waited or ran
- *   interrupted), each saved to it as it is queued or joined, starts and is over, under the queue's lock, in order.
+ *   interrupted), each saved to it as it is queued or joined, starts and is over, under the queue's lock, in order;
+ *   each save one more [changes], each job that ran and ended one more [ended].
  * - The last [keep] jobs over are remembered.
  * - [onBusy]: told true as the queue gets a job to run, and false once none waits or runs (the app's foreground
  *   service listens); told under the queue's lock, so in order: it must not block. [onEnd]: each job once it is over.
@@ -370,6 +371,17 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     private var started = false
     private var busy = false
     private var yielding = false  // under the lock: a long job lets the lookups behind it go first
+
+    /** How many times the queue changed (each save: a request queued or joined, started, ended or cancelled), as
+     * caracole serve's JobQueue.changes counts them. */
+    @Volatile var changes: Long = 0L
+        private set
+
+    /** How many of its requests ended (done, failed or interrupted; a cancelled one ran nothing), as caracole serve's
+     * JobQueue.ended: the library page's kept data is built again after one ends, as it may have written what the page
+     * reads (Phone's fingerprint, KeptPage), never as one is queued or starts. Moved before [onEnd] is told. */
+    @Volatile var ended: Long = 0L
+        private set
 
     /** Told true as the queue gets busy and false as it goes idle (the app's foreground service listens). */
     var onBusy: (Boolean) -> Unit = {}
@@ -803,6 +815,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
             if (step.state == Job.RUNNING) step.state = state
             else if (step.state == Job.WAITING) step.state = Job.SKIPPED
         }
+        ended++
         save(job.id)
         forget()
         idle()
@@ -811,6 +824,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
     /** The job as it is now saved to the history, if there is one; under the queue's lock, so saves are in order. */
     private fun save(id: Int) {
+        changes++
         val history = history ?: return
         val job = jobs.firstOrNull { it.id == id } ?: return
         history.save(job, jobs, nextId)

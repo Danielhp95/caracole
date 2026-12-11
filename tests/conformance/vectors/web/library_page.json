@@ -287,6 +287,7 @@
       }
      ],
      "lyricsSearch": true,
+     "page": "0123456789abcdef",
      "removing": [
       5
      ],
@@ -473,7 +474,7 @@
     ]
    },
    "name": "chinese, sync None, badge Phone, app True",
-   "sha256": "aa08d33c6efdcc654d4cd8ad748844ac9d3555ac76882bdd8e22d5c06cdbbc5e"
+   "sha256": "9d336eabaecd503dc8eee149cdb43acfbd3df9cf3b88544617062fd147661299"
   },
   {
    "controls": {
@@ -547,6 +548,7 @@
       }
      ],
      "lyricsSearch": true,
+     "page": "0123456789abcdef",
      "removing": [
       5
      ],
@@ -733,7 +735,7 @@
     ]
    },
    "name": "chinese, sync sheet, badge Phone, app True",
-   "sha256": "ec9b7c65a728956b268c5c1f750119ab17f688806e53697ccf93c143ab7b99c6"
+   "sha256": "de256e64dade8fb1ed949148cf48d1c905e4c9dee3f432f8436dcb1332557a08"
   },
   {
    "controls": {
@@ -807,6 +809,7 @@
       }
      ],
      "lyricsSearch": true,
+     "page": "0123456789abcdef",
      "removing": [
       5
      ],
@@ -993,7 +996,7 @@
     ]
    },
    "name": "chinese, sync sheet, badge None, app False",
-   "sha256": "1a56d3e894d8a0ed9db338b89fe952be3f9a53a64d1ed92f9ffbc7d9a513585d"
+   "sha256": "0c7f71a2a718cad7e6124f1b2591b1b69a499b2fd847a24f5b80b2a64eeb2fd9"
   },
   {
    "controls": {
@@ -1067,6 +1070,7 @@
       }
      ],
      "lyricsSearch": true,
+     "page": "0123456789abcdef",
      "removing": [
       5
      ],
@@ -1253,7 +1257,7 @@
     ]
    },
    "name": "chinese, sync tab, badge None, app False",
-   "sha256": "0ec15af2b8af06f96c66df5ca1335f6abc2b679aad2a568c78e26c3640e4d35b"
+   "sha256": "bb4519c9aea700aec1b2efd42c518cb4d0dd9969c31bcc4154e9a64a39d7f1d3"
   },
   {
    "controls": {
@@ -2038,6 +2042,14 @@
      "frame-ancestors 'none'"
     ],
     [
+     "Cache-Control",
+     "private, no-cache"
+    ],
+    [
+     "ETag",
+     "<the body's SHA-256, its first 32 hex digits, quoted>"
+    ],
+    [
      "X-Content-Type-Options",
      "nosniff"
     ],
@@ -2056,13 +2068,46 @@
     [
      "Cross-Origin-Opener-Policy",
      "same-origin"
-    ],
-    [
-     "Cache-Control",
-     "no-store"
     ]
    ],
    "status": 200
+  },
+  "/ 304": {
+   "headers": [
+    [
+     "Cache-Control",
+     "private, no-cache"
+    ],
+    [
+     "ETag",
+     "<the body's SHA-256, its first 32 hex digits, quoted>"
+    ],
+    [
+     "Content-Security-Policy",
+     "frame-ancestors 'none'"
+    ],
+    [
+     "X-Content-Type-Options",
+     "nosniff"
+    ],
+    [
+     "X-Frame-Options",
+     "DENY"
+    ],
+    [
+     "Referrer-Policy",
+     "same-origin"
+    ],
+    [
+     "Cross-Origin-Resource-Policy",
+     "same-origin"
+    ],
+    [
+     "Cross-Origin-Opener-Policy",
+     "same-origin"
+    ]
+   ],
+   "status": 304
   },
   "/favicon.ico": {
    "headers": [
@@ -2112,6 +2157,14 @@
      "frame-ancestors 'none'"
     ],
     [
+     "Cache-Control",
+     "private, no-cache"
+    ],
+    [
+     "ETag",
+     "<the body's SHA-256, its first 32 hex digits, quoted>"
+    ],
+    [
      "X-Content-Type-Options",
      "nosniff"
     ],
@@ -2130,10 +2183,6 @@
     [
      "Cross-Origin-Opener-Policy",
      "same-origin"
-    ],
-    [
-     "Cache-Control",
-     "no-store"
     ]
    ],
    "status": 200
@@ -2164,6 +2213,7 @@
      "state": "running"
     }
    ],
+   "page": "0123456789abcdef",
    "removing": [
     5
    ],
@@ -2211,6 +2261,7 @@
     }
    ],
    "lyricsSearch": true,
+   "page": "0123456789abcdef",
    "removing": [
     5
    ],

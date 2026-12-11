@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.core.web
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.json.PyJson
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -19,7 +20,18 @@ object Inline {
      * JSON is `json.dumps(ensure_ascii=False)`'s, compact (PyJson): a float in [data] is Python's only when it came of
      * a text Python wrote or of PyJson.float, never of JsonPrimitive(Double).
      */
-    fun jsonBlock(id: String, data: JsonElement): String =
-        "<script type=\"application/json\" id=\"${PyText.escape(id)}\">" +
-            PyJson.dumps(data, compact = true).replace("<", "\\u003c") + "</script>\n"
+    fun jsonBlock(id: String, data: JsonElement): String = jsonTextBlock(id, jsonText(data))
+
+    /** inline.json_text_block: [jsonBlock]'s block around JSON already written by [jsonText] or [jsonMembers]. */
+    fun jsonTextBlock(id: String, text: String): String =
+        "<script type=\"application/json\" id=\"${PyText.escape(id)}\">" + text + "</script>\n"
+
+    /** inline.json_text: [data] as [jsonBlock] writes it between its tags: compact, as it is, each `<` `\u003c`. */
+    fun jsonText(data: JsonElement): String = PyJson.dumps(data, compact = true).replace("<", "\\u003c")
+
+    /** inline.json_members: an object of these [members], each value JSON already written by [jsonText]: the same
+     * text as [jsonText] gives of the object they make, so that a page's data kept member by member (server.page's
+     * KeptPage) is written with one member put in afresh and none of the others written again. */
+    fun jsonMembers(members: List<Pair<String, String>>): String =
+        members.joinToString(",", "{", "}") { (name, value) -> jsonText(JsonPrimitive(name)) + ":" + value }
 }

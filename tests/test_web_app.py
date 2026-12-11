@@ -135,7 +135,8 @@ def test_the_served_mastheads_link_neither_the_to_do_page_nor_the_lookup_page(ap
 
 
 def test_every_answer_keeps_the_page_to_itself(app, conn):
-    for response in (get(app, "/"), get(app, "/lookup"), get(app, "/nothing.pdf")):
+    library = get(app, "/")
+    for response in (library, get(app, "/lookup"), get(app, "/nothing.pdf")):
         assert header(response, "x-content-type-options") == "nosniff"
         assert header(response, "x-frame-options") == "DENY"
         assert "frame-ancestors 'none'" in header(response, "content-security-policy")
@@ -143,7 +144,8 @@ def test_every_answer_keeps_the_page_to_itself(app, conn):
         if header(response, "content-type").startswith("text/html"):  # and a page opened from a file says so too
             assert '<meta name="referrer" content="same-origin">' in text(response)
         assert header(response, "cross-origin-resource-policy") == "same-origin"
-        assert header(response, "cache-control") == "no-store"
+        # the library page alone may be kept by the browser, asked again before it is shown (library_routes.py)
+        assert header(response, "cache-control") == ("private, no-cache" if response is library else "no-store")
 
 
 def test_the_busy_songs_and_the_queue_show_on_the_page(app, conn, queue):

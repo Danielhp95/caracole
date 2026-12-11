@@ -81,6 +81,7 @@ from caracole.library_name import LibraryName
 from caracole.web import pages
 from caracole.web.files import NotServed, read_library_file, read_written_page
 from caracole.web.jobs import Job, JobQueue, QueueFull
+from caracole.web.library_kept import KeptLibrary
 from caracole.web.pages import Refused
 from caracole.web.security import answers_to, cross_origin_ok, host_name, own_page_read, same_token
 from caracole.web.status import SongFacts, details_href
@@ -309,6 +310,8 @@ class WebApp:
         # The search's _Mine keeps each song's name forms here, by the song's names.
         self._song_forms: dict[tuple, tuple[frozenset[str], frozenset[str]]] = {}
         self._reads: set[int] = set()  # LaCuerda artist pages being read (jobs): the answers kept go once one is
+        # The library page's data, kept between requests until anything it reads changes (library_kept.py)
+        self.library = KeptLibrary()
 
     def message(self, status: int, title: str, message: str) -> Response:
         """``message_response``, its page saying the library the server shows."""

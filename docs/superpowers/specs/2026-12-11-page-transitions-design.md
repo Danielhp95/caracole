@@ -121,6 +121,11 @@ frozen with nothing to say a press was heard. About 90 % of that is the phone's 
     way says its own `server.page` (a token of its fingerprint and the queue's change count), and `/jobs.json?page=1`
     says the current one, so a page the browser shows again from its HTTP cache (a Back after bfcache let it go) can
     tell it is behind.
+    (Added in S6's fix round 1.) The token moves with the fingerprint and the queue's change count alone: not as the
+    kept page is built again after 300 s, nor as what lies outside the fingerprint changes (`guitar`, `youtube`, the
+    badge). `GET /jobs.json?page=1` (the page's script's, its form token in its header) answers `{"active": N, "jobs":
+    [...], "page": "<16 hex>"}`, e.g. `{"active":0,"jobs":[],"page":"3f9c1a0b7d2e4c58"}`, and stats every song folder
+    each time: a page asks it once as it is shown again, never in a poll.
 - **D3. A sheet's ‹ goes back in history when the library is the page behind** (§4 P2), on the sheet, a kept version,
   a harmonica tab with no sheet, a songbook and the Guitar Pro page: when `document.referrer`, without its fragment,
   is the page ‹ names (or `/` for `/index.html`, and the other way round) and `history.length > 1`, a press goes back

@@ -664,6 +664,66 @@ in a JVM of its own, and MergeSpeedBench) and `android/scripts/device-test.sh
 a process of its own; `ColdSearchTest` alone runs both in one); `Timings` (core.db, behind `-Dcaracole.timings=1`,
 never in a page) times each step.
 
+**The library page's build** (2026-12-11, `PageBuildBench`). Going back from a sheet to the library took about 10 s
+on the emulator, nearly all of it the phone's server building the library page. The bench measures that build on the
+JVM, with no emulator: the phone as the app assembles it, synced once with big_library's 2,000-song computer. Each
+number is the median of 3 warm runs:
+
+| Part | ms |
+|---|---|
+| `PageRoutes.library()`, the whole page (the first, cold: 1,657 to 2,453) | 893 to 986 |
+| `PhonePageData.data`, the page's data | 757 to 810 |
+| `MusicKeys.songKey` over every song | 415 to 435 |
+| `MirrorPageData.mirrored` (cold: 34 to 41) | 11 to 12 |
+| every song's folder listed | 25 |
+| `PyJson.dumps` of the data | 21 to 35 |
+| `LibraryPage.withServer` and `served` | 33 to 49 |
+
+The key estimate is 54 to 55 % of the data (`keys_share` 0.538 and 0.549), so the key memo is built (the
+page-transitions plan's gate: 40 % or more). The rest of the data is mostly the cards themselves. JFR's samples spread
+over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
+alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
+two numbers, not a measure of the same build on both; lane A's acceptance probe is to measure it on the emulator. To run it, build the library with `python -m
+tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
+127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
+-Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
+{json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
+
+**With the key memo** (2026-12-11, the same bench after `KeyMemo`: each sheet's key kept by its file's identity, and
+kept across the app's starts in `stateDir/cache/page/keys.json`, 141 KB for these 2,000 songs). Three runs on the same
+home, the first with no keys.json yet, the next two reading the one it saved:
+
+| Part | ms before (S1) | ms with the memo |
+|---|---|---|
+| `MusicKeys.songKey` over every song, warm | 415 to 435 | 47 to 55 |
+| `PhonePageData.data`, warm | 757 to 810 | 460 to 519 |
+| `PageRoutes.library()`, warm | 893 to 986 | 652 to 676 |
+| the first page after a start | 1,657 to 2,453 | 3,383 with no keys.json; 1,600 to 1,765 with it |
+
+The keys are now about a tenth of the data (`keys_share` 0.103 to 0.106); what remains of `keys_ms` is each song's
+rows and the stat of its sheet. The saved memo does not make the first page after a start much quicker: with it,
+1,600 to 1,765 ms here (and 1,599 to 2,082 in the runs below), about the same as the first pages measured before the
+memo (1,657 to 2,453) or a little better; the 3,383 ms with no keys.json was a run on a loaded machine, and is no fair
+"before". These are JVM numbers; the spec's target for the app's first page (server time at most 5,823 ms) is the
+emulator's to measure, by lane A's acceptance probe.
+
+**Kept between requests** (2026-12-11, the same bench after `KeptPage`: the page's data but its `server` member kept
+as JSON text until anything it reads changes, `PageRoutes.forget()` before each `build_ms`). Two runs, the saved memo
+read:
+
+| Part | ms with the memo | ms kept |
+|---|---|---|
+| `PageRoutes.library()` asked again, nothing changed | 652 to 676 (a build each time) | 36 to 41, no build |
+| `PageRoutes.library()`, built afresh | 652 to 676 | 712 to 720 |
+| the Phone's fingerprint (every folder of the library listed) | | 8 to 10 |
+| the first page after a start | 1,600 to 1,765 | 1,599 to 2,082 |
+
+A page asked again is now the fingerprint, the server's controls and the page written around the kept text: about
+a twentieth of a build. A build, the first after a start or after a change, costs what it did (the run-to-run noise
+of a shared machine). If the emulator is about ten times slower than the JVM, as inferred above, a return to the
+library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
+the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
+
 ## Pages built on the phone
 
 The phone makes a song's pages itself, as the computer's render does them but with no PDF, whenever the computer's

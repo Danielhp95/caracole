@@ -11,7 +11,9 @@ building")::
 functions, no request, no chordpro and no clock (every time is ``NOW``): wanted.txt synced, each song found, with a
 UG sheet kept as the fetch keeps one (``sheet.txt``, ``sheet.json``), ``sheet.html`` and ``sheet.pdf`` as stand-ins,
 a key, every fifth song a Guitar Pro file and every ninth a harmonica tab, info.json, and the page written
-(``todo.write_pages``). The artists: 55 % of them have one song, the others 2 to 15, one has 150 (``songs * 3 / 40``,
+(``todo.write_pages``); and ``folder/scenario.json`` written as ``{}``, so that ``python -m tests.helpers.e2e_library
+serve folder PORT`` serves it as a library built before, the computer a phone's bench syncs with (android/e2e's
+PageBuildBench). The artists: 55 % of them have one song, the others 2 to 15, one has 150 (``songs * 3 / 40``,
 30 at least); 5 % of the titles and artists are Chinese; every 400th title is 120 characters long. The same ``seed``
 gives the same bytes.
 
@@ -187,6 +189,7 @@ def build(folder: Path, songs: int = 2000, *, seed: int = 7) -> Path:
         conn.commit()
     finally:
         conn.close()
+    (computer.dir / "scenario.json").write_text("{}\n", encoding="utf-8")  # no scenario: e2e_library serve's "built"
     return page
 
 

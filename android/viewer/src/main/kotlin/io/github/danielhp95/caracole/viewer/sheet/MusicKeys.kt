@@ -40,6 +40,9 @@ data class SongKey(val key: String, val source: String) {
  * human sheet's key (`tab`: UG's `tonality_name`, else a key its markup states; `chords`: estimated from its chords),
  * else the auto sheet's (`audio`: the key the model heard, else estimated from the sheet it wrote).
  *
+ * Each sheet's key is kept by what it is read from ([KeyMemo]: the versions, the tab's `tonality_name` and the file's
+ * identity), and kept across the app's starts, so that a library page estimates each sheet once.
+ *
  * [estimateKey] finds the key of a progression through the viewer's one key reader (KeyReader.readFlat, in whole
  * numbers): the tonic first, then its mode, a blues on its own tonic, a lifted last chorus read back down; said as
  * major or minor.
@@ -252,8 +255,15 @@ object MusicKeys {
         val raw = raw(db, human.versionId)
         val named = namedIn(raw)
         if (named != null && !named.second) return SongKey(named.first, "tab") // its mode named: nothing else needed
-        val (markup, capo) = markup(libraryDir, kept[SHEET_DOC], human)
-        return sheetKey(raw, markup, capo)
+        val doc = kept[SHEET_DOC]
+        val tonality = (raw["tonality_name"] as? JsonPrimitive)?.takeIf { it.isString }?.content // all sheetKey reads of raw
+        val identity = doc?.let { KeyMemo.identity(File(libraryDir, it.path)) }
+        val name = KeyMemo.name("human", human.versionId.toString(), doc?.versionId?.toString(), tonality, identity)
+        return KeyMemo.getRead(name) {
+            val read = markupRead(libraryDir, doc, human)
+            // kept only where sheet.json, if the sheet keeps one, had an identity and was read whole
+            KeyMemo.Read(sheetKey(raw, read.markup, read.capo), keep = (doc == null || identity != null) && !read.failed)
+        }
     }
 
     /** letter_alone: the letter the song's human sheet names its key by alone (UG's `tonality_name`, else the key its
@@ -272,8 +282,13 @@ object MusicKeys {
     private fun autoKey(db: Db, libraryDir: File, kept: Map<String, KeptFile>): SongKey? {
         val auto = kept[AUTO_SHEET] ?: return null
         namedIn(raw(db, auto.versionId), "key")?.let { return SongKey(it.first, "audio") }
-        val text = text(File(libraryDir, auto.path)) ?: return null
-        return estimateKey(chordsInSheet(text))?.let { SongKey(it, "audio") }
+        val file = File(libraryDir, auto.path)
+        val identity = KeyMemo.identity(file)
+        return KeyMemo.getRead(KeyMemo.name("auto", auto.versionId.toString(), identity)) {
+            val read = readRegular(file)
+            val key = read.bytes?.let { PyText.utf8(it) }?.let { estimateKey(chordsInSheet(it)) }?.let { SongKey(it, "audio") }
+            KeyMemo.Read(key, keep = identity != null && !read.failed)
+        }
     }
 
     /** _named_in: the key a version's data gives in [field] (UG's `tonality_name`, often empty), if it is a key, and
@@ -285,18 +300,25 @@ object MusicKeys {
 
     /** _markup: the human sheet's markup and its capo: the `content` of the sheet.json kept with it (of its own
      * version), and the capo in its `meta` ([sheetCapo]). Whatever the file holds gives null at worst. */
-    private fun markup(libraryDir: File, doc: KeptFile?, sheet: KeptFile): Pair<String?, Int?> {
-        if (doc == null || doc.versionId != sheet.versionId) return null to null
-        val bytes = regularBytes(File(libraryDir, doc.path)) ?: return null to null
-        val text = PyText.utf8(bytes) ?: return null to null
+    private fun markup(libraryDir: File, doc: KeptFile?, sheet: KeptFile): Pair<String?, Int?> =
+        markupRead(libraryDir, doc, sheet).let { it.markup to it.capo }
+
+    /** [markup]'s markup and capo, and whether sheet.json couldn't be read whole ([FileRead.failed]). */
+    private class MarkupRead(val markup: String?, val capo: Int?, val failed: Boolean = false)
+
+    private fun markupRead(libraryDir: File, doc: KeptFile?, sheet: KeptFile): MarkupRead {
+        if (doc == null || doc.versionId != sheet.versionId) return MarkupRead(null, null)
+        val read = readRegular(File(libraryDir, doc.path))
+        val bytes = read.bytes ?: return MarkupRead(null, null, read.failed)
+        val text = PyText.utf8(bytes) ?: return MarkupRead(null, null)
         val data = try {
             PyJson.loads(text)
         } catch (_: IllegalArgumentException) { // json's ValueError and its RecursionError
-            return null to null
+            return MarkupRead(null, null)
         }
-        if (data !is JsonObject) return null to null
+        if (data !is JsonObject) return MarkupRead(null, null)
         val content = (data["content"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        return content to sheetCapo(data["meta"])
+        return MarkupRead(content, sheetCapo(data["meta"]))
     }
 
     /**
@@ -314,19 +336,19 @@ object MusicKeys {
         return if (n > 0 && n <= Int.MAX_VALUE) n.toInt() else null
     }
 
-    /** _text: a library file as UTF-8 text, never read through a link; null if it can't be read so. */
-    private fun text(file: File): String? = regularBytes(file)?.let { PyText.utf8(it) }
+    /** library.read_regular: the bytes of the regular file at [file], never read through a link in its place ([bytes]
+     * null for anything else, or a file that can't be read), and whether reading failed ([failed]: an I/O error, a file
+     * missing or unreadable), as against a file read whole or one that isn't a regular file (a link, a folder). */
+    private class FileRead(val bytes: ByteArray?, val failed: Boolean)
 
-    /** library.read_regular: the bytes of the regular file at [file], never read through a link in its place; null
-     * for anything else, or a file that can't be read. */
-    private fun regularBytes(file: File): ByteArray? {
+    private fun readRegular(file: File): FileRead {
         val path = file.toPath()
         return try {
             val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
-            if (!attrs.isRegularFile) return null
-            Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).use { it.readBytes() }
+            if (!attrs.isRegularFile) return FileRead(null, failed = false)
+            FileRead(Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).use { it.readBytes() }, failed = false)
         } catch (_: IOException) {
-            null
+            FileRead(null, failed = true)
         }
     }
 

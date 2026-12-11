@@ -14,6 +14,8 @@ import io.github.danielhp95.caracole.server.http.RouteModule
 import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /**
  * library_routes.py's pages on the phone:
@@ -29,11 +31,32 @@ import java.time.temporal.ChronoUnit
  * the last sync gave it; none before the first), with the phone's badge (LibraryName.phone). Its Songbooks tab's data
  * is the phone's own songbooks ([songbooks]: SongbookSection's, as `/jobs.json` gives them again once a job is over),
  * in place of the mirror's, so a songbook the phone made or changed shows as it is when the page loads; the data's own
- * while that reads none (the keys a KEY_VERSION behind).
+ * while that reads none (the keys a KEY_VERSION behind). After each page built, [afterBuild] (the phone's: the keys
+ * its cards estimated saved for the next start, KeyMemo.save), whose errors never fail the page; a page refused, or
+ * answered from the kept data, calls nothing.
+ *
+ * The page's data but its `server` member is kept between requests ([kept], KeptPage: library_routes.py's
+ * library_kept.py) under [keeping]'s fingerprint (what the data is read from, as it is now: the Phone's, its table in
+ * android/AGENTS.md), taken before the build, and built again once it moves; each song's `fetchable` is kept with it,
+ * read through [keeping]'s `held` (the songs a review must come first for) in the build's read. Each request's
+ * `server` member is its own, of [controls] read for it: the requests of now. With no [keeping] (a test's page),
+ * nothing is kept: each request builds, its `fetchable` of the controls' `held`. An error after a build is logged
+ * (`caracole.page`, a warning) and the page built answered.
+ *
+ * The page alone may be kept by the browser (library_routes.py's headers): it is sent `Cache-Control:
+ * private, no-cache` (App.LIBRARY_CACHE), which lets the WebView's back/forward cache restore it after a sheet
+ * (`no-store` never did) and a Back show it from the HTTP cache, and App gives it its ETag and answers a page asked
+ * again unchanged 304 (App.keptByBrowser). With a [keeping], the page says its token, `server.page` ([token]:
+ * KeptPage.token of the fingerprint it was served under and the queue's [changes], read before the [controls]), which
+ * `/jobs.json?page=1` says as it is now (JobsRoutes): a page shown from a cache with no request can tell it is behind.
  */
 class PageRoutes(val database: Database, val page: LibraryPage, val data: PageData, val controls: () -> ServerControls,
                  val libraryName: () -> String = { "" },
-                 val songbooks: ((Db) -> JsonObject?)? = songbooksOf(data)) : RouteModule {
+                 val songbooks: ((Db) -> JsonObject?)? = songbooksOf(data),
+                 val keeping: Keeping? = null,
+                 val kept: KeptPage = KeptPage(),
+                 val afterBuild: () -> Unit = {},
+                 val changes: () -> Long = { 0L }) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/", "the library page", get = GetAnswer { library() }),
         Route("GET", "/index.html", "the library page", get = GetAnswer { library() }),
@@ -43,16 +66,50 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
     /** The library page, as the phone serves it now; overrides that can't be read refused (503) in caracole serve's
      * words (library_routes.library's `app.overrides(" Fix it, then reload this page.")`). */
     fun library(): Response {
+        // The queue's changes before its requests are read: the token never says a newer count than the page shows.
+        val changes = changes()
         val controls = controls()
-        val now = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
-        val built = try {
-            database.read { db -> withSongbooks(db, data.data(db, now)) }
+        // The fingerprint before the build: a write during it is read by it, and builds the next page again.
+        val seen = keeping?.fingerprint?.invoke()
+        val token = seen?.let { KeptPage.token(it, changes) }
+        var builds = false
+        val payload = try {
+            val made = kept.kept(seen ?: listOf(Any())) {  // no keeping: a fingerprint no other equals, built each time
+                builds = true
+                val now = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+                database.read { db ->
+                    val built = withSongbooks(db, data.data(db, now))
+                    page.withFetchable(built, keeping?.held?.invoke(db) ?: controls.held)
+                }
+            }
+            KeptPage.payload(made, page.serverMember(if (token != null) controls.copy(page = token) else controls))
         } catch (e: OverridesError) {
             throw Refused(503, "Can't read overrides.toml", "Can't read overrides.toml: ${e.message}. $FIX_IT")
         }
-        val html = page.served(page.withServer(built, controls), controls, libraryName())
-        return Response(200, Body.Bytes(html.toByteArray()), mutableListOf("Content-Type" to HTML, "Content-Security-Policy" to App.FRAMES))
+        val html = page.served(payload, controls, libraryName())
+        if (builds) {
+            try {
+                afterBuild()
+            } catch (e: Exception) {
+                // what follows a build is no part of the page: whatever it meets, the page built is answered
+                log.log(Level.WARNING, "caracole: what follows the library page's build failed (${e.message}); " +
+                            "the page built is answered", e)
+            }
+        }
+        return Response(200, Body.Bytes(html.toByteArray()), mutableListOf(
+            "Content-Type" to HTML, "Content-Security-Policy" to App.FRAMES, "Cache-Control" to App.LIBRARY_CACHE))
     }
+
+    /** The page's token as it is now (`/jobs.json?page=1`'s): the queue's [changes], then [keeping]'s fingerprint, as
+     * [library] takes them; null with no [keeping] (a test's page, which says none). */
+    fun token(): String? {
+        val keep = keeping ?: return null
+        val changes = changes()
+        return KeptPage.token(keep.fingerprint(), changes)
+    }
+
+    /** Drop the page's data kept: the next request builds it (Phone.forgetPages). */
+    fun forget() = kept.forget()
 
     /** [built] with the phone's songbooks in place of its own, where it has them. */
     private fun withSongbooks(db: Db, built: JsonObject): JsonObject {
@@ -66,8 +123,18 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
         mutableListOf("Content-Type" to "image/svg+xml", "Content-Security-Policy" to "default-src 'none'; ${App.FRAMES}"),
     )
 
+    /**
+     * What the page's data is kept under and with, given together so a kept page never has the one without the other
+     * (its `fetchable` would be the first request's): [fingerprint], what the data is read from as it is now (no
+     * database read of its own: the Phone's `pageFingerprint`), and [held], the songs a review must come first for,
+     * read in the build's read.
+     */
+    class Keeping(val fingerprint: () -> List<Any?>, val held: (Db) -> Set<Long>)
+
     companion object {
         const val HTML = "text/html; charset=utf-8"
+
+        private val log: Logger = Logger.getLogger("caracole.page")
 
         /** What library_routes.library says after what is wrong with the overrides. */
         const val FIX_IT = "Fix it, then reload this page."

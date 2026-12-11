@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.ktor
 
+import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.DocumentAnswer
 import io.github.danielhp95.caracole.server.http.Refused
@@ -48,6 +49,10 @@ class LocalServerTest {
                 Response(200, Body.FromFile(file, file.length()), mutableListOf("Content-Type" to "application/octet-stream"))
             }),
             Route("GET", "/bug", "a bug", get = GetAnswer { error("a bug") }),
+            Route("GET", "/kept", "a page the browser may keep, as the library page", get = GetAnswer {
+                Response(200, Body.Bytes("kept".toByteArray()),
+                         mutableListOf("Content-Type" to "text/plain", "Cache-Control" to App.LIBRARY_CACHE))
+            }),
             Route("POST", "/spool", "a body spooled: how many bytes came", body = Route.BYTES, limit = 1 shl 20,
                   spool = true, document = DocumentAnswer { request, input ->
                       spooledBodies++
@@ -119,6 +124,27 @@ class LocalServerTest {
     private fun server(test: TestApp, preferred: Int = 0): Pair<LocalServer, Int> {
         val server = LocalServer(test.app)
         return server to server.start(preferred)
+    }
+
+    /** A 304 has no body. Ktor 3.3.3 writes `Content-Length: 0` on any answer of no content whatever its status
+     * (BaseApplicationResponse.commitHeaders), where server.py says none: the WebView, the one client, takes no
+     * length from a 304 into the page it keeps. */
+    @Test fun aPageAskedAgainUnchangedIs304WithNoBody() {
+        TestApp(tmp.root, { listOf(echo) }).use { test ->
+            val (server, port) = server(test)
+            server.use {
+                val cookie = "caracole-launch=${test.secret}"
+                val page = get(port, "/kept", cookie = cookie)
+                assertEquals(200, page.status)
+                val tag = page.header("ETag")!!
+                val again = get(port, "/kept", "If-None-Match: $tag", cookie = cookie)
+                assertEquals(304, again.status)
+                assertEquals(0, again.body.size)
+                assertEquals("0", again.header("Content-Length"))  // Ktor's, as said above
+                assertEquals(tag, again.header("ETag"))
+                assertEquals(App.LIBRARY_CACHE, again.header("Cache-Control"))
+            }
+        }
     }
 
     @Test fun noCookieIsRefusedAndTheCookieReachesTheRoute() {
