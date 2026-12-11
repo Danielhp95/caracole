@@ -1701,11 +1701,12 @@ def _render_sheet(
     keeps to play from (``_kinds_data``), or None (an auto sheet beside a human one); ``guitar``, the names of the
     song's Guitar Pro files its viewer links; ``harmonica``, its harmonica tabs, which its viewer names; ``video``, the
     YouTube video an auto sheet's audio came from (``_video_data``), which its viewer draws, made from ``viewer_text``
-    (the .cho without the credit's line that names it) in place of ``text``; ``timed``, the song's timed lyrics
+    (the .cho without the credit's line that names it) in place of ``text``, as the record of what it plays is, so
+    that each part the record names is the page's; ``timed``, the song's timed lyrics
     (``_timed_lyrics``), which its viewer matches to its lines; ``heard`` and ``shift``, an auto sheet's hearing and
     its lyrics' shift, which its viewer plays along with the song.
 
-    The PDF, the viewer and the record of the .cho are made from the text written, never read
+    The PDF, the viewer and the records of the .cho are made from the text written, never read
     back: a synced device may write there a moment later."""
     stem = Path(kept.name).stem
     cho = folder / f"{stem}.cho"
@@ -1714,7 +1715,7 @@ def _render_sheet(
     _note_written(conn, song.id, cho.name, data)
     if primary:
         human = kept.name == HUMAN_SHEET
-        _note_progressions(conn, song, text, *key, provider=get_version(conn, kept.version_id).provider if human else None,
+        _note_progressions(conn, song, viewer_text or text, *key, provider=get_version(conn, kept.version_id).provider if human else None,
                            auto=not human)
     pdf = folder / f"{stem}.pdf"
     twin = folder / TRADITIONAL_PDFS[kept.name]
@@ -1771,7 +1772,8 @@ def _drop_traditional(conn: sqlite3.Connection, folder: Path, key: str,
 
 def _note_progressions(conn: sqlite3.Connection, song: Song, text: str, key: str | None,
                        key_source: str | None = None, *, provider: str | None = None, auto: bool = False) -> None:
-    """Record what the sheet ``text`` plays, in its key (``key``, from ``key_source``), for finding the song by its
+    """Record what the sheet ``text`` (the text its page is drawn from, so that each section's part is the page's)
+    plays, in its key (``key``, from ``key_source``), for finding the song by its
     progressions (``progressions.record``), with the human sheet's ``provider`` (None for the auto one, ``auto``,
     whose record says it was heard). An extra,
     as the viewer is: a sheet its code can't read leaves no record, logged with its traceback, and costs the song

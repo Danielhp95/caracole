@@ -254,20 +254,36 @@ It is rows.js's, shared by both pages:
   line over the list (`#prog`, `drawProg`) saying which, and for a chip what it is often heard as ("Songs with Axis ·
   often heard as … · Show all", the owner's ask of 2026-12-09), with Show all; the search and the Filter's filters go
   with it (`kept`, `noneOfYours`):
-  - a card's Colours (card.js `colours`, `.colours`, its chips `button.prog.colour`; the plan's Milestone 5): its
+  - a card's Harmony (the spec's 2A; card.js `harmony`, `div.harmony`, library.js `harmonyOf`), one box in place of
+    Progressions and Colours: a chip a progression (`button.prog`, its `plays`, pressed `#prog=`), each of its item's
     `colours` that are chips (the page's `colours`, `progressions.colours_table`, from `colours.CHIPS` alone: a card
-    whose colours are struck or unchecked shows none), each its name, "often heard as …" its tooltip, " · heard" on a
-    song whose sheet is an auto one alone (`auto`), pressed `#colour=<id>`. `#colour=` typed by hand with a colour that
-    is no chip (`noChip`, `progressions.colours_not_chips`; a sub-label read as its base id) shows no song and says
+    whose colours are struck or unchecked shows none) a tag at its end, a button of its own beside it (`button.ctag`,
+    the two in one `span.prog-pair` drawn as one chip: never a button in a button), its text the colour's name alone,
+    "often heard as …" its tooltip, ", heard from the recording" in its tooltip and name on a song whose sheet is an
+    auto one alone (`auto`), never in its words, pressed `#colour=<id>`; four progressions shown, those with a tag first (each group in the
+    song's order) and never behind "+N"; then a chip (`button.prog.colour`) a colour no item carries (a record of an
+    older caracole; its words its name alone too, the spec's call 4); then Similar songs, last. The label's tooltip,
+    "Find songs that play one", only where the box holds a progression. `#colour=` typed by hand with a colour
+    that is no chip (`noChip`, `progressions.colours_not_chips`; a sub-label read as its base id) shows no song and says
     why, never an error; anything else is no colour and shows every song (test_library_card.py, test_library_page.py);
+  - under a progression's or a colour's filter, the card's band at its top (card.js `band`, `div.band`, library.js
+    `bandOf`): "<colour> in this song" (a line a `key` of its `colourParts`, in the order of its first part) or "In
+    this song" (a line an item `progFits`), each line the item's `plays` and " · <catalogue name>", then its parts as
+    part chips (`a.part.sm`, "Open the sheet at <part>"), exactly `lensPartsOf(s)`, each opening
+    `sheetAddress(href, every place, that place, lensWords())`; where the song has no sheet page (card.js `sheetPage`,
+    the sheet tile's address as its anchor has it, rows.js `safeHref`, whose path ends in .html, else null: a PDF's or a
+    site's) its names as text (`span.part.sm`). A part's name in its `span.part-text`, a long one cut with an ellipsis,
+    whole in the part's `title`; a line with no words has no `p.band-prog`. No "×N". Made
+    with the card (`cardFor`) and drawn again by `lensLine` as the lens changes while it is made (`placeBand`), so
+    Show all takes it away; the laptop's pane shows the same card;
   - Similar songs (`button.prog.similar`, `#like=<identity>`): library.js `similar(i)`, worked out in the page and never
     stored, the spec's first step alone (no alignment): the cyclic 2- and 3-grams of a song's progressions' `steps` of
     two steps or more (a one-chord section's one step none, a song with fewer than 2 grams none), `idf(g) = log(N /
     df(g))` over the songs with grams, a song's score the sum over the grams the two share, its 12 likest above 0,
     ties by title; shown likest first, flat, with no A–Z strip; the `#like=` song's set worked out once for each
     `state.like` (`likeOrder`), and every song's grams, the weights and the likeness dropped when a job's card data or
-    a removal changes the songs (`forgetLikeness`, test_web_page.py). No button where it finds none; a box holding the
-    button alone is labelled "Similar"; its name is "Similar songs to <song>", its words in it. **Hidden**: the bug
+    a removal changes the songs (`forgetLikeness`, test_web_page.py). No button where it finds none; it is the Harmony
+    box's last chip; its name is "Similar songs to <song>", its words in it. **Hidden**: the bug
     hunt of 2026-12-09 judged it poor on the owner's songs (a few long sheets fill most songs' top five, the sum not
     normalised for a song's grams), so `SIMILAR_OFFERED` (library.js) is false and no card shows the button or works
     out any likeness as it is drawn (test_library_card.py, whose `offering_similar` tests the page with it on); the
@@ -277,6 +293,20 @@ It is rows.js's, shared by both pages:
   - pressing a progression's, a colour's or Similar songs' chip (`setLens`) puts the focus on the list's first line,
     as Show all does (`focusList`): the chip goes with the card it was in. A hand-typed `#colour=` that is no chip
     says why whatever filter or search is on.
+  - under a progression or a colour (never a likeness), each line names the parts that play it under its title (the
+    spec's 1A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md; library.js `lensLine`, `p.line-parts`,
+    rows.css): `lensPartsOf(s)` (under `#prog=` the `parts` of every item `progFits`, as `playsProg` matches, merged
+    in the song's order, each place once; under `#colour=` its `colourParts`; a place no whole number or a name no
+    text dropped, so a record of an older caracole names none), `partsWords(parts, partCount)` ("Every part"; three
+    names at most, else two and "+N"; `dir="auto"`, and on a phone its own row of the line's grid, `parts`, right
+    under the title, above the artist and badges, rows.css, by the class `lens-line` lensLine sets on the line and takes
+    off, no `:has()` evaluated on every line as the list scrolls). Its sheet button (card.js `aimSheet`, the path alone
+    tested for ".html", never a query) opens the sheet's own page, never a PDF
+    or a site's, at the first part (`sheetAddress(href, places, at, lensWords())`: `#parts=0,1,3`, `&part=` where
+    `at` is not the first, `&lens=` the colour's name or the filter's numerals, `lensWords`), named "Open the sheet
+    at <part>"; where every part plays it, as today. Lines are cached: `lensDrawn` (by the line's title, which a line
+    drawn again has anew) draws them once a lens, and takes them off as the lens goes (test_library_page.py).
+    Named `lensPartsOf`, not the plan's `partsOf`, which library.js has already (a line's parts: it and its card).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
 - **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
   song in review with candidates, `reviewFree`, no request of it waiting or running, nor a removal of it queued
@@ -666,8 +696,8 @@ It is rows.js's, shared by both pages:
     wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
     card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
     at 320: card.js `sitesOf`),
-    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Progressions, Colours
-    (test_library_card_place.py); a song with no lyrics has its lyrics' search in what
+    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Harmony
+    (test_library_card_place.py); under a progression's or a colour's filter, the band first, right under the head; a song with no lyrics has its lyrics' search in what
     needs you instead, above Transcribe the lyrics, a row: "Lyrics not found" muted and Search manually, its
     summary, which opens the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick
     of 2026-12-04, test_web_page_lyrics_search.py);

@@ -28,12 +28,14 @@ replay). Each record is one of:
 - ``fill_from_of(sections)``: ``fill_from(sections)``, each section ``[label, has chords]``;
 - ``song_form_of(labels, names)``: ``song_form(labels, names)``;
 - ``plays_of(loops)``: ``plays(loops)`` as ``[[key, plays], …]`` in its order, each loop ``[key, repeats]``.
+- ``part_names_of(labels)``: ``part_names(labels)``, each label a text or null.
 
 The labels: every heading of the corpus sheets, tests/test_viewer_sections.py's, each phrase of ``SYNONYMS`` as it is
 written, upper case, numbered, repeated and bracketed, and ``ODD_LABELS`` (the owner's library's unknown ones, other
 scripts, a character past the BMP, digits around a repeat's x or before "vez", "veces" or "times", numbers past a
 Long). The fills: each corpus sheet's sections, the test file's, and ``SEEDED`` seeded runs of labels with chords or
-none; the forms: the test file's and seeded runs of letters, endings, an intro, a coda and other kinds, now and then
+none; the part names: the test file's, a few edges (a lone null, none, "Verse2", a heading that meets a
+"Section N", headings blank, padded or of another case) and the labels of every run of the fills; the forms: the test file's and seeded runs of letters, endings, an intro, a coda and other kinds, now and then
 a section named the 12-bar blues.
 
 ``vectors/harmony/colours.jsonl``: viewer/colours.py's answers, for :viewer's viewer.harmony.Colours (the same
@@ -361,6 +363,20 @@ def form_inputs() -> tuple[tuple[tuple[str | None, ...], tuple[str | None, ...]]
     return tuple(out)
 
 
+PARTS = (
+    ("Intro", "Chorus", "Verse 1", " chorus ", None, "CHORUS", ""), ("Chorus", "Chorus", "Chorus 2"),
+    ("Verse 1", "Verse 1", "Bridge"), ("副歌", "主歌", "副歌"), ("Chorus", "Chorus 1", "Chorus", "Bridge", "Bridge"),
+    (None,), (), ("Verse2",), ("Verse2", "Verse2", "Verse 2"), ("Section", None, "Section"), ("  ", "\t", "Coda"),
+    ("Coro", "CORO", "Coro 1", "Coro (1)", "coro"), ("Puente", "Pùente", "Bridge"),
+    # Python's str.strip trims an ideographic space and the separators \x1c-\x1f; a full-width digit is no ASCII one.
+    ("\u3000副歌 ", "副歌", "\x1cChorus\x1f"), ("Verse １", "Verse １"),
+)
+
+
+def part_inputs() -> tuple[tuple[str | None, ...], ...]:
+    return PARTS + tuple(tuple(label for label, _ in given) for given in fill_inputs())
+
+
 PLAYS = (
     (("I V vi IV", 2), ("I IV", 1), ("I V vi IV", 3)), (), (("ii V I", 1),), (("I IV", 4), ("vi IV", 2), ("I IV", 0)),
 )
@@ -375,6 +391,8 @@ def section_records() -> list[dict]:
              "out": section_labels.song_form(names, given)} for names, given in form_inputs()]
     out += [{"fn": HELPER + "plays_of", "args": [[list(x) for x in loops]],
              "out": [[k, n] for k, n in section_labels.plays(loops).items()]} for loops in PLAYS]
+    out += [{"fn": HELPER + "part_names_of", "args": [list(labels_)], "out": section_labels.part_names(labels_)}
+            for labels_ in part_inputs()]
     return out
 
 
@@ -387,6 +405,13 @@ def test_every_branch_of_sections_is_in_the_vectors():
     assert any(i is not None for f in fills for i in f)
     forms = {section_labels.song_form(n, g) for n, g in form_inputs()}
     assert forms == {"AABA", "ABAC", "12-bar", None}
+    names = [section_labels.part_names(x) for x in part_inputs()]
+    assert any("(1)" in n and "(1)" not in (x[i] or "") for x, ns in zip(part_inputs(), names) for i, n in
+               enumerate(ns)), "a bracketed group"
+    assert any(n.startswith("Section ") and not (x[i] or "").strip() for x, ns in zip(part_inputs(), names)
+               for i, n in enumerate(ns)), "a section with no heading"
+    assert any(n.endswith(" 3") and (x[i] or "").strip() != n for x, ns in zip(part_inputs(), names)
+               for i, n in enumerate(ns)), "a group of three"
 
 
 def test_harmony_sections_vectors_are_sections_pys_answers():

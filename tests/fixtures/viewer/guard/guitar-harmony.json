@@ -266,14 +266,18 @@
 "</div>",
 "<ol class=\"progs\" id=\"progs\">",
 "<li class=\"prog\" data-n=\"0\">",
-"<button class=\"prog-go\" type=\"button\" data-f=\"prog-go:0\">",
-"<span class=\"prog-sec\">Verse</span>",
+"<div class=\"prog-head\">",
 "<span class=\"prog-nums\">",
 "<span class=\"pn\">I</span>–<span class=\"pn\">vi</span>–<span class=\"pn\">IV</span>–<span class=\"pn\">V7</span>–<span class=\"pn\">ii7</span>–<span class=\"pn\">♭VII</span>–<span class=\"pn\">I/3</span>–<span class=\"pn\">V/vi</span>",
 "</span>",
-"<span class=\"prog-about\">contains the '50s progression</span>",
-"</button>",
-"<button class=\"round prog-play\" type=\"button\" data-f=\"prog-play:0\" aria-label=\"Play Verse\">▶</button>",
+"<span class=\"prog-about\">",
+"<span class=\"prog-what\">contains the '50s progression</span>",
+"</span>",
+"</div>",
+"<button class=\"round prog-play\" type=\"button\" data-f=\"prog-play:0\" aria-label=\"Play I–vi–IV–V7–ii7–♭VII–I/3–V/vi\">▶</button>",
+"<div class=\"prog-parts\">",
+"<button class=\"part sm\" type=\"button\" data-part=\"0\" data-f=\"part:0\" aria-pressed=\"false\">Verse</button>",
+"</div>",
 "<a class=\"link prog-songs\" href=\"../../index.html#prog=I%20V%2Fvi%20I%20vi%20IV%20V%20ii%20%E2%99%ADVII\" data-f=\"prog-songs:0\">Songs with this progression</a>",
 "<a class=\"link prog-named\" href=\"../../index.html#prog=I%20vi%20IV%20V\" data-f=\"prog-named:0:0\">Songs with the '50s progression</a>",
 "</li>",
@@ -312,10 +316,11 @@
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(180, 68, 30)|rgb(255, 255, 255)|1px|1|inline|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.64px|600|normal|22.678px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|18.4px|400|normal|26.68px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|grid|visible",
-"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.248px|700|normal|19.2096px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|19.32px|700|normal|28.014px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|block|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|19.32px|700|normal|28.014px|rgb(31, 30, 28)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.088px|400|normal|21.8776px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|inline|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|23.92px|400|normal|34.684px|rgb(31, 30, 28)|rgb(240, 238, 233)|rgb(0, 0, 0)|none|1px|1|block|visible",
+"system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|13.248px|700|normal|19.2096px|rgb(180, 68, 30)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.64px|600|normal|22.678px|rgb(180, 68, 30)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|flex|visible",
 "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif|15.088px|400|normal|21.8776px|rgb(100, 95, 87)|rgba(0, 0, 0, 0)|rgb(0, 0, 0)|none|1px|1|none|visible"
 ],
@@ -674,14 +679,14 @@
 18.39,
 68.98,
 307.22,
-536.89,
+565.98,
 14
 ],
 [
 18.39,
 68.98,
 307.22,
-536.89,
+565.98,
 14
 ],
 [
@@ -1402,127 +1407,141 @@
 18.39,
 379.05,
 307.22,
-226.83,
+255.92,
 14
 ],
 [
 18.39,
 379.05,
 307.22,
-226.83,
+255.92,
 27
 ],
 [
 18.39,
 386.94,
 247.44,
-110.86,
+89.36,
 1
 ],
 [
 18.39,
 391.53,
-48.63,
-19.2,
+247.44,
+56,
 28
 ],
 [
 18.39,
-413.03,
-247.44,
-56,
+393.53,
+5.44,
+24,
+29
+],
+[
+33.48,
+393.53,
+16.83,
+24,
+29
+],
+[
+59.97,
+393.53,
+19.84,
+24,
+29
+],
+[
+89.47,
+393.53,
+25.66,
+24,
+29
+],
+[
+124.78,
+393.53,
+21.7,
+24,
+29
+],
+[
+156.14,
+393.53,
+44.58,
+24,
+29
+],
+[
+210.38,
+393.53,
+25.39,
+24,
 29
 ],
 [
 18.39,
-415.03,
-5.44,
-24,
-30
-],
-[
-33.48,
-415.03,
-16.83,
-24,
-30
-],
-[
-59.97,
-415.03,
-19.84,
-24,
-30
-],
-[
-89.47,
-415.03,
-25.66,
-24,
-30
-],
-[
-124.78,
-415.03,
-21.7,
-24,
-30
-],
-[
-156.14,
-415.03,
-44.58,
-24,
-30
-],
-[
-210.38,
-415.03,
-25.39,
-24,
-30
-],
-[
-18.39,
-443.03,
+421.53,
 37.8,
 24,
-30
+29
 ],
 [
 18.39,
-471.33,
+449.83,
 211.55,
 21.88,
 15
 ],
 [
+18.39,
+450.83,
+211.55,
+19,
+30
+],
+[
 275.02,
-417.06,
+406.31,
 50.59,
 50.59,
 31
 ],
 [
 18.39,
-497.8,
-219.02,
+476.3,
+307.22,
+50.59,
+1
+],
+[
+18.39,
+476.3,
+69.97,
 50.59,
 32
 ],
 [
 18.39,
-548.39,
+526.89,
+219.02,
+50.59,
+33
+],
+[
+18.39,
+577.48,
 253.08,
 50.59,
-32
+33
 ],
 [
 0,
 0,
 0,
 0,
-33
+34
 ]
 ]
 }

@@ -68,11 +68,12 @@ class PhonePageDataTest {
         loadFull()
         val cards = database.read { db -> data().data(db, now) }.getValue("songs").jsonArray.map { it.jsonObject }
         val hotel = cards.first { it.getValue("title").jsonPrimitive.content == "Hotel California" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours"), hotel.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "colourParts", "partCount"), hotel.keys.toList())
         val review = cards.first { it.getValue("artist").jsonPrimitive.content == "Soda Stereo" }
         assertEquals(SONG + listOf("initials", "candidates", "sites", "progressions", "colours"), review.keys.toList())
         val zebra = cards.first { it.getValue("artist").jsonPrimitive.content == "宋冬野" }
-        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "hanzi"), zebra.keys.toList())
+        assertEquals(SONG + listOf("initials", "sites", "progressions", "colours", "colourParts", "partCount", "hanzi"),
+                     zebra.keys.toList())
         val file = hotel.getValue("files").jsonArray.map { it.jsonObject }.first { it.getValue("name").jsonPrimitive.content == "guitar-1.gp5" }
         assertEquals(listOf("name", "label", "href", "primary", "source", "guitarPage", "download"), file.keys.toList())
     }
@@ -176,8 +177,8 @@ class PhonePageDataTest {
             db.execute("UPDATE songs SET audio_path = NULL")
         }
         val songs = database.read { db -> Songs.list(db) }
-        fun made(digests: (String) -> String?): Map<Long, JsonObject> {
-            val listed = computer.flatMap { card ->
+        fun made(cards: List<JsonObject> = computer, digests: (String) -> String?): Map<Long, JsonObject> {
+            val listed = cards.flatMap { card ->
                 val song = songs.first { it.key == card.getValue("identity").jsonPrimitive.content }
                 val unit = "song/${song.key}"
                 val (artist, title) = SafeName.songFolder(song.artist, song.title)
@@ -187,7 +188,7 @@ class PhonePageDataTest {
                     MirroredFile("$artist/$title/$name", bytes, unit, digests(unit), if (name.endsWith(".pdf")) PDF_TYPE else HTML)
                 }
             }
-            val mirror = mirrorWith(tmp.newFolder(), listed, libraryPage(mirroredData(computer)))
+            val mirror = mirrorWith(tmp.newFolder(), listed, libraryPage(mirroredData(cards)))
             return database.read { db -> data(MirrorPageData(mirror)).cards(db, songs) }
         }
         val held = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
@@ -203,6 +204,40 @@ class PhonePageDataTest {
         // Changed on the phone since the computer listed it: the phone's own card, its PDF moved by nothing it knows.
         val moved = made { "f".repeat(64) }
         assertEquals(JsonPrimitive(0), moved.getValue(queen.getValue("id").jsonPrimitive.long).getValue("transpose"))
+        // A song the phone holds with no record of what it plays: its card's progressions, colours and parts are the
+        // computer's card's, and a card the computer gave none of them has none.
+        assertTrue(withFiles.any { "colourParts" in it && "partCount" in it })
+        assertTrue(withFiles.any { "colourParts" !in it && "partCount" !in it })
+        val records = database.read { db ->
+            db.query("SELECT key, value FROM kv WHERE key GLOB 'render:progressions:*'") { it.text(0)!! to it.text(1)!! }
+        }
+        database.writeBlocking { db -> db.execute("DELETE FROM kv WHERE key GLOB 'render:progressions:*'") }
+        val unread = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
+        for (card in withFiles) {
+            assertEquals(card, unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+        }
+        // The computer's count of parts is taken as an integer alone: a string, a fraction, a boolean or null is none.
+        val counted = withFiles.first { "partCount" in it }
+        val countedId = counted.getValue("id").jsonPrimitive.long
+        for (odd in listOf(JsonPrimitive("2"), JsonPrimitive(2.5), JsonPrimitive(true), JsonNull)) {
+            val cards = computer.map { if (it == counted) JsonObject(it + ("partCount" to odd)) else it }
+            val phone = made(cards) { unit -> database.read { db -> Units.digestOf(db, unit) } }.getValue(countedId)
+            assertTrue("partCount" !in phone, "$odd: $phone")
+            assertEquals(counted.getValue("colourParts"), phone.getValue("colourParts"), "$odd")
+        }
+        // A record of the phone's an older caracole wrote (no part in it): its progressions are the phone's, their parts
+        // none, and so none of the computer's parts beside them.
+        database.writeBlocking { db ->
+            for ((key, value) in records) db.kvSet(key, value.replace(Regex("\"at\": [0-9]+, \"part\": \"[^\"]*\", "), ""))
+        }
+        val older = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
+        val coloured = withFiles.filter { "colourParts" in it }
+        assertTrue(coloured.isNotEmpty())
+        for (card in coloured) {
+            val phone = older.getValue(card.getValue("id").jsonPrimitive.long)
+            assertTrue(phone.getValue("progressions").jsonArray.all { it.jsonObject["parts"] == JsonArray(emptyList()) }, "$phone")
+            assertTrue("colourParts" !in phone && "partCount" !in phone, "${card["title"]}: $phone")
+        }
     }
 
     @Test

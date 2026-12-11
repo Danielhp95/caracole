@@ -30,7 +30,7 @@ import org.junit.Assert.fail
  * once (`[root, quality, bass, shown, tones]`), its sections `[[[index, weight], …], …]`, a reading `[key, blues,
  * score, second, margin, fit, uncertain, lifts, sections]`, a lift `[section, at, steps, until]`. And
  * viewer/sections.py (vectors/harmony/sections.jsonl), answered by viewer.harmony.Sections: `section_of`,
- * `fill_from_of`, `song_form_of`, `plays_of`. And viewer/colours.py (vectors/harmony/colours.jsonl), answered by
+ * `fill_from_of`, `song_form_of`, `plays_of`, `part_names_of`. And viewer/colours.py (vectors/harmony/colours.jsonl), answered by
  * viewer.harmony.Colours: `colours_of(sections, key, uncertain, auto, ireal, bass)`, the sections as the record holds
  * them, a key that is no `[tonic, mode]` (a text, null) none, and `bass` read as colours.py reads it: a section's
  * bass that is no array none, a value that is no whole number none.
@@ -98,11 +98,13 @@ object HarmonyReadReplay : AreaReplay {
                     val loops = args[0].jsonArray.map { it.jsonArray.let { l -> l[0].jsonPrimitive.content to l[1].jsonPrimitive.int } }
                     JsonArray(Sections.plays(loops).map { (k, n) -> JsonArray(listOf(JsonPrimitive(k), JsonPrimitive(n))) })
                 }
+                HELPER + "part_names_of" ->
+                    JsonArray(Sections.partNames(args[0].jsonArray.map(::text)).map(::JsonPrimitive))
                 else -> throw AssertionError("an unknown record: ${record.fn}")
             }
             misses.check(got == out) { "${record.fn}(${args}): $got, Python's $out" }
         }
-        assertTrue("records of every kind: $counts", counts.size == 4 && counts.getValue(HELPER + "section_of") > 400)
+        assertTrue("records of every kind: $counts", counts.size == 5 && counts.getValue(HELPER + "section_of") > 400)
     }
 
     private fun replayKeyread(misses: Misses) {

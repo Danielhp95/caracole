@@ -107,7 +107,11 @@ internal class SongPass(
             Progressions.forget(db, song.id)
             return
         }
-        noteProgressions(Sources.cho(song, sheet), if (human != null) humanKey else autoKey,
+        // Read, as pages() does, from the text the sheet's page is drawn from: an auto sheet's from a video without
+        // its credit's line.
+        val text = Sources.cho(song, sheet)
+        val shown = if (sheet.video != null) Sources.cho(song, sheet, credit = false) else text
+        noteProgressions(text, shown, if (human != null) humanKey else autoKey,
                          human?.let { Rows.get(db, it.versionId)?.provider }, auto = human == null)
     }
 
@@ -376,11 +380,11 @@ internal class SongPass(
         val data = text.toByteArray(Charsets.UTF_8)
         if (LibraryReads.writeIfChanged(File(folder, cho), data)) wrote = true
         WrittenPages.note(db, song.id, cho, data, unit)
+        val shown = viewerText?.takeIf { it.isNotEmpty() } ?: text
         if (primary) {
             val human = kept.name == RenderNames.HUMAN_SHEET
-            noteProgressions(text, key, if (human) Rows.get(db, kept.versionId)?.provider else null, auto = !human)
+            noteProgressions(text, shown, key, if (human) Rows.get(db, kept.versionId)?.provider else null, auto = !human)
         }
-        val shown = viewerText?.takeIf { it.isNotEmpty() } ?: text
         val bytes = writeViewer(shown, page, ViewerInputs(shown, key = key?.key, keySource = key?.source,
                                                           transpose = played.t, start = start, export = export,
                                                           versions = versions, guitar = guitar, harmonica = harmonica,
@@ -415,12 +419,13 @@ internal class SongPass(
         null
     }
 
-    /** render._note_progressions: what the sheet [text] plays, in its [key], with the human sheet's [provider] (null
-     * for the auto one, [auto], whose record says it was heard), for finding the song by it; a sheet its code can't
-     * read leaves none. And the characters its Chinese is written in (page.written_script). */
-    private fun noteProgressions(text: String, key: SongKey?, provider: String?, auto: Boolean) {
+    /** render._note_progressions: what the sheet plays, read from [shown], the text its page is drawn from (so that
+     * each section's part is the page's), in its [key], with the human sheet's [provider] (null for the auto one,
+     * [auto], whose record says it was heard), for finding the song by it; a sheet its code can't read leaves none.
+     * And the characters the Chinese of its .cho, [text], is written in (page.written_script). */
+    private fun noteProgressions(text: String, shown: String, key: SongKey?, provider: String?, auto: Boolean) {
         try {
-            Progressions.record(db, song.id, text, key?.key, key?.source, provider, auto)
+            Progressions.record(db, song.id, shown, key?.key, key?.source, provider, auto)
         } catch (e: Exception) { // a bug in the theory must never cost the pages
             Progressions.forget(db, song.id)
         } catch (e: StackOverflowError) {

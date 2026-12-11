@@ -488,6 +488,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
       written.
     - An export in the characters its viewer showed, `trad=1` (`export_traditional`, its label ", Traditional").
     - songbook.py's `songbook (Traditional).pdf` for a songbook with a Chinese song.
+  - **The record of what the sheet plays** (`_note_progressions`, progressions.py below) is read from the text the
+    page is drawn from (`viewer_text or text`: an auto sheet's from a video without its credit's line), so that each
+    section's part (`at`) is the page's (test_render_all.py
+    `::test_an_auto_sheet_from_youtube_records_its_parts_as_its_page_draws_them`, which pins that the page and the
+    record agree, not the change: the credit's line never makes a section of its own).
   - **Kept versions**: a viewer page alone for each version kept beside the sheet, `version-<tab>.html` from its
     `.json`, with no Export PDF (an export is the one's), recorded in `render:files:` and dropped once the version
     leaves.
@@ -584,7 +589,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     was given; it listens to the page only once `awake` is called); no script guards it.
   - **overlay.js**: the rail of a wide screen, Guitar (the necks), Harmonica (the circle of fifths, the key on the
     harp chosen, each chord's holes, the slim bar) and, on a sheet with a key, Harmony (the page's own pane, viewer.js
-    `harmonyPane`: the key's neck, each section's progression), and narrower the phone's sheet,
+    `harmonyPane`: the key's neck, each progression with its parts as chips), and narrower the phone's sheet,
     `window.caracoleOverlay`, which viewer.js and harptab.js draw with what they look up.
   - **harp.py**: the Richter harmonica:
     - its layout in every key, positions by Wikipedia's circle-of-fifths numbering;
@@ -1175,6 +1180,10 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   them, `"filled": true`; and the record's `"form"` is `sections.song_form`'s ("AABA", "ABAC", "12-bar") of the
   sections with chords or filled. The key is read from the chords as written: a filled section adds none to
   `read_key`. A chordless section of no kind, or none earlier to play, is left out as before.
+- Each section's part: `"at"`, its place among the sections its page shows (`page.section_places`: the notes before
+  the song, `page._shown`'s, are no part and have neither member), and `"part"`, that place's name
+  (`page.part_names_of`, `sections.part_names`), right after `"section"`; a lifted section's halves share one `at`,
+  and a filled section has its own, never its source's.
 - An older record gains these members at the next render pass: render.py records the primary sheet each pass
   (`_note_progressions`, written only when it changed), whatever its bytes
   (`test_progressions.py::test_a_record_an_older_caracole_wrote_gains_the_new_members_at_the_next_render_its_sheet_unchanged`).
@@ -1189,5 +1198,14 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - index.html's data: each progression's `steps` ("" for one within a section or an older record; an item first
     met within a section takes those of a later section that plays it whole), each song's
     `colours` that are chips (`library_colours`, `colours.CHIPS`' order), the page's `colours` (`colours_table`).
+  - Each progression's `parts`, `[[at, name], …]` (every section that gave the item: its own cycle, one played within
+    it, a name's key's; `[]` for a record with no part), and its `colours`, the chips of the sections that play it
+    whole (left out where none); each song's `colourParts` (`{chip: [[at, name, key], …]}`, each part once, a lifted
+    part's first half that has it giving its `key`) and `partCount` (its parts with a progression), from
+    `library_parts`, which reads the record's progressions alone (`_searchable`: a part held on one chord counts for
+    neither, so "Every part" is reachable and a colour's key is an item of the song's), on the cards of songs whose
+    record names a part alone (absent, never empty). A part is a section's whole-number `at` (never a bool, never
+    below 0) with a text `part`; any other is none (`_part`,
+    test_progressions.py `::test_a_record_with_no_parts_gives_none`).
   - `songs_with_colour` (`caracole search --colour`): any colour recorded, chip or not; a base id finds its
     sub-labels; each song says whether its key is in doubt (`Playing.uncertain`).
