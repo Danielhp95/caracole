@@ -664,6 +664,30 @@ in a JVM of its own, and MergeSpeedBench) and `android/scripts/device-test.sh
 a process of its own; `ColdSearchTest` alone runs both in one); `Timings` (core.db, behind `-Dcaracole.timings=1`,
 never in a page) times each step.
 
+**The library page's build** (2026-12-11, `PageBuildBench`). Going back from a sheet to the library took about 10 s
+on the emulator, nearly all of it the phone's server building the library page. The bench measures that build on the
+JVM, with no emulator: the phone as the app assembles it, synced once with big_library's 2,000-song computer. Each
+number is the median of 3 warm runs:
+
+| Part | ms |
+|---|---|
+| `PageRoutes.library()`, the whole page (the first, cold: 1,657 to 2,453) | 893 to 986 |
+| `PhonePageData.data`, the page's data | 757 to 810 |
+| `MusicKeys.songKey` over every song | 415 to 435 |
+| `MirrorPageData.mirrored` (cold: 34 to 41) | 11 to 12 |
+| every song's folder listed | 25 |
+| `PyJson.dumps` of the data | 21 to 35 |
+| `LibraryPage.withServer` and `served` | 33 to 49 |
+
+The key estimate is 54 to 55 % of the data (`keys_share` 0.538 and 0.549), so the key memo is built (the
+page-transitions plan's gate: 40 % or more). The rest of the data is mostly the cards themselves. JFR's samples spread
+over the key reader's scoring, regular expressions and maps, with no other single hot spot. The emulator is about ten
+times slower than the JVM here, which matches the 10 s. To run it, build the library with `python -m
+tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
+127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
+-Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
+{json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
+
 ## Pages built on the phone
 
 The phone makes a song's pages itself, as the computer's render does them but with no PDF, whenever the computer's
