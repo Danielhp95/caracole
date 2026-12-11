@@ -12,6 +12,7 @@ Most tests read tests/helpers/big_library.py's library of 300 songs, opened as a
 from __future__ import annotations
 
 import threading
+import time
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
@@ -286,3 +287,27 @@ def test_back_from_a_sheet_draws_whole_and_lands_at_the_readers_place(site, tmp_
         assert b.js(LINES) == FILLERS + 1
         assert b.wait(f"Math.abs(window.scrollY - {y}) < 2"), (b.js("window.scrollY"), y)
         assert b.js("document.body.dataset.tab") == "library"
+
+
+# No frame ever made: what drawn.js waits for on a page in sight never comes.
+NO_FRAMES = "window.requestAnimationFrame = () => 0;"
+OUT_OF_SIGHT = "Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });"
+
+
+def test_a_page_loaded_out_of_sight_is_filled_with_no_frame(big, tmp_path):
+    """A page loaded in a tab out of sight, for which the browser makes no frame, has its list filled all the same
+    (drawn.js: a task, not a frame), so that it is whole when it is shown; a page in sight waits for its frame."""
+    with _browser(tmp_path, hold=False) as b:
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=NO_FRAMES)
+        b.open(big)
+        assert b.wait(SHOWN, 60)
+        assert b.js(NAVIGATION) == "navigate"
+        time.sleep(1)
+        assert b.js(f"!({FILLED})")  # in sight: its fill waits for a frame, which never comes here
+        assert b.js(f"({FIRST})({LINES})")
+    with _browser(tmp_path, hold=False) as b:
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=NO_FRAMES + OUT_OF_SIGHT)
+        b.open(big)
+        assert b.wait(SHOWN, 60)
+        assert b.wait(FILLED, 10)
+        assert b.js(LINES) == 300
