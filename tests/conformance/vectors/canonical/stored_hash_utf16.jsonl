@@ -1,4 +1,4 @@
-{"corpus":"canonical/stored_hash_utf16","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"canonical/stored_hash_utf16","header":true,"made_by":"tests/test_conformance_canonical.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[],"canonical":null,"fn":"caracole.canonical.stored_hash","kw":{},"out":"c77a9d1f6879e92e777acc2948867d6e2c8dccb65b1163585b3c3acaedfb3fe8","reads":true,"utf16":[34,97,55296,98,34]}
 {"args":[],"canonical":null,"fn":"caracole.canonical.stored_hash","kw":{},"out":"9a3fe0507d803dda46889ff177554011b2d6985bf07c894d81c97b2950de637d","reads":true,"utf16":[34,57343,34]}
 {"args":[],"canonical":null,"fn":"caracole.canonical.stored_hash","kw":{},"out":"91a681b998555fb475479817b126c94e57e52011fa1842c5d188795a4a05226b","reads":false,"utf16":[55296]}

@@ -1,4 +1,4 @@
-{"corpus":"sites/ug_sheet_versions","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sites/ug_sheet_versions","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["39144"],"case":"hand","fixture":null,"fn":"caracole.sheet_versions.version_names","out":["version-39144.txt","version-39144.json","version-39144.html"]}
 {"args":["7"],"case":"hand","fixture":null,"fn":"caracole.sheet_versions.version_names","out":["version-7.txt","version-7.json","version-7.html"]}
 {"args":["0012"],"case":"hand","fixture":null,"fn":"caracole.sheet_versions.version_names","out":["version-0012.txt","version-0012.json","version-0012.html"]}

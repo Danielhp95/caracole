@@ -1,4 +1,4 @@
-{"corpus":"search/sites","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"1.0.4","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"search/sites","header":true,"made_by":"tests/test_conformance_search.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[""],"fixture":"ug","fn":"caracole.search.search_gtptabs","kw":{},"out":[]}
 {"args":[""],"fixture":"ug","fn":"caracole.search.search_harptabs","kw":{},"out":[[],[]]}
 {"args":[""],"fixture":"ug","fn":"caracole.search.search_gametabs","kw":{},"out":[]}
