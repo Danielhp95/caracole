@@ -398,6 +398,10 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
   section.artist.folded .line,
   section.flat .line { grid-template-columns: minmax(calc(64 * var(--sp) - 6px), 1fr) auto auto auto;
     grid-template-areas: "meta plays act key" "name plays act key"; align-content: center; }
+  /* Under a filter, the parts that play it (rows.css .line-parts) on a row of their own, right under the title. */
+  section.artist.folded .line.lens-line,
+  section.flat .line.lens-line { grid-template-areas: "meta plays act key" "name plays act key"
+    "parts parts parts parts"; }
   section.artist.folded .line.gone,
   section.flat .line.gone { align-content: start; }  /* a song removed: its lines stay where they were */
   section.artist.folded .line > .line-title,

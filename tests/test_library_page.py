@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import re
+from collections.abc import Collection
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -1940,19 +1941,20 @@ PART_SHEETS = {
 }
 
 
-def parts_library(conn, cfg):
+def parts_library(conn, cfg, *, apart: Collection[str] = ()):
     """The songs of PART_SHEETS, each recorded as a render records it and with its sheet's page but No Tile; and one
-    whose record an older caracole made (no ``at``); and the page."""
+    whose record an older caracole made (no ``at``); and the page. All by Part Band, or with ``apart`` each by an
+    artist of its own those named in ``apart`` (a folded artist's line)."""
     from caracole.db import kv_set_json
     from caracole.progressions import KV, sheet_progressions
 
     made = {}
     for title, sheet in PART_SHEETS.items():
-        song = made[title] = add_song(conn, "Part Band", title)
+        song = made[title] = add_song(conn, f"{title} Band" if title in apart else "Part Band", title)
         kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(sheet, "C major", "chords"))
         if title != "No Tile":
             put(cfg, song, "sheet.html")
-    old = made["Older Record"] = add_song(conn, "Part Band", "Older Record")
+    old = made["Older Record"] = add_song(conn, "Older Band" if "Older Record" in apart else "Part Band", "Older Record")
     record = sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords")
     kv_set_json(conn, f"{KV}{old.id}", {**record, "sections": [
         {k: v for k, v in s.items() if k not in ("at", "part")} for s in record["sections"]]})
@@ -2100,6 +2102,65 @@ def test_a_lines_parts_sit_right_under_its_title_above_its_meta_row(conn, cfg, t
         assert line["title"][1] <= line["parts"][0], line  # the title's row, then its parts
         if line["meta"]:
             assert line["parts"][1] <= line["meta"][0], line  # then the artist and badges' row
+
+
+# Each line under the filter that names its parts: its title's (h3) box, its parts' box, the line's box, the section
+# it is in (band, folded or flat), and its grid: the columns it has against those its template names (an area a
+# template lacks makes columns of its own).
+PARTS_GRID = """
+(() => {
+  const box = (n) => { const b = n.getBoundingClientRect();
+    return {left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom)}; };
+  const seen = Array.from(document.querySelectorAll("#list article.line")).filter((l) =>
+    l.querySelector(":scope > .line-parts") && l.checkVisibility()).map((l) => {
+      const css = getComputedStyle(l), section = l.closest("section");
+      const areas = (css.gridTemplateAreas.match(/"[^"]*"/) || ['""'])[0].replace(/"/g, "").trim().split(/\\s+/);
+      return { name: l.querySelector("h3").textContent, h3: box(l.querySelector("h3")),
+        parts: box(l.querySelector(":scope > .line-parts")), line: box(l),
+        kind: section.classList.contains("flat") ? "flat" : section.classList.contains("folded") ? "folded" : "band",
+        columns: css.gridTemplateColumns.split(" ").length, named: areas.length };
+    });
+  document.body.setAttribute("data-grid", JSON.stringify(seen));
+})();
+"""
+
+
+def parts_grid(cfg, tmp_path, html: str, fragment: str, size: str) -> list[dict]:
+    """PARTS_GRID's lines of the page ``html`` opened at ``fragment``, at ``size``."""
+    import html as html_module
+
+    path = write_library_page(cfg.library_dir, with_script(html, PARTS_GRID))
+    phone = size.startswith("390")
+    dom = dump_dom(path, tmp_path, fragment, size=size, touch=phone)
+    return json.loads(html_module.unescape(re.search(r'data-grid="([^"]*)"', dom).group(1)))
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["390,844", "800,900", "1280,900"])
+@pytest.mark.parametrize("layout", ["band", "folded", "flat"])
+def test_a_lines_parts_sit_in_a_row_of_their_own_under_its_title_in_every_layout(conn, cfg, tmp_path, layout, size):
+    parts_library(conn, cfg, apart=PART_SHEETS if layout == "folded" else ())
+    seen = parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis" + ("&sort=title" if layout == "flat" else ""), size)
+    assert len(seen) == 4 and {line["kind"] for line in seen} == {layout}, seen
+    for line in seen:
+        assert line["columns"] == line["named"], line  # no column the template doesn't name: the title keeps its width
+        assert line["h3"]["bottom"] <= line["parts"]["top"], line  # under the title
+        assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line  # left-aligned with it
+        assert line["parts"]["right"] <= line["line"]["right"], line
+
+
+@in_chromium
+def test_on_a_phone_a_folded_lens_line_is_no_taller_than_a_bands(conn, cfg, tmp_path):
+    # Axis Song by an artist of its own (folded: its artist, its title, then its parts), the rest in the band (its
+    # title, its parts, and No Tile's wanted badge on a meta row). A band's line grows by its parts' row (62 to 80 px);
+    # a folded line's least height on a touch screen (--fold-h, 64 px) already holds its three rows.
+    parts_library(conn, cfg, apart={"Axis Song"})
+    seen = {line["name"]: line for line in parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis", "390,844")}
+    folded, band = seen["Axis Song"], seen["No Tile"]
+    assert (folded["kind"], band["kind"]) == ("folded", "band"), seen
+    tall = {k: v["line"]["bottom"] - v["line"]["top"] for k, v in (("folded", folded), ("band", band))}
+    assert 64 <= tall["folded"] <= tall["band"], tall
+    assert folded["parts"]["bottom"] <= folded["line"]["bottom"], folded  # its parts inside it, on a row of their own
 
 
 @in_chromium
