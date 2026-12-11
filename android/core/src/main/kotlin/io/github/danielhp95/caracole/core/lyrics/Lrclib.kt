@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.http.HttpRules
 import io.github.danielhp95.caracole.core.http.LrclibParseError
 import io.github.danielhp95.caracole.core.http.Response
 import io.github.danielhp95.caracole.core.index.Stamps
+import io.github.danielhp95.caracole.core.keys.KeyTables
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.LibraryStore
@@ -87,8 +88,64 @@ object Lrclib {
     /** lyrics._key: slug_key, or the name folded and stripped where slug_key leaves nothing ("!!!", "?"). */
     private fun key(name: String): String = Normalize.slugKey(name).ifEmpty { Py.strip(Normalize.fold(name)) }
 
-    private fun artistMatches(want: String, got: String): Boolean =
-        want.isNotEmpty() && got.isNotEmpty() && (Fuzz.ratio(want, got) >= TEXT_MATCH || want in got || got in want)
+    /** lyrics._ARTISTS_SPLIT: where a record's artist names several artists, each one a name of its own: a list
+     * ("A, B", "A & B", "A + B", "A x B", "A vs. B"), the artists it features ("A feat. B", "A ft B", "A (feat. B)"),
+     * or a band behind its leader ("Prince and the Revolution", "Kiko y los Rumberos"). */
+    private val ARTISTS_SPLIT by lazy {
+        PyRegex.compile("(?i)\\s*(?:[,&+;]|[(\\[（［【]\\s*(?:feat\\.|ft\\.|(?:feat|ft|featuring|with)\\s)" +
+                        "|\\s(?:feat\\.?|ft\\.?|featuring|x|×|vs\\.?|with)\\s|\\s(?:and|y)\\s(?=(?:the|los|las)\\s))\\s*")
+    }
+
+    /** lyrics._artist_pieces: the name and each artist it lists, features or names before its band. */
+    private fun artistPieces(name: String): List<String> =
+        listOf(name) + PyRe.split(ARTISTS_SPLIT, name).filterNotNull().filter { Py.strip(it).isNotEmpty() }
+
+    /** lyrics._artist_names: the whole names an artist's name is compared by: the keys and forms
+     * ([Normalize.nameForms]) of it and of each artist it lists or features, each key also without a leading
+     * Spanish article ([withoutArticle]). Never a part of a word. */
+    private fun artistNames(name: String): Set<String> {
+        val names = linkedSetOf<String>()
+        for (piece in artistPieces(name)) {
+            val pieceKey = key(piece)
+            names += pieceKey
+            names += withoutArticle(pieceKey)
+            names += Normalize.nameForms(piece)
+        }
+        names.remove("")
+        return names
+    }
+
+    /** lyrics._without_article: a key without the Spanish article it starts with ("los-imaginarios" is
+     * "imaginarios"); a name's own key only, never its pinyin forms, where "la" is a syllable (腊梅). */
+    private fun withoutArticle(key: String): String {
+        val words = key.split("-")
+        return if (words.size > 1 && words[0] in KeyTables.spanishArticles) words.drop(1).joinToString("-") else key
+    }
+
+    /** lyrics._words_inside: whether a key of two words or more is a run of another key's words ("tom-petty" in
+     * "tom-petty-the-heartbreakers"); a name of one word is no proof. */
+    private fun wordsInside(short: String, long: String): Boolean {
+        val words = short.split("-")
+        val within = long.split("-")
+        val n = words.size
+        return n >= 2 && n < within.size && (0..within.size - n).any { within.subList(it, it + n) == words }
+    }
+
+    /** lyrics._artists_match: whether a record's artist [got] is the song's [want]: their keys close (ratio ≥ 85), a
+     * whole name of one a whole name of the other ([artistNames]), or a key of two words or more a run of the
+     * other's words ([wordsInside]); never one name inside the other letter by letter ("X" in "Max Richter"), nor a
+     * one-word name inside a longer one ("Heart" in "Heart and Soul Orchestra"). */
+    private fun artistsMatch(want: String, got: String): Boolean {
+        val wantKey = key(want)
+        val gotKey = key(got)
+        if (wantKey.isEmpty() || gotKey.isEmpty()) return false
+        if (Fuzz.ratio(wantKey, gotKey) >= TEXT_MATCH) return true
+        val gotNames = artistNames(got)
+        if (artistNames(want).any { it in gotNames }) return true
+        val wants = artistPieces(want).map(::key).filter { it.isNotEmpty() }.toSet()
+        val gots = artistPieces(got).map(::key).filter { it.isNotEmpty() }.toSet()
+        return wants.any { a -> gots.any { b -> wordsInside(a, b) || wordsInside(b, a) } }
+    }
 
     /** lyrics.another_version: whether [got]'s title names a kind of version (a cover, a karaoke track) the song's
      * title [want] doesn't. */
@@ -109,7 +166,7 @@ object Lrclib {
         val wantArtist = key(artist)
         val gotT = key(Normalize.cleanTitle(gotTitle))
         val gotA = key(gotArtist)
-        if (Fuzz.ratio(wantTitle, gotT) < TEXT_MATCH || !artistMatches(wantArtist, gotA)) return null
+        if (Fuzz.ratio(wantTitle, gotT) < TEXT_MATCH || !artistsMatch(artist, gotArtist)) return null
         if (durationS == null) return 0 to 0.0
         val delta = if (gotDuration != null) Math.abs(gotDuration - durationS) else Double.POSITIVE_INFINITY
         val band = if (delta <= CLOSE_S) 0 else if (delta <= TEXT_MATCH_S) 1 else 2

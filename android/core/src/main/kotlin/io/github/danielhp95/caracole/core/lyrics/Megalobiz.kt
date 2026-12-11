@@ -244,8 +244,9 @@ object Megalobiz {
     }
 
     /** megalobiz_fetch.fetch_record: a record's timed lyrics, `/lrc/{id}`, the search's result that is the song or the
-     * record you picked (`[lyrics]`); null for one gone (its 404) or with no timed line. Errors propagate; [cache]
-     * goes to the first request. */
+     * record you picked (`[lyrics]`); null for one gone (its 404), with no timed line, or whose timed lines hold no
+     * words (stamps alone are no lyrics: they never replace the song's). Errors propagate; [cache] goes to the first
+     * request. */
     fun fetchRecord(client: Client, lrcId: BigInteger, cache: Boolean = true): Lyrics? {
         val url = lrcUrl(lrcId)
         val answered = client.get(url, accept = LRC_ACCEPT, cache = cache)
@@ -253,8 +254,9 @@ object Megalobiz {
         val lrc = HttpRules.readOnceMore(client, answered, url, { it is MegalobizParseError }, accept = LRC_ACCEPT) {
             parseLrc(it)
         }
-        if (lrc.lrc.isEmpty()) return null
-        return Lyrics(plain = LyricsFiles.plainFromSynced(lrc.lrc), synced = lrc.lrc, instrumental = false,
+        val plain = if (lrc.lrc.isEmpty()) "" else LyricsFiles.plainFromSynced(lrc.lrc)
+        if (Py.strip(plain).isEmpty()) return null
+        return Lyrics(plain = plain, synced = lrc.lrc, instrumental = false,
                       duration = lrc.duration, lrclibId = null, raw = recordJson(lrc), provider = PROVIDER, url = lrc.url)
     }
 
