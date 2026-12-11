@@ -9,27 +9,31 @@
     return node;
   };
   // A link pressed that loads another page keeps its tint until that page shows (base.css a[href].pressed): a plain
-  // click on a link with an address other than the page's own beyond its fragment, no download and no target, that
-  // nothing prevented, sets class pressed on it alone; every pressed is taken off as a page is shown (pageshow: the
-  // page brought back from the browser's cache comes back as it left) and PRESSED_MS after it was set (a link the app
-  // answers itself, or a new tab, leaves the page where it is). viewer/layers.js and web/guitar.js do the same on
-  // their pages.
+  // click (the main button, no modifier) that nothing prevented, on a link whose address is another than the page's
+  // beyond its fragment, with no download and that opens here (no target, or _self), sets class pressed on it alone
+  // (pressLink); every pressed is taken off as a page is shown (pageshow: the page brought back from the browser's
+  // cache comes back as it left) and PRESSED_MS after it was set (a link the app answers itself leaves the page where
+  // it is). viewer/layers.js and web/guitar.js have the same block, as each page inlines its own scripts.
   const PRESSED_MS = 3000;
   let pressedTimer = 0;
   const unpress = () => {
     clearTimeout(pressedTimer);
     for (const a of document.querySelectorAll("a.pressed")) a.classList.remove("pressed");
   };
-  // The link's own parts (an <a> reads its address as location does): an SVG link has none, and is no page's.
-  const leavesPage = (a) => ["http:", "https:", "file:"].includes(a.protocol) &&
-    (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search);
-  document.addEventListener("click", (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-    if (!a || a.hasAttribute("download") || a.hasAttribute("target") || !leavesPage(a)) return;
+  const pressLink = (a) => {
     unpress();
     a.classList.add("pressed");
     pressedTimer = setTimeout(unpress, PRESSED_MS);
+  };
+  // The link's own parts (an <a> reads its address as location does): an SVG link has none, and is no page's.
+  const leavesPage = (a) => ["http:", "https:", "file:"].includes(a.protocol) &&
+    (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search);
+  const opensHere = (a) => !a.hasAttribute("download") &&
+    ["", "_self"].includes((a.getAttribute("target") || "").toLowerCase());
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (a && opensHere(a) && leavesPage(a)) pressLink(a);
   });
   addEventListener("pageshow", unpress);
   const list = byId("list");

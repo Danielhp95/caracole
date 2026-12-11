@@ -328,8 +328,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `a.btn.primary` (kinds.js's "Make this the one") takes `--accent-hover` instead, its label readable; the ‹ takes the
   tiles' radius while pressed (`.back:is(:active, .pressed)`, guitar.css's `.gp-back` the same);
   layers.js's document `click` listener (before the ‹'s) sets class `pressed` on a link, a plain click nothing
-  prevented, whose address is another than the page's beyond its fragment (http, https or file), with no `download`
-  and no `target`, and `pressLink` on the ‹ its own listener takes back in the history; every `pressed` comes off at
+  prevented (the main button, no modifier), whose address is another than the page's beyond its fragment (http, https
+  or file), with no `download`, that opens here (no `target`, or `_self`), and `pressLink` on the ‹ its own listener
+  takes back in the history; every `pressed` comes off at
   `pageshow` (a page the browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app
   answers natively leaves the page where it is). library.js and guitar.js keep the same rule on theirs. The tap
   highlight stays transparent (the owner's ask of 2026-11-23).

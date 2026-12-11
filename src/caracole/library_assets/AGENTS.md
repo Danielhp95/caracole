@@ -29,11 +29,13 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   or more apart in RGB from the others in either theme) laid over the link's own background as a `background-image`,
   never in its place (`[href]` so that a tile's tint outranks card.css's `.play:hover`; a lit tile, all accent, keeps
   its own); a filled `a.btn.primary` takes `--accent-hover` instead, its label readable (4.5:1 at least), but a line's
-  action (rows.css `.line-action`, a primary drawn as text), which takes the tint; library.js's document `click` listener sets class
-  `pressed` on a link, a plain click nothing prevented, whose address is another than the page's beyond its fragment
-  (http, https or file), with no `download` and no `target`; every `pressed` comes off at `pageshow` (the page the
-  browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app answers natively, `/app/`,
-  leaves the page where it is). base.css's rule tints serve's own pages (pages.py: no script) and the Guitar Pro page
+  action (rows.css `.line-action`, a primary drawn as text), which takes the tint, hovered or not (its hover sets
+  its `background-color` alone); library.js's document `click` listener sets class `pressed` (`pressLink`) on a link, a
+  plain click (the main button, no modifier: a new tab or window is the browser's) nothing prevented, whose address is
+  another than the page's beyond its fragment (http, https or file), with no `download`, that opens here (no `target`,
+  or `_self`); every `pressed` comes off at `pageshow` (the page the browser kept comes back with its classes) and
+  `PRESSED_MS` (3,000 ms) on (a link the app answers natively, `/app/`, leaves the page where it is). layers.js and
+  guitar.js carry the same block, as each page inlines its own scripts. base.css's rule tints serve's own pages (pages.py: no script) and the Guitar Pro page
   too. The tap highlight stays transparent (the owner's ask of 2026-11-23).
 - **Your songs first, the sites when asked** (the owner's choice of 2026-11-30, docs/superpowers/specs/
   2026-11-30-library-search-tiles-pull-sync-design.md): the served bar lists your songs that match as you type and
