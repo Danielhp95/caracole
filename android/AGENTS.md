@@ -1964,7 +1964,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   here: …", exit 1; the upload read as the command reads it (its staged record, or the kept file its marker names),
   the store's refusal exit 2 (400) or 1, the disk's "can't read the upload: …" exit 1. `--song` is required: the
   routes always give it.
-- song (found or `LibraryStore.add` with the file's album and length, get.py's `ADDED`; refused ignored, a human
+- song (found or `LibraryStore.add` with the file's album and length, that length in whole seconds as the computer's
+  song holds it, its wanted.txt line's (`StagedSheet.findSong`; audio_sheet.jsonl's file not of whole seconds), get.py's `ADDED`; refused ignored, a human
   sheet no refusal since the owner's choice of 2026-12-04: the auto sheet made beside it, `AudioRunner.notOurs`'
   `beside`, the readable files the auto sheet's), audio (`AudioStore.keep`, `adopt` by the marker, "has this file's audio already" once done), lyrics
   (core.lookup's `Lookup.lyrics`: the lookup's three stages alone, LRCLIB and Megalobiz asked with the audio's length,
@@ -2198,7 +2199,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `OwnRecords`: what a restore keeps as it is now (Politeness's "Two caracoles, each its own politeness"): `provider:`,
     `http:last_request:`, the global records that gate a request (`lacuerda:search:`, `lacuerda:search-failed`,
     `gtptabs:unusable:`, `ug:artist_url:`, `ug:pasted_tab:`, `ug:unreadable:`, `youtube-search:`,
-    `youtube-outdated`, `phone:youtube-auto`), `sync:` (so a
+    `youtube-outdated`, `phone:youtube-auto`, `youtube-runs` and the bench's `ytbench:runs`, the day's yt-dlp runs),
+    `sync:` (so a
     restored library is the phone's change at the next sync: §11 Q11's default), `phone:settings`, `phone:schema`, the
     index push's notes and every index's progress records, what the whole exports it merged read (`index:merged`,
     which a sync asks the computer by), the site catalogues' (`catalogues:`: the file the index
@@ -2208,8 +2210,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     models' (`models:`: what was installed, a note beside files no backup holds and a restore never touches, and
     GitHub's ask-again time), and each song's
     records that gate a request (`SONGS`:
-    `megalobiz:checked:` and the other 30-day checks, `ug:artist_page_checked:`) by the song's identity key; the rest
-    of kv, and the songs' own columns, are the library's;
+    `megalobiz:checked:` and the other 30-day checks, iReal Pro's `ireal:checked:` among them,
+    `ug:artist_page_checked:`, `youtube-unheard:`) by the song's identity key; the rest of kv, and the songs' own
+    columns, are the library's. BackupsTest's `everyIndexsProgressRecordAndEverySongsRecordHasADecision` holds every
+    site's index records (index_transfer.SITES' kv) among the kept, and every per-song record (songs._PER_SONG_KV)
+    in `SONGS` or named the library's there: a new one fails it until it is decided;
   - BackupsTest on the JVM.
 - **The jobs**: server/lookups' `BackupRunner`, `backup --label LABEL` and `backup --restore NAME` (a name in
   `stateDir/backups/` alone), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
