@@ -355,6 +355,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 ### Jobs and requests
 
+- **One caracole serve a state folder**: requests.jsonl has one writer, so `caracole serve` holds an flock of its own,
+  `state_dir/serve.lock` (commands/serve.py `_the_one_server`, never caracole.lock), from before its history is read
+  until it stops, and a second one of the same state folder refuses to start in words; the lock goes with a killed
+  process (`test_commands_serve.py::test_a_second_server_on_the_same_state_folder_refuses_to_start_while_the_first_runs`).
 - Beyond a wanted.txt line, every change runs as a `caracole` command queued in jobs.py (One caracole at a time,
   the root AGENTS.md): in the queue, one at a time, or in the lookups' lane (`jobs.lane_of`: a lookup, a pasted UG link,
   LaCuerda's search, an artist's page, a song's lyrics searched under a name, `lyrics --as`), up to `LANE` (3) at once
