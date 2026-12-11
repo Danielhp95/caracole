@@ -25,6 +25,13 @@ the sheets the library keeps, most trusted first:
 ``library.write_info`` writes it into the song's info.json as ``key`` and
 ``key_source``, and ``index.html`` embeds the same two fields.
 
+A sheet's key is kept in memory (``_memo``, ``MEMO_SIZE`` of them, the oldest dropped first), so that a library page
+reads and estimates each sheet once, not on every build: a human sheet's under its version, the version of the
+sheet.json kept with it, its ``tonality_name`` and sheet.json's identity (``_identity``: its inode, size and
+modification time, the file never followed through a link), an auto sheet's under its version and its text file's
+identity. A sheet written again, by caracole or a synced device, is a new file (``library.write_atomic``) or one of
+another size or time, so it is read again; the answer is what a fresh reading gives (``forget_memo`` drops them all).
+
 ``estimate_key`` finds the key of a chord progression, offline and with the
 standard library, through the viewer's one key reader (``viewer.keyread.read_flat``,
 in whole numbers): the tonic first, then its mode, a blues on its own tonic, a
@@ -39,10 +46,12 @@ from __future__ import annotations
 import functools
 import logging
 import math
+import os
 import re
 import sqlite3
+import threading
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -62,6 +71,7 @@ INFO_VERSION = 5
 INFO_VERSION_KEY = "keys:info_version"  # kv
 SHEET_DOC = "sheet.json"  # the human sheet's markup, beside it
 SOURCES = {"tab": "from the tab", "chords": "guessed from the chords", "audio": "from the audio"}
+MEMO_SIZE = 8192  # the sheets' keys kept in memory (``_memo``), a library's worth and more
 
 _LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 _SOLFEGE = {"do": "C", "re": "D", "mi": "E", "fa": "F", "sol": "G", "la": "A", "si": "B"}
@@ -245,8 +255,17 @@ def _human_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, K
     named = _named_in(raw)
     if named is not None and not named[1]:  # a key with its mode: neither its markup nor its capo is needed
         return SongKey(named[0], "tab")
-    markup, capo = _markup(library_dir, kept.get(SHEET_DOC), human)
-    return sheet_key(raw, markup, capo)
+    doc = kept.get(SHEET_DOC)
+    tonality = raw.get("tonality_name")
+    name = ("human", human.version_id, doc.version_id if doc is not None else None,
+            tonality if isinstance(tonality, str) else None,  # all sheet_key reads of raw
+            _identity(library_dir / doc.path) if doc is not None else None)
+
+    def read() -> SongKey | None:
+        markup, capo = _markup(library_dir, doc, human)
+        return sheet_key(raw, markup, capo)
+
+    return _memo(name, read)
 
 
 def letter_alone(conn: sqlite3.Connection, library_dir: Path, song: Song) -> str | None:
@@ -310,9 +329,48 @@ def _auto_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, Ke
     heard = _tonality(get_version(conn, auto.version_id).raw, "key")
     if heard is not None:
         return SongKey(heard, "audio")
-    text = _text(library_dir / auto.path)
-    estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
-    return SongKey(estimated, "audio") if estimated is not None else None
+
+    def read() -> SongKey | None:
+        text = _text(library_dir / auto.path)
+        estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
+        return SongKey(estimated, "audio") if estimated is not None else None
+
+    return _memo(("auto", auto.version_id, _identity(library_dir / auto.path)), read)
+
+
+_memo_lock = threading.Lock()
+_memo_kept: dict[tuple, SongKey | None] = {}  # in the order kept, the oldest first
+
+
+def _identity(path: Path) -> tuple[int, int, int] | None:
+    """The identity of the file at ``path`` as a sheet's key is kept by: its inode, size and modification time (in
+    ns), of the link itself where it is one (which is never read); None where nothing can be asked of it. Taken
+    before the file is read, so that a file replaced meanwhile is read again next time."""
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except (OSError, ValueError):
+        return None
+    return st.st_ino, st.st_size, st.st_mtime_ns
+
+
+def _memo(name: tuple, compute: Callable[[], SongKey | None]) -> SongKey | None:
+    """The key kept under ``name``, everything the key is read from, else ``compute``'s, kept (None too): at most
+    ``MEMO_SIZE``, the oldest dropped first. Two threads may compute one at once; both answers are the same."""
+    with _memo_lock:
+        if name in _memo_kept:
+            return _memo_kept[name]
+    found = compute()
+    with _memo_lock:
+        _memo_kept[name] = found
+        while len(_memo_kept) > MEMO_SIZE:
+            del _memo_kept[next(iter(_memo_kept))]
+    return found
+
+
+def forget_memo() -> None:
+    """Drop every sheet's key kept (``_memo``)."""
+    with _memo_lock:
+        _memo_kept.clear()
 
 
 def refresh_info_keys(conn: sqlite3.Connection, library_dir: Path) -> int:
