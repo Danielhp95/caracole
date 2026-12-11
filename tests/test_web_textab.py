@@ -664,6 +664,13 @@ def test_a_block_of_two_thousand_bars_on_one_line_converts_at_once(page):
     assert took < 1000, took  # 26 s before; tens of ms after, the rest a loaded machine's
 
 
+def test_an_octave_name_with_a_space_before_its_bar_is_the_octave_too(page):
+    bodies = ["-----0-----", "-----1-----", "-----0-----", "-----2-----", "-----3-----", "-----------"]
+    text = "".join(f"{name} |{body}|\n" for name, body in zip("E4 B3 G3 D3 A2 E2".split(), bodies))
+    out, s = read(page, text, text=True)
+    assert s["tuning"] == STANDARD and frets(s) == ["0.1+1.2+0.3+2.4+3.5"] and out["beats"] == 5
+
+
 @pytest.mark.parametrize("names, tuning", [("E4 B3 G3 D3 A2 E2", STANDARD), ("E4 B3 G3 D3 A2 D2", [64, 59, 55, 50, 45, 38]),
                                            ("G2 D2 A1 E1", [43, 38, 33, 28])])
 def test_strings_named_with_their_octave_are_that_tuning_never_a_chord(page, names, tuning):

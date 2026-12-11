@@ -5,18 +5,18 @@
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
 // Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
-// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|", or
-// a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's alphabet
-// alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no
-// run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string beside a
-// line as plain as it; at a run's edge beside lines named or barred, between such lines above and below, or in a run of
-// its kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it. Its body
-// stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no | after its
-// body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1, 2, 3… in
-// order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in a row
-// whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like line
-// it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings below
-// would shift.
+// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or
+// "E2 |", or a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's
+// alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
+// -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
+// beside a line as plain as it; at a run's edge beside lines named or barred, between such lines above and below, or in
+// a run of its kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it.
+// Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
+// after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
+// 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
+// a row whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like
+// line it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings
+// below would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
 // common, the larger), named by the first block of that size when every line has a note's name (every line named with
@@ -98,15 +98,16 @@
   const UKULELE = [69, 64, 60, 67];  // A4 E4 C4 G4: its G re-entrant, above its C
   const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
-  // A string's name (its octave after it where a bar follows: "E2|"), or its number; an opening bar; the body.
-  const LINE = /^(?:([A-Ga-g][#b]?)(?:([0-8])(?=\|))?|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
+  // A string's name (its octave after it where a bar follows, after spaces or none: "E2|", "E2 |"), or its number;
+  // an opening bar; the body.
+  const LINE = /^(?:([A-Ga-g][#b]?)(?:([0-8])(?= *\|))?|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
   const ALPHABET = /^[-0-9|xXhpbrs/\\~v()<>.*Lgt ]+$/;
   const REPEAT = /^\s*\[?\s*(?:[xX]\s*(\d{1,2})|(\d{1,2})\s*[xX])\s*\]?\s*$/;
   // A repeat written after a line with no closing bar, after a space: " x2", " [x2]", " x 4", " (x4)".
   const TRAILING = /\s+([[(]?\s*(?:[xX]\s*\d{1,2}|\d{1,2}\s*[xX])\s*[\])]?)\s*$/;
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
   const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
-  const STAFFLIKE = /^(?:[A-Ga-g][#b]?[0-8]?|[1-8])\|.*-/;
+  const STAFFLIKE = /^(?:[A-Ga-g][#b]?(?:[0-8] *)?|[1-8])\|.*-/;
   const RHYTHM = /^[WHQEST. ]+$/;
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
