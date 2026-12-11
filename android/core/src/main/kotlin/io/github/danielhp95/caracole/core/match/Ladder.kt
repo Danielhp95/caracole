@@ -328,12 +328,59 @@ internal object Ladder {
     private fun settledOnLaCuerda(ident: String, hits: List<Hit>, overrides: Overrides): Boolean =
         ident in overrides.lacuerda && hits.all { it.cand.step in Match.NO_ALIAS_STEPS }
 
+    /** _pinned_keys: the song of the first pin the index holds, else of the first an artist page caracole read
+     * lists. */
     private fun pinnedKeys(index: IndexView, pins: List<Long>): Pair<String?, String?> {
-        for (tabId in pins) {
-            val keys = index.tabKeys(tabId) ?: continue
-            return keys.first to Normalize.splitVariant(keys.second).first
+        for (keysOf in listOf(index::tabKeys, index::listedKeys)) {
+            for (tabId in pins) {
+                val keys = keysOf(tabId) ?: continue
+                return keys.first to Normalize.splitVariant(keys.second).first
+            }
         }
         return null to null
+    }
+
+    /** _names: whether [name], as UG writes it, is the one [key] is made of: they share a form, hyphens aside. */
+    private fun names(key: String, name: String): Boolean =
+        Normalize.compact(key) in Normalize.nameForms(name).map(Normalize::compact)
+
+    /** _page_keys: the UG song the first pinned page caracole recorded names itself ([IndexView.pageNames]): the
+     * song's own match when that is the page's UG song, by UG's song id ([IndexView.songIdsOf]) or else by its names
+     * (and `[reject]` doesn't name it), else the page's names' keys. While no pinned page is recorded, the song keeps
+     * its match (unless `[reject]` names it). */
+    private fun pageKeys(song: SongRow, index: IndexView, overrides: Overrides, pins: List<Long>): Pair<String?, String?> {
+        val hadArtist = song.matchArtistKey
+        val hadSong = song.matchSongKey
+        val had = !hadArtist.isNullOrEmpty() && !hadSong.isNullOrEmpty()
+        val rejected = overrides.reject[song.key].orEmpty()
+        var told = false
+        for (tabId in pins) {
+            val (artistName, songName, ugSong) = index.pageNames(song.id, tabId) ?: continue
+            told = true
+            val title = Normalize.cleanTitle(songName)
+            if (had && ((ugSong != null && ugSong in index.songIdsOf(song.id, hadArtist!!, hadSong!!)) ||
+                        (names(hadArtist!!, artistName) && names(Normalize.splitVariant(hadSong!!).first, title)))) {
+                if ((hadArtist!! to hadSong!!) in rejected) continue
+                return hadArtist to hadSong
+            }
+            val keys = Normalize.slugKey(artistName) to Normalize.splitVariant(Normalize.slugKey(title)).first
+            if (keys.first.isNotEmpty() && keys.second.isNotEmpty() && keys !in rejected) return keys
+        }
+        if (!told && had && (hadArtist!! to hadSong!!) !in rejected) return hadArtist to hadSong
+        return null to null
+    }
+
+    /**
+     * _pin_keys: the UG song a pinned song is matched to, whose other slot the fetch fills under it: your `[match]`,
+     * else the song of the first pin the index holds, else of the first an artist page caracole read lists, else the
+     * song the first pinned page caracole recorded names itself. A pin none of them names can't be told yet: the song
+     * keeps its match for that run, and the fetch reads the page.
+     */
+    private fun pinKeys(song: SongRow, index: IndexView, overrides: Overrides, pins: List<Long>): Pair<String?, String?> {
+        overrides.match[song.key]?.let { return it.first to it.second }
+        val keys = pinnedKeys(index, pins)
+        if (keys != (null to null)) return keys
+        return pageKeys(song, index, overrides, pins)
     }
 
     /** match.match_song: the ladder for one song. */
@@ -341,14 +388,19 @@ internal object Ladder {
         val ident = song.key
         if (ident in overrides.ignore) return MatchResult("ignored", "override", null, null, null)
         overrides.pin[ident]?.let { pins ->
-            val (artistKey, songKey) = overrides.match[ident]?.let { it.first to it.second } ?: pinnedKeys(index, pins)
+            val (artistKey, songKey) = pinKeys(song, index, overrides, pins)
             return MatchResult("pinned", "pin", null, artistKey, songKey, pinned = pins)
         }
         overrides.match[ident]?.let { (artistKey, songKey) ->
             return MatchResult("accept", "override", 100.0, artistKey, songKey,
                                candidates = listOf(MatchCandidate(artistKey, songKey, 100.0, "override")))
         }
+        return ladder(song, index, overrides, policy)
+    }
 
+    /** match._ladder: the ladder itself, for a song no override settles. */
+    private fun ladder(song: SongRow, index: IndexView, overrides: Overrides, policy: MatchPolicy): MatchResult {
+        val ident = song.key
         val title = forms(Normalize.cleanTitle(song.title))
         if (title.keys.isEmpty()) return MatchResult("not_found", null, null, null, null)
         val rejected = overrides.reject[ident].orEmpty()

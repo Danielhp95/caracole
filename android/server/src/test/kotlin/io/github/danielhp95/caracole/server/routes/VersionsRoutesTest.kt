@@ -173,9 +173,9 @@ class VersionsRoutesTest {
                      job.steps.single().args)
         assertTrue(job.stages.map { it.name }.containsAll(JobCommands.GET_STAGES.map { it.first }), "a lookup's stages")
         assertEquals("done", job.stages.first { it.name == "song" }.state, "${job.stages.map { it.name to it.state }}")
-        // the choice recorded under [pin], in place of the text tab's pin, which no offline index tells apart from it
-        // (get.py's _other_pins)
-        assertEquals(listOf(OTHER.toLong()), pins())
+        // the choice recorded under [pin], beside the text tab's pin, which the song's versions tell apart from it
+        // (get.py's _other_pins: the index's type, else the song's version's kind, else an artist page's type)
+        assertEquals(listOf(OTHER.toLong(), TEXT_TAB), pins())
         // its pin is a new match (match.py's _save): the versions found under the old one wait, stale, for UG to list
         // them again, which every site refused never did; the page then knows no such version, as caracole serve's
         assertEquals(404, navigate(chose.header("Location")!!).status)
@@ -185,7 +185,7 @@ class VersionsRoutesTest {
         val back = done(jobOf(cleared.header("Location")!!))
         assertEquals(listOf("versions", "--clear", "--progress", "--", "Soda Stereo", "De Música Ligera"),
                      back.steps.single().args)
-        assertEquals(emptyList(), pins(), "the sheet's pin out")
+        assertEquals(listOf(TEXT_TAB), pins(), "the sheet's pin out, the text tab's stays")
         assertTrue("Done · we pick the sheet again." in navigate(cleared.header("Location")!!).text)
         assertEquals(409, post("/versions/clear", "sheet" to SHEET).status, "no pin of its sheet to go back from")
     }
@@ -231,5 +231,6 @@ class VersionsRoutesTest {
     private companion object {
         const val SHEET = "Soda Stereo/De Música Ligera/sheet.html"
         const val OTHER = "1064463"
+        const val TEXT_TAB = 1009L  // tests/test_conformance_choices.py's TEXT_TAB, pinned in the base library
     }
 }

@@ -238,6 +238,7 @@ class SongFetchOutcome:
     settled: bool = False
     kept_versions: tuple[str, ...] = ()
     artist_page: str = ""
+    gone_pins: tuple[int, ...] = ()
 
 
 @dataclass
@@ -269,6 +270,7 @@ class _SongRun:
     kept_versions: tuple[str, ...] = ()  # the tabs kept beside the sheet, once the sheet slot is settled
     artist_page: str = ""  # PAGE_UNKNOWN or PAGE_UNFOUND once the artist's page was needed and not read
     taught: int = 0  # tab pages read (or tried) to learn the artist's page
+    gone_pins: list[int] = field(default_factory=list)  # pinned tabs whose pages UG answered gone (404) this run
 
     @property
     def conn(self) -> sqlite3.Connection:
@@ -721,7 +723,9 @@ def _fetch_pins(run: _SongRun, pins: list[tuple[int, str | None]]) -> dict[tuple
 
     A pin's kind comes from its page. A pin whose page is gone, Official or not
     public pins nothing, and so does one whose page robots.txt closes, or one of
-    a type caracole doesn't use (a Guitar Pro file's, a bass tab's).
+    a type caracole doesn't use (a Guitar Pro file's, a bass tab's). A pin whose
+    page UG answered gone (404) is noted once in ``run.gone_pins``, said as the
+    song's tab pass ends (``process_song``): the song keeps its match.
     """
     groups: dict[tuple[str, ...], list[int]] = {}
     for tab_id, pasted in pins:
@@ -730,6 +734,8 @@ def _fetch_pins(run: _SongRun, pins: list[tuple[int, str | None]]) -> dict[tuple
         url = _pinned_url(run, tab_id, pasted, row)
         kind = row.kind if row is not None else known.type if known is not None else None
         page = _page(run, tab_id, url, kind)
+        if page is None and tab_id in run.pages and tab_id not in run.closed and tab_id not in run.gone_pins:
+            run.gone_pins.append(tab_id)  # UG answered it gone (an error raises, a closed page is none), noted once
         if page is None or not _wanted(run.ctx, page.tab):  # read at a tab page, wherever its own link goes
             continue
         groups.setdefault(_GROUP_OF[page.tab.kind], []).append(page.tab.tab_id)
@@ -1678,7 +1684,8 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     run = _SongRun(ctx, song)
 
     def unfinished() -> SongFetchOutcome:
-        return SongFetchOutcome(song.id, None, None, ctx.client.requests_made - start, artist_page=run.artist_page)
+        return SongFetchOutcome(song.id, None, None, ctx.client.requests_made - start, artist_page=run.artist_page,
+                                gone_pins=tuple(run.gone_pins))
 
     if needs_artist_page(song):
         if not _artist_page_route(run):
@@ -1731,15 +1738,21 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
     if not guitar:
         # The sheet pass of fetch_songs: the song stays dirty until its tab slot is done.
         return SongFetchOutcome(song.id, sheet, None, ctx.client.requests_made - start, settled=True,
-                                kept_versions=run.kept_versions, artist_page=run.artist_page)
+                                kept_versions=run.kept_versions, artist_page=run.artist_page,
+                                gone_pins=tuple(run.gone_pins))
     if tabs and "tabs" in unheld and TAB_KINDS not in pinned and not _artist_page_versions(run, TAB_KINDS, tabs):
         # The list cut short by the page cap: the sheet stands, the song stays dirty for the tab.
         return SongFetchOutcome(song.id, sheet, None, ctx.client.requests_made - start, settled=True,
-                                kept_versions=run.kept_versions, artist_page=run.artist_page)
+                                kept_versions=run.kept_versions, artist_page=run.artist_page,
+                                gone_pins=tuple(run.gone_pins))
     tab = _tab_slot(run, rated(TAB_KINDS))
     _finish(run)
+    for tab_id in run.gone_pins:
+        log.warning("%s: pinned tab %s is gone from UG (404): it pins nothing; pin another or take it out of [pin]",
+                    song.display, tab_id)
     return SongFetchOutcome(song.id, sheet, tab, ctx.client.requests_made - start, settled=True,
-                            kept_versions=run.kept_versions, artist_page=run.artist_page)
+                            kept_versions=run.kept_versions, artist_page=run.artist_page,
+                            gone_pins=tuple(run.gone_pins))
 
 
 def _listed_kinds(conn: sqlite3.Connection, song: Song) -> tuple[str, ...]:
@@ -1957,10 +1970,13 @@ class _Handoffs:
     turn and skipped when nothing is left to do for it. A song the lookup
     fetched while this run was in the middle of it goes back to be fetched
     next run, since what this run kept was decided on what it had read before.
+    A song ``asked`` for now (``caracole fetch --song``) is fetched whatever a
+    handoff left due: still read again, and passed over only when it is gone.
     """
 
-    def __init__(self, ctx: FetchContext):
+    def __init__(self, ctx: FetchContext, *, asked: bool = False):
         self.ctx = ctx
+        self.asked = asked
         self.seen = self.count()
         self.since = False  # whether the lock was handed over during this run
 
@@ -1983,6 +1999,8 @@ class _Handoffs:
             fresh = get_song(self.ctx.conn, song.id)
         except KeyError:  # merged into another song meanwhile
             return None
+        if self.asked and not _ignored(fresh, self.ctx.overrides):
+            return fresh
         ctx = self.ctx
         due = fetch_due(ctx.conn, fresh, ctx.overrides, ctx.now, artist_page_max_age=ctx.artist_page_max_age)
         return fresh if due else None
@@ -1998,6 +2016,7 @@ def fetch_songs(
     songs: Iterable[Song],
     *,
     on_song: Callable[[Song, SongFetchOutcome], None] | None = None,
+    asked: bool = False,
 ) -> FetchStats:
     """Fetch songs in order until the budget is spent; ``on_song`` hears about each song done.
 
@@ -2013,10 +2032,12 @@ def fetch_songs(
     one (``shared``): nothing is written over it.
 
     Once the client hands caracole's lock to a lookup in one of its pauses,
-    each song is read again before its turn (``_Handoffs``).
+    each song is read again before its turn (``_Handoffs``); ``asked``: the
+    songs were asked for now (``caracole fetch --song``), so a handoff never
+    leaves one out of a pass because nothing made it due.
     """
     stats = FetchStats()
-    handed = _Handoffs(ctx)
+    handed = _Handoffs(ctx, asked=asked)
     settled: list[tuple[Song, int]] = []  # with the requests its sheet pass cost
     # Once the budget is spent each song still runs until its first uncached request, so
     # songs whose pages are cached are settled (and finished) for free.

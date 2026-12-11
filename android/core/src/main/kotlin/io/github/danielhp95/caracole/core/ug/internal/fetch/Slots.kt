@@ -74,7 +74,8 @@ internal object Slots {
     }
 
     /** `_fetch_pins`: every pinned page read; the pinned ids of each kind group, in pinned order. A pin whose page
-     * is gone, Official, not public, closed to caracole or of a type caracole doesn't use pins nothing. */
+     * is gone, Official, not public, closed to caracole or of a type caracole doesn't use pins nothing; one UG
+     * answered gone (404) is noted once in [SongRun.gonePins], said by the ug stage. */
     fun fetchPins(run: SongRun, pins: List<Pair<Long, String?>>): Map<List<String>, List<Long>> {
         val groups = LinkedHashMap<List<String>, MutableList<Long>>()
         for ((tabId, pasted) in pins) {
@@ -83,6 +84,10 @@ internal object Slots {
             val url = pinnedUrl(run, tabId, pasted, row)
             val kind = row?.kind ?: known?.type
             val page = Pages.page(run, tabId, url, kind)
+            // UG answered it gone (an error raises, a closed page is none), noted once
+            if (page == null && tabId in run.pages && tabId !in run.closed && tabId !in run.gonePins) {
+                run.gonePins += tabId
+            }
             if (page == null || !Pages.wanted(run, page.tab)) continue
             groups.getOrPut(Pages.groupOf(page.tab.kind)!!) { ArrayList() } += page.tab.tabId
         }

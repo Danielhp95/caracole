@@ -25,12 +25,14 @@ Between two batches of requests (``BATCH`` a worker), with none in flight, a loo
 that the first requests give every letter's most popular artists. Each page is stored in one savepoint, its artists
 upserted (``seen_at`` moved on, their place kept for namesakes), its letter's record moved on (kv
 ``ug:directory:letters``: its pages, its artists as UG counts them, the round's start, its next page, and when its last
-whole round ended). The page's own ``page_count`` marks the letter's end. A listing never removes an artist: an
+whole round ended). The page's own ``page_count`` marks the letter's end, and so does UG's 404 for a page past the
+first, once the listing lost pages since the round began (``_end_round``). A listing never removes an artist: an
 absence is no miss, as the order moves between nights and the count is approximate; only a 404 from the artist's own
 page removes them. A letter is read again ``REFRESH`` (30 days) after its last whole read, each page cached until
-then: a round asks again only for a page cached before it began. A page cut short, or one that won't parse, or a 404,
-is an error, never a page of no artist: the letter's round stops there for the pass and goes on from that page the
-next time (a cached copy that fails is asked for once more first, as ``http.read_once_more`` does).
+then: a round asks again only for a page cached before it began. A page cut short, or one that won't parse, or a 404
+for the first page, is an error, never a page of no artist: the letter's round stops there for the pass and goes on
+from that page the next time (a cached copy that fails is asked for once more first, as ``http.read_once_more``
+does).
 
 **The bare artists' pages**, once no listing is left to read in the pass: each artist the directory names by a bare
 address whose page caracole hasn't read, or whose row's ``tabs`` or ``updated_at`` moved since it did, never within
@@ -276,9 +278,11 @@ def artist_page_for(conn: sqlite3.Connection, keys: Sequence[str]) -> str | None
     found: list[tuple[int, float, int, int, int, str]] = []
     seen: set[int] = set()
     for key in wanted:
-        pattern = "%" + key.replace("%", "").replace("_", "") + "%"
-        for row in conn.execute(f"SELECT {', '.join(_READ)}, forms FROM ug_directory WHERE artist_key = ? OR forms "
-                                "LIKE ? ORDER BY artist_id LIMIT 200", (key, pattern)):
+        # A row names the key only as one of its forms, whole (written together, as ``forms_text`` keeps each): no
+        # limit, which rows holding it inside a longer word would fill first.
+        pattern = "% " + key.replace("%", "").replace("_", "") + " %"
+        for row in conn.execute(f"SELECT {', '.join(_READ)}, forms FROM ug_directory WHERE artist_key = ? OR "
+                                "' ' || forms || ' ' LIKE ? ORDER BY artist_id", (key, pattern)):
             artist = _artist(row[:-1])
             if artist.artist_id in seen:
                 continue
@@ -530,6 +534,12 @@ def _listing_batch(conn: sqlite3.Connection, client: Any, now: datetime, rounds:
             stats.budget_exhausted = True
             r.stopped = True
             continue
+        if answer.status == 404 and page > 1:  # the listing ends before this page now: the round ends where it does
+            _end_round(conn, r.state, page, now)
+            r.state = letters(conn)[letter]
+            stats.letters_done.append(letter)
+            r.stopped = True
+            continue
         try:
             listed = _read(answer, letter, page)
         except ListingParseError as e:
@@ -567,6 +577,14 @@ def _read(answer: Response, letter: str, page: int) -> ListingPage:
     if answer.status == 404:
         raise ListingParseError(PROVIDER, answer.url, 404, "UG answers 404 for a page its listing counts")
     return parse_listing(answer.content, letter, page, url=answer.url)
+
+
+def _end_round(conn: sqlite3.Connection, state: LetterState, page: int, now: datetime) -> None:
+    """UG answers 404 for a listing's page past its first: the listing lost pages since its round began (its order
+    and count move between nights), and ends before ``page`` now. The round ends there, as its last page would end it,
+    nothing removed (a listing never removes an artist); the letter is read again ``REFRESH`` after."""
+    log.info("UG's listing %s ends before page %s now; its round ends there", state.letter, page)
+    _save_letter(conn, replace(state, pages=page - 1, next=page, done=stamps.stamp(now)))
 
 
 def _unreadable(answer: Response, letter: str, page: int) -> bool:

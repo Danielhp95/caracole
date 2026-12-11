@@ -1028,6 +1028,9 @@ NAMESAKES = [
     (13472, "Kino", "kino", 2, 41),
     (274, "Simon & Garfunkel", "simon_garfunkel", 9, 210),
     (275, "Paul Simon", "paul_simon", 5, 160),
+    # A short name, "Adu" (阿杜's pinyin), of a higher id than more than 200 names that hold it inside a word.
+    *((20_000 + n, f"Madura{n:03d}", f"madura{n:03d}", n, 2) for n in range(201)),
+    (900_000, "Adu", "", 2, 40),
 ]
 # ``artist_page_for``'s cases: the keys asked (ug/fetch.py ``artist_keys``' order) and what each shows.
 PAGE_FOR = [
@@ -1041,6 +1044,7 @@ PAGE_FOR = [
     ("of namesakes alike in tabs, the listing's first place, then the lowest id", ["kino"]),
     ("a key written together meets a hyphenated one", ["simongarfunkel"]),
     ("a key inside a word of a name names none", ["kin"]),
+    ("a short name among more than 200 that hold it inside a word", ["adu"]),
 ]
 
 
@@ -2229,7 +2233,8 @@ def test_artist_page_for_picks_among_namesakes_as_its_rules_say(made):
     [record] = [r for r in _records(made[STAGES]) if r["fn"] == "caracole.ug.directory.artist_page_for"]
     base = "https://www.ultimate-guitar.com/artist/"
     assert record["out"] == [f"{base}530789", None, None, f"{base}paul_simon_275", f"{base}634073", f"{base}634073",
-                             f"{base}toto_90", f"{base}kino_3_13473", f"{base}simon_garfunkel_274", None]
+                             f"{base}toto_90", f"{base}kino_3_13473", f"{base}simon_garfunkel_274", None,
+                             f"{base}900000"]
 
 
 def test_keep_and_keep_more_say_what_versions_cmd_says(made):
