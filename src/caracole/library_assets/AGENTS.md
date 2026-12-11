@@ -245,7 +245,9 @@ It is rows.js's, shared by both pages:
     - a band's line from 720 px, its title's column keeping 64 of the text's pixels: its buttons beside its title where
       they fit on one row, else `plays-under` (where they wrap in their column, and from 1200 px also where its title
       is cut), never one a row beside the title (test_library_card_place.py, test_library_bands.py,
-      test_library_text_size.py).
+      test_library_text_size.py);
+    - either kind's line under a progression's or a colour's filter (`lens-line`) has its parts (`.line-parts`) on a
+      row of their own between its title's row and its buttons', `parts` in each template (test_library_page.py).
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).

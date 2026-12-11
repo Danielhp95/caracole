@@ -397,6 +397,12 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
     grid-template-areas: "name by . status act key" "plays plays plays plays plays ."; }
   section.artist.folded .line.plays-under:not(.hit):not(.miss) > .line-title > .line-plays,
   section.flat .line.plays-under:not(.hit):not(.miss) > .line-title > .line-plays { margin: 0 0 6px auto; }
+  /* Under a filter, the parts that play it (rows.css .line-parts) right under the title, above the buttons' row. */
+  section.artist.folded .line.plays-under.lens-line:not(.hit):not(.miss),
+  section.flat .line.plays-under.lens-line:not(.hit):not(.miss) {
+    grid-template-areas: "name by . status act key" "parts parts parts parts parts ." "plays plays plays plays plays ."; }
+  section.artist.folded .line.plays-under.lens-line:not(.hit):not(.miss) > .line-parts,
+  section.flat .line.plays-under.lens-line:not(.hit):not(.miss) > .line-parts { grid-area: parts; }
 }
 @media (max-width: 719px) {
   section.artist.folded .line,
