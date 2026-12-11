@@ -124,6 +124,14 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
     /** [computerCards] of the data block they were read from. */
     @Volatile private var byIdentity: Pair<JsonObject, Map<String, JsonObject>>? = null
 
+    /** Drop every block parsed and the cards read of them, as a new process starts without them: the next page reads
+     * the mirror's pages afresh (Phone.forgetPages). */
+    fun forget() {
+        parsed = null
+        layersParsed = emptyMap()
+        byIdentity = null
+    }
+
     /** What the phone's database says of its songs, read once for a page: its songs (newest first), the keys it holds
      * a tombstone of and no song (Songs.isRemoved's), and those its overrides ignore. */
     private class Phone(val songs: List<SongRow>, val removed: Set<String>, val ignored: Set<String>) {

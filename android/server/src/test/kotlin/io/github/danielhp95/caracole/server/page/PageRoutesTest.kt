@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.py.PyHtml
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.server.http.Response
@@ -49,7 +50,13 @@ class PageRoutesTest {
     private val page = LibraryPage(LibraryAssets.load())
     private val opened = ArrayList<TestApp>()
 
-    @After fun close() = opened.forEach { it.close() }
+    @After fun close() {
+        try {
+            opened.forEach { it.close() }
+        } finally {
+            KeyMemo.clear()  // the shared memo the phone's pages filled, for the next test
+        }
+    }
 
     /** The App with the page's routes alone, over a mirror of the computer's page of two songs. */
     private fun app(controls: ServerControls = ServerControls(TestApp.CSRF, sync = true),
@@ -69,8 +76,7 @@ class PageRoutesTest {
         if (name == "ETag") listOf(name, ETAG.also { assertEquals(tag, value) }) else listOf(name, value)
     }
 
-    private fun etag(bytes: ByteArray) = "\"" + java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
-        .joinToString("") { "%02x".format(it) }.substring(0, 32) + "\""
+    private fun etag(bytes: ByteArray) = "\"" + Canonical.sha256Hex(bytes).substring(0, 32) + "\""
 
     private fun pythons(path: String): List<List<String>> =
         served.getValue(path).jsonObject.getValue("headers").jsonArray.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
@@ -288,11 +294,28 @@ class PageRoutesTest {
                               afterBuild = { throw IllegalStateException("the memo's save broke") }))
         }).also { opened.add(it) }
         val song = addSong(test.database, "estopa/tu-calorro", "Estopa", "Tu Calorro")
-        val response = test.get("/")
+        val logged = ArrayList<java.util.logging.LogRecord>()
+        val catcher = object : java.util.logging.Handler() {
+            override fun publish(record: java.util.logging.LogRecord) { logged.add(record) }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val log = java.util.logging.Logger.getLogger("caracole.page")
+        log.addHandler(catcher)
+        val response = try {
+            test.get("/")
+        } finally {
+            log.removeHandler(catcher)
+        }
         assertEquals(200, response.status)
         val ids = MirrorPageData.dataBlock(response.bytes)!!.getValue("songs").jsonArray
             .map { it.jsonObject.getValue("id").jsonPrimitive.long }
         assertTrue(song in ids, "the page built, whole: $ids")
+        // ...and what it met is said once, in the server's log, never thrown away without a trace.
+        assertEquals(1, logged.size, logged.map { it.message }.toString())
+        assertEquals(java.util.logging.Level.WARNING, logged.single().level)
+        assertTrue("the memo's save broke" in logged.single().message, logged.single().message)
+        assertTrue(logged.single().thrown is IllegalStateException)
     }
 
     private object NoAddress : SyncSettings {
@@ -418,7 +441,7 @@ class PageRoutesTest {
         val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
         val test = TestApp(tmp.newFolder(), modules = { database ->
             listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) },
-                              fingerprint = { _ -> listOf(writes) }, afterBuild = { saves++ }).also { made = it })
+                              keeping = PageRoutes.Keeping({ listOf(writes) }, { emptySet() }), afterBuild = { saves++ }).also { made = it })
         }).also { opened.add(it) }
         val routes = made!!
         assertEquals(200, test.get("/").status)
@@ -491,7 +514,7 @@ class PageRoutesTest {
         val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
         val test = TestApp(tmp.newFolder(), modules = { database ->
             listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) },
-                              fingerprint = { _ -> listOf(1) }, kept = KeptPage(clock = { now })).also { made = it })
+                              keeping = PageRoutes.Keeping({ listOf(1) }, { emptySet() }), kept = KeptPage(clock = { now })).also { made = it })
         }).also { opened.add(it) }
         val routes = made!!
         test.get("/")
@@ -549,7 +572,8 @@ class PageRoutesTest {
             }
         }
         TestApp(tmp.newFolder(), modules = { database ->
-            listOf(PageRoutes(database, page, slow, { ServerControls(TestApp.CSRF) }, fingerprint = { _ -> listOf(1) })
+            listOf(PageRoutes(database, page, slow, { ServerControls(TestApp.CSRF) },
+                              keeping = PageRoutes.Keeping({ listOf(1) }, { emptySet() }))
                        .also { made = it })
         }).also { opened.add(it) }
         val routes = made!!
@@ -566,6 +590,92 @@ class PageRoutesTest {
         assertEquals(1, builds)
         assertEquals(bodies[0], bodies[1])
         assertTrue(bodies[0]!!.endsWith("</html>\n") && "Tu Calorro" in bodies[0]!!)
+    }
+
+    /** The spec's call 9: `Phone.forgetPages()` leaves the page no cache a new process's first page would not have:
+     * the kept data, the mirror's page parsed, and the Sites tab's counts (the key memo read again from its file). */
+    @Test
+    fun forgetPagesDropsEveryCacheAStartWouldNotHave() {
+        Started(listOf(mirroredCard(11, "oasis/wonderwall", "Oasis", "Wonderwall"))).use { phone ->
+            fun ugSongs(page: kotlinx.serialization.json.JsonObject): Long? =
+                page.getValue("sites").jsonObject.getValue("list").jsonArray.map { it.jsonObject }
+                    .first { it.getValue("key").jsonPrimitive.content == "ug" }["indexed"]
+                    ?.let { it as? kotlinx.serialization.json.JsonObject }?.getValue("songs")?.jsonPrimitive?.long
+            fun tab(id: Int, song: String) = phone.database.writeBlocking { db ->
+                db.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) " +
+                           "VALUES (?, 'radiohead', ?, 'Chords', 's', '2026-12-01', ?)", id, song, "tab/radiohead/$song-chords-$id")
+            }
+            tab(1, "creep")
+            val first = phone.get()
+            assertTrue("Wonderwall" in phone.titles(first))
+            assertEquals(1L, ugSongs(first))
+            // A row no site's record moves: the page is built again (a write), its count kept by the records' stamp.
+            tab(2, "karma-police")
+            assertEquals(1L, ugSongs(phone.get()))
+            // The mirror's start page written over in place: the list and every identity the fingerprint reads as they
+            // were, so only a page parsed afresh sees it.
+            val start = phone.mirror.lookup(phone.mirror.manifest()!!.start)!!.file
+            start.setWritable(true)
+            start.writeBytes(libraryPage(mirroredData(listOf(mirroredCard(10, "estopa/tu-calorro", "Estopa", "Tu Calorro")))))
+            phone.phone.forgetPages()
+            val again = phone.get()
+            val titles = phone.titles(again)
+            assertTrue("Tu Calorro" in titles && "Wonderwall" !in titles, "the mirror's page parsed afresh: $titles")
+            assertEquals(2L, ugSongs(again), "the Sites tab counted afresh")
+        }
+    }
+
+    /** The page's data is kept with each song's `fetchable` of the [PageRoutes.Keeping]'s `held`, read in the build,
+     * never the `held` of the request that built it: given together, so a page kept can't be given the one alone. */
+    @Test
+    fun aKeptPagesFetchableIsItsHeldReadInTheBuild() {
+        var held = emptySet<Long>()
+        var controlsHeld = emptySet<Long>()
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF, held = controlsHeld) },
+                              keeping = PageRoutes.Keeping({ listOf(held) }, { held })))
+        }).also { opened.add(it) }
+        val song = addSong(test.database, "estopa/tu-calorro", "Estopa", "Tu Calorro")
+        fun fetchable(): Boolean = MirrorPageData.dataBlock(test.get("/").bytes)!!.getValue("songs").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.long == song }.getValue("fetchable").jsonPrimitive.content.toBoolean()
+        controlsHeld = setOf(song)
+        assertTrue(fetchable(), "the controls' held is no part of a kept page")
+        held = setOf(song)
+        assertFalse(fetchable(), "the Keeping's, read as the page is built again")
+        controlsHeld = emptySet()
+        assertFalse(fetchable())
+    }
+
+    /** `Database.writeCount` is a part of the Phone's fingerprint of its own: the count of this process's writes, the
+     * only part that sees a write whose files' identities don't move (a write inside one timestamp tick). */
+    @Test
+    fun theFingerprintHoldsTheWriteCountItself() {
+        Started().use { phone ->
+            val before = phone.phone.pageFingerprint()
+            assertEquals(phone.database.writeCount, before[1])
+            phone.database.writeBlocking { db -> LibraryStore(phone.library).add(db, "Muse", "Hysteria", now = "2026-11-04T00:00:00Z") }
+            val after = phone.phone.pageFingerprint()
+            assertEquals(phone.database.writeCount, after[1])
+            assertTrue(before[1] != after[1], "$before, then $after")
+        }
+    }
+
+    /** The mirror's list as read is a part of its own (`Same`): a list read again moves the fingerprint, though its
+     * file is as it was (a sync's take reloads it, its file put in place within one timestamp tick). */
+    @Test
+    fun aMirrorsListReadAgainMovesTheFingerprintThoughItsFileDidNot() {
+        Started().use { phone ->
+            val file = phone.mirror.manifestFile
+            phone.mirror.reload()
+            file.setLastModified(1_000_000_000_000L)
+            val before = phone.phone.pageFingerprint()
+            file.writeBytes(file.readBytes())
+            file.setLastModified(1_000_000_000_000L)
+            assertEquals(before, phone.phone.pageFingerprint(), "the same list, its file as it was: nothing moved")
+            phone.mirror.reload()
+            assertTrue(before != phone.phone.pageFingerprint(), "the list read again")
+        }
     }
 
     @Test

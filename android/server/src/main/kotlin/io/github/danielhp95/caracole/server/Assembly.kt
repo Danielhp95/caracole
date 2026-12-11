@@ -374,7 +374,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** The library page's routes, its data kept between requests under [pageFingerprint]. */
     private val pages = PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
                                    libraryName = { config().libraryName.orEmpty() },
-                                   fingerprint = { pageFingerprint() }, held = ::held,
+                                   keeping = PageRoutes.Keeping(::pageFingerprint, ::held),
                                    afterBuild = { KeyMemo.save(keyMemo, deps.version) }, changes = { queue.changes })
 
     /** The route modules, in their order. */
@@ -559,7 +559,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     /** The songs a review must come first for (library_routes.library's `held`: LookupForms.reviewFirst, as POST
      * /fetch refuses them), which the page offers no Fetch for: none while the overrides can't be read (the page says
-     * what is wrong with them; POST /fetch refuses as it can). The kept page's `fetchable` and [controls]' alike. */
+     * what is wrong with them; POST /fetch refuses as it can). Read in the page's build alone (PageRoutes.Keeping):
+     * the kept page's `fetchable`, which no request's [controls] carries again. */
     private fun held(db: io.github.danielhp95.caracole.core.db.Db): Set<Long> {
         val overrides = try {
             Overrides.read(db)
@@ -589,7 +590,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * Each element must print its value (`toString`): the page's token is the hash of the list's text
      * (KeptPage.token). `Same` prints its object's identity.
      */
-    private fun pageFingerprint(): List<Any?> {
+    internal fun pageFingerprint(): List<Any?> {
         val ended = queue.ended  // first: a job that ends after it builds the next page again
         val writes = deps.database.writeCount
         val db = deps.database.path
@@ -631,33 +632,35 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         emptyList()
     }
 
-    /** The caches the library page keeps in memory dropped, as a new process starts without them: its kept data,
-     * and the sheets' keys in memory read again from the file a start reads (KeyMemo.load: what was saved is kept).
-     * For a measure of the first page after a start without killing the process (the spec's acceptance). */
+    /** The caches the library page keeps in memory dropped, as a new process starts without them: its kept data, the
+     * mirror's pages parsed and the Sites tab's counts (PhonePageData.forget), and the sheets' keys in memory read
+     * again from the file a start reads (KeyMemo.load: what was saved is kept). For a measure of the first page after
+     * a start without killing the process (the spec's call 9). */
     fun forgetPages() {
         pages.forget()
+        cards.forget()
         KeyMemo.load(keyMemo, deps.version)
     }
 
     /** What the served page carries of the queue: the songs with a job that waits or runs, and those jobs; and the
-     * songs a review must come first for ([held]), which the page offers no Fetch for; and the Getting started card
-     * ([StartCard]: a site's catalogue on the phone, a sync with a computer), read in the same read. */
+     * Getting started card ([StartCard]: a site's catalogue on the phone, a sync with a computer) and the sheets'
+     * design question, read in one read. No `held`: the page's `fetchable` is read with its data ([held]), never
+     * again for each request. */
     private fun controls(): ServerControls {
         val active = queue.snapshot().filter { it.state == "queued" || it.state == "running" }
         val removing = active.filter { it.spec.kind == "remove" }.mapNotNull { it.spec.songId }.toSet()
         val busy = active.filter { it.spec.kind != "remove" }.mapNotNull { it.spec.songId }.toSet()
-        val (held, start, redraw) = deps.database.read { db ->
-            val held = held(db)
+        val (start, redraw) = deps.database.read { db ->
             // a sync with a computer: its record (SyncEngine.PEER_KEY), which only a sync's agreement writes
             val synced = db.query("SELECT 1 FROM kv WHERE key >= ? AND key < ? LIMIT 1", SyncEngine.PEER_KEY,
                                   SyncEngine.PEER_KEY.dropLast(1) + ";") { true }.isNotEmpty()
-            Triple(held, StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced),
-                   PagesDesign.question(db))  // the sheets' design question (PagesRoutes answers it)
+            StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced) to
+                PagesDesign.question(db)  // the sheets' design question (PagesRoutes answers it)
         }
         // One side behind: the app's version and the computer's as the last sync learned it (Behind, KnownComputer).
         val behind = deps.database.read { db -> Behind.of(deps.version, KnownComputer.at(db, deps.settings.address.orEmpty())) }
         return ServerControls(
-            csrf = deps.csrf, busy = busy, active = active.size, held = held, removing = removing,
+            csrf = deps.csrf, busy = busy, active = active.size, removing = removing,
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
             inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
