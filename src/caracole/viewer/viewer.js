@@ -9,9 +9,10 @@
     doc.dataset.error = "data";
     return;
   }
-  // Whether the browser puts the reader back where they were on a reload or Back: not where the entry the page loads
-  // at says "manual" (a layer's, layers.js, which a Back from a page its link opened loads it at, in a WebView that
-  // keeps no page in its cache). Read before layers.js goes back to the page's own entry and says "auto" there.
+  // Whether the browser may put the reader back where they were on a reload or Back: never where the entry the page
+  // loads at says "manual" (a layer's, layers.js, which a Back from a page its link opened loads it at, in a WebView
+  // that keeps no page in its cache), so it goes to the part at once. Read before layers.js goes back to the page's
+  // own entry and says "auto" there.
   const restored = (() => {
     try {
       return history.scrollRestoration !== "manual";
@@ -3847,15 +3848,28 @@
   render();
   if (hash.get("panel") === "1") open(panel, null);
   if (hash.has("chord")) openCard(String(hash.get("chord")));
-  // Opened, the page goes to the current part; reloaded, or come back to (Back, Forward), it keeps the marks and the
-  // part and stays where the reader had it, which the browser restores; where nothing restores it (``restored``),
-  // it goes to the part as an opening does.
-  const again = restored && (() => {
+  // Opened, the page goes to the current part. Reloaded, or come back to (Back, Forward), it keeps the marks and the
+  // part, and stays where the reader had it where the browser put them back: once the load has settled (``load``, then
+  // two frames, when a browser's restoring is done: Chromium's comes with the load, never later than its first frames),
+  // a page found scrolled away from its top was restored; one still at its top was not (Firefox restores nothing on a
+  // reload of a page served with a sandbox and COOP; a layer's entry, layers.js, is "manual": ``restored``), and goes
+  // to the part then, unless the reader's own hand came first (a touch, a press, a wheel or a key: ``reveal.touched``,
+  // listened for before the load ends), so it never moves a page the reader moved.
+  const again = (() => {
     try {
       const entry = performance.getEntriesByType("navigation")[0];
       return Boolean(entry) && (entry.type === "reload" || entry.type === "back_forward");
     } catch (err) { return false; }
   })();
-  if (found) setFound(found, again ? null : "jump");
+  if (found && again && restored) {
+    setFound(found, null);
+    const settled = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (found && window.scrollY === 0 && !reveal.touched) setFound(found, "jump");
+    }));
+    if (document.readyState === "complete") settled();
+    else addEventListener("load", settled, { once: true });
+  } else if (found) {
+    setFound(found, "jump");
+  }
   doc.dataset.ready = "1";
 })();
