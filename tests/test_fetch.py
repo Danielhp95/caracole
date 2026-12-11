@@ -37,7 +37,7 @@ from helpers.ug_pages import (
 import caracole.http
 from caracole.config import MatchPolicy, ProviderPolicy, RankPolicy
 from caracole.db import kv_get, kv_set
-from caracole.http import PoliteClient, ProviderBlocked
+from caracole.http import PoliteClient, ProviderBlocked, ProviderError
 from caracole.library import drop_file, keep_file, kept_files, song_dir
 from caracole.lyrics import Lyrics
 from caracole.match import match_all
@@ -1083,6 +1083,13 @@ def test_a_correction_whose_fetch_finds_no_sheet_leaves_none_of_the_old_ones(con
                 songs_to_fetch(conn, overrides, NOW))
     render_library(conn, cfg, tmp_path, overrides)
 
+    if correction.startswith("[pin]"):
+        # A pinned page caracole never read (here gone, 404) can't tell it is a correction: the song keeps its match
+        # and its files while the pin stands, rather than lose what may be right (fix round 2's ruling). A [match]
+        # line, or a pin of a page that answers, corrects it.
+        assert get_song(conn, song.id).match_song_key == "signos"
+        assert {"sheet.txt", "sheet.json"} <= {p.name for p in folder.iterdir()}
+        return
     assert names(conn, song) == set() and get_song(conn, song.id).status == "wanted"
     assert sorted(p.name for p in folder.iterdir()) == ["info.json"]
     assert json.loads(read(tmp_path, song, "info.json"))["render"] is None
@@ -1421,16 +1428,19 @@ def test_choosing_a_version_the_index_lacks_of_an_indexed_song_keeps_its_text_ta
     assert "the tab" in read(tmp_path, song, "tab.txt")
 
 
-def test_a_pin_correcting_a_wrong_accept_the_ladder_still_makes_never_takes_that_songs_text_tab(conn, tmp_path):
+def test_a_pin_correcting_a_wrong_accept_the_ladder_still_makes_lands_once_its_page_is_read(conn, tmp_path):
     # The ladder accepts Soda Stereo's song, and still does; the owner pins a page of Gustavo Cerati's, which the
-    # index doesn't list. Neither the night of the pin nor any after keeps Soda Stereo's text tab beside it.
+    # index doesn't list. The night of the pin caracole hasn't read that page: the song keeps its match and its files
+    # for that run, and the fetch reads the page. From the next night the song is matched to the song the page names,
+    # by UG's song id and names, and Soda Stereo's text tab is gone for good.
     index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
     song = add_song(conn, "Soda Stereo", "Persiana Americana")
     match_all(conn, Overrides(), MatchPolicy(), songs=[song])
     ug = FakeUG()
     ug.tab(v(101, rating=4.9, votes=100), content=sheet("sheet 101", LINES))
     ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the wrong tab"))
-    cerati = version_dict(900, type="Chords", song="Persiana Americana", artist="Gustavo Cerati", tab_url=f"{TAB}900")
+    cerati = version_dict(900, type="Chords", song="Persiana Americana", artist="Gustavo Cerati", song_id=90000,
+                          tab_url=f"{TAB}900")
     ug.tab(cerati, content=sheet("sheet 900", LINES))
     client = ug.client(tmp_path / "cache")
     process_song(context(conn, client, tmp_path), get_song(conn, song.id))
@@ -1440,11 +1450,65 @@ def test_a_pin_correcting_a_wrong_accept_the_ladder_still_makes_never_takes_that
     for night in range(3):
         match_all(conn, pinned, MatchPolicy(), songs=[get_song(conn, song.id)])
         song = get_song(conn, song.id)
-        assert song.match_artist_key != "soda-stereo", night
+        expected = ("soda-stereo", "persiana-americana") if night == 0 else ("gustavo-cerati", "persiana-americana")
+        assert (song.match_decision, song.match_artist_key, song.match_song_key) == ("pinned", *expected), night
         process_song(context(conn, client, tmp_path, pinned), song)
         assert "sheet 900" in read(tmp_path, song, "sheet.txt")
-        assert "tab.txt" not in kept_names(conn, song), night
-    assert (song.match_artist_key, song.match_song_key) == ("gustavo-cerati", "persiana-americana")
+        assert ("tab.txt" in kept_names(conn, song)) == (night == 0), night
+
+
+def test_a_pin_of_an_unread_page_keeps_the_songs_match_and_its_text_tab(conn, tmp_path):
+    # A version pasted into get --tab, or typed under [pin], that caracole hasn't read, of a song rightly matched:
+    # the song keeps its match and its text tab that night; the fetch reads the page, which names the song's own
+    # UG song (its id), so the next nights keep them too.
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug = FakeUG()
+    a = v(101, version=1, rating=4.9, votes=100)
+    ug.tab(a, content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the tab"))
+    newer = v(103, version=3, rating=3.0, votes=1, tab_url=f"{TAB}103")  # newer than the song's last fetch
+    ug.tab(newer, [a], content=sheet("sheet 103", LINES))
+    client = ug.client(tmp_path / "cache")
+    process_song(context(conn, client, tmp_path), song)
+
+    pinned = Overrides(pin={song.key: (103,)})
+    for night in range(3):
+        match_all(conn, pinned, MatchPolicy(), songs=[get_song(conn, song.id)])
+        song = get_song(conn, song.id)
+        assert (song.match_decision, song.match_artist_key, song.match_song_key) == (
+            "pinned", "soda-stereo", "persiana-americana"), night
+        process_song(context(conn, client, tmp_path, pinned), song)
+        assert "sheet 103" in read(tmp_path, song, "sheet.txt")
+        assert "the tab" in read(tmp_path, song, "tab.txt"), night
+
+
+@pytest.mark.parametrize("answer", [404, 500])
+def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(conn, tmp_path, answer):
+    # The pinned page answers 404 (gone) or an error, night after night: nothing of it is recorded, so the song keeps
+    # its match, its sheet and its text tab while the pin stands.
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug = FakeUG()
+    ug.tab(v(101, version=1, rating=4.9, votes=100), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the tab"))
+    if answer != 404:
+        ug.pages[f"{TAB}777"] = (answer, "busy")
+    client = ug.client(tmp_path / "cache")
+    process_song(context(conn, client, tmp_path), song)
+
+    pinned = Overrides(pin={song.key: (777,)})
+    for night in range(2):
+        match_all(conn, pinned, MatchPolicy(), songs=[get_song(conn, song.id)])
+        song = get_song(conn, song.id)
+        assert (song.match_artist_key, song.match_song_key) == ("soda-stereo", "persiana-americana"), night
+        try:
+            process_song(context(conn, client, tmp_path, pinned), song)
+        except ProviderError:
+            assert answer != 404  # an error: the song waits for the next run, its files as they were
+        assert "sheet 101" in read(tmp_path, song, "sheet.txt"), night
+        assert "the tab" in read(tmp_path, song, "tab.txt"), night
+    assert not any(r.tab_id == "777" for r in song_versions(conn, song.id, include_gone=True))
 
 
 def test_banma_found_on_the_artist_page_ugs_directory_names_with_no_page_pasted(conn, tmp_path):
