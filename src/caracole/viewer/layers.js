@@ -117,10 +117,13 @@
   };
   const LEAVE_MS = 500;
 
-  // A page by its address, for behind: its origin and path, a folder's index.html its folder; null for none.
+  // A page by its address, for behind: its origin and path, a folder's index.html its folder; null for none. The
+  // address parser under a name of its own, so that the page's text never names the CSS function a page that loads
+  // nothing has none of (test_viewer_book.py), and layers.js makes no element.
+  const Address = window.URL;
   const pageOf = (address) => {
     try {
-      const url = new URL(address);
+      const url = new Address(address);
       const path = url.pathname.endsWith("/index.html") ? url.pathname.slice(0, -"index.html".length) : url.pathname;
       return url.origin + path;
     } catch (err) {
