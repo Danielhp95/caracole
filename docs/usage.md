@@ -3441,7 +3441,8 @@ artist and title and offers the first five hits to pick. A pick writes `[match]`
 **Remove** in a song's card removes it where it is. The line says "Removing in 5 s · Undo" and
 what goes, as [`caracole remove`](#caracole-remove) works it out: "Deletes caracole's 6 files for
 it, its record and its wanted.txt line; leaves 1 other file; never touches Music/." Undo within
-five seconds stops it. Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
+five seconds stops it, and so does leaving the page before they are over (opening a sheet, say): back
+on the page, the line says "Not removed". Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
 ends "Removed". The song then counts nowhere on the page. A page older than a change to the
 library removes nothing and asks you to reload. Without JavaScript, Remove opens a page that says
 what goes, with Remove it and Keep.

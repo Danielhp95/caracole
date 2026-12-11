@@ -382,6 +382,10 @@ It is rows.js's, shared by both pages:
     scrolls (`SCROLL_SETTLE`, 180 ms with no scroll, or its `scrollend`), `PRESS_MOST` (3 s) at most from when it fell
     due (`whenFree`: pointers and touches let go of on blur, a hidden page and `lostpointercapture`);
   - a removal that fails puts the line back with its reason, its card closed, to open again;
+  - a page left (`pagehide`) while a removal counts down undoes it, its line saying "Not removed" as Undo does
+    (`undoneLeaving`; one already sent, `r.sent`, goes on): no removal is sent from a page nobody looks at, nor
+    resumed on a page restored much later, and a showing that would load the page again holds it for that once
+    (`undidLeaving`, below) (test_library_restore.py);
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
 - **The list's foot** (`#lib-foot`, body.html's last child of `.lib-main`; library.js `summarize`, `statusLinks`,
@@ -710,7 +714,7 @@ It is rows.js's, shared by both pages:
   submitted (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
   fields). A query box (`type=search`: `#q`, whose words are in the address, which a reload keeps, and songbooks.js's
   `#add-q`, in no form, which keeps its query) never counts, nor does the focus alone (a showing comes when nobody is
-  mid-word). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
+  mid-word). Nor while a removal its last `pagehide` undid says "Not removed" (`undidLeaving`). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
   the page's, and the page loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads
   it once. An answer, or a reload not yet begun, that comes once the page was left again (`left`, counted at each
   `pagehide`) is let go: the next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no

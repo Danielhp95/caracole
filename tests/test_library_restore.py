@@ -581,6 +581,56 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         assert songs_status(page, FILLER[1]) == "ignored"
 
 
+# --- a removal counting down ------------------------------------------------------------------------------------------
+
+VICTIM = "Song 07"
+VICTIMS_LINE = f"""[...document.querySelectorAll('#list article.line')]
+  .find((a) => a.querySelector('h3').textContent === {json.dumps(VICTIM)})"""
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_a_page_left_with_a_removal_counting_down_undoes_it_and_says_so_on_its_return(conn, serving, tmp_path,
+                                                                                     changed):
+    """Remove pressed ("Removing in 5 s · Undo"), then a sheet opened within the five seconds: the removal is undone as
+    the page goes (``pagehide``), never sent minutes later on a page nobody looks at, nor dropped without a word by
+    the catch-up's reload. On the page's return its line says "Not removed", the song is there and Remove can be
+    pressed again; a library changed meanwhile is caught up at the next showing, as over unsent text."""
+    served = serving()
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        link = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
+        sheet = page.js(f"document.querySelector('{link}').href")
+        assert page.js(f"""(() => {{ const line = {VICTIMS_LINE};
+          line.scrollIntoView({{ block: 'center' }}); line.querySelector('.line-more').click(); return true; }})()""")
+        assert page.wait("!!document.querySelector('form.remove button')")
+        page.js("document.querySelector('form.remove button').click()")
+        assert page.wait("document.body.innerText.includes('Removing in')")
+        page.js("window.caracoleLeftHere = true")
+        page.leave(f"location.assign({json.dumps(sheet)})")
+        assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+        if changed:
+            update_song(conn, filler(conn).id, status="ignored")  # elsewhere
+            conn.commit()
+        since = len(served.asked)
+        back(page)
+        restored(page)
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        settled(page, served, 6.5)  # past the five seconds the countdown had left
+        assert page.js("window.caracoleLeftHere === true")  # not loaded again over the word
+        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
+        assert served.count(since, lambda t: t.startswith("/remove")) == 0
+        assert page.js(f"{VICTIMS_LINE}.querySelector('.progress').textContent") == "Not removed"
+        assert page.js("document.body.innerText.includes('Removing')") is False
+        assert page.js("document.querySelector('form.remove button').disabled") is False
+        if changed:  # caught up at the next showing
+            page.leave(f"location.assign({json.dumps(sheet)})")
+            assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+            back(page)
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert songs_status(page, FILLER[1]) == "ignored"
+        assert served.count(since, lambda t: t.startswith("/remove")) == 0
+
+
 # --- the reader's place drawn on the first frame after a restore ---------------------------------------------------
 
 
