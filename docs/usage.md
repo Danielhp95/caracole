@@ -2568,7 +2568,8 @@ Harmony, tints each part that plays it and tags its heading with what was found 
 characters). It opens with the part asked for at the top. A pill over the bar says `Axis · part 2 of 3`:
 ‹ and › go to the part before and after, and × clears the marks and takes `parts`, `part` and `lens` off
 the address. A reload, or Back or Forward into the sheet, keeps them and the part you were at, but leaves
-the page where you had it; another version's link, a songbook and an export don't keep them. A place that
+the page where you had it (where the browser can't put you back, as on Back from a link of the settings
+in the app, it goes to that part); another version's link, a songbook and an export don't keep them. A place that
 is no part of the sheet is dropped, and with none left the sheet opens as before. The pill hides while
 the Harmony tab shows and, below 1200 px, while the scroll's pill shows, paused or not.
 Under `caracole serve`, a sheet opened from the library page starts without the choices that are

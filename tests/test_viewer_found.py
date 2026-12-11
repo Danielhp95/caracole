@@ -132,10 +132,19 @@ def test_words_cut_at_forty_code_points_never_halving_a_character(tmp_path):
         assert tags(b) == ["🎸" * 40]
 
 
+# Every scroll of a document, from its first script on: the furthest down it went (window.furthest), and how many times
+# its script brought an element into view (window.jumps), which a browser's restoring may undo before a scroll fires.
+FURTHEST = """window.furthest = 0;
+window.jumps = 0;
+addEventListener("scroll", () => { window.furthest = Math.max(window.furthest, scrollY); }, true);
+const into = Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView = function (...args) { window.jumps += 1; return into.apply(this, args); };"""
+
+
 @in_chromium
 def test_a_reload_keeps_the_marks_and_the_part_but_not_the_jump_and_another_versions_link_carries_none(tmp_path):
     # A reload (as Back into the sheet would) keeps the marks and the part the reader was at, and leaves the page where
-    # the reader had it: only a first opening goes to the part.
+    # the reader had it, which the browser restores: only a first opening goes to the part.
     html = with_versions(build_viewer(AXIS), WONDERWALL, "sheet.html", EVERY_KIND)
     with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis&fs=20", html=html) as b:
         assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top
@@ -143,20 +152,43 @@ def test_a_reload_keeps_the_marks_and_the_part_but_not_the_jump_and_another_vers
         assert pill(b) == "Axis · part 3 of 3"
         b.js("window.scrollTo(0, 0)")  # read on, back at the song's top
         assert b.wait("scrollY === 0")
-        # The browser restores no scroll by itself (as from the first layer's entry on, layers.js; and a WebView that
-        # keeps no page in its cache): what is seen is the page's own doing.
-        b.js("history.scrollRestoration = 'manual'")
+        assert b.js("history.scrollRestoration") == "auto"  # the browser puts the reader back
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=FURTHEST)
         b.js("location.reload()")
         assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
         assert found_sections(b) == [0, 1, 3] and pill(b) == "Axis · part 3 of 3"
         assert members(b) == {"parts": "0,1,3", "part": "3", "lens": "Axis"}
         b.js("new Promise((done) => setTimeout(done, 300))")
-        assert b.js("scrollY") == 0  # not gone to Chorus 3 again
+        assert b.js("[scrollY, window.furthest, window.jumps]") == [0, 0, 0]  # never gone to Chorus 3 again
         links = b.js("[...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))")
         assert any("#fs=20" in h for h in links), links  # links that carry the text size, and none of these
         assert not [h for h in links if re.search(r"[#&?](parts|part|lens)=", h)], links
         command = b.js("document.getElementById('export-cmd').textContent")
         assert "parts" not in command and "lens" not in command, command
+
+
+@in_chromium
+def test_back_from_a_page_a_layers_link_opened_goes_to_the_part_as_nothing_restores_the_place(tmp_path):
+    # The settings open (a layer: history.scrollRestoration "manual" from its entry on, layers.js), the reader follows
+    # one of their links (a Guitar Pro page), then Back: a WebView that keeps no page in its cache loads the sheet
+    # again at the layer's entry, where the browser restores no scroll. The page goes to the part the reader was at,
+    # rather than leaving "part 3 of 3" over the song's top.
+    elsewhere = tmp_path / "elsewhere.html"
+    elsewhere.write_text("<!doctype html><title>Elsewhere</title><p>A Guitar Pro page</p>", encoding="utf-8")
+    with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
+        b.click("#found-next")
+        assert pill(b) == "Axis · part 3 of 3"
+        b.click("#more")
+        assert b.wait("!document.getElementById('panel').hidden && history.scrollRestoration === 'manual'")
+        b.js(f"window.before = true; location.href = {json.dumps(elsewhere.as_uri())}")
+        assert b.wait("location.href.endsWith('elsewhere.html')")
+        b.js("history.back()")
+        assert b.wait("!window.before && document.documentElement.dataset.ready === '1'"
+                      " && document.getElementById('found-pill') !== null")
+        assert pill(b) == "Axis · part 3 of 3"
+        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3]"
+                      ".querySelector('h2.lbl').getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()"), \
+            b.js("scrollY")
 
 
 # AXIS in Chinese words (Simplified), so the settings offer Traditional: a script to change to.

@@ -9,6 +9,14 @@
     doc.dataset.error = "data";
     return;
   }
+  // Whether the browser puts the reader back where they were on a reload or Back: not where the entry the page loads
+  // at says "manual" (a layer's, layers.js, which a Back from a page its link opened loads it at, in a WebView that
+  // keeps no page in its cache). Read before layers.js goes back to the page's own entry and says "auto" there.
+  const restored = (() => {
+    try {
+      return history.scrollRestoration !== "manual";
+    } catch (err) { return true; }
+  })();
   const own = Object.prototype.hasOwnProperty;
   const mod12 = (n) => ((n % 12) + 12) % 12;
   const signed = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0");
@@ -3840,8 +3848,9 @@
   if (hash.get("panel") === "1") open(panel, null);
   if (hash.has("chord")) openCard(String(hash.get("chord")));
   // Opened, the page goes to the current part; reloaded, or come back to (Back, Forward), it keeps the marks and the
-  // part and stays where the reader had it (the browser's own restoring, where it does any).
-  const again = (() => {
+  // part and stays where the reader had it, which the browser restores; where nothing restores it (``restored``),
+  // it goes to the part as an opening does.
+  const again = restored && (() => {
     try {
       const entry = performance.getEntriesByType("navigation")[0];
       return Boolean(entry) && (entry.type === "reload" || entry.type === "back_forward");

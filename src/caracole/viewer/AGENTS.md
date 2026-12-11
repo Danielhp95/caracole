@@ -140,7 +140,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   changed by `setFound(next, scroll)`. While it is set: each of its parts' `section.sec` is `found` (a wash of the
   accent drawn by a shadow, so no line moves; a chorus's rule stays) and its heading a `span.found-tag` of its words
   (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation
-  (a reload or Back/Forward into it, `performance`'s navigation type, keeps the marks and the part but not the jump),
+  (a reload or Back/Forward into it, `performance`'s navigation type, keeps the marks and the part but not the jump,
+  unless the entry it loads at has `history.scrollRestoration` "manual", read as the script starts (`restored`): a
+  layer's, layers.js, which Back from a page a layer's link opened loads in a WebView with no page cache, where nothing
+  puts the reader back, so it goes to the part),
   a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
   `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
   next part: <name>", `aria-disabled` and inert at their end, the focus kept there, hidden with one part) and ×
