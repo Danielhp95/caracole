@@ -173,6 +173,16 @@ def test_writers_keep_comments_and_layout(tmp_path):
     ]
 
 
+def test_a_file_saved_with_a_byte_order_mark_is_read_and_written_keeping_it(tmp_path):
+    # An editor that writes one (Windows Notepad): read as if it weren't there, kept by a writer with the rest.
+    path = write(tmp_path, "\ufeff" + HAND_WRITTEN)
+    assert [b.name for b in load_songbooks(path)] == ["Campfire", "Weddings"]
+    make_songbook(path, "Picnic", ["Radiohead - Creep"])
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("\ufeff" + HAND_WRITTEN.splitlines()[0]) and text.count("\ufeff") == 1
+    assert [b.name for b in load_songbooks(path)] == ["Campfire", "Weddings", "Picnic"]
+
+
 def test_add_appends_only_songs_not_there(tmp_path):
     path = write(tmp_path, HAND_WRITTEN)
     added = add_to_songbook(path, "Campfire", ["soda stereo - de musica ligera", "Radiohead - Creep"])

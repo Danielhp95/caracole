@@ -382,6 +382,18 @@ def test_writers_preserve_comments_and_roundtrip(tmp_path):
     assert sorted(o.block) == [1601668]
 
 
+def test_a_file_saved_with_a_byte_order_mark_is_read_and_written_keeping_it(tmp_path):
+    # An editor that writes one (Windows Notepad): the mark is invisible, so the file reads as if it weren't there,
+    # and a writer keeps it, with the comments and the rest of the file's bytes.
+    p = write(tmp_path, "\ufeff# my decisions\n[ignore]\nsongs = [\"A - B\"]\n")
+    assert load_overrides(p).ignore == frozenset({"a/b"})
+    add_ignore(p, "C - D")
+    text = p.read_text(encoding="utf-8")
+    assert text.startswith("\ufeff# my decisions\n") and text.count("\ufeff") == 1
+    assert load_overrides(p).ignore == frozenset({"a/b", "c/d"})
+    assert remove_pin(p, "A - B") is False and p.read_text(encoding="utf-8") == text
+
+
 def test_remove_pin_takes_the_songs_pins_out_and_keeps_the_rest_of_the_file(tmp_path):
     p = write(tmp_path, """# my decisions
 [pin]  # always these
