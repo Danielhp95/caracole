@@ -182,7 +182,10 @@
   })();
   let leaving = false;
   let going = false;
-  const sure = () => { going = true; };
+  const sure = () => {  // heard, the beforeunload listener takes itself off: the page left keeps none (Firefox's cache)
+    going = true;
+    window.removeEventListener("beforeunload", sure);
+  };
   window.addEventListener("pagehide", sure);
   window.addEventListener("pageshow", (e) => {
     if (!e.persisted) return;

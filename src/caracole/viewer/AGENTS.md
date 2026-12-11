@@ -318,7 +318,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     keeps neither its state nor its referrer through a reload, so a songbook turned to another song there follows its
     link, where Firefox goes back); and after `LEAVE_MS` (500 ms) where the go took the page nowhere (no entry behind in
     the tab: `history.length` counts those ahead too), unless a `beforeunload` or `pagehide` said it is on its way out
-    (a slow server), the layers' history going on as before. A served page in its sandbox keeps its referrer
+    (a slow server), the layers' history going on as before; that `beforeunload` listener takes itself off as it is
+    heard (or at `pagehide`), so the page left keeps none, which would keep it out of Firefox's back/forward cache. A served page in its sandbox keeps its referrer
     (`Referrer-Policy: same-origin`). The harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries
     the reader's choices in its address.
 - **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): viewer.css

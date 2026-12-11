@@ -171,7 +171,12 @@
   // ‹ that took the page nowhere follows its link. ``layered``: the page's layers' history once made (history()):
   // { depth(), waiting(), off(), thaw() }.
   let leaving = null, going = false, wait = 0, layered = null;
-  const sure = () => { going = true; };
+  // Heard, the beforeunload listener takes itself off: the page left keeps none (a page with one, Firefox keeps out of
+  // its back/forward cache).
+  const sure = () => {
+    going = true;
+    removeEventListener("beforeunload", sure);
+  };
   addEventListener("pagehide", sure);
   // The ‹'s link followed after all: the layers' history goes on as before should the page stay.
   const follow = () => {

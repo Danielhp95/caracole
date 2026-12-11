@@ -529,3 +529,52 @@ def test_the_guitar_pro_page_with_nothing_behind_it_follows_its_link(conn, cfg, 
         page.click("a.gp-back")
         assert page.wait(LIBRARY_AGAIN)
         assert page.js(NAVIGATION) == "navigate"
+
+
+# Every beforeunload listener of the window, as the page adds and takes them off, and how many are left as the page
+# goes (its pagehide, heard after the page's own): a page with one, Firefox keeps out of its back/forward cache.
+UNLOADING = """(() => {
+  const on = new Set(), add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
+  const own = (that) => that === undefined || that === null || that === window;
+  EventTarget.prototype.addEventListener = function (kind, then, ...rest) {
+    if (own(this) && kind === 'beforeunload') on.add(then);
+    return add.call(this, kind, then, ...rest);
+  };
+  EventTarget.prototype.removeEventListener = function (kind, then, ...rest) {
+    if (own(this) && kind === 'beforeunload') on.delete(then);
+    return drop.call(this, kind, then, ...rest);
+  };
+  add.call(document, 'DOMContentLoaded', () => add.call(window, 'pagehide', () => {
+    window.caracoleUnloading = on.size;
+  }));
+})()"""
+
+
+@pytest.mark.parametrize("where", ["sheet", "guitar"])
+def test_a_page_gone_back_from_keeps_no_beforeunload_listener(conn, cfg, serving, tmp_path, where):
+    """The ‹ that went back leaves the page it left with no beforeunload listener of its own (the one that waits for
+    the page on its way out), so that a browser keeps it for Forward; shown again by Forward, the page is its own."""
+    if where == "guitar":
+        cfg = replace(cfg, alphatab_dir=alphatab_dir())  # skips without alphaTab
+    library(conn, cfg)
+    song = add_song(conn, *GUITAR_SONG)
+    keep_guitar(conn, cfg, song, SYNTHETIC.read_bytes())
+    update_song(conn, song.id, status="found")
+    conn.commit()
+    site = serving(cfg)
+    with browser(tmp_path, width=1280, height=900) as page:
+        page.send("Page.addScriptToEvaluateOnNewDocument", source=UNLOADING)
+        opened_library(page, site)
+        if where == "sheet":
+            to_the_sheet(page)
+        else:
+            page.click(link_of(page, GUITAR_SONG[1], "h.includes('guitar?')"))
+            assert page.wait("location.pathname === '/guitar' && document.readyState === 'complete'")
+        back_link = "a.back" if where == "sheet" else "a.gp-back"
+        page.click(back_link)
+        assert page.wait(LIBRARY_AGAIN)
+        assert page.send("Page.getNavigationHistory")["currentIndex"] == 1
+        page.leave("history.forward()")
+        assert page.wait("document.readyState === 'complete' && window.caracoleUnloading !== undefined")
+        assert page.js("(window.caracoleShows || []).includes(true)")  # the page left, kept and shown again
+        assert page.js("window.caracoleUnloading") == 0
