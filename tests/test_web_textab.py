@@ -648,6 +648,32 @@ def test_a_rule_between_two_named_blocks_with_no_blank_line_keeps_both(page):
     assert (out["beats"], out["blocks"], out["skipped"]) == (16, 2, 0) and s["tuning"] == STANDARD
 
 
+def _with_bare(rows, k):
+    return "".join(("-" * len(row.split("|", 1)[1]) if i == k else row) + "\n" for i, row in enumerate(rows))
+
+
+NAMED = [f"{n}|--{f}--|" for n, f in zip("eBGDAE", "010230")]
+BARRED = [f"|--{f}--|" for f in "010230"]
+
+
+@pytest.mark.parametrize("rows", [NAMED, BARRED], ids=["named", "barred"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4, 5])
+def test_an_empty_string_written_as_dashes_alone_inside_a_block_is_its_string(page, rows, k):
+    # Its name or bars left off, any line of six (the first, the second, a middle, the last): still that block's string.
+    out, s = read(page, _with_bare(rows, k), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == STANDARD, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i != k)]
+
+
+UKE = ["A|--0--2--|", "E|--1-----|", "C|--2-----|", "G|--0-----|"]
+
+
+@pytest.mark.parametrize("lines", [UKE + [RULE[:10]], [RULE[:10]] + UKE], ids=["under", "above"])
+def test_a_rule_beside_a_ukuleles_block_is_no_fifth_string(page, lines):
+    out, s = read(page, "".join(line + "\n" for line in lines), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == [69, 64, 60, 67], out["tex"]
+
+
 def test_a_rule_under_the_title_hides_neither_the_tempo_nor_the_meter(page):
     out, s = read(page, "My Song\n" + RULE + "\nTempo: 140\nTime signature: 3/4\n\n" + TWO_BARS, text=True)
     assert s["tempo"] == 140 and out["tempo"] == 140 and s["ts"][0] == [3, 4]

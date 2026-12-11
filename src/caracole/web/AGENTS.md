@@ -67,8 +67,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `{gr}` of none), the tuning from the commonest block size (lines named with their octave, `E2|`, those notes; `A E C
     G` a ukulele's, its G above its C), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first
     block, else `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain
-    labels, bends to a fret, one-ended slides, ghost notes and palm mute; a line of dashes alone beside named or barred
-    lines, or alone, is a rule and no staff line; it leaves out a block a line it can't read would shift or whose names
+    labels, bends to a fret, one-ended slides, ghost notes and palm mute; a line of dashes alone beside a block of named or
+    barred lines, between two, or alone, is a rule and no staff line, and among a block's lines its empty string; it leaves out a block a line it can't read would shift or whose names
     aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human

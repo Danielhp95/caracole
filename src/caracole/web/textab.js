@@ -9,8 +9,9 @@
 // "E2 |", or a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's
 // alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
 // -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
-// beside a line as plain as it; at a run's edge beside lines named or barred, between such lines above and below, or in
-// a run of its kind alone, it is a rule and none, so it adds no string, spoils no block and hides no header above it.
+// beside a line as plain as it or among a block's named or barred lines; at a run's edge beside a block of four, or six
+// or more, such lines, between two such blocks of four or more, or in a run of its kind alone, it is a rule and none, so
+// it adds no string, spoils no block and hides no header above it.
 // Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
 // after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
 // 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
@@ -853,8 +854,9 @@
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
     // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, at a run's edge
-    // beside lines named or barred, or between lines named or barred above and below (two blocks with no blank line
-    // between), whose own empty strings would be. Beside a line as plain as it, it is an empty string.
+    // beside four, or six or more, lines named or barred (a block of its own), or between two such blocks of four lines
+    // or more each, with no blank line between. Beside a line as plain as it, beside five such lines (a guitar's
+    // block), or among fewer, it is an empty string whose name or bars were left off (as 1.0.4 read it).
     const styled = (line) => !line.bare && (line.start > 0 || line.staff.includes("|"));
     for (let i = 0; i < staves.length;) {
       if (!staves[i]) {
@@ -867,15 +869,28 @@
       if (run.every((line) => line.bare)) {
         for (let k = i; k < j; k += 1) staves[k] = null;
       } else if (run.some(styled)) {
-        // Each bare line's nearest other line above and below in the run (none past an edge: as if named).
-        const above = [];
-        for (let k = 0, seen = null; k < run.length; k += 1) {
-          above.push(seen);
-          if (!run[k].bare) seen = run[k];
-        }
-        for (let k = run.length - 1, below = null; k >= 0; k -= 1) {
-          if (!run[k].bare) below = run[k];
-          else if ((!above[k] || styled(above[k])) && (!below || styled(below))) staves[i + k] = null;
+        // Each stretch of bare lines, and the unbroken lines of the run right above and below it.
+        const stretch = (k, step) => {
+          let n = 0;
+          for (let q = k; q >= 0 && q < run.length && !run[q].bare; q += step) n += 1;
+          return n;
+        };
+        for (let k = 0; k < run.length;) {
+          if (!run[k].bare) {
+            k += 1;
+            continue;
+          }
+          let e = k;
+          while (e < run.length && run[e].bare) e += 1;
+          const [up, down] = [stretch(k - 1, -1), stretch(e, 1)];
+          const plainNext = (up && !styled(run[k - 1])) || (down && !styled(run[e]));
+          // A rule between two blocks of four lines or more each, or at a run's edge beside a block of four (a
+          // ukulele's, a bass's) or of six or more; beside five (a guitar's block with one name left off) or fewer
+          // than four, the block's own empty string.
+          const side = up + down;
+          const rule = !plainNext && (up && down ? up >= 4 && down >= 4 : side >= 4 && side !== 5);
+          if (rule) for (let q = k; q < e; q += 1) staves[i + q] = null;
+          k = e;
         }
       }
       i = j;
