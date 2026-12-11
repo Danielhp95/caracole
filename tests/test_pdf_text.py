@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from html import unescape
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from caracole import pdf_text as pdf_module
 from caracole.chordpro import to_chordpro
 from caracole.pdf_text import column_height, layout, line_heights, pdf_text
 from caracole.viewer import build_viewer
@@ -439,6 +441,54 @@ def test_a_chord_wraps_by_the_name_chordpro_displays():
     shape = layout()
     assert line_heights([line], shape) == [shape.chords + shape.lyrics]
     assert line_heights([define, line], shape) == [0.0, 2 * (shape.chords + shape.lyrics)]
+
+
+class _Counted(pdf_module._Widths):
+    """A font's widths that count each letter measured."""
+
+    looked = 0
+
+    def __getitem__(self, ch: str) -> float:
+        _Counted.looked += 1
+        return super().__getitem__(ch)
+
+
+@pytest.mark.parametrize("heading", [False, True], ids=["lyric", "heading"])
+def test_a_very_long_line_is_measured_in_work_that_grows_with_its_length_alone(heading, monkeypatch):
+    # Lyrics that came with no line breaks: one line of 6,500 letters, wrapped onto some seventy rows. Each row was
+    # found by measuring the whole rest of the line again for every word it dropped: the cube of its length.
+    shape = layout()
+    monkeypatch.setattr(_Counted, "looked", 0)
+    words = " ".join(f"placeholder{n % 10}" for n in range(500))  # 6,499 letters
+    counted = dataclasses.replace(shape, regular=_Counted(shape.regular), bold=_Counted(shape.bold))
+    line = f"{{comment: {words}}}" if heading else f"[C]{words}"
+    rows = line_heights([line], counted)[0] / (shape.comment_size * shape.heading_spacing if heading
+                                               else shape.chords + shape.lyrics)
+    assert rows == line_heights([line], shape)[0] / (shape.comment_size * shape.heading_spacing if heading
+                                                     else shape.chords + shape.lyrics) > 60
+    assert _Counted.looked < 30 * len(words)
+
+
+def test_a_line_wrapped_breaks_where_chordpro_does():
+    # The last break that lets it fit, a space there going and a dash staying; two breaks side by side ("x, y")
+    # leave the first where the second was taken; a word longer than the room, unbroken, overflows.
+    shape = layout()
+
+    def fit(text: str, room: float) -> tuple[str, str]:
+        return pdf_module._fit(text, room, shape.text_size, shape.regular)
+
+    def wide(text: str) -> float:
+        return pdf_module._width(text, shape.text_size, shape.regular)
+
+    assert fit("one two three", wide("one two three")) == ("one two three", "")
+    assert fit("one two three", wide("one two thre")) == ("one two", "three")
+    assert fit("one two-three", wide("one two-thre")) == ("one two-", "three")
+    assert fit("one, two", wide("one, tw")) == ("one,", "two")
+    assert fit("ab, cd", wide("a")) == ("ab,", "cd")
+    assert fit("one  two", wide("one  tw")) == ("one ", "two")
+    assert fit("one two three", wide("on")) == ("one", "two three")
+    assert fit("unbreakable", wide("un")) == ("unbreakable", "")
+    assert fit("one two", -1.0) == ("one", "two")
 
 
 def test_a_line_of_bars_is_one_row_of_chords():

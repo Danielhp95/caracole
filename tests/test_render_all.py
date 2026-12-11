@@ -1249,7 +1249,7 @@ def test_a_stray_letter_that_looks_latin_needs_no_font(conn, cfg):
     stats = render(conn, cfg)
     assert stats.rendered == 1 and stats.font_error is None
     cho = (song_dir(cfg.library_dir, song) / "sheet.cho").read_text(encoding="utf-8")
-    assert "(Intro) (x2)" in cho and chr(0x445) not in cho
+    assert "{comment: Intro (x2)}" in cho and chr(0x445) not in cho  # a known section with a note: its header
 
 
 def test_a_stray_letter_that_looks_latin_keeps_the_built_in_fonts(conn, cfg, tmp_path):
@@ -1488,6 +1488,21 @@ def test_a_sheet_json_nested_too_deep_fails_that_song_only(conn, cfg, caplog):
     assert (stats.rendered, stats.failed) == (1, 1)
     assert pdf_of(cfg, good).is_file() and not pdf_of(cfg, bad).exists()
     assert "nested too deep" in caplog.text
+
+
+def test_a_sheet_json_holding_a_lone_surrogate_fails_that_song_only(conn, cfg, caplog):
+    # "\ud83d" is valid JSON, and the decoder gives a text no UTF-8 encoder takes: the song it is in comes
+    # first, and the pass goes on after it, naming the file.
+    good = add_song(conn, "Soda Stereo", "De Música Ligera", added_at="2026-10-01T00:00:00Z")
+    human_sheet(conn, cfg, good, tab_id=2)
+    bad = add_song(conn, "Soda Stereo", "Persiana Americana", added_at="2026-10-02T00:00:00Z")
+    human_sheet(conn, cfg, bad, tab_id=1)
+    (song_dir(cfg.library_dir, bad) / "sheet.json").write_bytes(
+        b'{"content": "[ch]C[/ch]\\nhello \\ud83d world\\n", "meta": []}')
+    stats = render(conn, cfg)
+    assert (stats.rendered, stats.failed) == (1, 1)
+    assert pdf_of(cfg, good).is_file() and not pdf_of(cfg, bad).exists()
+    assert "sheet.json" in caplog.text
 
 
 @pytest.mark.parametrize("data", [None, b"\xff\xfe not UTF-8"], ids=["missing", "not-utf8"])

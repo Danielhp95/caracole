@@ -5,7 +5,8 @@ kv ``pages:design`` (``DESIGN_KEY``) holds the design (viewer/page.py's ``PAGES_
 last drawn in, an integer as text. A library with no page yet takes this caracole's design silently (``settle``: there
 is nothing to ask about); one whose pages came before the tag is in design 1. While this caracole draws in a newer
 design than that (``pending``), nothing redraws a page by itself: render.py keeps a page whose song hasn't changed as
-it is (``render._held``), so a page changes only where its song did; and the library page caracole serve serves asks,
+it is (``render._held``), and songbook.py a songbook's page whose songbook hasn't (``_make_files``' ``hold``), so a
+page changes only where what it shows did; and the library page caracole serve serves asks,
 at its foot, "Redraw your N sheets?" (``question``: library_page.py's ``server.redraw``, library.js), until it is
 answered:
 

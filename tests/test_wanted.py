@@ -176,7 +176,10 @@ def test_parse_duration_returns_none_for_non_durations(text):
     assert parse_duration(text) is None
 
 
-@pytest.mark.parametrize("text", ["4:75", "4:5", "1:75:00", "0:00", "0"])
+@pytest.mark.parametrize("text", ["4:75", "4:5", "1:75:00", "0:00", "0",
+                                  # longer than a stored length can be (milliseconds in SQLite's INTEGER, a Long)
+                                  "9223372036854776", "99999999999999999999", "153722867280913:00",
+                                  "2562047788016:00:00"])
 def test_parse_duration_rejects_bad_durations(text):
     with pytest.raises(ValueError):
         parse_duration(text)
@@ -406,6 +409,20 @@ def test_sync_reports_bad_lines_and_never_raises(tmp_path):
     assert [n for n, _ in stats.line_errors] == [2, 3]
     assert stats.errors[0].startswith("wanted.txt line 2: expected 'Artist - Title'")
     assert stats.errors[1].startswith("wanted.txt line 3: bad duration '4:75'")
+
+
+def test_a_duration_too_long_to_store_is_a_bad_line_and_the_sync_goes_on(conn, tmp_path):
+    # A line a synced device wrote, or a paste gone wrong: a number of 16 digits as its last field is a duration by
+    # its shape, too long to be stored, so the line is reported as a bad one and every line after it still synced.
+    from caracole.songs import list_songs
+
+    path = tmp_path / "wanted.txt"
+    path.write_text("A - B | 99999999999999999999\nOasis - Wonderwall | 4:18\n", encoding="utf-8")
+    stats = sync_wanted(conn, path, NOW)
+    assert [n for n, _ in stats.line_errors] == [1]
+    assert stats.errors[0].startswith("wanted.txt line 1: bad duration '99999999999999999999'")
+    assert [(s.title, s.duration_ms) for s in list_songs(conn)] == [("Wonderwall", 258000)]
+    assert parse_duration("9223372036854775") == 9223372036854775000  # the longest one stored
 
 
 def test_sync_counts_the_same_song_twice_as_one(tmp_path):

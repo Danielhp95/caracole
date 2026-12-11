@@ -18,21 +18,27 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from caracole.viewer.sections import section_kind
 from caracole.viewer.sheet import BAR
 from caracole.viewer.theory import parse_chord
 
 _CHORD = re.compile(r"\[ch\](.*?)\[/ch\]")
 _TAB_MARK = re.compile(r"\[/?tab\]")
 _SECTION = re.compile(r"\s*\[(?!/?(?:ch|tab)\])([^\[\]]+)\]\s*(.*?)\s*")
-# Repeat marks ("x2", "(x4)", "2x", LaCuerda's "(4)") and no-chord marks keep
-# their place on a chord line, as ChordPro annotations.
+# Repeat marks ("x2", "(x4)", "2x", "x 2", LaCuerda's "(4)", "(2 times)", "3 veces", "(twice)", the bar repeated:
+# "%") and no-chord marks keep their place on a chord line, as ChordPro annotations.
 _MARK = re.compile(
-    r"[(\[]\s*(?:[xX×]\s*\d+|\d+\s*[xX×]?)\s*[)\]]"
-    r"|(?<!\w)(?:[xX×]\d+|\d+[xX×])(?!\w)"
+    r"[(\[]\s*(?:[xX×]\s*\d+|\d+\s*[xX×]?|\d+\s*(?:times|veces)|twice)\s*[)\]]"
+    r"|(?<!\w)(?:[xX×] ?\d+|\d+ ?[xX×]|\d+ (?:times|veces))(?!\w)"
+    r"|(?<!\S)%(?!\S)"
     r"|(?<!\w)(?i:n\.?c\.?)(?!\w)"
 )
-# What else a chord line may hold: bar lines, dashes, slashes, beat dots, repeat signs.
-_CHORD_LINE_REST = re.compile(r"[\s|/\\.,:;()*~–—-]*")
+# What may follow a section's label on its line and keep it a header, when the label names a kind of section
+# (``sections.section_kind``): a note in brackets ("[Chorus] (everybody)"), or how many times ("[Coro] 2 veces").
+_NOTE = re.compile(r"\([^()]*\)|\d+\s*(?:times|veces|vez)")
+# What else a chord line may hold: bar lines, dashes, slashes, beat dots, repeat signs, arrows, an ellipsis, and the
+# invisible characters an editor leaves (a zero-width space, a word joiner, a byte-order mark).
+_CHORD_LINE_REST = re.compile(r"[\s|/\\.,:;()*~–—>→⇒…" "\u200b\u2060\ufeff" r"-]*")
 _STAFF = re.compile(r"\s*(?:[A-Ga-g][#b]?\s*[|:]|\|)[\s\d|:()\[\]<>/\\^~*.=+'hpbrstxvPMHBRSTXV-]*")
 _SOLFEGE = re.compile(r"(?i)(do|re|mi|fa|sol|la|si)(?!dd|ug|lt)")
 _SOLFEGE_LETTER = {"do": "C", "re": "D", "mi": "E", "fa": "F", "sol": "G", "la": "A", "si": "B"}
@@ -248,12 +254,13 @@ def _is_lyric(line: str) -> bool:
 
 
 def _section(line: str) -> tuple[str, str] | None:
-    """A section header's label, and the chords or repeat mark after it on its line."""
+    """A section header's label, and the chords, repeat mark or note (``_NOTE``) after it on its line."""
     m = _SECTION.fullmatch(line)
     if not m:
         return None
     label, rest = m.groups()
-    if rest and not (is_chord_line(rest) or _MARK.fullmatch(rest)):
+    if rest and not (is_chord_line(rest) or _MARK.fullmatch(rest)
+                     or (_NOTE.fullmatch(rest) and section_kind(label) is not None)):
         return None  # "[x2] and again" is a lyric with a note, not a header
     return label, rest
 

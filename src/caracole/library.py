@@ -140,12 +140,17 @@ def read_regular(path: Path, *, dir_fd: int | None = None) -> bytes:
         return f.read()
 
 
-def read_text(path: Path, error: Callable[[str], Exception]) -> str | None:
+BOM = "\ufeff"  # a byte order mark, which some editors (Windows Notepad) write at a UTF-8 file's start
+
+
+def read_text(path: Path, error: Callable[[str], Exception], *, keep_bom: bool = False) -> str | None:
     """The text of the regular file at ``path``, None when there is none (``read_regular``).
 
     Anything else is ``error`` with a message that names the file, for every caller to report:
     a link or no regular file (refused unread), a file it can't read, or one that isn't UTF-8.
-    overrides.toml and songbooks.toml are read this way.
+    overrides.toml and songbooks.toml are read this way. A byte order mark at the start is read
+    as if it weren't there (it is invisible in an editor); ``keep_bom`` keeps it, for a writer
+    that writes the file's bytes back as they were.
     """
     try:
         data = read_regular(path)
@@ -156,10 +161,11 @@ def read_text(path: Path, error: Callable[[str], Exception]) -> str | None:
     except OSError as e:  # no permission to read it, say
         raise error(f"{path}: can't read it: {e.strerror or e}") from e
     try:
-        return data.decode("utf-8")
+        text = data.decode("utf-8")
     except UnicodeDecodeError as e:
         line = data[: e.start].count(b"\n") + 1
         raise error(f"{path}: line {line} is not valid UTF-8 (save the file as UTF-8)") from e
+    return text if keep_bom else text.removeprefix(BOM)
 
 
 def read_json(path: Path) -> Any:

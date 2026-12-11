@@ -196,7 +196,14 @@ def test_add_mentions_lines_of_wanted_txt_it_cannot_read(tmp_path):
     assert "wanted.txt line 1: expected 'Artist - Title'" in result.output
 
 
-@pytest.mark.parametrize("duration", ["4:75", "0:00", "4.13", "four minutes"])
+def test_add_beside_a_line_whose_duration_is_too_long_to_store_names_that_line(tmp_path):
+    wanted_file(tmp_path, "A - B | 99999999999999999999\n")
+    result = run(tmp_path, "add", "Radiohead", "Creep")
+    assert result.exit_code == 0, result.output
+    assert "wanted.txt line 1: bad duration '99999999999999999999'" in result.output
+
+
+@pytest.mark.parametrize("duration", ["4:75", "0:00", "4.13", "four minutes", "99999999999999999999"])
 def test_add_with_a_bad_duration_is_a_clean_error(tmp_path, duration):
     result = run(tmp_path, "add", "Radiohead", "Creep", "--duration", duration)
     assert result.exit_code == 2, result.output

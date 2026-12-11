@@ -603,12 +603,17 @@ def _scan(ctx: StepContext) -> StepResult:
     inbox = file_inbox(ctx.conn, ctx.cfg.library_dir)
     refused = len(inbox.refused)  # links in the inbox, or in its place, never read: the to-do page names them
     links = f", {plural(refused, 'symbolic link')} refused" if refused else ""
+    unread = f", {len(inbox.unreadable)} unreadable" if inbox.unreadable else ""
+    unread += f", {len(inbox.stuck)} not taken out of _inbox" if inbox.stuck else ""
     filed = len(inbox.filed)
     result = StepResult(
         title="Music and inbox",
         done=_counted(_n(music.matched, "purchase", "linked"), _n(filed, "Guitar Pro file", "filed")),
-        status=f"{music.matched} purchases linked, {filed} Guitar Pro files filed{links}",
+        status=f"{music.matched} purchases linked, {filed} Guitar Pro files filed{links}{unread}",
     )
+    if inbox.failed:  # one file a synced device left: said, and the rest of the folder filed
+        result.problems.append(Problem("Left in _inbox: " + "; ".join(f"{p.name} ({why})" for p, why in inbox.failed)
+                                       + "."))
     if refused:
         result.problems.append(Problem(f"{plural(refused, 'symbolic link')} in _inbox, or in its place, "
                                        f"{'was' if refused == 1 else 'were'} left unread; the to-do page names "
@@ -906,7 +911,7 @@ def _run_step(ctx: StepContext, step: Step) -> StepResult | str | None:
         state = record_block(conn, e.provider, now, str(e))
         report.blocked.append(e.provider)
         problem = blocked(e, step.name, state.cooldown_until, strikes=state.strikes)
-        if alerts(state.strikes):  # the first block of a streak alone
+        if alerts(conn, state):  # the first block of a streak alone, once
             ctx.services.notifier.send(f"caracole: {provider_name(e.provider)} blocked", problem.text,
                                        priority="high", tags=["warning"])
         return StepResult(problems=[problem], status=f"blocked: {e}")

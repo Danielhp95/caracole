@@ -71,8 +71,8 @@ import java.util.Base64
  * Compared with Python's: AudioSheetReplay's (each stage's end, the song, the files readable, the stages as told, the
  * exit, the requests, the events, the rows, kv and library files changed, the store after, the maker the phone's), and
  * the yt-dlp runs (what each was, its target, a download's folder) and the cache's YouTube files after. Apart, as the
- * record says (`apart`): the lyrics stage's words, the events' runs, the pauses, and the kv the phone writes or the
- * computer does (`http:last_request:youtube` the runner's). And apart by design, the phone's own (the design's §5.4):
+ * record says (`apart`): the lyrics stage's words, the events' runs, the pauses, and the kv the phone never writes
+ * (YouTube's last run, `http:last_request:youtube`, both runners keep: compared). And apart by design, the phone's own (the design's §5.4):
  * once its sheet is kept, the phone lets the video's audio go, so where Python's job kept a sheet the song's
  * `audio_path` and `audio_mtime` are none (its `updated_at` the job's), its record's `audio` none, and the file gone
  * from the cache: Python's after-state is so changed before it is compared ([letGo]).

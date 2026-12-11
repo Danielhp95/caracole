@@ -328,7 +328,11 @@ def register(app: typer.Typer) -> None:
             typer.echo(_music_line(cfg, music))
             refused = len(inbox.refused)  # links, never read: the to-do page names them
             links = f", {refused} symbolic link{'s' if refused != 1 else ''} refused" if refused else ""
+            unread = f", {len(inbox.unreadable)} unreadable" if inbox.unreadable else ""
+            unread += f", {len(inbox.stuck)} not taken out of _inbox" if inbox.stuck else ""
             typer.echo(f"Inbox: {len(inbox.filed)} filed, {len(inbox.duplicates)} duplicates, "
-                       f"{len(inbox.unmatched)} left{links}")
+                       f"{len(inbox.unmatched)} left{links}{unread}")
+            for path, why in inbox.failed:
+                typer.echo(f"  {path.name}: {why}")
             path, page = _rewrite_pages(conn, cfg, "scan")
         typer.echo(f"Wrote {path} and {page}")

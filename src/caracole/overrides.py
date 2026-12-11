@@ -81,7 +81,7 @@ from urllib.parse import parse_qsl, urlsplit
 import tomlkit
 from tomlkit.exceptions import TOMLKitError
 
-from caracole.library import read_text, write_atomic
+from caracole.library import BOM, read_text, write_atomic
 from caracole.normalize import compact, identity_key, name_forms, slug_key, ug_slug_key
 from caracole.ug_urls import ARTIST_HOST as _ARTIST_HOST
 from caracole.ug_urls import TAB_HOST as _TAB_HOST
@@ -791,15 +791,16 @@ def _lyrics_value(pick: LyricsPick) -> dict[str, str]:
 
 
 def _edit(path: Path, change) -> None:
-    old = read_text(path, OverridesError)
+    old = read_text(path, OverridesError, keep_bom=True)
+    bom = BOM if old is not None and old.startswith(BOM) else ""  # kept, as the rest of the file's bytes are
     try:
-        doc = tomlkit.document() if old is None else tomlkit.parse(old)
+        doc = tomlkit.document() if old is None else tomlkit.parse(old[len(bom):])
     except TOMLKitError as e:
         raise OverridesError(f"{path}: {e}") from e
     except RecursionError:
         raise OverridesError(f"{path}: {TOO_DEEP}") from None
     change(doc)
-    text = tomlkit.dumps(doc)
+    text = bom + tomlkit.dumps(doc)
     if text == old:
         return  # nothing changed: the file is left alone
     write_atomic(path, text.encode("utf-8"))
