@@ -693,22 +693,30 @@ It is rows.js's, shared by both pages:
   `reloadOnce`; requests.js; test_library_restore.py): restored alive from the browser's back/forward cache (`pageshow`
   `persisted`, its timers and its poll frozen while it was away), it asks its requests at once, with the token of now
   (`/jobs.json?page=1`: web/AGENTS.md says what `server.page` means and does not), and the Requests tab asks too if it
-  is shown; drawn again from the HTTP cache by a Back or Forward (navigation type `back_forward`, not restored), it
-  asks the token once. It loads again (`location.reload()`, two frames on, so that the place the browser, or the app
-  a frame after a restore, puts back is the one the reload keeps) where the server answers 403 (another form token: it
-  restarted while the page was away; never "Reload the page" said then, on the list or in the Requests tab, whose
-  403 on a restore hands the page to library.js's `reloadOnce`) or where the token moved, but for a page restored
-  alive that was left while a request it sent itself was still on its way (`sentHere`, the jobs it `track`ed, not those of
-  elsewhere busy as it loaded; `ownLeft`, read at `pagehide`): that request moved the token, and this ask catches up
-  with it. Such a page misses a change from elsewhere until a later showing once its requests are over, when the token
-  (its own requests moved it too) differs and it loads again; a page whose requests were over before it left loads
-  again on a moved token, its own requests' or another's. One reload a showing: a flag of the page's, and the page
-  loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads it once. An answer, or a
-  reload not yet begun, that comes once the page was left again (`left`, counted at each `pagehide`) is let go: the
-  next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said. A load, a reload, the file (no `server`) and a page with no `server.page` and
-  no request to follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll
-  goes in a task of its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here
-  touches the scroll.
+  is shown, once a showing whichever of its `pageshow` and `visibilitychange` comes first (`askedShowing`, let go as
+  the page is hidden or left); drawn again from the HTTP cache by a Back or Forward (navigation type `back_forward`,
+  not restored), it asks the token once. It loads again (`location.reload()`, two frames on, so that the place the
+  browser, or the app a frame after a restore, puts back is the one the reload keeps) where the server answers 403
+  (another form token: it restarted while the page was away; never "Reload the page" said then, on the list or in the
+  Requests tab, whose 403 while the showing's ask is on its way, `catchingUp()`, or a reload is under way hands the
+  page to library.js's `reloadOnce`; once that ask is answered or failed, a 403 there is said as on any page) or where
+  the token moved, but for a page restored alive that was left while a request it sent itself was still on its way
+  (`sentHere`, the jobs it `track`ed, not those of elsewhere busy as it loaded; `ownLeft`, read at `pagehide`): that
+  request moved the token, and this ask catches up with it. Such a page misses a change from elsewhere until a later
+  showing once its requests are over, when the token (its own requests moved it too) differs and it loads again; a
+  page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
+  it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a
+  `textarea`) other than the search box `#q` (whose words are in the address, which a reload keeps) that has the
+  focus, or that the reader typed in (a trusted `input` event) and still holds text, until its form is submitted (the
+  add box, a songbook's name, the Sync and lyrics forms, a pasted YouTube or UG link, the card's fields): such a page
+  is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
+  the page's, and the page loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads
+  it once. An answer, or a reload not yet begun, that comes once the page was left again (`left`, counted at each
+  `pagehide`) is let go: the next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no
+  reload, nothing said. A load, a reload, the file (no `server`) and a page with no `server.page` and no request to
+  follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll goes in a task of
+  its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
+  scroll.
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room

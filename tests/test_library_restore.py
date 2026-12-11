@@ -496,3 +496,79 @@ def test_a_restored_requests_tab_asks_once_whichever_of_its_two_events_comes_fir
         settled(page, served, 1.0)
         assert served.count(since, lambda t: t.startswith("/requests.json")) == 1, order
 
+
+def test_a_page_shown_again_whose_server_restarted_much_later_says_so_in_the_requests_tab(serving, tmp_path):
+    """A page restored alive, its showing's ask answered (nothing changed), its Requests tab never shown: a 403 there much
+    later, its server restarted meanwhile, is said in its words, as on any page, and loads nothing by itself."""
+    served = serving(timers={"idle": 60000, "poll": 60000})
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        page.js("window.caracoleLeftHere = true")
+        to_the_sheet(page)
+        since = len(served.asked)
+        back(page)
+        restored(page)
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        settled(page, served)
+        assert served.count(since, page_asks) == 1
+        served.app.csrf = "restarted"  # much later, the server restarted
+        page.js("location.hash = '#tab=requests'")
+        assert page.wait("document.body.dataset.tab === 'requests'")
+        said = "['Reload the page', 'Reload it'].some((w) => document.body.innerText.includes(w))"
+        assert page.wait(said), page.js("document.body.innerText")  # the server's words, or the page's own
+        settled(page, served)
+        assert page.js("window.caracoleLeftHere === true")  # not loaded again
+        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
+
+
+# --- unsent text ----------------------------------------------------------------------------------------------------
+
+ARTIST = "#sync-address"  # the Sync tab's computer's address, a form's field
+
+
+@pytest.mark.parametrize(("how", "waits"), [("typed", True), ("focused", True), ("search", False)])
+def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, serving, tmp_path, how, waits):
+    """A page shown again whose library changed is not loaded again while a text field of it holds what the reader
+    typed and hasn't sent (the Sync tab's address), or has the focus: it catches up at its next showing once neither
+    holds. The search box doesn't count: its words are in the page's address, which a reload keeps."""
+    served = serving()
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        link = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
+        sheet = page.js(f"document.querySelector('{link}').href")
+        if how == "search":
+            page.js("document.getElementById('q').focus()")
+            page.type("Pine")
+            page.js("document.activeElement.blur()")
+        else:
+            page.js("location.hash = '#tab=sync'")
+            assert page.wait("document.body.dataset.tab === 'sync'")
+            page.js(f"document.querySelector('{ARTIST}').value = ''; document.querySelector('{ARTIST}').focus()")
+            assert page.js(f"document.activeElement === document.querySelector('{ARTIST}')")
+            if how == "typed":
+                page.type("Muse")
+                assert page.js(f"document.querySelector('{ARTIST}').value") == "Muse"
+                page.js("document.activeElement.blur()")
+        page.js("window.caracoleLeftHere = true")
+        page.leave(f"location.assign({json.dumps(sheet)})")
+        assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+        update_song(conn, filler(conn).id, status="ignored")  # elsewhere
+        conn.commit()
+        back(page)
+        if not waits:
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
+            return
+        restored(page)
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        settled(page, served)
+        assert page.js("window.caracoleLeftHere === true")  # kept, with what was typed
+        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
+        assert page.js(f"document.querySelector('{ARTIST}').value") == ("Muse" if how == "typed" else "")
+        page.js(f"document.querySelector('{ARTIST}').value = ''; document.activeElement.blur()")  # sent, or let go
+        page.leave(f"location.assign({json.dumps(sheet)})")
+        assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
+        back(page)
+        assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+        assert page.js(SHOWN) == ["navigate:false", "navigate:true", "navigate:true", "reload:false"]
+        assert songs_status(page, FILLER[1]) == "ignored"

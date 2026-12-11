@@ -6750,23 +6750,58 @@
   // at as it starts.
   // ``left``: the page's departures (each pagehide), so that an answer or a reload begun before the page was left
   // again is let go: the next showing asks for itself. ``ownLeft``: whether a request the page sent itself (``sentHere``,
-  // ``track``) was still on its way as it was last left.
+  // ``track``) was still on its way as it was last left. ``catching``: the showing's own ask on its way (``poll(again)``;
+  // from the start for a page drawn again by a Back or Forward, which asks once it is shown), so that requests.js hands
+  // a 403 of that showing alone to the reload.
   const TOKEN = server && typeof server.page === "string" ? server.page : "";
   const sentHere = new Set();  // the jobs this page asked for itself (track): not those of elsewhere busy as it loaded
   let reloading = false;
   let left = 0;
   let ownLeft = false;
+  let catching = (() => {
+    try {
+      return Boolean(TOKEN) && String(performance.getEntriesByType("navigation")[0].type) === "back_forward";
+    } catch (err) {
+      return false;
+    }
+  })();
+  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page other than the search
+  // box (whose words are in the address, which a reload keeps) that has the focus, or that the reader typed in and
+  // that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a link
+  // pasted. A page holding any isn't loaded again by itself; it catches up at a later showing.
+  const TEXT_KINDS = new Set(["text", "search", "url", "email", "tel", "number", "password"]);
+  const textField = (node) => (node instanceof HTMLTextAreaElement ||
+    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type))) && node.id !== "q";
+  const typedIn = new Set();
+  document.addEventListener("input", (e) => {
+    if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
+  }, true);
+  document.addEventListener("submit", (e) => {
+    for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
+  }, true);
+  const unsent = () => {
+    if (textField(document.activeElement)) return true;
+    for (const field of typedIn) {
+      if (!field.isConnected) typedIn.delete(field);
+      else if (field.value) return true;
+    }
+    return false;
+  };
+  // Whether the page is loaded again (once: a reload already under way is that one), never over unsent text.
   const reloadOnce = () => {
-    if (reloading) return;
+    if (reloading) return true;
+    if (unsent()) return false;
     reloading = true;
     const at = left;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (left === at) location.reload();  // left again before it went: the next showing asks for itself
     }));
+    return true;
   };
   addEventListener("pagehide", () => {
     left += 1;
     reloading = false;  // a reload not yet begun is let go with the showing that asked it
+    catching = false;
     ownLeft = pending().some((id) => sentHere.has(id));
   });
   // ``again``: the poll of a page shown again, asked at once with the token of now (``page=1``, which takes the
@@ -6775,11 +6810,13 @@
   // restarted while it was away) or where the token moved, but for a page restored alive that left while a request it
   // sent itself was still on its way (``ownLeft``): that request moved the token, and this poll catches up with it.
   // Such a page misses a change from elsewhere until a later showing, once its requests are over: the token then
-  // differs (its own requests moved it too) and it loads again. An answer that comes once the page was left again is
-  // let go. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said until the third.
+  // differs (its own requests moved it too) and it loads again. A page holding unsent text isn't loaded again: its 403
+  // is said as any page's, and a moved token waits for a later showing. An answer that comes once the page was left
+  // again is let go. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said until the third.
   const poll = (again) => {
     timer = 0;
     const at = left;
+    if (again) catching = true;
     const ask = pending();
     const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(again && TOKEN ? ["page=1"] : []);
     fetch("jobs.json?" + query.join("&"), {
@@ -6788,10 +6825,8 @@
     }).then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
       .then((answer) => {
         if (again && left !== at) return;  // left again meanwhile: the next showing asks for itself
-        if (answer.status === 403 && again) {
-          reloadOnce();
-          return;
-        }
+        if (again) catching = false;
+        if (answer.status === 403 && again && reloadOnce()) return;
         if (answer.status === 403) {
           stop(failure(answer).line.text);
           return;
@@ -6802,8 +6837,8 @@
           throw e;
         }
         const now = answer.body.page;
-        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && ownLeft)) {
-          reloadOnce();
+        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && ownLeft) &&
+            reloadOnce()) {
           return;
         }
         misses = 0;
@@ -6818,6 +6853,7 @@
         schedule();
       })
       .catch((e) => {
+        if (again && left === at) catching = false;
         // The server is restarting, or the network is down: ask again, less and less often. From the third
         // miss in a row the lines say so, until an answer gives them back.
         misses += 1;
@@ -6859,9 +6895,12 @@
     // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
     statusLinks: () => statusLinks(),
     // A page shown again whose server no longer knows its form token (requests.js's 403 on a restore): loaded again,
-    // once (``reloadOnce``); and whether it is being loaded again, so that nothing says the server can't answer meanwhile.
+    // once, unless it holds unsent text (``reloadOnce``, whether it is); whether it is being loaded again, so that
+    // nothing says the server can't answer meanwhile; and whether the showing's own ask is on its way, so that a 403
+    // of that showing alone is handed to the reload.
     reloadOnce,
     reloading: () => reloading,
+    catchingUp: () => catching,
     // The rest of the list, past the first screen of a fresh open (render's stand-ins): drawn.js asks for it once the
     // page is painted; a page given ``window.caracoleHoldFill`` waits for it (the tests').
     fill,

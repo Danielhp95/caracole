@@ -140,16 +140,6 @@
   let fed = null;  // the last answer
   let timer = 0;
   let asking = false;
-  // Shown again by a Back or a Forward (restored alive, or drawn again from the HTTP cache), no answer read since: a 403
-  // then means its server restarted while it was away, and library.js loads it again.
-  let restored = (() => {
-    try {
-      const nav = performance.getEntriesByType("navigation")[0];
-      return Boolean(nav) && String(nav.type) === "back_forward";
-    } catch (err) {
-      return false;
-    }
-  })();
   // Asked for the showing the page is in (pageshow or visibilitychange, whichever came first): let go as the page is
   // hidden or left, so that a showing asks once.
   let askedShowing = false;
@@ -512,8 +502,10 @@
         const body = answer.body && typeof answer.body === "object" ? answer.body : null;
         if (!answer.ok || !body || !Array.isArray(body.groups)) {
           const library = window.caracoleLibrary;
-          if (answer.status === 403 && library && (restored || library.reloading())) {
-            library.reloadOnce();  // shown again, its server restarted meanwhile: loaded again, nothing said
+          // Shown again, its server restarted meanwhile (the showing's own ask on its way, or a reload under way): loaded
+          // again, nothing said; a page holding unsent text isn't, and says so as any page does.
+          if (answer.status === 403 && library && (library.catchingUp() || library.reloading()) &&
+              library.reloadOnce()) {
             return;
           }
           say((body && typeof body.error === "string" ? body.error : "caracole serve answered " + answer.status +
@@ -521,7 +513,6 @@
           if (answer.status !== 403) later(IDLE);  // 403: the server restarted since this page was loaded
           return;
         }
-        restored = false;
         say("");
         draw(body);
         if (again) {
@@ -568,9 +559,7 @@
   });
   addEventListener("pagehide", () => { askedShowing = false; });
   addEventListener("pageshow", (e) => {
-    if (!e.persisted) return;
-    restored = true;
-    askShown();
+    if (e.persisted) askShown();
   });
   if (tabs.current() === "requests") {
     let words = null;
