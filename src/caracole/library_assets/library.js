@@ -3350,7 +3350,7 @@
     const words = [label(STATUS_SAID, state.show) || "songs"];
     if (state.inst) words.push("with " + instsChosen().map((x) => INST_SAID[x]).join(" or "));
     if (keyChosen()) words.push("in " + keySaid());
-    if (state.show === "review") words.push("needs review");
+    if (state.show === "review") words.push("needing review");  // after the filters: "songs in B minor needing review"
     return words.join(" ");
   };
   const filterCount = byId("filter-count");

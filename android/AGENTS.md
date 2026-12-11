@@ -11,7 +11,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   page gated by its unit (`UnitGate`, `Mirror.pageFor`).
 - `:core` (plain JVM): caracole's rules, each package the port of a Python module:
   - `db/`: db.py, its migrations from `caracole/schema/migrations.json` in the bundled SQLite (sqlite-bundled 3.50.1,
-    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`);
+    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`); unlike db.py, no
+    `caracole.sqlite.v<N>.bak` before a migration (each version is one transaction, rolled back whole on a failure; a
+    whole copy, about 400 MB with the catalogues, is one Android never lets an older APK use; the phone's own backups,
+    core.backup, are its way back), and each such copy an earlier update left beside the database deleted as it opens
+    (`Database.isLeftCopy`: that exact name, or one cut short, `.v<N>.bak.<12 hex>.part`, a regular file in that folder
+    alone);
   - `py/`: Python's Unicode and string semantics (unicodedata 16.0.0's tables, `re`'s classes); `keys/`:
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
@@ -2171,6 +2176,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
     while it holds its row's bytes, each song's lyrics files as its row has them (`Restored`: written, removed);
+  - a backup of an older schema (an earlier release's) restored from a copy of it brought through the pending
+    migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
+    deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
+    none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
+    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`: older, newer, or none),
+    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupCards.canRestore`);
+    a backup made next sweeps what a killed copy left, a `.part` and its `-journal`, `-wal`, `-shm`;
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming

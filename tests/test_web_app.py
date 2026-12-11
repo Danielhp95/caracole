@@ -1214,7 +1214,10 @@ def test_the_pickers_page_says_why_a_song_in_review_has_nothing_to_pick(app, con
     update_song(conn, bare.id, match_decision="review", review=True)
     response = get(app, f"/review?song={bare.id}")
     assert response.status == 409 and 'action="/review"' not in text(response)
-    assert "has no candidates. caracole review offers a pin or an ignore" in shown(response)
+    # The one answer such a song takes from a page, its card's Drop the review: never a command the phone hasn't got.
+    assert "Queen - Bohemian Rhapsody has no candidates to pick. Drop the review on its card to stop asking." \
+        in shown(response)
+    assert "caracole review" not in shown(response)
     assert "doesn't need review" not in shown(response)
     creep = in_review(conn)
     add_ignore(cfg.overrides_file, creep.display)

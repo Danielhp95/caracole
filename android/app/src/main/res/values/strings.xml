@@ -87,6 +87,9 @@
     <string name="backup_save_copy">Save a copy</string>
     <string name="backups_none">None yet</string>
     <string name="backup_row_missing">%1$s · %2$d of its files not kept</string>
+    <string name="backup_row_older">%1$s · an older caracole\'s (schema %2$d)</string>
+    <string name="backup_row_newer">%1$s · a newer caracole\'s (schema %2$d): can\'t be restored here</string>
+    <string name="backup_row_none">%1$s · no backup of caracole\'s (schema %2$d): can\'t be restored</string>
     <string name="backup_by_hand">By hand</string>
     <string name="backup_daily">Daily</string>
     <string name="backup_before_sync">Before a sync</string>

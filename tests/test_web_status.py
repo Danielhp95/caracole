@@ -186,7 +186,7 @@ def test_a_song_in_review_with_candidates_links_to_its_picker_not_the_to_do_page
     done = job("done", states=["done"] * 4)
     assert job_line(done, SongFacts(review=True, picker=picker)) == Line(
         "review", "Needs your pick", ("Pick", picker))
-    # A review without candidates has nothing to pick: caracole review offers a pin or an ignore.
+    # A review without candidates has nothing to pick: its card's Drop the review answers it.
     assert job_line(done, SongFacts(review=True)).link == ("To-do page", "_todo.md")
 
 

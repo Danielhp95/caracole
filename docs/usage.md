@@ -40,8 +40,9 @@ the command exits with status 2 and names the key. Write `true`, `false` and num
 quotes, and paths and names as quoted strings. `~` is your home folder, and a relative path is
 relative to the config file's folder.
 
-Before you upgrade from an old caracole, delete `[spotify]`, `guitar_pro_mode`, `keep_guitar_pro`
-under `[rank]` and `token_file` under `[ntfy]`. They are unknown keys now.
+Before you upgrade from an old caracole, delete `[spotify]`, `[providers.musescore]`,
+`guitar_pro_mode`, `keep_guitar_pro` under `[rank]` and `token_file` under `[ntfy]`. They are
+unknown keys now.
 
 Here is every key with its default. The commented-out keys have none.
 

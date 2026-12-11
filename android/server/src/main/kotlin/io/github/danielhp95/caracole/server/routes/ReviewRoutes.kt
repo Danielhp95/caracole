@@ -78,8 +78,8 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         }
         if (pick == null) LookupForms.notIgnored(song, overrides)
         if (pick == null && song.review) {
-            throw Refused(409, NOTHING, "${song.display} has no candidates. caracole review offers a pin or an " +
-                                        "ignore.")
+            throw Refused(409, NOTHING, "${song.display} has no candidates to pick. Drop the review on its card to " +
+                                        "stop asking.")
         }
         if (pick == null) throw Refused(409, NOTHING, "${song.display} needs no review. Nothing to pick.")
         if (pick.choices.isEmpty()) {

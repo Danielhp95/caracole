@@ -1,7 +1,11 @@
 package io.github.danielhp95.caracole.core.backup
 
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.db.PhoneSchema
 import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.library.Kept
@@ -467,6 +471,140 @@ class BackupsTest {
         assertFailsWith<Exception> { Backups.restore(phone.database, phone.store, junk) }
         assertFailsWith<IllegalArgumentException> { Backups.restore(phone.database, phone.store, File(tmp.root, "none")) }
         assertEquals(before, phone.read { db -> library(db) })
+    }
+
+    // --- a backup of another schema --------------------------------------------------------------------------------
+
+    /** What an older caracole's backup is: a new database its migrations took to [version] alone, with the phone's
+     * tables, holding [made]'s library rows (none for [rows] false), named as a daily backup of [day]. */
+    private fun olderBackup(phone: Phone, made: File, version: Int, day: Int, rows: Boolean = true,
+                            then: (SQLiteConnection) -> Unit = {}): File {
+        val old = File(backups(phone), "daily-2026-10-%02dT080000Z.sqlite".format(day))
+        BundledSQLiteDriver().open(old.path).use { c ->
+            for ((v, statements) in Database.migrations.filterKeys { it <= version }) {
+                c.execSQL("BEGIN IMMEDIATE")
+                for (statement in statements) c.prepare(statement).use { while (it.step()) Unit }
+                c.execSQL("PRAGMA user_version = $v")
+                c.execSQL("COMMIT")
+            }
+            PhoneSchema.migrate(Db(c))
+            if (rows) {
+                c.prepare("ATTACH DATABASE ? AS made").use { it.bindText(1, made.path); it.step() }
+                for (table in TABLES) {
+                    val columns = c.prepare("SELECT name FROM pragma_table_info('$table', 'main')").use { st ->
+                        buildList { while (st.step()) add("\"${st.getText(0)}\"") }
+                    }.joinToString(", ")
+                    c.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM made.$table")
+                }
+                c.execSQL("DETACH DATABASE made")
+            }
+            then(c)
+        }
+        return old
+    }
+
+    private fun userVersion(file: File): Long =
+        BundledSQLiteDriver().open(file.path).use { c -> c.prepare("PRAGMA user_version").use { it.step(); it.getLong(0) } }
+
+    private fun parts(phone: Phone): List<String> = backups(phone).list()!!.filter { it.endsWith(".part") }
+
+    @Test fun aBackupOfAnOlderSchemaIsBroughtThroughTheMigrationsAndRestored() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val before = phone.read { db -> library(db) }
+        // What 1.0.4 left: schema 17, MuseScore's index table and its records, which migration 18 drops.
+        val old = olderBackup(phone, made, Database.SCHEMA_VERSION - 1, day = 1) { c ->
+            c.execSQL("INSERT INTO kv (key, value) VALUES ('musescore:sitemaps', '[]')")
+        }
+        made.delete()
+        assertEquals(listOf(Database.SCHEMA_VERSION - 1), Backups.list(phone.state).map { it.schema })
+        phone.write { db ->
+            db.execute("UPDATE versions SET label = 'renamed since'")
+            // This side's own records since: kept as they are now, as a same-schema restore keeps them.
+            Health.recordBlock(db, "ug", at(5), "403")
+            db.kvSet("http:last_request:lrclib", "1793866000.500")
+            db.kvSet("sync:id", "phone-one")
+            db.kvSet("phone:settings", "{\"name\": \"Since\"}")
+            db.kvSet("catalogues:not-before", "2026-11-06T08:00:00Z")
+        }
+        val own = phone.read { db -> OwnRecords.document(db) }
+
+        Backups.restore(phone.database, phone.store, old)
+
+        phone.read { db ->
+            assertEquals(own, OwnRecords.document(db), "this side's own records as they were before the restore")
+            assertTrue(Health.isCooling(db, "ug", at(5)))
+            assertEquals("phone-one", kv(db, "sync:id"))
+            assertEquals("2026-11-06T08:00:00Z", kv(db, "catalogues:not-before"))
+        }
+
+        assertEquals(before, phone.read { db -> library(db) }, "the library's tables as backed up")
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+        phone.read { db ->
+            assertNull(kv(db, "musescore:sitemaps"))
+            assertNull(db.one("SELECT 1 FROM sqlite_master WHERE name = 'musescore_index'") { true })
+        }
+        // The backup itself is left as it was, and the migrated copy is gone.
+        assertEquals((Database.SCHEMA_VERSION - 1).toLong(), userVersion(old))
+        assertEquals(emptyList(), parts(phone))
+    }
+
+    @Test fun aBackupOfANewerSchemaIsRefusedInTheSameWordsChangingNothing() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        BundledSQLiteDriver().open(made.path).use { it.execSQL("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
+        val before = phone.read { db -> library(db) }
+        phone.write { db -> db.execute("UPDATE versions SET label = 'renamed since'") }
+        val since = phone.read { db -> library(db) }
+        val error = assertFailsWith<IllegalArgumentException> { Backups.restore(phone.database, phone.store, made) }
+        assertTrue("is no backup of this caracole's (schema ${Database.SCHEMA_VERSION + 1}, not ${Database.SCHEMA_VERSION})"
+                   in error.message!!, error.message)
+        assertTrue(before != since)
+        assertEquals(since, phone.read { db -> library(db) })
+        assertEquals(listOf(Database.SCHEMA_VERSION + 1), Backups.list(phone.state).map { it.schema })
+        // A database of schema 0 is no backup either: nothing to migrate from.
+        val empty = File(backups(phone), "daily-2026-10-02T080000Z.sqlite")
+        BundledSQLiteDriver().open(empty.path).use { it.execSQL("CREATE TABLE t (x)") }
+        val none = assertFailsWith<IllegalArgumentException> { Backups.restore(phone.database, phone.store, empty) }
+        assertTrue("(schema 0, not ${Database.SCHEMA_VERSION})" in none.message!!, none.message)
+        assertEquals(since, phone.read { db -> library(db) })
+    }
+
+    @Test fun anOlderBackupWhoseMigrationFailsChangesNothing() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        // Migration 14 drops a trigger this copy lacks: it fails, and the restore with it.
+        val old = olderBackup(phone, made, 13, day = 1, rows = false) { it.execSQL("DROP TRIGGER ug_keys_words") }
+        val before = phone.read { db -> library(db) }
+        assertFailsWith<Exception> { Backups.restore(phone.database, phone.store, old) }
+        assertEquals(before, phone.read { db -> library(db) })
+        assertEquals(13L, userVersion(old))
+        assertEquals(emptyList(), parts(phone))
+        assertFalse(File(backups(phone), Backups.RESTORING).exists())
+    }
+
+    @Test fun whatARestoreOrABackupKilledMidwayLeftIsSweptByTheNextBackupAndNothingElse() {
+        val phone = phone()
+        make(phone, at(1))
+        val folder = backups(phone)
+        val left = listOf("daily-2026-10-01T080000Z.sqlite.0123456789ab.part",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-journal",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-wal",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-shm")
+        for (name in left) File(folder, name).writeText("cut short")
+        val kept = listOf("notes.part-journalx", "notes.part-journal.txt", "notes.journal")
+        for (name in kept) File(folder, name).writeText("not caracole's")
+        File(folder, "folder.part-journal").mkdir()
+        make(phone, at(2))
+        for (name in left) assertFalse(File(folder, name).exists(), name)
+        for (name in kept) assertTrue(File(folder, name).isFile, name)
+        assertTrue(File(folder, "folder.part-journal").isDirectory)
+    }
+
+    @Test fun aBackupOfThisSchemaSaysSo() {
+        val phone = phone()
+        make(phone, at(1))
+        assertEquals(listOf(Database.SCHEMA_VERSION), Backups.list(phone.state).map { it.schema })
     }
 
     @Test fun theRecordsThisSideKeepsAreItsPolitenessItsIdentityAndItsIndexesProgress() {
