@@ -177,8 +177,8 @@ class PhonePageDataTest {
             db.execute("UPDATE songs SET audio_path = NULL")
         }
         val songs = database.read { db -> Songs.list(db) }
-        fun made(digests: (String) -> String?): Map<Long, JsonObject> {
-            val listed = computer.flatMap { card ->
+        fun made(cards: List<JsonObject> = computer, digests: (String) -> String?): Map<Long, JsonObject> {
+            val listed = cards.flatMap { card ->
                 val song = songs.first { it.key == card.getValue("identity").jsonPrimitive.content }
                 val unit = "song/${song.key}"
                 val (artist, title) = SafeName.songFolder(song.artist, song.title)
@@ -188,7 +188,7 @@ class PhonePageDataTest {
                     MirroredFile("$artist/$title/$name", bytes, unit, digests(unit), if (name.endsWith(".pdf")) PDF_TYPE else HTML)
                 }
             }
-            val mirror = mirrorWith(tmp.newFolder(), listed, libraryPage(mirroredData(computer)))
+            val mirror = mirrorWith(tmp.newFolder(), listed, libraryPage(mirroredData(cards)))
             return database.read { db -> data(MirrorPageData(mirror)).cards(db, songs) }
         }
         val held = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
@@ -215,6 +215,15 @@ class PhonePageDataTest {
         val unread = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
         for (card in withFiles) {
             assertEquals(card, unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+        }
+        // The computer's count of parts is taken as an integer alone: a string, a fraction, a boolean or null is none.
+        val counted = withFiles.first { "partCount" in it }
+        val countedId = counted.getValue("id").jsonPrimitive.long
+        for (odd in listOf(JsonPrimitive("2"), JsonPrimitive(2.5), JsonPrimitive(true), JsonNull)) {
+            val cards = computer.map { if (it == counted) JsonObject(it + ("partCount" to odd)) else it }
+            val phone = made(cards) { unit -> database.read { db -> Units.digestOf(db, unit) } }.getValue(countedId)
+            assertTrue("partCount" !in phone, "$odd: $phone")
+            assertEquals(counted.getValue("colourParts"), phone.getValue("colourParts"), "$odd")
         }
         // A record of the phone's an older caracole wrote (no part in it): its progressions are the phone's, their parts
         // none, and so none of the computer's parts beside them.
