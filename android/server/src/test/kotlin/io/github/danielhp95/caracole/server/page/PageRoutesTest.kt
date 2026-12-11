@@ -171,6 +171,21 @@ class PageRoutesTest {
         assertEquals(2, builds)
     }
 
+    @Test
+    fun `an error after the build never fails the page built`() {
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) },
+                              afterBuild = { throw IllegalStateException("the memo's save broke") }))
+        }).also { opened.add(it) }
+        val song = addSong(test.database, "estopa/tu-calorro", "Estopa", "Tu Calorro")
+        val response = test.get("/")
+        assertEquals(200, response.status)
+        val ids = MirrorPageData.dataBlock(response.bytes)!!.getValue("songs").jsonArray
+            .map { it.jsonObject.getValue("id").jsonPrimitive.long }
+        assertTrue(song in ids, "the page built, whole: $ids")
+    }
+
     private object NoAddress : SyncSettings {
         override val address: String? = null
         override fun remember(address: String) = Unit

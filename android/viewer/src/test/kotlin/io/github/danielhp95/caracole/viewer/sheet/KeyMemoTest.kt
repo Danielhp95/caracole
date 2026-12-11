@@ -156,6 +156,54 @@ class KeyMemoTest {
         assertEquals(SongKey("A", "tab"), key(db, lib, song))
     }
 
+    /** A file with no identity when its key is asked for (missing, or landing between the identity and the read, as
+     * a sync's rows come before its file) gives a key that is never kept: the next asking reads it again. */
+    @Test fun aKeyOfAFileWithNoIdentityIsNeverKept() = library { db, lib ->
+        val sheet = keepSheet(db, lib, "{\"tonality_name\": \"A\"}", null)
+        val auto = keepAuto(db, lib, "auto-generated\n\n$inG")
+        auto.file.delete()
+        val before = KeyMemo.computed()
+        repeat(2) {
+            assertEquals(SongKey("A", "tab"), key(db, lib, sheet))
+            assertNull(key(db, lib, auto))
+        }
+        assertEquals(4, KeyMemo.computed() - before, "each asking read again")
+        assertEquals(0, KeyMemo.size())
+        assertFalse(KeyMemo.save(File(folder.root, "keys.json"), "v"), "nothing to save")
+    }
+
+    /** A file whose identity was read but whose bytes couldn't be (unreadable here; an I/O error) gives a key that is
+     * never kept, so that a read that failed once isn't the answer until the file or the app changes. */
+    @Test fun aKeyOfAFileThatCouldntBeReadIsNeverKept() = library { db, lib ->
+        val sheet = keepSheet(db, lib, "{\"tonality_name\": \"A\"}", inAMinor)
+        val auto = keepAuto(db, lib, "auto-generated\n\n$inG")
+        val files = listOf(sheet.file, auto.file)
+        try {
+            for (file in files) assertTrue(file.setReadable(false, false))
+            assertTrue(files.all { KeyMemo.identity(it) != null })
+            assertEquals(SongKey("A", "tab"), key(db, lib, sheet)) // no markup read: A as named
+            assertNull(key(db, lib, auto))
+            assertEquals(0, KeyMemo.size(), "neither kept")
+        } finally {
+            for (file in files) file.setReadable(true, false)
+        }
+        assertEquals(SongKey("A minor", "tab"), key(db, lib, sheet))
+        assertEquals(SongKey("G", "audio"), key(db, lib, auto))
+        assertEquals(2, KeyMemo.size())
+    }
+
+    /** What a file read whole holds is kept, whatever it is: not JSON, a link in its place (never followed). */
+    @Test fun aFileReadWholeIsKeptWhatItHolds() = library { db, lib ->
+        val sheet = keepSheet(db, lib, "{\"tonality_name\": \"A\"}", inAMinor)
+        sheet.file.writeText("{not json")
+        assertEquals(SongKey("A", "tab"), key(db, lib, sheet))
+        assertEquals(1, KeyMemo.size())
+        sheet.file.delete()
+        Files.createSymbolicLink(sheet.file.toPath(), File(folder.root, "elsewhere.json").also { it.writeText(doc(inAMinor)) }.toPath())
+        assertEquals(SongKey("A", "tab"), key(db, lib, sheet))
+        assertEquals(2, KeyMemo.size())
+    }
+
     /** The song's key read afresh, the memo emptied first. */
     private fun fresh(db: Db, lib: File, song: Song): SongKey? {
         KeyMemo.clear()

@@ -30,7 +30,8 @@ import java.time.temporal.ChronoUnit
  * is the phone's own songbooks ([songbooks]: SongbookSection's, as `/jobs.json` gives them again once a job is over),
  * in place of the mirror's, so a songbook the phone made or changed shows as it is when the page loads; the data's own
  * while that reads none (the keys a KEY_VERSION behind). After each page built, [afterBuild] (the phone's: the keys
- * its cards estimated saved for the next start, KeyMemo.save); a page refused calls nothing.
+ * its cards estimated saved for the next start, KeyMemo.save), whose errors never fail the page; a page refused calls
+ * nothing.
  */
 class PageRoutes(val database: Database, val page: LibraryPage, val data: PageData, val controls: () -> ServerControls,
                  val libraryName: () -> String = { "" },
@@ -53,7 +54,11 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
             throw Refused(503, "Can't read overrides.toml", "Can't read overrides.toml: ${e.message}. $FIX_IT")
         }
         val html = page.served(page.withServer(built, controls), controls, libraryName())
-        afterBuild()
+        try {
+            afterBuild()
+        } catch (_: Exception) {
+            // what follows a build is no part of the page: whatever it meets, the page built is answered
+        }
         return Response(200, Body.Bytes(html.toByteArray()), mutableListOf("Content-Type" to HTML, "Content-Security-Policy" to App.FRAMES))
     }
 

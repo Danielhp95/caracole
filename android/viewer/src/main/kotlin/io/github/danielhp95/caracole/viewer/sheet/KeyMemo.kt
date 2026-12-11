@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * keys.py's `_memo` on the phone: a sheet's key kept by everything it is read from (MusicKeys' `humanKey` and
  * `autoKey` name it: the sheet's version, sheet.json's, the tab's `tonality_name` and the file's [identity]), so that
  * the library page estimates each sheet once, not on every build. At most [SIZE], the oldest kept dropped first; a
- * null answer is kept too. A sheet written again, by the phone or a sync, is a new file (Kept.writeAtomic) or one of
+ * null answer is kept too, but never one read from a file that had no identity or couldn't be read whole ([getRead]). A sheet written again, by the phone or a sync, is a new file (Kept.writeAtomic) or one of
  * another size or time, so its name changes and it is read again: the answer is what a fresh reading gives.
  *
  * Kept across the app's starts (the page-transitions spec's D2): the phone [load]s `stateDir/cache/page/keys.json`
@@ -56,19 +56,27 @@ object KeyMemo {
 
     /** The key kept under [name], else [compute]'s, kept (null too). Two threads may compute one at once; both answers
      * are the same. */
-    fun get(name: String, compute: () -> SongKey?): SongKey? {
+    fun get(name: String, compute: () -> SongKey?): SongKey? = getRead(name) { Read(compute(), keep = true) }
+
+    /** A key read, and whether it may be kept: not where a file it is read from had no identity, or couldn't be read
+     * whole (an I/O error, a file unreadable), for that answer is no function of its name. */
+    class Read(val key: SongKey?, val keep: Boolean)
+
+    /** [get], where [read] says whether its answer may be kept: one that may not is given and kept nowhere, so the next
+     * asking reads again. */
+    fun getRead(name: String, read: () -> Read): SongKey? {
         synchronized(lock) {
             if (kept.containsKey(name)) return kept[name]
         }
-        val found = compute()
+        val found = read()
         synchronized(lock) {
             computes++
-            if (!kept.containsKey(name)) {
-                put(name, found)
+            if (found.keep && !kept.containsKey(name)) {
+                put(name, found.key)
                 added++
             }
         }
-        return found
+        return found.key
     }
 
     private fun put(name: String, key: SongKey?) {
