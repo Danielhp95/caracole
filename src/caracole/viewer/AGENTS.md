@@ -301,17 +301,26 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     is, and `auto` again once the page is back at its own entry, for a reload;
   - a history that refuses entries (a `pushState` that throws) turns it off: the layers open and close as before,
     and Back leaves the page (test_viewer_layers.py);
-  - the ‹ to the library (`a.back` without `data-sheet`: the sheet, a kept version, a songbook, a harmonica tab with no
-    sheet) goes back in the history when the library is the page behind (pages 11; test_viewer_back.py), so the library
-    comes back as it was left, scrolled, on its tab, with its search: `caracoleLayers.behind(link)` (`history.length`
-    above 1, `document.referrer`'s origin and path the link's, a folder's `index.html` its folder, so `/` and
-    `/index.html` the same; the query and fragment left out, a referrer having none), and `history(back).leave(link)`,
-    called by viewer.js's and harptab.js's click handler (a plain click alone), which then prevents the link:
-    `history.go(-(pushed + 1))`, past every layer's entry, once a go of the page's own on its way has come (a layer a
-    press outside closed), nothing settled meanwhile; false where it isn't behind or the history is off, and the link
-    is followed (a page opened by its address, or from index.html's file, which sends no referrer). A served page in
-    its sandbox keeps its referrer (`Referrer-Policy: same-origin`, the request from the library's origin). The
-    harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries the reader's choices in its address.
+  - the ‹ to the library (`a.back` without `data-sheet`: the sheet, a kept version, a songbook and its contents, a
+    harmonica tab with no sheet) goes back in the history when the library is the page behind (pages 11;
+    test_viewer_back.py), so the library comes back as it was left, scrolled, on its tab, with its search. layers.js
+    itself listens for a plain click on one (a document listener: a songbook's contents run no viewer) and calls
+    `leave(link)` (also `history(back).leave`), which prevents the link when it goes back: `history.go(-(pushed + from +
+    1))`, past every layer's entry and the page's own, once a go of the page's own on its way has come (a layer a press
+    outside closed), nothing settled meanwhile. The page's entries are marked in their state: the one a link loaded it
+    at (`navigate`) `caracoleFrom` 0 and `caracoleReferrer` (the `document.referrer` it heard), an entry its fragment
+    made (a songbook's next song, marked at its `popstate`, before book.js's `hashchange` loads the page again) one
+    more, the referrer carried, a layer's entry its page's (test_viewer_layers.py's `FIRST`).
+    `caracoleLayers.behind(link)`: `history.length` above 1 and that referrer (else `document.referrer`) the link's
+    page, origin and path, a folder's `index.html` its folder, so `/` and `/index.html` the same, query and fragment
+    left out. The link is followed at once where it isn't behind, the history is off or the entry is unmarked (a page
+    opened by its address, from index.html's file, which sends no referrer, or a sandboxed page loaded again: Chromium
+    keeps neither its state nor its referrer through a reload, so a songbook turned to another song there follows its
+    link, where Firefox goes back); and after `LEAVE_MS` (500 ms) where the go took the page nowhere (no entry behind in
+    the tab: `history.length` counts those ahead too), unless a `beforeunload` or `pagehide` said it is on its way out
+    (a slow server), the layers' history going on as before. A served page in its sandbox keeps its referrer
+    (`Referrer-Policy: same-origin`). The harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries
+    the reader's choices in its address.
 - **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
   harptab.js alike through layers.js's `toolbar(bar, head)` (`{ wide, place(), edge(), room(pill, docked) }`, neither
   script holding a copy):

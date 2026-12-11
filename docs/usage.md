@@ -2291,7 +2291,10 @@ wrote.
 
 The ‹ back to the library sits beside the title. ‹ takes you back to the library where you left it
 when you came from it (scrolled to your place, on its tab, with your search), past any panel or card
-you have open, as the browser's Back does; otherwise it opens the library. Under it, the artist's name links to the library
+you have open, as the browser's Back does; otherwise it opens the library. A songbook's ‹ does the
+same from any of its songs; where the browser can't say how far back the library is (Chromium, once
+you have turned to another song), it opens the library.
+Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
 Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
 same line), say how you are playing the song now. With a capo, Key names the
@@ -3689,7 +3692,8 @@ versions (the line beside the artist), and a songbook's set list has a guitar af
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's: ‹
 back to the song (back to the library where you left it when you came from it; otherwise it opens
-the library at the song), the title, the artist and the file on one line, then the sheet viewer as an icon.
+the library at the song), the title, the artist and the file on one line, then the sheet viewer
+as an icon.
 The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider, 50 to
 125 %, beside it the tempo it plays at, "96 bpm · 100%": the bar being played's tempo, the % alone
 for a text tab whose tempo neither it nor its song's sheet names), **Tracks**, **View** (Tab only or

@@ -9,11 +9,13 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 ### Routes by area
 
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
-  - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song: `history.back()`
-    when the library is the page behind, `document.referrer`'s origin and path the link's, `/` and `/index.html` the
-    same, and `history.length` above 1, as layers.js's `behind` says it for the viewer's pages; else the link;
-    test_viewer_back.py), the title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
-    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
+  - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song:
+    `history.back()` when the library is the page behind, the referrer the page's entry was first loaded with (kept in
+    its state, `caracoleFrom` 0 and `caracoleReferrer`, as layers.js marks a viewer page's) the link's page, origin and
+    path, `/` and `/index.html` the same, and `history.length` above 1; the link where it isn't, and where the Back took
+    the page nowhere within `LEAVE_MS` (500 ms) with no `beforeunload` or `pagehide`; test_viewer_back.py), the title,
+    and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an ellipsis,
+    never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
     `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
     (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md section
     3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word

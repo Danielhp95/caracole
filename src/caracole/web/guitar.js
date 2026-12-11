@@ -118,10 +118,15 @@
   smaller.addEventListener("click", () => step(-1));
   bigger.addEventListener("click", () => step(1));
   // The ‹ to the song in the library: back in the history when the library is the page behind, so that it comes
-  // back as it was left (scrolled, on its tab, with its search); else the link. Behind, as layers.js's behind says
-  // it for the viewer's pages: history.length above 1, and document.referrer the link's page, origin and path ("/"
-  // and "/index.html" the same), its query and fragment left out. A click with a modifier is the browser's.
+  // back as it was left (scrolled, on its tab, with its search); else the link. Behind, as layers.js says it for the
+  // viewer's pages: the page's entry the one a link loaded it at (the page makes no entry of its own but the Tracks
+  // sheet's, a modal one), history.length above 1, and the referrer it was loaded with (heard) the link's page, origin
+  // and path ("/" and "/index.html" the same), its query and fragment left out. A Back that took the page
+  // nowhere within LEAVE_MS (no entry behind in this tab: history.length counts those ahead too) follows the link; a
+  // page on its way out (beforeunload, pagehide: a slow server's page still to come) waits for it. A click with a
+  // modifier is the browser's.
   const backLink = document.querySelector("a.gp-back");
+  const LEAVE_MS = 500;
   const pageOf = (address) => {
     try {
       const url = new URL(address);
@@ -131,13 +136,54 @@
       return null;
     }
   };
+  // The referrer the page's entry was first loaded with, kept in its state ({ caracoleFrom: 0, caracoleReferrer }, as
+  // layers.js marks a viewer page's), since a sandboxed page loaded again has none; null where the entry is none a
+  // link loaded (a reload, Back or Forward onto one unmarked) or can't be marked.
+  const heard = (() => {
+    const state = history.state;
+    if (state && state.caracoleFrom === 0 && typeof state.caracoleReferrer === "string") return state.caracoleReferrer;
+    let type = "";
+    try {
+      type = performance.getEntriesByType("navigation")[0].type;
+    } catch (err) { /* a browser that can't say */ }
+    if (state !== null || type !== "navigate") return null;
+    try {
+      history.replaceState({ caracoleFrom: 0, caracoleReferrer: document.referrer }, "");
+      return document.referrer;
+    } catch (err) {
+      return null;
+    }
+  })();
+  let leaving = false;
+  let going = false;
+  const sure = () => { going = true; };
+  window.addEventListener("pagehide", sure);
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    going = false;
+    leaving = false;
+    window.removeEventListener("beforeunload", sure);
+  });
   if (backLink) {
     backLink.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const from = document.referrer ? pageOf(document.referrer) : null;
+      if (leaving) {
+        e.preventDefault();  // pressed again on the way
+        return;
+      }
+      const from = heard ? pageOf(heard) : null;
       if (history.length < 2 || from === null || from !== pageOf(backLink.href)) return;
       e.preventDefault();
+      leaving = true;
+      going = false;
+      window.addEventListener("beforeunload", sure);
       history.back();
+      setTimeout(() => {
+        if (!leaving || going) return;
+        leaving = false;
+        window.removeEventListener("beforeunload", sure);
+        location.assign(backLink.href);
+      }, LEAVE_MS);
     });
   }
   const sheetLink = document.querySelector("a.gp-sheet");
