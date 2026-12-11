@@ -3720,7 +3720,8 @@ the foot. A tab that gives a rhythm line (the letters W H Q E S T over the staff
 gametabs.net writes them) plays as it says; a chord's name or a mark or two over a riff (an "E",
 a "T" over tapped notes) is no rhythm line. Elsewhere the rhythm is guessed from the spacing: the gaps between
 notes, scaled to fill a bar of the tab's time signature (the one its header states, "Time
-signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths. An ⓘ after
+signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eighths, and an empty bar between two bars of
+notes is a bar's rest. An ⓘ after
 the file's name says which ("Rhythm guessed from the spacing: this tab gives no rhythm.", or
 "… where this tab gives no rhythm." when some parts give one; hover or tap it). Under the score,
 **The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in

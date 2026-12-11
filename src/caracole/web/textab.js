@@ -64,6 +64,9 @@
 // plays without it. A beat with no letter is an eighth. A timed block with no inner bar line is one bar; a timed bar's
 // time signature is its notes' length (x/4, x/8, … the first that holds it whole), so it plays as long as its notes.
 //
+// An empty bar between two bars of notes in a block, at least half as wide as its bars of notes mostly are, is a bar
+// of rest of the meter (timed or not); one at a block's start or end is left out.
+//
 // Rhythm, from the spacing (every block with no rhythm line, the most of them). A room is a bar between two bar lines,
 // or a block with no inner bar line whole; a beat's place its first column there. The tab's spacing, from its rooms
 // between two bar lines: where a bar's first note stands (the first quartile, at most the first column), and its
@@ -1141,7 +1144,13 @@
     if (out.beats === 0) return { tex: "", ...out, tempo: null };
 
     const rooms = roomsOf(blocks);
-    timeRooms(rooms, meterOf(lines, groups));
+    const stated = meterOf(lines, groups);
+    timeRooms(rooms, stated);
+    // A bar of rest as long as the meter, its time signature the meter's.
+    const [meterNum, meterDen] = stated || [4, 4];
+    const meterLength = (16 * meterNum) / meterDen;
+    const restBar = () => pieces(0, meterLength * SIXTEENTH, [meterLength * SIXTEENTH], [])
+      .map((piece) => ({ rest: true, ...piece }));
 
     let signed = "4/4";
     const written = [];
@@ -1154,11 +1163,21 @@
       const read = new Map(rooms.filter((room) => room.block === block && room.bars).map((room) => [room.n, room]));
       let cut = [];
       if (inner) {
+        const byBar = [];
         for (const item of items) {
           const n = index(item);
-          (cut[n] = cut[n] || []).push(item);
+          (byBar[n] = byBar[n] || []).push(item);
         }
-        cut = cut.map((bar, n) => bar && bar.length ? { n, items: bar } : null).filter(Boolean);
+        // An empty bar between two bars of notes, at least half as wide as the block's bars of notes mostly are: a bar
+        // of rest of the meter, so what follows comes in its time (one at the block's start or end is left out).
+        const filled = [];
+        for (let n = 0; n < byBar.length; n += 1) if (byBar[n]) filled.push(n);
+        const widthOf = (n) => (n < barLines.length ? barLines[n] : block.end) - (n > 0 ? barLines[n - 1] : block.body - 1) - 1;
+        const usual = filled.length ? median(filled.map(widthOf)) : 0;
+        for (let n = filled[0]; n <= filled[filled.length - 1]; n += 1) {
+          if (byBar[n]) cut.push({ n, items: byBar[n] });
+          else if (widthOf(n) >= 2 && 2 * widthOf(n) >= usual) cut.push({ n, items: restBar(), rest: true });
+        }
       } else if (rhythm || read.has(-1)) {
         cut.push({ n: 0, items });  // a timed block with no inner bar line: one bar
       } else {
@@ -1166,7 +1185,8 @@
         for (let n = 0; n < items.length; n += 8) eights.push(items.slice(n, n + 8));
         for (const eight of gracesOn(eights)) cut.push({ n: 0, items: eight });
       }
-      cut = cut.flatMap(({ n, items: bar }) => {
+      cut = cut.flatMap(({ n, items: bar, rest }) => {
+        if (rest) return [{ n, items: bar, sig: signatureOf(meterLength, meterDen) }];
         const room = read.get(inner ? n : -1);
         if (room) {
           return room.bars.map((piece, b) => ({ n: inner ? n : -1, items: piece, sig: room.sigs[b] || barSignature(piece) }));

@@ -861,3 +861,15 @@ def test_an_unnamed_first_block_names_no_tuning_and_the_first_named_block_does(p
     assert s["tuning"] == [64, 59, 55, 50, 45, 38], out["tex"]
     assert (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 12)
     assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4"] + ["0.6:4 0.6:4 3.6:4 5.6:4"] * 2
+
+
+@pytest.mark.parametrize("head, bars, rest, ts", [
+    ("", ["--0---2---3---5--", "--7---7---7---7--"], "r:1", [4, 4]),
+    ("Time signature: 3/4\n\n", ["--0---2---3--", "--7---7---7--"], "r:2 r:4", [3, 4])], ids=["4/4", "3/4"])
+def test_an_empty_bar_between_two_bars_of_notes_is_a_bar_of_rest(page, head, bars, rest, ts):
+    # A bar of silence written between two riffs: the second comes a bar later, as played along with the record.
+    empty = "-" * len(bars[0])
+    out, s = read(page, head + block("|".join([bars[0], empty, bars[1], empty])), text=True)
+    notes = [" ".join(f"{fret}.1:4" for fret in bar.replace("-", "")) for bar in bars]
+    assert s["bars"] == [notes[0], rest, notes[1]], out["tex"]  # the empty bar at the block's end left out
+    assert s["ts"] == [ts] * 3 and all(s["fits"]) and out["beats"] == len("".join(bars).replace("-", ""))

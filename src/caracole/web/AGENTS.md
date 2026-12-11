@@ -63,7 +63,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (`--0---2---3---5--`), the first note (or a rest it enters after) to the last plus its commonest gap, on a grid of
     32nds, triplets where they fit clearly better (three even notes in half a bar of 4/4 quarter-note triplets), tied where no one length holds a note; a pickup or half bar from the
     tab's steady scale; a bar that fits nothing as even eighths; a rhythm line only where it has about a letter a beat, never a chord's name
-    or a mark or two over a riff), a timed bar's `\ts` from its notes' length in 192nds
+    or a mark or two over a riff; an empty bar between two bars of notes a bar of rest), a timed bar's `\ts` from its notes' length in 192nds
     (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note
     `{gr}` of none), the tuning from the commonest block size (lines named with their octave, `E2|`, those notes; `A E C
     G` a ukulele's, its G above its C; `G D A E` a bass's, an octave below a guitar's), the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first
