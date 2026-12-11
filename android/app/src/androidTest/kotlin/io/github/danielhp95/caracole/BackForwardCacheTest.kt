@@ -256,6 +256,59 @@ class BackForwardCacheTest {
         Log.i(TAG, "RESULT $found")
     }
 
+    /**
+     * A sheet scrolled down, then opened anew over itself at its own address and index (`location.replace` of it, as a
+     * same-address link or the app's own page opens one): its place, noted as it was left, is used up at the new
+     * page's commit (whole by the time its commit is heard, as these inline pages often are: a page asked for at the
+     * entry shown), so a reload of the new page from its top is left at its top.
+     */
+    @Test
+    fun aSheetOpenedAnewOverItselfUsesItsPlaceUpAndItsReloadFromTheTopStaysThere() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            library(main)
+            leave(main, LAST_SHEET, "sheet")
+            val sheet = url(main)
+            assertTrue("a sheet's address has no fragment: $sheet", '#' !in sheet)
+            evaluate(main, "window.scrollTo(0, 400); true")
+            waitUntil("the sheet scrolled down") {
+                (evaluate(main, "scrollY") as Number).toDouble() > 100 && scrollOf(main) > 100
+            }
+            val at = historyIndex(main)
+            evaluate(main, "window.__anew = 1; location.replace(location.href); true")
+            waitUntil("the sheet opened anew") {
+                evaluate(main, "window.__anew === undefined && document.readyState === 'complete'") == true &&
+                    load(main).let { (ended, showing) -> ended && !showing }
+            }
+            Thread.sleep(500)
+            val opened = JSONObject().put("index", historyIndex(main)).put("url", url(main)).put("placed", placed(main))
+                .put("scrollY", evaluate(main, "scrollY")).put("commit", committedAs(main))
+                .put("type", evaluate(main, "performance.getEntriesByType('navigation')[0].type"))
+            record("sheet anew: opened", opened)
+            assertEquals("opened anew at the same history index: $opened", at, historyIndex(main))
+            assertEquals("at the same address: $opened", sheet, url(main))
+            assertEquals("a page loaded at the entry shown: $opened", "SAME_ENTRY", committedAs(main))
+            assertEquals("no place put back on a page opened anew: $opened", null, placedFor(main))
+            assertEquals("its place used up: $opened", null, placesHeld(main)[at])
+            evaluate(main, "window.scrollTo(0, 0); true")
+            waitUntil("the reader at the sheet's top") { (evaluate(main, "scrollY") as Number).toDouble() == 0.0 && scrollOf(main) == 0 }
+            evaluate(main, "window.__reloading = 1; true")
+            main.onActivity { it.findViewById<WebView>(R.id.web).reload() }
+            waitUntil("the reader's reload loaded") {
+                evaluate(main, "window.__reloading === undefined && document.readyState === 'complete'") == true
+            }
+            val since = SystemClock.uptimeMillis()
+            var y = 0.0
+            while (SystemClock.uptimeMillis() - since < SETTLE_MS) {
+                y = maxOf(y, (evaluate(main, "scrollY") as Number).toDouble(), scrollOf(main).toDouble())
+                Thread.sleep(50)
+            }
+            record("sheet anew: the reader's reload, highest scrollY", y)
+            assertEquals("the reload from the top of the page opened anew left at the top", 0.0, y, 1.0)
+            assertEquals("no place put back on that reload", null, placedFor(main))
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
     /** A share's page the app opened over the library (`showPage`), then Back: the library restored at its place. */
     @Test
     fun theLibraryComesBackAtItsPlaceFromASharePage() {
@@ -553,7 +606,7 @@ class BackForwardCacheTest {
 
     private fun placed(main: ActivityScenario<MainActivity>): String {
         var placed = ""
-        main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld}" }
+        main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld} commit=${it.committedAs}" }
         return placed
     }
 
@@ -573,6 +626,12 @@ class BackForwardCacheTest {
         var index = -1
         main.onActivity { index = it.findViewById<WebView>(R.id.web).copyBackForwardList().currentIndex }
         return index
+    }
+
+    private fun committedAs(main: ActivityScenario<MainActivity>): String? {
+        var commit: String? = null
+        main.onActivity { commit = it.committedAs }
+        return commit
     }
 
     private fun placedFor(main: ActivityScenario<MainActivity>): String? {
@@ -682,10 +741,15 @@ class BackForwardCacheTest {
         /** How long after the library came back its place is read again. */
         const val SETTLE_MS = 3_000L
 
-        /** The page's token, which a page loaded again has not, and its `pageshow`s. */
+        /** The page's token, which a page loaded again has not, and its `pageshow`s: its scroll then (`y`), and at the
+         * first animation frame after it (`frame`: the place, or the top the WebView restored it at, drawn). */
         val WATCH_JS = """(() => {
             const w = window.__bf = {token: '$TOKEN', shows: []};
-            addEventListener('pageshow', (e) => w.shows.push({persisted: e.persisted, y: scrollY}));
+            addEventListener('pageshow', (e) => {
+              const show = {persisted: e.persisted, y: scrollY};
+              w.shows.push(show);
+              requestAnimationFrame(() => { show.frame = scrollY; });
+            });
             return true; })()"""
     }
 }

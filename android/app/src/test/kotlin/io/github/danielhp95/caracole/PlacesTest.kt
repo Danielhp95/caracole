@@ -73,33 +73,53 @@ class PlacesTest {
         assertNull(places.waiting(0, library, 1080), "gone, not waiting for the width to come back")
     }
 
-    /** How a page committed with a place waiting came: restored, a history step's load, a reload: put back. */
-    @Test fun aRestoreABackForwardLoadOrAReloadPutsThePlaceBack() {
-        for ((restored, type, how) in listOf(Triple(true, "navigate", "restored"), Triple(false, "back_forward", "loaded"),
-                                              Triple(false, "reload", "reloaded"))) {
+    /** What a commit is, from the main-frame requests and the history entry alone, known at the commit: no request,
+     * restored; a request at another entry than the last page's, a step; at the same entry, a page loaded over it. */
+    @Test fun aCommitIsKnownByItsRequestAndItsEntry() {
+        assertEquals(Places.Commit.RESTORED, Places.commitOf(asked = false, sameEntry = false))
+        assertEquals(Places.Commit.RESTORED, Places.commitOf(asked = false, sameEntry = true))
+        assertEquals(Places.Commit.STEPPED, Places.commitOf(asked = true, sameEntry = false))
+        assertEquals(Places.Commit.SAME_ENTRY, Places.commitOf(asked = true, sameEntry = true))
+    }
+
+    /** A restored page is placed with nothing read of the page (no navigation type): at its commit, so no frame is drawn
+     * at the top the WebView put it at before the place is back. */
+    @Test fun aRestoredPageIsPlacedWithNothingReadOfThePage() {
+        val places = Places()
+        places.leaving(0, library, 1500, W, opensNew = true)
+        assertEquals("restored", places.committed(0, Places.Commit.RESTORED, type = null))
+        assertEquals(1500, places.waiting(0, library, W), "still waiting until it is put back")
+    }
+
+    /** A history step's load and a reload are placed by their navigation's type. */
+    @Test fun aBackForwardLoadOrAReloadPutsThePlaceBack() {
+        for ((commit, type, how) in listOf(Triple(Places.Commit.STEPPED, "back_forward", "loaded"),
+                                            Triple(Places.Commit.SAME_ENTRY, "reload", "reloaded"))) {
             val places = Places()
             places.leaving(0, library, 1500, W, opensNew = true)
-            assertEquals(how, places.committed(0, restored, type, complete = !restored))
+            assertEquals(how, places.committed(0, commit, type))
             assertEquals(1500, places.waiting(0, library, W), "still waiting until it is put back")
         }
     }
 
-    /** The page opened anew at the index and address of a place (a same-address link, the app's own showLibrary): the
-     * place is used up, so a later reload of the new page (from its top) is never pulled to it. */
-    @Test fun aPageOpenedAnewUsesThePlaceUp() {
+    /** The page opened anew at the index and address of a place (a same-address link, the app's own page), whole
+     * already or not when its commit is heard: the place is used up, so a later reload of the new page (from its top)
+     * is never pulled to it. */
+    @Test fun aPageOpenedAnewOverTheOneShownUsesThePlaceUp() {
         val places = Places()
         places.leaving(0, library, 1500, W, opensNew = true)
-        assertNull(places.committed(0, restored = false, type = "navigate", complete = false))
+        assertNull(places.committed(0, Places.Commit.SAME_ENTRY, type = "navigate"))
         assertNull(places.waiting(0, library, W))
     }
 
-    /** A restored page whose own reload asked for the page before its commit was heard reads as opened anew, but whole
-     * at its commit: the place waits for that reload. */
-    @Test fun aPageReadAsOpenedAnewButWholeAtItsCommitKeepsThePlace() {
+    /** A history step back to a restored page whose own reload asked for it before its commit was heard: asked for, at
+     * another entry, its navigation the one it was first loaded by. The place waits for that reload, which puts it
+     * back. */
+    @Test fun aStepToAPageReloadingItselfKeepsThePlaceForThatReload() {
         val places = Places()
         places.leaving(0, library, 1500, W, opensNew = true)
-        assertNull(places.committed(0, restored = false, type = "navigate", complete = true))
+        assertNull(places.committed(0, Places.Commit.STEPPED, type = "navigate"))
         assertEquals(1500, places.waiting(0, library, W))
-        assertEquals("reloaded", places.committed(0, restored = false, type = "reload", complete = false))
+        assertEquals("reloaded", places.committed(0, Places.Commit.SAME_ENTRY, type = "reload"))
     }
 }

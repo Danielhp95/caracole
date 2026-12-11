@@ -102,8 +102,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     history index (a new entry drops the places past it, as the WebView drops that forward history); a place waits for
     the page left there (another address committed at its index drops it, as does a view of another width: the screen
     turned or resized, the page reflowed, and the WebView's own restoration stands; and a page opened anew there,
-    `Places.committed`: a `navigate` commit not complete at its commit, where a restored page whose own reload asked
-    for the page before its commit was heard reads complete, and keeps it) and is used up once put back, or once the
+    `Places.committed`: one rule, `Places.commitOf`, says at the commit what it is: no main-frame request for it,
+    restored; asked for at another history entry than the last page committed, a step (placed by its navigation's
+    type, `back_forward`; a restored page whose own reload asked for it before its commit was heard reads `navigate`,
+    and keeps its place for that reload); asked for at the same entry, a reload, placed, or a page opened anew over
+    the one shown, whose place is used up. Which of the request and the `onPageStarted` came first tells nothing: the
+    emulator heard a restored page's reload's request before the restore's start, threads apart) and is used up once put back, or once the
     reader or the WebView moved the page first. `place` puts it back where that page was restored, is a
     `back_forward` load, or is a `reload` of it begun before it was put back (a reload of the page shown notes its
     place at its start, unless one still waits: a reload from its top is left at its top): WebView 133 puts a restored page at its top as it commits it
@@ -112,7 +116,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     timeout, memory; with the cache off the same Back kept the place). `place` waits, every 50 ms for 5 s at most,
     until the page is tall enough, and acts only while the page is where the commit left it: a touch or any scroll
     of the page (the reader's, a key's that scrolls, the page's own) ends it, never fought; the next load's start
-    ends it with its place still waiting. A restored page shows its top for about a frame. The places are not
+    ends it with its place still waiting. A restored page is placed at its commit, with no round trip to the page
+    first (a frame drawn at the top would mark the list's `content-visibility` runs at the place as skipped, painted
+    blank after the scroll), and confirmed at `SHOWN`'s answer: put back again only if it is at the top by then. The places are not
     saved: after a recreation with its saved state (`restoreState`), Back's library is put at its place by the WebView
     itself from that state, with the cache on as off (measured, BackForwardCacheTest), and the app, holding none,
     does nothing; `backCallback` runs once the history is restored, so a Back at once goes back in it.
@@ -132,8 +138,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     test's (`WebViewCompat.addDocumentStartJavaScript`: `scrollY`, the height, the song line at the screen's middle,
     at `pageshow` and 100 ms, 500 ms and 2 s on, and the first frames); the first page after `Phone.forgetPages()`;
     the build's parts timed in the app's process through PageBuildBench's calls; the memory of the app and its
-    renderer. One line, `TransitionsTest: {json}`, then the spec's targets asserted. Its ‹ cases are asserted only
-    once the sheet's page is of `ARROW_GOES_BACK_FROM` (11, the pages lane's ‹ by history) or later.
+    renderer. One line, `TransitionsTest: {json}` with the song count, then the targets asserted: at any size the
+    library restored and shown in 0.5 s, the reader's place, the bar's 150 ms (a showing's one request is
+    BackForwardCacheTest's); the spec's
+    size-dependent ones (a library not restored shown in 2.5 s, the first page's 5,823 ms, both stated for 2,000
+    songs) only from `SPEC_SONGS` (2,000), measured and reported alone on a smaller library. Its ‹ cases (the sheet's,
+    and the Guitar Pro page's opened from the library) are asserted only once the pages are of `ARROW_GOES_BACK_FROM`
+    (11, the pages lane's ‹ by history) or later.
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

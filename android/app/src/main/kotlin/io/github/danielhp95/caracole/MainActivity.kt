@@ -136,6 +136,9 @@ class MainActivity : Activity() {
      * step's load), "reloaded", null for none (a device test's). */
     internal var placedFor: String? = null
         private set
+    /** What the last commit was ([Places.Commit]'s name; a device test's). */
+    internal var committedAs: String? = null
+        private set
     /** How the last put-back ended ([place]): "placed", "moved", "given up", "touched", "stopped" (the next page),
      * "placed already" (a device test's). */
     internal var placeEnded: String? = null
@@ -713,21 +716,21 @@ class MainActivity : Activity() {
             val history = view.copyBackForwardList()
             val index = history.currentIndex
             val y = places.waiting(index, history.currentItem?.url, view.width)
+            val commit = Places.commitOf(asked, sameEntry = index == shownIndex)
+            committedAs = commit.name
             shownIndex = index
             val start = pageStarts
             placedFor = null
             view.evaluateJavascript(SHOWN) { answer ->
                 // A load begun since (the page's own reload): the place, still waiting, goes to it.
                 if (start != pageStarts) return@evaluateJavascript
-                val restored = !asked && answer.contains("complete")
-                if (restored && !pageReady) ready(view, url)
+                if (commit == Places.Commit.RESTORED && answer.contains("complete") && !pageReady) ready(view, url)
                 if (y == null) return@evaluateJavascript
                 val type = answer.trim('"').substringAfter(' ', "")  // SHOWN's: "complete back_forward"
-                // A page opened anew is never placed, and uses its place up (a new entry dropped the places past the
-                // page left already), but for one complete at its commit: a restored page whose own reload asked for
-                // it before this answer reads so, and the place waits for that reload (Places.committed).
-                val how = places.committed(index, restored, type, answer.contains("complete"))
-                    ?: return@evaluateJavascript
+                // A page opened anew over the one shown is never placed, and uses its place up (a new entry dropped the
+                // places past the page left already); a restored page reloading itself keeps it for that reload
+                // (Places.committed).
+                val how = places.committed(index, commit, type) ?: return@evaluateJavascript
                 placedFor = how
                 place(y, index)
             }
