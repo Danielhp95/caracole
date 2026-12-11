@@ -101,21 +101,22 @@ object Lrclib {
         listOf(name) + PyRe.split(ARTISTS_SPLIT, name).filterNotNull().filter { Py.strip(it).isNotEmpty() }
 
     /** lyrics._artist_names: the whole names an artist's name is compared by: the keys and forms
-     * ([Normalize.nameForms]) of it and of each artist it lists or features, each also without a leading Spanish
-     * article ([withoutArticle]). Never a part of a word. */
+     * ([Normalize.nameForms]) of it and of each artist it lists or features, each key also without a leading
+     * Spanish article ([withoutArticle]). Never a part of a word. */
     private fun artistNames(name: String): Set<String> {
         val names = linkedSetOf<String>()
         for (piece in artistPieces(name)) {
-            names += key(piece)
+            val pieceKey = key(piece)
+            names += pieceKey
+            names += withoutArticle(pieceKey)
             names += Normalize.nameForms(piece)
         }
-        names += names.map(::withoutArticle)
         names.remove("")
         return names
     }
 
     /** lyrics._without_article: a key without the Spanish article it starts with ("los-imaginarios" is
-     * "imaginarios"). */
+     * "imaginarios"); a name's own key only, never its pinyin forms, where "la" is a syllable (腊梅). */
     private fun withoutArticle(key: String): String {
         val words = key.split("-")
         return if (words.size > 1 && words[0] in KeyTables.spanishArticles) words.drop(1).joinToString("-") else key

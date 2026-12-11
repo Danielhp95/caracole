@@ -315,16 +315,18 @@ def _artist_pieces(name: str) -> list[str]:
 def _artist_names(name: str) -> set[str]:
     """The whole names an artist's name is compared by (``_artists_match``): the keys and forms
     (``normalize.name_forms``: its parts in two scripts, "The" dropped) of it and of each artist it lists or
-    features. Never a part of a word: "Heart" is no name of "Heartless Bastards"."""
-    names = {name_ for piece in _artist_pieces(name) for name_ in (_key(piece), *name_forms(piece))}
-    names.update([_without_article(name_) for name_ in names])
+    features, each key also without a leading Spanish article (``_without_article``). Never a part of a word:
+    "Heart" is no name of "Heartless Bastards"."""
+    names = {name_ for piece in _artist_pieces(name)
+             for name_ in (_key(piece), _without_article(_key(piece)), *name_forms(piece))}
     names.discard("")
     return names
 
 
 def _without_article(key: str) -> str:
     """A key without the Spanish article it starts with, as an artist's identity key drops it ("los-imaginarios" is
-    "imaginarios"; "the" is gone from every key already)."""
+    "imaginarios"; "the" is gone from every key already). Only a name's own key, never its pinyin forms, where "la"
+    is a syllable (腊梅 is "la-mei", never "mei")."""
     words = key.split("-")
     return "-".join(words[1:]) if len(words) > 1 and words[0] in SPANISH_ARTICLES else key
 
