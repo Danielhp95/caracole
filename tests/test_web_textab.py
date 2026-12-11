@@ -675,6 +675,15 @@ def test_two_empty_strings_written_as_dashes_alone_at_a_blocks_edge_are_its_stri
     assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i not in ks)]
 
 
+@pytest.mark.parametrize("k", [0, 4])
+def test_a_bare_line_at_the_edge_of_four_barred_unnamed_lines_is_their_fifth_string(page, k):
+    # Four barred lines with no names are no ukulele's block: the bare line beside them is a string, as 1.0.4 read it.
+    rows = [f"|--{f}--|" for f in "01230"]
+    out, s = read(page, _with_bare(rows, k), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and len(s["tuning"]) == 5, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("01230") if i != k)]
+
+
 UKE = ["A|--0--2--|", "E|--1-----|", "C|--2-----|", "G|--0-----|"]
 
 
